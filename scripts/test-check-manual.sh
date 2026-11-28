@@ -1,0 +1,306 @@
+#!/usr/bin/env bash
+# Tests for scripts/check-manual.sh and scripts/build-manual.py (docs/design/manual-1.1.md, 8.6,
+# step 6): a small fixture manual that passes, and, for each rule, a copy with one change that
+# must fail with that rule's message. Each case runs in its own temporary copy.
+set -euo pipefail
+
+scripts="$(cd "$(dirname "$0")" && pwd)"
+check="$scripts/check-manual.sh"
+build="$scripts/build-manual.py"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+base="$work/base"
+failures=0
+count=0
+
+# The fixture: three topics (a task, a reference, a topic behind a pending gate), the catalogs,
+# settings, claims and tests they name, one captured picture, and the app's file built from it.
+python3 -I - "$base" <<'PY'
+import hashlib, json, os, sys
+root = sys.argv[1]
+def write(path, text):
+    full = os.path.join(root, path)
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    with open(full, "wb" if isinstance(text, bytes) else "w") as handle:
+        handle.write(text)
+def catalog(strings):
+    out = {}
+    for key, value in strings.items():
+        entry = {"comment": "Fixture."}
+        if isinstance(value, dict):
+            entry["localizations"] = {"en": value}
+        elif value is not None:
+            entry["localizations"] = {"en": {"stringUnit": {"state": "translated", "value": value}}}
+        out[key] = entry
+    return json.dumps({"sourceLanguage": "en", "version": "1.0", "strings": out})
+write("Sources/NopeUI/Resources/Localizable.xcstrings", catalog({
+    "Formats": None, "Done": None, "Fixture: Standard": "Standard",
+    "%lld photos": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld photo"}}}}},
+    "Photo %@": None}))
+write("Sources/NopeUI/Resources/Honesty.xcstrings", catalog({"Nothing in the file can track you.": None}))
+write("App/Shared/Localizable.xcstrings", catalog({"Formats": "Formats"}))
+write("App/NopeWatch/Localizable.xcstrings", catalog({"Take Photo": None}))
+write("Sources/NopeUI/SettingsSearch.swift", '''enum SettingsID: String {
+    case formats = "settings.formats"
+    case fastShutter = "settings.fastShutter"
+}
+enum SettingsSearch {
+    struct Availability: Equatable {
+        var offersPinch = false
+    }
+}
+''')
+write("docs/store/README.md", "| C1 | A claim | Status | Proof | Where |\n")
+write("Config/Base.xcconfig", "MARKETING_VERSION = 1.1.0\n")
+write("Tests/NopeCoreTests/AlphaTests.swift", "final class AlphaTests { func testSteps() {} }\n")
+write("App/NopeAppUITests/BetaUITests.swift", "final class BetaUITests {}\n")
+write("manual/manual.json", json.dumps({"groups": [
+    {"id": "start", "title": "Start here", "subtitle": "", "topics": ["alpha"]},
+    {"id": "more", "title": "More", "subtitle": "Beta and gamma", "topics": ["beta", "gamma", "delta"]}],
+    "removed": {}}, indent=2))
+write("manual/gates.json", json.dumps({
+    "g": {"state": "pending", "decides": "A research step"},
+    "part": {"state": "pending", "decides": "Another research step"}}, indent=2))
+write("manual/facts.json", json.dumps({
+    "x.default": {"text": "Off", "compare": "A new NopeSettings()'s value"}}, indent=2))
+write("manual/shots.json", json.dumps({"devices": {"iphone": "A Simulator"}, "shots": {
+    "pic": {"device": "iphone", "state": "The camera", "crop": "The status line"}}}, indent=2))
+write("manual/released-ids.txt", "# Released identifiers.\nalpha\nalpha#how\n")
+png, heic = b"png bytes", b"heic bytes"
+write("manual/shots/pic.png", png)
+write("Sources/NopeUI/Resources/Manual/images/pic.heic", heic)
+write("manual/shots/manifest.json", json.dumps({"appVersion": "1.1.0", "shots": {"pic": {
+    "png": hashlib.sha256(png).hexdigest(), "heic": hashlib.sha256(heic).hexdigest()}}}))
+write("manual/en-US/alpha.md", '''---
+id: alpha
+title: Alpha task
+summary: Do the alpha task in three steps, with one picture.
+kind: task
+keywords: alpha, first
+index: Alpha; First (see); Steps, of alpha > #how
+settings: settings.formats
+screens: settings.formats
+needs: offersPinch
+since: 1.1.0
+tests: AlphaTests/testSteps
+---
+
+A short opening paragraph that says what the task is for.
+
+## How to do it {#how}
+
+1. Open **{ui:Formats}**, then
+   go on.
+
+   ![The top of the camera, with the status line across it.](shot:pic)
+   The status line.
+
+2. Tap **{ui:Done}** on **{ui:watch:Take Photo}**.
+3. Open [Settings](settings:settings.formats).
+
+> **Good to know.** It is {fact:x.default} at first. See [Beta](topic:beta#more).
+
+::: gate part
+- A bullet about {ui:A string that does not exist yet} in a pending part.
+:::
+''')
+write("manual/en-US/beta.md", '''---
+id: beta
+title: Beta reference
+summary: What beta does, where it is, and what it changes.
+kind: reference
+index: Beta
+claims: C1
+since: 1.0.0
+tests: BetaUITests
+---
+
+Nothing is tracked here, says claim C1.
+
+## More {#more}
+
+- **{ui:Fixture: Standard}**. The default. Back to [Alpha](topic:alpha).
+- {ui:Nothing in the file can track you.}
+''')
+write("manual/en-US/gamma.md", '''---
+id: gamma
+title: Gamma behind a gate
+summary: A topic that waits for its research step.
+kind: reference
+index: Gamma
+settings: settings.notYet
+gate: g
+since: 1.1.0
+tests: GammaTests
+---
+
+It uses {ui:A key that is not there yet}.
+''')
+PY
+python3 -I "$build" --root "$base" >/dev/null
+
+# expect pass|fail "name" "message the output must contain, or empty" "shell run in the copy" [check arguments]
+expect() {
+  local want=$1 name=$2 message=$3 change=$4 d got output; shift 4
+  count=$((count + 1))
+  d="$work/case$count"
+  cp -R "$base" "$d"
+  if ! (cd "$d" && eval "$change") >"$work/change.log" 2>&1; then
+    echo "FAIL $name (the change did not apply: $(tail -n 1 "$work/change.log"))"; failures=$((failures + 1)); return
+  fi
+  if output=$("$check" --root "$d" "$@" 2>&1); then got=pass; else got=fail; fi
+  if [[ $got != "$want" ]]; then
+    echo "FAIL $name (expected $want, got $got)"; echo "$output" | sed 's/^/       /'; failures=$((failures + 1))
+  elif [[ -n $message && $output != *"$message"* ]]; then
+    echo "FAIL $name (no \"$message\" in the output)"; echo "$output" | sed 's/^/       /'; failures=$((failures + 1))
+  else
+    echo "ok   $name"
+  fi
+  rm -rf "$d"
+}
+
+# sub FILE OLD NEW: replace text that must be there.
+sub() {
+  python3 -I -c '
+import sys
+path, old, new = sys.argv[1:4]
+text = open(path).read()
+if old not in text:
+    sys.exit(f"{old!r} is not in {path}")
+open(path, "w").write(text.replace(old, new, 1))' "$@"
+}
+rebuild() { python3 -I "$build" --root . >/dev/null; }
+json_set() { # json_set FILE PYTHON-EXPRESSION-ON-d
+  python3 -I -c '
+import json, sys
+path, expression = sys.argv[1:3]
+d = json.load(open(path))
+exec(expression)
+json.dump(d, open(path, "w"), indent=2)' "$@"
+}
+alpha=manual/en-US/alpha.md
+beta=manual/en-US/beta.md
+gamma=manual/en-US/gamma.md
+
+# Passing cases.
+expect pass "the fixture manual" "2 topic(s) in the output" true
+expect pass "a pending topic and a pending part are in no output" "" \
+  "grep -q '\"alpha\"' Sources/NopeUI/Resources/Manual/en.lproj/manual.json && ! grep -q '\"id\": \"gamma\"\\|pending part' Sources/NopeUI/Resources/Manual/en.lproj/manual.json"
+expect pass "a shipped gate puts its part in the output" "" \
+  "json_set manual/gates.json 'd[\"part\"][\"state\"] = \"shipped\"' && sub $alpha 'A string that does not exist yet' 'Formats' && rebuild && grep -q 'in a pending part' Sources/NopeUI/Resources/Manual/en.lproj/manual.json"
+expect pass "a link to a topic that is only planned is plain text before the release" "" \
+  "sub $beta '[Alpha](topic:alpha)' '[Delta](topic:delta)' && rebuild && ! grep -q '\"topic\": \"delta\"' Sources/NopeUI/Resources/Manual/en.lproj/manual.json"
+expect pass "no app folder yet: the comparison is skipped" "not in the repository yet" "rm -rf Sources/NopeUI/Resources/Manual manual/shots/manifest.json"
+expect pass "a removed topic that shipped is listed with its replacement" "" \
+  "printf 'old-topic\n' >>manual/released-ids.txt && json_set manual/manual.json 'd[\"removed\"] = {\"old-topic\": \"beta\"}'"
+expect pass "the release check, with every gate decided and every topic and picture there" "(release)" \
+  "json_set manual/gates.json 'd[\"g\"][\"state\"] = \"shipped\"; d[\"part\"][\"state\"] = \"shipped\"' && sub $alpha 'A string that does not exist yet' 'Formats' && sub $gamma 'settings: settings.notYet' 'settings: settings.fastShutter' && sub $gamma '{ui:A key that is not there yet}' '{ui:Done}' && sub $gamma 'tests: GammaTests' 'tests: AlphaTests' && json_set manual/manual.json 'd[\"groups\"][1][\"topics\"].remove(\"delta\")' && rebuild" --release
+
+# The committed file (8.6, step 1).
+expect fail "the committed file differs from what manual/ builds" "run scripts/build-manual.py" "sub $beta 'What beta does' 'What beta now does'"
+expect fail "the committed file is missing" "missing: run scripts/build-manual.py" "rm Sources/NopeUI/Resources/Manual/en.lproj/manual.json"
+
+# The header (8.2).
+expect fail "an unknown header key" "unknown header line" "sub $beta 'index: Beta' \$'index: Beta\\ncolor: red'"
+expect fail "a required header key is missing" "the header has no tests" "sub $beta \$'tests: BetaUITests\\n' ''"
+expect fail "a key given twice" "is given twice" "sub $beta 'index: Beta' \$'index: Beta\\nindex: Other'"
+expect fail "the id is not the file's name" "is not the file's name" "sub $beta 'id: beta' 'id: bet'"
+expect fail "an unknown kind" "kind is one of" "sub $beta 'kind: reference' 'kind: tutorial'"
+expect fail "a summary over 150 characters" "characters; at most 150" "sub $beta 'and what it changes.' 'and what it changes, and then a great deal more that nobody needs to read in a one-line summary of a reference topic, which should stay short.'"
+expect fail "a summary of two sentences" "one sentence" "sub $beta 'and what it changes.' 'and what it changes. Then more.'"
+expect fail "a malformed since" "since is a version" "sub $beta 'since: 1.0.0' 'since: soon'"
+expect fail "an unknown platform" "unknown platform" "sub $beta 'index: Beta' \$'index: Beta\\nplatforms: phone'"
+expect fail "an unknown setting in the header" "unknown setting 'settings.nothing'" "sub $alpha 'settings: settings.formats' 'settings: settings.nothing'"
+expect fail "an unknown device capability" "is not a property of SettingsSearch.Availability" "sub $alpha 'needs: offersPinch' 'needs: hasJetpack'"
+expect fail "an unknown claim" "unknown claim 'C99'" "sub $beta 'claims: C1' 'claims: C99'"
+expect fail "a test file that doesn't exist" "no file GoneTests.swift" "sub $beta 'tests: BetaUITests' 'tests: GoneTests'"
+expect fail "a test method that doesn't exist" "has no func testGone()" "sub $alpha 'AlphaTests/testSteps' 'AlphaTests/testGone'"
+expect fail "an empty item in a list" "has an empty item" "sub $alpha 'keywords: alpha, first' 'keywords: alpha, , first'"
+
+# The body's subset (8.2).
+expect fail "an unknown {ui:} key" "is not a key of the String Catalogs" "sub $alpha '{ui:Done}' '{ui:Gone}'"
+expect fail "a {ui:} key with plural variants" "has plural, device or phrase variants" "sub $alpha '{ui:Done}' '{ui:%lld photos}'"
+expect fail "a {ui:} key with a placeholder" "has a placeholder" "sub $alpha '{ui:Done}' '{ui:Photo %@}'"
+expect fail "an unknown watch {ui:} key" "is not a key of the String Catalogs" "sub $alpha '{ui:watch:Take Photo}' '{ui:watch:Formats}'"
+expect fail "an unknown fact" "unknown fact 'y.default'" "sub $alpha '{fact:x.default}' '{fact:y.default}'"
+expect fail "a fact used by no topic" "is used by no topic" "json_set manual/facts.json 'd[\"z.unused\"] = d[\"x.default\"]'"
+expect fail "a fact without what its test compares" "needs its text and what ManualFactsTests compares" "json_set manual/facts.json 'del d[\"x.default\"][\"compare\"]'"
+expect fail "a link to an unknown topic" "link to an unknown topic 'nowhere'" "sub $beta '(topic:alpha)' '(topic:nowhere)'"
+expect fail "a link to a missing anchor" "which has no such heading" "sub $alpha '(topic:beta#more)' '(topic:beta#less)'"
+expect fail "a link to another site" "never to another site" "sub $beta '(topic:alpha)' '(https://example.com/)'"
+expect fail "a settings link to an unknown setting" "unknown setting 'settings.nothing'" "sub $alpha '(settings:settings.formats)' '(settings:settings.nothing)'"
+expect fail "raw HTML" "raw HTML is not in the subset" "sub $beta 'Nothing is tracked here' 'Nothing <em>is</em> tracked here'"
+expect fail "a table" "tables are not in the subset" "sub $beta \$'## More {#more}\\n' \$'## More {#more}\\n\\n| a | b |\\n'"
+expect fail "a nested list" "nested lists" "sub $beta \$'The default. Back to [Alpha](topic:alpha).\\n' \$'The default. Back to [Alpha](topic:alpha).\\n   - nested\\n'"
+expect fail "an image from elsewhere" "no other images are in the subset" "sub $beta \$'## More {#more}\\n' \$'## More {#more}\\n\\n![A picture from somewhere else entirely.](https://example.com/a.png)\\nCaption.\\n'"
+expect fail "a heading without an anchor" "a heading is ## Title {#anchor}" "sub $beta '## More {#more}' '## More'"
+expect fail "a heading of another level" "no other heading level" "sub $beta '## More {#more}' '### More {#more}'"
+expect fail "a malformed anchor" "is lowercase words with hyphens" "sub $beta '{#more}' '{#More_Things}' && sub $alpha 'beta#more' 'beta#More_Things'"
+expect fail "two headings with one anchor" "two headings have the same anchor" "sub $alpha '> **Good to know.**' \$'## Again {#how}\\n\\n> **Good to know.**'"
+expect fail "steps not numbered from 1" "should be numbered 3" "sub $alpha '3. Open' '4. Open'"
+expect fail "a task without steps" "a task topic has numbered steps" "sub $beta 'kind: reference' 'kind: task'"
+expect fail "more than nine steps" "steps; at most 9" "sub $alpha \$'3. Open [Settings](settings:settings.formats).\\n' \"\$(printf '3. Open [Settings](settings:settings.formats).\\n'; for n in 4 5 6 7 8 9 10; do printf '%s. Step.\\n' \$n; done)\""
+expect fail "more than 250 words" "words; a topic has at most 250" "sub $beta 'Nothing is tracked here, says claim C1.' \"\$(for n in \$(seq 1 260); do printf 'word '; done)\""
+expect fail "a note without its bold label" "a note starts with its label in bold" "sub $alpha '> **Good to know.** It is' '> It is'"
+expect fail "a lone bold mark" "is not in the subset" "sub $beta 'Nothing is tracked' '**Nothing is tracked'"
+expect fail "a token in a title" "is plain text, with no tokens or marks" "sub $beta 'title: Beta reference' 'title: Beta {ui:Done}'"
+
+# Statements that need a source (8.3).
+expect fail "a claim word with no claim and no Honesty string" "marks a statement about processing, privacy or signing" "sub $alpha 'A short opening paragraph' 'Nothing is tracked in this short opening paragraph'"
+expect pass "a claim word inside a Honesty sentence needs no claim" "" "sub $alpha 'A short opening paragraph that says what the task is for.' '{ui:Nothing in the file can track you.}' && rebuild"
+
+# The structure (8.6, step 3).
+expect fail "a topic in no group" "is in no group" "json_set manual/manual.json 'd[\"groups\"][1][\"topics\"].remove(\"beta\")'"
+expect fail "a topic in two groups" "is in two groups" "json_set manual/manual.json 'd[\"groups\"][0][\"topics\"].append(\"beta\")'"
+expect fail "a group id given twice" "missing, malformed or given twice" "json_set manual/manual.json 'd[\"groups\"][1][\"id\"] = \"start\"'"
+expect fail "a screen claimed by two topics" "is claimed by" "sub $beta 'index: Beta' \$'index: Beta\\nscreens: settings.formats'"
+expect fail "an A to Z entry given twice" "A to Z entry 'alpha' is also in" "sub $beta 'index: Beta' 'index: Beta; alpha'"
+expect fail "an A to Z entry to a missing heading" "points to a heading that isn't there" "sub $alpha '> #how' '> #gone'"
+expect fail "a released topic is gone" "shipped and has no topic" "printf 'old-topic\n' >>manual/released-ids.txt"
+expect fail "a released anchor is gone" "has no heading #how now" "sub $alpha '{#how}' '{#steps}' && sub $alpha 'of alpha > #how' 'of alpha > #steps'"
+expect fail "a removed topic whose replacement is not a topic" "is not a topic" "printf 'old-topic\n' >>manual/released-ids.txt && json_set manual/manual.json 'd[\"removed\"] = {\"old-topic\": \"nothing\"}'"
+
+# Gates (8.5).
+expect fail "an unknown gate on a topic" "unknown gate 'nothing'" "sub $gamma 'gate: g' 'gate: nothing'"
+expect fail "an unknown gate on a part" "unknown gate 'nothing'" "sub $alpha '::: gate part' '::: gate nothing'"
+expect fail "a part that is not closed" "is not closed with :::" "sub $alpha \$'pending part.\\n:::\\n' \$'pending part.\\n'"
+expect fail "a dropped gate whose topic is still there" "was dropped: delete the topic" "json_set manual/gates.json 'd[\"g\"][\"state\"] = \"dropped\"'"
+expect fail "a dropped gate whose part is still there" "was dropped: delete the part" "json_set manual/gates.json 'd[\"part\"][\"state\"] = \"dropped\"'"
+expect fail "a gate without what decides it" "needs a state" "json_set manual/gates.json 'del d[\"g\"][\"decides\"]'"
+expect fail "the release check with a pending gate" "is still pending" true --release
+expect fail "the release check with a planned topic that has no file" "have no file yet" true --release
+expect fail "the release check with a link to a topic that is only planned" "link to 'delta', which has no topic file" "sub $beta '[Alpha](topic:alpha)' '[Delta](topic:delta)' && rebuild" --release
+
+# Pictures (11.3).
+expect fail "a picture not in shots.json" "is not in manual/shots.json" "sub $alpha '(shot:pic)' '(shot:other)'"
+expect fail "a picture of shots.json used by no topic" "is used by no topic" "json_set manual/shots.json 'd[\"shots\"][\"spare\"] = d[\"shots\"][\"pic\"]'"
+expect fail "a picture without a caption" "needs its caption on the next line" "sub $alpha \$'   The status line.\\n' ''"
+expect fail "alternative text too short" "alternative text has" "sub $alpha '![The top of the camera, with the status line across it.]' '![Camera.]'"
+expect fail "alternative text the same as the caption" "are the same" "sub $alpha '   The status line.' '   The top of the camera, with the status line across it.'"
+expect fail "alternative text that says screenshot" "never \"screenshot\"" "sub $alpha 'The top of the camera, with' 'A screenshot of the camera, with'"
+expect fail "a picture without its device" "needs a device of" "json_set manual/shots.json 'd[\"shots\"][\"pic\"][\"device\"] = \"ipad\"'"
+expect fail "a captured file that differs from the manifest" "is not the manifest's" "printf 'changed' >manual/shots/pic.png"
+expect fail "an app picture not in the manifest" "is not in manual/shots/manifest.json" "printf 'x' >Sources/NopeUI/Resources/Manual/images/extra.heic"
+expect fail "an app picture over 60 KB" "a picture is at most" "head -c 70000 /dev/zero >Sources/NopeUI/Resources/Manual/images/pic.heic && python3 -I -c 'import hashlib, json; p=\"manual/shots/manifest.json\"; d=json.load(open(p)); d[\"shots\"][\"pic\"][\"heic\"]=hashlib.sha256(open(\"Sources/NopeUI/Resources/Manual/images/pic.heic\",\"rb\").read()).hexdigest(); json.dump(d, open(p,\"w\"))'"
+expect fail "the release check with pictures of another version" "captured for 1.0.0" "json_set manual/shots/manifest.json 'd[\"appVersion\"] = \"1.0.0\"'" --release
+expect fail "the release check with a picture not captured" "is not captured" "rm manual/shots/manifest.json manual/shots/pic.png Sources/NopeUI/Resources/Manual/images/pic.heic && rebuild" --release
+
+# Languages (8.4).
+expect fail "a language folder that isn't built yet" "only en-US is built in 1.1.0" "mkdir manual/es-ES && cp manual/en-US/beta.md manual/es-ES/"
+
+# The site (8.6, step 5).
+site_page() { # site_page DIR TOPIC HASH
+  mkdir -p "$1/help/$2"; printf '<meta name="manual-hash" content="%s">\n' "$3" >"$1/help/$2/index.html"
+}
+hash_of() { python3 -I -c 'import json, sys; d = json.load(open("Sources/NopeUI/Resources/Manual/en.lproj/manual.json")); print(next(t["hash"] for t in d["topics"] if t["id"] == sys.argv[1]))' "$1"; }
+expect pass "a site whose pages match the app's file" "" "site_page site alpha \$(hash_of alpha) && site_page site beta \$(hash_of beta)" --site "$work/case$((count + 1))/site"
+expect fail "a site page with another text hash" "its text hash is not the app's" "site_page site alpha \$(hash_of beta) && site_page site beta \$(hash_of beta)" --site "$work/case$((count + 1))/site"
+expect fail "a topic with no site page" "no page with a manual-hash" "site_page site alpha \$(hash_of alpha)" --site "$work/case$((count + 1))/site"
+expect fail "a site page for a topic the app doesn't have" "a topic page the app's file doesn't have" "site_page site alpha \$(hash_of alpha) && site_page site beta \$(hash_of beta) && site_page site gamma \$(hash_of beta)" --site "$work/case$((count + 1))/site"
+
+# --touched (14.2) lists and never fails.
+expect pass "--touched lists the topic whose string changed" "alpha: string 'Done'" \
+  "git init -q . && git -c user.name=t -c user.email=t@example.com add -A && git -c user.name=t -c user.email=t@example.com commit -qm base && sub Sources/NopeUI/Resources/Localizable.xcstrings '\"Done\": {\"comment\": \"Fixture.\"}' '\"Done\": {\"comment\": \"Fixture, changed.\"}' && git -c user.name=t -c user.email=t@example.com commit -qam change" --touched HEAD~1
+
+if [[ $failures -ne 0 ]]; then echo "$failures of $count case(s) failed"; exit 1; fi
+echo "all $count manual check tests passed"
