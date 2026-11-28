@@ -832,26 +832,31 @@ has no DocC comment of its own, and fails if `docs/api/` doesn't match the code.
 
 `.github/workflows/build.yml` runs on GitHub-hosted runners with the `xcode-27` image and Xcode
 27.2 (the image's default is 27.1; the workflow selects 27.2 through `DEVELOPER_DIR` to match
-the local toolchain). Jobs:
+the local toolchain). Its first job, `scope`, decides whether the change needs the jobs on macOS
+runners at all ("Which changes run which jobs", below). Jobs:
 
 | Job | What it runs |
 |---|---|
-| `unit-tests` | Coverage gate tests, the tag dumper's TIFF walker test, NopeKit unit tests on the iOS 27.2 Simulator (they also write and upload the file compatibility fixtures), the coverage gate |
+| `scope` | `scripts/ci-scope.sh` on an Ubuntu runner: classifies the changed paths and decides a full run or a light run |
+| `unit-tests-run` | Coverage gate tests, the tag dumper's TIFF walker test, NopeKit unit tests on the iOS 27.2 Simulator (they also write and upload the file compatibility fixtures), the coverage gate |
+| `unit-tests` | Passes when `unit-tests-run` passed, or when the scope said the change doesn't need it; a required status check |
 | `ui-build` | Builds the app and the UI tests once (`build-for-testing`) and uploads the test run and the apps |
 | `ui-tests 1/6` … `6/6` | The UI tests with accessibility audits on the iPhone 18 Pro Simulator, one shard per job (`test-without-building`) |
 | `ui-tests-ipad 1/5` … `5/5` | The same tests in five shards on the iPad Air 11-inch (M4) Simulator, except `testSourceCodeIsAnHTTPSLink`: on iPad the About screen's source link isn't found in the Settings popover, an open finding (issue #147) |
-| `ui-tests`, `ui-tests-ipad` | Pass when every iPhone (iPad) shard passed, or else with a valid proof from the owner's Mac (below); both are required status checks |
-| `file-compat` | The pinned c2patool and exiftool (`scripts/install-file-validators.sh`) on the fixtures from `unit-tests`; both are required (see "File compatibility") |
+| `ui-tests`, `ui-tests-ipad` | Pass when every iPhone (iPad) shard passed, when the scope said the change doesn't need them, or else with a valid proof from the owner's Mac (below); both are required status checks |
+| `file-compat` | The pinned c2patool and exiftool (`scripts/install-file-validators.sh`) on the fixtures from `unit-tests-run`; both are required (see "File compatibility") |
 | `ui-tests-watch 1/1` | The Apple Watch app's UI tests with accessibility audits on the Apple Watch Series 12 (46mm) Simulator (`NopeWatch` scheme) |
 | `ui-tests-watch 1/1 (second runner)` | The same, only when the first job's runner was lost before the job ended |
-| `ui-tests-watch` | Passes when the watch tests passed on the first runner or on the second, or else with a valid proof from the owner's Mac (below); a required status check |
+| `ui-tests-watch` | Passes when the watch tests passed on the first runner or on the second, when the scope said the change doesn't need them, or else with a valid proof from the owner's Mac (below); a required status check |
 | `unit-tests (iOS 26)` | The NopeKit unit tests on an iPhone 17 Pro Simulator with iOS 26.5 (no coverage gate: `unit-tests` has it) |
 | `ui-tests 1/6 (iOS 26)` | The first iPhone UI test shard on the same iOS 26.5 Simulator, from the `ui-build` build, with `scripts/run-ui-test-shard.sh` and `SIMULATOR_OS=26.5` |
 | `ui-tests-watch (watchOS 26)` | The watch UI tests on an Apple Watch Series 11 (46mm) Simulator with watchOS 26.5 |
-| `oldest-os` | Passes when the three iOS and watchOS 26 jobs passed; advisory, not a required check (read by eye before a release merge: its runtime download depends on Apple's servers) |
-| `docs` | `scripts/check-docs.sh` |
+| `oldest-os` | Passes when the three iOS and watchOS 26 jobs passed, or when the scope said the change doesn't need them; advisory, not a required check (read by eye before a release merge: its runtime download depends on Apple's servers) |
+| `docs-run` | `scripts/check-docs.sh` |
+| `docs` | Passes when `docs-run` passed, or when the scope said the change doesn't need it; a required status check |
 
-`.github/workflows/repo-checks.yml` (`repo-checks`) runs the quick checks above.
+`.github/workflows/repo-checks.yml` (`repo-checks`) runs the quick checks above on every pull
+request and push to `main`, whatever the scope.
 
 The ruleset on `main` requires `repo-checks`, `unit-tests`, `ui-tests`, `ui-tests-ipad`,
 `ui-tests-watch` and `docs` (since 2026-11-22; before, only `repo-checks`, `unit-tests`,
@@ -899,6 +904,61 @@ on 2026-11-19). Whether VoiceOver on an iOS 26 device says "link" is a device ch
 the deployment target at
 26.0, the compiler also rejects any API newer than iOS or watchOS 26 that isn't behind an
 `#available` check. Running on a version 26 device is part of the on-device checks below.
+
+### Which changes run which jobs
+
+A pull request that changes only documents, store text or the site doesn't need the build, the
+unit tests, the UI tests or the DocC build, so `build.yml` skips them for it (issue #85). The
+`scope` job decides this in seconds on an Ubuntu runner with `scripts/ci-scope.sh <base> <head>`.
+It lists the paths the pull request changes (`git diff --name-only -z --no-renames
+<base>...<head>`, so a moved file counts at its old and its new path), gives each the group of the
+first matching rule in `scripts/ci-scope-rules.txt`, and sets its one output, `app`, to `true` (a
+full run) or `false` (a light run). Its job summary lists each path with its group (escaped, in a
+code block, at most 200) and the reason for the result.
+
+| Group | Paths | Run |
+|---|---|---|
+| app | `Sources/`, `App/`, `Tests/`, `Tools/`, `Vendor/`, `c2pa-lib/`, `Config/`, `security/`, `Package.swift`, `Package.resolved`, any `*.xcodeproj`, `*.xcstrings`, `*.xcassets` or `*.docc`, `docs/api/`, and the files the unit tests read: `LICENSE`, `NOTICE`, `docs/design/tokens.md` | full |
+| ci | `.github/`, `scripts/` | full |
+| docs | the rest of `docs/`, any other `*.md`, `llms.txt` | light |
+| store | `store/` | light |
+| site | `site/` (the `site` workflow has its own checks) | light |
+| none | anything else | full |
+
+The run is light only when every changed path is in a light group. It is always full:
+
+- on a push to `main`;
+- on the release pull request: a pull request to `main` from a branch named `release-*`,
+  `release/*` or `int-*`, so a release is never merged on a light run;
+- when the pull request has the label `ci:full`;
+- when the base or head commit is missing, the diff fails or is empty, the rules or the labels
+  can't be read, or the scope job fails or is canceled: every job then runs.
+
+On a light run the jobs that do the work are skipped, and the required checks keep their names
+and report: `unit-tests`, `docs`, `ui-tests`, `ui-tests-ipad`, `ui-tests-watch` and `oldest-os` each
+run `scripts/ci-required.sh`, which writes one line in the job summary, "Ran and passed" or "Not
+needed for this change: only documents, store text or the site changed". A work job that failed
+or was canceled always fails its check, and so does work that was skipped on a full run (for
+example after `c2pa-lib` failed). The three UI checks still accept a proof from the owner's Mac
+when their shards didn't pass (below). The DocC build follows the same rule: documents alone
+can't change its result, and a change to Swift sources, a `.docc` catalog or `docs/api/` is a
+full run. The workflow has no `paths` filter, because a workflow that doesn't run leaves its
+required checks waiting.
+
+To force a full run, add the label `ci:full` to the pull request and push a commit or re-run all
+jobs of the `build` workflow: the scope job reads the labels again when it runs. To see what a
+branch would run before pushing it:
+
+```sh
+NOPE_CI_EVENT=pull_request NOPE_CI_BASE_REF=main NOPE_CI_HEAD_REF=my-branch \
+  scripts/ci-scope.sh origin/main HEAD    # prints app=true or app=false; the summary goes to standard error
+```
+
+`scripts/test-ci-scope.sh` (in `repo-checks`) tests the rules, the full-run cases, untrusted path
+names and the reporting script, and fails when a job of `build.yml` doesn't need `scope`, or is
+neither a job that is skipped on a light run nor a reporting job that runs `ci-required.sh`. A new
+job in `build.yml` follows one of the two patterns. A unit test that starts reading another file
+outside the app folders adds that file to the app group of the rules.
 
 ### When the GitHub UI runners are failing: a proof from the owner's Mac
 

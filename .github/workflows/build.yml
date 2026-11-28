@@ -6,6 +6,13 @@ name: build
 # Mac when their shards didn't pass (scripts/check-owner-mac-proof.sh; docs/TESTING.md, "When
 # the GitHub UI runners are failing: a proof from the owner's Mac").
 #
+# The scope job decides first whether the change needs the macOS jobs: a change of documents,
+# store text or the site only doesn't, and their required checks then report "Not needed for this
+# change" (scripts/ci-scope.sh, scripts/ci-required.sh; docs/TESTING.md, "Which changes run which
+# jobs"). Every job needs `scope`. A job that does work runs unless the scope said app=false, and
+# also when the scope job failed; a reporting job decides its check with scripts/ci-required.sh.
+# scripts/test-ci-scope.sh fails when a job follows neither rule.
+#
 # Runner: the `xcode-27` image (macOS with Xcode 27), with Xcode 27.2 selected explicitly so CI
 # matches the local toolchain. See docs/TESTING.md, "Continuous integration".
 
@@ -42,8 +49,41 @@ env:
   SIMULATOR_RUNTIMES_ON_DISK_IMAGES: com.apple.CoreSimulator.SimRuntime.watchOS-27-0 com.apple.CoreSimulator.SimRuntime.tvOS-27-0
 
 jobs:
+  # Classifies the changed paths (scripts/ci-scope-rules.txt). Its only output is app=true (a
+  # full run) or app=false (a light run); the summary lists the paths and the reason. Path and
+  # branch names are untrusted: they reach the script through the environment and git, never the
+  # command line.
+  scope:
+    name: scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      app: ${{ steps.scope.outputs.app }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Which jobs this change needs
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          NOPE_CI_EVENT: ${{ github.event_name }}
+          NOPE_CI_BASE_REF: ${{ github.base_ref }}
+          NOPE_CI_HEAD_REF: ${{ github.head_ref }}
+          NOPE_CI_FULL_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'ci:full') }}
+          NOPE_CI_PR: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/ci-scope.sh "$BASE_SHA" "$HEAD_SHA" >> "$GITHUB_OUTPUT"
+
   c2pa-lib:
     name: c2pa-lib
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' }}
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
@@ -141,9 +181,11 @@ jobs:
           path: c2pa-lib-work/C2PAC.xcframework.zip
           retention-days: 30
 
-  unit-tests:
-    name: unit-tests
-    needs: c2pa-lib
+  # The unit tests; the required check `unit-tests` below reports their result.
+  unit-tests-run:
+    name: unit-tests-run
+    needs: [scope, c2pa-lib]
+    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.c2pa-lib.result == 'success' }}
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
@@ -191,6 +233,23 @@ jobs:
           path: unit-tests.xcresult
           retention-days: 7
 
+  unit-tests:
+    name: unit-tests
+    needs: [scope, unit-tests-run]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The unit tests passed, or the change doesn't need them
+        env:
+          SCOPE_RESULT: ${{ needs.scope.result }}
+          SCOPE_APP: ${{ needs.scope.outputs.app }}
+          WORK: ${{ needs.unit-tests-run.result }}
+        run: scripts/ci-required.sh unit-tests "$SCOPE_RESULT" "$SCOPE_APP" "$WORK"
+
   # The UI tests are built once, then run in shards: six on the iPhone Simulator and five on
   # the iPad Simulator, each its own job. scripts/ui-test-shards.txt assigns every test to one
   # shard per device, balanced by test time measured on the runner; repo checks fail when a
@@ -203,7 +262,8 @@ jobs:
   # their names.
   ui-build:
     name: ui-build
-    needs: c2pa-lib
+    needs: [scope, c2pa-lib]
+    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.c2pa-lib.result == 'success' }}
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
@@ -241,7 +301,8 @@ jobs:
 
   ui-tests-shard:
     name: ui-tests ${{ matrix.shard }}/6
-    needs: ui-build
+    needs: [scope, ui-build]
+    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.ui-build.result == 'success' }}
     runs-on: xcode-27
     # About 93 to 102 minutes of tests by the listed times (most of them estimates, docs/TESTING.md;
     # `scripts/ui-test-shards.sh times`) and 7 of setup; on a runner that has to remount a
@@ -293,7 +354,7 @@ jobs:
   # a proof from the owner's Mac").
   ui-tests:
     name: ui-tests
-    needs: ui-tests-shard
+    needs: [scope, ui-tests-shard]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -304,18 +365,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: All iPhone shards passed, or a proof from the owner's Mac
+      - name: All iPhone shards passed, or a proof from the owner's Mac, or the change doesn't need them
         env:
+          SCOPE_RESULT: ${{ needs.scope.result }}
+          SCOPE_APP: ${{ needs.scope.outputs.app }}
           SHARDS: ${{ needs.ui-tests-shard.result }}
           NOPE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           GH_TOKEN: ${{ github.token }}
-        run: scripts/check-owner-mac-proof.sh ui-tests "$SHARDS"
+        run: scripts/ci-required.sh --or-owner-mac-proof ui-tests "$SCOPE_RESULT" "$SCOPE_APP" "$SHARDS"
 
   # The source link test is skipped on iPad: there the source link wasn't found in the Settings
   # popover (docs/TESTING.md, issue #147). The privacy policy link test runs on iPad.
   ui-tests-ipad-shard:
     name: ui-tests-ipad ${{ matrix.shard }}/5
-    needs: ui-build
+    needs: [scope, ui-build]
+    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.ui-build.result == 'success' }}
     runs-on: xcode-27
     # About 117 to 124 minutes of tests by the listed times (most of them estimates;
     # `scripts/ui-test-shards.sh times`) and 7 of setup, up to 12.5 more for a runtime remount,
@@ -365,7 +429,7 @@ jobs:
   # a proof from the owner's Mac").
   ui-tests-ipad:
     name: ui-tests-ipad
-    needs: ui-tests-ipad-shard
+    needs: [scope, ui-tests-ipad-shard]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -376,12 +440,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: All iPad shards passed, or a proof from the owner's Mac
+      - name: All iPad shards passed, or a proof from the owner's Mac, or the change doesn't need them
         env:
+          SCOPE_RESULT: ${{ needs.scope.result }}
+          SCOPE_APP: ${{ needs.scope.outputs.app }}
           SHARDS: ${{ needs.ui-tests-ipad-shard.result }}
           NOPE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           GH_TOKEN: ${{ github.token }}
-        run: scripts/check-owner-mac-proof.sh ui-tests-ipad "$SHARDS"
+        run: scripts/ci-required.sh --or-owner-mac-proof ui-tests-ipad "$SCOPE_RESULT" "$SCOPE_APP" "$SHARDS"
 
   # The Apple Watch app's UI tests (issue #63), with a simulated phone and accessibility audits.
   # Three jobs, so the required check keeps its name: the tests ("ui-tests-watch 1/1"); the same
@@ -392,7 +458,8 @@ jobs:
   # second job (docs/TESTING.md, "A runner that is lost").
   ui-tests-watch-run:
     name: ui-tests-watch 1/1
-    needs: c2pa-lib
+    needs: [scope, c2pa-lib]
+    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.c2pa-lib.result == 'success' }}
     runs-on: xcode-27
     timeout-minutes: 45
     env:
@@ -460,8 +527,8 @@ jobs:
 
   ui-tests-watch-again:
     name: ui-tests-watch 1/1 (second runner)
-    needs: [c2pa-lib, ui-tests-watch-run]
-    if: ${{ !cancelled() && needs.c2pa-lib.result == 'success' && needs.ui-tests-watch-run.result != 'success' && needs.ui-tests-watch-run.outputs.ended != 'yes' }}
+    needs: [scope, c2pa-lib, ui-tests-watch-run]
+    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.c2pa-lib.result == 'success' && needs.ui-tests-watch-run.result != 'success' && needs.ui-tests-watch-run.outputs.ended != 'yes' }}
     runs-on: xcode-27
     timeout-minutes: 45
     env:
@@ -523,7 +590,7 @@ jobs:
   # the owner's Mac, as `ui-tests` (scripts/check-owner-mac-proof.sh).
   ui-tests-watch:
     name: ui-tests-watch
-    needs: [ui-tests-watch-run, ui-tests-watch-again]
+    needs: [scope, ui-tests-watch-run, ui-tests-watch-again]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -534,12 +601,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: The watch tests passed, on the first runner or on the second, or a proof from the owner's Mac
+      - name: The watch tests passed, on the first runner or on the second, or a proof from the owner's Mac, or the change doesn't need them
         env:
+          SCOPE_RESULT: ${{ needs.scope.result }}
+          SCOPE_APP: ${{ needs.scope.outputs.app }}
           SHARDS: ${{ (needs.ui-tests-watch-run.result == 'success' || needs.ui-tests-watch-again.result == 'success') && 'success' || needs.ui-tests-watch-run.result }}
           NOPE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           GH_TOKEN: ${{ github.token }}
-        run: scripts/check-owner-mac-proof.sh ui-tests-watch "$SHARDS"
+        run: scripts/ci-required.sh --or-owner-mac-proof ui-tests-watch "$SCOPE_RESULT" "$SCOPE_APP" "$SHARDS"
 
   # The oldest supported versions, iOS and watchOS 26 (AGENTS.md, "Code"; docs/TESTING.md,
   # "Continuous integration"), on the same Xcode 27 runner: the unit tests, the first iPhone UI
@@ -547,7 +616,8 @@ jobs:
   # (scripts/add-simulator-runtime.sh). The `oldest-os` job passes when all three pass.
   unit-tests-oldest-os:
     name: unit-tests (iOS 26)
-    needs: c2pa-lib
+    needs: [scope, c2pa-lib]
+    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.c2pa-lib.result == 'success' }}
     runs-on: xcode-27
     # About 10 minutes to download the runtime (scripts/add-simulator-runtime.sh allows two
     # attempts of up to 40 minutes each), up to 12.5 for the runtime wait and 20 of build and
@@ -588,7 +658,8 @@ jobs:
 
   ui-tests-oldest-os:
     name: ui-tests 1/6 (iOS 26)
-    needs: ui-build
+    needs: [scope, ui-build]
+    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.ui-build.result == 'success' }}
     runs-on: xcode-27
     # The iPhone shard's 150 minutes, and about 10 to download the runtime.
     timeout-minutes: 160
@@ -629,7 +700,8 @@ jobs:
 
   ui-tests-watch-oldest-os:
     name: ui-tests-watch (watchOS 26)
-    needs: c2pa-lib
+    needs: [scope, c2pa-lib]
+    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.c2pa-lib.result == 'success' }}
     runs-on: xcode-27
     # The watch job's 45 minutes, about 10 to download the runtime and up to 12.5 for the
     # runtime wait (scripts/wait-for-simulator-runtimes.sh, through prepare-simulator.sh).
@@ -685,16 +757,22 @@ jobs:
 
   oldest-os:
     name: oldest-os
-    needs: [unit-tests-oldest-os, ui-tests-oldest-os, ui-tests-watch-oldest-os]
+    needs: [scope, unit-tests-oldest-os, ui-tests-oldest-os, ui-tests-watch-oldest-os]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: The unit, UI and watch tests passed on iOS and watchOS 26
-        run: >
-          [[ "${{ needs.unit-tests-oldest-os.result }}" == success
-          && "${{ needs.ui-tests-oldest-os.result }}" == success
-          && "${{ needs.ui-tests-watch-oldest-os.result }}" == success ]]
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The unit, UI and watch tests passed on iOS and watchOS 26, or the change doesn't need them
+        env:
+          SCOPE_RESULT: ${{ needs.scope.result }}
+          SCOPE_APP: ${{ needs.scope.outputs.app }}
+          UNIT: ${{ needs.unit-tests-oldest-os.result }}
+          UI: ${{ needs.ui-tests-oldest-os.result }}
+          WATCH: ${{ needs.ui-tests-watch-oldest-os.result }}
+        run: scripts/ci-required.sh oldest-os "$SCOPE_RESULT" "$SCOPE_APP" "$UNIT" "$UI" "$WATCH"
 
   # External validators on the pipeline-generated fixtures (issue #58): c2patool and exiftool
   # -validate, both maintainer-approved (security/allowed-dependencies.txt). They are installed
@@ -703,7 +781,8 @@ jobs:
   # approved, so it isn't installed and doesn't run here.
   file-compat:
     name: file-compat
-    needs: unit-tests
+    needs: [scope, unit-tests-run]
+    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.unit-tests-run.result == 'success' }}
     runs-on: xcode-27
     timeout-minutes: 20
     steps:
@@ -724,9 +803,12 @@ jobs:
       - name: Validate every fixture
         run: scripts/check-file-compat.sh --require "c2patool exiftool" compat-fixtures
 
-  docs:
-    name: docs
-    needs: c2pa-lib
+  # The DocC build and the docs/api check; the required check `docs` below reports their result.
+  # A change of documents alone can't change them, so a light run skips them.
+  docs-run:
+    name: docs-run
+    needs: [scope, c2pa-lib]
+    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.c2pa-lib.result == 'success' }}
     runs-on: xcode-27
     timeout-minutes: 20
     steps:
@@ -741,3 +823,20 @@ jobs:
         run: mkdir -p build/c2pa-lib && (cd build/c2pa-lib && unzip -q ../../C2PAC.xcframework.zip)
       - name: DocC build (warnings as errors), documentation coverage and docs/api check
         run: scripts/check-docs.sh DerivedData
+
+  docs:
+    name: docs
+    needs: [scope, docs-run]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The DocC build and the docs/api check passed, or the change doesn't need them
+        env:
+          SCOPE_RESULT: ${{ needs.scope.result }}
+          SCOPE_APP: ${{ needs.scope.outputs.app }}
+          WORK: ${{ needs.docs-run.result }}
+        run: scripts/ci-required.sh docs "$SCOPE_RESULT" "$SCOPE_APP" "$WORK"
