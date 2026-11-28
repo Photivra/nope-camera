@@ -1,0 +1,51 @@
+# The groups of changed paths for scripts/ci-scope.sh (docs/TESTING.md, "Which changes run which
+# jobs"). One rule per line: a group and a pattern. The first rule that matches a path decides its
+# group; a path that no rule matches is in the group "none", which runs everything.
+#
+# Groups: "app" and "ci" run everything; "docs", "store" and "site" are light: they need no
+# build, unit tests, UI tests or DocC build. A change is light only when every path is light.
+#
+# A pattern is a shell pattern matched against the whole path from the top of the repository, in
+# which "*" also matches "/". So "Sources/*" is everything under Sources/, and "*.md" is a
+# Markdown file in any folder that an earlier rule hasn't claimed. Keep the full-run groups first.
+
+# The app, its tests, the package and everything the build reads.
+app Sources/*
+app App/*
+app Tests/*
+app Tools/*
+app Vendor/*
+app c2pa-lib/*
+app Config/*
+app security/*
+app Package.swift
+app Package.resolved
+app *.xcodeproj/*
+app *.xcworkspace/*
+app *.xcstrings
+app *.xcassets
+app *.xcassets/*
+app *.docc
+app *.docc/*
+app docs/api/*
+# Repository files the unit tests read: LICENSE and NOTICE (AboutScreenTests compares the bundled
+# copies) and the design tokens (DesignTokensTests). A test that starts reading another file
+# outside the folders above adds it here.
+app LICENSE
+app NOTICE
+app docs/design/tokens.md
+
+# CI and the scripts it runs.
+ci .github/*
+ci scripts/*
+
+# Documents.
+docs docs/*
+docs *.md
+docs llms.txt
+
+# The App Store text and screenshots.
+store store/*
+
+# The website: the pages workflow has its own checks.
+site site/*
