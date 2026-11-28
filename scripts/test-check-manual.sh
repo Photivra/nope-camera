@@ -70,6 +70,7 @@ write("manual/facts.json", json.dumps({
     "x.default": {"text": "Off", "compare": "A new NopeSettings()'s value"}}, indent=2))
 write("manual/shots.json", json.dumps({"devices": {"iphone": "A Simulator"}, "shots": {
     "pic": {"device": "iphone", "state": "The camera", "crop": "The status line"}}}, indent=2))
+write("manual/settings.json", json.dumps({"settings.formats": {"title": "Formats", "place": "Photos"}}, indent=2))
 write("manual/released-ids.txt", "# Released identifiers.\nalpha\nalpha#how\n")
 png, heic = b"png bytes", b"heic bytes"
 write("manual/shots/pic.png", png)
@@ -206,10 +207,10 @@ expect pass "no app folder yet: the comparison is skipped" "not in the repositor
 expect pass "a removed topic that shipped is listed with its replacement" "" \
   "printf 'old-topic\n' >>manual/released-ids.txt && json_set manual/manual.json 'd[\"removed\"] = {\"old-topic\": \"beta\"}'"
 expect pass "the release check, with every gate decided and every topic and picture there" "(release)" \
-  "json_set manual/gates.json 'd[\"g\"][\"state\"] = \"shipped\"; d[\"part\"][\"state\"] = \"shipped\"' && sub $alpha 'A string that does not exist yet' 'Formats' && sub $gamma 'settings: settings.notYet' 'settings: settings.fastShutter' && sub $gamma '{ui:A key that is not there yet}' '{ui:Done}' && sub $gamma 'tests: GammaTests' 'tests: AlphaTests' && json_set manual/manual.json 'd[\"groups\"][1][\"topics\"].remove(\"delta\")' && rebuild" --release
+  "json_set manual/gates.json 'd[\"g\"][\"state\"] = \"shipped\"; d[\"part\"][\"state\"] = \"shipped\"' && sub $alpha 'A string that does not exist yet' 'Formats' && sub $gamma 'settings: settings.notYet' 'settings: settings.fastShutter' && json_set manual/settings.json 'd[\"settings.fastShutter\"] = {\"title\": \"Fast Shutter\", \"place\": \"Camera\"}' && sub $gamma '{ui:A key that is not there yet}' '{ui:Done}' && sub $gamma 'tests: GammaTests' 'tests: AlphaTests' && json_set manual/manual.json 'd[\"groups\"][1][\"topics\"].remove(\"delta\")' && rebuild" --release
 
 expect pass "--record-released records the identifiers once the release check passes" "" \
-  "json_set manual/gates.json 'd[\"g\"][\"state\"] = \"shipped\"; d[\"part\"][\"state\"] = \"shipped\"' && sub $alpha 'A string that does not exist yet' 'Formats' && sub $gamma 'settings: settings.notYet' 'settings: settings.fastShutter' && sub $gamma '{ui:A key that is not there yet}' '{ui:Done}' && sub $gamma 'tests: GammaTests' 'tests: AlphaTests' && json_set manual/manual.json 'd[\"groups\"][1][\"topics\"].remove(\"delta\")' && rebuild && python3 -I $build --root . --record-released >/dev/null && grep -qx 'beta#more' manual/released-ids.txt && grep -qx 'gamma' manual/released-ids.txt && [[ \$(grep -cx 'alpha' manual/released-ids.txt) == 1 ]]" --release
+  "json_set manual/gates.json 'd[\"g\"][\"state\"] = \"shipped\"; d[\"part\"][\"state\"] = \"shipped\"' && sub $alpha 'A string that does not exist yet' 'Formats' && sub $gamma 'settings: settings.notYet' 'settings: settings.fastShutter' && json_set manual/settings.json 'd[\"settings.fastShutter\"] = {\"title\": \"Fast Shutter\", \"place\": \"Camera\"}' && sub $gamma '{ui:A key that is not there yet}' '{ui:Done}' && sub $gamma 'tests: GammaTests' 'tests: AlphaTests' && json_set manual/manual.json 'd[\"groups\"][1][\"topics\"].remove(\"delta\")' && rebuild && python3 -I $build --root . --record-released >/dev/null && grep -qx 'beta#more' manual/released-ids.txt && grep -qx 'gamma' manual/released-ids.txt && [[ \$(grep -cx 'alpha' manual/released-ids.txt) == 1 ]]" --release
 expect pass "--record-released refuses while the release check fails" "" \
   "! python3 -I $build --root . --record-released >record.log && grep -q 'released-ids.txt is unchanged' record.log && ! grep -qx 'beta' manual/released-ids.txt"
 expect pass "build-manual.py runs isolated, ignoring PYTHONPATH" "" \
@@ -247,6 +248,12 @@ expect fail "an unknown sheet" "unknown identifier 'sheet.formats'" "sub $alpha 
 expect fail "an unknown watch control" "unknown identifier 'watch.delay'" "sub $alpha 'watch.shutter' 'watch.delay'"
 expect fail "an A to Z entry with an unknown identifier" "unknown identifier 'q.zoom'" "sub $alpha 'Alpha = q.grid' 'Alpha = q.zoom'"
 expect fail "an A to Z entry with a malformed identifier" "is not a dotted identifier" "sub $alpha 'Alpha = q.grid' 'Alpha = grid'"
+
+# The words of a setting's place (manual/settings.json).
+expect fail "a setting in the output with no entry" "no entry for settings.formats" "echo '{}' >manual/settings.json"
+expect fail "an entry that is no SettingsID" "is no SettingsID raw value" "json_set manual/settings.json 'd[\"settings.gone\"] = {\"title\": \"Gone\", \"place\": \"\"}'"
+expect fail "an entry no topic names" "is named by no topic" "json_set manual/settings.json 'd[\"settings.fastShutter\"] = {\"title\": \"Fast Shutter\", \"place\": \"Camera\"}'"
+expect fail "an entry without its place" "needs its title and its place" "json_set manual/settings.json 'del d[\"settings.formats\"][\"place\"]'"
 
 # The body's subset (8.2).
 expect fail "an unknown {ui:} key" "is not a key of the String Catalogs" "sub $alpha '{ui:Done}' '{ui:Gone}'"

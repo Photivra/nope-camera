@@ -495,6 +495,12 @@ class Context:
                 report.error("manual/shots.json", f"\"{name}\" must be an object")
                 self.shots[name] = {}
         self.used_facts = set()
+        # The English title and place of each setting a topic names (manual/settings.json), for
+        # the site's words of a settings: link. A NopeUI unit test of group MA compares each
+        # entry with SettingsText.title(of:) and SettingsSearch.place(of:).
+        self.settings_places = read_object(root, "manual/settings.json", report)
+        self.named_settings = set()     # settings named anywhere
+        self.required_settings = set()  # settings named in text that is in the output
         self.topic_files = {}  # id -> parsed topic
         self.planned = set()   # ids listed in manual.json
         self.release = False
@@ -604,8 +610,11 @@ def parse_tokens(segment, is_strong, where, ctx, strict, problems, spans):
                 topic_id, _, anchor = rest.partition("#")
                 spans.append(link_span(link_text, topic_id, anchor or None, ctx, strict, problems))
             elif scheme == "settings":
+                ctx.named_settings.add(rest)
                 if strict and rest not in ctx.settings_ids:
                     problems.append(f"unknown setting {rest!r} (no SettingsID has that raw value)")
+                elif strict:
+                    ctx.required_settings.add(rest)
                 spans.append({"text": link_text, "setting": rest})
             else:
                 problems.append(f"links go to a topic: or a settings: address, never to another site ({target!r})")
@@ -709,12 +718,15 @@ def resolve_topic(topic, group, ctx):
     for claim in header.get("claims", []):
         if claim not in ctx.claim_ids:
             report.error(path, f"unknown claim {claim!r} (the claim table of {CLAIMS_SOURCE})")
+    ctx.named_settings.update(header.get("settings", []))
     for key in ("settings", "controls", "screens"):
         for value in header.get(key, []):
             if not DOTTED_RE.match(value):
                 report.error(path, f"{key}: {value!r} is not a dotted identifier such as settings.fastShutter")
             elif key == "settings" and strict and value not in ctx.settings_ids:
                 report.error(path, f"unknown setting {value!r} (no SettingsID has that raw value)")
+            elif key == "settings" and strict:
+                ctx.required_settings.add(value)
             elif key != "settings" and strict:
                 check_identifier(value, path, ctx)
     if "needs" in header and strict and header["needs"] not in ctx.availability:
@@ -1034,6 +1046,7 @@ def build_document(root, language, ctx):
                 index.append(item)
     index.sort(key=lambda item: (fold(item["entry"]), item["entry"]))
 
+    check_settings_places(ctx)
     unused = sorted(set(ctx.facts) - ctx.used_facts)
     for fact in unused:
         report.error("manual/facts.json", f"fact {fact!r} is used by no topic")
@@ -1096,6 +1109,20 @@ def included_anchor(topic, anchor, ctx):
         if kind == "heading" and data[1] == anchor:
             return ctx.gate_included(gate) if gate in ctx.gates or gate is None else False
     return False
+
+
+def check_settings_places(ctx):
+    where = "manual/settings.json"
+    for setting in sorted(ctx.required_settings - set(ctx.settings_places)):
+        ctx.report.error(where, f"no entry for {setting}: its English title and place, as Settings search shows them")
+    for setting, entry in sorted(ctx.settings_places.items()):
+        if setting not in ctx.settings_ids:
+            ctx.report.error(where, f"{setting} is no SettingsID raw value")
+        if not isinstance(entry, dict) or not isinstance(entry.get("title"), str) or not entry.get("title") \
+                or not isinstance(entry.get("place"), str):
+            ctx.report.error(where, f"{setting} needs its title and its place (the place is empty for the Settings list)")
+        if setting not in ctx.named_settings:
+            ctx.report.error(where, f"{setting} is named by no topic")
 
 
 def check_gates(ctx):

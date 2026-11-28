@@ -1,0 +1,10 @@
+{
+  "settings.fastShutter": {
+    "title": "Fast Shutter",
+    "place": "Camera"
+  },
+  "settings.formats": {
+    "title": "Formats",
+    "place": "Photos"
+  }
+}

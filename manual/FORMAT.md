@@ -55,3 +55,20 @@ other reader agree:
 **The hash** is the SHA-256, in lowercase hexadecimal, of the topic without its `hash` key,
 written as JSON with sorted keys, no spaces and no ASCII escaping (`topic_hash`). The site
 carries it in each topic page's `meta name="manual-hash"`.
+
+## The words of a setting's place: `settings.json`
+
+A `[text](settings:id)` link is a button in the app, which knows where each setting is. The site
+writes the words instead ("Settings › Camera › Fast Shutter"), and takes them from
+`manual/settings.json`: for each `SettingsID` raw value a topic names, its English `title` and
+`place`, as Settings search shows them (`SettingsText.title(of:)` and `SettingsSearch.place(of:)`;
+the place is empty for a row of the Settings list itself).
+
+```json
+{ "settings.fastShutter": { "title": "Fast Shutter", "place": "Camera" } }
+```
+
+The check fails when a setting named in text that is in the output has no entry, when an entry is
+no `SettingsID` raw value, lacks its title or place, or is named by no topic. A NopeUI unit test
+(group MA) compares every entry with the app's own title and place, so the words can't drift from
+the app's.
