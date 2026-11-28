@@ -484,6 +484,8 @@ def parse_tokens(segment, is_strong, where, ctx, strict, problems, spans):
             if not isinstance(fact, dict) or not fact.get("text"):
                 problems.append(f"unknown fact {key!r} (manual/facts.json)")
                 fact = {"text": key}
+            elif strict and fact.get("gate") and not ctx.gate_included(fact["gate"]):
+                problems.append(f"fact {key!r} waits for gate {fact['gate']}, and this text is in the output")
             span = {"text": fact["text"]}
             if is_strong:
                 span["strong"] = True

@@ -229,6 +229,8 @@ expect fail "a {ui:} key with plural variants" "has plural, device or phrase var
 expect fail "a {ui:} key with a placeholder" "has a placeholder" "sub $alpha '{ui:Done}' '{ui:Photo %@}'"
 expect fail "an unknown watch {ui:} key" "is not a key of the String Catalogs" "sub $alpha '{ui:watch:Take Photo}' '{ui:watch:Formats}'"
 expect fail "an unknown fact" "unknown fact 'y.default'" "sub $alpha '{fact:x.default}' '{fact:y.default}'"
+expect fail "a fact behind a pending gate in text that is in the output" "waits for gate g" "json_set manual/facts.json 'd[\"x.default\"][\"gate\"] = \"g\"'"
+expect pass "a fact behind a pending gate in a pending part" "" "json_set manual/facts.json 'd[\"y.gated\"] = {\"text\": \"On\", \"compare\": \"A value\", \"gate\": \"part\"}' && sub $alpha 'in a pending part.' 'in a pending part, {fact:y.gated}.'"
 expect fail "a fact used by no topic" "is used by no topic" "json_set manual/facts.json 'd[\"z.unused\"] = d[\"x.default\"]'"
 expect fail "a fact without what its test compares" "needs its text and what ManualFactsTests compares" "json_set manual/facts.json 'del d[\"x.default\"][\"compare\"]'"
 expect fail "a link to an unknown topic" "link to an unknown topic 'nowhere'" "sub $beta '(topic:alpha)' '(topic:nowhere)'"
