@@ -92,6 +92,73 @@ lines instead.
 keyboard only, 200% and 400% zoom, 320 px wide, both themes, print preview at Letter and A4):
 not yet done. Record the date, devices and result here.
 
+## The manual
+
+The user manual, Help in the app and `/help/` on the site, has one source: `manual/`
+(`docs/design/manual-1.1.md`, section 8). One Markdown file per topic in `manual/en-US/`, in a
+fixed subset, with a header naming what the topic covers and the tests that prove it;
+`manual.json` holds the groups and their topics, `gates.json` the gates, `shots.json` the
+pictures, `facts.json` the values the code decides, and `released-ids.txt` the identifiers that
+have shipped.
+
+```sh
+scripts/build-manual.py          # write the app's file from manual/ and the String Catalogs
+scripts/test-check-manual.sh     # each rule of the check, with a passing and a failing case
+scripts/check-manual.sh          # the committed file and every rule; seconds, no build
+```
+
+`scripts/build-manual.py` writes `Sources/NopeUI/Resources/Manual/en.lproj/manual.json`. Run it
+after changing `manual/` or a string a topic quotes, and commit the file with the change: the
+check fails while the committed file is not what the source builds. Until that folder exists in
+the repository, the comparison is skipped and the check says so. Both scripts run in
+`repo-checks`.
+
+What `check-manual.sh` fails on:
+
+- **The header.** An unknown, repeated, empty or missing key; an `id` that is not the file's
+  name; an unknown `kind`, platform, claim (the claim table in `docs/store/README.md`) or gate; a
+  `settings:` value that is no `SettingsID` raw value; a `needs:` value that is no property of
+  `SettingsSearch.Availability`; a `tests:` entry (`File` or `File/testName`) with no such file
+  under `Tests/` or `App/`, or no such test function in it; a summary that is not one sentence of
+  at most 150 characters.
+- **The body.** Anything outside the subset: raw HTML, tables, nested lists, other heading
+  levels, headings without a `{#anchor}`, images that are not `shot:` pictures, links that are
+  not `topic:` or `settings:` addresses. A `{ui:Key}` that is not a key of the app's String
+  Catalogs (`{ui:watch:Key}` for the watch app's), or one with plural, device or phrase variants
+  or a placeholder; a `{fact:id}` not in `facts.json`, or a fact no topic uses; a link to an
+  unknown topic or a heading that isn't there; steps not numbered from 1; more than 250 words, or
+  more than nine steps; a task with no steps.
+- **Statements that need a source.** A word that marks a statement about processing, tracking,
+  the network, signing, metadata, location or privacy, in a topic with no `claims:` and outside a
+  `{ui:...}` of a Honesty catalog.
+- **The structure.** A topic in no group or in two; a screen claimed by two topics; an A to Z
+  entry given twice, or pointing to a missing heading; an identifier of `released-ids.txt` that
+  no longer exists (a removed topic is listed under `"removed"` in `manual.json` with its
+  replacement); a language folder other than `en-US`, which is not built yet.
+- **Gates.** A gate with no state or no decision named; a topic or part whose gate was dropped and
+  that is still there. A topic or part whose gate is `pending` is checked as written but left out
+  of every output, and its interface names, settings and tests are not looked up until it ships.
+- **Pictures.** A `shot:` not in `shots.json`; a picture of `shots.json` used by no topic or by
+  two; alternative text that is not 20 to 250 characters, says "screenshot" or equals its caption;
+  a captured file whose SHA-256 is not the one in `manual/shots/manifest.json`; an app picture
+  over 60 KB, or all of them over 2 MB, or more than 50 pictures. A picture that isn't captured
+  yet is left out of the output.
+- **Size.** The app's file over 250 KB.
+
+Options:
+
+- `--release` also fails while any gate is pending, any topic of `manual.json` has no file, any
+  link goes to a topic in no output, any picture is not captured or was captured for another
+  version, or the app's file is missing. Run it before the release.
+- `--site DIR` compares a built site with the app's file: every topic has a page at
+  `help/<id>/index.html` whose `meta name="manual-hash"` equals the topic's hash in the app's
+  file, and there is no page for a topic the app doesn't have.
+- `--touched BASE` lists the topics whose file, tests, settings or quoted strings a diff since
+  `BASE` touches, for the author and the reviewer. It never fails for that.
+
+At a release, `scripts/build-manual.py --record-released` adds every topic id and heading anchor
+of the output to `manual/released-ids.txt`; from then on the check keeps them from changing.
+
 ## Unit tests and coverage
 
 The logic modules are tested with Swift Testing, against fakes of the hardware protocols:
