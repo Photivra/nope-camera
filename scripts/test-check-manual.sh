@@ -204,6 +204,8 @@ expect pass "the release check, with every gate decided and every topic and pict
 
 # The committed file (8.6, step 1).
 expect fail "the committed file differs from what manual/ builds" "run scripts/build-manual.py" "sub $beta 'What beta does' 'What beta now does'"
+expect fail "the committed file with other line ends" "is not what manual/ builds" "python3 -I -c 'p = \"Sources/NopeUI/Resources/Manual/en.lproj/manual.json\"; d = open(p, \"rb\").read(); open(p, \"wb\").write(d.replace(b\"\\n\", b\"\\r\\n\"))'"
+expect fail "a stale file of a language that is no longer built" "no folder of manual/ builds it any more" "mkdir -p Sources/NopeUI/Resources/Manual/es.lproj && cp Sources/NopeUI/Resources/Manual/en.lproj/manual.json Sources/NopeUI/Resources/Manual/es.lproj/"
 expect fail "the committed file is missing" "missing: run scripts/build-manual.py" "rm Sources/NopeUI/Resources/Manual/en.lproj/manual.json"
 
 # The header (8.2).

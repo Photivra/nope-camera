@@ -1111,8 +1111,8 @@ def command_build(args):
         text = serialize(document)
         path = os.path.join(args.root, app_file(language))
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as handle:
-            handle.write(text)
+        with open(path, "wb") as handle:
+            handle.write(text.encode("utf-8"))
         print(f"wrote {app_file(language)}: {len(document['topics'])} topics, {len(text.encode('utf-8'))} bytes")
     if args.record_released:
         listed = set(read_released(args.root))
@@ -1140,15 +1140,25 @@ def command_check(args):
             report.error(app_file(language), f"{size} bytes; the text is at most {TEXT_BYTES_MAX} for each language")
         path = os.path.join(args.root, app_file(language))
         if os.path.isdir(app_dir) or args.release:
-            committed = read_text("", path) if os.path.exists(path) else None
+            # Bytes, not text: a file with other line ends is not the file the build writes.
+            committed = None
+            if os.path.exists(path):
+                with open(path, "rb") as handle:
+                    committed = handle.read()
             if committed is None:
                 report.error(app_file(language), "missing: run scripts/build-manual.py")
-            elif committed != text:
+            elif committed != text.encode("utf-8"):
                 report.error(app_file(language), "is not what manual/ builds: run scripts/build-manual.py")
         else:
             report.note(APP_DIR, "not in the repository yet (group MA adds it), so the committed file isn't compared")
         if args.site:
             check_site(args.site, document, report)
+    built = {f"{LANGUAGES[language]}.lproj" for language in documents}
+    if os.path.isdir(app_dir):
+        for folder in sorted(os.listdir(app_dir)):
+            stale = os.path.join(app_dir, folder, "manual.json")
+            if folder.endswith(".lproj") and folder not in built and os.path.exists(stale):
+                report.error(f"{APP_DIR}/{folder}/manual.json", "no folder of manual/ builds it any more: delete it")
     if args.touched:
         print_touched(args.root, args.touched, contexts)
     print_report(report)

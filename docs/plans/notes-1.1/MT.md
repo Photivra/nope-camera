@@ -47,8 +47,9 @@ Run on the Mac with `taskpolicy -b nice -n 19`, no build and no Simulator:
 ## Choices where the design left a detail open
 
 1. **The committed app file is not in this branch.** `Sources/` belongs to group MA in wave 1,
-   so this branch commits no file there. The byte comparison runs once
-   `Sources/NopeUI/Resources/Manual/` exists, and `--release` fails without it.
+   so this branch commits no file there. The byte comparison (of bytes, so other line ends fail)
+   runs once `Sources/NopeUI/Resources/Manual/` exists, and `--release` fails without it. A
+   `<language>.lproj/manual.json` that no folder of `manual/` builds fails as stale.
 2. **`{ui:Key}`** looks up the key in `Sources/NopeUI/Resources/{Localizable,Honesty}.xcstrings`
    and `App/Shared/{Localizable,Honesty}.xcstrings`; `{ui:watch:Key}` in
    `App/NopeWatch/Localizable.xcstrings`. The English value is the `en` value, or the key when
@@ -136,7 +137,9 @@ All four are drafts for the owner's Honesty review; group MW finishes them from 
   `scripts/build-manual.py --record-released` at it.
 - **Group MA:** adds `Sources/NopeUI/Resources/Manual/` with the output of
   `scripts/build-manual.py` (the check then compares it byte for byte), and reads the format of
-  choice 7.
+  choice 7. **MA's pull request must also remove the skip** in `command_check` of
+  `scripts/manual_tool.py` (the branch that only notes a missing `Sources/NopeUI/Resources/Manual/`),
+  so that from then on a missing app file fails every check, not only `--release`.
 - **Group MS:** `scripts/site_manual.py` loads `scripts/manual_tool.py` (by file path, as
   `build-manual.py` does, since the scripts run with `python3 -I`), builds from
   `load_manual(root)`, writes each topic's `hash` as `<meta name="manual-hash" content="…">`,
