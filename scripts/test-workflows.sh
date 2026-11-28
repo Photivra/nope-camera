@@ -450,6 +450,31 @@ if (cd "$repo" && scripts/export-and-upload.sh nope.xcarchive.tar "$(printf '0%.
 elif [[ -e "$work/key-seen" || -n "$(ls -A "$work/runner-temp")" ]]; then
   fail "a wrong SHA-256 stops before the key is written"
 else pass "a wrong SHA-256 stops the upload before the key is written"; fi
+# A bad archive stops before the key is written: a symbolic link out of the archive, a member
+# that climbs out with "..", and an archive that check-archive.sh refuses.
+bad_archive() { # bad_archive <name> <tarball>
+  rm -f "$work/key-seen"
+  if (cd "$repo" && scripts/export-and-upload.sh "$2" "$(shasum -a 256 "$repo/$2" | cut -d ' ' -f 1)") >"$work/out" 2>&1; then
+    fail "$1 stops the upload"
+  elif [[ -e "$work/key-seen" || -n "$(ls -A "$work/runner-temp")" ]]; then
+    fail "$1 stops before the key is written"
+  else pass "$1 stops the upload before the key is written"; fi
+}
+cp -R "$repo/build/nope.xcarchive" "$work/linked.xcarchive"
+ln -s /etc "$work/linked.xcarchive/Products/outside"
+(cd "$work" && tar -cf "$repo/linked.tar" linked.xcarchive)
+bad_archive "a symbolic link out of the archive" linked.tar
+grep -q 'points outside the archive' "$work/out" && pass "the link is named" || fail "the link is named"
+# Python writes the member name as given (GNU tar would strip the "../").
+python3 -I -c 'import io, sys, tarfile
+with tarfile.open(sys.argv[1], "w") as t:
+    t.addfile(tarfile.TarInfo("../x"), io.BytesIO(b""))' "$repo/climb.tar"
+bad_archive "a member with .." climb.tar
+grep -q 'absolute path or \.\.' "$work/out" && pass "the climbing member is refused by name" || fail "the climbing member is refused by name"
+cp -R "$repo/build/nope.xcarchive" "$work/broken.xcarchive"
+rm -rf "$work/broken.xcarchive/dSYMs"
+(cd "$work" && tar -cf "$repo/broken.tar" broken.xcarchive)
+bad_archive "an archive check-archive.sh refuses" broken.tar
 if (cd "$repo" && env -u ASC_KEY_P8 scripts/export-and-upload.sh nope.xcarchive.tar "$archive_sha") >"$work/out" 2>&1; then
   fail "a missing secret stops the upload"
 else pass "a missing secret stops the upload"; fi

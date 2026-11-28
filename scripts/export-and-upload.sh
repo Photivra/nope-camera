@@ -14,8 +14,8 @@
 #   WORK_DIR                   a private folder for the key, the export options and the export;
 #                              the runner's temporary folder by default
 #
-# The key is written to a file only the runner's user can read (mode 600, in a folder of mode
-# 700), used by `xcodebuild -exportArchive` for cloud-managed signing and the upload, and
+# The archive is unpacked and checked (scripts/check-archive.sh) first. Only then is the key
+# written to a file only the runner's user can read (mode 600, in a folder of mode 700), used by `xcodebuild -exportArchive` for cloud-managed signing and the upload, and
 # removed by an EXIT trap whether the export passed or failed. The export options are written
 # here at run time, so the repository holds no team ID. Never turns on command tracing and never
 # prints a secret. XCODEBUILD names another command, as the test does.
@@ -47,16 +47,41 @@ key="$work/private_keys/AuthKey_$ASC_KEY_ID.p8"
 cleanup() { rm -rf "$work"; }
 trap cleanup EXIT
 
+# The archive is unpacked into a folder of its own and checked before the key is written, so a
+# bad archive stops the upload with no key on disk. No member may be an absolute path or climb
+# out with "..", and no symbolic link in it may point outside it.
+mkdir "$work/archive"
+if tar -tf "$tarball" | grep -qE '^/|(^|/)\.\.(/|$)'; then
+  echo "upload: $tarball has a member with an absolute path or ..; stopping"; exit 1
+fi
+tar -xf "$tarball" -C "$work/archive"
+if ! python3 -I - "$work/archive" <<'PY'
+import os, sys
+root = os.path.realpath(sys.argv[1])
+bad = []
+for folder, dirs, files in os.walk(root):
+    for name in dirs + files:
+        path = os.path.join(folder, name)
+        if os.path.islink(path):
+            target = os.path.realpath(path)
+            if target != root and not target.startswith(root + os.sep):
+                bad.append(os.path.relpath(path, root))
+for path in bad:
+    print(f"upload: the symbolic link {path} points outside the archive")
+sys.exit(1 if bad else 0)
+PY
+then
+  echo "upload: stopping"; exit 1
+fi
+archive=$(find "$work/archive" -maxdepth 1 -name '*.xcarchive' -type d | head -n 1)
+[[ -n "$archive" ]] || { echo "upload: no .xcarchive in $tarball"; exit 1; }
+scripts/check-archive.sh "$archive"
+
 mkdir -p "$work/private_keys"
 chmod 700 "$work" "$work/private_keys"
 printf '%s\n' "$ASC_KEY_P8" >"$key"
 chmod 600 "$key"
 unset ASC_KEY_P8
-
-tar -xf "$tarball" -C "$work"
-archive=$(find "$work" -maxdepth 1 -name '*.xcarchive' -type d | head -n 1)
-[[ -n "$archive" ]] || { echo "upload: no .xcarchive in $tarball"; exit 1; }
-scripts/check-archive.sh "$archive"
 
 # Export options (xcodebuild -help, "Available keys for -exportOptionsPlist"): App Store Connect
 # distribution, uploaded straight away, automatic signing with cloud-managed certificates, the
