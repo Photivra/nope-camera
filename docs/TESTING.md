@@ -129,8 +129,10 @@ What `check-manual.sh` fails on:
   unknown topic or a heading that isn't there; steps not numbered from 1; more than 250 words, or
   more than nine steps; a task with no steps.
 - **Statements that need a source.** A word that marks a statement about processing, tracking,
-  the network, signing, metadata, location or privacy, in a topic with no `claims:` and outside a
-  `{ui:...}` of a Honesty catalog.
+  the network, signing, metadata, location or privacy, typed in a topic with no `claims:`: in its
+  title, its summary or its body outside a `{ui:...}` token. A quoted string is the app's own
+  reviewed text and covers only itself, so a sentence the topic types around it still needs a
+  claim.
 - **The structure.** A topic in no group or in two; a screen claimed by two topics; an A to Z
   entry given twice, or pointing to a missing heading; an identifier of `released-ids.txt` that
   no longer exists (a removed topic is listed under `"removed"` in `manual.json` with its

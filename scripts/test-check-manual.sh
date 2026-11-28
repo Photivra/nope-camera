@@ -34,7 +34,7 @@ def catalog(strings):
         out[key] = entry
     return json.dumps({"sourceLanguage": "en", "version": "1.0", "strings": out})
 write("Sources/NopeUI/Resources/Localizable.xcstrings", catalog({
-    "Formats": None, "Done": None, "Fixture: Standard": "Standard",
+    "Formats": None, "Location": None, "Done": None, "Fixture: Standard": "Standard",
     "%lld photos": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld photo"}}}}},
     "Photo %@": None}))
 write("Sources/NopeUI/Resources/Honesty.xcstrings", catalog({"Nothing in the file can track you.": None}))
@@ -251,6 +251,9 @@ expect fail "a token in a title" "is plain text, with no tokens or marks" "sub $
 
 # Statements that need a source (8.3).
 expect fail "a claim word with no claim and no Honesty string" "marks a statement about processing, privacy or signing" "sub $alpha 'A short opening paragraph' 'Nothing is tracked in this short opening paragraph'"
+expect fail "a claim word in typed text beside a Honesty string" "'track' marks a statement" "sub $alpha 'A short opening paragraph that says what the task is for.' 'With **{ui:Location}** on, the app never tracks you. {ui:Nothing in the file can track you.}'"
+expect fail "a claim word in a title" "'Sign' marks a statement" "sub $alpha 'title: Alpha task' 'title: Signing alpha'"
+expect fail "a claim word in a summary" "'location' marks a statement" "sub $alpha 'summary: Do the alpha task' 'summary: Keep the location in the alpha task'"
 expect pass "a claim word inside a Honesty sentence needs no claim" "" "sub $alpha 'A short opening paragraph that says what the task is for.' '{ui:Nothing in the file can track you.}' && rebuild"
 
 # The structure (8.6, step 3).

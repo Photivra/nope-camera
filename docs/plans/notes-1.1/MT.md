@@ -54,11 +54,11 @@ Run on the Mac with `taskpolicy -b nice -n 19`, no build and no Simulator:
    `App/NopeWatch/Localizable.xcstrings`. The English value is the `en` value, or the key when
    there is none. A key with two different values, plural, device or phrase variants, or a
    placeholder fails: a topic quotes one whole sentence.
-3. **Honesty sentences (8.3).** A topic with `claims:` covers all of its sentences, as 8.3 reads;
-   otherwise a block with a marked word passes only if it holds a `{ui:...}` from a Honesty
-   table. The words are matched as stems at the start of a word, also after "un": process,
-   track, network, connect, sign, metadata, location, anonym, priva. Only literal text is
-   searched; quoted strings are already reviewed.
+3. **Statements that need a source (8.3).** A topic with `claims:` covers all of its
+   sentences, as 8.3 reads. Without one, a marked word anywhere in the topic's typed text (title,
+   summary, and the body outside `{ui:...}` tokens) fails: a quoted Honesty string covers only its
+   own text (review finding 4). The words are matched as stems at the start of a word, also after
+   "un": process, track, network, connect, sign, metadata, location, anonym, priva.
 4. **Planned topics.** `manual.json` lists all 80 topics now. A listed topic without a file is
    planned: a note before the release, an error with `--release` (decision M14). A link to a
    planned or pending topic is plain text in the output, and an error with `--release`.

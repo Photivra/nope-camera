@@ -121,7 +121,7 @@ def read_json(root, path, report, default=None):
 
 
 def load_catalogs(root, language, report):
-    """{prefix: {key: (value, is_honesty)}} from the String Catalogs that exist."""
+    """{prefix: {key: English value}} from the String Catalogs; None for a key with variants."""
     tables = {}
     for prefix, paths in CATALOGS.items():
         table = {}
@@ -129,17 +129,13 @@ def load_catalogs(root, language, report):
             data = read_json(root, path, report, default={})
             if not data:
                 continue
-            honesty = os.path.basename(path).startswith("Honesty")
             for key, entry in data.get("strings", {}).items():
                 unit = entry.get("localizations", {}).get(language, {})
                 if "variations" in unit or "stringSet" in unit:
                     value = None  # plural, device or phrase variants: not one sentence
                 else:
                     value = unit.get("stringUnit", {}).get("value", key)
-                if key in table and table[key][0] != value:
-                    table[key] = ("\0ambiguous", honesty)
-                else:
-                    table[key] = (value, honesty or table.get(key, (None, False))[1])
+                table[key] = "\0ambiguous" if key in table and table[key] != value else value
         tables[prefix] = table
     return tables
 
@@ -427,7 +423,6 @@ def parse_inline(text, where, ctx, strict, problems):
     not exist yet, so they are not looked up, and it is in no output.
     """
     spans = []
-    honesty = False
     literal = []
     position = 0
     for strong in list(STRONG_RE.finditer(text)) + [None]:
@@ -439,20 +434,18 @@ def parse_inline(text, where, ctx, strict, problems):
         for segment, is_strong in segments:
             if not segment:
                 continue
-            found_honesty, segment_literal = parse_tokens(segment, is_strong, where, ctx, strict, problems, spans)
-            honesty = honesty or found_honesty
-            literal.append(segment_literal)
+            literal.append(parse_tokens(segment, is_strong, where, ctx, strict, problems, spans))
     merged = []
     for span in spans:
         if merged and set(span) == set(merged[-1]) and all(span[k] == merged[-1][k] for k in span if k != "text"):
             merged[-1]["text"] += span["text"]
         else:
             merged.append(dict(span))
-    return merged, honesty, " ".join(literal)
+    return merged, " ".join(literal)
 
 
 def parse_tokens(segment, is_strong, where, ctx, strict, problems, spans):
-    honesty = False
+    """Adds the spans of one segment and returns its typed text, without the quoted strings."""
     literal = []
     position = 0
 
@@ -479,8 +472,7 @@ def parse_tokens(segment, is_strong, where, ctx, strict, problems, spans):
         position = match.end()
         kind, key, link_text, target = match.groups()
         if kind == "ui":
-            value, from_honesty = resolve_ui(key, ctx, strict, problems)
-            honesty = honesty or from_honesty
+            value = resolve_ui(key, ctx, strict, problems)
             plain_value = value if value is not None else key
             span = {"text": plain_value}
             if is_strong:
@@ -516,24 +508,24 @@ def parse_tokens(segment, is_strong, where, ctx, strict, problems, spans):
     rest = segment[position:]
     plain(rest)
     literal.append(rest)
-    return honesty, " ".join(literal)
+    return " ".join(literal)
 
 
 def resolve_ui(key, ctx, strict, problems):
     prefix, sep, name = key.partition(":")
     if not sep or prefix not in CATALOGS:
         prefix, name = "", key
-    value, honesty = ctx.catalogs.get(prefix, {}).get(name, (None, False))
+    value = ctx.catalogs.get(prefix, {}).get(name)
     if value is None:
         if strict:
             problems.append(f"{{ui:{key}}} is not a key of the String Catalogs, or has plural, device or phrase variants")
-        return None, False
+        return None
     if value == "\0ambiguous":
         problems.append(f"{{ui:{key}}} has different English values in two catalogs")
-        return None, False
+        return None
     if re.search(r"%(\d+\$)?[@dlfs]|%lld|\$\{", value):
         problems.append(f"{{ui:{key}}} has a placeholder; use a whole sentence without one")
-    return value, honesty
+    return value
 
 
 def link_span(text, topic_id, anchor, ctx, strict, problems):
@@ -656,19 +648,16 @@ def resolve_topic(topic, group, ctx):
                 report.error(here, "an empty heading")
             block = {"type": "heading", "text": title, "anchor": anchor}
             literal = title
-            honesty = False
         elif kind in ("paragraph", "note", "bullet"):
-            spans, honesty, literal = parse_inline(data, here, ctx, strict and part_included, problems)
+            spans, literal = parse_inline(data, here, ctx, strict and part_included, problems)
             block = {"type": kind, "spans": spans}
         elif kind == "figure":
             block, literal = figure_block(data, here, ctx, part_included)
-            honesty = False
             if block is not None:
                 figures.append(data[1])
         elif kind == "step":
             parts = []
             literal_parts = []
-            honesty = False
             for part_kind, part_data, part_number in data:
                 if part_kind == "figure":
                     figure, figure_literal = figure_block(part_data, f"{path}:{part_number}", ctx, part_included)
@@ -677,8 +666,7 @@ def resolve_topic(topic, group, ctx):
                         figures.append(part_data[1])
                     literal_parts.append(figure_literal)
                 else:
-                    spans, found, literal_part = parse_inline(part_data, here, ctx, strict and part_included, problems)
-                    honesty = honesty or found
+                    spans, literal_part = parse_inline(part_data, here, ctx, strict and part_included, problems)
                     parts.append({"type": "paragraph", "spans": spans})
                     literal_parts.append(literal_part)
             if not parts or parts[0]["type"] != "paragraph":
@@ -687,7 +675,7 @@ def resolve_topic(topic, group, ctx):
             literal = " ".join(literal_parts)
         for problem in problems:
             report.error(here, problem)
-        literal_by_block.append((here, literal, honesty))
+        literal_by_block.append((here, literal))
         if block is None or not part_included:
             continue
         if block["type"] == "step":
@@ -695,13 +683,16 @@ def resolve_topic(topic, group, ctx):
         words += len(block_text(block).split())
         blocks.append(block)
 
-    # Statements that need a source (8.3).
+    # Statements that need a source (8.3). Text typed in the topic (its title, its summary and
+    # everything outside a {ui:...} token) that uses a marked word needs a claim of the claim
+    # table. A quoted string is the app's own reviewed text and covers only itself.
     if not header.get("claims"):
-        for here, literal, honesty in literal_by_block:
+        typed = [(path, header.get("title", "")), (path, header.get("summary", ""))] + literal_by_block
+        for here, literal in typed:
             word = CLAIM_WORD.search(literal or "")
-            if word and not honesty:
+            if word:
                 report.error(here, f"{word.group(0)!r} marks a statement about processing, privacy or signing: "
-                                   "use the Honesty sentence as {ui:...} or name its claim in claims:")
+                                   "name its claim in claims:, or quote the reviewed sentence whole as {ui:...}")
 
     if not included:
         return None
