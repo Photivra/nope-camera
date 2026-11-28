@@ -28,9 +28,19 @@ files() {
 #    Any import form (extra spaces, `import struct StoreKit.X`, `@preconcurrency`), the
 #    Objective-C header, `canImport(StoreKit)` and `RequestReviewAction` count.
 banned='URLSession|NSURLConnection|NWConnection|NWPathMonitor|import Network\b|CFNetwork|CFStream|import WebKit|WKWebView|SFSafariViewController|android\.permission\.INTERNET|java\.net\.|HttpURLConnection|okhttp|retrofit|android\.webkit|Firebase|Crashlytics|Sentry|Amplitude|Mixpanel|\bSegment\b|AppsFlyer|\b(Adjust|AdjustSdk|ADJConfig)\b|GoogleMobileAds|FBSDK|FacebookCore|TelemetryDeck|import[[:space:]]+([a-z]+[[:space:]]+)?StoreKit\b|<StoreKit/|canImport\(StoreKit\)|RequestReviewAction|requestReview|SKStoreReviewController|\bprint\(|\bNSLog\(|\bdebugPrint\('
+#    A file listed in security/allowed-networking.txt (tools outside the app) may use URLSession;
+#    every other banned API still applies to it.
+allowed_networking=$(grep -vE '^\s*(#|$)' security/allowed-networking.txt 2>/dev/null || true)
 while IFS= read -r f; do
   [[ -f "$f" ]] || continue
   if hits=$(grep -nE "$banned" "$f"); then
+    if grep -qxF "$f" <<<"$allowed_networking"; then
+      hits=$(grep -nE "$banned" "$f" | while IFS= read -r h; do
+        rest=$(sed -E 's/URLSession//g' <<<"${h#*:}")
+        grep -qE "$banned" <<<"$rest" && echo "$h"
+      done || true)
+    fi
+    [[ -z "$hits" ]] && continue
     while IFS= read -r h; do report "banned API in $f:$h"; done <<<"$hits"
   fi
 done < <(files)
