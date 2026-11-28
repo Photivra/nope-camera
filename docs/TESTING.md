@@ -25,13 +25,13 @@ Run it when the Mac is otherwise idle: the UI tests are sensitive to load.
 | Step | What it runs | CI job |
 |---|---|---|
 | `repo-checks` | Every command of `repo-checks.yml`, in its order (the quick checks below) | `repo-checks` |
-| `unit-tests` | The coverage gate's and the tag dumper's tests, the NopeKit unit tests with coverage on `build.yml`'s iPhone Simulator, `scripts/check-coverage.sh` ("Unit tests and coverage") | `unit-tests` |
+| `unit-tests` | The coverage gate's and the tag dumper's tests, the NopeKit unit tests with coverage on `build.yml`'s iPhone Simulator, `scripts/check-coverage.sh` ("Unit tests and coverage"), and the store page tool's tests (`swift test --package-path Tools/StorePage`) | `unit-tests-run`, `unit-tests` |
 | `file-compat` | `scripts/check-file-compat.sh` on the unit tests' fixtures, when `c2patool` and `exiftool` are on `PATH` (`scripts/install-file-validators.sh`, "External validators"); otherwise skipped | `file-compat` |
 | `ui-build` | One `build-for-testing` of the app and its UI tests, and the launch screen checks of the built app | `ui-build` |
 | `ui-tests` | Every iPhone shard (`scripts/run-ui-test-shard.sh`) | `ui-tests 1/6` … `6/6`, `ui-tests` |
 | `ui-tests-ipad` | Every iPad shard, without the test the iPad jobs skip (read from `build.yml`) | `ui-tests-ipad 1/5` … `5/5`, `ui-tests-ipad` |
 | `ui-tests-watch` | The watch app's build and UI tests (`scripts/run-watch-ui-tests.sh`) | the three `ui-tests-watch` jobs |
-| `docs` | `scripts/check-docs.sh` | `docs` |
+| `docs` | `scripts/check-docs.sh` | `docs-run`, `docs` |
 | `site` (`--site`) | The site's tools, `scripts/test-check-site.sh` and `scripts/check-site.sh --preview` ("The website") | `site build and checks` |
 | `unit-tests-ios26`, `ui-tests-ios26`, `ui-tests-watch-watchos26` (`--oldest-os`) | The iOS 26 and watchOS 26 jobs, each when its runtime is installed (it isn't downloaded here; `xcodebuild -downloadPlatform iOS -buildVersion 26.5` adds it); otherwise skipped | `unit-tests (iOS 26)`, `ui-tests 1/6 (iOS 26)`, `ui-tests-watch (watchOS 26)`, `oldest-os` |
 
@@ -40,7 +40,8 @@ The devices and the iPad skip are read from `build.yml`, so a change there reach
 `repo-checks.yml` or `pages.yml` has no step in the script and no stated reason why not, or a step
 stands for no job. The jobs with no step: `c2pa-lib`, which builds the C2PA library from source
 and checks it and the Release app for networking code, run by hand when a change touches the
-library ("The C2PA library and the networking check"); the site's dependency review, which
+library ("The C2PA library and the networking check"); `scope`, which decides which jobs a
+change needs and isn't a test; the site's dependency review, which
 GitHub runs on a pull request; and the site's deploy, which publishes.
 
 It stops at the first failure with the step's name, the path of its log and its result bundle,
@@ -82,6 +83,11 @@ scripts/test-check-launch-screen.sh && scripts/check-launch-screen.sh   # add a 
 scripts/test-check-app-store-id.sh
 scripts/test-count-design-screens.sh   # the design screen counts (docs/design/README.md)
 scripts/test-owner-mac-proof.sh   # the content key, the proof check and the proof dry run
+scripts/test-ci-scope.sh   # which changes run which build jobs, and build.yml's scope rule
+scripts/test-run-all-tests.sh   # scripts/run-all-tests.sh has a step for every CI job, and runs
+scripts/test-workflows.sh   # the release workflows' rules, and the archive and upload scripts
+scripts/test-check-store.sh   # the store page check
+scripts/test-check-archive.sh   # the archive check
 ```
 
 Before the release build, `scripts/check-app-store-id.sh` must pass: it fails while
@@ -873,7 +879,7 @@ runners at all ("Which changes run which jobs", below). Jobs:
 | Job | What it runs |
 |---|---|
 | `scope` | `scripts/ci-scope.sh` on an Ubuntu runner: classifies the changed paths and decides a full run or a light run |
-| `unit-tests-run` | Coverage gate tests, the tag dumper's TIFF walker test, NopeKit unit tests on the iOS 27.2 Simulator (they also write and upload the file compatibility fixtures), the coverage gate |
+| `unit-tests-run` | Coverage gate tests, the tag dumper's TIFF walker test, NopeKit unit tests on the iOS 27.2 Simulator (they also write and upload the file compatibility fixtures), the coverage gate, the store page tool's tests (`Tools/StorePage`, recorded responses only) |
 | `unit-tests` | Passes when `unit-tests-run` passed, or when the scope said the change doesn't need it; a required status check |
 | `ui-build` | Builds the app and the UI tests once (`build-for-testing`) and uploads the test run and the apps |
 | `ui-tests 1/6` … `6/6` | The UI tests with accessibility audits on the iPhone 18 Pro Simulator, one shard per job (`test-without-building`) |
@@ -1135,8 +1141,8 @@ two others failed to launch the app within its time limit; both happened on a Si
 runner had to boot itself. Such a run, in which the test runner failed before any test started (any "… while preparing to
 run tests" error, including "Test crashed with signal term while preparing to run tests", which
 ended an iPad shard of build 43786103024 after its Simulator took five minutes to boot), is an
-infrastructure failure and is run again once; a test that failed is never run again (see
-"Infrastructure and test failures" below). `scripts/test-ui-test-shards.sh` tests the scripts.
+infrastructure failure and is run again once; a test that fails runs once more in the same run,
+and a pass then is recorded as flaky (see "Flaky tests" below). `scripts/test-ui-test-shards.sh` tests the scripts.
 
 On the runner the tests wait for state rather than assume speed: a new launch waits until the
 previous run of the app has exited (`launchAfterThePreviousRunExits()`; a launch right after
@@ -1258,6 +1264,16 @@ would take its full 12.5 minutes in each of those jobs (not seen yet; the job li
 it). After the first run on the runner, add the 26.5 runtime identifiers to
 `SIMULATOR_RUNTIMES_ON_DISK_IMAGES` if they are mounted that way in every job.
 
+The wait also covers a runtime the job downloaded. `scripts/add-simulator-runtime.sh` records
+what it added (platform, version, device type, name, runtime, and whether it downloaded the
+runtime) in a file, `SIMULATOR_ADDED_RUNTIMES_FILE` (by default in the runner's temporary
+folder), and `scripts/wait-for-simulator-runtimes.sh` waits, up to 300 seconds
+(`SIMULATOR_RUNTIME_READY_SECONDS`), until `simctl runtime list` shows that runtime's disk image
+as Ready and `simctl list runtimes` as available. When it isn't ready by then, the script logs
+its state and returns; preparing then fails, and the next try adds the runtime again (issue
+#163). The shard and watch scripts read the same record to add a runtime and device back before
+they prepare a Simulator once more.
+
 #### A Simulator that dies on the runner
 
 In build 44124454610 two iPad shards lost their Simulator. In shard 1 the first test stopped at
@@ -1322,13 +1338,19 @@ second job yet; a lost runner there fails the build.
 `scripts/ui-test-run-lib.sh`, used by the shard jobs and the watch job, classifies a failed
 run from its `xcodebuild` log:
 
-- **Test failure:** a test failed with a result (`Test Case '…' failed`). It is never run
-  again, whatever else happened in the run. A test that was cut short with no sign that the
-  Simulator died (the test runner crashed or was ended) counts as a test failure too.
-- **Infrastructure failure:** no test failed with a result, and no test started, or the
-  Simulator's host process left a new crash report (`SimLaunchHost*.ips` in
-  `~/Library/Logs/DiagnosticReports`), or the log has "simulator runtime is not available" or
-  "(ipc/mig) server died". Failing to boot the Simulator or install the app counts as one.
+- **Test failure:** a test's result is failed: it failed, and failed again or was cut short on
+  its retry (`Test Case '…' failed`; "Flaky tests" below). It isn't run again, whatever else
+  happened in the run. A test that was cut short with no sign that the Simulator died (the test
+  runner crashed or was ended) counts as a test failure too.
+- **Infrastructure failure:** no test failed, and no test started, or the Simulator's host
+  process left a new crash report (`SimLaunchHost*.ips` in `~/Library/Logs/DiagnosticReports`),
+  or the log has "simulator runtime is not available" or "(ipc/mig) server died". Failing to boot
+  the Simulator or install the app counts as one.
+
+When preparing fails, or the run ends with an infrastructure failure, the job logs
+`xcrun simctl runtime list` and `xcrun simctl list devices`; a runtime and device that the job
+added (`scripts/add-simulator-runtime.sh`) are added again before the next preparation (issues
+#163, #164).
 
 After an infrastructure failure the job reboots the Simulator and runs once more, in the same
 job, the tests that have no result yet (the finished ones are passed to `xcodebuild` as
@@ -1336,8 +1358,8 @@ job, the tests that have no result yet (the finished ones are passed to `xcodebu
 run per job at most, and no workflow-level rerun, so no passed job or test is repeated. The
 first run's result bundle is kept and uploaded as `…-interrupted.xcresult`.
 
-The job summary on GitHub names the classification ("ui-tests 2/4: Passed", "Test failure" or
-"Infrastructure failure"), says whether a second run happened, and lists the tests that failed
+The job summary on GitHub names the classification ("ui-tests 2/4: Passed", "Passed with N
+flaky test(s)", "Test failure" or "Infrastructure failure"), says whether a second run happened, and lists the tests that failed
 or were cut short.
 
 #### Flaky tests
