@@ -382,6 +382,13 @@ Code is written for the next person to read it, whether a human contributor or a
     DocC article.
 
   Write in plain English for a developer new to the project.
+- **The user manual changes with the app.** `manual/` is the one source of Help in the app and of
+  `/help/` on the site (`docs/design/manual-1.1.md`). A pull request that changes what a person sees
+  or does changes the topic that describes it in the same pull request, and a new setting or control
+  comes with its topic or an A to Z entry. Interface names are `{ui:...}` tokens and values the code
+  decides are `{fact:...}` tokens, never retyped. Run `scripts/build-manual.py` and commit its output;
+  `scripts/check-manual.sh` fails when the committed file is not what `manual/` builds, and
+  `scripts/check-manual.sh --touched <base>` lists the topics a change touches.
 - **Agent support.** `AGENTS.md` is the canonical agent instruction file, and `CLAUDE.md`
   imports it. `llms.txt` is the index for language models, following the llms.txt format:
   - Add every new document in `docs/` to `llms.txt` in the same pull request.
