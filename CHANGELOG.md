@@ -6,6 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- CI: a UI test that fails runs once more in its job (`-retry-tests-on-failure -test-iterations 2`); a pass then passes the job and is recorded as flaky in the job summary and the per-test results, the job keeps its result bundle, and `scripts/flaky-tests.sh` marks a test flaky in two or more runs for an issue. The retry is on by default only on GitHub Actions; unit tests never retry (`scripts/ui-test-run-lib.sh`; docs/TESTING.md, "Flaky tests"; issue #159).
+- CI: the `ui tests on demand` workflow runs chosen UI tests on a chosen device and OS, each up to 20 times, started by hand (docs/TESTING.md, "On-demand UI tests"; issue #162).
+- `scripts/run-all-tests.sh` runs every test CI runs, in CI's order, on a Mac (docs/TESTING.md, "Run every test locally before CI"; issue #187).
+- Release: the `testflight` workflow archives a branch or tag without secrets and, after the maintainer's approval in the `app-store` environment, signs, exports and uploads it for TestFlight (docs/RELEASING.md, "TestFlight from CI"; issue #160). Its first run waits for the C2PA library's 26.0 minimum (issue #165).
+- Release: the `store page` workflow and the `Tools/StorePage` tool compare and publish the App Store page's text and pictures from `store/`, after the maintainer's approval; the publish path is unproven until its first real runs (docs/RELEASING.md, "The store page from CI"; issue #161). `scripts/check-store.sh` checks the text's limits and the pictures' sizes on every pull request.
+- Release: `scripts/check-archive.sh` fails an archive whose embedded framework has a different `MinimumOSVersion` from the bundle that embeds it, or no dSYM with matching UUIDs (docs/RELEASING.md, "Check the archive"; issue #165).
+
+### Changed
+- CI: pull requests that change only documents, store text or the site skip the build and test jobs; the required checks report that they weren't needed (#85).
+- CI: when a Simulator can't be prepared, the iOS and watchOS jobs log the Simulator's runtimes and devices, and the iOS 26 and watchOS 26 jobs add their runtime and device again before the next try (issues #163, #164).
+- Security checks: an entry in `security/allowed-networking.txt` must name an existing file under `Tools/`.
+
 ## [1.0.0] - 2026-11-23
 
 Languages: 1.0.0 ships in English only (issue #86); Spanish (es, with es-419 overrides) is in the backlog (#87). Entries below that say "eleven languages" describe draft translations that were later removed (#86).
