@@ -52,7 +52,8 @@ Run on the Mac with `taskpolicy -b nice -n 19`, no build and no Simulator:
    `<language>.lproj/manual.json` that no folder of `manual/` builds fails as stale.
 2. **`{ui:Key}`** looks up the key in `Sources/NopeUI/Resources/{Localizable,Honesty}.xcstrings`
    and `App/Shared/{Localizable,Honesty}.xcstrings`; `{ui:watch:Key}` in
-   `App/NopeWatch/Localizable.xcstrings`. The English value is the `en` value, or the key when
+   `App/NopeWatch/Localizable.xcstrings`; `{ui:shortcuts:Key}` in
+   `App/NopeApp/AppShortcuts.xcstrings`. A catalog of that list that is missing fails. The English value is the `en` value, or the key when
    there is none. A key with two different values, plural, device or phrase variants, or a
    placeholder fails: a topic quotes one whole sentence.
 3. **Statements that need a source (8.3).** A topic with `claims:` covers all of its

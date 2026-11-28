@@ -39,6 +39,8 @@ write("Sources/NopeUI/Resources/Localizable.xcstrings", catalog({
     "Photo %@": None}))
 write("Sources/NopeUI/Resources/Honesty.xcstrings", catalog({"Nothing in the file can track you.": None}))
 write("App/Shared/Localizable.xcstrings", catalog({"Formats": "Formats"}))
+write("App/Shared/Honesty.xcstrings", catalog({}))
+write("App/NopeApp/AppShortcuts.xcstrings", catalog({"Take a photo": None}))
 write("App/NopeWatch/Localizable.xcstrings", catalog({"Take Photo": None}))
 write("Sources/NopeUI/SettingsSearch.swift", '''enum SettingsID: String {
     case formats = "settings.formats"
@@ -243,6 +245,8 @@ expect fail "an unknown {ui:} key" "is not a key of the String Catalogs" "sub $a
 expect fail "a {ui:} key with plural variants" "has plural, device or phrase variants" "sub $alpha '{ui:Done}' '{ui:%lld photos}'"
 expect fail "a {ui:} key with a placeholder" "has a placeholder" "sub $alpha '{ui:Done}' '{ui:Photo %@}'"
 expect fail "an unknown watch {ui:} key" "is not a key of the String Catalogs" "sub $alpha '{ui:watch:Take Photo}' '{ui:watch:Formats}'"
+expect pass "a {ui:shortcuts:} key from the App Shortcuts catalog" "" "sub $alpha 'A short opening paragraph' 'Say {ui:shortcuts:Take a photo} in a short opening paragraph' && rebuild"
+expect fail "a String Catalog the manual reads is missing" "a String Catalog the manual reads is missing" "rm App/Shared/Honesty.xcstrings"
 expect fail "an unknown fact" "unknown fact 'y.default'" "sub $alpha '{fact:x.default}' '{fact:y.default}'"
 expect fail "a fact behind a pending gate in text that is in the output" "waits for gate g" "json_set manual/facts.json 'd[\"x.default\"][\"gate\"] = \"g\"'"
 expect pass "a fact behind a pending gate in a pending part" "" "json_set manual/facts.json 'd[\"y.gated\"] = {\"text\": \"On\", \"compare\": \"A value\", \"gate\": \"part\"}' && sub $alpha 'in a pending part.' 'in a pending part, {fact:y.gated}.'"

@@ -32,7 +32,7 @@ APP_IMAGES = APP_DIR + "/images"
 LANGUAGES = {"en-US": "en"}
 
 # The String Catalogs a {ui:Key} token is looked up in. "watch:" in front of the key looks in
-# the watch app's catalog instead. A key found in a Honesty table is a reviewed sentence (8.3).
+# the watch app's catalog instead, and "shortcuts:" in the App Shortcuts catalog. A key found in a Honesty table is a reviewed sentence (8.3).
 CATALOGS = {
     "": [
         "Sources/NopeUI/Resources/Localizable.xcstrings",
@@ -41,6 +41,7 @@ CATALOGS = {
         "App/Shared/Honesty.xcstrings",
     ],
     "watch": ["App/NopeWatch/Localizable.xcstrings"],
+    "shortcuts": ["App/NopeApp/AppShortcuts.xcstrings"],
 }
 
 SETTINGS_SOURCE = "Sources/NopeUI/SettingsSearch.swift"
@@ -139,6 +140,9 @@ def load_catalogs(root, language, report):
     for prefix, paths in CATALOGS.items():
         table = {}
         for path in paths:
+            if not os.path.exists(os.path.join(root, path)):
+                report.error(path, "a String Catalog the manual reads is missing; if it moved, update CATALOGS in scripts/manual_tool.py")
+                continue
             data = read_json(root, path, report, default={})
             if not data:
                 continue

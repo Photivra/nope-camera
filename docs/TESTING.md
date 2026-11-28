@@ -144,7 +144,8 @@ What `check-manual.sh` fails on:
   indented by two spaces, one that goes on a step by three, and one that goes on a note starts
   with `>`; any other line after them needs a blank line first. A `:::` gate fence is on a line
   of its own, never inside a step, bullet or note. A `{ui:Key}` that is not a key of the app's String
-  Catalogs (`{ui:watch:Key}` for the watch app's), or one with plural, device or phrase variants
+  Catalogs (`{ui:watch:Key}` for the watch app's, `{ui:shortcuts:Key}` for the App Shortcuts
+  catalog), a catalog of that list that is missing, or one with plural, device or phrase variants
   or a placeholder; a `{fact:id}` not in `facts.json`, or a fact no topic uses; a link to an
   unknown topic or a heading that isn't there; steps not numbered from 1; more than 250 words, or
   more than nine steps; a task with no steps.
