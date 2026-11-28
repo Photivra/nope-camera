@@ -9,7 +9,8 @@
 # The steps, with the CI jobs they stand for (.github/workflows/build.yml unless named):
 #   repo-checks     every `run:` command of repo-checks.yml, in its order (repo-checks)
 #   unit-tests      the coverage gate's and the tag dumper's tests, the NopeKit unit tests with
-#                   coverage on build.yml's iPhone Simulator, scripts/check-coverage.sh (unit-tests)
+#                   coverage on build.yml's iPhone Simulator, scripts/check-coverage.sh, and the store page
+#                   tool's tests (swift test --package-path Tools/StorePage) (unit-tests-run, unit-tests)
 #   file-compat     scripts/check-file-compat.sh on the unit tests' fixtures, when c2patool and
 #                   exiftool are installed (scripts/install-file-validators.sh); otherwise skipped
 #   ui-build        build-for-testing of the app and its UI tests, and the launch screen checks of
@@ -19,7 +20,7 @@
 #                   build.yml (ui-tests-ipad-shard, ui-tests-ipad)
 #   ui-tests-watch  the watch app's build and UI tests (scripts/run-watch-ui-tests.sh;
 #                   ui-tests-watch-run, ui-tests-watch-again, ui-tests-watch)
-#   docs            scripts/check-docs.sh (docs)
+#   docs            scripts/check-docs.sh (docs-run, docs)
 #   site            with --site: the site's tools, scripts/test-check-site.sh and
 #                   scripts/check-site.sh --preview (pages.yml, build)
 #   unit-tests-ios26, ui-tests-ios26, ui-tests-watch-watchos26
@@ -69,7 +70,9 @@ jobs_table() {
   cat <<'TABLE'
 repo-checks.yml	repo-checks	repo-checks	the repository checks
 build.yml	c2pa-lib	-	builds the C2PA library from source and checks it and the Release app for networking code; run by hand when a change touches the library (docs/TESTING.md, "The C2PA library and the networking check")
-build.yml	unit-tests	unit-tests	unit tests with the coverage gate
+build.yml	scope	-	decides which jobs a change needs; not a test
+build.yml	unit-tests-run	unit-tests	unit tests with the coverage gate
+build.yml	unit-tests	unit-tests	the reporting job: passes when unit-tests-run passed, or when the scope says the change doesn't need it
 build.yml	ui-build	ui-build	build-for-testing and the built app's launch screen checks
 build.yml	ui-tests-shard	ui-tests	the iPhone shards
 build.yml	ui-tests	ui-tests	passes when the iPhone shards pass
@@ -83,7 +86,8 @@ build.yml	ui-tests-oldest-os	ui-tests-ios26	the first iPhone shard on iOS 26
 build.yml	ui-tests-watch-oldest-os	ui-tests-watch-watchos26	the watch tests on watchOS 26
 build.yml	oldest-os	unit-tests-ios26,ui-tests-ios26,ui-tests-watch-watchos26	passes when the three iOS and watchOS 26 jobs pass
 build.yml	file-compat	file-compat	the external file validators
-build.yml	docs	docs	the DocC build and docs/api
+build.yml	docs-run	docs	the DocC build and docs/api
+build.yml	docs	docs	the reporting job: passes when docs-run passed, or when the scope says the change doesn't need it
 pages.yml	build	site	the site's build and checks
 pages.yml	dependency-review	-	GitHub's review of a pull request's site dependencies; it runs on GitHub only
 pages.yml	deploy	-	publishes the site; not a test
@@ -232,7 +236,8 @@ step_unit_tests() {
     xcodebuild test -scheme NopeKit-Package -destination "$destination" -derivedDataPath "$derived" \
     -resultBundlePath "$out/unit-tests.xcresult" -enableCodeCoverage YES CODE_SIGNING_ALLOWED=NO \
     'OTHER_SWIFT_FLAGS=$(inherited) -Xllvm -instrprof-atomic-counter-update-all' || return 1
-  part "unit-tests: coverage gate" - scripts/check-coverage.sh "$derived"
+  part "unit-tests: coverage gate" - scripts/check-coverage.sh "$derived" || return 1
+  part "unit-tests: store page tool" - swift test --package-path Tools/StorePage
 }
 
 step_file_compat() {

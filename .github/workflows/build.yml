@@ -219,6 +219,8 @@ jobs:
           'OTHER_SWIFT_FLAGS=$(inherited) -Xllvm -instrprof-atomic-counter-update-all'
       - name: Coverage gate (100% lines and branches of logic modules)
         run: scripts/check-coverage.sh DerivedData
+      - name: Test the store page tool (recorded responses only; no test calls the API)
+        run: swift test --package-path Tools/StorePage
       - name: Upload the file compatibility fixtures for the external validators
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
