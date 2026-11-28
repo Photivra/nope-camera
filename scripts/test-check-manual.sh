@@ -194,6 +194,8 @@ expect pass "the app's file is compact JSON with one topic on each line" "" \
   "python3 -I -c 'import json, sys; d = json.load(open(\"Sources/NopeUI/Resources/Manual/en.lproj/manual.json\")); sys.exit(any(\"text\" in t for t in d[\"topics\"]))' && [[ \$(grep -c '^{\"id\":' Sources/NopeUI/Resources/Manual/en.lproj/manual.json) == 2 ]]"
 expect pass "a group with no topic in the output is left out of the app's file" "" \
   "json_set manual/manual.json 'd[\"groups\"].append({\"id\": \"later\", \"title\": \"Later\", \"topics\": [\"epsilon\"]})' && rebuild && ! grep -q '\"later\"' Sources/NopeUI/Resources/Manual/en.lproj/manual.json"
+expect pass "a link to a heading in a pending part is plain text" "" \
+  "sub $beta \$'- {ui:Nothing in the file can track you.}\\n' \$'- {ui:Nothing in the file can track you.}\\n\\n::: gate part\\n## Later {#later}\\n\\nLater text.\\n:::\\n' && sub $alpha '(topic:beta#more)' '(topic:beta#later)' && rebuild && ! grep -q '\"anchor\":\"later\"' Sources/NopeUI/Resources/Manual/en.lproj/manual.json"
 expect pass "no app folder yet: the comparison is skipped" "not in the repository yet" "rm -rf Sources/NopeUI/Resources/Manual manual/shots/manifest.json"
 expect pass "a removed topic that shipped is listed with its replacement" "" \
   "printf 'old-topic\n' >>manual/released-ids.txt && json_set manual/manual.json 'd[\"removed\"] = {\"old-topic\": \"beta\"}'"
@@ -280,6 +282,7 @@ expect fail "a dropped gate whose part is still there" "was dropped: delete the 
 expect fail "a gate without what decides it" "needs a state" "json_set manual/gates.json 'del d[\"g\"][\"decides\"]'"
 expect fail "the release check with a pending gate" "is still pending" true --release
 expect fail "the release check with a planned topic that has no file" "have no file yet" true --release
+expect fail "the release check with a link to a heading in a pending part" "a heading in a part that is in no output" "sub $beta \$'- {ui:Nothing in the file can track you.}\\n' \$'- {ui:Nothing in the file can track you.}\\n\\n::: gate part\\n## Later {#later}\\n\\nLater text.\\n:::\\n' && sub $alpha '(topic:beta#more)' '(topic:beta#later)' && rebuild" --release
 expect fail "the release check with a link to a topic that is only planned" "link to 'delta', which has no topic file" "sub $beta '[Alpha](topic:alpha)' '[Delta](topic:delta)' && rebuild" --release
 
 # Pictures (11.3).

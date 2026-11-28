@@ -545,6 +545,10 @@ def link_span(text, topic_id, anchor, ctx, strict, problems):
         if ctx.release:
             problems.append(f"link to {topic_id!r}, which is in no output")
         return {"text": text, "pending-link": topic_id}
+    if anchor is not None and anchor in target["anchors"] and not included_anchor(target, anchor, ctx):
+        if ctx.release:
+            problems.append(f"link to {topic_id}#{anchor}, a heading in a part that is in no output")
+        return {"text": text, "pending-link": topic_id}
     span = {"text": text, "topic": topic_id}
     if anchor:
         span["anchor"] = anchor
