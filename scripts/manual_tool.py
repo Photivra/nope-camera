@@ -122,6 +122,17 @@ def read_json(root, path, report, default=None):
         return default
 
 
+def read_object(root, path, report, required=True):
+    """A JSON file that holds an object, or {} after an error."""
+    data = read_json(root, path, report, default=None if required else {})
+    if data is None:
+        return {}
+    if not isinstance(data, dict):
+        report.error(path, "must hold a JSON object")
+        return {}
+    return data
+
+
 def load_catalogs(root, language, report):
     """{prefix: {key: English value}} from the String Catalogs; None for a key with variants."""
     tables = {}
@@ -467,20 +478,30 @@ class Context:
         self.identifiers = load_identifiers(root, self.settings_ids)
         self.claim_ids = load_claim_ids(root)
         self.test_files = load_test_files(root)
-        self.facts = read_json(root, "manual/facts.json", report) or {}
-        self.gates = read_json(root, "manual/gates.json", report) or {}
-        self.shots = read_json(root, "manual/shots.json", report) or {}
-        self.manifest = read_json(root, "manual/shots/manifest.json", report, default={}) or {}
+        self.facts = read_object(root, "manual/facts.json", report)
+        self.gates = read_object(root, "manual/gates.json", report)
+        self.shots = read_object(root, "manual/shots.json", report)
+        self.manifest = read_object(root, "manual/shots/manifest.json", report, required=False)
+        for name in ("shots", "devices"):
+            if not isinstance(self.shots.get(name, {}), dict):
+                report.error("manual/shots.json", f"\"{name}\" must be an object")
+                self.shots[name] = {}
         self.used_facts = set()
         self.topic_files = {}  # id -> parsed topic
         self.planned = set()   # ids listed in manual.json
         self.release = False
 
+    def gate_state(self, gate):
+        """The state of a gate, or None when it is unknown or malformed (check_gates says which)."""
+        entry = self.gates.get(gate)
+        return entry.get("state") if isinstance(entry, dict) else None
+
     def gate_included(self, gate):
-        return gate is None or self.gates.get(gate, {}).get("state") == "shipped"
+        return gate is None or self.gate_state(gate) == "shipped"
 
     def captured(self, shot):
-        entry = self.manifest.get("shots", {}).get(shot)
+        shots = self.manifest.get("shots")
+        entry = shots.get(shot) if isinstance(shots, dict) else None
         return bool(entry) and os.path.exists(os.path.join(self.root, "manual/shots", f"{shot}.png"))
 
 
@@ -716,7 +737,7 @@ def resolve_topic(topic, group, ctx):
                 open_gates.add(gate)
             continue
         part_included = included and ctx.gate_included(gate)
-        if gate is not None and ctx.gates[gate].get("state") == "dropped":
+        if gate is not None and ctx.gate_state(gate) == "dropped":
             report.error(here, f"gate {gate} was dropped: delete the part")
         problems = []
         block = None
@@ -923,9 +944,12 @@ def load_manual(root, release=False, report=None):
 
 def build_document(root, language, ctx):
     report = ctx.report
-    source = read_json(root, "manual/manual.json", report) or {}
+    source = read_object(root, "manual/manual.json", report)
     check_gates(ctx)
     groups = source.get("groups", [])
+    if not isinstance(groups, list) or not all(isinstance(g, dict) and isinstance(g.get("topics", []), list) for g in groups):
+        report.error("manual/manual.json", "\"groups\" is a list of objects, each with a list of topics")
+        groups = []
     removed = source.get("removed", {})
     topic_group = {}
     group_ids = set()
@@ -960,11 +984,11 @@ def build_document(root, language, ctx):
         gate = header.get("gate")
         if gate and gate not in ctx.gates:
             report.error(topic["path"], f"unknown gate {gate!r} (manual/gates.json)")
-        elif gate and ctx.gates[gate].get("state") == "dropped":
+        elif gate and ctx.gate_state(gate) == "dropped":
             report.error(topic["path"], f"gate {gate} was dropped: delete the topic")
         topic["included"] = name in topic_group and ctx.gate_included(gate)
         if gate and not topic["included"]:
-            report.note(topic["path"], f"left out while gate {gate} is {ctx.gates.get(gate, {}).get('state')}")
+            report.note(topic["path"], f"left out while gate {gate} is {ctx.gate_state(gate)}")
         if len(set(topic["anchors"])) != len(topic["anchors"]):
             report.error(topic["path"], "two headings have the same anchor")
         ctx.topic_files[name] = topic
@@ -1103,6 +1127,9 @@ def check_shots(ctx):
             report.error("manual/shots.json", f"picture {name!r} is used by no topic")
     # The captured files (design, 11.3).
     manifest_shots = ctx.manifest.get("shots", {})
+    if not isinstance(manifest_shots, dict) or not all(isinstance(e, dict) for e in manifest_shots.values()):
+        report.error("manual/shots/manifest.json", "\"shots\" maps each picture to an object")
+        manifest_shots = {}
     folder = os.path.join(ctx.root, "manual/shots")
     if os.path.isdir(folder):
         for file_name in sorted(os.listdir(folder)):

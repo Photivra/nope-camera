@@ -306,6 +306,11 @@ expect fail "a part that is not closed" "is not closed with :::" "sub $alpha \$'
 expect fail "a dropped gate whose topic is still there" "was dropped: delete the topic" "json_set manual/gates.json 'd[\"g\"][\"state\"] = \"dropped\"'"
 expect fail "a dropped gate whose part is still there" "was dropped: delete the part" "json_set manual/gates.json 'd[\"part\"][\"state\"] = \"dropped\"'"
 expect fail "a gate without what decides it" "needs a state" "json_set manual/gates.json 'del d[\"g\"][\"decides\"]'"
+expect fail "a gate that is not an object" "needs a state" "json_set manual/gates.json 'd[\"g\"] = \"pending\"'"
+expect fail "gates.json that is not an object" "must hold a JSON object" "echo '[]' >manual/gates.json"
+expect fail "groups that are not objects" "is a list of objects" "json_set manual/manual.json 'd[\"groups\"] = [\"start\"]'"
+expect fail "pictures that are not an object" "must be an object" "json_set manual/shots.json 'd[\"shots\"] = [\"pic\"]'"
+expect fail "a manifest entry that is not an object" "maps each picture to an object" "json_set manual/shots/manifest.json 'd[\"shots\"][\"pic\"] = \"done\"'"
 expect fail "the release check with a pending gate" "is still pending" true --release
 expect fail "the release check with a planned topic that has no file" "have no file yet" true --release
 expect fail "the release check with a link to a heading in a pending part" "a heading in a part that is in no output" "sub $beta \$'- {ui:Nothing in the file can track you.}\\n' \$'- {ui:Nothing in the file can track you.}\\n\\n::: gate part\\n## Later {#later}\\n\\nLater text.\\n:::\\n' && sub $alpha '(topic:beta#more)' '(topic:beta#later)' && rebuild" --release
