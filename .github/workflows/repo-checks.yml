@@ -50,5 +50,9 @@ jobs:
         run: scripts/test-count-design-screens.sh
       - name: Every UI test is in exactly one CI shard
         run: scripts/ui-test-shards.sh check
-      - name: Release checks (the key's workflow rules and release scripts, the store page, the archive check)
-        run: scripts/test-workflows.sh && scripts/test-check-store.sh && scripts/test-check-archive.sh
+      - name: Test the release workflows' rules and the release scripts
+        run: scripts/test-workflows.sh
+      - name: Test the store page check
+        run: scripts/test-check-store.sh
+      - name: Test the archive check
+        run: scripts/test-check-archive.sh
