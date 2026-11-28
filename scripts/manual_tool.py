@@ -84,6 +84,7 @@ FIGURE_RE = re.compile(r"^!\[([^\]]*)\]\(shot:([a-z0-9-]+)\)$")
 GATE_OPEN_RE = re.compile(r"^::: gate ([a-z0-9-]+)$")
 TOKEN_RE = re.compile(r"\{(ui|fact):([^{}]*)\}|\[([^\[\]]*)\]\(([^()]*)\)")
 STRONG_RE = re.compile(r"\*\*(.+?)\*\*")
+FENCE_INSIDE = "a ::: gate fence goes on a line of its own, outside steps, bullets and notes"
 SENTENCE_BREAK_RE = re.compile(r"[.!?]\s+[A-Z“\"]")
 
 
@@ -282,6 +283,8 @@ def parse_body(lines, where, report, first_line):
             while i + 1 < len(lines) and lines[i + 1].startswith("> "):
                 i += 1
                 text.append(lines[i][2:].strip())
+            if any(part.startswith(":::") for part in text):
+                report.error(here, FENCE_INSIDE)
             joined = " ".join(text)
             if not joined.startswith("**"):
                 report.error(here, "a note starts with its label in bold, such as **Good to know.**")
@@ -292,6 +295,8 @@ def parse_body(lines, where, report, first_line):
             while i + 1 < len(lines) and indented(lines[i + 1], 2) and not lines[i + 1].startswith("   "):
                 i += 1
                 text.append(lines[i].strip())
+            if any(part.startswith(":::") for part in text):
+                report.error(here, FENCE_INSIDE)
             if i + 1 < len(lines) and lines[i + 1].startswith("   ") and lines[i + 1].strip():
                 report.error(f"{where}:{first_line + i + 1}", "nested lists and indented blocks in bullets are not in the subset")
             blocks.append(("bullet", " ".join(text), gate, number))
@@ -362,6 +367,8 @@ def parse_step(item, where, report):
         text, number = item[j]
         if not text.strip():
             flush()
+        elif text.strip().startswith(":::"):
+            report.error(f"{where}:{number}", FENCE_INSIDE)
         elif text.startswith(" ") or text.startswith(("- ", "|")) or STEP_RE.match(text):
             report.error(f"{where}:{number}", "nested lists and deeper indents are not in the subset")
         elif text.startswith("!["):
@@ -452,6 +459,8 @@ def parse_tokens(segment, is_strong, where, ctx, strict, problems, spans):
     def plain(value):
         if not value:
             return
+        if ":::" in value:
+            problems.append(f"{FENCE_INSIDE}: {value!r}")
         for bad, name in (("*", "a lone *"), ("{", "{"), ("}", "}"), ("[", "["), ("]", "]"), ("`", "code")):
             if bad in value:
                 problems.append(f"{name} is not in the subset: {value!r}")
