@@ -44,6 +44,8 @@ jobs:
         run: scripts/test-check-app-store-id.sh
       - name: Test the UI test shard check
         run: scripts/test-ui-test-shards.sh
+      - name: Test that scripts/run-all-tests.sh runs every job CI runs
+        run: scripts/test-run-all-tests.sh
       - name: Test the owner's Mac proof scripts (content key, proof check, dry run)
         run: scripts/test-owner-mac-proof.sh
       - name: Test the design screen count
