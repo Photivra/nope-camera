@@ -1,8 +1,8 @@
 # The user manual for 1.1.0
 
-Proposed 2026-11-28 for release 1.1.0; not yet accepted or built; not in the screen counts of [README.md](README.md). A design and a plan, not a record of work done: no app code was changed, nothing was built or run, and no size was measured. The figures are HTML sketches in [`manual-1.1/`](manual-1.1/index.html). The build groups, the issues to file and the effect on the timeline are in [docs/plans/1.1.0.md](../plans/1.1.0.md), sections 3.62, 5.4d and 5.8.
+Proposed 2026-11-28 for release 1.1.0, and accepted by the owner the same day with all sixteen decisions as recommended (section 18); not yet built; not in the screen counts of [README.md](README.md). A design and a plan, not a record of work done: no app code was changed, nothing was built or run, and no size was measured. The figures are HTML sketches in [`manual-1.1/`](manual-1.1/index.html). The build groups, the issues to file and the effect on the timeline are in [docs/plans/1.1.0.md](../plans/1.1.0.md), sections 3.62, 5.4d and 5.8.
 
-Contents: 1. What was decided · 2. Names · 3. Information architecture · 4. Search · 5. Help from each screen · 6. Entry points · 7. The topics for 1.1.0 · 8. One source · 9. The app's pages · 10. The site's pages · 11. Pictures · 12. Accessibility in the app · 13. Size · 14. Keeping a topic true · 15. Draft topics · 16. Figures · 17. What is unverified · 18. Open questions for the owner
+Contents: 1. What was decided · 2. Names · 3. Information architecture · 4. Search · 5. Help from each screen · 6. Entry points · 7. The topics for 1.1.0 · 8. One source · 9. The app's pages · 10. The site's pages · 11. Pictures · 12. Accessibility in the app · 13. Size · 14. Keeping a topic true · 15. Draft topics · 16. Figures · 17. What is unverified · 18. Decisions (owner, 2026-11-28)
 
 ## 1. What was decided
 
@@ -35,7 +35,7 @@ Two documents, two names, so that neither is taken for the other and neither is 
 | The seven-page quick tour (1.0.0) | How to Use nope. (unchanged) | The guide |
 | The full manual (1.1.0) | **Help** | The manual, or "Help" when quoting the interface |
 
-"Manual" is not used as an interface name: on a camera, "Manual" means Manual Controls, and Settings search already answers "manual" with the Manual Controls button. A search for "manual", "user guide", "instructions" or "how to" finds Help through its keywords. The site's section is "Help" at `/help/`, with "Photivra Nope Camera manual" in its title and description, which is what a person types into a search engine. This is open question M1.
+"Manual" is not used as an interface name: on a camera, "Manual" means Manual Controls, and Settings search already answers "manual" with the Manual Controls button. A search for "manual", "user guide", "instructions" or "how to" finds Help through its keywords. The site's section is "Help" at `/help/`, with "Photivra Nope Camera manual" in its title and description, which is what a person types into a search engine. Decided by the owner on 2026-11-28 (decision M1).
 
 ## 3. Information architecture
 
@@ -201,8 +201,8 @@ The map is data, not code: each topic's source names the screens it serves (`scr
 | 4 | Settings search | A last section, "Help", with up to three matching topics and "Search Help for “…”" | The field and the rest of the results are unchanged |
 | 5 | Every Settings page and each sheet of 5.3 | "?" | |
 | 6 | The settings of 5.3 | Learn More | |
-| 7 | iPad with a keyboard | Help in the app's Help menu, Command-? | With the commands `CameraCommands.swift` already has. Open question M9 |
-| 8 | Siri and Shortcuts | "Open Help" | AGENTS.md has every user action as an App Intent. Opening the guide has none today (read from `App/NopeApp/Intents/`), so this is open question M10 |
+| 7 | iPad with a keyboard | Help in the app's Help menu, Command-? | With the commands `CameraCommands.swift` already has. Decided (M9): built in 1.1.0 if `CameraCommands.swift` is free in its wave, otherwise in 1.2.0 |
+| – | Siri and Shortcuts | "Open Help": not in 1.1.0 | AGENTS.md has every user action as an App Intent. Opening the guide has none today (read from `App/NopeApp/Intents/`), Decided (M10): not in 1.1.0; one issue is filed for later, covering Help and the guide |
 
 ### 6.2 On the site
 
@@ -469,9 +469,9 @@ Figures: `app-home.html`, `app-topic.html`, `app-search.html`, `app-entry.html`.
 - **Drawing.** `NopeList` and the Settings row styles, so a topic looks like a Settings page: the title as the navigation title, the summary in the secondary color, headings as section headers, steps as rows with their number, a note as a row with the info symbol, pictures as rows. System fonts with Dynamic Type; colors from the tokens only; no custom drawing.
 - **A topic's foot.** Related (links to topics), "Open in Settings" where the topic has a setting, and for a topic whose `needs` this device lacks, a first row: "This iPhone doesn't have this feature." (the topic stays readable; the A to Z marks such entries the same way, and search lists them last).
 - **No feedback control.** "Was this helpful?" would need somewhere to send the answer. The topic "Report a problem or ask a question" is the way.
-- **Copying text.** Text selection is not turned on in 1.1.0. The same text is on the site; issue 135 is reducing what the app puts on the clipboard, and this design adds nothing to that question.
+- **Copying text.** Text selection is not turned on in 1.1.0 (decision M7). The same text is on the site; issue 135 is reducing what the app puts on the clipboard, and this design adds nothing to that question.
 - **State.** Help remembers nothing between launches: no last topic, no history, no bookmarks. While the app runs, going back to Help from Settings returns to the page that was open, as the Settings stack does.
-- **The Lock Screen camera** has no Settings and so no Help. The watch app has none (open question M8).
+- **The Lock Screen camera** has no Settings and so no Help. The watch app has none (decision M8).
 - **Strings.** The reader's own strings (about 20: Help, Search Help, A to Z, Start here, Related, Open in Settings, Learn More, No results…) go through `Localizable.xcstrings` at integration, with comments, the pseudo-language and right-to-left tests.
 
 ## 10. The site's pages
@@ -530,7 +530,7 @@ WCAG 2.2 AA, as the rest of the site ([nope-site.md](nope-site.md), section 9).
 | Item | Budget (compressed as served) | Check |
 | --- | --- | --- |
 | HTML, a topic page | 12 KB (the site's existing page budget) | Existing |
-| HTML, `/help/` and `/help/a-z/` | 16 KB each (open question M12) | **New** entry in `BUDGETS` |
+| HTML, `/help/` and `/help/a-z/` | 16 KB each (decision M12) | **New** entry in `BUDGETS` |
 | HTML, `/help/all/` | 70 KB (the one long page; not in the sitemap) | New |
 | CSS | The site's one file stays within its 10 KB | Existing. The budget is not raised by this design |
 | Fonts | The site's two files; the manual's characters are added to `site/assets/fonts/charset.txt` only if a topic uses one that is missing | Existing: `font_characters` |
@@ -553,7 +553,7 @@ The site has no JavaScript, and says so on its landing page and in the privacy p
 3. `/help/all/` holds every topic's full text for Find in page.
 4. Each topic's title and description are written for the words people search with (10.2), so a web search for a feature finds its page.
 
-A text field that filters the list as a person types needs a script. Whether to allow one small script of the site's own for this, as an enhancement that changes nothing when it is off, is open question M2; this design recommends not in 1.1.0, and draws the pages without it.
+A text field that filters the list as a person types needs a script. The owner decided on 2026-11-28 that the site has no such script in 1.1.0 (decision M2): the site's "no JavaScript" statement stays true, and the pages are drawn without one.
 
 ### 10.6 Software agents
 
@@ -625,7 +625,7 @@ Nothing was measured; these are estimates to be replaced by measurements when th
 | **Total added to the installed app** | **About 1.5 MB** | | **2.25 MB** for English |
 
 - Each further language adds its text (at most 250 KB) and shares the pictures. Pictures in another language's interface would add up to 2 MB each; that is a decision for the release that adds the language.
-- `scripts/check-manual.sh` fails over any of the four limits. The limits are the owner's: a pull request does not raise one (open question M11).
+- `scripts/check-manual.sh` fails over any of the four limits. The limits are the owner's: a pull request does not raise one. The 2.25 MB budget is decided (M11) and is confirmed, or brought back to the owner, once the first ten pictures are captured and measured.
 - The repository grows by the lossless captures, about 44 × 100 KB ≈ 4.5 MB for a release's set (the design folder's PNG files are 15.1 MB today).
 - If the pictures do not fit: crop tighter, then lower the HEIC quality for pictures without fine text, then drop the pictures that add least. The text is never the part to cut.
 
@@ -893,25 +893,25 @@ The figures are not added to the screen counts; they are folded into `settings.h
 - **A "?" in a navigation bar beside an existing trailing button** (Done on a sheet) is to be checked at the largest text size on the smallest iPhone. If the two do not fit, the "?" moves to the foot of the page as a "Help with this page" row.
 - **`HowTo` structured data** is valid schema.org; whether a search engine shows anything for it is not something the design depends on.
 
-## 18. Open questions for the owner
+## 18. Decisions (owner, 2026-11-28)
 
-Each has a recommendation. None blocks the tooling (group MT); the group each blocks is named.
+The owner answered all sixteen questions on 2026-11-28, each as recommended. They are fixed; the options that were not chosen are kept for the record.
 
-| # | Question | Options | Recommended | Blocks |
-| --- | --- | --- | --- | --- |
-| M1 | What is the manual called in the interface and on the site? | (a) **Help**, at `/help/`; (b) Manual, at `/manual/`; (c) User Guide | **(a).** "Manual" already means Manual Controls in the app and in Settings search; "Guide" is the quick tour. "Help" is the word the system uses and is short in every language. Documents may still say "the manual" | MA, MS |
-| M2 | Site search: allow one small script of the site's own to filter the topic list as you type? | (a) No script: the home list, the A to Z and the all-on-one-page, with the browser's Find; (b) one self-hosted script under 6 KB, the list working the same without it, the Content-Security-Policy and the "no JavaScript" sentences on the landing page and in the privacy policy changed to match | **(a) for 1.1.0.** The site states "no JavaScript" as a promise in two reviewed places; (b) changes a published statement for a convenience the three pages mostly give. Revisit with reader feedback | MS |
-| M3 | Does Help search also list matching settings (4.1)? | (a) Yes, in a second section; (b) topics only | **(a).** A person searching "location" most often wants the switch | MA |
-| M4 | Does Settings search list Help topics (6.1, row 4)? | (a) Yes, up to three, last; (b) no | **(a).** One field finds everything; the existing results keep their place | ML |
-| M5 | Learn More on single settings, as well as "?" on pages (5.1)? | (a) Both, by the rule of 5.1; (b) "?" on pages only | **(a),** with at most three Learn More links on a page | ML |
-| M6 | Pictures: iPhone and watch only, in the dark appearance and the Standard theme? | (a) Yes; (b) also iPad pictures for the iPad topic; (c) light and dark sets | **(a).** One set keeps the bundle within budget; the iPad topic is words | MP |
-| M7 | Is text selection on in Help? | (a) Off in 1.1.0; (b) on | **(a),** until issue 135's clipboard work is settled; the site has the same text | MA |
-| M8 | Does the watch app carry any help? | (a) No: watch topics are in the iPhone's Help and on the site; (b) a short "How it works" sheet on the watch | **(a).** The watch redesign (#171) puts the instruction for each state on the screen itself | – |
-| M9 | A Help menu command with Command-? on iPad (6.1, row 7)? | (a) Yes; (b) not in 1.1.0 | **(a)** if `CameraCommands.swift` is free in its wave (it is group W's in wave 2); otherwise 1.2.0 | ML |
-| M10 | A Siri and Shortcuts action "Open Help"? | (a) Yes, through Assistant Access like every action; (b) no: the guide has none either; file one issue for both | **(b).** It reads nothing and changes nothing, but it adds an intent, its phrases and its tests to a full release; AGENTS.md's rule is met by filing it | – |
-| M11 | The size budget: 2.25 MB added to the installed app (250 KB text, 2.0 MB pictures, 60 KB each, 50 at most)? | (a) As proposed; (b) a lower picture limit (1.0 MB, about 25 pictures); (c) text only in the app, pictures on the site only | **(a),** confirmed or changed once the first ten pictures are captured and measured | MP |
-| M12 | A site page budget of 16 KB for `/help/` and `/help/a-z/`, and 70 KB for `/help/all/`? | (a) As proposed; (b) keep 12 KB and split the home page by group | **(a).** These are new budgets for new pages; no existing budget is raised | MS |
-| M13 | Is `/help/all/` (everything on one page) published? | (a) Yes, `noindex`; (b) no | **(a).** It is the site's Find in page, the print version and the Honesty review's reading copy | MS |
-| M14 | Does the manual ship complete or not at all? | (a) All 80 topics (less dropped gates) or the release waits; (b) ship with the 1.0.0 topics and the 1.1.0 topics that are ready, the rest as an A to Z entry that names the setting and its place | **(a).** A to Z entries with no topic are what the coverage tests exist to prevent; the writing is not the longest group in any wave | MW |
-| M15 | Who reads every topic before release? | (a) The owner's Honesty review covers the manual, about three to four hours for 13,000 words; (b) the owner reviews the claims-marked sentences only (8.3) and a sample | **(a)** for 1.1.0, the first edition; (b) for later releases, where only changed topics are read | The release |
-| M16 | Structured data on topic pages: `HowTo`, `TechArticle` and `BreadcrumbList` as in 10.2? | (a) All three; (b) `BreadcrumbList` only | **(a).** Each is what the page is; none makes a claim | MS |
+| # | Question | Decided | Options considered | Reason | Was blocking |
+| --- | --- | --- | --- | --- | --- |
+| M1 | What is the manual called in the interface and on the site? | **Help**, at `/help/`. Documents may still say "the manual" | (a) **Help**, at `/help/`; (b) Manual, at `/manual/`; (c) User Guide | "Manual" already means Manual Controls in the app and in Settings search; "Guide" is the quick tour. "Help" is the word the system uses and is short in every language. Documents may still say "the manual" | MA, MS |
+| M2 | Site search: allow one small script of the site's own to filter the topic list as you type? | **No script on the site in 1.1.0.** The home list, the A to Z and the one-page version, with the browser's Find | (a) No script: the home list, the A to Z and the all-on-one-page, with the browser's Find; (b) one self-hosted script under 6 KB, the list working the same without it, the Content-Security-Policy and the "no JavaScript" sentences on the landing page and in the privacy policy changed to match | The site states "no JavaScript" as a promise in two reviewed places; (b) changes a published statement for a convenience the three pages mostly give. Revisit with reader feedback | MS |
+| M3 | Does Help search also list matching settings (4.1)? | **Yes:** Help search lists matching settings in a second section | (a) Yes, in a second section; (b) topics only | A person searching "location" most often wants the switch | MA |
+| M4 | Does Settings search list Help topics (6.1, row 4)? | **Yes:** Settings search lists up to three Help topics, last | (a) Yes, up to three, last; (b) no | One field finds everything; the existing results keep their place | ML |
+| M5 | Learn More on single settings, as well as "?" on pages (5.1)? | **Both** "?" on pages and Learn More on settings, at most three Learn More links on a page | (a) Both, by the rule of 5.1; (b) "?" on pages only | With at most three Learn More links on a page | ML |
+| M6 | Pictures: iPhone and watch only, in the dark appearance and the Standard theme? | **One set:** iPhone and watch only, the dark appearance, the Standard theme | (a) Yes; (b) also iPad pictures for the iPad topic; (c) light and dark sets | One set keeps the bundle within budget; the iPad topic is words | MP |
+| M7 | Is text selection on in Help? | **Off** in 1.1.0 | (a) Off in 1.1.0; (b) on | Until issue 135's clipboard work is settled; the site has the same text | MA |
+| M8 | Does the watch app carry any help? | **No Help on the watch.** Watch topics are in the iPhone's Help and on the site | (a) No: watch topics are in the iPhone's Help and on the site; (b) a short "How it works" sheet on the watch | The watch redesign (#171) puts the instruction for each state on the screen itself | – |
+| M9 | A Help menu command with Command-? on iPad (6.1, row 7)? | **Yes, if `CameraCommands.swift` is free in its wave;** otherwise in 1.2.0 | (a) Yes; (b) not in 1.1.0 | If `CameraCommands.swift` is free in its wave (it is group W's in wave 2); otherwise 1.2.0 | ML |
+| M10 | A Siri and Shortcuts action "Open Help"? | **Not in 1.1.0.** One issue is filed for later, covering Help and the guide | (a) Yes, through Assistant Access like every action; (b) no: the guide has none either; file one issue for both | It reads nothing and changes nothing, but it adds an intent, its phrases and its tests to a full release; AGENTS.md's rule is met by filing it | – |
+| M11 | The size budget: 2.25 MB added to the installed app (250 KB text, 2.0 MB pictures, 60 KB each, 50 at most)? | **2.25 MB** (250 KB text, 2.0 MB pictures, 60 KB each, 50 at most), confirmed after the first ten pictures are measured | (a) As proposed; (b) a lower picture limit (1.0 MB, about 25 pictures); (c) text only in the app, pictures on the site only | Confirmed or changed once the first ten pictures are captured and measured | MP |
+| M12 | A site page budget of 16 KB for `/help/` and `/help/a-z/`, and 70 KB for `/help/all/`? | **As proposed:** 16 KB for `/help/` and `/help/a-z/`, 70 KB for `/help/all/`. No existing budget is raised | (a) As proposed; (b) keep 12 KB and split the home page by group | These are new budgets for new pages; no existing budget is raised | MS |
+| M13 | Is `/help/all/` (everything on one page) published? | **Published,** with `noindex` | (a) Yes, `noindex`; (b) no | It is the site's Find in page, the print version and the Honesty review's reading copy | MS |
+| M14 | Does the manual ship complete or not at all? | **Complete:** all 80 topics, less dropped gates, or the release waits | (a) All 80 topics (less dropped gates) or the release waits; (b) ship with the 1.0.0 topics and the 1.1.0 topics that are ready, the rest as an A to Z entry that names the setting and its place | A to Z entries with no topic are what the coverage tests exist to prevent; the writing is not the longest group in any wave | MW |
+| M15 | Who reads every topic before release? | **The owner reads every topic** for this first edition; later releases, changed topics only | (a) The owner's Honesty review covers the manual, about three to four hours for 13,000 words; (b) the owner reviews the claims-marked sentences only (8.3) and a sample | For 1.1.0, the first edition; (b) for later releases, where only changed topics are read | The release |
+| M16 | Structured data on topic pages: `HowTo`, `TechArticle` and `BreadcrumbList` as in 10.2? | **All three:** `BreadcrumbList`, `HowTo` and `TechArticle` | (a) All three; (b) `BreadcrumbList` only | Each is what the page is; none makes a claim | MS |
