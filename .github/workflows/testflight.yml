@@ -1,0 +1,143 @@
+name: testflight
+
+# Builds a branch or tag and uploads it to App Store Connect for TestFlight (issue #160;
+# docs/RELEASING.md, "TestFlight from CI"). Run by hand from main only: Actions, "testflight",
+# "Run workflow", with the branch or tag to build.
+#
+# Two jobs, so the code being built never runs beside the App Store Connect API key:
+#   archive  no secrets. Checks out the chosen ref, builds the C2PA library from source as
+#            build.yml does, archives the app unsigned (scripts/archive-app.sh, which also runs
+#            the archive checks), and uploads the archive with its SHA-256.
+#   upload   in the `app-store` environment, which holds the key as environment secrets and
+#            waits for the maintainer's approval of each run. Checks out main only, never the
+#            chosen ref, checks the archive's SHA-256, signs and exports it with cloud-managed
+#            signing and uploads it (scripts/export-and-upload.sh).
+# No pull request, push or schedule can start this workflow, and scripts/test-workflows.sh fails
+# if one is added.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: The branch or tag to build, for example main, int-1.1.0 or v1.1.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+  # Build numbers are the run number plus this offset. The last build uploaded by hand is 6
+  # (1.0.0); the offset keeps every CI build above it (docs/RELEASING.md, "Build numbers").
+  BUILD_NUMBER_OFFSET: "100"
+
+jobs:
+  archive:
+    name: archive
+    if: github.ref == 'refs/heads/main'
+    runs-on: xcode-27
+    timeout-minutes: 90
+    outputs:
+      sha256: ${{ steps.pack.outputs.sha256 }}
+      build: ${{ steps.archive.outputs.build }}
+    steps:
+      - name: Check the branch or tag name
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          if ! [[ "$REF" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$ ]] || [[ "$REF" == *..* ]]; then
+            echo "Not a branch or tag name: $REF"; exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - name: Reuse the library when its inputs are unchanged
+        id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: c2pa-lib-work/C2PAC.xcframework.zip
+          key: c2pa-lib-${{ hashFiles('c2pa-lib/**', 'scripts/build-c2pa-lib.sh', 'scripts/check-c2pa-lib-licenses.sh') }}
+      - name: Install Rust (official rustup installer; toolchain pinned in c2pa-lib/rust-toolchain.toml)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none --no-modify-path
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - name: Build C2PAC.xcframework from c2pa-rs source, network features off
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: scripts/build-c2pa-lib.sh c2pa-lib-work
+      - name: Checksum matches the pin in Package.swift
+        run: |
+          actual=$(swift package compute-checksum c2pa-lib-work/C2PAC.xcframework.zip)
+          pinned=$(grep -oE 'checksum: "[0-9a-f]{64}"' Package.swift | grep -oE '[0-9a-f]{64}')
+          echo "built:  $actual"; echo "pinned: $pinned"
+          [[ "$actual" == "$pinned" ]]
+          mkdir -p build/c2pa-lib && (cd build/c2pa-lib && unzip -q ../../c2pa-lib-work/C2PAC.xcframework.zip)
+      - name: Archive, unsigned, and check the archive
+        id: archive
+        env:
+          NOPE_C2PA_LIB_FROM_SOURCE: "1"
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          build=$((RUN_NUMBER + BUILD_NUMBER_OFFSET))
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          scripts/archive-app.sh build/nope.xcarchive "$build"
+      - name: Pack the archive and record its SHA-256
+        id: pack
+        env:
+          REF: ${{ inputs.ref }}
+          BUILD: ${{ steps.archive.outputs.build }}
+        run: |
+          tar -cf nope.xcarchive.tar -C build nope.xcarchive
+          sha=$(shasum -a 256 nope.xcarchive.tar | cut -d ' ' -f 1)
+          echo "sha256=$sha" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Archive for TestFlight"
+            echo ""
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Ref | \`$REF\` |"
+            echo "| Commit | \`$(git rev-parse HEAD)\` |"
+            echo "| Build number | $BUILD |"
+            echo "| Archive SHA-256 | \`$sha\` |"
+            echo ""
+            echo "Approve the upload job only if the ref and commit are the ones you meant to build."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the archive
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nope-xcarchive
+          path: nope.xcarchive.tar
+          retention-days: 7
+
+  upload:
+    name: upload
+    needs: archive
+    runs-on: xcode-27
+    timeout-minutes: 60
+    environment: app-store
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Get the archive
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nope-xcarchive
+      - name: Sign, export and upload to App Store Connect
+        env:
+          ARCHIVE_SHA256: ${{ needs.archive.outputs.sha256 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_TEAM_ID: ${{ secrets.ASC_TEAM_ID }}
+        run: scripts/export-and-upload.sh nope.xcarchive.tar "$ARCHIVE_SHA256"
+      - name: Remove the key file, whatever happened
+        if: always()
+        run: rm -rf "$RUNNER_TEMP"/upload.*
