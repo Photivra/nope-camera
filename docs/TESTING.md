@@ -7,24 +7,59 @@ and later, and its Apple Watch app watchOS 26.0 and later (issue #78).
 ## Run every test locally before CI
 
 Every test that CI runs is run and verified locally before a branch is pushed for a CI run or
-merged to `main` (AGENTS.md, "Pull requests and releases"). The maintainer runs them on their Mac:
+merged to `main` (AGENTS.md, "Pull requests and releases"). The maintainer runs them on their Mac
+with one command, which runs what GitHub Actions runs, in CI's order:
 
-- the quick checks below and the repository checks (`scripts/check-repo.sh`,
-  `scripts/check-security.sh`);
-- the unit tests with the coverage gate ("Unit tests and coverage");
-- every iPhone and iPad UI test shard (`scripts/run-ui-test-shard.sh`) and the watch UI tests
-  (`scripts/run-watch-ui-tests.sh`), as "UI tests and accessibility audits" and "Continuous
-  integration" describe;
-- when the change touches the website, the site's tests (`scripts/test-check-site.sh` and
-  `scripts/check-site.sh --preview`, "The website");
-- when the change touches the C2PA library, the build from source with its checks ("The C2PA
-  library and the networking check");
-- the advisory iOS 26 and watchOS 26 jobs, when those Simulator runtimes are installed on the Mac.
-  Without them, these jobs run on GitHub only, and a failure there is fixed before the merge.
+```sh
+scripts/run-all-tests.sh                  # everything a pull request runs in CI
+scripts/run-all-tests.sh --site           # and the site's checks, when a change touches the site
+scripts/run-all-tests.sh --oldest-os      # and the iOS 26 and watchOS 26 jobs, when their runtimes are installed
+scripts/run-all-tests.sh --from ui-tests  # after a fix: that step and the ones after it
+scripts/run-all-tests.sh --only docs      # one step
+scripts/run-all-tests.sh --list           # the steps, and the CI jobs each one stands for
+scripts/run-all-tests.sh --dry-run        # the commands, without running them
+```
+
+Run it when the Mac is otherwise idle: the UI tests are sensitive to load.
+
+| Step | What it runs | CI job |
+|---|---|---|
+| `repo-checks` | Every command of `repo-checks.yml`, in its order (the quick checks below) | `repo-checks` |
+| `unit-tests` | The coverage gate's and the tag dumper's tests, the NopeKit unit tests with coverage on `build.yml`'s iPhone Simulator, `scripts/check-coverage.sh` ("Unit tests and coverage") | `unit-tests` |
+| `file-compat` | `scripts/check-file-compat.sh` on the unit tests' fixtures, when `c2patool` and `exiftool` are on `PATH` (`scripts/install-file-validators.sh`, "External validators"); otherwise skipped | `file-compat` |
+| `ui-build` | One `build-for-testing` of the app and its UI tests, and the launch screen checks of the built app | `ui-build` |
+| `ui-tests` | Every iPhone shard (`scripts/run-ui-test-shard.sh`) | `ui-tests 1/6` … `6/6`, `ui-tests` |
+| `ui-tests-ipad` | Every iPad shard, without the test the iPad jobs skip (read from `build.yml`) | `ui-tests-ipad 1/5` … `5/5`, `ui-tests-ipad` |
+| `ui-tests-watch` | The watch app's build and UI tests (`scripts/run-watch-ui-tests.sh`) | the three `ui-tests-watch` jobs |
+| `docs` | `scripts/check-docs.sh` | `docs` |
+| `site` (`--site`) | The site's tools, `scripts/test-check-site.sh` and `scripts/check-site.sh --preview` ("The website") | `site build and checks` |
+| `unit-tests-ios26`, `ui-tests-ios26`, `ui-tests-watch-watchos26` (`--oldest-os`) | The iOS 26 and watchOS 26 jobs, each when its runtime is installed (it isn't downloaded here; `xcodebuild -downloadPlatform iOS -buildVersion 26.5` adds it); otherwise skipped | `unit-tests (iOS 26)`, `ui-tests 1/6 (iOS 26)`, `ui-tests-watch (watchOS 26)`, `oldest-os` |
+
+The devices and the iPad skip are read from `build.yml`, so a change there reaches the script.
+`scripts/test-run-all-tests.sh`, in `repo-checks`, fails when a job of `build.yml`,
+`repo-checks.yml` or `pages.yml` has no step in the script and no stated reason why not, or a step
+stands for no job. The jobs with no step: `c2pa-lib`, which builds the C2PA library from source
+and checks it and the Release app for networking code, run by hand when a change touches the
+library ("The C2PA library and the networking check"); the site's dependency review, which
+GitHub runs on a pull request; and the site's deploy, which publishes.
+
+It stops at the first failure with the step's name, the path of its log and its result bundle,
+prints a table of the steps and their times at the end, and exits 0 only when every step that ran
+passed; a skipped step is listed as skipped. Its logs, result bundles and builds are in
+`build/run-all-tests` (`NOPE_RUN_ALL_DIR` sets another directory), and `--from` and `--only`
+reuse the build of an earlier `ui-build` there. It runs in the working tree and posts nothing to
+GitHub. Where it differs from CI, on purpose: each UI test runs once, with no retry and no second
+run after an infrastructure failure; the runner's wait for a runtime remount is off; and the
+builds use the published C2PA library that `Package.swift` pins by checksum (the `c2pa-lib` job
+checks that it is the one built from source).
+
+How long a full run takes: not measured yet. The time of the first full run on the maintainer's
+Mac is recorded here.
 
 A failure is fixed, not rerun until it passes, and a test that passed only on a second try counts
-as a failure. The full run repeats after each fix until it is clean; only then does the branch go
-to CI. Run the UI tests when the Mac is otherwise idle: they are sensitive to load.
+as a failure: the script runs each UI test once, so locally there is no second try. (In CI a UI
+test that fails runs once more in its job, and a pass then is recorded as flaky; "Flaky tests".)
+The full run repeats after each fix until it is clean; only then does the branch go to CI.
 
 `scripts/owner-mac-ui-proof.sh` is not the routine local run. It is the release fallback described
 in "When the GitHub UI runners are failing": it runs every UI shard and the watch tests in a clean
@@ -1247,13 +1282,36 @@ or were cut short.
 
 #### Flaky tests
 
-Each shard job and the watch job uploads its per-test results as an artifact
+**One retry for a UI test (issue #159).** In the UI test jobs (the iPhone and iPad shards, the
+watch jobs and the iOS and watchOS 26 jobs), a test that fails runs once more in the same
+`xcodebuild` run (`-retry-tests-on-failure -test-iterations 2`, added by
+`scripts/ui-test-run-lib.sh`). When it passes on that retry, the job passes, the test's result is
+`flaky`, and the job summary lists it by name with its first failure ("Passed with 1 flaky
+test(s)"). When it fails again, the job fails as a test failure. Unit tests never retry. This is
+the one exception to running each test once per tree and environment: UI tests, one retry,
+recorded. Together with the second run after an infrastructure failure ("Infrastructure and test
+failures"), a test still gets one retry at most: a test cut short in the first run gets the
+second run as its retry, and a later run of it there isn't counted (`retry_not_counted`); a test
+that ran twice in the first run isn't run a third time. Locally, a pass on a second try counts as
+a failure, and `scripts/run-all-tests.sh` runs each test once ("Run every test locally before
+CI").
+
+**Issues.** A test that was flaky in two or more runs gets an issue. `scripts/flaky-tests.sh`
+marks it ("flaky in 2 or more runs: open an issue"), and whoever reads the list opens the issue,
+with the test, the runs and their first failures. CI opens no issue and keeps read-only
+permissions.
+
+**Result files.** Each shard job and the watch job uploads its per-test results as an artifact
 (`test-results-ui-tests-<n>`, `test-results-ui-tests-ipad-<n>`, `test-results-ui-tests-watch`,
-kept 30 days): a JSON Lines file with one line per test and run of it, holding `test`
-(Class/test), `result` (`passed`, `failed`, `skipped`, or `interrupted` for a test that
-started and has no result), `seconds`, `attempt` (2 for the second run after an infrastructure
-failure), `job`, `device`, `shard`, `runner_image`, `run_id`, `run_attempt` and `sha` (the
-pull request's head commit).
+kept 30 days): a JSON Lines file with one line per test and `xcodebuild` run, holding `test`
+(Class/test); `result` (`passed`, `failed`, `skipped`, `flaky` for a test that both failed and
+passed, or `interrupted` for a test that started and has no result); `iterations`, each run's
+outcome in order (`["failed", "passed"]` for a pass on the retry); `seconds`, for all of them;
+`attempt` (2 for the second run after an infrastructure failure); `mode` (`retry`, `once`
+without the retry, or `repeat` in the on-demand workflow); `first_failure`, the first failure
+message, for a test that failed or was cut short; `retry_not_counted`, as above; and `job`,
+`device`, `shard`, `runner_image`, `run_id`, `run_attempt` and `sha` (the pull request's head
+commit). The test step also gives the number of flaky tests as its output `flaky`.
 
 ```sh
 scripts/flaky-tests.sh                 # the last 20 runs of the build workflow, with gh
@@ -1261,9 +1319,10 @@ scripts/flaky-tests.sh -n 50 -b main   # more runs, one branch
 scripts/flaky-tests.sh --from results  # result files already downloaded
 ```
 
-It lists, with counts, the tests that passed and failed on the same commit, the tests that
-passed and failed across the commits looked at, and the tests that passed only in the second
-run after an infrastructure failure.
+It lists, with counts, the flaky tests and the runs they were flaky in; the tests that passed and
+failed on the same commit; the tests that passed and failed across the commits looked at; and the
+tests that passed only in the second run after an infrastructure failure. It reads the build
+workflow's runs only, so the on-demand workflow's repeated runs aren't counted.
 
 #### Dynamic Type findings on the iPad runner
 
@@ -1425,6 +1484,44 @@ xcodebuild build-for-testing -project App/NopeCamera.xcodeproj -scheme NopeApp \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2' -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO
 scripts/run-ui-test-shard.sh 1 "iPhone 18 Pro" DerivedData/Build/Products ui-tests.xcresult
 ```
+
+### On-demand UI tests
+
+`.github/workflows/ui-tests-on-demand.yml` (`ui tests on demand`, issue #162) runs chosen UI
+tests on a chosen device on a GitHub runner, each a chosen number of times, so a fix can be
+checked or a flaky test told from a real failure without the Mac. It is started by hand only,
+from the Actions tab or with `gh`, and only once it is on `main` (GitHub offers a manually started
+workflow only from the default branch; the branch input picks the code it tests):
+
+```sh
+gh workflow run ui-tests-on-demand.yml -R Photivra/nope-camera -f branch=<branch> \
+  -f tests="NopeAppUITests/NopeAppUITests/testBurstSpeedMenu" -f device=iPhone -f os=26 -f repeat=10
+```
+
+| Input | Values |
+|---|---|
+| `branch` | The branch, tag or commit to test (default `main`) |
+| `tests` | Test identifiers, `Target/Class/testName` (for example `NopeWatchUITests/NopeWatchUITests/testTheShutterTakesASignedPhoto`), separated by spaces or commas |
+| `device` | `iPhone`, `iPad` or `watch` |
+| `os` | `27` or `26`: the Simulators of `build.yml` (`scripts/run-ui-test-shard.sh --device-for` reads them from its env), iPhone 18 Pro, iPad Air 11-inch (M4) and Apple Watch Series 12 (46mm) on 27.2, iPhone 17 Pro and Apple Watch Series 11 (46mm) on 26.5, whose runtime the job adds as `build.yml`'s 26 jobs do. `build.yml` has no iPad job on 26, so iPad with 26 is refused |
+| `repeat` | Runs of each test, 1 to 20 |
+
+It builds as `build.yml` does and runs the tests with the same scripts
+(`scripts/run-ui-test-shard.sh --only`, `scripts/run-watch-ui-tests.sh --only`), each test the
+given number of times (`NOPE_UI_TEST_REPEAT`, `-test-iterations`) with no retry and no second run
+after an infrastructure failure. The job passes only when every run of every test passed; its
+summary lists each test that failed in some runs with how many passed. It uploads the per-test
+results (`test-results-ui-tests-on-demand`, 30 days) and the result bundle
+(`ui-tests-on-demand-xcresult`, 7 days). Unlike `build.yml` it builds against the published C2PA
+library that `Package.swift` pins by checksum, and on iPad it runs a named test that the iPad
+jobs skip.
+
+It is not a required check, not the release proof, and doesn't replace the one full run of a
+release. It has no secrets and only reads the repository. Its inputs reach the steps as
+environment variables; each test identifier must have the form `Target/Class/testName` and name
+a test in that target's Swift files (`scripts/ui-test-run-lib.sh --only-testing`), and nothing in
+an input is evaluated. `scripts/test-ui-test-shards.sh` tests the identifiers, the repeat count,
+the device choices against `build.yml` and these properties of the workflow.
 
 ### Siri and Shortcuts in the UI tests
 
