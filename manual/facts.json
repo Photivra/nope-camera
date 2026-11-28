@@ -1,4 +1,8 @@
 {
+  "formats.rawName": {
+    "text": "RAW (DNG)",
+    "compare": "FormatsSettingsView.name(of: .raw), the name of the RAW row on the Formats page and sheet"
+  },
   "fastShutter.default": {
     "text": "Standard",
     "compare": "The name (FastShutterText.name) of a new NopeSettings()'s fastShutter, FastShutter.handheld"

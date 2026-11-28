@@ -17,12 +17,12 @@ for you, so that moving subjects are less blurred.
 
 ## Where it is {#where}
 
-- In Q: tap **Q**, then **{ui:Fast Shutter}**.
+- In Q: tap **Q**, then **{ui:Fast Shutter}**. Q shows it only while Manual Controls are off.
 - In [Settings](settings:settings.fastShutter).
 
 ## Choices {#choices}
 
-- **{ui:Fast shutter: Standard}**. The camera chooses a shutter speed you can hold by hand.
+- **{ui:Fast shutter: Standard}**. The camera aims for a shutter speed you can hold by hand.
 - **{ui:Freeze Motion (1/500 s)}**.
 - **{ui:Freeze Fast Motion (1/1000 s)}**.
 
@@ -31,6 +31,7 @@ The default is {fact:fastShutter.default}.
 ## Good to know {#notes}
 
 - {ui:Used only while Manual Controls are off. The camera keeps the shutter at least as fast as your choice while there is enough light, and uses a higher ISO to do it. In low light the shutter can be slower. Standard aims for a speed you can hold by hand.}
-- With Manual Controls on, you set the shutter speed yourself.
-- While a choice other than Standard is on, the camera shows its shutter speed. Tap it
-  and choose **{ui:Use Standard Shutter}** to go back.
+- With Manual Controls on, you set the shutter speed yourself, and Q has no Fast Shutter
+  tile.
+- While Manual Controls are off and a choice other than Standard is on, the camera shows
+  its shutter speed. Tap it and choose **{ui:Use Standard Shutter}** to go back.

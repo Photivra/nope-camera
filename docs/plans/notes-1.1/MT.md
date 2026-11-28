@@ -92,6 +92,11 @@ Run on the Mac with `taskpolicy -b nice -n 19`, no build and no Simulator:
 
 ## The four drafts, against the code
 
+- **After review (finding 9):** shoot-raw names the row "RAW (DNG)" through the fact
+  `formats.rawName` (compared with `FormatsSettingsView.name(of: .raw)`), says the status line is
+  hidden in clean view, and adds "unless you turned off Show Processed Marker"; fast-shutter says
+  Q shows the tile only while Manual Controls are off (`QuickControls.swift`), that the pill
+  shows only then (`StatePills.swift`), and that Standard "aims for" a speed you can hold.
 - **shoot-raw:** "RAW" is written as a word, not `{ui:RAW}`: format names are not in any
   catalog (`FormatChip`, "Format names are the same in every language"). The
   `{ui:Honesty.neverProRAW}` bullet became "The RAW file is never ProRAW, and frames are never
