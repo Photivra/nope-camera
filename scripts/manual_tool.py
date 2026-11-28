@@ -229,10 +229,14 @@ def load_claim_ids(root):
 
 
 def load_test_files(root):
-    """{file name without .swift: [paths]} for every Swift file under Tests/ and App/."""
+    """{file name without .swift: [paths]} for every Swift file in a test folder: a folder under
+    Tests/ or App/ whose name ends in "Tests", such as Tests/NopeCoreTests or App/NopeAppUITests."""
     files = {}
     for folder in TEST_FOLDERS:
         for directory, _, names in os.walk(os.path.join(root, folder)):
+            relative = os.path.relpath(directory, root).split(os.sep)
+            if not any(part.endswith("Tests") for part in relative[1:]):
+                continue
             for name in names:
                 if name.endswith(".swift"):
                     files.setdefault(name[:-6], []).append(os.path.join(directory, name))
@@ -846,7 +850,7 @@ def check_test_entry(entry, where, ctx):
     name, method = match.groups()
     paths = ctx.test_files.get(name)
     if not paths:
-        ctx.report.error(where, f"tests: no file {name}.swift under {' or '.join(TEST_FOLDERS)}")
+        ctx.report.error(where, f"tests: no file {name}.swift in a test folder (a folder ending in Tests, under {' or '.join(TEST_FOLDERS)})")
         return
     if method and not any(re.search(rf"\bfunc {re.escape(method)}\s*\(", read_text("", p)) for p in paths):
         ctx.report.error(where, f"tests: {name}.swift has no func {method}()")
@@ -1232,6 +1236,11 @@ def command_build(args):
             handle.write(text.encode("utf-8"))
         print(f"wrote {app_file(language)}: {len(document['topics'])} topics, {len(text.encode('utf-8'))} bytes")
     if args.record_released:
+        # Only a manual that passes the release check is recorded as released.
+        print("the release check, before recording what is released:")
+        if command_check(argparse.Namespace(root=args.root, release=True, site=None, touched=None)) != 0:
+            print("not recorded: the release check failed; manual/released-ids.txt is unchanged")
+            return 1
         listed = set(read_released(args.root))
         new = []
         for document in documents.values():

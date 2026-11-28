@@ -135,7 +135,8 @@ What `check-manual.sh` fails on:
   `settings:` value that is no `SettingsID` raw value; a `controls:`, `screens:` or A to Z
   identifier in no namespace, or naming nothing in its code; a `needs:` value that is no property of
   `SettingsSearch.Availability`; a `tests:` entry (`File` or `File/testName`) with no such file
-  under `Tests/` or `App/`, or no such test function in it; a summary that is not one sentence of
+  in a test folder (a folder under `Tests/` or `App/` whose name ends in `Tests`), or no such test
+  function in it; a summary that is not one sentence of
   at most 150 characters.
 - **The body.** Anything outside the subset: raw HTML and HTML entities, tables, nested lists,
   bullets other than `- ` and steps other than `1. `, rules, `_emphasis_`, other heading levels,
@@ -179,8 +180,10 @@ Options:
 - `--touched BASE` lists the topics whose file, tests, settings or quoted strings a diff since
   `BASE` touches, for the author and the reviewer. It never fails for that.
 
-At a release, `scripts/build-manual.py --record-released` adds every topic id and heading anchor
-of the output to `manual/released-ids.txt`; from then on the check keeps them from changing.
+At a release, `scripts/build-manual.py --record-released` runs the release check and, only if it
+passes, adds every topic id and heading anchor of the output to `manual/released-ids.txt`; from
+then on the check keeps them from changing. `build-manual.py` runs Python isolated (`-I`), as the
+check does.
 
 ## Unit tests and coverage
 

@@ -208,6 +208,13 @@ expect pass "a removed topic that shipped is listed with its replacement" "" \
 expect pass "the release check, with every gate decided and every topic and picture there" "(release)" \
   "json_set manual/gates.json 'd[\"g\"][\"state\"] = \"shipped\"; d[\"part\"][\"state\"] = \"shipped\"' && sub $alpha 'A string that does not exist yet' 'Formats' && sub $gamma 'settings: settings.notYet' 'settings: settings.fastShutter' && sub $gamma '{ui:A key that is not there yet}' '{ui:Done}' && sub $gamma 'tests: GammaTests' 'tests: AlphaTests' && json_set manual/manual.json 'd[\"groups\"][1][\"topics\"].remove(\"delta\")' && rebuild" --release
 
+expect pass "--record-released records the identifiers once the release check passes" "" \
+  "json_set manual/gates.json 'd[\"g\"][\"state\"] = \"shipped\"; d[\"part\"][\"state\"] = \"shipped\"' && sub $alpha 'A string that does not exist yet' 'Formats' && sub $gamma 'settings: settings.notYet' 'settings: settings.fastShutter' && sub $gamma '{ui:A key that is not there yet}' '{ui:Done}' && sub $gamma 'tests: GammaTests' 'tests: AlphaTests' && json_set manual/manual.json 'd[\"groups\"][1][\"topics\"].remove(\"delta\")' && rebuild && python3 -I $build --root . --record-released >/dev/null && grep -qx 'beta#more' manual/released-ids.txt && grep -qx 'gamma' manual/released-ids.txt && [[ \$(grep -cx 'alpha' manual/released-ids.txt) == 1 ]]" --release
+expect pass "--record-released refuses while the release check fails" "" \
+  "! python3 -I $build --root . --record-released >record.log && grep -q 'released-ids.txt is unchanged' record.log && ! grep -qx 'beta' manual/released-ids.txt"
+expect pass "build-manual.py runs isolated, ignoring PYTHONPATH" "" \
+  "mkdir planted && printf 'raise SystemExit(\"planted module loaded\")\\n' >planted/json.py && PYTHONPATH=planted python3 $build --root . >/dev/null"
+
 # The committed file (8.6, step 1).
 expect fail "the committed file differs from what manual/ builds" "run scripts/build-manual.py" "sub $beta 'What beta does' 'What beta now does'"
 expect fail "the committed file with other line ends" "is not what manual/ builds" "python3 -I -c 'p = \"Sources/NopeUI/Resources/Manual/en.lproj/manual.json\"; d = open(p, \"rb\").read(); open(p, \"wb\").write(d.replace(b\"\\n\", b\"\\r\\n\"))'"
@@ -228,6 +235,7 @@ expect fail "an unknown setting in the header" "unknown setting 'settings.nothin
 expect fail "an unknown device capability" "is not a property of SettingsSearch.Availability" "sub $alpha 'needs: offersPinch' 'needs: hasJetpack'"
 expect fail "an unknown claim" "unknown claim 'C99'" "sub $beta 'claims: C1' 'claims: C99'"
 expect fail "a test file that doesn't exist" "no file GoneTests.swift" "sub $beta 'tests: BetaUITests' 'tests: GoneTests'"
+expect fail "a test name that is a file outside a test folder" "no file AppModel.swift in a test folder" "mkdir -p App/NopeApp && touch App/NopeApp/AppModel.swift && sub $beta 'tests: BetaUITests' 'tests: AppModel'"
 expect fail "a test method that doesn't exist" "has no func testGone()" "sub $alpha 'AlphaTests/testSteps' 'AlphaTests/testGone'"
 expect fail "an empty item in a list" "has an empty item" "sub $alpha 'keywords: alpha, first' 'keywords: alpha, , first'"
 

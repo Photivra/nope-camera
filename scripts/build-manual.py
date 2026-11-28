@@ -13,6 +13,11 @@ import importlib.util
 import os
 import sys
 
+# Run isolated, as scripts/check-manual.sh runs the check (python3 -I): no user site packages,
+# no PYTHON* variables, and no module from the current folder.
+if not sys.flags.isolated:
+    os.execv(sys.executable, [sys.executable, "-I", os.path.abspath(__file__)] + sys.argv[1:])
+
 here = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("manual_tool", os.path.join(here, "manual_tool.py"))
 manual_tool = importlib.util.module_from_spec(spec)
