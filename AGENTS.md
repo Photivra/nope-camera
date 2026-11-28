@@ -395,6 +395,7 @@ Code is written for the next person to read it, whether a human contributor or a
   the coverage gate, every iPhone and iPad UI test shard, the watch tests, and the site's and the
   C2PA library's checks when a change touches them. The maintainer runs them on their Mac
   (docs/TESTING.md, "Run every test locally before CI", which also says what runs on GitHub only).
+  `scripts/run-all-tests.sh` runs them all with one command.
   A failure is fixed, not rerun until it passes; a test that passed only on a second try counts
   as a failure.
 - Sign off commits (`git commit -s`).
