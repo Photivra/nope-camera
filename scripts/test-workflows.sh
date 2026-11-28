@@ -6,7 +6,8 @@
 #
 # Every workflow file is checked for:
 #   - every `uses:` pinned to a full commit SHA (AGENTS.md, "Keep the repository clean");
-#   - `secrets.` named only inside a job that runs in the `app-store` environment.
+#   - the word `secrets` (`secrets.X`, `secrets[...]`, `toJSON(secrets)`, `secrets: inherit`)
+#     only inside a job that runs in the `app-store` environment.
 # A release workflow (one with a job in the `app-store` environment, or named testflight.yml or
 # store-page.yml) is also checked for:
 #   - `workflow_dispatch` as its only trigger: no pull_request, pull_request_target, push,
@@ -181,13 +182,14 @@ def check(path):
             if not target.startswith("./") and not PINNED.match(text.split(":", 1)[1].strip()):
                 problem(n, f"action not pinned to a commit SHA: {target}")
 
-    # secrets. only inside app-store jobs.
+    # The word secrets (secrets.X, secrets['X'], toJSON(secrets), secrets: inherit) only inside
+    # app-store jobs; a trailing comment doesn't count.
     job_lines = {}
     for job, job_rows in all_jobs:
         for n, _ in job_rows:
             job_lines[n] = job
     for n, text in rows:
-        if re.search(r"\bsecrets\.", text) and job_lines.get(n) not in key_jobs:
+        if re.search(r"\bsecrets\b", text.split(" #", 1)[0]) and job_lines.get(n) not in key_jobs:
             problem(n, "a secret named outside a job in the app-store environment")
 
     if not release:
@@ -329,6 +331,10 @@ expect fail "the key job checks out another repository" "$(case_file repo 's.rep
 expect fail "a third-party action in the key job" "$(case_file third 's.replace("      - name: Upload\n", "      - uses: someone/action@'$sha'\n      - name: Upload\n")')"
 expect fail "an action pinned to a tag" "$(case_file tag 's.replace("actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333", "actions/download-artifact@v8")')"
 expect fail "a secret outside the key job" "$(case_file secret 's.replace("REF: ${{ inputs.ref }}", "REF: ${{ secrets.ASC_KEY_ID }}")')"
+expect fail "a secret by index outside the key job" "$(case_file index 's.replace("REF: ${{ inputs.ref }}", "REF: ${{ secrets[\x27ASC_KEY_ID\x27] }}")')"
+expect fail "every secret as JSON outside the key job" "$(case_file json 's.replace("REF: ${{ inputs.ref }}", "REF: ${{ toJSON(secrets) }}")')"
+expect fail "secrets: inherit outside the key job" "$(case_file inherit 's.replace("jobs:\n", "jobs:\n  called:\n    uses: ./.github/workflows/other.yml\n    secrets: inherit\n")')"
+expect pass "the word secrets in a trailing comment" "$(case_file comment 's.replace("REF: ${{ inputs.ref }}", "REF: ${{ inputs.ref }} # no secrets here")')"
 expect fail "an input spliced into a run script" "$(case_file splice 's.replace("echo \"$REF\"", "echo \"${{ inputs.ref }}\"")')"
 expect fail "command tracing" "$(case_file trace 's.replace("echo \"$REF\"", "set -x")')"
 expect fail "step debugging" "$(case_file debug 's.replace("REF: ${{ inputs.ref }}", "ACTIONS_STEP_DEBUG: true")')"
