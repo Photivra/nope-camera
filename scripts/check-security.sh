@@ -30,7 +30,17 @@ files() {
 banned='URLSession|NSURLConnection|NWConnection|NWPathMonitor|import Network\b|CFNetwork|CFStream|import WebKit|WKWebView|SFSafariViewController|android\.permission\.INTERNET|java\.net\.|HttpURLConnection|okhttp|retrofit|android\.webkit|Firebase|Crashlytics|Sentry|Amplitude|Mixpanel|\bSegment\b|AppsFlyer|\b(Adjust|AdjustSdk|ADJConfig)\b|GoogleMobileAds|FBSDK|FacebookCore|TelemetryDeck|import[[:space:]]+([a-z]+[[:space:]]+)?StoreKit\b|<StoreKit/|canImport\(StoreKit\)|RequestReviewAction|requestReview|SKStoreReviewController|\bprint\(|\bNSLog\(|\bdebugPrint\('
 #    A file listed in security/allowed-networking.txt (tools outside the app) may use URLSession;
 #    every other banned API still applies to it.
+#    Each entry must name an existing file under Tools/ (never the app, its extensions or the
+#    watch app); any other entry fails the check.
 allowed_networking=$(grep -vE '^\s*(#|$)' security/allowed-networking.txt 2>/dev/null || true)
+while IFS= read -r entry; do
+  [[ -n "$entry" ]] || continue
+  if ! [[ "$entry" =~ ^Tools/([A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+$ ]] || [[ "/$entry/" == */../* || "/$entry/" == */./* ]]; then
+    report "security/allowed-networking.txt: '$entry' is not a file under Tools/"
+  elif [[ ! -f "$entry" ]]; then
+    report "security/allowed-networking.txt: '$entry' names a file that doesn't exist"
+  fi
+done <<<"$allowed_networking"
 while IFS= read -r f; do
   [[ -f "$f" ]] || continue
   if hits=$(grep -nE "$banned" "$f"); then
