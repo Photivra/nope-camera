@@ -6,12 +6,15 @@
 # "Infrastructure and test failures" and "Flaky tests").
 #
 # How often a test runs, by the environment:
-#   (default)                 -retry-tests-on-failure -test-iterations 2: a test that fails runs
+#   (default on GitHub Actions, or NOPE_UI_TEST_RETRY=1)
+#                             -retry-tests-on-failure -test-iterations 2: a test that fails runs
 #                             once more in the same xcodebuild run. A pass on that retry passes
 #                             the job and is recorded as "flaky". UI tests only; unit tests never
 #                             retry (they don't use this file).
-#   NOPE_UI_TEST_RETRY=0      no retry: each test runs once (scripts/run-all-tests.sh, where a
-#                             test that passes only on a second try counts as a failure)
+#   (default elsewhere, or NOPE_UI_TEST_RETRY=0)
+#                             no retry: each test runs once (a run on a Mac, and always
+#                             scripts/run-all-tests.sh and the owner's Mac proof, where a test
+#                             that passes only on a second try counts as a failure)
 #   NOPE_UI_TEST_REPEAT=<n>   each test runs n times (1 to 20), with no retry and no second run
 #                             (the on-demand workflow, .github/workflows/ui-tests-on-demand.yml);
 #                             the job passes only when every run of every test passed
@@ -61,6 +64,14 @@ set -euo pipefail
 
 lib_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
+# The retry is on by default only on GitHub Actions (GITHUB_ACTIONS is set there); a run on a Mac
+# runs each test once unless NOPE_UI_TEST_RETRY=1 asks for the retry. NOPE_UI_TEST_RETRY, when
+# set, decides either way.
+if [[ -z ${NOPE_UI_TEST_RETRY:-} ]]; then
+  if [[ -n ${GITHUB_ACTIONS:-} ]]; then NOPE_UI_TEST_RETRY=1; else NOPE_UI_TEST_RETRY=0; fi
+fi
+export NOPE_UI_TEST_RETRY
+
 # Reads xcodebuild logs. Modes: results <log> <attempt> [no-credit file]; finals <log> [no-credit
 # file] (Target/Class/test and result, one per line); classify-failed <log> [no-credit file] (the
 # tests whose result fails the run). The no-credit file lists, as Class/test, the tests whose
@@ -105,7 +116,7 @@ if len(sys.argv) > 3 + (mode == "results") and sys.argv[-1]:
         no_credit = {line.strip() for line in open(path) if line.strip()}
 
 repeat = os.environ.get("NOPE_UI_TEST_REPEAT", "")
-run_mode = "repeat" if repeat else ("once" if os.environ.get("NOPE_UI_TEST_RETRY", "1") == "0" else "retry")
+run_mode = "repeat" if repeat else ("once" if os.environ.get("NOPE_UI_TEST_RETRY", "0") == "0" else "retry")
 
 def verdict(name):
     outcomes = [o for o, _ in runs[name]]
@@ -224,7 +235,7 @@ iteration_args() {
       return 2
     fi
     (( 10#$repeat == 1 )) || printf '%s\n' -test-iterations "$((10#$repeat))"
-  elif [[ ${NOPE_UI_TEST_RETRY:-1} != 0 ]]; then
+  elif [[ $NOPE_UI_TEST_RETRY != 0 ]]; then
     printf '%s\n' -retry-tests-on-failure -test-iterations 2
   fi
 }
@@ -232,9 +243,11 @@ iteration_args() {
 # -only-testing arguments of test identifiers. Each must be Target/Class/testName, of a target
 # in App/ whose Swift files have that class and test; nothing in them is evaluated.
 only_testing() { # only_testing "<ids>" [repository root]
-  local ids=$1 root=${2:-$lib_dir/..} id target class test count=0
+  local ids=$1 root=${2:-$lib_dir/..} id target class test count=0 list=()
   ids=${ids//,/ }
-  for id in $ids; do
+  # Split on white space only, into an array: no pattern in an identifier is expanded.
+  read -r -d '' -a list <<<"$ids" || true
+  for id in ${list[@]+"${list[@]}"}; do
     if ! [[ $id =~ ^([A-Za-z_][A-Za-z0-9_]*)/([A-Za-z_][A-Za-z0-9_]*)/(test[A-Za-z0-9_]*)$ ]]; then
       echo "error: '$id' is not a test identifier of the form Target/Class/testName" >&2
       return 2
@@ -472,17 +485,20 @@ run_classified() {
     note="${note}The run then ended with an infrastructure failure. "
   fi
 
-  # A run whose tests all passed (some on their retry) while xcodebuild ended with a failure
-  # status: it passes when every test of the shard has a result.
-  if [[ $class == test && ${#tests[@]} -gt 0 && -z ${NOPE_UI_TEST_REPEAT:-} ]] \
+  # A run with the retry whose tests all passed, at least one of them on its retry, while
+  # xcodebuild ended with a failure status (it does after a retried failure): it passes when every
+  # test of the shard has a result. Without the retry, or with no flaky test, a failure status is
+  # a failure.
+  if [[ $class == test && ${#tests[@]} -gt 0 && -z ${NOPE_UI_TEST_REPEAT:-} && $NOPE_UI_TEST_RETRY != 0 ]] \
       && [[ -z $(log_py classify-failed "$log" "$no_credit") ]] \
-      && ! python3 -c '
+      && python3 -c '
 import json, sys
 last = {}
 for line in open(sys.argv[1]):
     if line.strip():
         row = json.loads(line); last[row["test"]] = row["result"]
-sys.exit(0 if any(r == "interrupted" for r in last.values()) else 1)' "$results_file" \
+results = last.values()
+sys.exit(0 if "flaky" in results and "interrupted" not in results else 1)' "$results_file" \
       && [[ -z $(unfinished_tests "$results_file" "${tests[@]}" "${xcodebuild_args[@]}") ]]; then
     class=passed
     note="${note}xcodebuild ended with status $run_status after every test had a result. "

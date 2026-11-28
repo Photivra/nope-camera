@@ -15,10 +15,11 @@ Branch `n110-U`, from `int-1.1.0` (c520b52).
   in all, together with the second run after an infrastructure failure: a test cut short in the
   first run gets the second run as its retry, and a later run of it there isn't counted
   (`retry_not_counted`); a test that ran twice in the first run isn't run a third time. When
-  `xcodebuild` ends with a failure status although every test passed (some on the retry), a
-  shard passes only when every one of its tests has a result. The result rows gain `iterations`,
-  `mode` and `first_failure`. The step output `flaky` gives the count. `NOPE_UI_TEST_RETRY=0`
-  turns the retry off; `NOPE_UI_TEST_SECOND_RUN=0` turns off the second run.
+  `xcodebuild` ends with a failure status although every test passed, a shard passes only with
+  the retry on, at least one test `flaky`, and every one of its tests with a result. The result rows gain `iterations`,
+  `mode` and `first_failure`. The step output `flaky` gives the count. The retry is on by default
+  only on GitHub Actions (`GITHUB_ACTIONS` set); `NOPE_UI_TEST_RETRY=0` or `=1` decides it
+  anywhere; `NOPE_UI_TEST_SECOND_RUN=0` turns off the second run.
   `scripts/flaky-tests.sh` lists the flaky tests first, with the number of runs, and marks one
   flaky in two or more runs "open an issue". CI opens no issue.
   The parked branch `n110-159-retry` (3097725, never reviewed) ran each failed test again alone in
@@ -132,9 +133,8 @@ Branch `n110-U`, from `int-1.1.0` (c520b52).
   until the notes are removed before the pull request to `main` (as for A's notes). No other
   new document.
 - No strings, `docs/api` changes or `scripts/ui-test-shards.txt` changes.
-- `scripts/owner-mac-ui-proof.sh` (no group's file) runs `run-ui-test-shard.sh`, so it now
-  retries a failed test once and passes on a flaky pass, as the GitHub shards it stands in for
-  do. See the owner questions below.
+- `scripts/owner-mac-ui-proof.sh` (no group's file) runs `run-ui-test-shard.sh` with the retry
+  and the second run off (188d3ef2), so a pass on a second try counts as a failure there.
 
 ## For group A (`build.yml`)
 
@@ -150,6 +150,15 @@ Branch `n110-U`, from `int-1.1.0` (c520b52).
   run of unfinished tests, so no change is expected. Check this against the first runs.
 - Nothing else is needed. The runtime record goes from the "Add the … runtime" step to the test
   step through `$RUNNER_TEMP`.
+
+## Review fixes (2026-11-28)
+
+- `run-all-tests.sh`: each `repo-checks.yml` command runs in its own `bash -eo pipefail -c`, so a
+  failure early in an `&&` list fails the step; a step that fails before any part runs (no
+  commands, no shard count) is named as the failed step instead of the run passing.
+- `ui-test-run-lib.sh`: the failure-status reclassification needs the retry and a `flaky` row;
+  the retry defaults on only on GitHub Actions; `--only-testing` splits into an array, so no
+  pattern is expanded. `ui-tests-on-demand.yml`: `shell: bash`, so a refused device fails the step.
 
 ## Real runs still needed (when the Mac is free, or in the release run)
 
@@ -171,16 +180,8 @@ Branch `n110-U`, from `int-1.1.0` (c520b52).
 
 ## Questions for the owner
 
-- **AGENTS.md** wasn't edited. Its 1.0 paragraph ("Tests run locally before CI") differs from the
-  plan's 3.40 text: it doesn't name `scripts/run-all-tests.sh`; it says "verified locally" for
-  "verified on the maintainer's Mac"; it adds the site's and C2PA library's checks "when a change
-  touches them" and "a test that passed only on a second try counts as a failure"; and it links
-  the section "Run every test locally before CI", which is the heading kept here. The plan's
-  text says "Run every test locally". Should the paragraph name the script?
-- **The owner's Mac proof and the retry:** keep the retry in the proof, as in the GitHub shards
-  it stands in for? Or turn it off there (`NOPE_UI_TEST_RETRY=0`, one line in
-  `owner-mac-ui-proof.sh`), so that a pass on a second try counts as a failure, as in a local
-  run?
+- Settled in 188d3ef2: AGENTS.md names `scripts/run-all-tests.sh`, and the owner's Mac proof runs
+  each UI test once (`NOPE_UI_TEST_RETRY=0`, `NOPE_UI_TEST_SECOND_RUN=0`).
 - **`c2pa-lib`** isn't a step of `run-all-tests.sh`. It builds the library from source (Rust)
   and, for every change, runs the Release app's networking and Debug-only-strings checks. AGENTS
   scopes the library's checks to changes that touch it. Should the script gain a `--c2pa-lib`

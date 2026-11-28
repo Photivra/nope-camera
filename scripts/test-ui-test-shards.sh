@@ -12,6 +12,9 @@ script="$here/ui-test-shards.sh"
 failures=0
 # The tests set how often a test runs themselves (scripts/ui-test-run-lib.sh).
 unset NOPE_UI_TEST_RETRY NOPE_UI_TEST_SECOND_RUN NOPE_UI_TEST_REPEAT SIMULATOR_RUNTIME_SETTLE_SECONDS
+# The cases run as on GitHub Actions, where the retry is on by default, unless a case says
+# otherwise (env -u GITHUB_ACTIONS: a run on a Mac).
+export GITHUB_ACTIONS=true
 # Nothing here reads or writes the runner's record of added runtimes.
 SIMULATOR_ADDED_RUNTIMES_FILE=$(mktemp)
 export SIMULATOR_ADDED_RUNTIMES_FILE
@@ -266,6 +269,13 @@ rm -f "$log" "$nc"
 # NOPE_UI_TEST_REPEAT (1 to 20).
 check "UI tests retry a failed test once" "$("$lib" --iteration-args | tr '\n' ' ')" "-retry-tests-on-failure -test-iterations 2 "
 check "no retry when it is turned off" "$(NOPE_UI_TEST_RETRY=0 "$lib" --iteration-args | tr '\n' ' ')" ""
+d0=$(mktemp -d)
+check "no retry by default outside GitHub Actions" "$(env -u GITHUB_ACTIONS "$lib" --iteration-args | tr '\n' ' ')" ""
+check "outside GitHub Actions, a test runs once by default" "$(printf '%s\n' "Test Case '-[T.C testOne]' started." "Test Case '-[T.C testOne]' passed (1.0 seconds)." >"$d0/log"
+  env -u GITHUB_ACTIONS "$lib" --results "$d0/log" 1 | rows | cut -d' ' -f5)" once
+check "outside GitHub Actions, NOPE_UI_TEST_RETRY=1 asks for the retry" \
+  "$(env -u GITHUB_ACTIONS NOPE_UI_TEST_RETRY=1 "$lib" --iteration-args | tr '\n' ' ')" "-retry-tests-on-failure -test-iterations 2 "
+rm -rf "$d0"
 check "a repeat count" "$(NOPE_UI_TEST_REPEAT=20 "$lib" --iteration-args | tr '\n' ' ')" "-test-iterations 20 "
 check "a repeat count of one runs each test once" "$(NOPE_UI_TEST_REPEAT=1 "$lib" --iteration-args | tr '\n' ' ')" ""
 for bad in 0 21 -3 2x "1 2" '$(true)'; do
@@ -293,6 +303,10 @@ for bad in "FirstUITests/testOne" "NopeAppUITests/FirstUITests/helper" "NopeAppU
   check "the test identifier '$bad' is refused" "$status" 2
 done
 check "a refused identifier ran nothing" "$([[ -e $d/ran ]] && echo ran || echo none)" none
+# A pattern isn't expanded against the files where the script runs.
+mkdir -p "$d/glob/NopeAppUITests/FirstUITests" && touch "$d/glob/NopeAppUITests/FirstUITests/testOne"
+status=0; (cd "$d/glob" && "$lib" --only-testing "NopeAppUITests/FirstUITests/test?ne" "$d") >/dev/null 2>&1 || status=$?
+check "a test identifier with a pattern is refused, not expanded" "$status" 2
 status=0; "$here/run-ui-test-shard.sh" --only "NopeAppUITests/FirstUITests/testOne;x" "iPhone 18 Pro" "$d" "$d/r.xcresult" >/dev/null 2>&1 || status=$?
 check "the shard script refuses a bad identifier before anything runs" "$status" 2
 mkdir -p "$d/derived/Build/Products/Debug-watchsimulator/NopeWatch.app"
@@ -326,6 +340,8 @@ check "the on-demand workflow uses no secrets" "$(grep -c 'secrets\.' "$on_deman
 # An input reaches a step only as an environment variable or the ref to check out.
 check "the on-demand workflow never puts an input into a command" \
   "$(grep -F '${{ inputs.' "$on_demand" | grep -vE '^ +([A-Z_]+|ref): \$\{\{ inputs\.[a-z_]+ \}\}$' || true)" ""
+check "the on-demand workflow's steps run with pipefail (shell: bash)" "$(sed -n '/^defaults:/,/^[a-z]/p' "$on_demand" | grep -E '^ ' | tr -d ' ' | tr '\n' ' ')" "run: shell:bash "
+check "the on-demand workflow sets no other shell" "$(grep -E '^ +shell:' "$on_demand" | grep -vc '^    shell: bash$' || true)" 0
 check "the on-demand workflow picks its device with --device-for" "$(grep -c 'run-ui-test-shard.sh --device-for "$DEVICE" "$OS_MAJOR"' "$on_demand")" 1
 check "the on-demand workflow uses build.yml's Xcode" "$(env_of DEVELOPER_DIR)" "$(sed -nE 's/^  DEVELOPER_DIR: (.*)$/\1/p' "$on_demand")"
 check "the on-demand workflow knows build.yml's runtimes on disk images" "$(env_of SIMULATOR_RUNTIMES_ON_DISK_IMAGES)" \
@@ -431,6 +447,19 @@ $flaky_two
 $three"
 case_job "a flaky pass with a failure status and a test missing is a test failure" 1 1 "ui-tests 1/3: Test failure" ok 65 "$one
 $flaky_two"
+NOPE_UI_TEST_RETRY=0 \
+  case_job "with the retry off, a failure status fails the job though every test passed" 1 1 "ui-tests 1/3: Test failure" ok 65 "$one
+$two
+$three"
+case_job "with the retry, a failure status with no flaky test fails the job though every test passed" 1 1 "ui-tests 1/3: Test failure" ok 65 "$one
+$two
+$three"
+unset GITHUB_ACTIONS
+CASE_JOB_NOT_IN_FIRST_RUN="-retry-tests-on-failure" \
+  case_job "outside GitHub Actions, a job runs each test once and a failure fails it" 1 1 "ui-tests 1/3: Test failure" ok 65 "$one
+$flaky_two
+$three"
+export GITHUB_ACTIONS=true
 CASE_JOB_NOT_IN_FIRST_RUN="-retry-tests-on-failure" NOPE_UI_TEST_RETRY=0 \
   case_job "with the retry turned off, a test that failed once fails the job" 1 1 "ui-tests 1/3: Test failure" ok 65 "$one
 Test Case '-[T.C testTwo]' started.

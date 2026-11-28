@@ -1293,8 +1293,10 @@ recorded. Together with the second run after an infrastructure failure ("Infrast
 failures"), a test still gets one retry at most: a test cut short in the first run gets the
 second run as its retry, and a later run of it there isn't counted (`retry_not_counted`); a test
 that ran twice in the first run isn't run a third time. Locally, a pass on a second try counts as
-a failure, and `scripts/run-all-tests.sh` runs each test once ("Run every test locally before
-CI").
+a failure: the retry is on by default only on GitHub Actions, and `scripts/run-all-tests.sh` and
+the owner's Mac proof turn it off explicitly ("Run every test locally before CI"). When
+`xcodebuild` ends with a failure status after every test has a result, the job passes only with
+the retry on and at least one test `flaky`; otherwise it is a test failure.
 
 **Issues.** A test that was flaky in two or more runs gets an issue. `scripts/flaky-tests.sh`
 marks it ("flaky in 2 or more runs: open an issue"), and whoever reads the list opens the issue,
@@ -1484,6 +1486,11 @@ xcodebuild build-for-testing -project App/NopeCamera.xcodeproj -scheme NopeApp \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2' -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO
 scripts/run-ui-test-shard.sh 1 "iPhone 18 Pro" DerivedData/Build/Products ui-tests.xcresult
 ```
+
+Run this way, each test runs once: the retry is on by default only on GitHub Actions
+(`GITHUB_ACTIONS` set). `NOPE_UI_TEST_RETRY=1` turns it on locally, to see what CI would do, and
+`NOPE_UI_TEST_RETRY=0` turns it off anywhere. `scripts/run-all-tests.sh` and the owner's Mac proof
+always set it off.
 
 ### On-demand UI tests
 
