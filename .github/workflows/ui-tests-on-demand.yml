@@ -45,6 +45,12 @@ on:
 permissions:
   contents: read
 
+# GitHub runs a bash step with -eo pipefail, so a failure before a pipe (a refused device in
+# `--device-for … | tee`) fails the step. The default shell on macOS runners is bash -e only.
+defaults:
+  run:
+    shell: bash
+
 env:
   DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
   # As in build.yml (scripts/test-ui-test-shards.sh checks that they match).
