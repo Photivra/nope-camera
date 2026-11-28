@@ -138,7 +138,7 @@ public struct CameraScreen<Viewfinder: View>: View {
                         .frame(width: frame.width, height: frame.height)
                         .focusMagnified(model)
                         .clipped()
-                        .colorMultiply(tintsViewfinder ? NightStyle.red : .white)
+                        .colorMultiply(tintsViewfinder ? NightStyle.red : NopeColor.unmultiplied)
                         .offset(x: frame.minX, y: frame.minY)
                         .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
                         .mask(alignment: .topLeading) {
@@ -312,6 +312,6 @@ extension CameraScreen where Viewfinder == Color {
     ///   - model: The model to render.
     ///   - settings: The person's settings.
     public init(model: CameraModel, settings: NopeSettings) {
-        self.init(model: model, settings: settings) { _ in Color.black }
+        self.init(model: model, settings: settings) { _ in NopeColor.viewfinderPlaceholder }
     }
 }

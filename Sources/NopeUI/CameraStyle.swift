@@ -163,7 +163,7 @@ struct CameraColor: ShapeStyle {
     ///
     /// - Parameter environment: The view's environment.
     func resolve(in environment: EnvironmentValues) -> Color {
-        environment.isNightMode ? .white : color
+        environment.isNightMode ? NopeColor.nightInk : color
     }
 }
 
@@ -185,13 +185,13 @@ enum NightStyle {
     /// night red. Tinted text and icons (a back button, a picker's checkmark, a button in a list)
     /// need it: a mid gray showed as about `#800000`, under 2:1 against black and the dark red
     /// rows, below WCAG 2.2's 3:1 for icons (1.4.11) and 4.5:1 for text (1.4.3).
-    static var controlTint: Color { .white }
+    static var controlTint: Color { NopeColor.nightInk }
 
     /// The tint of a switch's track and a slider's filled track in night mode, before the
     /// multiply: a dark gray, shown as a dark red, so the knob or thumb (white, shown as the full
     /// red) stands out from the track by at least 3:1 (WCAG 2.2, 1.4.11). Applied by
     /// ``NightModeSwitchStyle`` and `nightModeTrackTint()`.
-    static var trackTint: Color { Color(white: 0.3) }
+    static var trackTint: Color { NopeColor.nightTrackUnderMultiply }
 }
 
 /// The switch in night mode: on is a filled track with a dark knob, off is an outlined track
@@ -271,12 +271,12 @@ struct NightModeSwitch: View {
         let knob = Self.trackSize.height - Self.knobInset * 2
         return ZStack(alignment: isOn ? .trailing : .leading) {
             Capsule()
-                .fill(isOn ? Color.white : Color.clear)
+                .fill(isOn ? NopeColor.nightInk : Color.clear)
             Capsule()
                 .strokeBorder(NopeColor.nightOutlineUnderMultiply, lineWidth: NopeSize.warningOutline)
                 .opacity(isOn ? 0 : 1)
             Circle()
-                .fill(isOn ? Color.black : Color.white)
+                .fill(isOn ? NopeColor.nightInkDark : NopeColor.nightInk)
                 .frame(width: knob, height: knob)
                 .padding(Self.knobInset)
         }
@@ -342,13 +342,13 @@ struct NightModeStyle: ViewModifier {
             // ``SecondaryText`` in the light appearance: the system's lighter gray failed the
             // contrast audit there (the Live Aids header at the largest text size).
             .foregroundStyle(
-                isOn ? AnyShapeStyle(.white) : AnyShapeStyle(.primary),
-                isOn ? AnyShapeStyle(.white) : AnyShapeStyle(SecondaryText()),
-                isOn ? AnyShapeStyle(.white) : AnyShapeStyle(.tertiary))
-            .tint(isOn ? NightStyle.controlTint : nil)
+                isOn ? AnyShapeStyle(NopeColor.nightInk) : NopeColor.primaryStyle,
+                isOn ? AnyShapeStyle(NopeColor.nightInk) : AnyShapeStyle(SecondaryText()),
+                isOn ? AnyShapeStyle(NopeColor.nightInk) : NopeColor.tertiaryStyle)
+            .tint(isOn ? NightStyle.controlTint : NopeColor.tint)
             .toggleStyle(NightModeSwitchStyle())
             .environment(\.isNightMode, isOn)
-            .colorMultiply(isOn ? NightStyle.red : .white)
+            .colorMultiply(isOn ? NightStyle.red : NopeColor.unmultiplied)
     }
 }
 
@@ -371,7 +371,7 @@ extension View {
 struct SecondaryText: ShapeStyle {
     /// Secondary text in the light appearance: 5.2:1 on white and 4.8:1 on the grouped
     /// background (#F2F2F7), above WCAG 2.2's 4.5:1 for body text.
-    static let lightGray = Color(red: 0x6D / 255, green: 0x6D / 255, blue: 0x72 / 255)
+    static var lightGray: Color { NopeColor.labelSecondaryLight }
 
     /// Creates the style. It holds no state.
     init() {}
@@ -380,7 +380,8 @@ struct SecondaryText: ShapeStyle {
     ///
     /// - Parameter environment: The view's environment.
     func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
-        if environment.isNightMode { return AnyShapeStyle(Color.white) }
+        if environment.isNightMode { return AnyShapeStyle(NopeColor.nightInk) }
+        if !NopeColor.isStandardTheme { return AnyShapeStyle(NopeColor.labelSecondary) }
         return environment.colorScheme == .light ? AnyShapeStyle(Self.lightGray) : AnyShapeStyle(.secondary)
     }
 }

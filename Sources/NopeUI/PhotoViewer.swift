@@ -827,7 +827,7 @@ struct PhotoViewerScreen: View {
     /// The viewer.
     var body: some View {
         ZStack {
-            Color.black
+            NopeColor.background
                 .opacity(isVisible ? 1 - min(1, dismissOffset / max(size.height, 1)) : 0)
                 .ignoresSafeArea()
                 .accessibilityHidden(true)
@@ -854,7 +854,7 @@ struct PhotoViewerScreen: View {
         .overlay {
             // Privacy: no photo in the app switcher's snapshot (AGENTS.md, "Photos never linger").
             if scenePhase != .active {
-                Color.black.ignoresSafeArea().accessibilityHidden(true)
+                NopeColor.privacyCover.ignoresSafeArea().accessibilityHidden(true)
             }
         }
         .accessibilityAction(.escape, closeAnimated)
@@ -1441,7 +1441,7 @@ struct PhotoViewerPage: View {
                         .simultaneousGesture(pinch(preview: preview))
                         .simultaneousGesture(pan(preview: preview), isEnabled: zoom.isZoomed)
                 } else {
-                    Color.black
+                    NopeColor.background
                         .contentShape(.rect)
                         .onTapGesture(perform: toggleControls)
                 }

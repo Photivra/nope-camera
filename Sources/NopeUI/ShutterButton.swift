@@ -229,7 +229,7 @@ struct ShutterStyle: ButtonStyle {
             .overlay {
                 ZStack {
                     Circle().strokeBorder(NopeColor.label, lineWidth: NopeSize.shutterRing)
-                    Circle().strokeBorder(.black.opacity(Self.hairlineOpacity), lineWidth: NopeSize.outline)
+                    Circle().strokeBorder(NopeColor.hairline.opacity(Self.hairlineOpacity), lineWidth: NopeSize.outline)
                     disc(isHeld: showsHeld && configuration.isPressed)
                 }
                 .opacity(isEnabled ? 1 : NopeMotion.disabledOpacity)

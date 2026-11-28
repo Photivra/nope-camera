@@ -1,4 +1,5 @@
 import Foundation
+import NopeCore
 import SwiftUI
 import Testing
 
@@ -114,6 +115,85 @@ struct DesignTokensTests {
         #expect(Self.hex(NopeColor.peaking) == "#FF33D9FF")
         #expect(Self.hex(NopeColor.selectedLabel) == "#000000FF")
         #expect(NightStyle.red == NopeColor.night)
+        #expect(Self.hex(NopeColor.background) == "#000000FF")
+        #expect(Self.hex(NopeColor.panel) == "#000000FF")
+        #expect(Self.hex(NopeColor.labelSecondaryLight) == "#6D6D72FF")
+        #expect(Self.hex(NopeColor.primaryActionFill) == "#FFFFFFFF")
+        #expect(Self.hex(NopeColor.primaryActionLabel) == "#000000FF")
+        #expect(Self.hex(NopeColor.primaryActionFill, scheme: .light) == "#000000FF")
+        #expect(Self.hex(NopeColor.primaryActionLabel, scheme: .light) == "#FFFFFFFF")
+    }
+
+    // MARK: - Themes (issue #138, part 1)
+
+    /// With Standard, the theme drawn until the Appearance setting exists, every themed token is
+    /// its 1.0.0 value, the system colors included, and the forms, lists, tint and text styles
+    /// are left to the system as in 1.0.0.
+    @Test func standardDrawsThe1_0_0Values() {
+        #expect(NopeThemeState.drawn.theme == .standard)
+        #expect(NopeColor.isStandardTheme)
+        #expect(NopeColor.fact == .teal)
+        #expect(Self.hex(NopeColor.controlFill) == "#333333FF")
+        #expect(NopeColor.controlFill == Color(white: 0.2))
+        #expect(NopeColor.selectedFill == .white)
+        #expect(NopeColor.label == .white)
+        #expect(NopeColor.labelSecondary == Color(white: 0.69))
+        #expect(NopeColor.stripIdle == Color(white: 0.83))
+        #expect(NopeColor.selectedLabel == .black)
+        #expect(Self.hex(NopeColor.selectedLabelSecondary) == "#3A3A3CFF")
+        #expect(NopeColor.background == .black)
+        #expect(NopeColor.panel == .black)
+        #expect(NopeColor.hairline == .black)
+        #expect(NopeColor.row == nil)
+        #expect(NopeColor.page == nil)
+        #expect(NopeColor.tint == nil)
+        #expect(SecondaryText.lightGray == NopeColor.labelSecondaryLight)
+    }
+
+    /// The colors no theme changes: warnings and Stop, Night Mode's, focus peaking, the guides on
+    /// the picture, the privacy covers and the launch mark.
+    @Test func fixedTokens() {
+        #expect(Self.hex(NopeColor.nightInk) == "#FFFFFFFF")
+        #expect(Self.hex(NopeColor.nightInkDark) == "#000000FF")
+        #expect(Self.hex(NopeColor.nightTrackUnderMultiply) == Self.hex(Color(white: 0.3)))
+        #expect(Self.hex(NopeColor.unmultiplied) == "#FFFFFFFF")
+        #expect(Self.hex(NopeColor.pictureGuide) == "#FFFFFFFF")
+        #expect(Self.hex(NopeColor.pictureGuideEdge) == "#000000FF")
+        #expect(Self.hex(NopeColor.pictureEmpty) == Self.hex(Color(white: 0.15)))
+        #expect(Self.hex(NopeColor.viewfinderPlaceholder) == "#000000FF")
+        #expect(Self.hex(NopeColor.privacyCover) == "#000000FF")
+        #expect(Self.hex(NopeColor.privacyCoverLabel) == "#FFFFFFFF")
+        #expect(NightStyle.controlTint == NopeColor.nightInk)
+        #expect(NightStyle.trackTint == NopeColor.nightTrackUnderMultiply)
+        #expect(Self.hex(NopeColor.markPeriod) == "#40C8E0FF")
+    }
+
+    /// A theme's own color, drawn exactly (the Appearance sheet's tiles).
+    @Test(arguments: NopeTheme.provided)
+    func swatchesDrawTheThemesColors(theme: NopeTheme) {
+        #expect(Self.hex(NopeColor.swatch(theme.background)) == theme.background.description + "FF")
+        #expect(Self.hex(NopeColor.swatch(theme.foreground)) == theme.foreground.description + "FF")
+    }
+
+    /// A theme other than Standard sets the appearance of every screen, light when its text is
+    /// the darker color; Standard and Night Mode keep the 1.0.0 rule.
+    @Test func themesSetTheScreensAppearance() {
+        for appearance in [ScreenAppearance.camera, .system] {
+            for system in [ColorScheme.light, .dark, nil] {
+                for theme in [NopeTheme.hotPink, .orange, .white] {
+                    #expect(appearance.colorScheme(isNightMode: false, system: system, theme: theme) == .light)
+                    #expect(appearance.colorScheme(isNightMode: true, system: system, theme: theme) == .dark)
+                }
+                for theme in [NopeTheme.green, .red, .blue, .purpleAndYellow, .gray] {
+                    #expect(appearance.colorScheme(isNightMode: false, system: system, theme: theme) == .dark)
+                }
+                #expect(
+                    appearance.colorScheme(isNightMode: false, system: system, theme: .standard)
+                        == appearance.colorScheme(isNightMode: false, system: system))
+            }
+        }
+        #expect(ScreenAppearance.system.colorScheme(isNightMode: false, system: .light, theme: .standard) == .light)
+        #expect(ScreenAppearance.camera.colorScheme(isNightMode: false, system: .light, theme: .standard) == .dark)
     }
 
     @Test func materialTokensMatchTheDesign() throws {
@@ -182,10 +262,10 @@ struct DesignTokensTests {
 
     // MARK: - Contrast (WCAG 2.2: 4.5:1 for text, 1.4.3; 3:1 for symbols and outlines, 1.4.11)
 
-    /// A color's sRGB hex value, resolved in the dark appearance.
-    static func hex(_ color: Color) -> String {
+    /// A color's sRGB hex value, resolved in the dark appearance or another.
+    static func hex(_ color: Color, scheme: ColorScheme = .dark) -> String {
         var environment = EnvironmentValues()
-        environment.colorScheme = .dark
+        environment.colorScheme = scheme
         return color.resolve(in: environment).description
     }
 

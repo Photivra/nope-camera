@@ -1,6 +1,6 @@
 # Design tokens
 
-Design version: 1.0.0, direction B · Reach (2026-11-17; `viewerFallback` added 2026-11-18).
+Design version: 1.0.0, direction B · Reach (2026-11-17; `viewerFallback` added 2026-11-18). Themes (issue 138, part 1) added for 1.1.0 on 2026-11-28: the "In a theme" column, the new color tokens and "Themes" under Color.
 
 The tokens of the design, as a list for the build. [design-system.html](design-system.html) shows the same tokens drawn. Each name maps one to one to a Swift constant in a new file, `Sources/NopeUI/DesignTokens.swift`. No view uses a literal spacing, radius, size, color or duration once this file exists; a test or lint check fails on new literals outside the scales (issue 74).
 
@@ -77,35 +77,77 @@ Forms, sheets, menus and alerts use the system styles unchanged.
 
 ## Color: `enum NopeColor` (`Color`)
 
-| Token | Definition | Mockup value | Meaning |
-| --- | --- | --- | --- |
-| `fact` | `Color.teal` | `#40C8E0` | Verified facts only |
-| `warning` | `Color.orange` | `#FF9F0A` | Warnings only, with a triangle and words |
-| `controlFill` | `Color(white: 0.2)` | `#333333` | Buttons on the black rows |
-| `selectedFill` | `Color.white` | `#FFFFFF` | Selected or on; its label is black |
-| `label` | `Color.white` | `#FFFFFF` | Text and symbols on the camera |
-| `labelSecondary` | `Color(white: 0.69)` | `#AEAEB2` | Secondary text on the camera |
-| `stripIdle` | `Color(white: 0.83)` | `#D1D1D6` | Unselected drive words |
-| `destructive` | `Color.red` | `#FF6961` | Stop labels |
-| `night` | `Color(red: 1, green: 0, blue: 0)` | `#FF0000` | Night mode foreground |
-| `nightOutline` | `Color(red: 0.70, green: 0.125, blue: 0.10)` | `#B3201A` | Night mode outline of an off control (3.1:1) |
-| `peaking` | `Color(red: 1, green: 0.2, blue: 0.85)` | `#FF33D9` | Focus peaking only |
-| `launchBackground` | `Color(red: 0, green: 0, blue: 0)` | `#000000` | The launch screen and the camera's background, in every appearance |
-| `mark` | `Color(red: 0.929, green: 0.929, blue: 0.933)` | `#EDEDEE` | The launch mark's frame and "n", the icon's color |
-| `markPeriod` | `Color(red: 0.251, green: 0.784, blue: 0.878)` | `#40C8E0` | The launch mark's period, the icon's color; not a status |
+"In a theme" is the color a theme other than Standard draws (issue 138; [release-1.1.md](release-1.1.md), section 13): **B** is the theme's background, **F** its color for text and buttons, and the other colors are worked out from the two by `NopeThemePalette` in `Sources/NopeCore/NopeTheme.swift` (see "Themes" below). With Standard, the default, every token is its definition here, exactly as in 1.0.0. "Fixed" is the same in every theme.
 
-Rules: one meaning for each color; never color alone; no yellow; brand color reaches system controls only through `tint`. Night mode keeps the existing `NightModeStyle` (everything multiplied by pure red); `night` and `nightOutline` are for the custom-drawn parts.
+| Token | Definition | Mockup value | In a theme | Meaning |
+| --- | --- | --- | --- | --- |
+| `fact` | `Color.teal` | `#40C8E0` | F | Verified facts only |
+| `warning` | `Color.orange` | `#FF9F0A` | Fixed | Warnings only, with a triangle and words |
+| `controlFill` | `Color(white: 0.2)` | `#333333` | Button fill | Buttons on the black rows |
+| `selectedFill` | `Color.white` | `#FFFFFF` | F | Selected or on; its label is black (B in a theme) |
+| `label` | `Color.white` | `#FFFFFF` | F | Text and symbols on the camera |
+| `labelSecondary` | `Color(white: 0.69)` | `#AEAEB2` | Secondary text | Secondary text on the camera |
+| `stripIdle` | `Color(white: 0.83)` | `#D1D1D6` | Idle words | Unselected drive words |
+| `destructive` | `Color.red` | `#FF6961` | Fixed | Stop labels |
+| `night` | `Color(red: 1, green: 0, blue: 0)` | `#FF0000` | Fixed | Night mode foreground |
+| `nightOutline` | `Color(red: 0.70, green: 0.125, blue: 0.10)` | `#B3201A` | Fixed | Night mode outline of an off control (3.1:1) |
+| `peaking` | `Color(red: 1, green: 0.2, blue: 0.85)` | `#FF33D9` | Fixed | Focus peaking only |
+| `launchBackground` | `Color(red: 0, green: 0, blue: 0)` | `#000000` | Fixed | The launch screen and the camera's background, in every appearance |
+| `mark` | `Color(red: 0.929, green: 0.929, blue: 0.933)` | `#EDEDEE` | Fixed | The launch mark's frame and "n", the icon's color |
+| `markPeriod` | `Color(red: 0.251, green: 0.784, blue: 0.878)` | `#40C8E0` | Fixed | The launch mark's period, the icon's color; not a status |
+| `background` | `Color.black` | `#000000` | B | The camera's rows, the viewer, Compare, and panels drawn on black (the guide's figures, the Q list, a badge's backing) |
+| `panel` | `Color.black` | `#000000` | Panel | Solid panels over the picture, and the dimming of the backing material |
+| `primaryActionFill` | `Color(uiColor: .label)` | `#FFFFFF` dark, `#000000` light | F | The prominent button on the screens that follow the system's setting |
+| `primaryActionLabel` | `Color(uiColor: .systemBackground)` | `#000000` dark, `#FFFFFF` light | B | The words on that button |
+| `labelSecondaryLight` | `Color(red: 0x6D / 255, green: 0x6D / 255, blue: 0x72 / 255)` | `#6D6D72` | Secondary text | Secondary text in the light appearance (5.2:1 on white) |
 
-**Night mode rows.** In night mode every settings page and sheet (`NopeForm` and `NopeList`) draws its rows in `nightRowUnderMultiply`, `Color(white: 0x1C / 255)`, shown as `#1C0000` under the multiply, on a black page (`#000000`), as the dark appearance does outside a sheet (`#1C1C1E` rows on black). Contrast: the night red `#FF0000` is 5.0:1 on `#1C0000`. The system's sheet rows, `#2C2C2E`, showed as `#2C0000`, 4.74:1, which the iOS 26.5 accessibility audit reported as "Contrast nearly passed"; they are no longer used in night mode. Outside night mode the system's rows and page are unchanged.
+Rules: one meaning for each color; never color alone; no yellow as a status color; brand color reaches system controls only through `tint`. Night mode keeps the existing `NightModeStyle` (everything multiplied by pure red); `night` and `nightOutline` are for the custom-drawn parts. Night mode is not affected by any theme: while it is on, the tokens are Standard's.
+
+Colors are written only in `DesignTokens.swift` and `Sources/NopeCore/NopeTheme.swift`. `scripts/check-architecture.sh` ("Color literals") fails on a color written anywhere else in `Sources/NopeUI`: a `Color`, `UIColor`, `CGColor` or `NSColor` initializer, a named system color (`Color.clear` is allowed), a shorthand such as `.white` or `.black`, `#colorLiteral`, or a `NopeRGB` value written by hand. A view that shows a theme in its own colors uses `NopeColor.swatch(_:)`.
+
+The tokens `DesignTokens.swift` adds for the drawing, not in the table: `selectedLabel` (black; B), `selectedLabelSecondary` (`#3A3A3C`; the selected secondary), `hairline` (black; B), `row` and `page` (the system's with Standard; row color and B), `tint` and `primaryStyle`, `tertiaryStyle` (the system's with Standard; F and the secondary text); fixed: `nightOutlineUnderMultiply`, `controlFillNight`, `nightRowUnderMultiply`, `nightBackground`, `nightInk` (white under the multiply), `nightInkDark`, `nightTrackUnderMultiply`, `unmultiplied` (the multiply that changes nothing), `pictureGuide` and `pictureGuideEdge` (white and black: the grid, the level, the focus square, the histogram and the Compare divider, drawn on the picture), `pictureEmpty`, `viewfinderPlaceholder`, `privacyCover` and `privacyCoverLabel` (the viewer's and Compare's covers), and `hitArea`.
+
+**Night mode rows.** In night mode every settings page and sheet (`NopeForm` and `NopeList`) draws its rows in `nightRowUnderMultiply`, `Color(white: 0x1C / 255)`, shown as `#1C0000` under the multiply, on a black page (`#000000`), as the dark appearance does outside a sheet (`#1C1C1E` rows on black). Contrast: the night red `#FF0000` is 5.0:1 on `#1C0000`. The system's sheet rows, `#2C2C2E`, showed as `#2C0000`, 4.74:1, which the iOS 26.5 accessibility audit reported as "Contrast nearly passed"; they are no longer used in night mode. Outside night mode the system's rows and page are unchanged with Standard; another theme draws its row color on B.
+
+### Themes: `NopeTheme` and `NopeThemePalette` (`Sources/NopeCore/NopeTheme.swift`)
+
+A theme is two 8-bit sRGB colors, B and F. Standard alone also has an accent, `#40C8E0` (decision 49). The palette function:
+
+| Color | Rule | Standard |
+| --- | --- | --- |
+| Rows | B stepped 0.30 toward the extreme away from F (black under light text, white under dark text), when that step is at least 1.12:1 from B; otherwise 0.11 toward F | `#1C1C1C` (the system draws `#1C1C1E`) |
+| Button fill | 0.50 away, or 0.20 toward F, with the rows' choice | `#333333` |
+| Panel | 0.15 away, or 0.06 toward F, with the rows' choice | `#0F0F0F` (not drawn: Standard keeps 1.0.0's black) |
+| Secondary text | B mixed 0.69 of the way to F, raised in steps of 0.01 until it is 4.5:1 on B and on the rows | `#B0B0B0` |
+| Idle words | 0.83 of the way, or the secondary text's share if higher | `#D4D4D4` |
+| Selected fill, selected label | F, B | white, black |
+| Selected secondary | B mixed 0.23 of the way to F, lowered in steps of 0.01 until it is 4.5:1 on F | `#3B3B3B` (1.0.0 draws `#3A3A3C`) |
+| Accent | Standard's accent, otherwise F | `#40C8E0` |
+
+Mixing is per sRGB component, rounded to the nearest 8-bit step. The provided themes, each held to the rule of release-1.1.md 13.4 by `NopeThemeTests` (text 7:1 on B and on rows, 4.5:1 on button fills, secondary text 4.5:1, the selected label 7:1 on its fill):
+
+| Theme | B | F | Text on B | Text on rows | Text on buttons | Secondary (least) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Standard | `#000000` | `#FFFFFF` (accent `#40C8E0`) | 21.00 | 17.04 | 12.63 | 7.86 |
+| Hot Pink | `#FF69B4` | `#000000` | 7.93 | 10.47 | 12.79 | 4.94 |
+| Green | `#46552C` | `#FFFFFF` | 8.09 | 11.69 | 14.85 | 4.85 |
+| Red | `#A3120F` | `#FFFFFF` | 7.92 | 11.81 | 14.99 | 4.54 |
+| Blue | `#0B3C8C` | `#FFFFFF` | 10.30 | 13.84 | 16.38 | 5.76 |
+| Orange | `#FF8A1F` | `#000000` | 8.91 | 11.41 | 13.54 | 5.29 |
+| Purple and Yellow | `#3F2378` | `#FFD60A` | 8.63 | 10.89 | 12.26 | 4.83 |
+| White | `#FFFFFF` | `#1C1C1E` | 17.01 | 13.63 | 11.25 | 4.88 |
+| Gray | `#4A4A4A` | `#FFFFFF` | 8.86 | 12.45 | 15.33 | 5.24 |
+
+Custom colors go through the same function and are not checked. A theme other than Standard also sets the light or dark appearance of every screen (light when F is the darker), and the rows and page of `NopeForm` and `NopeList`. Only Standard can be chosen until the Appearance setting is built (issue 138, part 2).
 
 ## Materials: `enum NopeMaterial`
 
 | Token | Definition | Use |
 | --- | --- | --- |
-| `backing` | `.ultraThinMaterial` under black at 86%; solid black with Reduce Transparency or Increase Contrast (today's `darkBacking()`, renamed) | Everything on the picture |
-| `solid` | Black | Failure banner, pause messages |
+| `backing` | `.ultraThinMaterial` under `panel` (black) at 86%; solid `panel` with Reduce Transparency or Increase Contrast (today's `darkBacking()`, renamed) | Everything on the picture |
+| `solid` | `panel` (black) | Failure banner, pause messages |
 | `tile` | `Color(.systemGray).opacity(0.3)` over `backing` | Tiles and buttons inside panels and dials |
-| `rowOverlay` | Black at 72% | Lens row and drive strip where they overlay the picture |
+| `rowOverlay` | `background` (black) at 72% | Lens row and drive strip where they overlay the picture |
 
 ## Motion: `enum NopeMotion` (`Animation`)
 

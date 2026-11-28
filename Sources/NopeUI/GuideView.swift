@@ -382,12 +382,12 @@ struct NopeGuideNextStyle: PrimitiveButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         Button(role: configuration.role, action: configuration.trigger) {
             configuration.label
-                .foregroundStyle(Color(uiColor: .systemBackground))
+                .foregroundStyle(NopeColor.primaryActionLabel)
         }
         .buttonStyle(.borderedProminent)
         .buttonBorderShape(.capsule)
         .controlSize(.large)
-        .tint(Color(uiColor: .label))
+        .tint(NopeColor.primaryActionFill)
     }
 }
 
@@ -416,10 +416,10 @@ struct GuideFigure: View {
             .frame(maxWidth: .infinity, minHeight: NopeSize.shutter + 2 * NopeSpace.l)
             .padding(.vertical, NopeSpace.m)
             .padding(.horizontal, NopeSpace.s)
-            .background(Color.black, in: RoundedRectangle(cornerRadius: NopeRadius.large))
+            .background(NopeColor.background, in: RoundedRectangle(cornerRadius: NopeRadius.large))
             // The camera's controls on the camera's black, in both appearances.
             .environment(\.colorScheme, .dark)
-            .foregroundStyle(.white)
+            .foregroundStyle(NopeColor.label)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }

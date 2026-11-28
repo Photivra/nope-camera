@@ -173,8 +173,8 @@ struct GridOverlay: View {
     /// add nothing to the accessibility tree.
     var body: some View {
         let shape = GridShape(style: style)
-        shape.stroke(.white.opacity(0.9), lineWidth: Self.lineWidth)
-            .background(shape.stroke(.black.opacity(0.6), lineWidth: Self.outlineWidth))
+        shape.stroke(NopeColor.pictureGuide.opacity(0.9), lineWidth: Self.lineWidth)
+            .background(shape.stroke(NopeColor.pictureGuideEdge.opacity(0.6), lineWidth: Self.outlineWidth))
     }
 
     /// The grid's lines at a size.
@@ -350,9 +350,9 @@ struct LevelOverlay: View {
             }
             .rotationEffect(.degrees(-90 * (rotation / 90).rounded()))
             Capsule()
-                .fill(.white)
+                .fill(NopeColor.pictureGuide)
                 .frame(width: length, height: isLevel ? 4 : 2)
-                .overlay(Capsule().stroke(.black.opacity(0.6), lineWidth: 1))
+                .overlay(Capsule().stroke(NopeColor.pictureGuideEdge.opacity(0.6), lineWidth: 1))
                 .opacity(isLevel ? 1 : 0.8)
                 .rotationEffect(.degrees(-rotation))
         }
@@ -361,9 +361,9 @@ struct LevelOverlay: View {
     /// A short fixed mark beside the horizon bar.
     private var mark: some View {
         Rectangle()
-            .fill(.white)
+            .fill(NopeColor.pictureGuide)
             .frame(width: 16, height: 2)
-            .overlay(Rectangle().stroke(.black.opacity(0.6), lineWidth: 1))
+            .overlay(Rectangle().stroke(NopeColor.pictureGuideEdge.opacity(0.6), lineWidth: 1))
     }
 
     /// The top-down level: a fixed ring, and an inner circle that moves toward the raised side.
@@ -378,13 +378,13 @@ struct LevelOverlay: View {
             height: max(min(CGFloat(-pitch) * Self.pointsPerDegree, Self.maximumOffset), -Self.maximumOffset))
         return ZStack {
             Circle()
-                .stroke(.white, lineWidth: 2)
-                .background(Circle().stroke(.black.opacity(0.6), lineWidth: 4))
+                .stroke(NopeColor.pictureGuide, lineWidth: 2)
+                .background(Circle().stroke(NopeColor.pictureGuideEdge.opacity(0.6), lineWidth: 4))
                 .frame(width: 48, height: 48)
             Circle()
-                .fill(isLevel ? Color.white : Color.clear)
-                .overlay(Circle().stroke(.white, lineWidth: 2))
-                .background(Circle().stroke(.black.opacity(0.6), lineWidth: 4))
+                .fill(isLevel ? NopeColor.pictureGuide : Color.clear)
+                .overlay(Circle().stroke(NopeColor.pictureGuide, lineWidth: 2))
+                .background(Circle().stroke(NopeColor.pictureGuideEdge.opacity(0.6), lineWidth: 4))
                 .frame(width: 24, height: 24)
                 .offset(offset)
         }

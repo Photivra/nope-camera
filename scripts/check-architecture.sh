@@ -42,5 +42,24 @@ while IFS= read -r hit; do
 done < <(find Sources/NopeCore -name '*.swift' -type f ! -name NopeClock.swift -print0 2>/dev/null | sort -z |
   xargs -0 grep -HnE '(^|[^A-Za-z0-9_.])Date(\(\)|\.now\b|\.init\b)' 2>/dev/null | grep -vE '^[^:]+:[0-9]+:[[:space:]]*//' || true)
 
+# Color literals (issue #138): every color of the interface is a design token, so every screen
+# follows the theme without being edited again. In Sources/NopeUI, only DesignTokens.swift writes a
+# color; the theme's colors are in Sources/NopeCore/NopeTheme.swift. Flagged: a Color, UIColor,
+# CGColor or NSColor initializer; a named system color (Color.white, UIColor.label; Color.clear,
+# which draws nothing, is allowed); a named color written as `.white`, `.black`, `.teal` and so on
+# after `(`, `,`, `?`, `:`, `=`, `{` or `return`; `#colorLiteral`; and a NopeRGB value written by
+# hand. Comment lines, the end of a line after `//`, and the pattern of a `case` up to its colon
+# (an enum case such as a sensor channel's `.red`) are not read.
+named='white|black|red|gray|grey|teal|orange|yellow|green|blue|pink|purple|cyan|mint|indigo|brown'
+color_pattern="(^|[^A-Za-z0-9_.])(Color|UIColor|CGColor|NSColor)[[:space:]]*\\(|(^|[^A-Za-z0-9_])(Color|UIColor)\\.[a-z]"
+color_pattern+="|([(,?:={]|return)[[:space:]]*\\.($named)([^A-Za-z0-9_]|$)|#colorLiteral|NopeRGB[[:space:]]*\\((hex|red):"
+while IFS= read -r f; do
+  [[ "$f" == Sources/NopeUI/DesignTokens.swift ]] && continue
+  while IFS= read -r hit; do
+    echo "architecture: $f:${hit%%:*} writes a color; use a token of NopeColor (DesignTokens.swift)"; fail=1
+  done < <(sed -E -e 's#//.*##' -e 's/^[[:space:]]*case[[:space:]][^:]*://' -e 's/Color[.]clear//g' "$f" |
+    grep -nE -- "$color_pattern" || true)
+done < <(find Sources/NopeUI -name '*.swift' -type f 2>/dev/null | sort)
+
 if [[ $fail -ne 0 ]]; then exit 1; fi
 echo "architecture checks passed"

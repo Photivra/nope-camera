@@ -665,7 +665,7 @@ public struct NopeButtonGallery: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .foregroundStyle(NopeColor.label)
-        .background(Color.black)
+        .background(NopeColor.background)
         .environment(\.colorScheme, .dark)
         .nightModeStyle(isNightMode)
     }
