@@ -22,7 +22,15 @@
 # it returns at once. The first call in a job notes the time in a file (SIMULATOR_FIRST_USE_FILE,
 # by default in the runner's temporary directory), so a later call, before a second attempt to
 # prepare the Simulator, waits only for what is left. Call it before the job's first use of
-# simctl, since the service starts then. Its own simctl call has a time limit.
+# simctl, since the service starts then. Its own simctl calls have a time limit.
+#
+# A runtime the job downloaded (scripts/add-simulator-runtime.sh records it in
+# SIMULATOR_ADDED_RUNTIMES_FILE) is waited for too, up to SIMULATOR_RUNTIME_READY_SECONDS (default
+# 300), until `simctl runtime list` shows its disk image as Ready and `simctl list runtimes` as
+# available: in the 1.0.0 release run the watchOS 26 job's downloaded runtime went away while the
+# runtimes the image mounts looked as expected (issue #163). When it isn't ready by then, this
+# says so with the runtime's state and returns: preparing the Simulator then fails, and the job's
+# next try adds the runtime again.
 set -euo pipefail
 
 settle=${SIMULATOR_RUNTIME_SETTLE_SECONDS:-750}
@@ -54,6 +62,53 @@ for image in images.values():
         print(runtime + " (" + str(image.get("build")) + ") at " + mount)
 ' "$expected"
 }
+
+# The runtimes this job downloaded that aren't ready yet, one per line with their state.
+record=${SIMULATOR_ADDED_RUNTIMES_FILE:-${RUNNER_TEMP:-${TMPDIR:-/tmp}}/nope-simulator-added-runtimes}
+not_ready() {
+  [[ -s $record ]] || return 0
+  local downloaded images runtimes
+  downloaded=$(awk -F'\t' '$6 == 1 { print $5 }' "$record")
+  [[ -n $downloaded ]] || return 0
+  images=$("$scripts/with-timeout.sh" 120 xcrun simctl runtime list -j 2>/dev/null) || images='{}'
+  runtimes=$("$scripts/with-timeout.sh" 120 xcrun simctl list runtimes -j 2>/dev/null) || runtimes='{}'
+  python3 -c '
+import json, sys
+wanted = sys.argv[1].split()
+try:
+    images = json.loads(sys.argv[2]) or {}
+except ValueError:
+    images = {}
+try:
+    runtimes = (json.loads(sys.argv[3]) or {}).get("runtimes", [])
+except ValueError:
+    runtimes = []
+for runtime in wanted:
+    states = [i.get("state", "?") for i in images.values() if i.get("runtimeIdentifier") == runtime]
+    available = any(r.get("identifier") == runtime and r.get("isAvailable") for r in runtimes)
+    if "Ready" not in states or not available:
+        print(runtime + ": disk image " + (", ".join(states) or "not listed") + "; " + ("available" if available else "not available"))
+' "$downloaded" "$images" "$runtimes"
+}
+ready_limit=${SIMULATOR_RUNTIME_READY_SECONDS:-300}
+waiting=$(not_ready)
+if [[ -n $waiting ]]; then
+  echo "Waiting up to $ready_limit seconds for the runtime this job downloaded:"
+  echo "$waiting"
+  ready_start=$(now)
+  while [[ -n $waiting ]] && (( $(now) - ready_start < ready_limit )); do
+    sleep "$poll"
+    waiting=$(not_ready)
+  done
+  if [[ -n $waiting ]]; then
+    echo "::warning::A Simulator runtime this job downloaded isn't ready after $ready_limit seconds:"
+    echo "$waiting"
+  else
+    echo "Downloaded Simulator runtimes: ready after $(( $(now) - ready_start )) seconds"
+  fi
+elif [[ -s $record ]] && awk -F'\t' '$6 == 1 { found = 1 } END { exit !found }' "$record"; then
+  echo "Downloaded Simulator runtimes: ready"
+fi
 
 # Read twice, a few seconds apart: the service is still mounting when it has just started.
 first=$(unsettled)
