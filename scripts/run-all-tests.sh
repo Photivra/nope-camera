@@ -209,8 +209,17 @@ step_repo_checks() {
     while IFS= read -r command; do printf '%-28s %s\n' repo-checks "$command"; done <<<"$commands"
     return 0
   fi
-  # The pull request's base and head are CI's; locally the sign-off check has no range.
-  part repo-checks - env -u BASE_SHA -u HEAD_SHA bash -euxo pipefail -c "$commands"
+  part repo-checks - run_repo_checks "$commands"
+}
+# Each command runs in a shell of its own, as each step does on GitHub (bash -eo pipefail), so a
+# failure anywhere in a command, such as in the first part of an `a && b` list, fails it. The pull
+# request's base and head are CI's; locally the sign-off check has no range.
+run_repo_checks() { # run_repo_checks <commands, one per line>
+  local command
+  while IFS= read -r command; do
+    echo "+ $command"
+    env -u BASE_SHA -u HEAD_SHA bash -eo pipefail -c "$command" || return 1
+  done <<<"$1"
 }
 
 step_unit_tests() {
@@ -253,8 +262,10 @@ ipad_skips() {
 shards() { # shards <iPhone|iPad> <label>
   local kind=$1 label=$2 name count n skips=()
   needs "$products" ui-build || return 1
-  name=$(device "$kind" 27 name)
-  count=$("$scripts/ui-test-shards.sh" count "$(tr '[:upper:]' '[:lower:]' <<<"$kind")")
+  name=$(device "$kind" 27 name) || name=
+  [[ -n $name ]] || { echo "error: build.yml names no $kind 27 Simulator" >&2; return 1; }
+  count=$("$scripts/ui-test-shards.sh" count "$(tr '[:upper:]' '[:lower:]' <<<"$kind")") || count=
+  [[ $count =~ ^[1-9][0-9]*$ ]] || { echo "error: scripts/ui-test-shards.sh gave no $kind shard count" >&2; return 1; }
   if [[ $kind == iPad ]]; then
     while IFS= read -r arg; do [[ -n $arg ]] && skips+=("$arg"); done < <(ipad_skips)
   fi
@@ -343,7 +354,8 @@ if [[ -z $dry_run ]]; then
   echo
 fi
 for step in "${plan[@]}"; do
-  "step_${step//-/_}" || break
+  # A step that fails before it runs a part (a missing input, say) is named by its step.
+  "step_${step//-/_}" || { failed_step=${failed_step:-$step}; break; }
 done
 
 if [[ -n $dry_run ]]; then exit 0; fi

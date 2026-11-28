@@ -7,7 +7,8 @@
 #    the devices come from build.yml.
 # 2. It runs: in a copy of the repository's workflows with stand-ins for xcodebuild, xcrun and
 #    the scripts it calls, the steps run in order, a failure stops the run with the step's name
-#    and log, --only and --from choose steps, --site and --oldest-os add theirs, and each UI test
+#    and log (also when a step fails before any part runs), each repo-checks command runs in a
+#    shell of its own, --only and --from choose steps, --site and --oldest-os add theirs, and each UI test
 #    runs once (no retry, no second run).
 set -euo pipefail
 
@@ -154,6 +155,26 @@ check "--oldest-os with the runtimes runs the iOS and watchOS 26 jobs" "$(calls)
   "check-docs.sh $d/out/DerivedData-docs;add-simulator-runtime.sh iOS;xcodebuild test;add-simulator-runtime.sh iOS;run-ui-test-shard.sh 1;add-simulator-runtime.sh watchOS;prepare-simulator.sh --start;xcodebuild build-for-testing;run-watch-ui-tests.sh platform=watchOS;"
 check "the iOS 26 shard runs on build.yml's oldest iPhone and OS" "$(grep -c "^run-ui-test-shard.sh 1 iPhone 17 Pro " "$d/calls")/$(grep -c 'SIMULATOR_OS=26.5' "$d/env")" 1/1
 check "the iOS 26 unit tests run on the iPhone the runtime script gave" "$(grep -c '^xcodebuild test .*-destination id=OLD-1' "$d/calls")" 1
+
+# Each repo-checks command runs in a shell of its own: a failure in the first part of an `&&`
+# list fails the step, though a later command passes.
+cp "$d/repo/.github/workflows/repo-checks.yml" "$d/repo-checks.yml"
+printf '%s\n' 'name: repo checks' 'jobs:' '  repo-checks:' '    steps:' '      - name: One' '        run: scripts/check-one.sh && false && scripts/check-one.sh again' \
+  '      - name: Two' '        run: scripts/check-two.sh --flag' >"$d/repo/.github/workflows/repo-checks.yml"
+run --only repo-checks
+check "a failure inside an && list fails repo-checks" "$status/$(grep '^Failed: ' <<<"$output")" "1/Failed: repo-checks"
+check "a failed repo-checks command stops the step" "$(calls)" "check-one.sh ;"
+printf '%s\n' 'name: repo checks' 'jobs:' '  repo-checks:' '    steps:' '      - name: Block' '        run: |' '          scripts/check-one.sh' >"$d/repo/.github/workflows/repo-checks.yml"
+run --only repo-checks
+check "a run block fails repo-checks, named" "$status/$(grep '^Failed: ' <<<"$output")" "1/Failed: repo-checks"
+check "a run block isn't reported as passed" "$(grep -c 'Every step that ran passed' <<<"$output" || true)" 0
+cp "$d/repo-checks.yml" "$d/repo/.github/workflows/repo-checks.yml"
+# A step that fails before any part runs still fails the run, with the step's name.
+stub "$d/repo/scripts/ui-test-shards.sh" '[[ $1 != count ]] || exit 1'
+run --only ui-tests
+check "no shard count fails the UI test step, named" "$status/$(grep '^Failed: ' <<<"$output")" "1/Failed: ui-tests"
+check "no shard count isn't reported as passed" "$(grep -c 'Every step that ran passed' <<<"$output" || true)" 0
+stub "$d/repo/scripts/ui-test-shards.sh" '[[ $1 != count ]] || { [[ $2 == iphone ]] && echo 2 || echo 1; }'
 
 if [[ $failures -ne 0 ]]; then echo "$failures case(s) failed"; exit 1; fi
 echo "all run-all-tests tests passed"
