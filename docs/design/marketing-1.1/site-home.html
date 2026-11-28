@@ -1,0 +1,141 @@
+<!doctype html><html lang="en-US"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marketing 1.1: nope.photivra.com home page (mockup)</title><style>
+*{box-sizing:border-box}
+:root{--ground:#fff;--surface:#F2F2F7;--ink:#1C1C1E;--muted:#5F5F64;--rule:#D1D1D6;--focus:#1C1C1E}
+@media (prefers-color-scheme:dark){:root{--ground:#000;--surface:#1C1C1E;--ink:#F2F2F7;--muted:#AEAEB2;--rule:#3A3A3C;--focus:#40C8E0}}
+html{color-scheme:dark light}
+body{margin:0;background:var(--ground);color:var(--ink);font:1.0625rem/1.55 Inter,ui-sans-serif,system-ui,sans-serif}
+a{color:inherit;text-underline-offset:.15em}a:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.wrap{max-width:66rem;margin:0 auto;padding:0 1rem}@media(min-width:48rem){.wrap{padding:0 1.5rem}}
+.mock{background:#FF9F0A;color:#000;font-size:.8125rem;padding:.35rem 1rem;text-align:center}
+header{background:#000;color:#F2F2F7}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1.5rem;padding-top:1rem;padding-bottom:1rem}
+.home{display:inline-flex;align-items:center;gap:.75rem;min-height:2.75rem;font-weight:600;text-decoration:none}
+.mk{width:1.9rem;height:1.9rem;border:.15rem solid #EDEDEE;border-radius:.5rem;display:inline-flex;align-items:flex-end;justify-content:center;font-weight:700;font-size:1rem;line-height:1.4;color:#EDEDEE}.mk i{font-style:normal;color:#40C8E0}
+nav ul{display:flex;flex-wrap:wrap;gap:0 .5rem;list-style:none;margin:0;padding:0}nav a{display:inline-flex;align-items:center;min-height:2.75rem;padding:0 .5rem}
+.band{background:#000;color:#F2F2F7}
+.hero{display:grid;gap:2.5rem;padding-top:1.5rem;padding-bottom:3rem;align-items:center}
+@media(min-width:48rem){.hero{grid-template-columns:1.25fr .75fr;padding-top:3rem;padding-bottom:4rem}}
+.wm{display:block;font-weight:700;font-size:min(8.5rem,26vw);line-height:.9;letter-spacing:-.04em;color:#EDEDEE}.wm i{font-style:normal;color:#40C8E0}
+h1{margin:0}.full{display:block;margin-top:.75rem;font-size:1.25rem;font-weight:600;letter-spacing:-.01em}
+.pron{margin:.15rem 0 0;color:#AEAEB2;font-size:.9375rem}
+.promise{margin:2rem 0 0;font-weight:700;font-size:clamp(1.625rem,4.2vw,2.5rem);line-height:1.1;letter-spacing:-.02em}
+.lead{margin:1rem 0 0;max-width:34rem;color:#AEAEB2;font-size:1.125rem}
+.get{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem 1.25rem;margin-top:1.75rem}
+.badge{display:inline-flex;align-items:center;justify-content:center;width:9.4rem;height:3.125rem;border:1.5px dashed #AEAEB2;border-radius:.5rem;font-size:.75rem;text-align:center;line-height:1.2;color:#AEAEB2;text-decoration:none}
+.get p{margin:0;color:#AEAEB2;font-size:.9375rem}
+.heroshot{max-width:17rem;margin:0 auto;width:100%}
+.nopes{border-top:1px solid #3A3A3C}
+.nopes ul{list-style:none;margin:0;padding:1.5rem 0;display:grid;gap:1.25rem}
+@media(min-width:48rem){.nopes ul{grid-template-columns:repeat(3,1fr);gap:2rem}}
+.nopes a{display:block;text-decoration:none;min-height:2.75rem}.nopes b{display:block;font-size:1.25rem;letter-spacing:-.01em;text-decoration:underline;text-underline-offset:.15em}.nopes span{color:#AEAEB2;font-size:.9375rem}
+section{padding:3rem 0;border-top:1px solid var(--rule)}@media(min-width:48rem){section{padding:4rem 0}}
+section.first{border-top:0}
+h2{margin:0 0 .75rem;font-weight:700;font-size:clamp(1.625rem,3.4vw,2.125rem);line-height:1.15;letter-spacing:-.02em}
+h3{margin:0 0 .5rem;font-weight:600;font-size:1.25rem;letter-spacing:-.01em}
+.lede{margin:0 0 1.5rem;color:var(--muted);font-size:1.125rem;max-width:36rem}
+.feat{display:grid;gap:2rem;align-items:start}
+@media(min-width:48rem){.feat{grid-template-columns:1fr 15rem;gap:4rem}.feat.flip{grid-template-columns:15rem 1fr}.feat.flip figure{order:-1}}
+.feat ul{margin:0;padding-left:1.25rem;max-width:40rem}.feat li{margin-bottom:.6rem}
+figure{margin:0 auto;max-width:15rem;width:100%}figcaption{margin-top:.75rem;font-size:.9375rem;color:var(--muted);text-align:center}
+.note{margin:1.5rem 0 0;padding:1rem 1.25rem;background:var(--surface);border-radius:12px;max-width:40rem}
+.note b{display:block;margin-bottom:.25rem}
+.small{font-size:.9375rem;color:var(--muted)}
+.two{display:grid;gap:2rem 3rem}@media(min-width:48rem){.two{grid-template-columns:1fr 1fr}}
+.two ul{margin:0;padding-left:1.25rem}.two li{margin-bottom:.5rem}
+.box{max-width:46rem;padding:1.5rem;background:var(--surface);border-radius:24px}.box p{margin:0 0 1rem}.box p:last-child{margin:0}
+.cta{display:flex;flex-wrap:wrap;gap:.75rem 2rem;align-items:center;margin-top:1.25rem}
+.btn{display:inline-flex;align-items:center;min-height:2.75rem;padding:0 1.25rem;border:1.5px solid var(--ink);border-radius:2rem;font-weight:600;text-decoration:none}
+footer{border-top:1px solid var(--rule);padding:2rem 0 3rem;font-size:.875rem;color:var(--muted)}footer ul{display:flex;flex-wrap:wrap;gap:0 1rem;list-style:none;margin:0 0 1rem;padding:0}footer li a{display:inline-flex;min-height:2.75rem;align-items:center}footer p{margin:0 0 .75rem;max-width:60rem}
+
+.dev{container-type:inline-size;aspect-ratio:1206/2622;background:#000;color:#fff;border:1px solid #3a3a3c;border-radius:13% / 6%;overflow:hidden;position:relative}
+.dev.pad{aspect-ratio:2064/2752;border-radius:5% / 3.75%}
+.dev.watch{aspect-ratio:416/496;border-radius:22% / 18.5%}
+.scr{font-size:4.07cqw;position:absolute;inset:0;display:flex;flex-direction:column;font-family:Inter,ui-sans-serif,system-ui,sans-serif;line-height:1.25}
+.pad .scr{font-size:2.05cqw}
+.watch .scr{font-size:8.2cqw;padding:1.2em 1em;gap:.5em;justify-content:center;text-align:center}
+.sb{display:flex;justify-content:space-between;align-items:center;padding:1.15em 2em .5em;font-weight:600;font-size:1em}
+.sb i{display:inline-block;width:1.5em;height:.7em;border-radius:.2em;background:#fff;margin-left:.3em}
+.sb i.b{background:#30d158}
+.chip{display:flex;align-items:center;gap:.5em;padding:.5em 1em;font-weight:600;font-size:.8em}
+.seal{width:1em;height:1em;border-radius:50%;background:#40C8E0;display:inline-block}
+.tri{width:0;height:0;border-left:.55em solid transparent;border-right:.55em solid transparent;border-bottom:1em solid #FF9F0A;display:inline-block}
+.vf{flex:1;margin:0;background:repeating-linear-gradient(135deg,#1c1c1e 0 .7em,#232326 .7em 1.4em);display:flex;align-items:center;justify-content:center;text-align:center;color:#AEAEB2;font-size:.75em;padding:2em}
+.row{display:flex;align-items:center;justify-content:space-between;padding:.6em 1em;gap:.5em}
+.pill{background:#333;border-radius:2em;padding:.5em .9em;font-size:.72em;font-weight:600;display:flex;gap:.9em;align-items:center}
+.pill b{background:#fff;color:#000;border-radius:2em;padding:.3em .6em}
+.pill small{display:block;font-size:.8em;line-height:1}
+.circ{width:2.2em;height:2.2em;border-radius:50%;background:#333;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.8em}
+.modes{display:flex;justify-content:center;gap:1.3em;font-size:.75em;font-weight:600;color:#D1D1D6;padding:.5em 0}
+.modes b{background:#fff;color:#000;border-radius:2em;padding:.3em .8em}
+.bottom{display:flex;justify-content:space-around;align-items:center;padding:.6em 3em 1.8em}
+.sq{width:2.6em;height:2.6em;border-radius:.6em;background:#333}
+.shut{width:3.8em;height:3.8em;border-radius:50%;background:#fff;box-shadow:0 0 0 .2em #000,0 0 0 .38em #fff}
+.read{display:grid;grid-template-columns:repeat(4,1fr);gap:.4em;padding:.4em 1em}
+.read div{background:#1c1c1e;border-radius:.6em;padding:.45em .3em;text-align:center;font-size:.68em;color:#AEAEB2}
+.read div b{display:block;color:#fff;font-size:1.25em}
+.read div.on{outline:.12em solid #fff}
+.dial{height:2.6em;margin:.2em 1em;border-radius:.6em;background:repeating-linear-gradient(90deg,#fff 0 .08em,transparent .08em .9em) center/100% 45% no-repeat,#1c1c1e;position:relative}
+.dial:after{content:"";position:absolute;left:50%;top:10%;bottom:10%;width:.16em;background:#40C8E0}
+.meter{margin:.2em 1em;font-size:.62em;color:#AEAEB2;display:flex;align-items:center;gap:.6em}
+.meter span{flex:1;height:.5em;border-radius:.3em;background:linear-gradient(90deg,#333 0 58%,#fff 58% 60%,#333 60%)}
+.sheet{flex:1;background:#1c1c1e;border-radius:1.6em 1.6em 0 0;margin-top:.4em;padding:1em 1em 0;display:flex;flex-direction:column;gap:.75em;overflow:hidden}
+.pad .sheet{margin:6em 22% 0;border-radius:1.6em}
+.nav{text-align:center;font-weight:600;font-size:.9em;padding:.3em 0 .5em}
+.h{font-weight:600;font-size:.82em;padding:0 .4em}
+.card{background:#2c2c2e;border-radius:1.1em;padding:.2em .9em}
+.li{display:flex;justify-content:space-between;align-items:center;gap:.8em;padding:.7em 0;border-bottom:.05em solid #3a3a3c;font-size:.82em}
+.li:last-child{border-bottom:0}
+.li small{display:block;color:#AEAEB2;font-size:.82em;margin-top:.15em}
+.li em{font-style:normal;color:#AEAEB2}
+.tg{flex:none;width:2.6em;height:1.55em;border-radius:1em;background:#48484a;position:relative}
+.tg:after{content:"";position:absolute;top:.12em;left:.12em;width:1.3em;height:1.3em;border-radius:50%;background:#fff}
+.tg.on{background:#40C8E0}.tg.on:after{left:auto;right:.12em}
+.sk{display:block;height:.55em;border-radius:.3em;background:#48484a;margin:.4em 0}
+.sk.s{width:62%}.sk.m{width:84%}
+.foot{font-size:.68em;color:#AEAEB2;padding:0 .5em}
+.big{font-size:1.25em;font-weight:700}
+.wbtn{background:#333;border-radius:2em;padding:.7em;font-weight:600}
+.wst{color:#AEAEB2;font-size:.8em}
+</style></head><body>
+<p class="mock">Design mockup for docs/design/marketing-1.1.md. App screens are schematic placeholders, not captures. The badge is a placeholder for Apple’s artwork. Links go nowhere.</p>
+<header><div class="wrap"><a class="home" href="#"><span class="mk">n<i>.</i></span><span>Photivra Nope Camera</span></a>
+<nav aria-label="Site"><ul><li><a href="#">Privacy</a></li><li><a href="#">Support</a></li><li><a href="#">Accessibility</a></li><li><a href="#">Source code</a></li></ul></nav></div></header>
+<main>
+<div class="band"><div class="wrap hero"><div>
+<h1><span class="wm">nope<i>.</i></span><span class="full">Photivra Nope Camera</span></h1>
+<p class="pron">Photivra (foh-TIV-ruh, <span lang="en-fonipa">/foʊˈtɪvɹə/</span>)</p>
+<p class="promise">Unprocessed RAW.<br>One frame per photo.</p>
+<p class="lead">Photivra Nope Camera saves unprocessed RAW wherever the lens allows it: one frame of sensor data per photo, never ProRAW and never merged frames. It makes no network connections, and it can cryptographically sign each photo. Open it and shoot: there&#x27;s nothing to set up.</p>
+<div class="get"><a class="badge" href="#">App Store badge<br>(Apple’s artwork)</a><p>For iPhone, iPad and Apple Watch.<br>Free and open source.</p></div>
+</div><div class="heroshot"><figure style="max-width:none"><div class="dev" role="img" aria-label="The camera screen of Photivra Nope Camera. The status line reads RAW."><div class="scr"><div class="sb"><span>9:41</span><span><i></i><i></i><i class="b"></i></span></div><div class="chip"><span class="seal"></span>RAW</div><div class="vf">Viewfinder. In the store image: the developer&#x27;s own photo, shown by the Simulator (option B).</div><div class="row"><span class="pill">Auto</span><span class="pill"><span>0.5×</span><b>1×</b><span>5×<small>No RAW</small></span></span><span class="circ">⟲</span></div><div class="modes"><b>Single</b><span>Timer</span><span>Burst</span><span>Interval</span></div><div class="bottom"><span class="sq"></span><span class="shut"></span><span class="circ">Q</span></div></div></div></figure></div></div>
+<div class="nopes"><div class="wrap"><ul>
+<li><a href="#raw"><b>Processing? Nope.</b><span>One frame of sensor data, with as little processing as the camera allows.</span></a></li>
+<li><a href="#privacy"><b>Tracking? Nope.</b><span>No analytics, no ads, no accounts. Optional details are removed by default.</span></a></li>
+<li><a href="#privacy"><b>Network? Nope.</b><span>No networking code. No network connections.</span></a></li>
+</ul></div></div></div>
+<section id="raw" aria-labelledby="h-raw" class=first><div class="wrap"><div class="feat"><div><h2 id="h-raw">One frame. Bayer DNG. Nothing merged.</h2><p class="lede">One exposure, saved as a RAW file for you to develop your way.</p><ul><li>On a lens that can save RAW, each photo is a single-frame Bayer RAW (DNG), with as little processing as the camera allows. These photos are never ProRAW or merged frames.</li><li>If a lens can&#x27;t save unprocessed RAW, the app tells you before you shoot, unless you turn that marker off, and labels the photo.</li><li>You can also save HEIF or JPEG, developed by the app from the same RAW, with noise reduction, sharpening and local tone mapping turned off.</li><li>There is no digital zoom. Pinch to switch lenses: the picture is never enlarged or cropped.</li><li>Each RAW file holds a small preview, so file browsers can show a thumbnail. What&#x27;s in This Photo lists it.</li></ul></div><figure><div class="dev" role="img" aria-label="The camera screen on a lens that can’t save RAW. The status line reads Processed."><div class="scr"><div class="sb"><span>9:41</span><span><i></i><i></i><i class="b"></i></span></div><div class="chip"><span class="tri"></span>Processed</div><div class="vf">Viewfinder. In the store image: the developer&#x27;s own photo, shown by the Simulator (option B).</div><div class="row"><span class="pill">Auto</span><span class="pill"><span>0.5×</span><span>1×</span><b>5×<small>No RAW</small></b></span><span class="circ">⟲</span></div><div class="modes"><b>Single</b><span>Timer</span><span>Burst</span><span>Interval</span></div><div class="bottom"><span class="sq"></span><span class="shut"></span><span class="circ">Q</span></div></div></div><figcaption>No RAW on this lens? It says so.</figcaption></figure></div></div></section><section id="privacy" aria-labelledby="h-privacy"><div class="wrap"><div class="feat flip"><div><h2 id="h-privacy">No network. No analytics. No accounts.</h2><p class="lede">The app makes no network connections, and each file keeps only what you choose.</p><ul><li>The app contains no networking code and makes no network connections. No analytics, no ads, no accounts.</li><li>Optional details, such as the time zone, iOS version and maker notes, are removed by default. You choose what each photo keeps.</li><li>Location is off by default. So is Focus on Faces: autofocus and auto exposure don&#x27;t follow faces unless you turn it on.</li><li>The app can only add photos to your library. iOS doesn&#x27;t let it see your existing photos.</li><li>Share a copy without its optional details. The picture data is the same, and the photo in your library isn&#x27;t changed.</li><li>When you leave the app, its picture in the app switcher is covered.</li></ul><div class="note"><b>Don’t take our word for it</b>Check it yourself with App Privacy Report in Settings: the app should list no domains.</div></div><figure><div class="dev" role="img" aria-label="The Details in Each Photo screen. Remove All Optional Details is on and Location is off."><div class="scr"><div class="sb"><span>9:41</span><span><i></i><i></i><i class="b"></i></span></div><div class="sheet"><div class="nav">Details in Each Photo</div><div class="card"><div class="li"><span>Remove All Optional Details</span><span class="tg on"></span></div><div class="li"><span>Date and Time Taken</span><span class="tg"></span></div><div class="li"><span>Exposure Settings</span><span class="tg"></span></div><div class="li"><span>Camera Make and Model</span><span class="tg"></span></div><div class="li"><span>App Name and Version</span><span class="tg"></span></div></div><div class="foot"><span class="sk "></span><span class="sk m"></span></div><div class="card"><div class="li"><span>Location</span><span class="tg"></span></div></div><div class="foot"><span class="sk "></span><span class="sk m"></span></div></div></div></div><figcaption>You choose what each file keeps.</figcaption></figure></div></div></section><section id="signed" aria-labelledby="h-signed"><div class="wrap"><div class="feat"><div><h2 id="h-signed">Signed. Checkable. Your choice.</h2><p class="lede">A cryptographic signature that shows whether a file has changed since it was signed.</p><ul><li>Turn on signing and each photo carries Content Credentials (C2PA), signed with a new key each time, so signatures can&#x27;t link your photos together. Signing is off by default.</li><li>Anyone can check a signature. It shows whether the file has changed since it was signed, and names Photivra Nope Camera and its version as the maker.</li><li>A signature covers the file exactly as saved. An edit, or a share that converts the file, removes or breaks it. To keep it, share the original file.</li></ul><div class="note"><b>What a signature doesn’t show</b>It is not proof: anyone could make a file that says the same, and it doesn’t show who took the photo.</div></div><figure><div class="dev" role="img" aria-label="What’s in This Photo for a signed RAW photo, with its Content Credentials."><div class="scr"><div class="sb"><span>9:41</span><span><i></i><i></i><i class="b"></i></span></div><div class="sheet"><div class="nav">What’s in This Photo</div><div class="card"><div class="li"><span><span class="big">RAW (DNG)</span><small>1× · 4032 × 3024 pixels</small></span></div><div class="li"><span>RAW: one frame of sensor data</span></div><div class="li"><span>Signed<small>Content Credentials</small></span></div><div class="li"><span>No optional details in the files</span></div><div class="li"><span>No location in the files</span></div></div><div class="h">Content Credentials</div><div class="card"><div class="li"><span>Claim generator<small>Photivra Nope Camera 1.1.0</small></span></div><div class="li"><span>Signature<small>A new key for this photo</small></span></div><div class="li"><span>File<small>Unchanged since it was signed</small></span></div></div><div class="foot"><span class="sk "></span><span class="sk m"></span></div></div></div></div><figcaption>Cryptographically signed, if you choose.</figcaption></figure></div></div></section><section id="manual" aria-labelledby="h-manual"><div class="wrap"><div class="feat flip"><div><h2 id="h-manual">Manual when you want it.</h2><p class="lede">Open it and shoot, or set the exposure yourself.</p><ul><li>Manual Controls: set focus, shutter, ISO and white balance yourself, or leave any of them on auto.</li><li>Timer, Burst, Interval, Astro and Bracket. Every frame is saved as its own photo. The app never merges frames.</li><li>Light Meter: a reflected-light reading from the camera&#x27;s own meter, with suggested settings. The app states its limits.</li><li>Night Mode turns the whole screen red on black.</li><li>Appearance: nine color themes, or your own two colors.</li></ul></div><figure><div class="dev" role="img" aria-label="The camera screen with Manual Controls on."><div class="scr"><div class="sb"><span>9:41</span><span><i></i><i></i><i class="b"></i></span></div><div class="chip"><span class="seal"></span>RAW</div><div class="vf">Viewfinder. In the store image: the developer&#x27;s own photo, shown by the Simulator (option B).</div><div class="read"><div>Focus<b>Auto</b></div><div class="on">Shutter<b>1/125</b></div><div>ISO<b>100</b></div><div>WB<b>5200 K</b></div></div><div class="dial"></div><div class="meter">Light Meter<span></span>+0.3</div><div class="row"><span class="pill">Auto</span><span class="pill"><span>0.5×</span><b>1×</b><span>5×<small>No RAW</small></span></span><span class="circ">⟲</span></div><div class="modes"><b>Single</b><span>Timer</span><span>Burst</span><span>Interval</span></div><div class="bottom"><span class="sq"></span><span class="shut"></span><span class="circ">Q</span></div></div></div><figcaption>Manual when you want it.</figcaption></figure></div></div></section>
+<section id="limits" aria-labelledby="h-limits"><div class="wrap"><h2 id="h-limits">Honest about the limits.</h2>
+<p class="lede">The app says what it can’t do, in the app, before you rely on it.</p>
+<div class="feat"><div><ul><li>What&#x27;s in This Photo lists the details in the files of your last photo. The Honesty screen says what your device may still do outside the app&#x27;s control, and what no app can remove, such as the sensor&#x27;s faint noise pattern.</li></ul>
+<p class="small" style="margin-top:1.5rem">The statements in the sections above are the same as the App Store description, word for word.</p></div>
+<figure><div class="dev" role="img" aria-label="The Honesty screen: No Network, No Data Collected, Check It Yourself."><div class="scr"><div class="sb"><span>9:41</span><span><i></i><i></i><i class="b"></i></span></div><div class="sheet"><div class="nav">Honesty</div><div class="h">No Network</div><div class="card"><div class="li"><span style="flex:1"><span class="sk "></span><span class="sk m"></span><span class="sk s"></span></span></div></div><div class="h">No Data Collected</div><div class="card"><div class="li"><span style="flex:1"><span class="sk "></span><span class="sk m"></span><span class="sk s"></span></span></div></div><div class="h">Check It Yourself</div><div class="card"><div class="li"><span style="flex:1"><span class="sk "></span><span class="sk m"></span><span class="sk s"></span></span></div></div></div></div></div><figcaption>No network. No analytics.</figcaption></figure></div></div></section>
+<section aria-labelledby="h-where"><div class="wrap"><h2 id="h-where">On iPhone, iPad and Apple Watch.</h2>
+<div class="two" style="margin-top:1.5rem"><div><ul><li>Open the camera from the Lock Screen, Control Center or the Action button.</li><li>On iPad, the app works in both orientations and in a window beside other apps.</li><li>The Apple Watch app is a remote shutter for the iPhone: take a photo, start a timer, or start and stop a burst. It takes no photos itself.</li><li>Siri and Shortcuts can use the app only if you turn on Assistant Access. It is off by default.</li></ul></div>
+<div><h3>For everyone</h3><ul><li>The volume buttons work as a shutter.</li></ul><p class="small">What the app has for VoiceOver, Voice Control and large text, and what has and hasn’t been checked, is on the <a href="#">accessibility page</a>.</p></div></div>
+<p class="small" style="margin-top:2rem">Screens of Photivra Nope Camera 1.1.0, unedited. The camera screens show a photo taken by the developer in place of the live camera picture. They were captured in Apple’s Simulator, which has no camera.</p>
+</div></section>
+<section aria-labelledby="h-site"><div class="wrap"><h2 id="h-site">This site keeps the same rules</h2>
+<div class="box"><p>No cookies. No analytics. No JavaScript. Every file on these pages comes from nope.photivra.com, and nothing is loaded from another site.</p>
+<p>The site is hosted on GitHub Pages. Like any web host, GitHub receives your IP address when you load a page, and it logs that address for security. GitHub’s <a href="#">privacy statement</a> covers it.</p>
+<p>Check it yourself: your browser’s network inspector shows every request a page makes, and the site’s files are in the <a href="#">public repository</a>.</p></div></div></section>
+<section aria-labelledby="h-need"><div class="wrap"><h2 id="h-need">What you need</h2>
+<div class="two"><div><h3>Devices</h3><ul><li>iPhone 11 or later, or iPhone SE (2nd generation) or later, with iOS 26 or later.</li><li>iPad models that run iPadOS 26 or later.</li><li>The Apple Watch app is a remote shutter. It takes no photos itself.</li><li>English only in version 1.1.0.</li></ul><p class="small"><a href="#">The full device list</a></p></div>
+<div><h3>Open source</h3><p>Free and open source under the GNU GPL, version 3. Anyone can read the code to check these statements.</p>
+<div class="cta"><a class="btn" href="#">Download on the App Store</a><a href="#">github.com/Photivra/nope-camera</a></div></div></div></div></section>
+</main>
+<footer><div class="wrap"><ul><li><a href="#">Home</a></li><li><a href="#">Privacy policy</a></li><li><a href="#">Support</a></li><li><a href="#">Accessibility</a></li><li><a href="#">Source code on GitHub</a></li></ul>
+<p>Photivra Nope Camera 1.1.0. This site was built from the public source at commit <a href="#">0000000</a>. It sets no cookies, runs no JavaScript and loads nothing from other sites.</p>
+<p>An app from <a href="#">Photivra</a>. © 2026 Shackelford Creative, LLC. Photivra, Nope Camera, “nope.” and the app icon are trademarks of Shackelford Creative, LLC. The source code is free software under the GNU General Public License, version 3.</p>
+<p>Apple, the Apple logo, iPhone, iPad and Apple Watch are trademarks of Apple Inc., registered in the U.S. and other countries and regions. App Store is a service mark of Apple Inc. This product includes DNG technology under license by Adobe.</p></div></footer>
+</body></html>
