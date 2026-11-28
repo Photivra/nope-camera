@@ -167,7 +167,10 @@ set it above the newest uploaded build, which App Store Connect lists under Test
    Manager or higher. Download the `.p8` file (it can be downloaded only once), and note the key
    ID and the issuer ID shown on the same page. Keep the file outside the repository, for example
    in `~/.appstoreconnect/private_keys/`.
-2. **The environment.** Repository settings, Environments, "New environment", `app-store`:
+2. **The environment.** Create it, with its reviewers and branch rule, before either workflow
+   runs for the first time: GitHub creates an environment that a job names and that doesn't
+   exist yet, with no protection rules, so a first run before this step would not wait for your
+   approval. Repository settings, Environments, "New environment", `app-store`:
    - Required reviewers: yourself. Turn on "Prevent self-review" only if another maintainer can
      approve.
    - Deployment branches and tags: "Selected branches and tags", with the one rule `main`.
@@ -175,7 +178,12 @@ set it above the newest uploaded build, which App Store Connect lists under Test
      `ASC_KEY_ID` (the key ID), `ASC_ISSUER_ID` (the issuer ID), `ASC_KEY_P8` (the whole text of
      the `.p8` file, including its BEGIN and END lines) and `ASC_TEAM_ID` (your team ID, from the
      developer account's Membership page). Nothing in the repository holds any of these.
-3. **The first run (R13 in the 1.1.0 plan; device check 26).** Once the workflow is on `main`,
+3. **The first run (R13 in the 1.1.0 plan; device check 26).** Not before issue #165 has landed:
+   until the C2PA library is rebuilt with a 26.0 minimum (branch `n110-Y-c2pa`), published as a
+   new `c2pa-lib` release and pinned in `Package.swift`, the archive's `C2PAC.framework` says
+   15.0, so `scripts/check-archive.sh` fails the archive job and nothing reaches the upload. The
+   check stays as it is; the library is what changes. In order: steps 1 and 2 above, #165 merged
+   to `main`, then this run. Once the workflow is on `main` and #165 is in,
    run it with a branch that changes no app code, approve the upload, and record in this section:
    whether the unsigned archive was signed and exported for the app, both extensions and the
    watch app; the role the key needed; and any warning. If an unsigned archive can't be exported,
@@ -203,6 +211,11 @@ same key, in the same `app-store` environment, so every run waits for your appro
   version that can't be edited, uploads and checks every new picture before it removes any, and
   leaves alone a row the repository has no folder for.
 - **Reference** prints App Store Connect's placement groups and the pixel sizes each accepts.
+
+**Not yet proven.** No run has reached App Store Connect yet: compare, publish and reference are
+built against Apple's documentation and recorded responses only. Treat publish as unproven
+until the first real runs (reference, then compare, then publish of a version being prepared;
+device check 26) have worked and are recorded here.
 
 The version must already exist in App Store Connect (App Store, "+" next to iOS App); the tool
 never creates one. **What stays by hand, in App Store Connect:** creating the version, App

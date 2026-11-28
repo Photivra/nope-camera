@@ -97,11 +97,15 @@ the check must read for it to work; the change is the smallest that does that (o
    distribution certificate permissions for a team key, otherwise Admin (Apple's role table gives
    full access to both only to Account Holder and Admin; the asset library needs App Manager or
    higher). Keep the `.p8` in `~/.appstoreconnect/private_keys/`.
-2. **Environment `app-store`.** Required reviewer: you. Deployment branches: `main` only.
+2. **Environment `app-store`**, created with its protection before either workflow first runs
+   (a job naming a missing environment creates it unprotected). Required reviewer: you. Deployment branches: `main` only.
    Environment secrets `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (the whole file text),
    `ASC_TEAM_ID`. Details in RELEASING.md, "TestFlight from CI".
 3. **Merge to `main`** (decision 55 (a), with A and U) after the integration's local test run.
-4. **R13 run.** `testflight` from `main` with a ref that changes no app code (for example `main`
+4. **R13 run**, only after #165 has landed (the `n110-Y-c2pa` rebuild at 26.0, the published
+   `c2pa-lib` release and the new `Package.swift` pin): until then the archive's `C2PAC.framework`
+   says 15.0 and `check-archive.sh` fails the archive job; the check is not weakened.
+   `testflight` from `main` with a ref that changes no app code (for example `main`
    itself); approve the upload; record in RELEASING.md whether the unsigned archive exported for
    the app, both extensions and the watch app, and the key's role. If it can't export unsigned,
    the archive job moves into `app-store` and the branch rule widens to `main`, `int-*`,
@@ -132,6 +136,25 @@ the check must read for it to work; the change is the smallest that does that (o
 - Optional new files `store/metadata/en-US/support_url.txt`, `marketing_url.txt`,
   `privacy_url.txt` (`https://nope.photivra.com/support/`, `/`, `/privacy/`) if the URLs should
   be published from the repository; until then the tool leaves those fields alone.
+
+## Open items
+
+- **Before merge:** `swift build && swift test --package-path Tools/StorePage` on the Mac (the
+  tool has never been compiled).
+- The store page publish path is unproven until its first real runs (device check 26);
+  RELEASING.md says so.
+
+## Review fixes (2026-11-28)
+
+- `repo-checks.yml`: the three release tests are three steps.
+- `export-and-upload.sh`: the archive is unpacked into `$work/archive`, refused on an absolute
+  or `..` member or a symbolic link out of it, checked with `check-archive.sh`, and only then is
+  the key written; tests in `test-workflows.sh`.
+- `test-workflows.sh`: the word `secrets` (`secrets[...]`, `toJSON(secrets)`, `secrets: inherit`)
+  outside an `app-store` job fails; tests. `store-page.yml` builds the tool in a step before the
+  one with the key.
+- RELEASING.md: the environment comes before the first run; the R13 run waits for #165; the
+  store page publish path is marked unproven.
 
 ## Heavy runs still needed (when the Mac is free, or in CI)
 
