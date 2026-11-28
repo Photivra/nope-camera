@@ -734,7 +734,6 @@ def resolve_topic(topic, group, ctx):
         "since": header.get("since", ""),
         "related": related,
         "blocks": blocks,
-        "text": "\n".join(block_text(block) for block in blocks),
     }
     out["hash"] = topic_hash(out)
     topic["figures"] = figures
@@ -945,11 +944,10 @@ def build_document(root, language, ctx):
     return {
         "format": 1,
         "language": LANGUAGES[language],
-        "groups": [
+        "groups": [group for group in (
             {"id": g.get("id"), "title": g.get("title"), "subtitle": g.get("subtitle", ""),
              "topics": [t for t in g.get("topics", []) if any(x["id"] == t for x in topics)]}
-            for g in groups
-        ],
+            for g in groups) if group["topics"]],
         "topics": topics,
         "index": index,
         "helpMap": dict(sorted(help_map.items())),
@@ -1087,8 +1085,16 @@ def check_removed(removed, ctx):
             ctx.report.error("manual/manual.json", f"the replacement of {old}, {new!r}, is not a topic")
 
 
+def compact(value):
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+
 def serialize(document):
-    return json.dumps(document, ensure_ascii=False, indent=1) + "\n"
+    """The app's file: compact JSON, with each topic on a line of its own so a diff shows which
+    topics changed (manual/FORMAT.md, "The app's file")."""
+    head = [f"{compact(key)}:{compact(value)}" for key, value in document.items() if key != "topics"]
+    topics = ",\n".join(compact(topic) for topic in document["topics"])
+    return "{" + ",\n".join(head) + ',\n"topics":[\n' + topics + "\n]}\n"
 
 
 def app_file(language):

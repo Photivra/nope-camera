@@ -185,11 +185,15 @@ gamma=manual/en-US/gamma.md
 # Passing cases.
 expect pass "the fixture manual" "2 topic(s) in the output" true
 expect pass "a pending topic and a pending part are in no output" "" \
-  "grep -q '\"alpha\"' Sources/NopeUI/Resources/Manual/en.lproj/manual.json && ! grep -q '\"id\": \"gamma\"\\|pending part' Sources/NopeUI/Resources/Manual/en.lproj/manual.json"
+  "grep -q '\"alpha\"' Sources/NopeUI/Resources/Manual/en.lproj/manual.json && ! grep -q '\"id\":\"gamma\"\\|pending part' Sources/NopeUI/Resources/Manual/en.lproj/manual.json"
 expect pass "a shipped gate puts its part in the output" "" \
   "json_set manual/gates.json 'd[\"part\"][\"state\"] = \"shipped\"' && sub $alpha 'A string that does not exist yet' 'Formats' && rebuild && grep -q 'in a pending part' Sources/NopeUI/Resources/Manual/en.lproj/manual.json"
 expect pass "a link to a topic that is only planned is plain text before the release" "" \
-  "sub $beta '[Alpha](topic:alpha)' '[Delta](topic:delta)' && rebuild && ! grep -q '\"topic\": \"delta\"' Sources/NopeUI/Resources/Manual/en.lproj/manual.json"
+  "sub $beta '[Alpha](topic:alpha)' '[Delta](topic:delta)' && rebuild && ! grep -q '\"topic\":\"delta\"' Sources/NopeUI/Resources/Manual/en.lproj/manual.json"
+expect pass "the app's file is compact JSON with one topic on each line" "" \
+  "python3 -I -c 'import json, sys; d = json.load(open(\"Sources/NopeUI/Resources/Manual/en.lproj/manual.json\")); sys.exit(any(\"text\" in t for t in d[\"topics\"]))' && [[ \$(grep -c '^{\"id\":' Sources/NopeUI/Resources/Manual/en.lproj/manual.json) == 2 ]]"
+expect pass "a group with no topic in the output is left out of the app's file" "" \
+  "json_set manual/manual.json 'd[\"groups\"].append({\"id\": \"later\", \"title\": \"Later\", \"topics\": [\"epsilon\"]})' && rebuild && ! grep -q '\"later\"' Sources/NopeUI/Resources/Manual/en.lproj/manual.json"
 expect pass "no app folder yet: the comparison is skipped" "not in the repository yet" "rm -rf Sources/NopeUI/Resources/Manual manual/shots/manifest.json"
 expect pass "a removed topic that shipped is listed with its replacement" "" \
   "printf 'old-topic\n' >>manual/released-ids.txt && json_set manual/manual.json 'd[\"removed\"] = {\"old-topic\": \"beta\"}'"

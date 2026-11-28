@@ -69,12 +69,11 @@ Run on the Mac with `taskpolicy -b nice -n 19`, no build and no Simulator:
    format, for group MP's capture script: `{"appVersion": "1.1.0", "shots": {"<name>":
    {"png": "<sha256>", "heic": "<sha256>"}}}`, with the app's copy at
    `Sources/NopeUI/Resources/Manual/images/<name>.heic`. Each picture is used in one place.
-7. **The app's file** (format 1): `language`, `groups` (id, title, subtitle, the topics in the
-   output), `topics`, `index` (entry, topic, optional anchor, `see` for a "see" entry, sorted
-   ignoring case and diacritics), `helpMap` (screen to topic). A topic has its header fields,
-   `group`, `related` (the topics its body links to, in order), `blocks` (heading, paragraph,
-   note, steps, bullets, figure; text as spans with `strong`, `topic`/`anchor` or `setting`),
-   `text` (the plain text, for search) and `hash`.
+7. **The app's file** (format 1) is specified in `manual/FORMAT.md`: compact JSON, one topic on
+   each line, groups with no topic in the output left out. It holds no separate search text: the
+   reader derives it from `blocks` by the rule written there (`block_text`). At about 2.5 KB a
+   topic, 80 topics stay within the 250 KB budget (review finding 2: the first version, indented
+   and with a `text` field, was about 4.2 KB a topic).
 8. **The text hash** is the SHA-256 of the topic's object without `hash`, as JSON with sorted
    keys and no spaces (`manual_tool.topic_hash`).
 9. **Limits:** 250 words and nine steps as hard limits; KB and MB are 1024 and 1024 × 1024 bytes;

@@ -1,0 +1,57 @@
+# The manual's formats
+
+The formats `scripts/manual_tool.py` reads and writes, for the groups that build on them (MA, MW,
+ML, MP, MS). The design is `docs/design/manual-1.1.md`, section 8; the checks are in
+`docs/TESTING.md`, "The manual".
+
+## The app's file
+
+`scripts/build-manual.py` writes `Sources/NopeUI/Resources/Manual/<language>.lproj/manual.json`
+(`en.lproj` for `manual/en-US/`). It is compact JSON, written so that a diff shows which topics
+changed: one line for each top-level key, then `"topics"` with one topic on each line. It must stay
+within 250 KB for each language; the check fails over it.
+
+Top level, format 1:
+
+| Key | Holds |
+| --- | --- |
+| `format` | `1` |
+| `language` | The catalog language, `en` |
+| `groups` | Each group with at least one topic in the output, in order: `id`, `title`, `subtitle` (may be empty), `topics` (ids in order) |
+| `index` | The A to Z, sorted ignoring case and diacritics: `entry`, `topic`, and when present `anchor` (open the topic at that heading) and `see: true` (a word the app doesn't use, shown as "see") |
+| `helpMap` | Screen identifier to the topic its "?" or Learn More opens |
+| `topics` | The topics in the output, in group order |
+
+A topic: `id`, `title`, `summary`, `kind` (`task`, `reference`, `concept`, `problem`), `group`,
+`keywords`, `settings`, `controls`, `screens`, `platforms` (all three when the source names none),
+`needs` (a property of `SettingsSearch.Availability`, or `null`), `since`, `related` (topic ids),
+`blocks` and `hash`.
+
+`blocks`, in order:
+
+| `type` | Fields |
+| --- | --- |
+| `heading` | `text`, `anchor` |
+| `paragraph` | `spans` |
+| `note` | `spans` (the first span is the bold label, such as "Good to know.") |
+| `steps` | `items`: each item has `blocks`, a paragraph first, then paragraphs and figures |
+| `bullets` | `items`: each item has `spans` |
+| `figure` | `shot`, `image` (the file in `images/`), `alt`, `caption` |
+
+A span is `{"text": …}` with, when they apply, `"strong": true`, `"topic"` and `"anchor"` (a link
+to a topic in the output), or `"setting"` (a `SettingsID` raw value: a button that opens it). A
+link to a topic or heading that is in no output is written as plain text.
+
+**Search text.** The file holds no separate search text. The reader derives each topic's text from
+its blocks by this rule (`block_text` in `scripts/manual_tool.py`), so the app's search and any
+other reader agree:
+
+- a heading is its `text`; a figure is its `caption` (its `alt` is not searched);
+- a paragraph, note or bullet item is the concatenation of its spans' `text`, with nothing added;
+- a steps item is its blocks' texts joined with a line break; a list is its items' texts joined
+  with a line break;
+- the topic's text is its blocks' texts joined with a line break.
+
+**The hash** is the SHA-256, in lowercase hexadecimal, of the topic without its `hash` key,
+written as JSON with sorted keys, no spaces and no ASCII escaping (`topic_hash`). The site
+carries it in each topic page's `meta name="manual-hash"`.
