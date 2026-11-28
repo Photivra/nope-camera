@@ -8,10 +8,11 @@ Branch `n110-MT`, from `int-1.1.0` (c520b52). Plan sections 3.62 and 5.4e; desig
 - **`manual/`** (new), the one source:
   - `manual.json`: the eleven task groups and Start here of design 3.2, with the 80 topics of
     section 7 in their groups, and `"removed"` (empty) for topics removed after a release.
-  - `gates.json`: the nine gates of section 7, all `pending`: `half-press` (R6), `light-meter`
+  - `gates.json`: ten gates, all `pending`: the nine of section 7: `half-press` (R6), `light-meter`
     (R16, decision 59), `raw-preview` (R11, decision 52), `camera-paused` (R15), `share-dng` (R9),
     `photos-file-names` (R7), `save-while-saving` (R3, decision 8), `watch-status-layout` (#171),
-    `headphone-remote` (device check 35).
+    `headphone-remote` (device check 35); and `watch-burst` (#181, group V), added after review
+    for the Burst sentence of watch-remote and for the topic watch-burst when MW writes it.
   - `shots.json`: the CI Simulators (iPhone 18 Pro and Apple Watch Series 12 (46mm), iOS and
     watchOS 27.2), the fixed capture settings of design 11.2, and the two pictures the drafts use.
   - `facts.json`: `fastShutter.default` and `halfPress.default` (behind the `half-press` gate).
@@ -101,7 +102,7 @@ Run on the Mac with `taskpolicy -b nice -n 19`, no build and no Simulator:
   default is `{fact:fastShutter.default}`. The unverified "aims for 1/500 or faster" and "raises
   the ISO" sentences were replaced by the reviewed Honesty sentence under the Fast Shutter row.
   The pill sentence follows `StatePills.fastShutter` ("Use Standard Shutter").
-- **watch-remote:** step 3 (the mark at the bottom) is behind `watch-status-layout`, since the
+- **watch-remote:** the Burst bullet is behind `watch-burst` (#181 is not merged); step 3 (the mark at the bottom) is behind `watch-status-layout`, since the
   1.0.0 watch shows its last result as a line under the status. "The watch can take a photo only
   while the camera is showing" was dropped as not checked.
 - **half-press:** as drafted, behind the `half-press` gate; `halfPress.default` is "Off" (plan

@@ -45,5 +45,8 @@ the camera on your iPhone and saved there.
   first.
 - If the watch says it can't reach your phone, see
   [When the watch can't reach the camera](topic:watch-status).
+
+::: gate watch-burst
 - When the iPhone's camera is in Burst, the button is Start Burst. See
   [Start a burst from your Apple Watch](topic:watch-burst).
+:::

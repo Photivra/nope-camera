@@ -43,5 +43,10 @@
     "state": "pending",
     "decides": "Device check 35, issue 81",
     "covers": "the headphone remote in buttons"
+  },
+  "watch-burst": {
+    "state": "pending",
+    "decides": "Issue 181 (group V): the watch's Start Burst and Stop",
+    "covers": "the topic watch-burst, and the Burst sentence in watch-remote"
   }
 }
