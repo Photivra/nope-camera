@@ -256,8 +256,10 @@ jobs:
   # the iPad Simulator, each its own job. scripts/ui-test-shards.txt assigns every test to one
   # shard per device, balanced by test time measured on the runner; repo checks fail when a
   # test is in no shard or in two (docs/TESTING.md, "UI test shards"). A shard job says in its
-  # summary whether a failure is a test failure or an infrastructure failure, runs an
-  # infrastructure failure's unfinished tests once more, and uploads its per-test results. The iPhone and iPad Simulators run in
+  # summary whether a failure is a test failure or an infrastructure failure, runs a failed test
+  # once more in the same run (a pass then is recorded as flaky), runs an infrastructure
+  # failure's unfinished tests once more, and uploads its per-test results, and its result bundle
+  # on a failure or a flaky test. The iPhone and iPad Simulators run in
   # separate jobs: running both in one job stalled the test runner before the second
   # destination's first test. The `ui-tests` and `ui-tests-ipad` jobs pass when all their shards
   # pass, or else with a valid proof from the owner's Mac, so the required status checks keep
@@ -328,9 +330,11 @@ jobs:
       - name: Unpack the build
         run: mkdir -p products && tar -xzf ui-tests-build.tgz -C products
       # Boots the Simulator and waits for it, launches the app once, then runs the shard. A test
-      # failure is never run again; an infrastructure failure is, once, without the tests that
-      # passed (scripts/ui-test-run-lib.sh).
+      # that fails runs once more in the same run, and a pass then is recorded as flaky; an
+      # infrastructure failure is run again, once, without the tests that passed
+      # (scripts/ui-test-run-lib.sh).
       - name: Run the UI tests of this shard with accessibility audits
+        id: tests
         run: scripts/run-ui-test-shard.sh "${{ matrix.shard }}" "iPhone 18 Pro" products ui-tests.xcresult
       - name: Upload the per-test results
         if: always()
@@ -341,7 +345,8 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
       - name: Upload test results
-        if: failure()
+        # Also kept when a test passed only on its retry (flaky), to see what failed the first time.
+        if: failure() || (steps.tests.outputs.flaky != '' && steps.tests.outputs.flaky != '0')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ui-tests-${{ matrix.shard }}-xcresult
@@ -404,6 +409,7 @@ jobs:
       - name: Unpack the build
         run: mkdir -p products && tar -xzf ui-tests-build.tgz -C products
       - name: Run the UI tests of this shard with accessibility audits on iPad
+        id: tests
         run: >
           scripts/run-ui-test-shard.sh "${{ matrix.shard }}" "iPad Air 11-inch (M4)" products ui-tests-ipad.xcresult
           -skip-testing:NopeAppUITests/NopeAppUITests/testSourceCodeIsAnHTTPSLink
@@ -416,7 +422,8 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
       - name: Upload test results
-        if: failure()
+        # Also kept when a test passed only on its retry (flaky), to see what failed the first time.
+        if: failure() || (steps.tests.outputs.flaky != '' && steps.tests.outputs.flaky != '0')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ui-tests-ipad-${{ matrix.shard }}-xcresult
@@ -498,10 +505,12 @@ jobs:
       # Boots the watch Simulator and its paired iPhone before the tests, so the iPhone doesn't
       # boot during the first test, whose launch then timed out. As for the iPhone and iPad
       # shards, the app is launched once before the tests (its first launch on a Simulator that
-      # has just booted took longer than XCTest waits), a test failure is never run again, and
-      # an infrastructure failure, a failed or stuck boot included, is run again once, without
-      # the tests that passed (scripts/run-watch-ui-tests.sh).
+      # has just booted took longer than XCTest waits), a test that fails runs once more in the
+      # same run (a pass then is recorded as flaky), and an infrastructure failure, a failed or
+      # stuck boot included, is run again once, without the tests that passed
+      # (scripts/run-watch-ui-tests.sh).
       - name: Run the watch UI tests with accessibility audits
+        id: tests
         run: scripts/run-watch-ui-tests.sh "$WATCH_SIMULATOR" DerivedData ui-tests-watch.xcresult
       - name: Upload the per-test results
         if: always()
@@ -512,7 +521,8 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
       - name: Upload test results
-        if: failure()
+        # Also kept when a test passed only on its retry (flaky), to see what failed the first time.
+        if: failure() || (steps.tests.outputs.flaky != '' && steps.tests.outputs.flaky != '0')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ui-tests-watch-xcresult
@@ -565,10 +575,12 @@ jobs:
       # Boots the watch Simulator and its paired iPhone before the tests, so the iPhone doesn't
       # boot during the first test, whose launch then timed out. As for the iPhone and iPad
       # shards, the app is launched once before the tests (its first launch on a Simulator that
-      # has just booted took longer than XCTest waits), a test failure is never run again, and
-      # an infrastructure failure, a failed or stuck boot included, is run again once, without
-      # the tests that passed (scripts/run-watch-ui-tests.sh).
+      # has just booted took longer than XCTest waits), a test that fails runs once more in the
+      # same run (a pass then is recorded as flaky), and an infrastructure failure, a failed or
+      # stuck boot included, is run again once, without the tests that passed
+      # (scripts/run-watch-ui-tests.sh).
       - name: Run the watch UI tests with accessibility audits
+        id: tests
         run: scripts/run-watch-ui-tests.sh "$WATCH_SIMULATOR" DerivedData ui-tests-watch.xcresult
       - name: Upload the per-test results
         if: always()
@@ -579,7 +591,8 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
       - name: Upload test results
-        if: failure()
+        # Also kept when a test passed only on its retry (flaky), to see what failed the first time.
+        if: failure() || (steps.tests.outputs.flaky != '' && steps.tests.outputs.flaky != '0')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ui-tests-watch-second-runner-xcresult
@@ -681,6 +694,7 @@ jobs:
         run: scripts/add-simulator-runtime.sh iOS "$OLDEST_OS" "$OLDEST_IPHONE_TYPE" "$OLDEST_IPHONE"
       # The same script as the iOS 27 shards, on the iOS 26 iPhone (SIMULATOR_OS).
       - name: Run the first iPhone UI test shard with accessibility audits on iOS 26
+        id: tests
         run: SIMULATOR_OS="$OLDEST_OS" scripts/run-ui-test-shard.sh 1 "$OLDEST_IPHONE" products ui-tests-oldest-os.xcresult
       - name: Upload the per-test results
         if: always()
@@ -691,7 +705,8 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
       - name: Upload test results
-        if: failure()
+        # Also kept when a test passed only on its retry (flaky), to see what failed the first time.
+        if: failure() || (steps.tests.outputs.flaky != '' && steps.tests.outputs.flaky != '0')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ui-tests-oldest-os-xcresult
@@ -736,6 +751,7 @@ jobs:
           -derivedDataPath DerivedData
           CODE_SIGNING_ALLOWED=NO
       - name: Run the watch UI tests with accessibility audits on watchOS 26
+        id: tests
         run: >
           scripts/run-watch-ui-tests.sh "platform=watchOS Simulator,name=$OLDEST_WATCH,OS=$OLDEST_OS"
           DerivedData ui-tests-watch-oldest-os.xcresult
@@ -748,7 +764,8 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
       - name: Upload test results
-        if: failure()
+        # Also kept when a test passed only on its retry (flaky), to see what failed the first time.
+        if: failure() || (steps.tests.outputs.flaky != '' && steps.tests.outputs.flaky != '0')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ui-tests-watch-oldest-os-xcresult

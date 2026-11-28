@@ -286,6 +286,15 @@ done
 # use the UI test scripts.
 workflow="$here/../.github/workflows/build.yml"
 check "build.yml asks for no retry itself" "$(grep -c -- '-retry-tests-on-failure\|-test-iterations' "$workflow" || true)" 0
+# Each UI test job keeps its result bundle on a failure or a flaky test: its test step has the id
+# `tests`, and the bundle upload reads that step's `flaky` output.
+ui_jobs="ui-tests-shard ui-tests-ipad-shard ui-tests-watch-run ui-tests-watch-again ui-tests-oldest-os ui-tests-watch-oldest-os"
+for job in $ui_jobs; do
+  body=$(awk -v j="  $job:" '$0 == j { on = 1; next } /^  [A-Za-z0-9_-]+:$/ { on = 0 } on' "$workflow")
+  check "$job: the test step has the id tests" "$(grep -A1 -E '^      - name: Run the .*UI test' <<<"$body" | grep -c '^        id: tests$')" 1
+  check "$job: the result bundle is kept on a failure or a flaky test" \
+    "$(grep -A2 '^      - name: Upload test results$' <<<"$body" | grep -cF "if: failure() || (steps.tests.outputs.flaky != '' && steps.tests.outputs.flaky != '0')")" 1
+done
 check "the unit test jobs don't use the UI test scripts" "$(awk '/^  unit-tests[A-Za-z0-9-]*:$/ { on = 1; next } /^  [a-z]/ { on = 0 } on && /run-ui-test-shard|run-watch-ui-tests|ui-test-run-lib/' "$workflow")" ""
 
 # Test identifiers for the on-demand runs: Target/Class/testName of a test that exists; anything
@@ -369,7 +378,8 @@ case_host no-crash "no crash reports" none newer
 # classification. A stand-in for xcrun answers the logging of the Simulator's state. Optional
 # checks: CASE_JOB_FIRST_RUN_ARGS and CASE_JOB_NOT_IN_FIRST_RUN (text in, or not in, the first
 # run's arguments), CASE_JOB_SECOND_RUN_ARGS and CASE_JOB_NOT_IN_SECOND_RUN (the same for the
-# second), CASE_JOB_OUTPUT (text in the job's output), CASE_JOB_READDS (how often readd ran).
+# second), CASE_JOB_OUTPUT (text in the job's output), CASE_JOB_READDS (how often readd ran),
+# CASE_JOB_FLAKY (the step output flaky=<n>, which build.yml's result bundle upload reads).
 case_job() { # case_job "name" "want exit" "want runs" "want summary text" "prepare: ok|once|fails" "run 1 status" "run 1 log" ["run 2 status" "run 2 log"]
   local name=$1 want_exit=$2 want_runs=$3 want_text=$4 prepare=$5 d got_exit=0 runs readds
   d=$(mktemp -d); mkdir "$d/bin" "$d/reports"
@@ -399,7 +409,7 @@ xcodebuild_args=(-xctestrun x)
 result="$d/out.xcresult" job_label="ui-tests 1/3" device_label="iPhone" shard_label="1/3"
 run_classified
 JOB
-  PATH="$d/bin:$PATH" NOPE_CRASH_REPORTS="$d/reports" GITHUB_STEP_SUMMARY="$d/summary" bash "$d/job.sh" >"$d/out" 2>&1 || got_exit=$?
+  PATH="$d/bin:$PATH" NOPE_CRASH_REPORTS="$d/reports" GITHUB_STEP_SUMMARY="$d/summary" GITHUB_OUTPUT="$d/github-output" bash "$d/job.sh" >"$d/out" 2>&1 || got_exit=$?
   runs=$(cat "$d/runs" 2>/dev/null || echo 0)
   readds=0; [[ ! -f $d/readds ]] || readds=$(wc -l <"$d/readds" | tr -d ' ')
   if [[ $got_exit == "$want_exit" && $runs == "$want_runs" ]] && { [[ -z $want_text ]] || grep -q -- "$want_text" "$d/summary"; } \
@@ -408,7 +418,8 @@ JOB
       && { [[ -z ${CASE_JOB_SECOND_RUN_ARGS:-} ]] || grep -q -- "$CASE_JOB_SECOND_RUN_ARGS" "$d/args2"; } \
       && { [[ -z ${CASE_JOB_NOT_IN_SECOND_RUN:-} ]] || ! grep -q -- "$CASE_JOB_NOT_IN_SECOND_RUN" "$d/args2"; } \
       && { [[ -z ${CASE_JOB_OUTPUT:-} ]] || grep -q -- "$CASE_JOB_OUTPUT" "$d/out"; } \
-      && { [[ -z ${CASE_JOB_READDS:-} ]] || [[ ${readds:-0} == "$CASE_JOB_READDS" ]]; }; then
+      && { [[ -z ${CASE_JOB_READDS:-} ]] || [[ ${readds:-0} == "$CASE_JOB_READDS" ]]; } \
+      && { [[ -z ${CASE_JOB_FLAKY:-} ]] || grep -qx "flaky=$CASE_JOB_FLAKY" "$d/github-output"; }; then
     echo "ok   $name"
   else
     echo "FAIL $name (exit $got_exit, $runs run(s), ${readds:-0} readd(s)): $(cat "$d/summary" 2>/dev/null) $(cat "$d/args1" "$d/args2" 2>/dev/null)"; failures=$((failures + 1))
@@ -421,7 +432,7 @@ two="Test Case '-[T.C testTwo]' started.
 Test Case '-[T.C testTwo]' passed (1.0 seconds)."
 three="Test Case '-[T.C testThree]' started.
 Test Case '-[T.C testThree]' passed (1.0 seconds)."
-case_job "a job whose tests pass" 0 1 "ui-tests 1/3: Passed" ok 0 "$one
+CASE_JOB_FLAKY=0 case_job "a job whose tests pass" 0 1 "ui-tests 1/3: Passed" ok 0 "$one
 $two
 $three"
 CASE_JOB_FIRST_RUN_ARGS="-retry-tests-on-failure -test-iterations 2" \
@@ -436,7 +447,7 @@ flaky_two="Test Case '-[T.C testTwo]' started.
 Test Case '-[T.C testTwo]' failed (1.0 seconds).
 Test Case '-[T.C testTwo]' started.
 Test Case '-[T.C testTwo]' passed (1.0 seconds)."
-case_job "a fail then a pass: the job passes and names the flaky test" 0 1 "Passed with 1 flaky test(s)" ok 0 "$one
+CASE_JOB_FLAKY=1 case_job "a fail then a pass: the job passes and names the flaky test" 0 1 "Passed with 1 flaky test(s)" ok 0 "$one
 $flaky_two
 $three"
 case_job "the flaky test's first failure is in the summary" 0 1 "C/testTwo.: XCTAssertTrue failed - the menu" ok 0 "$one
