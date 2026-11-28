@@ -85,6 +85,8 @@ GATE_OPEN_RE = re.compile(r"^::: gate ([a-z0-9-]+)$")
 TOKEN_RE = re.compile(r"\{(ui|fact):([^{}]*)\}|\[([^\[\]]*)\]\(([^()]*)\)")
 STRONG_RE = re.compile(r"\*\*(.+?)\*\*")
 FENCE_INSIDE = "a ::: gate fence goes on a line of its own, outside steps, bullets and notes"
+LAZY = "a line that goes on a bullet is indented by two spaces, one that goes on a step by three, and a note's starts with >; otherwise leave a blank line"
+OTHER_MARKUP_RE = re.compile(r"^(?:[+*] |\d+\) |(?:-{3,}|\*{3,}|_{3,})\s*$)")
 SENTENCE_BREAK_RE = re.compile(r"[.!?]\s+[A-Z“\"]")
 
 
@@ -282,6 +284,13 @@ def parse_body(lines, where, report, first_line):
     def indented(line, width):
         return line.startswith(" " * width) and line.strip() != ""
 
+    def lazy_continuation(index):
+        """Whether the line after a bullet, step or note goes on without its indent or a blank line."""
+        if index + 1 >= len(lines):
+            return False
+        nxt = lines[index + 1]
+        return bool(nxt.strip()) and not nxt.startswith(" ") and not starts_block_line(nxt)
+
     while i < len(lines):
         line = lines[i]
         number = first_line + i
@@ -299,6 +308,10 @@ def parse_body(lines, where, report, first_line):
         flush()
         if line.startswith(" "):
             report.error(here, "an indented line outside a step or a bullet (nested lists are not in the subset)")
+            i += 1
+            continue
+        if OTHER_MARKUP_RE.match(line):
+            report.error(here, "not in the subset: bullets start with \"- \", steps with \"1. \", and there are no rules")
             i += 1
             continue
         gate_open = GATE_OPEN_RE.match(line)
@@ -329,6 +342,8 @@ def parse_body(lines, where, report, first_line):
                 text.append(lines[i][2:].strip())
             if any(part.startswith(":::") for part in text):
                 report.error(here, FENCE_INSIDE)
+            if lazy_continuation(i):
+                report.error(f"{where}:{first_line + i + 1}", LAZY)
             joined = " ".join(text)
             if not joined.startswith("**"):
                 report.error(here, "a note starts with its label in bold, such as **Good to know.**")
@@ -341,6 +356,8 @@ def parse_body(lines, where, report, first_line):
                 text.append(lines[i].strip())
             if any(part.startswith(":::") for part in text):
                 report.error(here, FENCE_INSIDE)
+            if lazy_continuation(i):
+                report.error(f"{where}:{first_line + i + 1}", LAZY)
             if i + 1 < len(lines) and lines[i + 1].startswith("   ") and lines[i + 1].strip():
                 report.error(f"{where}:{first_line + i + 1}", "nested lists and indented blocks in bullets are not in the subset")
             blocks.append(("bullet", " ".join(text), gate, number))
@@ -366,6 +383,8 @@ def parse_body(lines, where, report, first_line):
                         break
                 else:
                     break
+            if lazy_continuation(i):
+                report.error(f"{where}:{first_line + i + 1}", LAZY)
             blocks.append(("step", parse_step(item, where, report), gate, number))
             i += 1
             continue
@@ -509,6 +528,12 @@ def parse_tokens(segment, is_strong, where, ctx, strict, problems, spans):
                 break
         if re.search(r"<[A-Za-z/!]", value):
             problems.append(f"raw HTML is not in the subset: {value!r}")
+        if re.search(r"&(?:[A-Za-z]+|#\d+|#x[0-9A-Fa-f]+);", value):
+            problems.append(f"HTML entities are not in the subset; type the character: {value!r}")
+        if re.search(r"(?<![\w])_[^_\s][^_]*_(?![\w])", value):
+            problems.append(f"_emphasis_ is not in the subset; use **bold** for interface names: {value!r}")
+        if re.search(r"\b(?:https?://|www\.)", value, re.I):
+            problems.append(f"web addresses are not in the subset; name the page in words: {value!r}")
         span = {"text": value}
         if is_strong:
             span["strong"] = True

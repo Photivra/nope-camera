@@ -137,9 +137,13 @@ What `check-manual.sh` fails on:
   `SettingsSearch.Availability`; a `tests:` entry (`File` or `File/testName`) with no such file
   under `Tests/` or `App/`, or no such test function in it; a summary that is not one sentence of
   at most 150 characters.
-- **The body.** Anything outside the subset: raw HTML, tables, nested lists, other heading
-  levels, headings without a `{#anchor}`, images that are not `shot:` pictures, links that are
-  not `topic:` or `settings:` addresses. A `{ui:Key}` that is not a key of the app's String
+- **The body.** Anything outside the subset: raw HTML and HTML entities, tables, nested lists,
+  bullets other than `- ` and steps other than `1. `, rules, `_emphasis_`, other heading levels,
+  headings without a `{#anchor}`, images that are not `shot:` pictures, links that are not
+  `topic:` or `settings:` addresses, and bare web addresses. A line that goes on a bullet is
+  indented by two spaces, one that goes on a step by three, and one that goes on a note starts
+  with `>`; any other line after them needs a blank line first. A `:::` gate fence is on a line
+  of its own, never inside a step, bullet or note. A `{ui:Key}` that is not a key of the app's String
   Catalogs (`{ui:watch:Key}` for the watch app's), or one with plural, device or phrase variants
   or a placeholder; a `{fact:id}` not in `facts.json`, or a fact no topic uses; a link to an
   unknown topic or a heading that isn't there; steps not numbered from 1; more than 250 words, or
