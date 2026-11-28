@@ -61,8 +61,8 @@ carries it in each topic page's `meta name="manual-hash"`.
 A `[text](settings:id)` link is a button in the app, which knows where each setting is. The site
 writes the words instead ("Settings › Camera › Fast Shutter"), and takes them from
 `manual/settings.json`: for each `SettingsID` raw value a topic names, its English `title` and
-`place`, as Settings search shows them (`SettingsText.title(of:)` and `SettingsSearch.place(of:)`;
-the place is empty for a row of the Settings list itself).
+`place`, exactly as Settings search shows them (`SettingsText.title(of:)` and
+`SettingsSearch.place(of:)`).
 
 ```json
 { "settings.fastShutter": { "title": "Fast Shutter", "place": "Camera" } }

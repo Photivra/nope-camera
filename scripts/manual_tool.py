@@ -1120,7 +1120,7 @@ def check_settings_places(ctx):
             ctx.report.error(where, f"{setting} is no SettingsID raw value")
         if not isinstance(entry, dict) or not isinstance(entry.get("title"), str) or not entry.get("title") \
                 or not isinstance(entry.get("place"), str):
-            ctx.report.error(where, f"{setting} needs its title and its place (the place is empty for the Settings list)")
+            ctx.report.error(where, f"{setting} needs its title and its place, as SettingsSearch.place(of:) gives it")
         if setting not in ctx.named_settings:
             ctx.report.error(where, f"{setting} is named by no topic")
 
