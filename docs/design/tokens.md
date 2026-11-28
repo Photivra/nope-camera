@@ -124,7 +124,7 @@ A theme is two 8-bit sRGB colors, B and F. Standard alone also has an accent, `#
 | Selected secondary | B mixed 0.23 of the way to F, lowered in steps of 0.01 until it is 4.5:1 on F | `#3B3B3B` (1.0.0 draws `#3A3A3C`) |
 | Accent | Standard's accent, otherwise F | `#40C8E0` |
 
-Mixing is per sRGB component, rounded to the nearest 8-bit step. The provided themes, each held to the rule of release-1.1.md 13.4 by `NopeThemeTests` (text 7:1 on B and on rows, 4.5:1 on button fills, secondary text 4.5:1, the selected label 7:1 on its fill):
+Mixing is per sRGB component, rounded to the nearest 8-bit step (a half to the even step). The provided themes, each held to the rule of release-1.1.md 13.4 by `NopeThemeTests` (text 7:1 on B and on rows, 4.5:1 on button fills, secondary text 4.5:1, the selected label 7:1 on its fill):
 
 | Theme | B | F | Text on B | Text on rows | Text on buttons | Secondary (least) |
 | --- | --- | --- | --- | --- | --- | --- |

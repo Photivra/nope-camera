@@ -88,7 +88,7 @@ public struct NopeRGB: Hashable, Sendable, Codable, CustomStringConvertible {
     }
 
     /// This color moved toward another, in sRGB components, each rounded to the nearest 8-bit
-    /// step.
+    /// step, a half to the even step (as the design's ratios were worked out).
     ///
     /// - Parameters:
     ///   - other: The color to move toward.
@@ -97,7 +97,7 @@ public struct NopeRGB: Hashable, Sendable, Codable, CustomStringConvertible {
     public func mixed(toward other: NopeRGB, by share: Double) -> NopeRGB {
         func channel(_ from: UInt8, _ to: UInt8) -> UInt8 {
             let value = Double(from) + (Double(to) - Double(from)) * min(max(share, 0), 1)
-            return UInt8(value.rounded())
+            return UInt8(value.rounded(.toNearestOrEven))
         }
         return NopeRGB(
             red: channel(red, other.red), green: channel(green, other.green), blue: channel(blue, other.blue))
