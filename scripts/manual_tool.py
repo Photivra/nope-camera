@@ -148,6 +148,54 @@ def read_text(root, path):
         return ""
 
 
+# The namespaces of the identifiers in `settings:`, `controls:`, `screens:` and A to Z entries,
+# and the code each is read from; the coverage tests (group MA) read the same sources. A new
+# namespace is added here and in docs/TESTING.md, "The manual".
+QUICK_CONTROLS_SOURCE = "Sources/NopeUI/QuickControls.swift"
+SHEETS_FOLDER = "Sources/NopeUI"
+WATCH_FOLDER = "App/NopeWatch"
+NAMESPACES = {
+    "settings": f"a SettingsID raw value ({SETTINGS_SOURCE})",
+    "q": f"q.<id>, a QuickControlItem id ({QUICK_CONTROLS_SOURCE})",
+    "sheet": f"sheet.<name>, a view named <Name>Sheet in {SHEETS_FOLDER}",
+    "watch": f"watch.<name>, a watch accessibility identifier Watch<Name> in {WATCH_FOLDER}",
+}
+
+
+def lower_camel(name):
+    return name[:1].lower() + name[1:]
+
+
+def swift_sources(root, folder):
+    for directory, _, names in os.walk(os.path.join(root, folder)):
+        for name in sorted(names):
+            if name.endswith(".swift"):
+                yield read_text("", os.path.join(directory, name))
+
+
+def load_identifiers(root, settings_ids):
+    """Every identifier of every namespace, as written in the manual (`q.fastShutter`)."""
+    ids = set(settings_ids)
+    quick = read_text(root, QUICK_CONTROLS_SOURCE)
+    ids.update("q." + name for name in re.findall(r'QuickControlItem\(\s*id:\s*"([A-Za-z0-9]+)"', quick))
+    for source in swift_sources(root, SHEETS_FOLDER):
+        ids.update("sheet." + lower_camel(name) for name in re.findall(r"\bstruct ([A-Z][A-Za-z0-9]*)Sheet\b", source))
+    for source in swift_sources(root, WATCH_FOLDER):
+        ids.update("watch." + lower_camel(name)
+                   for name in re.findall(r'(?:accessibilityIdentifier\(|identifier: )"Watch([A-Z][A-Za-z0-9]*)"', source))
+    return ids
+
+
+def check_identifier(value, where, ctx):
+    """An identifier names a namespace of NAMESPACES and something that exists in its code."""
+    namespace = value.partition(".")[0]
+    if namespace not in NAMESPACES:
+        ctx.report.error(where, f"{value!r} is in no namespace ({', '.join(sorted(NAMESPACES))}); add one in "
+                                "scripts/manual_tool.py and docs/TESTING.md")
+    elif value not in ctx.identifiers:
+        ctx.report.error(where, f"unknown identifier {value!r}: it is {NAMESPACES[namespace]}")
+
+
 def load_settings_ids(root):
     """The raw values of `SettingsID` and the property names of `SettingsSearch.Availability`."""
     source = read_text(root, SETTINGS_SOURCE)
@@ -397,6 +445,7 @@ class Context:
         self.report = report
         self.catalogs = load_catalogs(root, language, report)
         self.settings_ids, self.availability = load_settings_ids(root)
+        self.identifiers = load_identifiers(root, self.settings_ids)
         self.claim_ids = load_claim_ids(root)
         self.test_files = load_test_files(root)
         self.facts = read_json(root, "manual/facts.json", report) or {}
@@ -612,6 +661,8 @@ def resolve_topic(topic, group, ctx):
                 report.error(path, f"{key}: {value!r} is not a dotted identifier such as settings.fastShutter")
             elif key == "settings" and strict and value not in ctx.settings_ids:
                 report.error(path, f"unknown setting {value!r} (no SettingsID has that raw value)")
+            elif key != "settings" and strict:
+                check_identifier(value, path, ctx)
     if "needs" in header and strict and header["needs"] not in ctx.availability:
         report.error(path, f"needs: {header['needs']!r} is not a property of SettingsSearch.Availability")
     if strict:
@@ -952,13 +1003,23 @@ def build_document(root, language, ctx):
 
 
 def index_entry(entry, topic, ctx):
-    see = entry.endswith(" (see)")
-    text = entry[:-6].strip() if see else entry
+    """One A to Z entry: `Entry[ > #anchor][ (see)][ = identifier]`."""
+    text, equals, identifier = entry.rpartition(" = ")
+    if not equals:
+        text, identifier = entry, None
+    see = text.endswith(" (see)")
+    text = text[:-6].strip() if see else text
     name, sep, anchor = text.partition(" > #")
     item = {"entry": name.strip(), "topic": topic["header"]["id"]}
-    if not item["entry"] or re.search(r"[{}\[\]*<>#]", item["entry"]):
-        ctx.report.error(topic["path"], f"A to Z entry {entry!r} is Entry, Entry > #anchor or Entry (see)")
+    if not item["entry"] or re.search(r"[{}\[\]*<>#=]", item["entry"]):
+        ctx.report.error(topic["path"], f"A to Z entry {entry!r} is Entry, with > #anchor, (see) or = identifier after it")
         return None
+    if identifier is not None:
+        if not DOTTED_RE.match(identifier):
+            ctx.report.error(topic["path"], f"A to Z entry {entry!r}: {identifier!r} is not a dotted identifier")
+            return None
+        check_identifier(identifier, topic["path"], ctx)
+        item["id"] = identifier
     if sep:
         if see:
             ctx.report.error(topic["path"], f"A to Z entry {entry!r} is a (see) entry or points to a heading, not both")

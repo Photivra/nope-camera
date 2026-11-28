@@ -4,8 +4,8 @@ title: Take a photo from your Apple Watch
 summary: Use your watch as a remote shutter for the camera on your iPhone, with a delay if you want one.
 kind: task
 keywords: watch, remote, shutter, trigger, tripod, group photo, delay, timer
-index: Apple Watch; Remote shutter; Delay, on Apple Watch; Take Photo, on Apple Watch
-controls: watch.takePhoto, watch.delay, watch.lastResult
+index: Apple Watch; Remote shutter; Delay, on Apple Watch = watch.delay; Take Photo, on Apple Watch = watch.shutter; Cancel Timer, on Apple Watch = watch.cancelTimer
+controls: watch.shutter, watch.cancelTimer, watch.delay, watch.result, watch.status
 platforms: watch, iphone
 since: 1.0.0
 tests: WatchTests, NopeWatchUITests, WatchScreensUITests

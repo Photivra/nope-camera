@@ -50,6 +50,9 @@ enum SettingsSearch {
     }
 }
 ''')
+write("Sources/NopeUI/QuickControls.swift", 'static func grid() -> QuickControlItem {\n    QuickControlItem(\n        id: "grid", title: Text("Grid"))\n}\n')
+write("Sources/NopeUI/FormatChip.swift", "struct FormatDetailsSheet: View {}\n")
+write("App/NopeWatch/RemoteShutterView.swift", 'Button {}.accessibilityIdentifier("WatchShutter")\n')
 write("docs/store/README.md", "| C1 | A claim | Status | Proof | Where |\n")
 write("Config/Base.xcconfig", "MARKETING_VERSION = 1.1.0\n")
 write("Tests/NopeCoreTests/AlphaTests.swift", "final class AlphaTests { func testSteps() {} }\n")
@@ -77,9 +80,10 @@ title: Alpha task
 summary: Do the alpha task in three steps, with one picture.
 kind: task
 keywords: alpha, first
-index: Alpha; First (see); Steps, of alpha > #how
+index: Alpha = q.grid; First (see); Steps, of alpha > #how
 settings: settings.formats
-screens: settings.formats
+controls: q.grid, watch.shutter
+screens: settings.formats, sheet.formatDetails
 needs: offersPinch
 since: 1.1.0
 tests: AlphaTests/testSteps
@@ -224,6 +228,15 @@ expect fail "an unknown claim" "unknown claim 'C99'" "sub $beta 'claims: C1' 'cl
 expect fail "a test file that doesn't exist" "no file GoneTests.swift" "sub $beta 'tests: BetaUITests' 'tests: GoneTests'"
 expect fail "a test method that doesn't exist" "has no func testGone()" "sub $alpha 'AlphaTests/testSteps' 'AlphaTests/testGone'"
 expect fail "an empty item in a list" "has an empty item" "sub $alpha 'keywords: alpha, first' 'keywords: alpha, , first'"
+
+# Identifiers and their namespaces.
+expect pass "an A to Z entry carries its identifier into the app's file" "" "grep -q '{\"entry\":\"Alpha\",\"topic\":\"alpha\",\"id\":\"q.grid\"}' Sources/NopeUI/Resources/Manual/en.lproj/manual.json"
+expect fail "an identifier in no namespace" "is in no namespace" "sub $alpha 'controls: q.grid' 'controls: drive.burst'"
+expect fail "an unknown Q tile" "unknown identifier 'q.zoom'" "sub $alpha 'controls: q.grid' 'controls: q.zoom'"
+expect fail "an unknown sheet" "unknown identifier 'sheet.formats'" "sub $alpha 'sheet.formatDetails' 'sheet.formats'"
+expect fail "an unknown watch control" "unknown identifier 'watch.delay'" "sub $alpha 'watch.shutter' 'watch.delay'"
+expect fail "an A to Z entry with an unknown identifier" "unknown identifier 'q.zoom'" "sub $alpha 'Alpha = q.grid' 'Alpha = q.zoom'"
+expect fail "an A to Z entry with a malformed identifier" "is not a dotted identifier" "sub $alpha 'Alpha = q.grid' 'Alpha = grid'"
 
 # The body's subset (8.2).
 expect fail "an unknown {ui:} key" "is not a key of the String Catalogs" "sub $alpha '{ui:Done}' '{ui:Gone}'"

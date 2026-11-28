@@ -113,11 +113,27 @@ check fails while the committed file is not what the source builds. Until that f
 the repository, the comparison is skipped and the check says so. Both scripts run in
 `repo-checks`.
 
+**Identifiers.** The header's `settings:`, `controls:` and `screens:`, and an A to Z entry's
+optional `= identifier` (`index: Fast Shutter = settings.fastShutter; Freeze Motion`), name what
+a topic covers. Each identifier is in one namespace, read from the code that the coverage tests
+(`ManualCoverageTests`) read too:
+
+| Namespace | Identifier | Read from |
+| --- | --- | --- |
+| `settings` | A `SettingsID` raw value, such as `settings.fastShutter` | `Sources/NopeUI/SettingsSearch.swift` |
+| `q` | `q.` and a `QuickControlItem` id, such as `q.fastShutter` | `Sources/NopeUI/QuickControls.swift` |
+| `sheet` | `sheet.` and the name of a view `<Name>Sheet`, such as `sheet.formatDetails` for `FormatDetailsSheet` | `Sources/NopeUI/*.swift` |
+| `watch` | `watch.` and a watch accessibility identifier without its `Watch`, such as `watch.delay` for `WatchDelay` | `App/NopeWatch/*.swift` |
+
+A namespace for drive modes, Siri and Shortcuts actions, warning chips or Pro Tools rows is added
+to `NAMESPACES` in `scripts/manual_tool.py` and to this table when the first topic needs it.
+
 What `check-manual.sh` fails on:
 
 - **The header.** An unknown, repeated, empty or missing key; an `id` that is not the file's
   name; an unknown `kind`, platform, claim (the claim table in `docs/store/README.md`) or gate; a
-  `settings:` value that is no `SettingsID` raw value; a `needs:` value that is no property of
+  `settings:` value that is no `SettingsID` raw value; a `controls:`, `screens:` or A to Z
+  identifier in no namespace, or naming nothing in its code; a `needs:` value that is no property of
   `SettingsSearch.Availability`; a `tests:` entry (`File` or `File/testName`) with no such file
   under `Tests/` or `App/`, or no such test function in it; a summary that is not one sentence of
   at most 150 characters.

@@ -4,9 +4,9 @@ title: Shoot RAW
 summary: Save each photo as a single-frame RAW file (DNG), and see when a lens can't.
 kind: task
 keywords: raw, dng, digital negative, bayer, unprocessed, proraw, format, file type
-index: RAW; DNG (see); Formats; Format, of the next photo
+index: RAW; DNG (see); Formats = settings.formats; Format, of the next photo
 settings: settings.formats
-screens: settings.formats, sheet.formats
+screens: settings.formats, sheet.formatDetails
 since: 1.0.0
 claims: C1, C2
 tests: CaptureSettingsTests, CaptureSettingsUITests, PhotoSaverTests

@@ -4,7 +4,7 @@ title: Fast Shutter
 summary: Ask full auto for a faster shutter to freeze motion, used only while Manual Controls are off.
 kind: reference
 keywords: blur, motion, freeze, action, sports, kids, pets, shutter speed, 1/500, 1/1000
-index: Fast Shutter; Freeze Motion; Freeze Fast Motion; Blur, avoiding (see)
+index: Fast Shutter = settings.fastShutter; Freeze Motion; Freeze Fast Motion; Blur, avoiding (see)
 settings: settings.fastShutter
 controls: q.fastShutter
 screens: settings.fastShutter
