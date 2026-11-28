@@ -100,6 +100,11 @@ mkdir -p results
 
 step() { echo; echo "==> $*"; "$@"; }
 
+# The proof is a local run: each UI test runs once, with no retry and no second run after an
+# infrastructure failure. A test that passes only on a second try counts as a failure here
+# (docs/TESTING.md, "Run every test locally before CI").
+export NOPE_UI_TEST_RETRY=0 NOPE_UI_TEST_SECOND_RUN=0
+
 # The counts are read into variables and checked: a failing command substitution inside (( ))
 # would end the loop at once without stopping the script (bash 3.2, even with set -e).
 step scripts/ui-test-shards.sh check

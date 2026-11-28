@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Tests for scripts/ui-test-shards.sh, the classification and second-run rules of
-# scripts/ui-test-run-lib.sh, scripts/flaky-tests.sh, scripts/stop-simulator-push.sh,
+# Tests for scripts/ui-test-shards.sh, the classification, retry and second-run rules of
+# scripts/ui-test-run-lib.sh, the on-demand modes of scripts/run-ui-test-shard.sh and
+# scripts/run-watch-ui-tests.sh, scripts/flaky-tests.sh, scripts/stop-simulator-push.sh,
 # scripts/stop-simulator-background-tasks.sh, scripts/wait-for-simulator-runtimes.sh,
 # scripts/with-timeout.sh, scripts/prepare-simulator.sh and scripts/add-simulator-runtime.sh:
 # each case builds a small tree, log or stand-in and checks the result.
@@ -9,6 +10,18 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 script="$here/ui-test-shards.sh"
 failures=0
+# The tests set how often a test runs themselves (scripts/ui-test-run-lib.sh).
+unset NOPE_UI_TEST_RETRY NOPE_UI_TEST_SECOND_RUN NOPE_UI_TEST_REPEAT SIMULATOR_RUNTIME_SETTLE_SECONDS
+# The cases run as on GitHub Actions, where the retry is on by default, unless a case says
+# otherwise (env -u GITHUB_ACTIONS: a run on a Mac).
+export GITHUB_ACTIONS=true
+# Nothing here reads or writes the runner's record of added runtimes.
+SIMULATOR_ADDED_RUNTIMES_FILE=$(mktemp)
+export SIMULATOR_ADDED_RUNTIMES_FILE
+trap 'rm -f "$SIMULATOR_ADDED_RUNTIMES_FILE"' EXIT
+check() { # check "name" "got" "want"
+  if [[ $2 == "$3" ]]; then echo "ok   $1"; else echo "FAIL $1: got [$2], want [$3]"; failures=$((failures + 1)); fi
+}
 
 tests='import XCTest
 
@@ -149,6 +162,42 @@ The operation couldn’t be completed. (Mach error -308 - (ipc/mig) server died)
 case_class test "a test cut short with no sign that the Simulator died" 65 0 "$started
 Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches."
 
+# With the retry, a test that failed and then passed is flaky and the run passes; one that
+# failed twice, or failed and was cut short on its retry, is a test failure. With repeated runs
+# (the on-demand workflow), a test that passed some runs and failed others fails the run.
+failed_one="Test Case '-[NopeAppUITests.NopeAppUITests testOne]' failed (3.0 seconds)."
+passed_one="Test Case '-[NopeAppUITests.NopeAppUITests testOne]' passed (3.0 seconds)."
+case_class passed "a test that failed and passed on its retry" 0 0 "$started
+$failed_one
+$started
+$passed_one"
+# With a failure status from xcodebuild, the job decides by whether every test has a result.
+case_class test "a flaky pass with a failure status from xcodebuild is left to the job's check" 65 0 "$started
+$failed_one
+$started
+$passed_one
+** TEST FAILED **"
+case_class test "a test that failed on its retry too" 65 0 "$started
+$failed_one
+$started
+$failed_one"
+case_class test "a test that failed and was cut short on its retry" 65 1 "$started
+$failed_one
+$started
+	The iOS 27.2 simulator runtime is not available."
+NOPE_UI_TEST_REPEAT=3 case_class test "repeated runs: a test that passed and failed fails the run" 65 0 "$started
+$passed_one
+$started
+$failed_one
+$started
+$passed_one"
+# The second run's first run of a test cut short in the first run is its retry: a later run of
+# it isn't counted.
+nc=$(mktemp); echo NopeAppUITests/testOne >"$nc"
+log=$(mktemp); printf '%s\n' "$started" "$failed_one" "$started" "$passed_one" >"$log"
+check "a retry in the second run of a test already retried isn't counted" "$("$lib" --classify "$log" 0 0 "$nc")" test
+rm -f "$nc" "$log"
+
 # The second run after an infrastructure failure skips the tests that passed or were skipped,
 # and only those.
 case_skip() { # case_skip "name" "log text" "expected arguments, space separated"
@@ -167,6 +216,13 @@ Test Case '-[NopeAppUITests.OverlayUITests testThree]' skipped (0.1 seconds).
 Test Case '-[NopeAppUITests.OverlayUITests testFour]' started." \
   "-skip-testing:NopeAppUITests/NopeAppUITests/testTwo -skip-testing:NopeAppUITests/OverlayUITests/testThree "
 case_skip "nothing is skipped when nothing finished" "Testing started" ""
+case_skip "a flaky test isn't run again" "Test Case '-[T.C testOne]' started.
+Test Case '-[T.C testOne]' failed (1.0 seconds).
+Test Case '-[T.C testOne]' started.
+Test Case '-[T.C testOne]' passed (1.0 seconds).
+Test Case '-[T.C testTwo]' started.
+Test Case '-[T.C testTwo]' failed (1.0 seconds).
+Test Case '-[T.C testTwo]' started." "-skip-testing:T/C/testOne "
 
 # The per-test results name each test once per run, with a test cut short as interrupted.
 log=$(mktemp)
@@ -182,6 +238,115 @@ print(" ".join(r["test"] + "=" + r["result"] for r in rows), rows[0]["seconds"],
 want="NopeAppUITests/testOne=passed NopeAppUITests/testTwo=failed NopeAppUITests/testThree=interrupted 3.5 2 ui-tests 1/3 abc 7 macos27 1.2"
 if [[ $got == "$want" ]]; then echo "ok   per-test results"; else echo "FAIL per-test results: $got"; failures=$((failures + 1)); fi
 rm -f "$log"
+
+# A flaky test's row: its runs in order, its first failure, the mode; with a no-credit file, a
+# test whose first run in the log was its retry keeps that run's result.
+log=$(mktemp)
+printf '%s\n' "Test Case '-[T.C testOne]' started." \
+  "/path/A.swift:12: error: -[T.C testOne] : XCTAssertTrue failed - the button" \
+  "Test Case '-[T.C testOne]' failed (4.0 seconds)." \
+  "Test Case '-[T.C testOne]' started." \
+  "Test Case '-[T.C testOne]' passed (3.0 seconds)." \
+  "Test Case '-[T.C testTwo]' started." \
+  "Test Case '-[T.C testTwo]' failed (2.0 seconds)." \
+  "Test Case '-[T.C testTwo]' started." \
+  "Test Case '-[T.C testTwo]' passed (2.0 seconds)." >"$log"
+nc=$(mktemp); echo C/testTwo >"$nc"
+rows() { python3 -c 'import json, sys
+for line in sys.stdin:
+    r = json.loads(line)
+    print(r["test"], r["result"], "/".join(r["iterations"]), r["seconds"], r["mode"], r.get("first_failure", "-"), r.get("retry_not_counted", False))'; }
+check "a flaky test's row" "$("$lib" --results "$log" 1 | rows | head -1)" \
+  "C/testOne flaky failed/passed 7.0 retry XCTAssertTrue failed - the button False"
+check "a retry that isn't counted keeps the first run's result" "$("$lib" --results "$log" 2 "$nc" | rows | tail -1)" \
+  "C/testTwo failed failed/passed 4.0 retry failed with no message in the log True"
+check "repeated runs are marked" "$(NOPE_UI_TEST_REPEAT=2 "$lib" --results "$log" 1 | rows | head -1)" \
+  "C/testOne flaky failed/passed 7.0 repeat XCTAssertTrue failed - the button False"
+check "a test run once" "$(NOPE_UI_TEST_RETRY=0 "$lib" --results "$log" 1 | rows | head -1 | cut -d' ' -f5)" once
+rm -f "$log" "$nc"
+
+# How often a test runs: one retry by default, none with NOPE_UI_TEST_RETRY=0, n runs with
+# NOPE_UI_TEST_REPEAT (1 to 20).
+check "UI tests retry a failed test once" "$("$lib" --iteration-args | tr '\n' ' ')" "-retry-tests-on-failure -test-iterations 2 "
+check "no retry when it is turned off" "$(NOPE_UI_TEST_RETRY=0 "$lib" --iteration-args | tr '\n' ' ')" ""
+d0=$(mktemp -d)
+check "no retry by default outside GitHub Actions" "$(env -u GITHUB_ACTIONS "$lib" --iteration-args | tr '\n' ' ')" ""
+check "outside GitHub Actions, a test runs once by default" "$(printf '%s\n' "Test Case '-[T.C testOne]' started." "Test Case '-[T.C testOne]' passed (1.0 seconds)." >"$d0/log"
+  env -u GITHUB_ACTIONS "$lib" --results "$d0/log" 1 | rows | cut -d' ' -f5)" once
+check "outside GitHub Actions, NOPE_UI_TEST_RETRY=1 asks for the retry" \
+  "$(env -u GITHUB_ACTIONS NOPE_UI_TEST_RETRY=1 "$lib" --iteration-args | tr '\n' ' ')" "-retry-tests-on-failure -test-iterations 2 "
+rm -rf "$d0"
+check "a repeat count" "$(NOPE_UI_TEST_REPEAT=20 "$lib" --iteration-args | tr '\n' ' ')" "-test-iterations 20 "
+check "a repeat count of one runs each test once" "$(NOPE_UI_TEST_REPEAT=1 "$lib" --iteration-args | tr '\n' ' ')" ""
+for bad in 0 21 -3 2x "1 2" '$(true)'; do
+  status=0; NOPE_UI_TEST_REPEAT=$bad "$lib" --iteration-args >/dev/null 2>&1 || status=$?
+  check "the repeat count '$bad' is refused" "$status" 2
+done
+# Unit tests never retry: nothing in build.yml asks for a retry, and the unit test jobs don't
+# use the UI test scripts.
+workflow="$here/../.github/workflows/build.yml"
+check "build.yml asks for no retry itself" "$(grep -c -- '-retry-tests-on-failure\|-test-iterations' "$workflow" || true)" 0
+check "the unit test jobs don't use the UI test scripts" "$(awk '/^  unit-tests[A-Za-z0-9-]*:$/ { on = 1; next } /^  [a-z]/ { on = 0 } on && /run-ui-test-shard|run-watch-ui-tests|ui-test-run-lib/' "$workflow")" ""
+
+# Test identifiers for the on-demand runs: Target/Class/testName of a test that exists; anything
+# else is refused, and nothing is evaluated.
+d=$(mktemp -d); mkdir -p "$d/App/NopeAppUITests" "$d/App/NopeWatchUITests"
+printf '%s\n' "$tests" >"$d/App/NopeAppUITests/A.swift"
+printf '%s\n' 'final class WatchUITests: XCTestCase {' '    func testLaunch() {}' '}' >"$d/App/NopeWatchUITests/W.swift"
+check "test identifiers become -only-testing arguments" \
+  "$("$lib" --only-testing "NopeAppUITests/FirstUITests/testOne, NopeAppUITests/FirstUITests/testTwo NopeWatchUITests/WatchUITests/testLaunch" "$d" | tr '\n' ' ')" \
+  "-only-testing:NopeAppUITests/FirstUITests/testOne -only-testing:NopeAppUITests/FirstUITests/testTwo -only-testing:NopeWatchUITests/WatchUITests/testLaunch "
+for bad in "FirstUITests/testOne" "NopeAppUITests/FirstUITests/helper" "NopeAppUITests/FirstUITests/testOne;touch $d/ran" \
+    'NopeAppUITests/FirstUITests/$(touch '"$d"'/ran)' "NopeAppUITests/FirstUITests/testGone" "Other/FirstUITests/testOne" \
+    "NopeAppUITests/MissingUITests/testOne" "../NopeAppUITests/FirstUITests/testOne" "" " , "; do
+  status=0; "$lib" --only-testing "$bad" "$d" >/dev/null 2>&1 || status=$?
+  check "the test identifier '$bad' is refused" "$status" 2
+done
+check "a refused identifier ran nothing" "$([[ -e $d/ran ]] && echo ran || echo none)" none
+# A pattern isn't expanded against the files where the script runs.
+mkdir -p "$d/glob/NopeAppUITests/FirstUITests" && touch "$d/glob/NopeAppUITests/FirstUITests/testOne"
+status=0; (cd "$d/glob" && "$lib" --only-testing "NopeAppUITests/FirstUITests/test?ne" "$d") >/dev/null 2>&1 || status=$?
+check "a test identifier with a pattern is refused, not expanded" "$status" 2
+status=0; "$here/run-ui-test-shard.sh" --only "NopeAppUITests/FirstUITests/testOne;x" "iPhone 18 Pro" "$d" "$d/r.xcresult" >/dev/null 2>&1 || status=$?
+check "the shard script refuses a bad identifier before anything runs" "$status" 2
+mkdir -p "$d/derived/Build/Products/Debug-watchsimulator/NopeWatch.app"
+status=0; "$here/run-watch-ui-tests.sh" --only "NopeWatchUITests/WatchUITests" "platform=watchOS Simulator,name=W,OS=27.2" "$d/derived" "$d/r.xcresult" >/dev/null 2>&1 || status=$?
+check "the watch script refuses a bad identifier before anything runs" "$status" 2
+rm -rf "$d"
+
+# Each device and OS of the on-demand workflow is the Simulator build.yml uses.
+env_of() { sed -nE "s/^  $1: \"?([^\"]*)\"?$/\1/p" "$workflow" | head -1; }
+device_of() { "$here/run-ui-test-shard.sh" --device-for "$1" "$2" | sed -n 's/^destination=//p'; }
+check "iPhone on 27 is build.yml's iPhone" "$(device_of iPhone 27)" "$(env_of SIMULATOR)"
+check "iPad on 27 is build.yml's iPad" "$(device_of iPad 27)" "$(env_of IPAD_SIMULATOR)"
+check "watch on 27 is build.yml's watch" "$(device_of watch 27)" "$(env_of WATCH_SIMULATOR)"
+check "iPhone on 26 is build.yml's oldest iPhone" "$(device_of iPhone 26)" "platform=iOS Simulator,name=$(env_of OLDEST_IPHONE),OS=$(env_of OLDEST_OS)"
+check "watch on 26 is build.yml's oldest watch" "$(device_of watch 26)" "platform=watchOS Simulator,name=$(env_of OLDEST_WATCH),OS=$(env_of OLDEST_OS)"
+check "iPhone on 26 adds its runtime with build.yml's device type" \
+  "$("$here/run-ui-test-shard.sh" --device-for iPhone 26 | sed -n 's/^type=//p')" "$(env_of OLDEST_IPHONE_TYPE)"
+for bad in "iPad 26" "Mac 27" "iPhone 25" "iPhone 27.2"; do
+  status=0; "$here/run-ui-test-shard.sh" --device-for $bad >/dev/null 2>&1 || status=$?
+  check "the device choice '$bad' is refused" "$status" 2
+done
+d=$(mktemp -d)
+printf '%s\n' 'env:' '  SIMULATOR: platform=iOS Simulator,name=iPhone 99,OS=99.1' >"$d/build.yml"
+check "the device is read from build.yml" "$(NOPE_BUILD_WORKFLOW="$d/build.yml" "$here/run-ui-test-shard.sh" --device-for iPhone 27 | sed -n '1,2p' | tr '\n' ' ')" "name=iPhone 99 os=99.1 "
+rm -rf "$d"
+on_demand="$here/../.github/workflows/ui-tests-on-demand.yml"
+check "the on-demand workflow is started by hand only" "$(sed -n '/^on:/,/^[a-z]/p' "$on_demand" | grep -cE '^  [a-z_]+:')" 1
+check "the on-demand workflow is started by hand only (workflow_dispatch)" "$(sed -n '/^on:/,/^[a-z]/p' "$on_demand" | grep -E '^  [a-z_]+:')" "  workflow_dispatch:"
+check "the on-demand workflow only reads the repository" "$(sed -n '/^permissions:/,/^[a-z]/p' "$on_demand" | grep -E '^  ' | tr -d ' ')" "contents:read"
+check "the on-demand workflow uses no secrets" "$(grep -c 'secrets\.' "$on_demand" || true)" 0
+# An input reaches a step only as an environment variable or the ref to check out.
+check "the on-demand workflow never puts an input into a command" \
+  "$(grep -F '${{ inputs.' "$on_demand" | grep -vE '^ +([A-Z_]+|ref): \$\{\{ inputs\.[a-z_]+ \}\}$' || true)" ""
+check "the on-demand workflow's steps run with pipefail (shell: bash)" "$(sed -n '/^defaults:/,/^[a-z]/p' "$on_demand" | grep -E '^ ' | tr -d ' ' | tr '\n' ' ')" "run: shell:bash "
+check "the on-demand workflow sets no other shell" "$(grep -E '^ +shell:' "$on_demand" | grep -vc '^    shell: bash$' || true)" 0
+check "the on-demand workflow picks its device with --device-for" "$(grep -c 'run-ui-test-shard.sh --device-for "$DEVICE" "$OS_MAJOR"' "$on_demand")" 1
+check "the on-demand workflow uses build.yml's Xcode" "$(env_of DEVELOPER_DIR)" "$(sed -nE 's/^  DEVELOPER_DIR: (.*)$/\1/p' "$on_demand")"
+check "the on-demand workflow knows build.yml's runtimes on disk images" "$(env_of SIMULATOR_RUNTIMES_ON_DISK_IMAGES)" \
+  "$(sed -nE 's/^  SIMULATOR_RUNTIMES_ON_DISK_IMAGES: (.*)$/\1/p' "$on_demand")"
+check "the on-demand workflow runs on build.yml's runner image" "$(grep -E '^    runs-on:' "$on_demand" | sort -u)" "$(grep -E '^    runs-on: xcode' "$workflow" | sort -u)"
 
 case_host() { # case_host "want" "name" "report file name, or none" "older|newer"
   local want=$1 name=$2 d got
@@ -199,11 +364,16 @@ case_host no-crash "another process's crash report" "intelligencetasksd-2026-11-
 case_host no-crash "no crash reports" none newer
 
 # A whole job, with a stand-in for xcodebuild that prints a prepared log and exits with a
-# prepared status for each run: a test failure is never run again, an infrastructure failure is
-# run again once without the finished tests, and the summary names the classification.
-case_job() { # case_job "name" "want exit" "want runs" "want summary text" "prepare: ok|fails" "run 1 status" "run 1 log" ["run 2 status" "run 2 log"]
-  local name=$1 want_exit=$2 want_runs=$3 want_text=$4 prepare=$5 d got_exit=0 runs
+# prepared status for each run: a failed test is retried once within the run, an infrastructure
+# failure is run again once without the finished tests, and the summary names the
+# classification. A stand-in for xcrun answers the logging of the Simulator's state. Optional
+# checks: CASE_JOB_FIRST_RUN_ARGS and CASE_JOB_NOT_IN_FIRST_RUN (text in, or not in, the first
+# run's arguments), CASE_JOB_SECOND_RUN_ARGS and CASE_JOB_NOT_IN_SECOND_RUN (the same for the
+# second), CASE_JOB_OUTPUT (text in the job's output), CASE_JOB_READDS (how often readd ran).
+case_job() { # case_job "name" "want exit" "want runs" "want summary text" "prepare: ok|once|fails" "run 1 status" "run 1 log" ["run 2 status" "run 2 log"]
+  local name=$1 want_exit=$2 want_runs=$3 want_text=$4 prepare=$5 d got_exit=0 runs readds
   d=$(mktemp -d); mkdir "$d/bin" "$d/reports"
+  printf '%s\n' '#!/usr/bin/env bash' 'echo "xcrun stand-in: $*"' >"$d/bin/xcrun"; chmod +x "$d/bin/xcrun"
   printf '%s\n' "$7" >"$d/run1.log"; echo "$6" >"$d/run1.status"
   printf '%s\n' "${9:-}" >"$d/run2.log"; echo "${8:-0}" >"$d/run2.status"
   cat >"$d/bin/xcodebuild" <<STUB
@@ -223,6 +393,7 @@ prepare() {
   case $prepare in ok) true ;; once) [[ \$(wc -l <"$d/prepares") -gt 1 ]] ;; *) false ;; esac
 }
 reboot() { :; }
+readd() { echo x >>"$d/readds"; }
 tests=(-only-testing:T/C/testOne -only-testing:T/C/testTwo -only-testing:T/C/testThree)
 xcodebuild_args=(-xctestrun x)
 result="$d/out.xcresult" job_label="ui-tests 1/3" device_label="iPhone" shard_label="1/3"
@@ -230,12 +401,17 @@ run_classified
 JOB
   PATH="$d/bin:$PATH" NOPE_CRASH_REPORTS="$d/reports" GITHUB_STEP_SUMMARY="$d/summary" bash "$d/job.sh" >"$d/out" 2>&1 || got_exit=$?
   runs=$(cat "$d/runs" 2>/dev/null || echo 0)
-  if [[ $got_exit == "$want_exit" && $runs == "$want_runs" ]] && grep -q "$want_text" "$d/summary" \
+  readds=0; [[ ! -f $d/readds ]] || readds=$(wc -l <"$d/readds" | tr -d ' ')
+  if [[ $got_exit == "$want_exit" && $runs == "$want_runs" ]] && { [[ -z $want_text ]] || grep -q -- "$want_text" "$d/summary"; } \
+      && { [[ -z ${CASE_JOB_FIRST_RUN_ARGS:-} ]] || grep -q -- "$CASE_JOB_FIRST_RUN_ARGS" "$d/args1"; } \
+      && { [[ -z ${CASE_JOB_NOT_IN_FIRST_RUN:-} ]] || ! grep -q -- "$CASE_JOB_NOT_IN_FIRST_RUN" "$d/args1"; } \
       && { [[ -z ${CASE_JOB_SECOND_RUN_ARGS:-} ]] || grep -q -- "$CASE_JOB_SECOND_RUN_ARGS" "$d/args2"; } \
-      && { [[ -z ${CASE_JOB_NOT_IN_SECOND_RUN:-} ]] || ! grep -q -- "$CASE_JOB_NOT_IN_SECOND_RUN" "$d/args2"; }; then
+      && { [[ -z ${CASE_JOB_NOT_IN_SECOND_RUN:-} ]] || ! grep -q -- "$CASE_JOB_NOT_IN_SECOND_RUN" "$d/args2"; } \
+      && { [[ -z ${CASE_JOB_OUTPUT:-} ]] || grep -q -- "$CASE_JOB_OUTPUT" "$d/out"; } \
+      && { [[ -z ${CASE_JOB_READDS:-} ]] || [[ ${readds:-0} == "$CASE_JOB_READDS" ]]; }; then
     echo "ok   $name"
   else
-    echo "FAIL $name (exit $got_exit, $runs run(s)): $(cat "$d/summary" 2>/dev/null) $(cat "$d/args2" 2>/dev/null)"; failures=$((failures + 1))
+    echo "FAIL $name (exit $got_exit, $runs run(s), ${readds:-0} readd(s)): $(cat "$d/summary" 2>/dev/null) $(cat "$d/args1" "$d/args2" 2>/dev/null)"; failures=$((failures + 1))
   fi
   rm -rf "$d"
 }
@@ -248,10 +424,57 @@ Test Case '-[T.C testThree]' passed (1.0 seconds)."
 case_job "a job whose tests pass" 0 1 "ui-tests 1/3: Passed" ok 0 "$one
 $two
 $three"
-case_job "a test failure is not run again" 1 1 "ui-tests 1/3: Test failure" ok 65 "$one
+CASE_JOB_FIRST_RUN_ARGS="-retry-tests-on-failure -test-iterations 2" \
+  case_job "a test that failed on its retry too fails the job, with no second run" 1 1 "ui-tests 1/3: Test failure" ok 65 "$one
+Test Case '-[T.C testTwo]' started.
+Test Case '-[T.C testTwo]' failed (1.0 seconds).
 Test Case '-[T.C testTwo]' started.
 Test Case '-[T.C testTwo]' failed (1.0 seconds).
 $three"
+flaky_two="Test Case '-[T.C testTwo]' started.
+/x/A.swift:9: error: -[T.C testTwo] : XCTAssertTrue failed - the menu
+Test Case '-[T.C testTwo]' failed (1.0 seconds).
+Test Case '-[T.C testTwo]' started.
+Test Case '-[T.C testTwo]' passed (1.0 seconds)."
+case_job "a fail then a pass: the job passes and names the flaky test" 0 1 "Passed with 1 flaky test(s)" ok 0 "$one
+$flaky_two
+$three"
+case_job "the flaky test's first failure is in the summary" 0 1 "C/testTwo.: XCTAssertTrue failed - the menu" ok 0 "$one
+$flaky_two
+$three"
+case_job "a flaky pass with a failure status passes when every test has a result" 0 1 "after every test had a result" ok 65 "$one
+$flaky_two
+$three"
+case_job "a flaky pass with a failure status and a test missing is a test failure" 1 1 "ui-tests 1/3: Test failure" ok 65 "$one
+$flaky_two"
+NOPE_UI_TEST_RETRY=0 \
+  case_job "with the retry off, a failure status fails the job though every test passed" 1 1 "ui-tests 1/3: Test failure" ok 65 "$one
+$two
+$three"
+case_job "with the retry, a failure status with no flaky test fails the job though every test passed" 1 1 "ui-tests 1/3: Test failure" ok 65 "$one
+$two
+$three"
+unset GITHUB_ACTIONS
+CASE_JOB_NOT_IN_FIRST_RUN="-retry-tests-on-failure" \
+  case_job "outside GitHub Actions, a job runs each test once and a failure fails it" 1 1 "ui-tests 1/3: Test failure" ok 65 "$one
+$flaky_two
+$three"
+export GITHUB_ACTIONS=true
+CASE_JOB_NOT_IN_FIRST_RUN="-retry-tests-on-failure" NOPE_UI_TEST_RETRY=0 \
+  case_job "with the retry turned off, a test that failed once fails the job" 1 1 "ui-tests 1/3: Test failure" ok 65 "$one
+Test Case '-[T.C testTwo]' started.
+Test Case '-[T.C testTwo]' failed (1.0 seconds).
+$three"
+CASE_JOB_FIRST_RUN_ARGS="-test-iterations 3" CASE_JOB_NOT_IN_FIRST_RUN="-retry-tests-on-failure" NOPE_UI_TEST_REPEAT=3 \
+  case_job "repeated runs: one failed run of three fails the job and is counted" 1 1 "C/testTwo.: 2 of 3 passed" ok 65 "$one
+Test Case '-[T.C testTwo]' started.
+Test Case '-[T.C testTwo]' passed (1.0 seconds).
+Test Case '-[T.C testTwo]' started.
+Test Case '-[T.C testTwo]' failed (1.0 seconds).
+Test Case '-[T.C testTwo]' started.
+Test Case '-[T.C testTwo]' passed (1.0 seconds)."
+NOPE_UI_TEST_REPEAT=2 case_job "repeated runs: no second run after an infrastructure failure" 1 1 "Infrastructure failure" ok 65 "Testing started"
+NOPE_UI_TEST_REPEAT=25 case_job "a repeat count out of range runs nothing" 2 0 "" ok 0 ""
 case_job "a failed test is listed in the summary" 1 1 "C/testTwo.: failed" ok 65 "$one
 Test Case '-[T.C testTwo]' started.
 Test Case '-[T.C testTwo]' failed (1.0 seconds)."
@@ -270,10 +493,34 @@ case_job "an infrastructure failure twice fails the job as one" 1 2 "ui-tests 1/
 case_job "a test failure in the second run is a test failure" 1 2 "ui-tests 1/3: Test failure" ok 65 "Testing started" 65 "$one
 Test Case '-[T.C testTwo]' started.
 Test Case '-[T.C testTwo]' failed (1.0 seconds)."
-case_job "preparing the Simulator fails twice: no test runs" 1 0 "Preparing the Simulator failed twice" fails 0 ""
-case_job "preparing the Simulator fails once: it is done again and the tests run" 0 1 "Preparing the Simulator failed once" once 0 "$one
+CASE_JOB_OUTPUT="xcrun stand-in: simctl list devices" CASE_JOB_READDS=1 \
+  case_job "preparing the Simulator fails twice: no test runs, and the Simulator's state is logged" 1 0 "Preparing the Simulator failed twice" fails 0 ""
+CASE_JOB_OUTPUT="xcrun stand-in: simctl runtime list" CASE_JOB_READDS=1 \
+  case_job "preparing the Simulator fails once: the state is logged, the runtime added back, and the tests run" 0 1 "Preparing the Simulator failed once" once 0 "$one
 $two
 $three"
+CASE_JOB_READDS=1 CASE_JOB_OUTPUT="the run ended with an infrastructure failure" \
+  case_job "the runtime is added back before the second run after an infrastructure failure" 0 2 "Passed" ok 65 "Testing started" 0 "$one
+$two
+$three"
+# One retry in all: a test cut short in the first run gets the second run as its retry.
+case_job "a test cut short, then failed and passed in the second run, fails the job" 1 2 "its run in the second run counted" ok 65 "$one
+Test Case '-[T.C testTwo]' started.
+	The iOS 27.2 simulator runtime is not available." 0 "$flaky_two
+$three"
+CASE_JOB_SECOND_RUN_ARGS="-skip-testing:T/C/testTwo" \
+  case_job "a test cut short in its run and its retry isn't run a third time" 1 2 "isn't run a third time" ok 65 "$one
+Test Case '-[T.C testTwo]' started.
+Test Case '-[T.C testTwo]' started.
+	The iOS 27.2 simulator runtime is not available." 0 "$three"
+case_job "a test that never started gets its retry in the second run" 0 2 "Passed with 1 flaky test(s)" ok 65 "$one
+Test Case '-[T.C testTwo]' started.
+	The iOS 27.2 simulator runtime is not available." 0 "Test Case '-[T.C testTwo]' started.
+Test Case '-[T.C testTwo]' passed (1.0 seconds).
+Test Case '-[T.C testThree]' started.
+Test Case '-[T.C testThree]' failed (1.0 seconds).
+Test Case '-[T.C testThree]' started.
+Test Case '-[T.C testThree]' passed (1.0 seconds)."
 case_job "a test cut short without a sign of the Simulator dying is not run again" 1 1 "ui-tests 1/3: Test failure" ok 65 "$one
 Test Case '-[T.C testTwo]' started.
 Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
@@ -292,6 +539,9 @@ row() { # row <test> <result> <attempt> <job> <sha> <run>
 got=$("$here/flaky-tests.sh" --from "$d")
 want="5 results of 3 tests from 3 run(s) on 2 commit(s)
 
+Flaky (failed, then passed on the retry):
+  none
+
 Passed and failed on the same commit:
   C/testTwo (iPhone) at aaaaaaa: 1 passed, 1 failed
 
@@ -302,6 +552,21 @@ Passed and failed across these commits:
 Passed only in the second run after an infrastructure failure:
   C/testThree (iPad): 1 time(s)"
 if [[ $got == "$want" ]]; then echo "ok   flaky test report"; else echo "FAIL flaky test report: $got"; failures=$((failures + 1)); fi
+rm -rf "$d"
+# Flaky tests: one flaky in two runs needs an issue, one flaky in one run doesn't, and repeated
+# runs of the on-demand workflow aren't counted as flaky.
+d=$(mktemp -d); mkdir -p "$d/1" "$d/2" "$d/3"
+flaky_row() { # flaky_row <test> <job> <run> [mode]
+  printf '{"test": "%s", "result": "flaky", "iterations": ["failed", "passed"], "seconds": 3, "attempt": 1, "mode": "%s", "job": "%s", "sha": "aaaaaaa1", "run_id": "%s", "run_attempt": "1"}\n' "$1" "${4:-retry}" "$2" "$3"
+}
+{ flaky_row C/testOne "ui-tests 1/3" 1; flaky_row C/testTwo "ui-tests 2/3" 1; } >"$d/1/results.jsonl"
+flaky_row C/testOne "ui-tests 1/3" 2 >"$d/2/results.jsonl"
+flaky_row C/testThree "ui-tests on demand (iPhone 18 Pro)" 3 repeat >"$d/3/results.jsonl"
+got=$("$here/flaky-tests.sh" --from "$d" | sed -n '/^Flaky/,/^$/p')
+want="Flaky (failed, then passed on the retry):
+  C/testOne (iPhone): 2 run(s); flaky in 2 or more runs: open an issue
+  C/testTwo (iPhone): 1 run(s)"
+check "flaky tests, and one flaky in two runs needs an issue" "$got" "$want"
 rm -rf "$d"
 got=$("$here/flaky-tests.sh" --from "$(mktemp -d)")
 if [[ $got == "No per-test results found." ]]; then echo "ok   flaky test report without results"; else echo "FAIL flaky test report without results: $got"; failures=$((failures + 1)); fi
@@ -505,5 +770,102 @@ case_runtime_add "a download that fails twice fails the step" 1 "no iOS 26.5 Sim
 CASE_RUNTIME_FIRST_USE=1000 case_runtime_add "an earlier first use of simctl is kept" 0 "udid=OLD-1" installed works present
 CASE_RUNTIME_NEVER="downloadPlatform" case_runtime_add "a simctl call that fails twice says so and stops" 1 \
   "simctl list runtimes -j failed twice" unanswered works absent
+# The runtime and device the job added are recorded, and run again after the runtime went away
+# (issue #163) the script downloads it again and creates the device, instead of looking it up.
+d=$(mktemp -d)
+cat >"$d/xcrun" <<STUB
+#!/usr/bin/env bash
+case "\$*" in
+  *"list runtimes -j")
+    if [[ -e "$d/installed" ]]; then
+      echo '{"runtimes": [{"platform": "watchOS", "version": "26.5", "isAvailable": true, "identifier": "com.apple.CoreSimulator.SimRuntime.watchOS-26-5"}]}'
+    else echo '{"runtimes": [{"platform": "watchOS", "version": "26.5", "isAvailable": false, "identifier": "com.apple.CoreSimulator.SimRuntime.watchOS-26-5"}]}'; fi ;;
+  *"list devices available -j")
+    if [[ -e "$d/device" ]]; then echo '{"devices": {"com.apple.CoreSimulator.SimRuntime.watchOS-26-5": [{"name": "Watch 11", "udid": "OLD-1"}]}}'
+    else echo '{"devices": {}}'; fi ;;
+  *"simctl create"*) touch "$d/device"; echo "NEW-\$(date +%s%N)" ;;
+esac
+STUB
+printf '%s\n' '#!/usr/bin/env bash' "echo download >>'$d/downloads'; touch '$d/installed'" >"$d/xcodebuild"
+chmod +x "$d/xcrun" "$d/xcodebuild"
+add() { PATH="$d:$PATH" GITHUB_OUTPUT= SIMULATOR_FIRST_USE_FILE="$d/first-use" SIMULATOR_ADDED_RUNTIMES_FILE="$d/record" \
+  "$add_runtime" watchOS 26.5 Apple-Watch-Series-11-46mm "Watch 11" 2>&1; }
+add >/dev/null
+check "the added runtime is recorded, with its download" "$(cat "$d/record")" \
+  "$(printf 'watchOS\t26.5\tApple-Watch-Series-11-46mm\tWatch 11\tcom.apple.CoreSimulator.SimRuntime.watchOS-26-5\t1')"
+check "the device type is found from the record" \
+  "$(SIMULATOR_ADDED_RUNTIMES_FILE="$d/record" "$lib" --recorded-runtime watchOS 26.5 "Watch 11")" Apple-Watch-Series-11-46mm
+check "another device isn't in the record" "$(SIMULATOR_ADDED_RUNTIMES_FILE="$d/record" "$lib" --recorded-runtime watchOS 26.5 "Watch 12")" ""
+rm -f "$d/installed" "$d/device"
+got=$(add)
+check "a runtime that went away is downloaded again" "$(wc -l <"$d/downloads" | tr -d ' ')" 2
+check "a device that went away is created again" "$(grep -c '^Created Watch 11' <<<"$got")" 1
+check "the record keeps one line for the device" "$(wc -l <"$d/record" | tr -d ' ')" 1
+add >/dev/null
+check "an installed runtime isn't downloaded a third time" "$(wc -l <"$d/downloads" | tr -d ' ')" 2
+check "the record still says the job downloaded it" "$(cut -f6 "$d/record")" 1
+rm -rf "$d"
+
+# The wait for a downloaded runtime: none without a record, a wait until its disk image is
+# Ready, and a warning (not a failure) when it never is.
+case_ready() { # case_ready "name" "state file content: Ready|Mounting|gone" "want text" [ready after n polls]
+  local name=$1 d got status=0
+  d=$(mktemp -d)
+  printf 'watchOS\t26.5\tW\tWatch 11\tcom.apple.CoreSimulator.SimRuntime.watchOS-26-5\t1\n' >"$d/record"
+  echo "$2" >"$d/state"
+  cat >"$d/xcrun" <<STUB
+#!/usr/bin/env bash
+n=\$(( \$(cat "$d/polls" 2>/dev/null || echo 0) + 1 )); echo "\$n" >"$d/polls"
+[[ -z "${4:-}" || \$n -lt ${4:-0} ]] || echo Ready >"$d/state"
+state=\$(cat "$d/state")
+case "\$*" in
+  *"runtime list -j")
+    [[ \$state == gone ]] && { echo '{}'; exit 0; }
+    echo '{"X": {"runtimeIdentifier": "com.apple.CoreSimulator.SimRuntime.watchOS-26-5", "build": "23T570", "state": "'\$state'", "mountPath": "/private/var/run/x"}}' ;;
+  *"list runtimes -j")
+    [[ \$state == Ready ]] && a=true || a=false
+    echo '{"runtimes": [{"identifier": "com.apple.CoreSimulator.SimRuntime.watchOS-26-5", "isAvailable": '\$a'}]}' ;;
+esac
+STUB
+  chmod +x "$d/xcrun"
+  got=$(PATH="$d:$PATH" SIMULATOR_ADDED_RUNTIMES_FILE="$d/record" SIMULATOR_FIRST_USE_FILE="$d/first-use" \
+    SIMULATOR_RUNTIME_READY_SECONDS=3 SIMULATOR_RUNTIME_POLL_SECONDS=1 SIMULATOR_RUNTIME_FIRST_LOOK_SECONDS=0 \
+    "$runtimes" 2>&1) || status=$?
+  if [[ $status == 0 ]] && grep -q -- "$3" <<<"$got"; then echo "ok   $name"; else echo "FAIL $name (exit $status): $got"; failures=$((failures + 1)); fi
+  rm -rf "$d"
+}
+case_ready "a downloaded runtime that is ready: no wait" Ready "Downloaded Simulator runtimes: ready"
+case_ready "a downloaded runtime that becomes ready is waited for" Mounting "ready after" 4
+case_ready "a downloaded runtime that never becomes ready is reported" Mounting "::warning::A Simulator runtime this job downloaded isn't ready"
+case_ready "the report names the runtime's state" gone "watchOS-26-5: disk image not listed; not available"
+
+# The watch job's retry: preparing fails because the watch went away; the Simulator's state is
+# logged, the runtime and watch the job added are added again, and the second preparation finds
+# them. Stand-ins for the scripts it runs record what they are asked.
+d=$(mktemp -d); mkdir -p "$d/scripts" "$d/bin" "$d/derived/Build/Products/Debug-watchsimulator/NopeWatch.app"
+cp "$here/run-watch-ui-tests.sh" "$here/ui-test-run-lib.sh" "$here/with-timeout.sh" "$d/scripts/"
+cat >"$d/scripts/prepare-simulator.sh" <<STUB
+#!/usr/bin/env bash
+echo prepare >>"$d/calls"
+[[ -e "$d/added" ]] || { echo "error: no Watch 11 Simulator with watchOS 26.5"; exit 1; }
+echo "udid=W-2"
+STUB
+printf '%s\n' '#!/usr/bin/env bash' "echo \"add \$*\" >>'$d/calls'; touch '$d/added'; echo udid=W-2" >"$d/scripts/add-simulator-runtime.sh"
+printf '%s\n' '#!/usr/bin/env bash' "echo wait >>'$d/calls'" >"$d/scripts/wait-for-simulator-runtimes.sh"
+printf '%s\n' '#!/usr/bin/env bash' 'echo "xcrun stand-in: $*"' >"$d/bin/xcrun"
+printf '%s\n' '#!/usr/bin/env bash' "echo \"\$*\" >'$d/xcodebuild-args'" "echo \"Test Case '-[NopeWatchUITests.WatchUITests testLaunch]' started.\"" \
+  "echo \"Test Case '-[NopeWatchUITests.WatchUITests testLaunch]' passed (2.0 seconds).\"" >"$d/bin/xcodebuild"
+chmod +x "$d/scripts/"*.sh "$d/bin/"*
+printf 'watchOS\t26.5\tApple-Watch-Series-11-46mm\tWatch 11\tcom.apple.CoreSimulator.SimRuntime.watchOS-26-5\t1\n' >"$d/record"
+status=0
+out=$(cd "$d" && PATH="$d/bin:$PATH" SIMULATOR_ADDED_RUNTIMES_FILE="$d/record" GITHUB_STEP_SUMMARY="$d/summary" NOPE_CRASH_REPORTS="$d/none" \
+  scripts/run-watch-ui-tests.sh "platform=watchOS Simulator,name=Watch 11,OS=26.5" "$d/derived" "$d/w.xcresult" 2>&1) || status=$?
+check "the watch job recovers when its watch went away" "$status" 0
+check "the watch job adds the runtime and watch back before preparing again" "$(tr '\n' ';' <"$d/calls")" \
+  "prepare;add watchOS 26.5 Apple-Watch-Series-11-46mm Watch 11;wait;prepare;"
+check "the watch job logs the Simulator's runtimes and devices" "$(grep -c 'xcrun stand-in: simctl \(runtime list\|list devices\)$' <<<"$out")" 2
+check "the watch job runs on the watch it added back" "$(grep -o 'id=W-2' "$d/xcodebuild-args")" id=W-2
+rm -rf "$d"
+
 if [[ $failures -ne 0 ]]; then echo "$failures case(s) failed"; exit 1; fi
 echo "all UI test shard tests passed"
