@@ -1145,7 +1145,7 @@ struct PhotoViewerScreen: View {
     }
 
     /// A swipe down on a photo at fit: the viewer follows the finger and closes on release past a
-    /// third of the photo's height, otherwise it returns. With Reduce Motion it doesn't follow,
+    /// third of the page's height, otherwise it returns. With Reduce Motion it doesn't follow,
     /// and closes on release past the same distance (ACCESSIBILITY.md, "Last Photo viewer").
     ///
     /// The drag is measured on the screen, not in the pager: the pager moves down with the

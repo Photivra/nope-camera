@@ -7,7 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Fixed
-- The Last Photo viewer: a swipe down to close now keeps the photo under the finger and closes once the finger has moved a third of the photo's height. In 1.0.0 the swipe was measured in the moving pager, so the photo followed at about half the finger's speed and a swipe could fall short, most often on iPad (`PhotoViewer.swift`, `dismissDrag` now uses the global coordinate space).
+- The Last Photo viewer: a swipe down to close now keeps the photo under the finger and closes on release once the finger has moved a third of the viewer's height. In 1.0.0 the swipe was measured in the moving pager, so the photo followed at about half the finger's speed and a swipe could fall short; this was seen on iPad (`PhotoViewer.swift`, `dismissDrag` now uses the global coordinate space).
 
 ## [1.0.0] - 2026-11-23
 
