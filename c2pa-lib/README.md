@@ -18,6 +18,10 @@ the project builds its own copy from source with every network feature off, and 
   rustup installer (`https://sh.rustup.rs`).
 - **Targets:** `aarch64-apple-ios` (devices), `aarch64-apple-ios-sim` and `x86_64-apple-ios`
   (Simulator), as one `C2PAC.xcframework`, with c2pa-swift's header patch and module map.
+- **Minimum OS:** the app's, `IPHONEOS_DEPLOYMENT_TARGET` 26.0, which is also the framework's
+  `MinimumOSVersion`. App Store Connect refuses an export when an embedded framework's value
+  differs from the app's (issue #165); the build stops if `versions.env` and
+  `Config/Base.xcconfig` disagree.
 - **Reproducibility:** paths are remapped out of the binary, the xcframework's `Info.plist` is
   sorted, and the zip has fixed timestamps and sorted entries. Builds on a Mac and on a GitHub
   runner give the same checksum; CI rebuilds it on every pull request and fails if the checksum
@@ -71,6 +75,11 @@ and license, and CI fails if it is out of date. The crates' license texts must s
 Licenses screen.
 
 ## Publishing
+
+**Pending (issue #165):** the build for a 26.0 minimum isn't published yet. Until it is, and
+`Package.swift`'s URL and checksum point to it, the `c2pa-lib` job's checksum check fails on this
+change. Publish it as `c2pa-lib-v0.92.0-2` (same c2pa-rs version, second build), following the
+steps below, and record the run, head and SHA-256 here.
 
 Published: [`c2pa-lib-v0.92.0`](https://github.com/Photivra/nope-camera/releases/tag/c2pa-lib-v0.92.0),
 asset `C2PAC.xcframework.zip` from CI run 43290394956 (head `394e6a6`), SHA-256
