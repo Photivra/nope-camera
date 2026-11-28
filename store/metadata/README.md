@@ -13,6 +13,24 @@ languages come in later releases; their earlier draft translations are in the gi
 Field limits, the rules the text follows, and the claim table (which features each sentence
 depends on) are in [`docs/store/README.md`](../../docs/store/README.md).
 
+## Publishing from the repository
+
+The `store page` workflow compares these files with App Store Connect and publishes them to the
+version being prepared (`docs/RELEASING.md`, "The store page from CI"; `Tools/StorePage`). Each
+file is one field; a field without a file is left as App Store Connect has it:
+
+| File | App Store Connect field |
+|---|---|
+| `name.txt`, `subtitle.txt` | App Information: name and subtitle |
+| `privacy_url.txt` | App Information: privacy policy URL |
+| `promotional_text.txt`, `description.txt`, `keywords.txt` | The version's promotional text, description and keywords |
+| `support_url.txt`, `marketing_url.txt` | The version's support and marketing URLs |
+| `copyright.txt` | The version's copyright |
+
+A file's trailing line break isn't part of the field. `scripts/check-store.sh` checks every pull
+request against the limits in `docs/store/README.md`. Publishing changes only what the store page
+shows; the review status below still applies before any submission.
+
 ## Review status
 
 **Every file here is a draft that needs human review.** Nothing is approved for submission.

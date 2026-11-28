@@ -54,3 +54,9 @@ jobs:
         run: scripts/ui-test-shards.sh check
       - name: Test the CI scope (which changes run which build jobs) and the build workflow's scope rule
         run: scripts/test-ci-scope.sh
+      - name: Test the release workflows' rules and the release scripts
+        run: scripts/test-workflows.sh
+      - name: Test the store page check
+        run: scripts/test-check-store.sh
+      - name: Test the archive check
+        run: scripts/test-check-archive.sh

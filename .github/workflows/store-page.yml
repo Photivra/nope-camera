@@ -1,0 +1,81 @@
+name: store page
+
+# Compares or publishes the App Store page text and pictures from store/ (issue #161;
+# docs/RELEASING.md, "The store page from CI"; Tools/StorePage/README.md). Run by hand from main
+# only: Actions, "store page", "Run workflow".
+#
+#   compare    prints, field by field and row by row, how store/ differs from App Store Connect
+#              for that version. Changes nothing.
+#   publish    writes the text, and replaces the screenshot and app preview rows that differ,
+#              for a version that can still be edited. Never creates a version, never submits,
+#              and never touches App Privacy, the age rating or pricing (AGENTS.md, rule 5).
+#   reference  prints App Store Connect's placement groups and the pixel sizes each accepts.
+#
+# Every mode reads the App Store Connect API key, so the job runs in the `app-store`
+# environment and waits for the maintainer's approval (decision 53). It checks out main only:
+# the text and pictures it compares or publishes are the ones merged to main.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: compare changes nothing; publish writes to App Store Connect
+        required: true
+        type: choice
+        options: [compare, publish, reference]
+        default: compare
+      version:
+        description: The version being prepared, for example 1.1.0 (not needed for reference)
+        required: false
+        type: string
+      send:
+        description: What to compare or publish
+        required: true
+        type: choice
+        options: [both, text, screenshots]
+        default: both
+
+permissions:
+  contents: read
+
+concurrency:
+  group: store-page
+  cancel-in-progress: false
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+
+jobs:
+  store-page:
+    name: store page
+    if: github.ref == 'refs/heads/main'
+    runs-on: xcode-27
+    timeout-minutes: 45
+    environment: app-store
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Store page checks (no secrets used)
+        run: scripts/check-store.sh
+      - name: Test the tool (recorded responses only; no test calls the API)
+        run: swift test --package-path Tools/StorePage
+      # Built before the step that holds the key, so no build step or package code runs with it.
+      - name: Build the tool
+        run: swift build -c release --package-path Tools/StorePage
+      - name: Run the tool
+        env:
+          MODE: ${{ inputs.mode }}
+          VERSION: ${{ inputs.version }}
+          SEND: ${{ inputs.send }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          tool="$(swift build -c release --package-path Tools/StorePage --show-bin-path)/store-page"
+          if [[ "$MODE" == "reference" ]]; then
+            "$tool" reference
+          else
+            "$tool" "$MODE" --version "$VERSION" --send "$SEND" --root "$GITHUB_WORKSPACE"
+          fi

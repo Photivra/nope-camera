@@ -28,6 +28,19 @@ expect fail "URLSession is banned" "$d"
 d=$(new_tree); mkdir -p "$d/App"; printf 'import WebKit\n' >"$d/App/A.swift"
 expect fail "WebKit is banned" "$d"
 
+f=Tools/StorePage/Sources/StorePageKit/URLSessionTransport.swift
+d=$(new_tree); mkdir -p "$d/$(dirname "$f")"; printf 'let s = URLSession(configuration: .ephemeral)\n' >"$d/$f"
+expect pass "URLSession in the file security/allowed-networking.txt lists" "$d"
+
+d=$(new_tree); mkdir -p "$d/$(dirname "$f")"; printf 'let s = URLSession.shared\nprint(s)\n' >"$d/$f"
+expect fail "other banned APIs in the allowed networking file" "$d"
+
+d=$(new_tree); mkdir -p "$d/$(dirname "$f")"; printf 'let s = URLSession.shared; print(s)\n' >"$d/$f"
+expect fail "a banned API on the same line as URLSession in the allowed file" "$d"
+
+d=$(new_tree); mkdir -p "$d/Tools/StorePage/Sources/StorePageKit"; printf 'let s = URLSession.shared\n' >"$d/Tools/StorePage/Sources/StorePageKit/Other.swift"
+expect fail "URLSession in another file of the same tool" "$d"
+
 d=$(new_tree); mkdir -p "$d/App"; printf 'import AdjustSdk\n' >"$d/App/A.swift"
 expect fail "Adjust SDK import is banned" "$d"
 

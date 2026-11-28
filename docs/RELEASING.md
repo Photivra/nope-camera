@@ -18,6 +18,9 @@ each publication of the website. None of these steps needs a coding agent.
   `(cd site && npm ci --ignore-scripts) && scripts/check-site.sh`. The tag's run is the same
   build, so a failure here would otherwise first show after the tag exists.
 - The tag is `vMAJOR.MINOR.PATCH`. Pushing it also republishes the website.
+- Steps 1 to 3 of "The app build" below (the bundle identifier, the App Store record and its ID,
+  the build number) are done before the release pull request's last push, since steps 2 and 3
+  change files that need a pull request.
 
 - In the release pull request's last push before merging, set the dates that must be the merge
   day: `CHANGELOG.md`'s release heading (`## [X.Y.Z] - YYYY-MM-DD`), and the "Last updated" dates
@@ -46,8 +49,17 @@ the GitHub shards or a new proof. Details, and how to withdraw a proof, are in `
 
 ## The app build
 
-The App Store build is made on your Mac with Xcode, from the release commit. No step needs a
-coding agent.
+The App Store build is made from the release commit: by the `testflight` workflow ("TestFlight
+from CI" below), or on your Mac with Xcode as described here, the fallback. No step needs a coding
+agent.
+
+**Do steps 1 to 3 before the release pull request's last push.** Step 2 sets
+`AboutScreen.appStoreID` and step 3 can raise `CURRENT_PROJECT_VERSION`; each is a change to a
+file, so each needs a pull request. Done after the release pull request merges, the release
+either ships without the Rate and Review row or needs another pull request and CI run. Make the
+App Store record (step 2) as soon as the release is planned; it needs no build. The `testflight`
+workflow sets the build number by itself, so with it step 3 is only a check that
+`MARKETING_VERSION` is right.
 
 1. **Bundle identifier.** The App Store app is `com.photivra.nope`. It can't be changed after the
    first upload. `Config/Base.xcconfig` keeps `com.photivra.nope.dev` for development builds, so a
@@ -81,20 +93,136 @@ coding agent.
      -destination 'generic/platform=iOS' -archivePath build/nope.xcarchive -allowProvisioningUpdates
    ```
 
-5. **Check the archive.** The bundle identifier and versions:
+5. **Check the archive.** The bundle identifier and versions, the launch screen, the App Store
+   ID, and every embedded framework (issue #165):
 
    ```sh
    plutil -p build/nope.xcarchive/Products/Applications/nope.app/Info.plist \
      | grep -E 'CFBundleIdentifier|CFBundleShortVersionString|CFBundleVersion'
    scripts/check-launch-screen.sh build/nope.xcarchive/Products/Applications/nope.app
    scripts/check-app-store-id.sh
+   xcrun dsymutil build/nope.xcarchive/Products/Applications/nope.app/Frameworks/C2PAC.framework/C2PAC \
+     -o build/nope.xcarchive/dSYMs/C2PAC.framework.dSYM
+   scripts/check-archive.sh build/nope.xcarchive
    ```
 
-   The first command shows `com.photivra.nope`, the release version and the build number. Then
-   run the security audit's checks on this archive (`docs/SECURITY_AUDIT.md`).
+   The first command shows `com.photivra.nope`, the release version and the build number.
+   `scripts/check-archive.sh` fails unless every embedded framework's `MinimumOSVersion` equals
+   the one of the bundle that embeds it, and each has a dSYM with matching UUIDs. App Store
+   Connect refuses an export when a framework's `MinimumOSVersion` differs from the app's: the
+   1.0.0 archive's `C2PAC.framework` said 15.0 and the app 26.0, and the value was set by hand
+   in that archive. Never edit an archive by hand to pass this check; rebuild the library
+   instead (`c2pa-lib/README.md`, "Publishing").
+
+   **The C2PA framework's dSYM.** The `C2PAC.framework` Xcode embeds holds no code: the C2PA
+   library is a static library linked into the app, and the embedded framework's binary is an
+   empty dynamic library with no symbols and no debug information (checked on the 1.0.0 archive
+   with `nm` and `dwarfdump`; the app's own dSYM has the library's symbols). The upload still
+   warns when no dSYM has its UUID, so the `dsymutil` line above makes one with the matching UUID
+   (it warns "no debug symbols", which is expected). `scripts/archive-app.sh` does the same in
+   CI. Then run the security audit's checks on this archive (`docs/SECURITY_AUDIT.md`).
 6. **Upload.** In Xcode's Organizer (Window › Organizer), select the archive, then Distribute App,
    App Store Connect, Upload. The build appears in App Store Connect, under TestFlight, after
    processing. Submitting it for review is a separate step, and yours (AGENTS.md, rule 5).
+
+## TestFlight from CI
+
+The `testflight` workflow (`.github/workflows/testflight.yml`, issue #160) archives any branch or
+tag and uploads it to App Store Connect for TestFlight, so a release build or a pre-release build
+needs no Mac. Xcode's Organizer (steps 4 to 6 above) stays the fallback.
+
+**How it runs.** Actions, `testflight`, "Run workflow", from `main`, with the branch or tag to
+build (for example `v1.1.0`, `main` or `int-1.1.0`). Two jobs:
+
+1. `archive`, with no secrets: checks out that ref, builds the C2PA library from source as
+   `build.yml` does, archives `NopeApp` in Release with `NOPE_BUNDLE_IDENTIFIER = com.photivra.nope`
+   and signing off (`scripts/archive-app.sh`), and runs the checks of step 5 on the archive. The
+   run's summary shows the ref, the commit, the build number and the archive's SHA-256.
+2. `upload`, in the `app-store` environment: waits for your approval. **Approve it only if the
+   summary's ref and commit are the ones you meant to build.** It checks out `main` only, checks
+   the archive's SHA-256, writes the key to a private file in the runner's temporary folder, signs
+   and exports with cloud-managed signing, uploads (`scripts/export-and-upload.sh`), and removes
+   the key file whether the upload passed or failed.
+
+The build then appears in App Store Connect, under TestFlight, after processing. Adding testers,
+the release notes, submitting for review and releasing stay yours (AGENTS.md, rule 5). A run of
+an integration branch gives an internal TestFlight build, in place of installing a build on a
+phone with `devicectl`. Debug builds for research steps still need the Mac.
+
+**Build numbers.** The workflow sets `CFBundleVersion` to the run number plus
+`BUILD_NUMBER_OFFSET` (100, in the workflow). The last build uploaded by hand was 6 (1.0.0), so
+every CI build is above it and each run's number is new. `CURRENT_PROJECT_VERSION` in
+`Config/Base.xcconfig` is then only the number for builds made by hand: before a build by hand,
+set it above the newest uploaded build, which App Store Connect lists under TestFlight.
+
+**One-time setup (yours; nothing here can be done by an agent):**
+
+1. **The API key.** In App Store Connect, Users and Access, Integrations, Team Keys, "Generate
+   API Key" (Account Holder or Admin only; a team key's access can't be changed afterward).
+   Name it for this workflow. Its role: Apple's role table gives full access to uploading builds
+   and creating cloud-managed distribution certificates to Account Holder and Admin, and gives
+   them to App Manager only as separately granted permissions
+   (https://developer.apple.com/help/account/access/roles/). Choose App Manager if the key form
+   offers both permissions for a team key; otherwise Admin. The store page (below) needs App
+   Manager or higher. Download the `.p8` file (it can be downloaded only once), and note the key
+   ID and the issuer ID shown on the same page. Keep the file outside the repository, for example
+   in `~/.appstoreconnect/private_keys/`.
+2. **The environment.** Create it, with its reviewers and branch rule, before either workflow
+   runs for the first time: GitHub creates an environment that a job names and that doesn't
+   exist yet, with no protection rules, so a first run before this step would not wait for your
+   approval. Repository settings, Environments, "New environment", `app-store`:
+   - Required reviewers: yourself. Turn on "Prevent self-review" only if another maintainer can
+     approve.
+   - Deployment branches and tags: "Selected branches and tags", with the one rule `main`.
+   - Environment secrets (not repository secrets, so no other workflow or job can read them):
+     `ASC_KEY_ID` (the key ID), `ASC_ISSUER_ID` (the issuer ID), `ASC_KEY_P8` (the whole text of
+     the `.p8` file, including its BEGIN and END lines) and `ASC_TEAM_ID` (your team ID, from the
+     developer account's Membership page). Nothing in the repository holds any of these.
+3. **The first run (R13 in the 1.1.0 plan; device check 26).** Not before issue #165 has landed:
+   until the C2PA library is rebuilt with a 26.0 minimum (branch `n110-Y-c2pa`), published as a
+   new `c2pa-lib` release and pinned in `Package.swift`, the archive's `C2PAC.framework` says
+   15.0, so `scripts/check-archive.sh` fails the archive job and nothing reaches the upload. The
+   check stays as it is; the library is what changes. In order: steps 1 and 2 above, #165 merged
+   to `main`, then this run. Once the workflow is on `main` and #165 is in,
+   run it with a branch that changes no app code, approve the upload, and record in this section:
+   whether the unsigned archive was signed and exported for the app, both extensions and the
+   watch app; the role the key needed; and any warning. If an unsigned archive can't be exported,
+   the archive job must sign too: then it also runs in the `app-store` environment, and the
+   environment's branch rule is widened to `main`, `int-*` and `release-*` (plan, section 3.35).
+
+**If a run fails.** The archive job's logs show the build and the checks; nothing was uploaded.
+In the upload job, an SHA-256 mismatch means the artifact isn't the archive the first job made:
+don't retry, run the workflow again. A signing or upload error is reported by `xcodebuild`; the
+Organizer route above still works with the same archive (download the `nope-xcarchive` artifact
+from the run).
+
+## The store page from CI
+
+The `store page` workflow (`.github/workflows/store-page.yml`, issue #161) compares and publishes
+the store text in `store/metadata/en-US/` and the pictures in `store/screenshots/en-US/` with the
+same key, in the same `app-store` environment, so every run waits for your approval. It reads
+`main` only. The tool is `Tools/StorePage` (its README has the details).
+
+- **Compare** (the default) prints, field by field, how the repository's text differs from the
+  version in App Store Connect, and for each row of screenshots or previews which files differ
+  (by name and SHA-256). It changes nothing. Run it before every publish.
+- **Publish** writes the name, subtitle, promotional text, description, keywords, URLs and
+  copyright that differ, and replaces each screenshot or preview row that differs. It refuses a
+  version that can't be edited, uploads and checks every new picture before it removes any, and
+  leaves alone a row the repository has no folder for.
+- **Reference** prints App Store Connect's placement groups and the pixel sizes each accepts.
+
+**Not yet proven.** No run has reached App Store Connect yet: compare, publish and reference are
+built against Apple's documentation and recorded responses only. Treat publish as unproven
+until the first real runs (reference, then compare, then publish of a version being prepared;
+device check 26) have worked and are recorded here.
+
+The version must already exist in App Store Connect (App Store, "+" next to iOS App); the tool
+never creates one. **What stays by hand, in App Store Connect:** creating the version, App
+Privacy, the age rating, pricing and availability, the build selected for the version, the App
+Review notes, submitting for review, and releasing. A field without a file in
+`store/metadata/en-US/` (today the three URL files) is left as App Store Connect has it.
+`scripts/check-store.sh` checks the text's limits and the pictures' sizes on every pull request.
 
 ## The website, nope.photivra.com
 
