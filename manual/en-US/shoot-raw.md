@@ -1,0 +1,42 @@
+---
+id: shoot-raw
+title: Shoot RAW
+summary: Save each photo as a single-frame RAW file (DNG), and see when a lens can't.
+kind: task
+keywords: raw, dng, digital negative, bayer, unprocessed, proraw, format, file type
+index: RAW; DNG (see); Formats; Format, of the next photo
+settings: settings.formats
+screens: settings.formats, sheet.formats
+since: 1.0.0
+claims: C1, C2
+tests: CaptureSettingsTests, CaptureSettingsUITests, PhotoSaverTests
+---
+
+RAW is on from the start. On a lens that can save it, each photo is one RAW file (DNG)
+from a single exposure. You don't need to set anything up; this topic shows how to check.
+
+## Check the format of the next photo {#check}
+
+1. Look at the top of the camera. The status line names the format of the next photo,
+   such as **RAW**.
+
+   ![The top of the camera. The status line reads RAW.](shot:camera-format-status)
+   The format is at the top of the camera.
+
+2. Tap the format. **{ui:Formats}** opens.
+3. Make sure **RAW** is on. Tap **{ui:Done}**.
+
+## If a lens says Processed {#processed}
+
+Some lenses can't save unprocessed RAW. On one of those, the camera shows
+**{ui:Processed}** before you shoot, saves the photo in another format, and labels it.
+To shoot RAW, switch to a lens that doesn't show it.
+See [When a lens says Processed](topic:processed-marker).
+
+## Good to know {#notes}
+
+- A RAW file holds the sensor's data, not a finished picture. The app you open it in
+  decides how it looks.
+- To get a picture you can send right away, also
+  [save a HEIF or JPEG copy](topic:save-copies).
+- The RAW file is never ProRAW, and frames are never merged into it.
