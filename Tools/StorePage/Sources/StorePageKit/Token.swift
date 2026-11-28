@@ -10,7 +10,8 @@ public struct APIKey: Sendable {
     public let keyID: String
     /// The issuer ID of the team.
     public let issuerID: String
-    let privateKey: P256.Signing.PrivateKey
+    /// The private key's raw bytes, kept as data so the key value is `Sendable` on every SDK.
+    let privateKeyData: Data
 
     /// Reads a key.
     /// - Parameters:
@@ -21,15 +22,9 @@ public struct APIKey: Sendable {
     public init(keyID: String, issuerID: String, pem: String) throws {
         self.keyID = keyID
         self.issuerID = issuerID
-        privateKey = try P256.Signing.PrivateKey(pemRepresentation: pem)
+        privateKeyData = try P256.Signing.PrivateKey(pemRepresentation: pem).rawRepresentation
     }
 
-    /// Creates a key from a private key, for tests.
-    init(keyID: String, issuerID: String, privateKey: P256.Signing.PrivateKey) {
-        self.keyID = keyID
-        self.issuerID = issuerID
-        self.privateKey = privateKey
-    }
 }
 
 /// The signed token (JWT) the App Store Connect API takes in the `Authorization` header.
@@ -57,7 +52,8 @@ public enum Token {
             "iss": .string(key.issuerID),
         ])
         let signingInput = try base64URL(header.data()) + "." + base64URL(payload.data())
-        let signature = try key.privateKey.signature(for: Data(signingInput.utf8))
+        let privateKey = try P256.Signing.PrivateKey(rawRepresentation: key.privateKeyData)
+        let signature = try privateKey.signature(for: Data(signingInput.utf8))
         return signingInput + "." + base64URL(signature.rawRepresentation)
     }
 

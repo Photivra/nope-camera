@@ -135,10 +135,14 @@ public struct StorePage: Sendable {
             throw StorePageError("the version must be MAJOR.MINOR.PATCH, not \(options.version)")
         }
         let publish = options.mode == .publish
-        let text = options.send.includesText
-            ? try StoreText.read(folder: options.root.appendingPathComponent("store/metadata/\(options.locale)")) : nil
-        let media = options.send.includesMedia
-            ? try StoreMedia.read(folder: options.root.appendingPathComponent("store/screenshots/\(options.locale)")) : nil
+        var text: StoreText?
+        if options.send.includesText {
+            text = try StoreText.read(folder: options.root.appendingPathComponent("store/metadata/\(options.locale)"))
+        }
+        var media: StoreMedia?
+        if options.send.includesMedia {
+            media = try StoreMedia.read(folder: options.root.appendingPathComponent("store/screenshots/\(options.locale)"))
+        }
         let problems = (text?.problems() ?? []) + (media?.problems() ?? [])
         guard problems.isEmpty else {
             throw StorePageError("the repository's store page has problems:\n  " + problems.joined(separator: "\n  "))
@@ -233,10 +237,18 @@ public struct StorePage: Sendable {
                 output.line("skip    \(field.fileName): no file in the repository, left as App Store Connect has it")
                 continue
             }
-            let (type, resource): (String, JSONValue) = switch field.resource {
-            case .appInfoLocalization: ("appInfoLocalizations", infoLocalization ?? .null)
-            case .versionLocalization: ("appStoreVersionLocalizations", localization)
-            case .version: ("appStoreVersions", version)
+            let type: String
+            let resource: JSONValue
+            switch field.resource {
+            case .appInfoLocalization:
+                type = "appInfoLocalizations"
+                resource = infoLocalization ?? .null
+            case .versionLocalization:
+                type = "appStoreVersionLocalizations"
+                resource = localization
+            case .version:
+                type = "appStoreVersions"
+                resource = version
             }
             let current = resource["attributes"]?[field.attribute]?.string ?? ""
             if current == wanted {
@@ -324,7 +336,8 @@ public struct StorePage: Sendable {
         for slot in differing {
             let accepted = try Self.acceptedSpecs(reference, slot: slot)
             for file in media.files[slot] ?? [] {
-                assets[slot, default: []].append(try await asset(for: file, library: libraryID, accepted: accepted))
+                let id = try await asset(for: file, library: libraryID, accepted: accepted)
+                assets[slot, default: []].append(id)
             }
         }
 
@@ -429,7 +442,10 @@ public struct StorePage: Sendable {
                 return id
             }
             if state == "FAILED" {
-                let details = current["attributes"]?["stateDetails"].flatMap { try? String(decoding: $0.data(), as: UTF8.self) } ?? "no details"
+                var details = "no details"
+                if let stateDetails = current["attributes"]?["stateDetails"], let data = try? stateDetails.data() {
+                    details = String(decoding: data, as: UTF8.self)
+                }
                 throw StorePageError("App Store Connect couldn't process \(file.group)/\(file.fileName): \(details)")
             }
             try await pause()

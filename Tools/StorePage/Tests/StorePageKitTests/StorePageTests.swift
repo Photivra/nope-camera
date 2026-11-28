@@ -319,7 +319,7 @@ import Testing
     }
 
     @Test func aKeyThatIsntP256IsRefused() {
-        #expect(throws: (any Error).self) { try APIKey(keyID: "A", issuerID: "B", pem: "not a key") }
+        #expect(throws: (any Error).self) { _ = try APIKey(keyID: "A", issuerID: "B", pem: "not a key") }
     }
 
     @Test func theCommandParsesItsOptions() throws {
@@ -327,10 +327,10 @@ import Testing
         let options = try Command.parse(["publish", "--version", "1.1.0", "--send", "text"], currentDirectory: here)
         #expect(options.mode == .publish && options.version == "1.1.0" && options.send == .text && options.locale == "en-US")
         #expect(try Command.parse(["reference"], currentDirectory: here).mode == .reference)
-        #expect(throws: StorePageError.self) { try Command.parse(["compare"], currentDirectory: here) }
-        #expect(throws: StorePageError.self) { try Command.parse(["submit", "--version", "1.1.0"], currentDirectory: here) }
-        #expect(throws: StorePageError.self) { try Command.parse(["compare", "--version", "1.1.0", "--send", "all"], currentDirectory: here) }
-        #expect(throws: StorePageError.self) { try Command.parse(["compare", "--version"], currentDirectory: here) }
+        #expect(throws: StorePageError.self) { _ = try Command.parse(["compare"], currentDirectory: here) }
+        #expect(throws: StorePageError.self) { _ = try Command.parse(["submit", "--version", "1.1.0"], currentDirectory: here) }
+        #expect(throws: StorePageError.self) { _ = try Command.parse(["compare", "--version", "1.1.0", "--send", "all"], currentDirectory: here) }
+        #expect(throws: StorePageError.self) { _ = try Command.parse(["compare", "--version"], currentDirectory: here) }
     }
 
     @Test func aMissingSecretIsNamed() {
