@@ -290,7 +290,7 @@ and need no build.
     once an Xcode project exists.
 - **Allowlists are reviewed decisions.** A pull request that edits a file in `security/`
   explains why in its description. Never work around a check; change the allowlist openly or
-  change the code.
+  change the code. A new line in `security/allowed-networking.txt` needs the owner's review: it lets one file outside the app use networking APIs, and `scripts/check-security.sh` refuses an entry outside `Tools/` or one that names a missing file.
 - **Changes to the checks are tested.** `scripts/test-check-security.sh` covers each one, and
   a new check gets a passing and a failing case.
 - **Security self-check.** A pull request that touches privacy-relevant code (metadata,
