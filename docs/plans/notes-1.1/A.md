@@ -1,5 +1,9 @@
 # Group A notes: CI scope (#85)
 
+**Integration (n110-wave0):** merged with the other wave 0 groups. Remove the three notes files
+(`docs/plans/notes-1.1/A.md`, `U.md`, `Y.md`) before the pull request to `main`:
+`scripts/check-repo.sh` fails while they are in the tree and not in `llms.txt`.
+
 Branch `n110-A`, from `int-1.1.0` (c520b52). Plan section 3.4; decisions 18 (a) and 19 (a).
 
 ## What changed

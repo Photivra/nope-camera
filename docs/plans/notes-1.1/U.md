@@ -1,5 +1,9 @@
 # Notes for group U of 1.1.0: test runs
 
+**Integration (n110-wave0):** merged with the other wave 0 groups. Remove the three notes files
+(`docs/plans/notes-1.1/A.md`, `U.md`, `Y.md`) before the pull request to `main`:
+`scripts/check-repo.sh` fails while they are in the tree and not in `llms.txt`.
+
 Issues: #159 (one recorded retry of a failed UI test), #162 (on-demand UI tests), #163 and the
 Simulator setup part of #164 (the iOS 26 and watchOS 26 jobs), #187 (one command for every test).
 Plan: `docs/plans/1.1.0.md` (branch `plan-1.1.0`), sections 3.34, 3.37, 3.38, 3.40, 5.2, 5.4c.

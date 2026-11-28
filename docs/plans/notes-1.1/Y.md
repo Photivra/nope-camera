@@ -1,5 +1,9 @@
 # Group Y notes: release from CI (#160, #161, #155, #165)
 
+**Integration (n110-wave0):** merged with the other wave 0 groups. Remove the three notes files
+(`docs/plans/notes-1.1/A.md`, `U.md`, `Y.md`) before the pull request to `main`:
+`scripts/check-repo.sh` fails while they are in the tree and not in `llms.txt`.
+
 Branch `n110-Y`, from `int-1.1.0` (c520b52). Plan: `docs/plans/1.1.0.md` on `plan-1.1.0`,
 sections 3.31, 3.35, 3.36, 3.39, R13, 5.2 and 5.4c. The C2PA library rebuild for #165 is on a
 second branch, `n110-Y-c2pa` (below), because it can't pass CI until the library is rebuilt and
