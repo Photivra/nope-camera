@@ -666,7 +666,16 @@ Group Y's store-page tool (plan, 3.36) compares and publishes the default page's
 
 Each submission reaches users, so each needs the owner's approval when it is reached (AGENTS.md, rule 5); an agent does not create or submit a page. The steps are written in `docs/RELEASING.md` so that the owner can do them without an agent.
 
-## 12. New questions
+## 12. New questions (decided by the owner, 2026-11-28, each as recommended)
+
+- **The AGENTS.md sentence of decision 1** is approved word for word as written in section 10.
+- **16.** No links from the site to the custom pages; the badge and the text link stay on the default address.
+- **17.** The owner creates and submits both pages by hand in App Store Connect for 1.1.0; support in the store-page tool is filed for a later release.
+- **18.** Keywords as proposed: `privacy,metadata,exif,offline` for privacy first, `c2pa,content credentials` for signing first.
+- **19.** Both pages are submitted after 1.1.0 is released, privacy first, then signing first.
+
+The questions as they were asked:
+
 
 New with section 11. Each has a recommended option, which the design draws.
 
