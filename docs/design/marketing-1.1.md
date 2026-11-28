@@ -1,10 +1,10 @@
 # Marketing for 1.1.0: the App Store page and nope.photivra.com
 
-Written 2026-11-28 on branch `plan-1.1.0`. A design for the owner to approve: copy, layout and mockups. No app code, no site code and no store file was changed for it. Nothing here is submitted or published.
+Written 2026-11-28 on branch `plan-1.1.0`. A design for the owner to approve: copy, layout and mockups. The owner answered its first fifteen questions on 2026-11-28 (section 10); section 11, the two custom product pages, was added the same day by decision 15. No app code, no site code and no store file was changed for it. Nothing here is submitted or published.
 
-Figures: [marketing-1.1/index.html](marketing-1.1/index.html) (entry page), [marketing-1.1/site-home.html](marketing-1.1/site-home.html) (the home page, one responsive page for phone and desktop width) and [marketing-1.1/screenshots.html](marketing-1.1/screenshots.html) (the screenshot set as captioned frames). They are self-contained HTML: inline CSS, no scripts, no fonts or other requests. Every app screen in them is a schematic placeholder drawn in HTML, labeled as one; none is a capture.
+Figures: [marketing-1.1/index.html](marketing-1.1/index.html) (entry page), [marketing-1.1/custom-pages.html](marketing-1.1/custom-pages.html) (the two custom product pages), [marketing-1.1/site-home.html](marketing-1.1/site-home.html) (the home page, one responsive page for phone and desktop width) and [marketing-1.1/screenshots.html](marketing-1.1/screenshots.html) (the screenshot set as captioned frames). They are self-contained HTML: inline CSS, no scripts, no fonts or other requests. Every app screen in them is a schematic placeholder drawn in HTML, labeled as one; none is a capture.
 
-Contents: 1. What is fixed · 2. Message hierarchy · 3. Wording rules · 4. App Store text · 5. Screenshots · 6. The site's home page · 7. Search, accessibility, performance and agents · 8. Claim table · 9. Where this is built · 10. Open questions
+Contents: 1. What is fixed · 2. Message hierarchy · 3. Wording rules · 4. App Store text · 5. Screenshots · 6. The site's home page · 7. Search, accessibility, performance and agents · 8. Claim table · 9. Where this is built · 10. Decisions (1 to 15, decided 2026-11-28) · 11. Two custom product pages · 12. New questions (16 to 19)
 
 How this was made, and its limits:
 
@@ -56,11 +56,11 @@ These add to `docs/store/README.md`, "Rules the text follows", and to `docs/rese
 
 | Say | Never say | Why |
 | --- | --- | --- |
-| "Unprocessed RAW" as the name of the file kind, with "one frame" or "single-frame Bayer RAW (DNG)" in the same view | "Zero processing", "no processing", "truly unprocessed", "straight from the sensor", "untouched" | AGENTS.md, rule 3; claim 28: even a RAW has passed through the camera's own electronics. See open question 1 |
+| "Unprocessed RAW" as the name of the file kind, with "one frame" or "single-frame Bayer RAW (DNG)" in the same view | "Zero processing", "no processing", "truly unprocessed", "straight from the sensor", "untouched" | AGENTS.md, rule 3; claim 28: even a RAW has passed through the camera's own electronics. Decision 1 |
 | "With as little processing as the camera allows", once in the description's RAW section and once on the site | | The scoped sentence that always accompanies the headline |
 | "Wherever the lens allows it", "on a lens that can save RAW" | "Every photo is RAW" | C2: some lenses can't save RAW |
 | "Never ProRAW", "never merged frames" | Any other app's or maker's name; "unlike", "better than" | Owner's decision 6. ProRAW is used as a plain, factual name of a file kind (maintainer's decision, 2026-11-12) |
-| "Cryptographically signed", "Content Credentials (C2PA)", "anyone can check a signature", "shows whether the file has changed since it was signed" | "Proof", "proves", "authentic", "real", "verified", "tamper-proof", "since it was taken" | C9; release-1.1.md, section 16. "It is not proof" stays next to every signing claim. See open question 2 |
+| "Cryptographically signed", "Content Credentials (C2PA)", "anyone can check a signature", "shows whether the file has changed since it was signed" | "Proof", "proves", "authentic", "real", "verified", "tamper-proof", "since it was taken" | C9; release-1.1.md, section 16. "It is not proof" stays next to every signing claim. Decision 2 |
 | "No network connections", "no networking code", "no analytics, no ads, no accounts" | "Can't be tracked", "anonymous", "untraceable", "safe", "secure", "guarantee" | Claims 1 and 9: the sensor's noise pattern stays in every picture |
 | "Optional details are removed by default", "you choose what each file keeps" | "No metadata", "metadata-free", "clean" | The files keep what a RAW needs to open (`docs/PRIVACY.md`) |
 | "Switch lenses" | "Zoom" | C1 and M1 |
@@ -80,7 +80,7 @@ Files are in `store/metadata/en-US/`. Counts are characters, except keywords, wh
 
 > Unprocessed RAW. No tracking.
 
-29 of 30. Rests on C1 and C4. Today: "RAW photos. No tracking." (24). Alternatives that fit: “Single-frame RAW. No tracking.” (30); “One-frame RAW. No tracking.” (27). Open question 3.
+29 of 30. Rests on C1 and C4. Today: "RAW photos. No tracking." (24). Alternatives that fit: “Single-frame RAW. No tracking.” (30); “One-frame RAW. No tracking.” (27). Decision 3.
 
 ### 4.3 Promotional text
 
@@ -90,7 +90,7 @@ Files are in `store/metadata/en-US/`. Counts are characters, except keywords, wh
 
 ### 4.4 Description
 
-3,617 of 4,000 characters without the tags (3,727 with the store-only last line of section 4.5). Today's description is 1,985.
+3,679 of 4,000 characters without the tags (3,789 with the store-only last line of section 4.5). Today's description is 1,985.
 
 ```text
 Photivra Nope Camera saves unprocessed RAW wherever the lens allows it: one frame of sensor data per photo, never ProRAW and never merged frames. It makes no network connections, and it can cryptographically sign each photo. Open it and shoot: there's nothing to set up. ⟨M9⟩
@@ -117,6 +117,7 @@ CRYPTOGRAPHICALLY SIGNED, IF YOU CHOOSE ⟨M9⟩
 • Anyone can check a signature. It shows whether the file has changed since it was signed, and names Photivra Nope Camera and its version as the maker. ⟨M9⟩
 • It is not proof: anyone could make a file that says the same, and it doesn't show who took the photo.
 • A signature covers the file exactly as saved. An edit, or a share that converts the file, removes or breaks it. To keep it, share the original file. ⟨M10⟩
+• After each save, the app says whether the photo was signed. ⟨M17⟩
 
 MANUAL WHEN YOU WANT IT
 • Manual Controls: set focus, shutter, ISO and white balance yourself, or leave any of them on auto. ⟨M2⟩
@@ -168,7 +169,7 @@ raw,dng,bayer,unprocessed,manual,privacy,metadata,exif,c2pa,content credentials,
 raw,dng,bayer,unprocessed,privacy,private,metadata,exif,c2pa,content credentials,offline,open source
 ```
 
-100 of 100 bytes. Left out on purpose: words in the name ("camera", "nope", "photivra"); "proraw" (a keyword can't say "not"); "signed" alone and "authentic" (they invite the reading that a photo is proven; "c2pa" and "content credentials" name the standard); "pro", "best", "ai"; any other app's or company's name. Open question 10.
+100 of 100 bytes. Left out on purpose: words in the name ("camera", "nope", "photivra"); "proraw" (a keyword can't say "not"); "signed" alone and "authentic" (they invite the reading that a photo is proven; "c2pa" and "content credentials" name the standard); "pro", "best", "ai"; any other app's or company's name. Decision 10.
 
 ### 4.7 What's New in 1.1.0
 
@@ -229,7 +230,7 @@ Changed for 1.1.0: six iPhone images in place of the planned eight to ten, one f
 
 ### 5.3 What fills the viewfinder
 
-As in 1.0.0 (store page plan, section 5.2, option B): the camera screens are captured in the Simulator with one photo the developer took with the app as the viewfinder picture, shown by the Debug-only `-NopeSimulatedViewfinderImage` argument, and the store-only line of section 4.5 says so. Screens without a viewfinder are plain Simulator captures. If the owner captures the iPhone camera screens on a device instead, the store-only line is reworded to match. Open question 11.
+As in 1.0.0 (store page plan, section 5.2, option B): the camera screens are captured in the Simulator with one photo the developer took with the app as the viewfinder picture, shown by the Debug-only `-NopeSimulatedViewfinderImage` argument, and the store-only line of section 4.5 says so. Screens without a viewfinder are plain Simulator captures. If the owner captures the iPhone camera screens on a device instead, the store-only line is reworded to match. Decision 11.
 
 ### 5.4 The reserve image
 
@@ -237,7 +238,7 @@ As in 1.0.0 (store page plan, section 5.2, option B): the camera screens are cap
 | --- | --- | --- | --- | --- |
 | `07-share-copy.png` | Share a copy without the details. | The photo in your library isn't changed. | The summary of a copy without optional details, before the share sheet (release-1.1.md, section 7.4) | M12: #132 shipped; R9; device check 15 |
 
-It is not part of the six. It can replace image 4 if the owner prefers to show the 1.1 feature (open question 6). It is the only image of a screen that does not exist yet, besides the Light Meter scale in image 6.
+It is not part of the six. It stays in reserve for the main page (decision 6) and is image 4 of the privacy-first custom product page (section 11). It is the only image of a screen that does not exist yet, besides the Light Meter scale in image 6.
 
 ### 5.5 Sizes to upload
 
@@ -252,8 +253,8 @@ From Apple's [screenshot specifications](https://developer.apple.com/help/app-st
 | iPad, 13-inch display | 2064 × 2752 | 5 | "Required if app runs on iPad" | iPad Pro 13-inch Simulator |
 | Apple Watch, Series 10 to 12 | 416 × 496 | 4 | "Required for Apple Watch apps"; one size for every language | Apple Watch Series 12 (46mm) Simulator |
 
-- The 1.0.0 plan uploaded the large iPhone set only. Apple's page now names the medium display as required, so a native medium set is planned instead of relying on scaling (open question 8).
-- The iPhone Duo sets are planned only if the 1.1.0 build uses the iOS 27.1 SDK or later, or the owner wants the badge now; the Duo layout must pass its device check first (`docs/TESTING.md`, "iPhone Duo (foldable) on a device"). Open question 7.
+- The 1.0.0 plan uploaded the large iPhone set only. Apple's page now names the medium display as required, so a native medium set is planned instead of relying on scaling (decision 8).
+- The iPhone Duo sets are planned only if the 1.1.0 build uses the iOS 27.1 SDK or later, or the owner wants the badge now; the Duo layout must pass its device check first (`docs/TESTING.md`, "iPhone Duo (foldable) on a device"). Decision 7.
 - Folder names are the App Store Connect API's names for each group, as group Y's `store/screenshots/README.md` sets out; `scripts/check-store.sh` checks each file's pixel size. The group names for the medium, Duo, iPad and watch sets are read from the tool's reference mode when the folders are made.
 - Every image uses the clean status bar of the store page plan, section 3 (9:41, no carrier name).
 
@@ -263,7 +264,7 @@ The same captions as iPhone images 1, 3, 4, 5 and 6, on the iPad layout: the cam
 
 ### 5.7 Apple Watch: four images, no caption
 
-Bare screens, as in 1.0.0: at 416 × 496 a caption band would not be readable, and Apple's size leaves no room for one (open question 9). The order tells the story.
+Bare screens, as in 1.0.0: at 416 × 496 a caption band would not be readable, and Apple's size leaves no room for one (decision 9). The order tells the story.
 
 | # | Screen | What it shows | Gate |
 | --- | --- | --- | --- |
@@ -333,7 +334,7 @@ These sentences live in `site/content/home.json`, each with the claim ids it rel
 ### 6.3 Calls to action
 
 - **One App Store badge,** in the hero, under the lead paragraph: Apple's black U.S. English badge, unchanged, at least 40 px high, linking to the app's App Store page. The rules of `nope-site.md`, section 4.3, are kept: Apple's own artwork, self-hosted, shown only when `site/site.json` holds the id and `available: true`. The mockup draws a dashed placeholder because Apple's artwork is not drawn here.
-- **A closing text link,** "Download on the App Store", at the end of the page beside the repository link. It is a plain link, not a second badge, so the page keeps one badge (open question 5).
+- **A closing text link,** "Download on the App Store", at the end of the page beside the repository link. It is a plain link, not a second badge, so the page keeps one badge (decision 5).
 - **Secondary:** the repository link ("github.com/Photivra/nope-camera") and the header's Source code link. No newsletter, no form, no other call to action.
 - The three tagline links are in-page links to sections 4 and 5; they are navigation, not calls to action.
 
@@ -363,7 +364,7 @@ Owner requirement (2026-11-28): like the whole site, the changed home page follo
 | Canonical | `https://nope.photivra.com/` | `https`, trailing slash | None |
 | Headings | One `h1`: the wordmark lockup, whose accessible name is "Photivra Nope Camera". Each section of 6.1 is an `h2`; "For everyone", "Devices" and "Open source" are `h3` under their `h2`. The promise line is a paragraph styled large, not a heading, so the `h1` stays the app's name | Exactly one `h1` | No heading level is skipped; every `section` has an `aria-labelledby` that resolves to its heading |
 | Structured data (JSON-LD, the one data block the page allows) | `WebSite` and `MobileApplication`, as today: `name`, `operatingSystem`, `applicationCategory`, `softwareVersion` from the build, `description` (the listing's first sentence), `url`, `license`, `isAccessibleForFree`, `inLanguage`, and `publisher` as an `Organization` with the name from `NOTICE` and its `url`. Only when the app is available: `downloadUrl` and `offers` at price 0. New: `screenshot`, one `ImageObject` for each picture that is on the page, with its caption | It parses; no rating, no review; no offer while the app isn't available | Every `screenshot` entry is a picture on the page with the same caption; no `featureList`, award or rating field; `softwareVersion` equals the app's version |
-| Breadcrumbs | None on the home page: it is the root, and a one-item list says nothing. `BreadcrumbList` fits `/privacy/`, `/support/` and `/accessibility/` (Home, then the page). Those pages are outside this design; adding it there is open question 12 | | If added: the list's names and addresses equal the header's links |
+| Breadcrumbs | None on the home page: it is the root, and a one-item list says nothing. `BreadcrumbList` fits `/privacy/`, `/support/` and `/accessibility/` (Home, then the page). Decided (decision 12): it is added to those three pages, with its check | | If added: the list's names and addresses equal the header's links |
 | Open Graph and the large-image card | `og:type`, `og:site_name`, `og:title`, `og:description`, `og:url`, `og:image` with width, height and alternative text, `og:locale`, `twitter:card`. Title and description are the page's own | Present on each page | `og:title` and `og:description` equal the page's title and description |
 | The social image | One self-hosted PNG, 1200 × 630: the wordmark lockup on black with "Unprocessed RAW. One frame per photo." and, under it, "With as little processing as the camera allows." in Inter. No screenshot, badge or Apple artwork. Alternative text: "nope. Photivra Nope Camera" | At most 120 KB | The image's pixel size is 1200 × 630 |
 | Sitemap and robots | Unchanged: generated from the page list | The sitemap lists exactly the public pages | None |
@@ -399,7 +400,7 @@ Already enforced: every size budget; no script; no request to another host in a 
 - **Everything is in the HTML.** No content is added by a script, hidden behind an interaction or shown only in a picture: every caption's fact is also a statement in text, and each picture has alternative text.
 - **Semantic structure** (7.2) is what an agent reads: one `h1`, one `h2` for each message, lists of statements, labeled landmarks.
 - **Structured data** (7.1) gives the app's name, version, platform, license and price in a form a program can read, with only true fields.
-- **`llms.txt`:** the repository's `llms.txt` gains this document. The site also serves `/llms.txt`, written by the build from the page list: the app's name and one-sentence description (the listing's first sentence), then one line for each public page with its title and description, then links to the listing text and the source repository. `nope-site.md`, section 10, decided the site did not need one for four pages; this changes that decision (open question 13). It is a small text file (budget 2 KB) and is not counted in a page's budget.
+- **`llms.txt`:** the repository's `llms.txt` gains this document. The site also serves `/llms.txt`, written by the build from the page list: the app's name and one-sentence description (the listing's first sentence), then one line for each public page with its title and description, then links to the listing text and the source repository. `nope-site.md`, section 10, decided the site did not need one for four pages; decision 13 changes that. It is a small text file (budget 2 KB) and is not counted in a page's budget.
 - **`robots.txt`** stays `Allow: /` for every agent.
 - **Stable addresses and anchors:** the section ids (`raw`, `privacy`, `signed`, `manual`, `limits`) are kept across releases, so a link to one message keeps working.
 
@@ -423,7 +424,7 @@ For `scripts/site_checks.py`, each with a passing and a failing page in `scripts
 
 ## 8. Claim table
 
-C1 to C12 are the claims of `docs/store/README.md` and keep their checks there. M1 to M16 are new to the listing; group K adds them to that table, with their own numbers there, as each is recorded. "1.1 item" names what the claim waits for in 1.1.0; "none" means the feature shipped in 1.0.0 and only its check is open. **A row whose gate is open at submission is handled as its last column says. No softened version of a sentence is used in its place.**
+C1 to C12 are the claims of `docs/store/README.md` and keep their checks there. M1 to M17 are new to the listing; group K adds them to that table, with their own numbers there, as each is recorded. "1.1 item" names what the claim waits for in 1.1.0; "none" means the feature shipped in 1.0.0 and only its check is open. **A row whose gate is open at submission is handled as its last column says. No softened version of a sentence is used in its place.**
 
 ### 8.1 Claims already in the listing
 
@@ -454,6 +455,7 @@ C1 to C12 are the claims of `docs/store/README.md` and keep their checks there. 
 | M6 | iPad: both orientations, and in a window beside other apps | Devices group, bullet 2 | The iPad pass on the test iPad | None | The bullet is removed |
 | M7 | The Apple Watch app is a remote shutter and takes no photos itself; take a photo, start a timer | Devices group, bullet 3; the badge line; watch images 1, 3, 4 | `docs/TESTING.md`, "Apple Watch on a device" (recorded 2026-11-23 and 2026-11-24 on an Apple Watch Series 10) | **"or start and stop a burst" waits for #181** and its device check | Without #181: "The Apple Watch app is a remote shutter for the iPhone: take a photo or start a timer. It takes no photos itself." Watch image 2 is the countdown screen |
 | M8 | Siri and Shortcuts only with Assistant Access; off by default | Devices group, bullet 4 | `docs/TESTING.md`, "Assistant Access on a device"; device check 35 (#126) | None | The bullet is removed |
+| M17 | After each save, the app says whether the photo was signed | Signing group, bullet 5; custom page image S3 (section 11) | The capture result's status and announcement ("Saved and signed.", or what went wrong: AGENTS.md, rule 3 and "VoiceOver"); its UI tests; the device check of Secure Enclave signing | None (#129 adds a Saving state before it; the sentence stays true) | The bullet and image S3 are removed |
 | M10 | A signature covers the file as saved; an edit or a converting share removes or breaks it | Signing group, bullet 4 | `docs/research/privacy-claims.md`, claim 22 (C2PA 2.2, "Hard bindings") | None. Which share routes convert a file is still to be checked on a device (`docs/research/privacy-claims.md`, “Must verify on a device”, item 11) and is not claimed | The bullet is removed |
 
 ### 8.3 Claims that depend on a 1.1.0 item
@@ -479,16 +481,43 @@ The plan's section 5.4d (added with this document) places the work:
 
 | What | Group and wave | Files |
 | --- | --- | --- |
-| Store text | **K**, wave 4 (it already has `store/metadata/en-US/description.txt` and writes only what the checks have shown) | `store/metadata/en-US/subtitle.txt`, `promotional_text.txt`, `description.txt`, `keywords.txt`; the What's New text, in a new `store/metadata/en-US/release_notes.txt` if group Y's tool publishes that field, otherwise in `docs/RELEASING.md`'s steps; `docs/store/README.md` (claims M1 to M16 join the table); `docs/store/STORE-PAGE-PLAN.md` (sections 2 to 6 brought in step) |
+| Store text | **K**, wave 4 (it already has `store/metadata/en-US/description.txt` and writes only what the checks have shown) | `store/metadata/en-US/subtitle.txt`, `promotional_text.txt`, `description.txt`, `keywords.txt`; the What's New text, in a new `store/metadata/en-US/release_notes.txt` if group Y's tool publishes that field, otherwise in `docs/RELEASING.md`'s steps; `docs/store/README.md` (claims M1 to M17 join the table); `docs/store/STORE-PAGE-PLAN.md` (sections 2 to 6 brought in step) |
+| The two custom product pages | **K** writes the files in wave 4; the **owner** creates and submits the pages in App Store Connect by hand (section 11.7) | `store/custom-pages/<page>/en-US/promotional_text.txt` and `keywords.txt`, `store/custom-pages/<page>/screenshots/en-US/<placement group>/`; `scripts/check-store.sh` and its test (the same limits for these folders); `docs/RELEASING.md` (the by-hand steps); `docs/store/STORE-PAGE-PLAN.md`, section 8 |
+| AGENTS.md | **K**, wave 4 (it already edits AGENTS.md there) | The sentence of decision 1 (section 10), in rule 3 |
 | The site's home page | **K**, wave 4 (it already has `site/content/` and `scripts/site_checks.py`) | `site/content/home.json`, `site/templates/home.html`, `scripts/build-site.py`, `site/styles/site.css` (only if a class is missing), `site/tools/render-images.mjs` (the social image), `scripts/site_checks.py` and `scripts/test_check_site.py` (the checks of 7.5), `llms.txt`, `docs/design/nope-site.md` (sections 4, 10 and 13 brought in step) |
 | Screenshots | After integration (plan 5.6), from the release commit, by the owner or an agent on the Mac when it is free | `store/screenshots/en-US/<placement group>/`, `store/screenshots/captions/en-US.json`; published with **group Y**'s store-page tool (plan 3.36), which the owner runs |
 | One sentence in wave 1 | **M** changes the description's first sentence for #139 (plan 3.17) | K's rewrite in wave 4 starts from M's sentence; the lead in 4.4 already holds it |
 
 Nothing reaches users without the owner: publishing the store text and pictures, and deploying the site, are the owner's steps in `docs/RELEASING.md` (AGENTS.md, rule 5).
 
-## 10. Open questions for the owner
+## 10. Decisions
 
-Each has a recommended option. This design draws the recommended option of each.
+**Decided by the owner on 2026-11-28: all fifteen.** 1 to 14 as recommended; 15 changed from the recommendation. The questions as they were asked, with the options not chosen, are kept below the table for the record.
+
+| # | Subject | Decided |
+| --- | --- | --- |
+| 1 | "Unprocessed RAW" as the headline | Allowed as scoped: with "one frame" or the scoped sentence in view; never "truly", "zero" or "no processing". AGENTS.md gains the sentence below |
+| 2 | The signing section's words | No "proof", "authentic" or "verified"; "Signed. Checkable. Your choice."; the not-proof line beside every signing claim |
+| 3 | Subtitle | "Unprocessed RAW. No tracking." |
+| 4 | The tagline | Three links under the hero |
+| 5 | Badges on the home page | One badge and a text link |
+| 6 | The six iPhone images | Kept; the share-copy image stays in reserve |
+| 7 | iPhone Duo sets | Only if the release is built with the iOS 27.1 SDK or later and the Duo check is recorded |
+| 8 | The medium iPhone set | A native set at 1206 × 2622 |
+| 9 | Apple Watch images | Bare screens |
+| 10 | Keywords | As proposed; `manual`, `astro` and `burst` only once their checks are recorded |
+| 11 | The viewfinder's content | As in 1.0.0 |
+| 12 | Breadcrumb data | `BreadcrumbList` on `/privacy/`, `/support/` and `/accessibility/`, with a check |
+| 13 | `/llms.txt` on the site | Yes: generated by the build, matching the sitemap |
+| 14 | A "New in 1.1.0" block on the home page | None |
+| 15 | Custom product pages | **Two for 1.1.0: one privacy first, one signing first** (section 11). The recommendation was none in 1.1.0 |
+
+**The sentence for AGENTS.md (decision 1), approved by the owner.** Group K adds it to "Rules that always apply", rule 3 ("Honesty"), at the end of the bullet that begins "User-facing wording never claims more than is true", exactly as written:
+
+> "Unprocessed RAW" may name the single-frame Bayer RAW file in a headline, a subtitle or a caption, but only with "one frame" or "as little processing as the camera allows" in the same view, and never with "truly", "zero" or "no processing".
+
+The questions as they were asked:
+
 
 1. **"Unprocessed RAW" as the headline.** AGENTS.md, rule 3, says the wording is "as little processing as the camera allows", never "zero processing". (a) **Recommended:** use "Unprocessed RAW" as the name of the file kind in headlines, the subtitle and captions, always with "one frame" or the scoped sentence in the same view, and never "truly", "zero" or "no processing"; AGENTS.md gains one sentence that allows it. (b) Headlines say "Single-frame RAW" and "unprocessed" stays only where the listing has it today ("a lens that can't save unprocessed RAW"). (c) Headlines say "Truly unprocessed RAW". *Reason: the listing already uses "unprocessed RAW" for the file; (a) gives the lead promise its plain words while the scoped sentence keeps it true; (c) claims more than claim 28 supports.*
 2. **The word "proof" for the signing section.** (a) **Recommended:** the section is headed "Signed. Checkable. Your choice." and "Cryptographically signed, if you choose"; "proof", "authentic" and "verified" are not used, and "It is not proof" stays beside every signing claim. (b) Use "authenticity" in a headline, with the limits under it. *Reason: a signature shows that a file is unchanged since it was signed, by a key made for that photo; it does not show who took a photo or that a scene was real, and the Honesty strings' own test forbids "proof" outside "It is not proof".*
@@ -504,4 +533,144 @@ Each has a recommended option. This design draws the recommended option of each.
 12. **Breadcrumb data on the other three pages.** (a) **Recommended:** add `BreadcrumbList` (Home, then the page) to `/privacy/`, `/support/` and `/accessibility/` with its check, in the same change. (b) Leave structured data on the home page only, as `nope-site.md` decided. *Reason: it is true, small and static; the home page itself needs none.*
 13. **`/llms.txt` on the site.** (a) **Recommended:** the build writes one from the page list, with its check. (b) Keep the earlier decision: only the repository has one. *Reason: the owner's requirement names agent use; the file is generated, so it can't drift from the pages.*
 14. **A "New in 1.1.0" block on the home page.** (a) **Recommended:** none; new features sit under their message, and the App Store's What's New field lists them. (b) A short list under the hero for the weeks after release. *Reason: a block of news goes stale and would need a second set of gated sentences on the site.*
-15. **Custom product pages** for people who search for privacy or for signing first. (a) **Recommended:** not in 1.1.0; decide in a later release. (b) Two pages now, each with the same six images in a different order. *Reason: each page is reviewed and needs its own first three images; the default page already leads with RAW and gives privacy the third image.*
+15. **Custom product pages** for people who search for privacy or for signing first. (a) **Recommended:** not in 1.1.0; decide in a later release. **Decided otherwise: two pages in 1.1.0, section 11.** (b) Two pages now, each with the same six images in a different order. *Reason: each page is reviewed and needs its own first three images; the default page already leads with RAW and gives privacy the third image.*
+
+## 11. Two custom product pages
+
+Added 2026-11-28 by decision 15. Figure: [marketing-1.1/custom-pages.html](marketing-1.1/custom-pages.html).
+
+### 11.1 What a custom product page can change
+
+From Apple's [custom product pages](https://developer.apple.com/app-store/custom-product-pages/) page, read 2026-11-28. Confirm each point in App Store Connect when the pages are made.
+
+- Up to 70 pages beside the default page, for iPhone and iPad.
+- A page can have its own **screenshots, app previews and promotional text**. Apple's page names no other element, so the name, subtitle, description, icon and What's New are taken to be the default page's (to confirm in App Store Connect).
+- **Keywords** can be assigned to a page, so that it is shown in search results for them in place of the default page. Each keyword combination belongs to one page only. Apple's page does not say whether they must come from the app's keyword field; every keyword assigned below is in that field.
+- Each page has its own address: the default page's address with a product page ID added, as App Store Connect shows it.
+- A page can have a deep link (iOS and iPadOS 18 or later). Neither page uses one (11.6).
+- A page is submitted for review on its own, without an app update.
+- App Store Connect shows the developer totals for each page, as it does for the default page. The privacy policy's sentence about the App Store's totals (release-1.1.md, section 34) already covers them; group K rereads it with these pages in mind.
+- The App Store Connect API can upload and submit custom pages. Group Y's store-page tool does not (11.7).
+
+Because the description is the default page's, **both pages rest on the same description and the same claim table.** The rule that every caption's fact is also a sentence of the description holds for every image below. Neither page says anything the default page doesn't; each changes the order.
+
+### 11.2 Privacy first
+
+**Purpose:** for people who search for a camera that doesn't track them, the first three images answer that question before RAW is mentioned. RAW and signing follow.
+
+**Searches it serves:** the keywords `privacy,metadata,exif,offline`, assigned to this page. All four rest on C4 to C8.
+
+**Promotional text** (169 of 170):
+
+> No network connections. No analytics, no ads, no accounts. Optional details are removed from each photo by default. Unprocessed RAW, one frame, wherever the lens allows.
+
+Rests on C4, C6 and C1 ("wherever the lens allows": C2). No sentence in it waits for a 1.1 item.
+
+| # | Caption | Second line | Frame | Gate | The same fact in the description |
+| --- | --- | --- | --- | --- | --- |
+| 1 | No network. No analytics. | Check it in App Privacy Report. | Main 3, with the wordmark lockup | C4; C5 for the second line | Privacy group, bullets 1 and 2 |
+| 2 | You choose what each file keeps. | Optional details are removed by default. | Main 4 | C6, C7 | Privacy group, bullets 3 and 4 |
+| 3 | See what is in each file. | (none) | New P3 | C10, C6 | Limits group |
+| 4 | Share a copy without the details. | The photo in your library isn't changed. | The reserve image | M12 | Privacy group, bullet 6 |
+| 5 | Unprocessed RAW. One frame. | Never ProRAW. Never merged. | Main 1, without the lockup | C1 | Lead; RAW group, bullet 1 |
+| 6 | Cryptographically signed, if you choose. | Off by default. A signature is not proof of who took a photo. | Main 5 | C9, C10; M9 | Signing group, bullets 1 to 3 |
+
+- If M12 is open (sharing a copy did not ship, or its checks are not recorded), image 4 is left out and the page has five images.
+- If C5 is open, image 1 loses its second line, as on the default page.
+
+### 11.3 Signing first
+
+**Purpose:** for photographers who want each file to carry a signature that anyone can check. Signing leads; RAW and privacy follow.
+
+**What this page is not.** The 1.0.0 store page plan (section 8) ruled out a page aimed at people who need proof of who took a photo or that a scene was real, because a signature made with a new key for each photo gives neither. That reason stands. This page is for photographers, it describes only what the signature does, and it states the limit three times: in the promotional text, on image 1 and as the whole of image 4. It never uses "proof" except in "not proof", and never "authentic", "verified", "real" or "tamper-proof" (decision 2). Group K rewrites that row of the store page plan to say so.
+
+**Searches it serves:** the keywords `c2pa,content credentials`, assigned to this page. Both rest on C9.
+
+**Promotional text** (170 of 170):
+
+> Cryptographically sign each photo with Content Credentials (C2PA), a new key each time. A signature shows whether a file has changed. It is not proof of who took a photo.
+
+Rests on C9. "Cryptographically" rests on M9 (#139 and its wording review, decision 26 of the plan). If M9 is open, the 1.0.0 wording is used (152 of 170):
+
+> Sign each photo with Content Credentials (C2PA), a new key each time. A signature shows whether a file has changed. It is not proof of who took a photo.
+
+| # | Caption | Second line | Frame | Gate | The same fact in the description |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Cryptographically signed, if you choose. | Off by default. A signature is not proof of who took a photo. | Main 5, with the wordmark lockup | C9, C10; M9 | Signing group, bullets 1 to 3 |
+| 2 | One switch signs each photo. | A new key each time, so signatures can't link your photos. | New S2 | C9 | Signing group, bullet 1 |
+| 3 | Signed or not, it says so. | (none) | New S3 | M17 | Signing group, bullet 5 |
+| 4 | What a signature doesn't show. | It is not proof: anyone could make a file that says the same. | New S4 | C9, C10 | Signing group, bullet 3 |
+| 5 | Unprocessed RAW. One frame. | Never ProRAW. Never merged. | Main 1, without the lockup | C1 | Lead; RAW group, bullet 1 |
+| 6 | No network. No analytics. | Check it in App Privacy Report. | Main 3 | C4; C5 for the second line | Privacy group, bullets 1 and 2 |
+
+- If M9 is open, image 1's caption is "Sign each photo, if you choose." (the 1.0.0 caption), with the same second line.
+- If M17 is open, image 3 is left out and the page has five images.
+- "Signing is off by default" is on image 1 of this page, so nobody who sees only the first image takes signing for the default.
+
+### 11.4 Frames
+
+Twelve images in all, from eight captures. Seven are captures the default set already has.
+
+| Frame | Screen and state | Exists today? | Used in |
+| --- | --- | --- | --- |
+| Main 1 | Camera, default state | Yes (1.0) | Privacy 5, Signing 5, composed without the wordmark lockup |
+| Main 3 | Honesty, top of the page | Yes (1.0; reworded in 1.1) | Privacy 1 (with the lockup), Signing 6 |
+| Main 4 | Details in Each Photo, defaults | Yes (1.0) | Privacy 2 |
+| Main 5 | What's in This Photo for a signed RAW | Yes (1.0), in a state the 1.0.0 set did not show | Privacy 6, Signing 1 (with the lockup) |
+| Reserve | The summary of a copy without optional details | **No: a 1.1 screen (#132)** | Privacy 4 |
+| **P3** (new) | What's in This Photo for a RAW saved with the default details and signing off: "RAW: one frame of sensor data", "Not signed", "No optional details in the files", "No location in the files" | Yes (1.0); it was image 3 of the 1.0.0 set | Privacy 3 |
+| **S2** (new) | Settings, the Privacy group, with Sign Each Photo on and its explanation showing | Yes (1.0), with the switch on; the When Sharing row appears only if #132 ships | Signing 2 |
+| **S3** (new) | The camera just after a save with signing on: the status reads "Saved and signed." and the Last Photo spot shows the seal | Yes (1.0). With #129 the Saving state comes first; the capture is made after the save is confirmed | Signing 3 |
+| **S4** (new) | Settings › Honesty, scrolled so that Signing Is Your Choice is at the top | Yes (1.0; reworded by #139) | Signing 4 |
+
+- The compose script places the wordmark lockup on whichever image is first on a page, so "main 3 with the lockup" and "main 1 without it" are the same captures as the default set's, composed again. No capture is edited.
+- Camera frames show the developer's photo in the viewfinder, as on the default page (decision 11). The store-only last line of the description (section 4.5) is on every page, because the description is shared.
+- **Sizes:** the same iPhone sizes as section 5.5 (the large set, the native medium set, and the Duo sets only by decision 7). **iPad:** the same order from the iPad captures, at 2064 × 2752. **Apple Watch:** none; custom pages are for iPhone and iPad.
+- No app preview on either page.
+
+### 11.5 Claims and gates
+
+No new claim is made except M17, which joins the description (section 8.2). Every row of section 8 applies as written. What each page loses if a gate is open:
+
+| Gate open | Privacy first | Signing first |
+| --- | --- | --- |
+| C4, C6 | The page is not published | Image 6 is removed |
+| C5 | Image 1 loses its second line | Image 6 loses its second line |
+| C9 | Image 6 is removed | The page is not published |
+| C10 | Image 3 is removed | Image 4 is removed; image 1 uses frame S2 |
+| M9 (#139, decision 26) | Image 6's caption is the 1.0.0 caption | The promotional text and image 1's caption use the 1.0.0 wording (11.3) |
+| M12 (#132, R9, device check 15) | Image 4 is removed | No change |
+| M17 | No change | Image 3 is removed |
+| M14 (#184), M11 (#131), M13 (#136), M15 (#138), M16 (#183) | No change: neither page shows or names them | No change |
+
+A page is published only with at least three images and with its first image's gate closed.
+
+### 11.6 Deep link and address
+
+- **No deep link.** The app registers no address that opens a screen, and AGENTS.md ("Prevention first") rules out custom URL schemes. A deep link would be a new feature and a new way into the app; it is not added for a store page. The field is left empty on both pages.
+- **Address.** Each page's address is the default page's address with the page's ID added, shown in App Store Connect once the page exists. The two IDs are recorded in `store/custom-pages/README.md` when the owner creates the pages, so the addresses can be rebuilt from the repository.
+- **How people reach the pages:** through the assigned keywords in App Store search. The site keeps linking to the default page (open question 16): its one badge and its text link stay the plain App Store address in `site/site.json`.
+- The addresses carry nothing about the person who follows them. They tell the App Store which page to show.
+
+### 11.7 Who does what to publish
+
+Group Y's store-page tool (plan, 3.36) compares and publishes the default page's text and pictures only. It has no command for custom product pages. For 1.1.0 **the owner creates and submits both pages by hand in App Store Connect**; the repository holds what they must contain, and a check keeps it within the store's limits. Whether the tool is extended later is open question 17.
+
+| Step | Who | What |
+| --- | --- | --- |
+| 1 | **K**, wave 4 | Writes `store/custom-pages/privacy-first/en-US/promotional_text.txt` and `keywords.txt`, and the same for `signing-first`, from sections 11.2 and 11.3, each sentence only if its gate is closed; adds the caption strings to `store/screenshots/captions/en-US.json`; adds the by-hand steps below to `docs/RELEASING.md`; brings `docs/store/STORE-PAGE-PLAN.md`, section 8, in step |
+| 2 | **K**, wave 4 (the script is group Y's in wave 0 and free by then) | `scripts/check-store.sh` and its test: every `store/custom-pages/<page>/` folder is checked like the default page's (promotional text at most 170 characters; each picture a size its placement group accepts; at most 10 for each group), and each assigned keyword must be in `store/metadata/en-US/keywords.txt` and assigned to one page only |
+| 3 | After integration, with the default set (section 5.8) | Captures frames P3, S2, S3 and S4 with the same scripted launch arguments, and composes both pages' images into `store/custom-pages/<page>/screenshots/en-US/<placement group>/` |
+| 4 | **Owner**, in App Store Connect, after 1.1.0 is released | Creates each page from the default page, names it ("Privacy first", "Signing first"), replaces the screenshot sets for each size, pastes the promotional text, assigns the keywords, leaves the deep link empty, and submits the page for review. The frames show 1.1.0 screens, so the pages are submitted once 1.1.0 is the version on the store |
+| 5 | **Owner** | Records each page's ID in `store/custom-pages/README.md` |
+
+Each submission reaches users, so each needs the owner's approval when it is reached (AGENTS.md, rule 5); an agent does not create or submit a page. The steps are written in `docs/RELEASING.md` so that the owner can do them without an agent.
+
+## 12. New questions
+
+New with section 11. Each has a recommended option, which the design draws.
+
+16. **Links from the site to the custom pages.** (a) **Recommended:** none. The site's badge and text link stay the default page's address, and the custom pages are reached through their keywords in search. (b) The home page's Privacy section links to the privacy-first page and its Signing section to the signing-first page, as text links. *Reason: decision 5 keeps one badge and one text link on the page; (b) adds two more ways out and two more addresses for the site's link check to allow.*
+17. **Custom pages in the store-page tool.** (a) **Recommended:** by hand for 1.1.0, as section 11.7 sets out, with the files and their check in the repository; extending the tool is filed as an issue for a later release. (b) Extend group Y's tool in 1.1.0 to compare and publish custom pages. *Reason: two pages are made once; the tool's work would be new API calls, fixtures and tests for something done twice, and group Y's work is already merged in wave 0.*
+18. **The keywords each page answers.** (a) **Recommended:** `privacy,metadata,exif,offline` for the privacy-first page and `c2pa,content credentials` for the signing-first page; every other keyword stays with the default page. (b) Also give `private` or `open source` to the privacy-first page when they are in the keyword field. *Reason: a keyword belongs to one page only, so each one moved is taken from the default page, which leads with RAW; these six are the ones whose searcher is asking for that page's first image.*
+19. **When the pages are submitted.** (a) **Recommended:** after 1.1.0 is released, in one sitting, privacy first and then signing first. (b) With the 1.1.0 submission. *Reason: the images show 1.1.0 screens; a page reviewed before the version is on the store would show screens people can't yet get.*
