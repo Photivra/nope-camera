@@ -122,7 +122,7 @@ extension NopeAppUITests {
         let stop = burst.buttons["Stop Burst"]
         XCTAssertTrue(stop.waitForExistence(timeout: 5))
         XCTAssertTrue(levelReads(burst, "Level"))
-        if stop.exists { stop.tap() }
+        tapIfStillThere(stop)
         XCTAssertFalse(stop.waitForExistence(timeout: 10))
         XCTAssertTrue(levelReads(burst, "Level", timeout: 5))
     }

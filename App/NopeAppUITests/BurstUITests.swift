@@ -204,7 +204,7 @@ extension NopeAppUITests {
         let stop = app.buttons["Stop Burst"]
         XCTAssertTrue(stop.waitForExistence(timeout: 5))
         try auditScrollingScreen(app)
-        if stop.exists { stop.tap() }
+        tapIfStillThere(stop)
         XCTAssertTrue(element(app, containing: "photos saved").waitForExistence(timeout: 20))
         try auditScrollingScreen(app)
     }

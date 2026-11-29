@@ -187,7 +187,7 @@ extension NopeAppUITests {
         try audit(app)
         // The audit can outlast the countdown; then its photo ends the busy state instead.
         let cancel = app.buttons["Cancel Timer"]
-        if cancel.exists { cancel.tap() }
+        tapIfStillThere(cancel)
         XCTAssertTrue(waitUntil(switchLens, isEnabled: true, timeout: 30))
     }
 

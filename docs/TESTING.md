@@ -1349,6 +1349,30 @@ about one run in three on the iPad Air 11-inch (M4) with iOS 27.2). The test now
 with `openOverlaySettings`, as the other overlay tests do: drags of a third of the popover's height,
 until the row is wholly inside it; the Grid Style choices on the page are found the same way.
 
+#### Timed readings and controls that end on their own
+
+Two failures in the CI run of pull request #89 came from timing on a loaded runner, not from the
+app:
+
+- **Readings dropped at the start.** `testTooCloseSuggestsTheUltraWideAndNeverSwitchesByItself`
+  (iPad shard 5) waited 20 seconds for "Switch to Ultra Wide", which never came. The `tooClose`
+  scenario sent its reading 12 times, a quarter second apart (3 seconds), and the close-up
+  detector needs 2 seconds of them; the model drops readings that arrive before the lens is
+  known or before full auto's shutter limit applies, so a slow start left too few. The scenario
+  now sends 80 (20 seconds, as long as the tests wait). A simulated reading stream that a test
+  waits on lasts at least as long as that wait.
+- **A control gone before the tap.** `testTheCloseUpSwitchIsDisabledDuringTheCountdown` (iPhone
+  shard 2) failed with "Failed to get matching snapshot" on `if cancel.exists { cancel.tap() }`:
+  the countdown ended between the two calls, because `tap()` waits for the app to be idle and
+  then looks the element up again. A control that can go away by itself (Cancel Timer at the
+  end of a countdown, Stop Burst at a burst's last photo) is tapped with `tapIfStillThere(_:)`
+  (`UITestSupport.swift`), which expects only the "no longer found" failure for that one tap;
+  the test then checks the outcome it needs. Controls that stay until they are tapped are tapped
+  directly, so a missing one still fails. It is used in
+  `testTheCloseUpSwitchIsDisabledDuringTheCountdown` and `testDriveCardsAtTheLargestTextSize`
+  (Cancel Timer after an audit), and in `testBurstLargestText` and
+  `testLevelBecomesLevelUnderASheetAndDuringABurst` (Stop Burst after an audit or a wait).
+
 #### Audits that don't finish
 
 In build 44185929631 two tests failed with "Audit failed to complete in time" (XCTest's error

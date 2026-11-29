@@ -209,7 +209,7 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["Cancel Timer"].waitForExistence(timeout: 5))
         try auditScrollingScreen(app)
         let cancel = app.buttons["Cancel Timer"]
-        if cancel.exists { cancel.tap() }
+        tapIfStillThere(cancel)
     }
 
     /// Right to left: the card's text leads from the right and Stop trails on the left.
