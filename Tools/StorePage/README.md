@@ -40,6 +40,10 @@ repository.
 
 ## Assumptions to confirm on the first run
 
+Not yet compiled: `swift build` and `swift test --package-path Tools/StorePage` haven't run on a
+Mac yet. Both must pass before the first workflow run (they are part of
+`scripts/run-all-tests.sh`'s `unit-tests` step).
+
 These follow Apple's documentation but haven't been seen against a real account yet (device
 check 26 in the 1.1.0 plan):
 

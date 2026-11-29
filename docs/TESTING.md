@@ -1001,6 +1001,15 @@ neither a job that is skipped on a light run nor a reporting job that runs `ci-r
 job in `build.yml` follows one of the two patterns. A unit test that starts reading another file
 outside the app folders adds that file to the app group of the rules.
 
+**Not yet shown on GitHub.** The job conditions, outputs and reporting jobs can only be proven
+in a real run, and `scripts/test-ci-scope.sh` has run only with macOS's bash 3.2 so far
+(`repo-checks` runs it with the Ubuntu runner's bash 5). On the first pull requests after this
+reached `main`, check: the scope job's summary; on a documents-only pull request, that the macOS
+jobs are skipped and the six reporting jobs (`unit-tests`, `ui-tests`, `ui-tests-ipad`,
+`ui-tests-watch`, `oldest-os`, `docs`) pass with "Not needed for this change"; on a full
+run, that each says "Ran and passed"; and that the `main` ruleset still sees `unit-tests` and
+`docs`, which now run on Ubuntu, as the same required checks. Record the runs here.
+
 ### When the GitHub UI runners are failing: a proof from the owner's Mac
 
 A fallback for when GitHub's macOS runners fail the UI shards for reasons outside the tests
@@ -1380,6 +1389,19 @@ the owner's Mac proof turn it off explicitly ("Run every test locally before CI"
 `xcodebuild` ends with a failure status after every test has a result, the job passes only with
 the retry on and at least one test `flaky`; otherwise it is a test failure.
 
+An expected failure (`XCTExpectFailure`, as in `tapIfStillThere(_:)`, "Timed readings and
+controls that end on their own") doesn't fail its test and is never taken as a test's first
+failure.
+
+**Not yet seen in a real run.** The retry is built from `xcodebuild`'s documented options and
+tested against written logs only. Still to confirm on the Mac: one shard run with
+`NOPE_UI_TEST_RETRY=1` from `test-without-building -xctestrun`, with a test made to fail once,
+whose log has two `started` lines for that test and whose `xcodebuild` exit status is read as
+described above (the watch job, which runs a whole scheme, needs exit 0 for a fail then a pass);
+that `xcrun simctl runtime list -j` gives a downloaded runtime `"state": "Ready"`, the key the
+runtime wait reads; and how `xcodebuild` prints an expected failure. In CI, the first runs show
+whether the job time limits leave room for a retry; they were not changed for it.
+
 **Issues.** A test that was flaky in two or more runs gets an issue. `scripts/flaky-tests.sh`
 marks it ("flaky in 2 or more runs: open an issue"), and whoever reads the list opens the issue,
 with the test, the runs and their first failures. CI opens no issue and keeps read-only
@@ -1547,6 +1569,16 @@ hazard in other tests, and the tests now follow these rules:
   (`waitForTheShutter`); labels that change when the phone answers are waited for on the watch.
 
 `testBurstSlideOffStops` (`BurstUITests.swift`) was reviewed and left as it is.
+
+**Status: not yet built or run.** These changes touch shared helpers (`UITestSupport.swift`, the
+Settings helpers of `NopeAppUITests.swift`, the watch's `SimulatedPhone`) and so every UI test.
+Before they count as fixed: one build for testing for iPhone, iPad and the watch; the tests named
+above and the two that failed in that run, ten times each on the device where each failed
+(`NOPE_UI_TEST_REPEAT=10 scripts/run-ui-test-shard.sh --only …`); every shard once on an idle
+Mac (`scripts/run-all-tests.sh`, with `--oldest-os` for iOS 26.5 and watchOS 26), with the
+per-test times compared with the last full run; and, once the on-demand workflow is on `main`,
+the two tests that failed in the CI run at 20 repeats on the runner. Until then each is recorded
+here as "passes locally; not yet shown on the runner" once it has passed on the Mac.
 
 #### Audits that don't finish
 
