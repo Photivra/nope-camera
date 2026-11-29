@@ -167,5 +167,41 @@
   "liveActivity.default": {
     "text": "off",
     "compare": "A new NopeSettings()'s showsLiveActivity (false), Sources/NopeCore/NopeSettings.swift"
+  },
+  "lastPhoto.sessionLimit": {
+    "text": "100 photos",
+    "compare": "SessionPhotos.maximumCount (100), Sources/NopeCore/SessionPhotos.swift"
+  },
+  "lastPhoto.previews": {
+    "text": "20",
+    "compare": "SessionPhotos.maximumPreviews (20), Sources/NopeCore/SessionPhotos.swift"
+  },
+  "details.onWhenCustomizing": {
+    "text": "Date and Time Taken, Camera Make and Model, Lens Make and Model, Exact Model for RAW Editors, Lens Correction Instructions, Exposure Settings, and App Name and Version",
+    "compare": "The titles (PrivacySettingsView.title(of:)) of MetadataItem.offeredInSettings filtered by isOnWhenCustomizing, in order, MetadataSettings.swift"
+  },
+  "details.removeAllDefault": {
+    "text": "on",
+    "compare": "A new MetadataSettings().removesAllOptionalDetails, true"
+  },
+  "location.default": {
+    "text": "off",
+    "compare": "A new MetadataSettings().isOn(.location), false; MetadataItem.location.isOnWhenCustomizing, false"
+  },
+  "standardFileTags.default": {
+    "text": "on",
+    "compare": "A new MetadataSettings().writesStandardFileTags, true"
+  },
+  "signing.default": {
+    "text": "off",
+    "compare": "A new MetadataSettings().signsPhotos, false"
+  },
+  "assistantAccess.default": {
+    "text": "off",
+    "compare": "A new NopeSettings()'s assistantAccess, false (Sources/NopeCore/NopeSettings.swift)"
+  },
+  "assistantAsk.default": {
+    "text": "Every Action",
+    "compare": "The name (AssistantAccessText.name(of:)) of a new NopeSettings()'s assistantAsk, AssistantAskLevel.everyAction"
   }
 }
