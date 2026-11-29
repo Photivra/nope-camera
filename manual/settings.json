@@ -31,6 +31,22 @@
     "title": "Lens Correction Instructions",
     "place": "Privacy › Details in Each Photo"
   },
+  "settings.about": {
+    "title": "About and Licenses",
+    "place": "More"
+  },
+  "settings.about.license": {
+    "title": "License",
+    "place": "More › About and Licenses"
+  },
+  "settings.about.notices": {
+    "title": "Notices and Trademarks",
+    "place": "More › About and Licenses"
+  },
+  "settings.about.rateOrReview": {
+    "title": "Rate or Review",
+    "place": "More › About and Licenses"
+  },
   "settings.copies": {
     "title": "HEIF and JPEG Copies",
     "place": "Photos"
@@ -226,5 +242,9 @@
   "settings.startInCleanView": {
     "title": "Start in Clean View",
     "place": "Screen"
+  },
+  "settings.accessibility": {
+    "title": "Accessibility",
+    "place": "More"
   }
 }

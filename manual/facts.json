@@ -52,6 +52,10 @@
     "text": "the smallest size",
     "compare": "Lens.defaultPhotoSize is the smallest of Lens.photoDimensions by pixel count, and NopeSettings.photoSize(for:) is nil (the default) for a new NopeSettings()"
   },
+  "devices.minimumSystem": {
+    "text": "26",
+    "compare": "Package.swift platforms .iOS(.v26) and .watchOS(.v26), and WATCHOS_DEPLOYMENT_TARGET = 26.0 in App/NopeCamera.xcodeproj"
+  },
   "copies.copySizeDefault": {
     "text": "Full Size",
     "compare": "CopiesSettingsView.title(of:) of DevelopedFileOptions().size, OutputSize.full"
@@ -203,6 +207,14 @@
   "assistantAsk.default": {
     "text": "Every Action",
     "compare": "The name (AssistantAccessText.name(of:)) of a new NopeSettings()'s assistantAsk, AssistantAskLevel.everyAction"
+  },
+  "warnings.lowStoragePhotos": {
+    "text": "25",
+    "compare": "DeviceStatus.lowStoragePhotoCount (Sources/NopeCore/DeviceStatus.swift)"
+  },
+  "warnings.lowBattery": {
+    "text": "3%",
+    "compare": "DeviceStatus.lowBatteryLevel, 0.03, as a percentage (Sources/NopeCore/DeviceStatus.swift)"
   },
   "cleanView.startDefault": {
     "text": "off",

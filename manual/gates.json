@@ -48,5 +48,10 @@
     "state": "pending",
     "decides": "Issue 181 (group V): the watch's Start Burst and Stop",
     "covers": "the topic watch-burst, and the Burst sentence in watch-remote"
+  },
+  "accessibility-pass": {
+    "state": "pending",
+    "decides": "The manual accessibility pass recorded in store/accessibility-status.json (claim C11)",
+    "covers": "the topics voiceover and voice-switch-keyboard"
   }
 }
