@@ -1359,8 +1359,9 @@ app:
   scenario sent its reading 12 times, a quarter second apart (3 seconds), and the close-up
   detector needs 2 seconds of them; the model drops readings that arrive before the lens is
   known or before full auto's shutter limit applies, so a slow start left too few. The scenario
-  now sends 80 (20 seconds, as long as the tests wait). A simulated reading stream that a test
-  waits on lasts at least as long as that wait.
+  now sends 120 (30 seconds, longer than the tests wait), and `closeUpSweep` rests for 120
+  readings instead of 12. A simulated reading stream that a test waits on lasts longer than that
+  wait.
 - **A control gone before the tap.** `testTheCloseUpSwitchIsDisabledDuringTheCountdown` (iPhone
   shard 2) failed with "Failed to get matching snapshot" on `if cancel.exists { cancel.tap() }`:
   the countdown ended between the two calls, because `tap()` waits for the app to be idle and
