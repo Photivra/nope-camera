@@ -106,11 +106,13 @@ Not confirmed on a device (plan, research step R2): when the system plays the so
 ### 2.2 The design
 
 - **Decided (issue 128, 2026-11-21):** the setting is off by default; where the system or regional rules require a shutter sound, that sound still plays, and the setting's description says so.
-- **Name and place:** Settings › Camera › **Shutter Sound**, a switch with its explanation under it (`ExplainedToggle`), after Face Detection. Search keywords: sound, shutter, silent, quiet, mute, click, noise.
+- **Name and place:** Settings › Camera › **Shutter Sound**, a switch with its explanation under it (`ExplainedToggle`). The Camera group then reads: Fast Shutter, Focus on Faces, Shooting Modes (section 27), the Pinch row where the device offers it, Shutter Sound, and Half-Press if it is built (section 3A). Search keywords: sound, shutter, silent, quiet, mute, click, noise.
 - **Off:** each capture asks the system not to play the shutter sound (`AVCapturePhotoSettings.isShutterSoundSuppressionEnabled`, only where `AVCapturePhotoOutput.isShutterSoundSuppressionSupported` is true).
 - **On:** the app asks for nothing, so the system's own sound plays by the system's rules (today's behavior). The app ships no sound of its own, starts no audio session and never changes the volume.
 - **Where the system does not allow silence** (`isShutterSoundSuppressionSupported` is false): the row is a value, "Always On", not a switch, with the reason under it. The row is not hidden: a person should be able to find out why the camera makes a sound.
 - **The sound carries no information of its own** (AGENTS.md, "Hearing"): the shutter haptic, the picture's dimming (section 3) and the saved sentence still mark every photo.
+- **A change applies from the next photo.** The setting is read when each capture is requested, so a change made while a series runs applies to its next photo.
+- **iPad.** The same row and states. String 5 says "this iPad" there (string 232, a device variation in the catalog, not a second key). On iPad the "on" explanation is string 3b unless R2 is also run on an iPad: string 3 names the ringer, which R2 records for the iPhone only.
 
 | Where | Behavior |
 | --- | --- |
@@ -126,11 +128,13 @@ Not confirmed on a device (plan, research step R2): when the system plays the so
 
 ### 2.3 Wording
 
-Strings 1 to 7 in section 6. The Honesty screen gains one entry under "What iOS May Still Do". The sentence about the ringer and volume (string 3) is used only if the device check confirms it; otherwise string 3b.
+Strings 1 to 7 in section 6. The Honesty screen gains one entry under "What iOS May Still Do". The sentence about the ringer and volume (string 3) is used only if the device check confirms it; otherwise string 3b. The Honesty entry is a heading and a paragraph like the others (`HonestyStatement`): the heading is "The Shutter Sound" (string 230) and the paragraph is string 6. It is the last entry of that section, after Keep Screen On, and search finds it by "sound" and "silent".
 
 ### 2.4 Accessibility
 
 - A sound can help a person who cannot see the picture dim. The Accessibility page gets a pointer row, "Shutter Sound", that opens the Camera setting (one value, one switch; decision 4).
+- **The pointer row** is in the page's Feedback section, after the sentence about VoiceOver: the speaker symbol, the title (string 7), the current value (Off, On or Always On; string 231) and a chevron. Choosing it shows Settings › Camera with the Shutter Sound row scrolled into view, the way choosing a search result does (`open(_:)` in `SettingsSearch.swift`). The page's other rows are sentences; this is its one row that acts, so it has the button trait and the hint "Opens Shutter Sound in Settings." The switch itself is never on this page.
+- Voice Control: "Shutter Sound" names the switch in Settings › Camera and the pointer row on the Accessibility page; the two are never on screen together. Switch Control and Full Keyboard Access reach both. The switch is the system's, so Differentiate Without Color and Increase Contrast are the system's too.
 - VoiceOver reads the row as title, value, then the explanation. The "Always On" row is read as a value with the reason, not as a dimmed switch.
 - Largest text sizes, right to left, Night Mode: the row is the existing `ExplainedToggle` pattern.
 
@@ -1032,8 +1036,13 @@ No string is added for these groups yet.
 
 | # | Where | Text | H |
 | --- | --- | --- | --- |
+| 230 | Honesty, What iOS May Still Do: the heading of string 6's entry | The Shutter Sound | H |
+| 231 | Accessibility page, the Shutter Sound pointer row: its values and VoiceOver hint | Off · On · Always On · Opens Shutter Sound in Settings. | |
+| 232 | Shutter Sound, the explanation of string 5 on iPad | On this iPad, iOS always plays the shutter sound. The app can't turn it off. | H |
 
-No string is added for these groups yet.
+Notes:
+
+- **230 to 232** are for group C (section 2). 232 is the iPad form of string 5, written by the naming rule of section 24; string 5 becomes "On this iPhone, iOS always plays the shutter sound. The app can't turn it off." by the same rule.
 
 ### 39.4 Groups M, O, K, V and SE (strings 250 to 269)
 
