@@ -37,8 +37,11 @@ if [[ $build -eq 1 ]]; then
   python3 scripts/build-site.py --out "$out" ${preview[@]+"${preview[@]}"}
 fi
 
-echo "== site checks (promises, links, search, truth, size)"
+echo "== site checks (promises, links, search, truth, size, manual)"
 python3 scripts/site_checks.py ${preview[@]+"${preview[@]}"} "$out"
+
+echo "== the manual's pages against the app's file (docs/design/manual-1.1.md, 8.6, step 5)"
+scripts/check-manual.sh --site "$out"
 [[ $static_only -eq 1 ]] && exit 0
 
 [[ -d site/node_modules ]] || { echo "site/node_modules is missing: run npm ci --ignore-scripts in site/" >&2; exit 1; }

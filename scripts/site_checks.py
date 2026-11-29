@@ -12,13 +12,19 @@ Groups, each failure printed as "site: <group>: <what>":
   sitemap and robots.txt, the not-found page, the structured data;
 - truth: no preview build, no unfinished policy, the app version, the tokens, the badge, the
   font's characters, security.txt, no private host names (AGENTS.md rule 6);
-- size: the budgets of section 11.
+- size: the budgets of section 11, and of the manual's pages (docs/design/manual-1.1.md, 10.4);
+- manual: the manual's pages, /help/ (docs/design/manual-1.1.md, section 10 and 20.6): each topic
+  page's text is its topic's text, its structured data and Markdown copy match it, the help pages'
+  titles, descriptions, headings, links and landmarks, no stray folder under help/, the topic
+  index, /llms.txt and /llms-full.txt.
 scripts/test-check-site.sh gives each rule a passing and a failing case.
 """
 import argparse
+import collections
 import datetime
 import gzip
 import html.parser
+import importlib.util
 import json
 import pathlib
 import re
@@ -39,7 +45,7 @@ ALLOWED_EXTERNAL = [
     re.compile(r"^https://www\.gnu\.org/licenses/gpl-3\.0\.html$"),
     re.compile(r"^mailto:hello@photivra\.com$"),
 ]
-PUBLIC = ["/", "/privacy/", "/support/", "/accessibility/"]
+PUBLIC = ["/", "/privacy/", "/support/", "/accessibility/"]  # and the manual's pages, read from manual/
 PREVIEW_MARK = "PREVIEW-NOT-FOR-PUBLISHING.txt"
 KB = 1024
 BUDGETS = {
@@ -52,7 +58,28 @@ BUDGETS = {
     "landing_all": 400 * KB,
     "document_page": 80 * KB,
     "social": 120 * KB,
+    # The manual's pages (docs/design/manual-1.1.md, 10.4; decision M12). A topic page's HTML has
+    # the site's page budget ("html").
+    "html_help_long": 16 * KB,  # /help/ and /help/a-z/
+    "html_help_all": 70 * KB,   # /help/all/
+    "help_picture": 45 * KB,    # a picture, in a format a phone loads (AVIF or WebP)
+    "help_topic_all": 200 * KB,
+    "help_topic_first_view": 110 * KB,
 }
+HELP = "/help/"
+# Structured data under /help/: only these types at the top of the graph, and only these inside them.
+HELP_TYPES = {"BreadcrumbList", "HowTo", "TechArticle"}
+HELP_INNER_TYPES = {"ListItem", "HowToStep", "HowToSection"}
+HELP_TITLE_MAX = 90
+DESCRIPTION_RANGE = (70, 160)
+VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+
+
+def load_site_manual():
+    spec = importlib.util.spec_from_file_location("site_manual", ROOT / "scripts" / "site_manual.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 BANNED_ELEMENTS = {"form", "iframe", "frame", "frameset", "object", "embed", "applet", "base", "style", "audio", "video"}
 
 
@@ -71,9 +98,17 @@ class Page(html.parser.HTMLParser):
         self.h1 = 0
         self.head_order = []
         self._in_head = False
+        # For the manual's checks: the text inside <div class="topic">, the text of each step of an
+        # <ol class="steps"> there, the headings, and the text of every element by its id.
+        self.topic_text = None
+        self.steps = []
+        self.headings = []  # (level, text, id)
+        self._open = []     # (tag, attributes, [text]) of the open elements
 
     def handle_starttag(self, tag, attrs):
         attributes = dict(attrs)
+        if tag not in VOID:
+            self._open.append((tag, attributes, []))
         self.elements.append((tag, attributes, self.getpos()[0]))
         if "id" in attributes:
             self.ids.add(attributes["id"])
@@ -92,6 +127,22 @@ class Page(html.parser.HTMLParser):
         self.handle_starttag(tag, attrs)
 
     def handle_endtag(self, tag):
+        if tag not in VOID and any(open_tag == tag for open_tag, _, _ in self._open):
+            # Close up to the matching element (HTML lets some end tags be left out).
+            while self._open:
+                open_tag, attributes, text = self._open.pop()
+                content = "".join(text)
+                for parent in self._open[-1:]:
+                    parent[2].append(content)
+                classes = attributes.get("class", "").split()
+                if open_tag == "div" and "topic" in classes and self.topic_text is None:
+                    self.topic_text = content
+                if open_tag == "li" and self._open and self._open[-1][0] == "ol" and "steps" in self._open[-1][1].get("class", "").split():
+                    self.steps.append(content)
+                if re.fullmatch(r"h[1-6]", open_tag):
+                    self.headings.append((int(open_tag[1]), content, attributes.get("id")))
+                if open_tag == tag:
+                    break
         if tag == "head":
             self._in_head = False
         if tag == "script" and self._script:
@@ -107,6 +158,8 @@ class Page(html.parser.HTMLParser):
         if self._in_title:
             self.title += data
         self.text.append(data)
+        if self._open:
+            self._open[-1][2].append(data)
 
 
 class Checks:
@@ -121,6 +174,14 @@ class Checks:
             parser = Page()
             parser.feed(file.read_text(encoding="utf-8"))
             self.pages[self.address(file)] = (file, parser)
+        # The manual, from the same parse the build and the app's file use.
+        self.site_manual = load_site_manual()
+        self.tool, self.document, self.context, self.manual_errors = self.site_manual.load(ROOT)
+        if self.document is not None:
+            self.help_listed, self.help_unlisted = self.site_manual.page_paths(self.document, self.context)
+        else:
+            self.help_listed, self.help_unlisted = [], []
+        self.public = PUBLIC + self.help_listed
 
     def address(self, file):
         relative = file.relative_to(self.out).as_posix()
@@ -168,8 +229,8 @@ class Checks:
                         self.fail("promises", f"external link not on the allowed list: {href} ({where})")
                     if href.startswith("mailto:") and "?" in href:
                         self.fail("promises", f"mailto with a prefilled field: {href} ({where})")
-            if json_ld > 1 or (json_ld and address != "/"):
-                self.fail("promises", f"{address}: JSON-LD is allowed once, on the landing page only")
+            if json_ld > 1 or (json_ld and address != "/" and not address.startswith(HELP)):
+                self.fail("promises", f"{address}: JSON-LD is allowed once, on the landing page and the help pages only")
             head = page.head_order
             if len(head) < 2 or head[0][0] != "meta" or "charset" not in head[0][1]:
                 self.fail("promises", f"{address}: the character set must be the first element of the head")
@@ -274,7 +335,7 @@ class Checks:
             for name in ("og:title", "og:description", "og:url", "og:image", "og:type", "og:locale"):
                 if not heads.get(("meta", name), {}).get("content"):
                     self.fail("search", f"{address}: no {name}")
-        expected = set(PUBLIC)
+        expected = set(self.public)
         sitemap = self.out / "sitemap.xml"
         if not sitemap.exists():
             self.fail("search", "no sitemap.xml")
@@ -435,7 +496,8 @@ class Checks:
             return files
 
         for address, (file, page) in self.pages.items():
-            limit = BUDGETS["html_privacy"] if address == "/privacy/" else BUDGETS["html"]
+            limit = {"/privacy/": BUDGETS["html_privacy"], HELP: BUDGETS["html_help_long"],
+                     f"{HELP}a-z/": BUDGETS["html_help_long"], f"{HELP}all/": BUDGETS["html_help_all"]}.get(address, BUDGETS["html"])
             if served(file) > limit:
                 self.fail("size", f"{address}: HTML {served(file)} bytes, over {limit}")
         css_files = list(self.out.rglob("*.css"))
@@ -468,8 +530,43 @@ class Checks:
                     self.fail("size", f"/: first view {first} bytes, over {BUDGETS['landing_first_view']}")
                 if total > BUDGETS["landing_all"]:
                     self.fail("size", f"/: everything {total} bytes, over {BUDGETS['landing_all']}")
+            elif self.is_topic(address):
+                # A topic page loads one format of each picture, the best its browser takes, at the
+                # width its screen needs: counted here as the first listed format at its largest width.
+                pictures = self.pictures(page)
+                everything = total + sum(served(f) for f, _ in pictures)
+                first = total + sum(served(f) for f, eager in pictures if eager)
+                if everything > BUDGETS["help_topic_all"]:
+                    self.fail("size", f"{address}: everything {everything} bytes, over {BUDGETS['help_topic_all']}")
+                if first > BUDGETS["help_topic_first_view"]:
+                    self.fail("size", f"{address}: first view {first} bytes, over {BUDGETS['help_topic_first_view']}")
+            elif address == f"{HELP}all/":
+                continue  # its budget is its HTML (manual design, 10.4); its pictures are the topics'
             elif total > BUDGETS["document_page"]:
                 self.fail("size", f"{address}: {total} bytes, over {BUDGETS['document_page']}")
+        for image in sorted((self.out / "assets" / "help").glob("*")) if (self.out / "assets" / "help").is_dir() else []:
+            if image.suffix in {".avif", ".webp"} and served(image) > BUDGETS["help_picture"]:
+                self.fail("size", f"{image.relative_to(self.out)}: {served(image)} bytes, over {BUDGETS['help_picture']}")
+
+    def pictures(self, page):
+        """(file, eager) for each picture of a page: its first listed format at its largest width."""
+        result, sources = [], []
+        for tag, attrs, _ in page.elements:
+            if tag == "source" and attrs.get("srcset"):
+                sources.append(attrs["srcset"])
+            elif tag == "img":
+                candidates = sources[:1] or [attrs.get("srcset") or attrs.get("src", "")]
+                widest = None
+                for part in re.split(r",\s*", candidates[0]):
+                    url, _, width = part.strip().partition(" ")
+                    width = int(width.rstrip("w") or 0) if width.rstrip("w").isdigit() else 0
+                    if widest is None or width > widest[0]:
+                        widest = (width, url)
+                target = self.resolve(widest[1]) if widest and self.same_site(widest[1]) else None
+                if target:
+                    result.append((target, attrs.get("loading") != "lazy"))
+                sources = []
+        return result
 
     def lazy(self, page, file):
         for tag, attrs, _ in page.elements:
@@ -477,12 +574,349 @@ class Checks:
                 return True
         return False
 
+    # -- manual ---------------------------------------------------------------------------
+
+    def is_topic(self, address):
+        return self.document is not None and address.startswith(HELP) and address[len(HELP):-1] in self.topic_ids()
+
+    def topic_ids(self):
+        return [t["id"] for t in self.document["topics"]] if self.document else []
+
+    def manual(self):
+        """The manual's pages (docs/design/manual-1.1.md, section 10 and 20.6)."""
+        if self.manual_errors or self.document is None:
+            for error in self.manual_errors or ["no en-US document"]:
+                self.fail("manual", f"manual/: {error}")
+            return
+        sm = self.site_manual
+        labels = json.loads((ROOT / "site/content/help.json").read_text(encoding="utf-8"))["text"]
+        topics = {t["id"]: t for t in self.document["topics"]}
+        places = self.context.settings_places
+        help_pages = {a: p for a, p in self.pages.items() if a.startswith(HELP)}
+        for address in self.help_listed + self.help_unlisted:
+            if address not in self.pages:
+                self.fail("manual", f"{address} wasn't built")
+        self.stray_files(topics)
+        descriptions = {}
+        for address, (file, page) in self.pages.items():
+            heads = {(t, a.get("name") or a.get("property") or a.get("rel")): a for t, a in page.head_order}
+            description = heads.get(("meta", "description"), {}).get("content")
+            if description:
+                if description in descriptions:
+                    self.fail("manual", f"{address}: the same meta description as {descriptions[description]}")
+                descriptions[description] = address
+        for address, (file, page) in help_pages.items():
+            heads = {(t, a.get("name") or a.get("property") or a.get("rel")): a for t, a in page.head_order}
+            title = page.title.strip()
+            if len(title) > HELP_TITLE_MAX:
+                self.fail("manual", f"{address}: the title has {len(title)} characters; at most {HELP_TITLE_MAX} under {HELP}")
+            description = heads.get(("meta", "description"), {}).get("content", "")
+            if not DESCRIPTION_RANGE[0] <= len(description) <= DESCRIPTION_RANGE[1]:
+                self.fail("manual", f"{address}: the meta description has {len(description)} characters; "
+                                    f"{DESCRIPTION_RANGE[0]} to {DESCRIPTION_RANGE[1]}")
+            self.heading_outline(address, page)
+            for tag, attrs, line in page.elements:
+                if tag == "img" and not (attrs.get("width") and attrs.get("height") and attrs.get("alt", "").strip()):
+                    self.fail("manual", f"{address} line {line}: an image without width, height and alternative text")
+            navs = [a.get("aria-label") for t, a, _ in page.elements if t == "nav"]
+            if address == HELP:
+                if labels["topicsLabel"]["md"] not in navs:
+                    self.fail("manual", f"{HELP}: the topics are not in <nav aria-label=\"{labels['topicsLabel']['md']}\">")
+            elif labels["breadcrumbLabel"]["md"] not in navs:
+                self.fail("manual", f"{address}: no <nav aria-label=\"{labels['breadcrumbLabel']['md']}\"> with the breadcrumbs")
+            robots = heads.get(("meta", "robots"), {}).get("content")
+            wanted = {f"{HELP}all/": "noindex, follow"}.get(address)
+            if address in [sm.topic_path(old) for old in self.context.removed]:
+                wanted = "noindex"
+            if robots != wanted:
+                self.fail("manual", f"{address}: robots is {robots!r}, not {wanted!r}")
+            self.structured_data(address, page, topics.get(address[len(HELP):-1]))
+        for topic_id, topic in topics.items():
+            address = sm.topic_path(topic_id)
+            if address not in self.pages:
+                continue
+            file, page = self.pages[address]
+            self.topic_page(address, file, page, topic, places)
+        for old, new in self.context.removed.items():
+            address = sm.topic_path(old)
+            if address in self.pages:
+                hrefs = [a.get("href") for t, a, _ in self.pages[address][1].elements if t == "a"]
+                if sm.topic_path(new) not in hrefs:
+                    self.fail("manual", f"{address}: the stub of a removed topic doesn't link its replacement {sm.topic_path(new)}")
+        self.links_in(topics)
+        self.depth()
+        self.index_json(topics)
+        self.markdown(topics, places)
+        self.llms(topics)
+
+    def stray_files(self, topics):
+        """Nothing under help/ but the topics, the stubs of removed topics, a-z and all (MT review, 12)."""
+        folder = self.out / "help"
+        if not folder.is_dir():
+            self.fail("manual", "no help/ folder")
+            return
+        allowed = set(topics) | set(self.context.removed) | set(self.site_manual.FIXED_FOLDERS)
+        for item in sorted(folder.iterdir()):
+            if item.is_dir():
+                if item.name not in allowed:
+                    self.fail("manual", f"help/{item.name}/ is a stray folder: no topic, removed topic, a-z or all")
+                    continue
+                files = {"index.html", "index.md"} if item.name in topics else {"index.html"}
+                for inner in sorted(item.rglob("*")):
+                    if inner.relative_to(item).as_posix() not in files:
+                        self.fail("manual", f"help/{item.name}/{inner.relative_to(item).as_posix()} is a stray file")
+            elif item.name not in {"index.html", "index.json"}:
+                self.fail("manual", f"help/{item.name} is a stray file")
+
+    def heading_outline(self, address, page):
+        previous = 0
+        for level, text, _ in page.headings:
+            if not text.strip():
+                self.fail("manual", f"{address}: an empty h{level}")
+            if previous and level > previous + 1 or not previous and level != 1:
+                self.fail("manual", f"{address}: h{level} after h{previous or 'nothing'}: a heading level is skipped")
+            previous = level
+
+    def topic_page(self, address, file, page, topic, places):
+        sm = self.site_manual
+        h1 = [text for level, text, _ in page.headings if level == 1]
+        if h1 != [topic["title"]]:
+            self.fail("manual", f"{address}: the h1 is {h1}, not the topic's title {topic['title']!r}")
+        heads = {(t, a.get("name") or a.get("property") or a.get("rel")): a for t, a in page.head_order}
+        if heads.get(("meta", "description"), {}).get("content") != topic["summary"]:
+            self.fail("manual", f"{address}: the meta description is not the topic's summary")
+        if heads.get(("meta", "og:type"), {}).get("content") != "article":
+            self.fail("manual", f"{address}: og:type is not article")
+        found = re.search(r'<meta name="manual-hash" content="([0-9a-f]{64})">', file.read_text(encoding="utf-8"))
+        if not found or found.group(1) != topic["hash"]:
+            self.fail("manual", f"{address}: no <meta name=\"manual-hash\"> with the topic's hash")
+        if heads.get(("link", "alternate"), {}).get("href") != sm.markdown_path(topic["id"]):
+            self.fail("manual", f"{address}: no <link rel=alternate type=text/markdown> to {sm.markdown_path(topic['id'])}")
+        # The page's text is the topic's text (MT review, 12), not only its hash.
+        expected = sm.normalize(sm.site_text(self.tool, topic, places))
+        actual = sm.normalize(page.topic_text or "")
+        if actual != expected:
+            at = next((i for i, (a, b) in enumerate(zip(actual, expected)) if a != b), min(len(actual), len(expected)))
+            self.fail("manual", f"{address}: the page's text is not the topic's text, from …{actual[max(0, at - 30):at + 30]!r} "
+                                f"(the topic has …{expected[max(0, at - 30):at + 30]!r})")
+        if topic["kind"] == "task" and not page.steps:
+            self.fail("manual", f"{address}: a task topic with no <ol class=\"steps\">")
+
+    def structured_data(self, address, page, topic):
+        graphs = []
+        for attrs, content in page.scripts:
+            if attrs.get("type") == "application/ld+json":
+                try:
+                    graphs.append(json.loads(content))
+                except json.JSONDecodeError:
+                    return  # the search group says so
+        if len(graphs) != 1:
+            self.fail("manual", f"{address}: {len(graphs)} JSON-LD blocks; one is needed")
+            return
+        graph = graphs[0].get("@graph", [graphs[0]])
+        top = [item.get("@type") for item in graph if isinstance(item, dict)]
+        wanted = ["BreadcrumbList"] + ([{"task": "HowTo"}.get(topic["kind"], "TechArticle")] if topic else [])
+        if top != wanted:
+            self.fail("manual", f"{address}: structured data {top}; this page has {wanted}")
+
+        def walk(node, depth):
+            if isinstance(node, dict):
+                kind = node.get("@type")
+                if kind and (depth == 0 and kind not in HELP_TYPES or depth > 0 and kind not in HELP_INNER_TYPES):
+                    self.fail("manual", f"{address}: the structured data type {kind} is not allowed under {HELP}")
+                for key, value in node.items():
+                    if key in ("url", "item", "image") and isinstance(value, str):
+                        self.address_exists(address, value)
+                    walk(value, depth + 1)
+            elif isinstance(node, list):
+                for value in node:
+                    walk(value, depth)
+
+        for item in graph:
+            walk(item, 0)
+        howto = next((item for item in graph if isinstance(item, dict) and item.get("@type") == "HowTo"), None)
+        if howto and topic:
+            steps = []
+            for entry in howto.get("step", []):
+                steps += entry.get("itemListElement", []) if entry.get("@type") == "HowToSection" else [entry]
+            texts = [self.site_manual.normalize(step.get("text", "")) for step in steps]
+            if texts != [self.site_manual.normalize(text) for text in page.steps]:
+                self.fail("manual", f"{address}: the HowTo steps are not the page's steps, word for word")
+            pictured = ["<img" in step for step in self.step_html(address)]
+            if [bool(step.get("image")) for step in steps] != pictured:
+                self.fail("manual", f"{address}: a HowTo step has an image exactly when the page's step has a picture")
+
+    def step_html(self, address):
+        text = self.pages[address][0].read_text(encoding="utf-8")
+        return [m.group(1) for block in re.findall(r'<ol class="steps">(.*?)</ol>', text, re.S)
+                for m in re.finditer(r"<li>(.*?)</li>", block, re.S)]
+
+    def address_exists(self, where, url):
+        base = f"https://{self.domain}"
+        if not url.startswith(base + "/"):
+            self.fail("manual", f"{where}: the structured data names {url}, which is not on this site")
+            return
+        parsed = urllib.parse.urlparse(url[len(base):])
+        target = self.resolve(parsed.path)
+        if target is None:
+            self.fail("manual", f"{where}: the structured data names {url}, which wasn't built")
+        elif parsed.fragment:
+            page = self.pages.get(self.address(target))
+            if not page or parsed.fragment not in page[1].ids:
+                self.fail("manual", f"{where}: the structured data names {url}, an anchor that isn't there")
+
+    def links_in(self, topics):
+        """Every topic page has links in from at least two other topic pages (design, 10.2)."""
+        sources = collections.defaultdict(set)
+        for topic_id in topics:
+            address = self.site_manual.topic_path(topic_id)
+            if address not in self.pages:
+                continue
+            for tag, attrs, _ in self.pages[address][1].elements:
+                if tag == "a":
+                    path = urllib.parse.urlparse(attrs.get("href", "")).path
+                    target = path[len(HELP):-1] if path.startswith(HELP) and path.endswith("/") else None
+                    if target in topics and target != topic_id:
+                        sources[target].add(topic_id)
+        for topic_id in topics:
+            if len(sources[topic_id]) < 2:
+                self.fail("manual", f"{self.site_manual.topic_path(topic_id)}: linked from {len(sources[topic_id])} other topic "
+                                    "page(s); at least two are needed (a Related topic or a link in the text)")
+
+    def depth(self):
+        """No page of the sitemap under /help/ is more than two links from /help/."""
+        seen, frontier = {HELP: 0}, [HELP]
+        while frontier:
+            address = frontier.pop(0)
+            if seen[address] >= 2 or address not in self.pages:
+                continue
+            for tag, attrs, _ in self.pages[address][1].elements:
+                if tag == "a":
+                    path = urllib.parse.urlparse(attrs.get("href", "")).path
+                    if path.startswith(HELP) and path in self.pages and path not in seen:
+                        seen[path] = seen[address] + 1
+                        frontier.append(path)
+        for address in self.help_listed:
+            if address not in seen:
+                self.fail("manual", f"{address} is more than two links from {HELP}")
+
+    def index_json(self, topics):
+        path = self.out / "help/index.json"
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            self.fail("manual", f"help/index.json doesn't parse ({error})")
+            return
+        listed = [entry.get("id") for entry in data.get("topics", [])]
+        if listed != list(topics):
+            self.fail("manual", "help/index.json doesn't list exactly the built topics, in order")
+        for entry in data.get("topics", []):
+            topic = topics.get(entry.get("id"))
+            if not topic:
+                continue
+            base = f"https://{self.domain}"
+            for key, wanted in (("url", self.site_manual.topic_path(topic["id"])), ("markdown", self.site_manual.markdown_path(topic["id"]))):
+                if entry.get(key) != base + wanted or self.resolve(wanted) is None:
+                    self.fail("manual", f"help/index.json: {topic['id']}'s {key} is not {base + wanted}, a file that was built")
+            for key in ("title", "summary", "kind", "group", "hash"):
+                if entry.get(key) != topic[key]:
+                    self.fail("manual", f"help/index.json: {topic['id']}'s {key} is not the topic's")
+
+    def markdown(self, topics, places):
+        sm = self.site_manual
+        for topic_id, topic in topics.items():
+            path = self.out / sm.markdown_path(topic_id).lstrip("/")
+            if not path.exists():
+                self.fail("manual", f"no {sm.markdown_path(topic_id)}")
+                continue
+            text = path.read_text(encoding="utf-8")
+            match = re.match(r"---\n(.*?)\n---\n", text, re.S)
+            front = dict(line.split(": ", 1) for line in match.group(1).split("\n")) if match else {}
+            if front.get("hash") != topic["hash"]:
+                self.fail("manual", f"{sm.markdown_path(topic_id)}: its hash is not the topic's")
+                continue
+            body = text[match.end():].strip().split("\n\n", 2)
+            if len(body) < 2 or body[0] != f"# {sm.md_escape(topic['title'])}" or unescape(body[1]) != topic["summary"]:
+                self.fail("manual", f"{sm.markdown_path(topic_id)}: doesn't start with the topic's title and summary")
+                continue
+            expected = sm.normalize(sm.site_text(self.tool, topic, places))
+            if sm.normalize(markdown_text(body[2] if len(body) > 2 else "")) != expected:
+                self.fail("manual", f"{sm.markdown_path(topic_id)}: its text is not the topic's text")
+
+    def llms(self, topics):
+        """/llms.txt lists every sitemap page with its own title and description, and nothing else
+        except, under "Help", /help/index.json, /llms-full.txt and each topic's Markdown address
+        (manual design, 20.6). /llms-full.txt holds every topic once."""
+        path = self.out / "llms.txt"
+        if not path.exists():
+            self.fail("manual", "no /llms.txt")
+            return
+        base = f"https://{self.domain}"
+        sections = collections.defaultdict(list)
+        section = None
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.startswith("## "):
+                section = line[3:]
+            match = re.match(r"^- \[(.+?)\]\((\S+?)\)(?:: (.*))?$", line)
+            if match:
+                sections[section].append((match.group(1).replace("\\[", "[").replace("\\]", "]"), match.group(2), match.group(3) or ""))
+        labels = json.loads((ROOT / "site/content/help.json").read_text(encoding="utf-8"))["text"]
+        help_heading = labels["llmsHelp"]["md"]
+        listed_pages = []
+        for name, items in sections.items():
+            for title, url, description in items:
+                if not url.startswith(base + "/") or self.resolve(urllib.parse.urlparse(url[len(base):]).path) is None:
+                    self.fail("manual", f"llms.txt: {url} is not a file of this site")
+                    continue
+                path_part = urllib.parse.urlparse(url[len(base):]).path
+                if name == help_heading:
+                    continue
+                listed_pages.append(path_part)
+                page = self.pages.get(path_part)
+                heads = {(t, a.get("name")): a for t, a in page[1].head_order} if page else {}
+                if not page or title != page[1].title.strip() or description != heads.get(("meta", "description"), {}).get("content"):
+                    self.fail("manual", f"llms.txt: {url} isn't listed with its page's own title and description")
+        if sorted(listed_pages) != sorted(self.public):
+            self.fail("manual", "llms.txt doesn't list exactly the sitemap's pages")
+        allowed = {f"{base}{HELP}index.json", f"{base}/llms-full.txt"} | {base + self.site_manual.markdown_path(t) for t in topics}
+        help_urls = [url for _, url, _ in sections.get(help_heading, [])]
+        if sorted(help_urls) != sorted(allowed):
+            self.fail("manual", f"llms.txt: under \"{help_heading}\" it lists exactly /help/index.json, /llms-full.txt "
+                                "and each topic's Markdown address")
+        full = self.out / "llms-full.txt"
+        text = full.read_text(encoding="utf-8") if full.exists() else ""
+        for topic_id, topic in topics.items():
+            if text.count(f"hash: {topic['hash']}\n") != 1:
+                self.fail("manual", f"llms-full.txt doesn't hold {topic_id} exactly once")
+        if text.count("\nhash: ") + text.startswith("hash: ") != len(topics):
+            self.fail("manual", "llms-full.txt holds a topic that isn't built")
+
     def run(self):
         if not self.pages:
             self.fail("links", f"no pages in {self.out}")
-        for group in (self.promises, self.links, self.search, self.truth, self.size):
+        for group in (self.promises, self.links, self.search, self.truth, self.size, self.manual):
             group()
         return self.failures
+
+
+def unescape(text):
+    return re.sub(r"\\(.)", r"\1", text)
+
+
+def markdown_text(text):
+    """The plain text of a topic's Markdown body, for comparing with the topic's text: headings,
+    list and quote marks, bold and link syntax removed, picture lines dropped (the caption on the
+    next line is the text), and backslash escapes undone."""
+    lines = []
+    for line in text.split("\n"):
+        line = line.strip()
+        if re.match(r"^!\[.*\]\(\S+\)$", line):
+            continue
+        line = re.sub(r"^(## |\d+\. |- |> )", "", line)
+        line = re.sub(r"(?<!\\)\[((?:[^\]\\]|\\.)*)\]\(\S+?\)", r"\1", line)
+        line = re.sub(r"(?<!\\)\*\*", "", line)
+        lines.append(unescape(line))
+    return "\n".join(lines)
 
 
 def main():
@@ -500,7 +934,7 @@ def main():
     if failures:
         print(f"site checks failed: {len(failures)} problem(s)", file=sys.stderr)
         return 1
-    print("site checks passed (promises, links, search, truth, size)")
+    print("site checks passed (promises, links, search, truth, size, manual)")
     return 0
 
 
