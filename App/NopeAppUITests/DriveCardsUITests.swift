@@ -76,7 +76,10 @@ extension NopeAppUITests {
     @MainActor
     func testIntervalCardRunsAndStops() throws {
         let app = launch("noRAW")
-        driveCardsWord(app, "Interval").tap()
+        // The camera can still be starting: the word is waited for, not tapped at once.
+        let intervalWord = driveCardsWord(app, "Interval")
+        XCTAssertTrue(intervalWord.waitForExistence(timeout: 20))
+        intervalWord.tap()
         XCTAssertTrue(app.buttons["Interval Settings"].waitForExistence(timeout: 5))
         app.buttons["Take Photo"].tap()
         XCTAssertTrue(element(app, containing: "photos taken").waitForExistence(timeout: 20))
@@ -102,7 +105,9 @@ extension NopeAppUITests {
     @MainActor
     func testTimerCardCountsDown() throws {
         let app = launch("noRAW")
-        driveCardsWord(app, "Timer").tap()
+        let timerWord = driveCardsWord(app, "Timer")
+        XCTAssertTrue(timerWord.waitForExistence(timeout: 20))
+        timerWord.tap()
         let timer = driveCardsWord(app, "Timer")
         XCTAssertTrue(timer.waitForExistence(timeout: 5))
         XCTAssertFalse(modeCard(app).exists, "Timer has no idle card")
@@ -130,7 +135,9 @@ extension NopeAppUITests {
     @MainActor
     func testBurstCardShowsCountAndStops() throws {
         let app = launch("slowSaving")
-        driveCardsWord(app, "Burst").tap()
+        let burstWord = driveCardsWord(app, "Burst")
+        XCTAssertTrue(burstWord.waitForExistence(timeout: 20))
+        burstWord.tap()
         XCTAssertTrue(modeCard(app).waitForExistence(timeout: 5), "Burst has an idle card")
         let start = app.buttons["Start Burst"]
         XCTAssertTrue(start.exists)
@@ -165,10 +172,11 @@ extension NopeAppUITests {
         XCTAssertEqual(nonRedPixels(app, outside: app.otherElements["Viewfinder"].frame), 0, "white, blue or other colors remain")
         try audit(app)
 
-        // Many frames, so the run outlasts the test, and a short start delay, so they start
-        // during it.
+        // Many frames, so the run outlasts the test. The start delay stays at 10 seconds, the
+        // longest: with 3 the countdown could end before "First frame in" and Stop Frames were
+        // read.
         card.tap()
-        for (picker, value) in [("Frames", "300"), ("Start Delay", "3 seconds")] {
+        for (picker, value) in [("Frames", "300")] {
             let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", picker)).firstMatch
             XCTAssertTrue(row.waitForExistence(timeout: 5), picker)
             row.tap()
@@ -187,10 +195,10 @@ extension NopeAppUITests {
         XCTAssertTrue(card.waitForExistence(timeout: 5))
 
         app.buttons["Take Photo"].tap()
-        XCTAssertTrue(element(app, containing: "First frame in").waitForExistence(timeout: 3))
+        XCTAssertTrue(element(app, containing: "First frame in").waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Stop Frames"].exists)
         let running = element(app, containing: "Frame ")
-        XCTAssertTrue(running.waitForExistence(timeout: 15))
+        XCTAssertTrue(running.waitForExistence(timeout: 25))
         brightenIfDimmed(app)
         XCTAssertLessThanOrEqual(coveredShare(app, from: modeCard(app).frame.minY), 1.0 / 6.0)
         XCTAssertFalse(app.buttons["More Manual Controls"].exists, "the readouts step back during the run")
@@ -226,7 +234,9 @@ extension NopeAppUITests {
     @MainActor
     func testDriveCardsRightToLeft() throws {
         let app = launch("noRAW", extraArguments: Self.rightToLeft)
-        driveCardsWord(app, "Interval").tap()
+        let intervalWord = driveCardsWord(app, "Interval")
+        XCTAssertTrue(intervalWord.waitForExistence(timeout: 20))
+        intervalWord.tap()
         let card = app.buttons["Interval Settings"]
         XCTAssertTrue(card.waitForExistence(timeout: 5))
         try audit(app)
@@ -245,7 +255,9 @@ extension NopeAppUITests {
     @MainActor
     func testDriveCardsNightMode() throws {
         let app = launch("noRAW", extraArguments: Self.nightModeOn)
-        driveCardsWord(app, "Interval").tap()
+        let intervalWord = driveCardsWord(app, "Interval")
+        XCTAssertTrue(intervalWord.waitForExistence(timeout: 20))
+        intervalWord.tap()
         XCTAssertTrue(app.buttons["Interval Settings"].waitForExistence(timeout: 5))
         XCTAssertEqual(nonRedPixels(app, outside: app.otherElements["Viewfinder"].frame), 0)
         try audit(app)
@@ -263,7 +275,9 @@ extension NopeAppUITests {
     func testDriveCardsSideways() throws {
         guard !isPad else { throw XCTSkip("An iPad window rotates for real; the column layout covers it.") }
         let app = launch("noRAW")
-        driveCardsWord(app, "Interval").tap()
+        let intervalWord = driveCardsWord(app, "Interval")
+        XCTAssertTrue(intervalWord.waitForExistence(timeout: 20))
+        intervalWord.tap()
         XCTAssertTrue(app.buttons["Interval Settings"].waitForExistence(timeout: 5))
         try turnSideways(app, mode: "Interval")
         defer { XCUIDevice.shared.orientation = .portrait }

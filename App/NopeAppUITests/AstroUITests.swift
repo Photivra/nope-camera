@@ -73,7 +73,8 @@ extension NopeAppUITests {
         XCTAssertEqual(nonRedPixels(app, outside: viewfinderFrame), 0, "the settings are red on black too")
         try auditVisibleElements(app, skipDynamicType: true)
         choose(app, "5", in: "Frames")
-        choose(app, "3 seconds", in: "Start Delay")
+        // The start delay stays at its default 10 seconds: with 3 the countdown could end before
+        // "First frame in" and Stop Frames were read.
         try auditVisibleElements(app, skipDynamicType: true)
         let done = app.buttons["Done"]
         var swipes = 0
@@ -93,7 +94,7 @@ extension NopeAppUITests {
         XCTAssertTrue(
             XCTWaiter().wait(
                 for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value CONTAINS %@", "5 photos saved"), object: thumbnail)],
-                timeout: 30) == .completed)
+                timeout: 45) == .completed)
         try audit(app)
 
         // Single on the drive strip, which replaced the Astro pill, turns the helper off; night
@@ -137,7 +138,8 @@ extension NopeAppUITests {
     /// The frame number "Frame n of 300" shows, or `nil`.
     @MainActor
     private func frameNumber(_ app: XCUIApplication) -> Int? {
-        let label = element(app, containing: "of 300").label
+        // One snapshot: `nil` while the card is between texts, without failing the test.
+        guard let label = (try? element(app, containing: "of 300").snapshot())?.label else { return nil }
         return label.split(separator: " ").compactMap { Int($0) }.first
     }
 
@@ -163,8 +165,9 @@ extension NopeAppUITests {
         brighten.tap()
         let stop = app.buttons["Stop Frames"]
         XCTAssertTrue(stop.waitForExistence(timeout: 5))
-        let started = NSPredicate { _, _ in (self.frameNumber(app) ?? 0) >= 3 }
-        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: started, object: nil)], timeout: 20), .completed)
+        // Polled with waitUntil: a predicate that queries the app inside an XCTWaiter can stall
+        // the test runner (``waitUntil(timeout:poll:_:)``).
+        XCTAssertTrue(waitUntil(timeout: .seconds(20)) { (frameNumber(app) ?? 0) >= 3 }, "the frames didn't start")
 
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(app.wait(for: .runningBackgroundSuspended, timeout: 10) || app.state == .runningBackground)
@@ -173,8 +176,7 @@ extension NopeAppUITests {
         XCTAssertTrue(stop.waitForExistence(timeout: 10), "the run is still there")
         let pausedAt = try XCTUnwrap(frameNumber(app))
         // The start delay counts down again before the next frame, then the run continues.
-        let continued = NSPredicate { _, _ in (self.frameNumber(app) ?? 0) > pausedAt + 1 }
-        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: continued, object: nil)], timeout: 30), .completed)
+        XCTAssertTrue(waitUntil(timeout: .seconds(30)) { (frameNumber(app) ?? 0) > pausedAt + 1 }, "the run didn't continue")
         if brighten.exists { brighten.tap() }
         try audit(app)
         stop.tap()
