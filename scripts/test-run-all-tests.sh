@@ -1,0 +1,185 @@
+#!/usr/bin/env bash
+# Tests for scripts/run-all-tests.sh (in repo-checks):
+#
+# 1. It can't drift from CI: every job of build.yml, repo-checks.yml and pages.yml has a step in
+#    the script or a stated reason why none runs it, every step names a job that exists, and the
+#    step for repo-checks runs exactly the `run:` commands of repo-checks.yml. The iPad skip and
+#    the devices come from build.yml.
+# 2. It runs: in a copy of the repository's workflows with stand-ins for xcodebuild, xcrun and
+#    the scripts it calls, the steps run in order, a failure stops the run with the step's name
+#    and log (also when a step fails before any part runs), each repo-checks command runs in a
+#    shell of its own, --only and --from choose steps, --site and --oldest-os add theirs, and each UI test
+#    runs once (no retry, no second run).
+set -euo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+root=$(cd "$here/.." && pwd)
+runner="$here/run-all-tests.sh"
+failures=0
+check() { # check "name" "got" "want"
+  if [[ $2 == "$3" ]]; then echo "ok   $1"; else echo "FAIL $1: got [$2], want [$3]"; failures=$((failures + 1)); fi
+}
+
+# The job ids of a workflow (the keys under `jobs:`).
+job_ids() { awk '/^jobs:/ { on = 1; next } /^[^ #]/ { on = 0 } on && /^  [A-Za-z0-9_-]+:$/ { sub(/^  /, ""); sub(/:$/, ""); print }' "$1"; }
+
+# 1. Drift.
+table=$("$runner" --jobs)
+listed_steps=$("$runner" --list | cut -f1)
+for workflow in build.yml repo-checks.yml pages.yml; do
+  while IFS= read -r job; do
+    row=$(awk -F'\t' -v w="$workflow" -v j="$job" '$1 == w && $2 == j' <<<"$table")
+    if [[ -z $row ]]; then
+      echo "FAIL $workflow job $job has no step in run-all-tests.sh and no reason why not"; failures=$((failures + 1))
+    elif [[ $(cut -f3 <<<"$row") == - && -z $(cut -f4 <<<"$row") ]]; then
+      echo "FAIL $workflow job $job is left out with no reason"; failures=$((failures + 1))
+    fi
+  done < <(job_ids "$root/.github/workflows/$workflow")
+done
+echo "ok   every CI job has a step or a reason (checked above)"
+while IFS=$'\t' read -r workflow job steps _; do
+  if ! job_ids "$root/.github/workflows/$workflow" | grep -qx -- "$job"; then
+    echo "FAIL run-all-tests.sh names $workflow job $job, which doesn't exist"; failures=$((failures + 1))
+  fi
+  [[ $steps == - ]] && continue
+  for step in ${steps//,/ }; do
+    grep -qx -- "$step" <<<"$listed_steps" || { echo "FAIL $workflow job $job names step $step, which doesn't exist"; failures=$((failures + 1)); }
+  done
+done <<<"$table"
+echo "ok   every job named has a workflow, every step named exists (checked above)"
+while IFS= read -r step; do
+  awk -F'\t' '{ print $3 }' <<<"$table" | tr ',' '\n' | grep -qx -- "$step" \
+    || { echo "FAIL step $step stands for no CI job"; failures=$((failures + 1)); }
+done <<<"$listed_steps"
+echo "ok   every step stands for a CI job (checked above)"
+
+# The repo-checks step runs repo-checks.yml's commands, all of them, in order.
+want=$(sed -nE 's/^ +(- )?run: (.*)$/\2/p' "$root/.github/workflows/repo-checks.yml")
+got=$("$runner" --dry-run --only repo-checks | sed -E 's/^repo-checks +//')
+check "the repo-checks step runs repo-checks.yml's commands" "$got" "$want"
+check "repo-checks.yml has only one-line commands" "$(grep -cE '^ +(- )?run: *[|>]' "$root/.github/workflows/repo-checks.yml" || true)" 0
+check "repo-checks runs this test" "$(grep -c 'run: scripts/test-run-all-tests.sh$' "$root/.github/workflows/repo-checks.yml")" 1
+# The iPad shards skip what build.yml's iPad jobs skip.
+want=$(awk '/^  ui-tests-ipad-shard:$/ { on = 1; next } /^  [A-Za-z0-9_-]+:$/ { on = 0 } on' "$root/.github/workflows/build.yml" | grep -oE -- '-skip-testing:[A-Za-z0-9_/]+')
+got=$("$runner" --dry-run --only ui-tests-ipad | sed -n 1p | grep -oE -- '-skip-testing:[A-Za-z0-9_/]+')
+check "the iPad shards skip build.yml's iPad skip" "$got" "$want"
+check "the unit tests use build.yml's Simulator" \
+  "$("$runner" --dry-run --only unit-tests | grep -cF -- "-destination $(printf '%q' "$(sed -nE 's/^  SIMULATOR: (.*)$/\1/p' "$root/.github/workflows/build.yml")")")" 1
+check "the unit tests step runs the store page tool's tests" \
+  "$("$runner" --dry-run --only unit-tests | grep -c -- 'swift test --package-path Tools/StorePage')" 1
+check "build.yml's unit-tests-run job runs the store page tool's tests" \
+  "$(awk '/^  unit-tests-run:$/ { on = 1; next } /^  [A-Za-z0-9_-]+:$/ { on = 0 } on' "$root/.github/workflows/build.yml" | grep -c 'run: swift test --package-path Tools/StorePage$')" 1
+check "the unit tests run with build.yml's coverage flag" \
+  "$("$runner" --dry-run --only unit-tests | grep -c -- '-enableCodeCoverage YES')" 1
+check "an unknown step is refused" "$("$runner" --only nonsense >/dev/null 2>&1; echo $?)" 2
+check "--only and --from together are refused" "$("$runner" --only docs --from docs >/dev/null 2>&1; echo $?)" 2
+
+# 2. A run, with stand-ins. The copy has the real workflows, run-all-tests.sh and
+# run-ui-test-shard.sh (for --device-for); everything it runs records its call in $d/calls and
+# fails when $d/fail names its label.
+d=$(mktemp -d)
+trap 'rm -rf "$d"' EXIT
+mkdir -p "$d/repo/scripts" "$d/repo/.github/workflows" "$d/bin" "$d/repo/site"
+cp "$root/.github/workflows/build.yml" "$root/.github/workflows/pages.yml" "$d/repo/.github/workflows/"
+printf '%s\n' 'name: repo checks' 'jobs:' '  repo-checks:' '    steps:' '      - name: One' '        run: scripts/check-one.sh' \
+  '      - name: Two' '        run: scripts/check-two.sh --flag' >"$d/repo/.github/workflows/repo-checks.yml"
+cp "$runner" "$d/repo/scripts/"
+cp "$here/run-ui-test-shard.sh" "$d/repo/scripts/run-ui-test-shard.real.sh"
+stub() { # stub <path> [extra shell lines]: records "<name> <args>" and fails when $d/fail matches
+  printf '%s\n' '#!/usr/bin/env bash' \
+    "line=\"\$(basename \"\$0\") \$*\"; echo \"\$line\" >>'$d/calls'" \
+    "{ printf '%s %s ' \"\$(basename \"\$0\")\" \"\${1:-}\"; env | grep -E '^(NOPE_UI_TEST_RETRY|NOPE_UI_TEST_SECOND_RUN|SIMULATOR_OS)=' | sort | tr '\\n' ' '; echo; } >>'$d/env'" \
+    "if [[ -s '$d/fail' ]] && grep -qF -- \"\$(cat '$d/fail')\" <<<\"\$line\"; then echo 'stand-in failure'; exit 1; fi" \
+    "${2:-}" >"$1"
+  chmod +x "$1"
+}
+for s in check-one.sh check-two.sh test-check-coverage.sh test-dump-tags.sh check-coverage.sh check-file-compat.sh \
+    check-launch-screen.sh run-watch-ui-tests.sh check-docs.sh test-check-site.sh check-site.sh add-simulator-runtime.sh; do
+  stub "$d/repo/scripts/$s"
+done
+stub "$d/repo/scripts/add-simulator-runtime.sh" 'echo udid=OLD-1'
+stub "$d/repo/scripts/prepare-simulator.sh" 'echo udid=W-1'
+stub "$d/repo/scripts/ui-test-shards.sh" '[[ $1 != count ]] || { [[ $2 == iphone ]] && echo 2 || echo 1; }'
+stub "$d/repo/scripts/run-ui-test-shard.sh" "[[ \$1 != --device-for ]] || exec '$d/repo/scripts/run-ui-test-shard.real.sh' \"\$@\""
+# The real copy reads build.yml next to it.
+stub "$d/bin/xcodebuild" '[[ $1 != -version ]] || echo "Xcode 27.2"'
+stub "$d/bin/npm"
+stub "$d/bin/swift"
+stub "$d/bin/xcrun" "[[ \$* != 'simctl list runtimes -j' ]] || cat '$d/runtimes' 2>/dev/null || echo '{\"runtimes\": []}'"
+run() { # run [args…]: the exit status and output, with the stand-ins first on PATH
+  rm -f "$d/calls" "$d/env"; : >"$d/calls"
+  status=0
+  output=$(cd "$d/repo" && PATH="$d/bin:$PATH" NOPE_RUN_ALL_DIR="$d/out" scripts/run-all-tests.sh "$@" 2>&1) || status=$?
+}
+# The calls that do work (not the version check, the device lookups or the runtime list).
+calls() { grep -vE '^(xcodebuild -version|run-ui-test-shard.sh --device-for|xcrun simctl list runtimes)' "$d/calls" | cut -d' ' -f1-2 | tr '\n' ';'; }
+
+: >"$d/fail"
+mkdir -p "$d/out/DerivedData-ui/Build/Products"
+run
+check "a full run passes" "$status" 0
+check "a full run runs the steps in CI's order" "$(calls)" \
+  "check-one.sh ;check-two.sh --flag;test-check-coverage.sh ;test-dump-tags.sh ;xcodebuild test;check-coverage.sh $d/out/DerivedData-unit;swift test;xcodebuild build-for-testing;check-launch-screen.sh $d/out/DerivedData-ui/Build/Products/Debug-iphonesimulator/nope.app;ui-test-shards.sh count;run-ui-test-shard.sh 1;run-ui-test-shard.sh 2;ui-test-shards.sh count;run-ui-test-shard.sh 1;prepare-simulator.sh --start;xcodebuild build-for-testing;run-watch-ui-tests.sh platform=watchOS;check-docs.sh $d/out/DerivedData-docs;"
+check "the summary table lists each part and a total" "$(sed -n '/^Step /,$p' <<<"$output" | grep -cE '^(repo-checks|ui-tests 2/2|ui-tests-ipad 1/1|ui-tests-watch|docs|total) ')" 6
+check "the file validators are skipped when they aren't installed" "$(grep -c '^file-compat  *skipped' <<<"$output")" 2
+check "a full run says every step passed" "$(tail -1 <<<"$output")" "Every step that ran passed."
+check "each UI test runs once: no retry, no second run" \
+  "$(grep -E '^run-(ui-test-shard|watch-ui-tests)\.sh [0-9p]' "$d/env" | grep -vc 'NOPE_UI_TEST_RETRY=0 NOPE_UI_TEST_SECOND_RUN=0' || true)/$(grep -cE '^run-(ui-test-shard|watch-ui-tests)\.sh [0-9p]' "$d/env")" 0/4
+check "the other steps keep their environment" "$(grep -E '^(check-one|check-docs)\.sh ' "$d/env" | grep -c NOPE_UI_TEST || true)" 0
+
+echo "run-ui-test-shard.sh 2" >"$d/fail"
+run
+check "a failure fails the run" "$status" 1
+check "a failure stops the run" "$(grep -c 'run-ui-test-shard.sh 1 iPad\|run-watch-ui-tests\|check-docs' "$d/calls" || true)" 0
+check "a failure names the step" "$(grep '^Failed: ' <<<"$output")" "Failed: ui-tests 2/2"
+check "a failure names its log" "$(grep -c "^Log: $d/out/logs/ui-tests-2-2.log$" <<<"$output")" 1
+check "a failure shows the end of its log" "$(grep -c '^stand-in failure$' <<<"$output")" 1
+check "a failure's table row" "$(grep -cE '^ui-tests 2/2 +failed ' <<<"$output")" 1
+
+: >"$d/fail"
+mkdir -p "$d/out/DerivedData-ui/Build/Products"
+run --from ui-tests-ipad
+check "--from starts at the step" "$(calls)" \
+  "ui-test-shards.sh count;run-ui-test-shard.sh 1;prepare-simulator.sh --start;xcodebuild build-for-testing;run-watch-ui-tests.sh platform=watchOS;check-docs.sh $d/out/DerivedData-docs;"
+run --only docs
+check "--only runs one step" "$(calls)" "check-docs.sh $d/out/DerivedData-docs;"
+run --only site
+check "--only runs a step that an option adds" "$(calls)" "npm ci;test-check-site.sh ;check-site.sh --preview;"
+run --from docs --site
+check "--site adds the site's checks after docs" "$(calls)" "check-docs.sh $d/out/DerivedData-docs;npm ci;test-check-site.sh ;check-site.sh --preview;"
+rm -rf "$d/out/DerivedData-ui"
+run --only ui-tests
+check "the UI shards need a build first" "$status" 1
+check "the UI shards name the step to run first" "$(grep -c 'run ui-build first (--from ui-build)' <<<"$output")" 1
+mkdir -p "$d/out/DerivedData-ui/Build/Products"
+run --from docs --oldest-os
+check "--oldest-os without the runtimes: the iOS and watchOS 26 jobs are skipped" "$status/$(grep -c 'skipped: the .* 26.5 Simulator runtime isn.t installed' <<<"$output")" 0/3
+echo '{"runtimes": [{"platform": "iOS", "version": "26.5", "isAvailable": true}, {"platform": "watchOS", "version": "26.5", "isAvailable": true}]}' >"$d/runtimes"
+run --from docs --oldest-os
+check "--oldest-os with the runtimes runs the iOS and watchOS 26 jobs" "$(calls)" \
+  "check-docs.sh $d/out/DerivedData-docs;add-simulator-runtime.sh iOS;xcodebuild test;add-simulator-runtime.sh iOS;run-ui-test-shard.sh 1;add-simulator-runtime.sh watchOS;prepare-simulator.sh --start;xcodebuild build-for-testing;run-watch-ui-tests.sh platform=watchOS;"
+check "the iOS 26 shard runs on build.yml's oldest iPhone and OS" "$(grep -c "^run-ui-test-shard.sh 1 iPhone 17 Pro " "$d/calls")/$(grep -c 'SIMULATOR_OS=26.5' "$d/env")" 1/1
+check "the iOS 26 unit tests run on the iPhone the runtime script gave" "$(grep -c '^xcodebuild test .*-destination id=OLD-1' "$d/calls")" 1
+
+# Each repo-checks command runs in a shell of its own: a failure in the first part of an `&&`
+# list fails the step, though a later command passes.
+cp "$d/repo/.github/workflows/repo-checks.yml" "$d/repo-checks.yml"
+printf '%s\n' 'name: repo checks' 'jobs:' '  repo-checks:' '    steps:' '      - name: One' '        run: scripts/check-one.sh && false && scripts/check-one.sh again' \
+  '      - name: Two' '        run: scripts/check-two.sh --flag' >"$d/repo/.github/workflows/repo-checks.yml"
+run --only repo-checks
+check "a failure inside an && list fails repo-checks" "$status/$(grep '^Failed: ' <<<"$output")" "1/Failed: repo-checks"
+check "a failed repo-checks command stops the step" "$(calls)" "check-one.sh ;"
+printf '%s\n' 'name: repo checks' 'jobs:' '  repo-checks:' '    steps:' '      - name: Block' '        run: |' '          scripts/check-one.sh' >"$d/repo/.github/workflows/repo-checks.yml"
+run --only repo-checks
+check "a run block fails repo-checks, named" "$status/$(grep '^Failed: ' <<<"$output")" "1/Failed: repo-checks"
+check "a run block isn't reported as passed" "$(grep -c 'Every step that ran passed' <<<"$output" || true)" 0
+cp "$d/repo-checks.yml" "$d/repo/.github/workflows/repo-checks.yml"
+# A step that fails before any part runs still fails the run, with the step's name.
+stub "$d/repo/scripts/ui-test-shards.sh" '[[ $1 != count ]] || exit 1'
+run --only ui-tests
+check "no shard count fails the UI test step, named" "$status/$(grep '^Failed: ' <<<"$output")" "1/Failed: ui-tests"
+check "no shard count isn't reported as passed" "$(grep -c 'Every step that ran passed' <<<"$output" || true)" 0
+stub "$d/repo/scripts/ui-test-shards.sh" '[[ $1 != count ]] || { [[ $2 == iphone ]] && echo 2 || echo 1; }'
+
+if [[ $failures -ne 0 ]]; then echo "$failures case(s) failed"; exit 1; fi
+echo "all run-all-tests tests passed"
