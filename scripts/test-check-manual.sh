@@ -312,6 +312,8 @@ expect fail "a token in a title" "is plain text, with no tokens or marks" "sub $
 expect fail "a claim word with no claim and no Honesty string" "marks a statement about processing, privacy or signing" "sub $alpha 'A short opening paragraph' 'Nothing is tracked in this short opening paragraph'"
 expect fail "a claim word in typed text beside a Honesty string" "'track' marks a statement" "sub $alpha 'A short opening paragraph that says what the task is for.' 'With **{ui:Location}** on, the app never tracks you. {ui:Nothing in the file can track you.}'"
 expect fail "a claim word in a title" "'Sign' marks a statement" "sub $alpha 'title: Alpha task' 'title: Signing alpha'"
+expect fail "a claim word in an A to Z entry" "'Track' marks a statement" "sub $alpha 'index: Alpha = q.grid;' 'index: Alpha = q.grid; Tracking, none;'"
+expect pass "an entry's identifier is not read as words" "" "sub $alpha 'controls: q.grid, watch.shutter' 'controls: watch.shutter' && sub $alpha 'index: Alpha = q.grid;' 'index: Alpha = settings.signEachPhoto;' && sub Sources/NopeUI/SettingsSearch.swift '    case formats' \$'    case signEachPhoto = \"settings.signEachPhoto\"\\n    case formats' && rebuild"
 expect fail "a claim word in a summary" "'location' marks a statement" "sub $alpha 'summary: Do the alpha task' 'summary: Keep the location in the alpha task'"
 expect pass "a claim word inside a Honesty sentence needs no claim" "" "sub $alpha 'A short opening paragraph that says what the task is for.' '{ui:Nothing in the file can track you.}' && rebuild"
 

@@ -153,7 +153,7 @@ What `check-manual.sh` fails on:
   more than nine steps; a task with no steps.
 - **Statements that need a source.** A word that marks a statement about processing, tracking,
   the network, signing, metadata, location or privacy, typed in a topic with no `claims:`: in its
-  title, its summary or its body outside a `{ui:...}` token. A quoted string is the app's own
+  title, its summary, its A to Z entries or its body outside a `{ui:...}` token. A quoted string is the app's own
   reviewed text and covers only itself, so a sentence the topic types around it still needs a
   claim.
 - **The structure.** A `related:` topic that is unknown or the topic itself (`related` in the

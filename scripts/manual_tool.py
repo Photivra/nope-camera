@@ -808,11 +808,13 @@ def resolve_topic(topic, group, ctx):
         words += len(block_text(block).split())
         blocks.append(block)
 
-    # Statements that need a source (8.3). Text typed in the topic (its title, its summary and
-    # everything outside a {ui:...} token) that uses a marked word needs a claim of the claim
+    # Statements that need a source (8.3). Text typed in the topic (its title, its summary, its
+    # A to Z entries and everything outside a {ui:...} token) that uses a marked word needs a claim of the claim
     # table. A quoted string is the app's own reviewed text and covers only itself.
     if not header.get("claims"):
-        typed = [(path, header.get("title", "")), (path, header.get("summary", ""))] + literal_by_block
+        # A to Z entries are read as the topic's own words too, without their identifier.
+        entries = [(path, entry.rpartition(" = ")[0] if " = " in entry else entry) for entry in header.get("index", [])]
+        typed = [(path, header.get("title", "")), (path, header.get("summary", ""))] + entries + literal_by_block
         for here, literal in typed:
             word = CLAIM_WORD.search(literal or "")
             if word:
