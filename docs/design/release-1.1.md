@@ -232,7 +232,7 @@ For the Honesty review. "H" marks a sentence that states what is or is not prote
 | 118 | Honesty, What No App Can Remove | Updates to nope. · An update to nope. can read everything nope. can read, and could add a network connection this version does not have. nope. can't protect against its own updates. | H |
 | 119 | Honesty, an entry on sharing (after device check 15) | Sharing from nope. · Share in nope. sends the file as saved, or a copy without optional details, as you choose in When Sharing. The app you send it to may rename it or add its own details. | H |
 | 120 | Honesty, an entry on the Lock Screen camera (only if R8 passes) | The Lock Screen Camera's Settings · The Lock Screen camera uses a copy of your settings. nope. checks that each change arrived, and Settings tells you when one has not. | H |
-| 121 | Honesty, an entry on what the app leaves (after device check 16; each part only if its check passed) | What nope. Leaves on This iPhone · nope. keeps your settings. It adds nothing about your photos to system search or the clipboard, and removes its temporary files after each save and share. | H |
+| 121 | Honesty, an entry on what the app leaves (after device check 16; each part only if its check passed). On an iPad the title ends "on This iPad" | What nope. Leaves on This iPhone · nope. keeps your settings. It adds nothing about your photos to system search or the clipboard, and removes its temporary files after each save and share. | H |
 
 Notes on strings 25, 31 to 34, 51 and 101 to 121:
 
@@ -336,11 +336,41 @@ The Lock Screen camera cannot read the app's shared settings. The app hands it a
 - **The Lock Screen camera itself** shows nothing about this: it cannot know that a newer copy exists. With no copy at all it uses the first-launch settings: every optional detail removed, signing off, When Sharing on As Saved, Shutter Sound off.
 - **What the wording may say:** "hasn't received this change" only when the read-back showed it; if R8 shows the app cannot read the copy back, string 114 replaces it for the cases that cannot be confirmed.
 
-### 9.3 Accessibility
+### 9.3 The states, one by one
+
+The state is the plan's `LockScreenCopyStatus`. The notice is drawn from it and holds no rule of its own.
+
+| State | When | What Settings shows | VoiceOver |
+| --- | --- | --- | --- |
+| Current | The last hand-off was read back and matched; also before any change in this launch | Nothing | Nothing |
+| Checking | A hand-off or its read-back is running | Nothing new: no notice appears for it, and a notice that is already shown stays as it is | Nothing |
+| Not received: failed | The hand-off threw, the read-back differed, or the read-back returned nothing | The notice with string 111 and **Try Again** | The notice, once (9.4) |
+| Not received: too large | The copy is over the system's limit, so nothing was sent (decision 43) | The notice with string 112 and **Try Again** | The notice, once |
+| Trying again | **Try Again** was tapped and its hand-off is running | The same notice; the button is disabled and reads "Trying…" (string 191), with the system's small progress ring in place of no symbol | "Trying…" is the button's label while it is disabled |
+| Still not received | The retry ended as "not received" | The notice as before, the button back to **Try Again** | String 193, once for each retry the person made |
+| Confirmed after a notice | A hand-off is read back and matches while a notice is shown | The notice goes | String 113, once |
+
+- **Where it sits.** The notice is pinned under the navigation bar of the Settings list and of every pushed page, and above the search results while a search is typed. It is one top inset on the Settings navigation stack, so the page scrolls beneath it and no page's own file is edited. It is not dismissible: it goes only when a hand-off is confirmed.
+- **Its size.** It is as wide as the page's rows, with their side margins. It takes at most half of the height under the bar. When the sentence and the button need more than that (the largest text sizes, an iPhone in landscape), the sentence scrolls inside the notice and the button stays in view under it, so at least one Settings row can always be reached.
+- **Its look.** The row fill of Settings, the warning chip's outline (`NopeSize.warningOutline`) and the triangle (`exclamationmark.triangle`) in the warning color (`NopeColor.warning`), the sentence in the primary text color, and **Try Again** as the app's capsule button, at least 44 pt high. No color is written in the view: on a theme other than Standard the triangle is drawn as section 13.3's filled warning chip. In Night Mode the outline, the triangle, the sentence and the button are Night Mode's red on black.
+- **Appearing and going.** It fades in and out with the standard short animation; with Reduce Motion it appears and goes at once. It never slides the page.
+- **iPad.** The same notice at the top of the Settings popover, and of the Night Mode sheet. **Right to left:** the triangle leads on the right, the text is right-aligned, and the triangle is not mirrored.
+- **Two changes in a row.** A hand-off that is still running when the next change comes is replaced by one for the newest settings; the state is worked out only from the newest.
+- **If the copy cannot be read back (R8 fails).** A hand-off that threw and a copy that is too large still show the notice, with strings 111 and 112, because the app knows the copy did not go. A hand-off that returned without an error shows nothing in Settings: string 114 is then not a notice, because it would follow every change; its sentence is used in the Honesty entry and `docs/PRIVACY.md` in place of string 120. This placement waits for R8 and is listed for the owner with it.
+- **Help.** The manual adds a Learn More link under the sentence, which opens the topic `lock-screen-settings` ([manual-1.1.md](manual-1.1.md), 5.3). It is added by the manual's group, not by this one; the notice's layout leaves the line for it between the sentence and the button.
+
+### 9.4 Accessibility
 
 - The notice is one element with the warning's label first ("Warning. The Lock Screen camera hasn't received this change…"), followed by the Try Again button. It is announced once when it appears, at low priority, and not again on each page.
-- Largest text: the sentence wraps above the button. Night Mode: red on black, with the symbol; Differentiate Without Color: the symbol and the words carry it.
+- **Try Again** has the hint of string 192. While its hand-off runs it is disabled and its label is "Trying…". If the retry does not get through, VoiceOver says string 193 once; if it does, string 113.
+- Largest text: the sentence wraps above the button, and scrolls inside the notice when it would take more than half the height (9.3). Night Mode: red on black, with the symbol; Differentiate Without Color: the symbol and the words carry it. Increase Contrast: nothing in the notice is dimmed, and the disabled "Trying…" button keeps the contrast rule of section 18.
 - Voice Control: "Try Again". Switch Control and the keyboard reach it first on the page.
+- The audits run on the notice in each state of 9.3 that shows it: light, dark and Night Mode, the largest text size in portrait and landscape, right to left, and the iPad popover.
+
+### 9.5 Build notes
+
+- **The debug argument** `-NopeSimulatedHandOff <value>` (Debug builds only) replaces the system hand-off, so the UI tests can reach each state: `succeeds`; `fails` (every hand-off throws); `failsOnce` (the first throws and later ones succeed, for Try Again and for the retry on return to the foreground); `tooLarge`; `differs` (the read-back is not what was sent); `empty` (the read-back returns nothing); `slow` (a hand-off takes three seconds, for the "Trying…" state). With the argument present, a settings change in a UI test runs the hand-off code, which UI tests otherwise skip.
+- **Strings:** 111 to 114, 120, and 191 to 193 (section 39.1).
 
 ## 10. The privacy cover (issue 136)
 
@@ -373,6 +403,12 @@ When the app stops being the active app, iOS keeps a picture of its last screen 
 No screen changes. The plan, section 3.12, lists each place the issue names (system search, Siri suggestions, the clipboard, temporary files, logs, error messages, saved scene state, Handoff), what the code does today, the guard that is added and the check that proves it.
 
 What the interface gains is one Honesty entry (string 121) and matching text in `docs/PRIVACY.md`. Both are written after device check 16, and name only what that check and the automated checks showed. A place that could not be checked is left out of the sentence, not described as clean.
+
+Three things the builder would otherwise have to choose:
+
+- **The entry's title follows the device:** "on This iPhone" on an iPhone and "on This iPad" on an iPad, as the app's other device-named sentences do (string 121).
+- **The container scan** is a Debug-only screen, opened with the launch argument `-NopeContainerScan`. It is a plain list for the UI tests, not a design: one row for each file found, with its path inside the container as the row's label, and the single row "Nothing left behind" when the list is empty. It is not reachable from the interface and is not in Release builds.
+- **What is checked in which wave.** The sweep, the scan, and the scan after saves in each format and after a failed save are built and tested by this group in wave 1. The share sheet and its folder do not exist until group G's wave: the scan after a share and after a canceled share, and the test that the share sheet does not offer Copy, are added then to the same test file (the plan, 3.12).
 
 ## 12. Limits on the Honesty screen (issue 137)
 
@@ -605,7 +641,59 @@ Figure: [release-1.1/small-changes.svg](release-1.1/small-changes.svg), panels B
 
 - **Open in Photos (issue 148).** The buttons open Photos through an address Apple does not document. If iOS reports that it did not open, the viewer, or the camera for the Open Photos spot, says "Photos couldn't be opened." with the warning symbol (string 148), announced once to VoiceOver. The button stays: hiding it would leave no way to try again, and the message already says what happened.
 - **Siri and Shortcuts (issue 149).** A self-timer that reaches zero while the photo cannot be taken answers that the timer finished and no photo was taken (string 149), not that it was canceled. A request that waits for a photo stops waiting after a limit and says that it cannot confirm the photo (string 150); the camera is then free for the next request. The limit is the exposure time plus a margin set from the timings of research step R3.
-- **Live Activity (issue 150).** Each update carries a stale date a little after the next expected change: the next photo of an interval series, the end of a countdown. If the app's process has ended and the date passes, the activity stops saying "Running", stops counting down, and says that it may be out of date, with the last count it knew (string 151). Opening the app ends the leftover activity, as today. How iOS draws a stale activity in each place (the Lock Screen, the Dynamic Island, the Apple Watch's Smart Stack) is a device check; the wording is used only where the app draws the text.
+- **Live Activity (issue 150).** Each update carries a stale date a little after the next expected change: the next photo of an interval series, the end of a countdown. If the app's process has ended and the date passes, the activity stops showing its running state, stops counting down, and says that it may be out of date, with the last count it knew (strings 151 and 195 to 199). Opening the app ends the leftover activity, as today. How iOS draws a stale activity in each place (the Lock Screen, the Dynamic Island, the Apple Watch's Smart Stack) is a device check; the wording is used only where the app draws the text.
+
+### 21.1 Siri and Shortcuts: each ending and its answer (issue 149)
+
+Read from the code: a request that takes a photo after a delay waits for the countdown and then for the photo (`outcomeAfterCountdown`). The shot at zero is refused, with nothing shown, when the camera is running but a photo is still being taken or saved, or Compare is open. The Apple Watch's shutter goes through the same request, so it gets the same two fixes.
+
+| How it ended | Siri and Shortcuts say | Photos Saved | The watch says |
+| --- | --- | --- | --- |
+| The person canceled the countdown | "The timer was canceled. No photo was taken." (today's) | 0 | "Timer canceled. No photo taken." (today's) |
+| The countdown reached zero and the shot was refused | String 149 | 0 | "The camera was busy. No photo taken." (today's; true in each case that refuses the shot) |
+| The camera stopped during the countdown | The camera's own sentence, as today | 0 | As today |
+| The wait ran out before the photo was taken and saved | String 150 | 0, meaning none confirmed | String 194 |
+| Anything else | As today | As today | As today |
+
+- **How the two are told apart.** The countdown records how it ended: it reached zero, or it was canceled. "Refused" is: it reached zero, and no photo was started.
+- **The limits.** The wait for the countdown ends at the delay plus the margin. The wait for the photos ends at, for each planned photo, its exposure time plus the save allowance, and the margin once. The exposure time is the manual shutter time when one is set, and otherwise the longest the camera may choose for that lens. Provisional values until research step R3: a save allowance of 5 seconds for each photo and a margin of 10 seconds. R3 replaces them with twice the slowest press-to-saved time it measures, rounded up to a whole second, and the values and their source are recorded beside the constants.
+- **After a wait runs out.** The request ends, so the next request is not answered "still doing an earlier request". Nothing is canceled: if the photo is still being taken, the camera stays busy, a new photo request is answered "nope. is already taking a photo." as today, and a request that takes no photo (the light, stopping a series) is carried out. If the photo is saved later, the camera screen shows it as usual; no second answer is sent.
+- **The watch.** The watch's result for a wait that ran out is new (string 194), shown as a warning with the triangle. A watch app that is older than the phone app shows its existing "Update the app on your phone and watch" for it, as for any message it cannot read.
+- **Accessibility.** The answers are spoken by Siri and shown by Shortcuts; the app draws nothing new on the phone. On the watch, string 194 is the status line's text and its VoiceOver label, announced once as other results are.
+
+### 21.2 Live Activity: the stale date and the out-of-date state (issue 150)
+
+Read from the code: iOS shows the activity only while the app is not on screen, and the camera stops then. What people see is a countdown, a paused series, photos being saved, saving paused, or how the run ended. Panel C shows the Lock Screen layout before and after the stale date.
+
+**The stale date, by phase.** The margin is 30 seconds, provisional until device check 23.
+
+| Phase | The next expected change | Stale date |
+| --- | --- | --- |
+| Counting down | The countdown's end | The countdown's end plus the margin |
+| Running (the app is open, or covered by Control Center or an alert) | The next update, which is sent at most every 30 seconds, or the next photo of an interval series if that is later | The later of the two, plus the margin |
+| Saving (the app left; iOS gives a short time to finish) | Each photo saved, then the end of saving or "Saving paused" | 60 seconds after each update |
+| Paused, a series that stops after a time | The series' end time | The end time plus the margin |
+| Paused, a series with a set number of photos; Saving paused | Nothing, until the app is opened | None, unless the owner decides otherwise (the plan's decision list) |
+| Finished, stopped, failed | Nothing: the activity is ended and iOS removes it after two minutes, as today | None |
+
+When the device's clock changes, the stale date is worked out again with the other dates, as the countdown's end is today.
+
+**What the out-of-date activity shows.** The system tells the views that the content is stale; the views draw from the last content they were given.
+
+| Place | Current (today) | Out of date |
+| --- | --- | --- |
+| Lock Screen and banner | The symbol; the title; the status line; the signing line; the progress bar; Stop when it applies | The symbol and the title, unchanged. Under the title: the triangle with "May be out of date" in the warning color; the last count (strings 195 to 199); "Open nope. to check. Photos already saved are in Photos." No countdown, no progress bar, no Stop |
+| Dynamic Island, expanded | The same parts | The same out-of-date lines; the trailing count is replaced by the triangle; no Stop |
+| Dynamic Island, compact | The symbol, and the countdown or the count | The symbol, and the triangle in place of the countdown or the count |
+| Dynamic Island, minimal | The symbol | The symbol, unchanged |
+| Apple Watch Smart Stack | Drawn by the system from the layouts above | To confirm in device check 23 |
+
+- **The last count** is the one sentence that fits what the activity last knew: photos taken of a series with a set number (string 195); photos taken of a series that stops after a time, or of a burst (196); frames of an Astro run or a focus bracket (197); photos saved, when the activity was saving (198); and "No photo saved when last updated" for a self-timer or a start delay that had saved nothing (199).
+- **No Stop** in the out-of-date state: Stop runs in the app, and the state exists because the app may no longer be running. Tapping the activity opens the app, as always.
+- **Night Mode:** the out-of-date lines are Night Mode's red on black with the triangle; there is no amber in Night Mode. **Themes:** the Live Activity keeps the system's colors or Night Mode's, as today.
+- **VoiceOver** reads the Lock Screen layout as one element: the title, "Warning", "May be out of date", the last count, and the last sentence. The compact triangle's label is the same text. Nothing is announced when the date passes: the app is not running, and the system does not announce it.
+- **Largest text:** each line wraps; nothing is cut off. With no Stop button the lines have the row's full width. **Right to left:** as the current layout, mirrored; the triangle is not mirrored.
+- **The preview hook.** The Debug-only Live Activity gallery shows each phase a second time in its out-of-date state, so the UI tests can read and audit it.
 
 ## 22. Changes without a screen
 
@@ -619,6 +707,42 @@ These issues change tests, CI, the release steps or internal behavior. Their des
 | 155 | The release steps for the App Store record | 3.31 |
 | 157, 158, 159 | Shorter UI test shards, flaky tests, one retry | 3.32 to 3.34 |
 | 160, 161, 162 | TestFlight and the store page from CI, and UI tests on demand | 3.35 to 3.37; figure [release-1.1/ci-release.svg](release-1.1/ci-release.svg) |
+| 163, 164 | Simulator setup on the iOS 26 and watchOS 26 jobs, and two tests that fail on iOS 26.5 | 3.38 |
+| 165 | The C2PA framework's minimum OS version, and the archive check | 3.39 |
+| 187 | One command for every test, run locally before CI | 3.40 |
+| 182 | Live aids staying off after the overlays are rebuilt: fixed in 1.0.0, confirmed here | 3.60 |
+| 58, 81, 126, 145 | Device checks carried over from 1.0.0 | 3.61 |
+| 199 | Four unit tests that do not finish on the iOS 26 runner | The plan, with group W |
+
+### 22.1 Shorter UI shards: what "the same audit coverage" means (issue 157)
+
+The measurements are research step R14, and the order of the cuts is the plan's (3.32). Three things are fixed here so that the builder does not have to choose them.
+
+**The audit coverage table.** It is in `docs/TESTING.md`, under "Audit coverage", between two marker comments so a script can read it. One row is one audited state:
+
+| Column | Values |
+| --- | --- |
+| Screen | The screen or sheet, by the name its navigation title or its design section uses: "Settings › Formats", "Photo Details", "Camera" |
+| State | What is on it when it is audited: "default", "scrolled to the end", "Burst running", "Notice shown" |
+| Text size | default, or largest |
+| Layout | left to right, or right to left |
+| Appearance | dark, light, or Night Mode (and, after group T2, a theme's name) |
+| Device | iPhone, iPad, or both |
+| Checks | all, or the ones left out with the reason's section in `docs/TESTING.md` ("no contrast: Contrast findings set aside by measurement") |
+| Test | `Class/testName` of the one test that audits this state |
+
+**The check,** `scripts/check-audit-coverage.sh`, run in `repo-checks` and by `scripts/run-all-tests.sh`, with its own test `scripts/test-check-audit-coverage.sh`:
+
+1. every test named in the table exists in `App/NopeAppUITests/` or `App/NopeWatchUITests/`, and its body, or a helper it calls in the same file, calls one of the audit helpers;
+2. every test that calls an audit helper is named in at least one row, so no audit runs unlisted;
+3. no two rows are the same state, so an audit that was meant to be removed as a duplicate is seen;
+4. every row of the baseline is still in the table. The baseline, `scripts/audit-coverage-baseline.txt`, is the table as first written, before any audit is moved or removed: the screen, state, text size, layout, appearance, device and checks of each row, without the test's name. A row leaves the baseline only in a commit that says why (the screen was removed, as Burst Limit is).
+
+"The same audit coverage" is rule 4: after the work, each state that was audited before is still audited, with the same checks, by some test. Which test does it may change.
+
+**The first commit** of the work writes the table and the baseline from the tests as they are, and changes no test. The cuts come after it.
+
+**Opening a Settings page directly (R14's cut X3).** The Debug-only launch argument `-NopeSimulatedSettingsPage <page>` opens Settings on that page at launch; `<page>` is the identifier of the row that opens it (`settings.formats`, `settings.details`, and so on, the values of `SettingsPage`), or `settings` for the list. A second argument, `-NopeSimulatedSettingsRow <row identifier>`, scrolls that page to the row, as opening a search result does. An unknown value opens the camera and logs nothing. For each page, one test still opens it by tapping through Settings, and the coverage table's State column says "opened by tapping" for it; the tests that use the argument are the ones that only need the page's state.
 
 ## 23. Draft strings added on 2026-11-22
 
@@ -656,7 +780,7 @@ For the Honesty review, as section 6. Numbers continue from 121.
 | 148 | Viewer and camera, when Photos did not open | Photos couldn't be opened. | H |
 | 149 | Siri and Shortcuts, the timer reached zero and the photo could not be taken | The timer finished, but the photo couldn't be taken. No photo was taken. | H |
 | 150 | Siri and Shortcuts, the wait for a photo ran out | nope. didn't finish taking the photo in time. Open nope. to see whether it was saved. | H |
-| 151 | Live Activity, out of date | May be out of date · %@ when last updated · Open nope. to see the series | H |
+| 151 | Live Activity, out of date: the label, and the last sentence. The last count between them is one of strings 195 to 199 (section 21.2) | May be out of date · Open nope. to check. Photos already saved are in Photos. | H |
 
 Notes:
 
@@ -1018,8 +1142,17 @@ For the Honesty review, as sections 6, 23 and 38. Numbers continue from 190. Wri
 
 | # | Where | Text | H |
 | --- | --- | --- | --- |
+| 191 | Settings, the Lock Screen camera notice: the button while its retry runs (section 9.3) | Trying… | |
+| 192 | The same notice: VoiceOver's hint for Try Again | Sends your settings to the Lock Screen camera again. | H |
+| 193 | The same notice: VoiceOver, when a retry did not get through | The Lock Screen camera still hasn't received your settings. | H |
+| 194 | Apple Watch, the result when the wait for the photo ran out (section 21.1) | Can't confirm the photo. Check your phone. | H |
+| 195 | Live Activity, out of date: the last count of a series with a set number of photos (section 21.2) | %lld of %lld photos taken when last updated | H |
+| 196 | The same, for a series that stops after a time, and for a burst | %lld photos taken when last updated | H |
+| 197 | The same, for an Astro run and a focus bracket | %lld of %lld frames taken when last updated | H |
+| 198 | The same, when the activity was saving | %lld of %lld photos saved when last updated | H |
+| 199 | The same, for a self-timer or a start delay that had saved nothing | No photo saved when last updated | H |
 
-No string is added for these groups yet.
+Groups A, U, Y, W and X add no string: their work is in tests, scripts and documents. Group J adds none (string 121 is group K's). Strings 200 to 209 are unused.
 
 ### 39.2 Groups T1, T2, R, B, S, N, Z and CV (strings 210 to 229)
 
