@@ -117,8 +117,9 @@ subset, so the fonts are unchanged.
 Run on the Mac with `taskpolicy -b nice -n 19`; no Xcode, no Simulator, no browser checks:
 
 - `scripts/build-site.py --preview`: builds.
-- `scripts/site_checks.py --preview _site`: fails only on the content point below (three topics
-  linked from one other topic each). Everything else passes.
+- `scripts/site_checks.py --preview _site`: passes, after the merge of `int-1.1.0` at a17557c3
+  (group MW's related topics). Before it, it failed only on three topics linked from one other
+  topic each.
 - `scripts/test-check-site.sh`: 147 passed, 0 failed (91 before this branch).
 - `scripts/check-manual.sh` and `scripts/check-manual.sh --site _site`: pass (64 topics; the
   committed app file is not compared until group MA adds it).
@@ -140,13 +141,8 @@ its own case.
 - **Topics (group MW).** 16 topics of the 80 are not in the output (14 waiting for their feature,
   two behind `accessibility-pass`, `half-press` behind its gate). Each gets its page, Markdown,
   index line, `llms.txt` line and A to Z entries with no change here.
-- **Three topics are linked from only one other topic page** (design 10.2 asks for two):
-  `watch-remote` (alone in its group until `watch-burst` and `watch-status` are in the output),
-  `open-the-camera` and `about-and-licenses` (first or last of their groups, and named in no other
-  topic's Related). A `related:` line in one more topic each fixes it; that is topic content, so it
-  is MW's, and the site check fails until then.
-- **Two topics have no Related list**: `fast-shutter` and `watch-remote` (design 10.2: at least two
-  per topic). The site draws no Related heading for them; no check enforces the count.
+- **Links between topics**: done by group MW in a17557c3 (every topic is linked from at least two
+  others; `fast-shutter` and `watch-remote` have Related lists), merged here.
 - **Pictures (group MP).** None is captured. When MP captures them: run
   `node tools/render-images.mjs --manual` in `site/`, commit `site/assets/help/`, and the pictures
   appear. The tool assumes the iPhone Simulator captures at 3× and the watch at 2× (the natural
@@ -164,28 +160,20 @@ its own case.
 
 ## Hand-offs
 
-- **MW:** add a `related:` link to `watch-remote`, `open-the-camera` and `about-and-licenses` from
-  one more topic each, and Related topics for `fast-shutter` and `watch-remote`.
 - **MP:** after capturing, run `node tools/render-images.mjs --manual` in `site/` and commit
   `site/assets/help/` with the captures; confirm the 3× and 2× scales in the tool.
 - **K:** the home page's Help link; the shared rules above; extend the `/llms.txt` check.
 - **Integration:** `llms.txt` also needs `MT.md` and `MW.md` (`check-repo.sh` fails on those two
   until then, as before this branch).
 
-## For the owner or the design lead
+## Decided by the owner (2026-11-29)
 
-1. **AVIF.** The design asks for AVIF and WebP with a PNG fallback. Chrome's canvas has no AVIF
-   encoder and no AVIF encoder is in the pinned tools, so pictures are WebP and PNG; the build
-   writes an AVIF `source` if a file is ever recorded. AVIF needs a new tool (a dependency,
-   which needs approval) or stays out.
-2. **Where "Help" sits in the header**: after Accessibility and before Source code, as the
-   figure has it among the site's own pages; the figure has no Source code link.
-3. **Text for the site-only sentences beyond 20.6** (all `claims: ["none"]`): the A to Z and
-   one-page descriptions, "See {title}", the stub's heading and description, the landmark
-   labels, the `llms.txt` headings and lines, the support page's `helpLink` ("Help explains every
-   feature and setting, and what to do when something goes wrong. If it doesn't answer your
-   question:") and the not-found page's "These are the site's main pages:". For the wording
-   review.
-4. **The version line** says the version in `Config/Base.xcconfig`, as the rest of the site does:
-   it reads 1.0.0 on this branch and 1.1.0 once the release sets it. The site is published only
-   from a release, so a published page names the version it describes.
+1. **No AVIF:** pictures are WebP with a PNG fallback.
+2. **Help in the header and footer** goes after Accessibility, as built.
+3. **The site-only sentences** (those of 20.6 and the ones this group added: the A to Z and
+   one-page descriptions, "See {title}", the stub's heading and description, the landmark labels,
+   the `llms.txt` headings and lines, the support page's `helpLink` and the not-found page's
+   "These are the site's main pages:") go into the owner's wording review with the rest.
+
+The version line says the version in `Config/Base.xcconfig`, as the rest of the site does: 1.0.0 on
+this branch, 1.1.0 once the release sets it; the site is published only from a release.

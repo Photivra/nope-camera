@@ -62,7 +62,7 @@ BUDGETS = {
     # the site's page budget ("html").
     "html_help_long": 16 * KB,  # /help/ and /help/a-z/
     "html_help_all": 70 * KB,   # /help/all/
-    "help_picture": 45 * KB,    # a picture, in a format a phone loads (AVIF or WebP)
+    "help_picture": 45 * KB,    # a picture, in the format a phone loads (WebP)
     "help_topic_all": 200 * KB,
     "help_topic_first_view": 110 * KB,
 }

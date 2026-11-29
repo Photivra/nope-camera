@@ -14,8 +14,7 @@
 // as WebP and as a PNG fallback, into site/assets/help/, with site/assets/help/manifest.json
 // recording the capture each was made from (scripts/site_manual.py refuses a picture made from
 // another capture). The images are drawn on a canvas and encoded by Chrome, so they carry no
-// metadata. AVIF is not written: Chrome's canvas has no AVIF encoder, and no other encoder is in
-// the pinned tools (docs/plans/notes-1.1/MS.md).
+// metadata. No AVIF (owner's decision, 2026-11-29; docs/plans/notes-1.1/MS.md).
 //   node tools/render-images.mjs --manual
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";

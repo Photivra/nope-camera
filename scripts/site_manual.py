@@ -35,8 +35,9 @@ FIXED_FOLDERS = ("a-z", "all")
 # The site's images of the manual's pictures, and the record of what they were made from.
 IMAGES = "site/assets/help"
 IMAGES_MANIFEST = IMAGES + "/manifest.json"
-# The image formats, best first; a picture's <img> is the last one (the PNG fallback).
-IMAGE_TYPES = (("avif", "image/avif"), ("webp", "image/webp"), ("png", "image/png"))
+# The image formats, best first; a picture's <img> is the last one (the PNG fallback). WebP and
+# PNG only: the owner decided on 2026-11-29 that the site has no AVIF.
+IMAGE_TYPES = (("webp", "image/webp"), ("png", "image/png"))
 # The `sizes` of a picture: the column's width on a phone (the page's side margins are 1rem),
 # at most the picture's natural width (design, 20.5, rule 3).
 SIZES = "(max-width: {break_rem}rem) calc(100vw - 2rem), {width}px"
