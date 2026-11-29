@@ -105,7 +105,7 @@ Rules: one meaning for each color; never color alone; no yellow as a status colo
 
 Colors are written only in `DesignTokens.swift` and `Sources/NopeCore/NopeTheme.swift`. `scripts/check-architecture.sh` ("Color literals") fails on a color written anywhere else in `Sources/NopeUI`: a `Color`, `UIColor`, `CGColor` or `NSColor` initializer, a named system color (`Color.clear` is allowed), a shorthand such as `.white` or `.black`, `#colorLiteral`, or a `NopeRGB` value written by hand. A view that shows a theme in its own colors uses `NopeColor.swatch(_:)`.
 
-The tokens `DesignTokens.swift` adds for the drawing, not in the table: `selectedLabel` (black; B), `selectedLabelSecondary` (`#3A3A3C`; the selected secondary), `hairline` (black; B), `row` and `page` (the system's with Standard; row color and B), `separator` (the system's with Standard; the palette's separator), `tint` and `primaryStyle`, `tertiaryStyle` (the system's with Standard; F and the secondary text); fixed: `nightOutlineUnderMultiply`, `controlFillNight`, `nightRowUnderMultiply`, `nightBackground`, `nightInk` (white under the multiply), `nightInkDark`, `nightTrackUnderMultiply`, `unmultiplied` (the multiply that changes nothing), `pictureGuide` and `pictureGuideEdge` (white and black: the grid, the level, the focus square, the histogram and the Compare divider, drawn on the picture), `pictureEmpty`, `viewfinderPlaceholder`, `privacyCover` and `privacyCoverLabel` (the viewer's and Compare's covers), `hitArea`, and the filled marks of release-1.1.md 13.11: `warningFill` (`#FF9F0A`), `stopFill` (`#FF7169`) and `markInk` (black; 10.22:1 and 7.82:1 on the two fills), from `NopeMarkColors` in `NopeTheme.swift`.
+The tokens `DesignTokens.swift` adds for the drawing, not in the table: `selectedLabel` (black; B), `selectedLabelSecondary` (`#3A3A3C`; the selected secondary), `hairline` (black; B), `row` and `page` (the system's with Standard; row color and B), `cameraBackground` (`launchBackground` with Standard; B), `pageStyle` (the system's `.background` with Standard; B: the page of every screen and sheet that isn't the camera), `separator` (the system's with Standard; the palette's separator), `tint` and `primaryStyle`, `tertiaryStyle` (the system's with Standard; F and the secondary text); fixed: `nightOutlineUnderMultiply`, `controlFillNight`, `nightRowUnderMultiply`, `nightBackground`, `nightInk` (white under the multiply), `nightInkDark`, `nightTrackUnderMultiply`, `unmultiplied` (the multiply that changes nothing), `pictureGuide` and `pictureGuideEdge` (white and black: the grid, the level, the focus square, the histogram and the Compare divider, drawn on the picture), `pictureEmpty`, `viewfinderPlaceholder`, `privacyCover` and `privacyCoverLabel` (the viewer's and Compare's covers), `hitArea`, and the filled marks of release-1.1.md 13.11: `warningFill` (`#FF9F0A`), `stopFill` (`#FF7169`) and `markInk` (black; 10.22:1 and 7.82:1 on the two fills), from `NopeMarkColors` in `NopeTheme.swift`.
 
 **Night mode rows.** In night mode every settings page and sheet (`NopeForm` and `NopeList`) draws its rows in `nightRowUnderMultiply`, `Color(white: 0x1C / 255)`, shown as `#1C0000` under the multiply, on a black page (`#000000`), as the dark appearance does outside a sheet (`#1C1C1E` rows on black). Contrast: the night red `#FF0000` is 5.0:1 on `#1C0000`. The system's sheet rows, `#2C2C2E`, showed as `#2C0000`, 4.74:1, which the iOS 26.5 accessibility audit reported as "Contrast nearly passed"; they are no longer used in night mode. Outside night mode the system's rows and page are unchanged with Standard; another theme draws its row color on B.
 
@@ -118,7 +118,7 @@ A theme is two 8-bit sRGB colors, B and F. Standard alone also has an accent, `#
 | Rows | B stepped 0.30 toward the extreme away from F (black under light text, white under dark text), when that step is at least 1.12:1 from B; otherwise 0.11 toward F | `#1C1C1C` (the system draws `#1C1C1E`) |
 | Button fill | 0.50 away, or 0.20 toward F, with the rows' choice | `#333333` |
 | Panel | 0.15 away, or 0.06 toward F, with the rows' choice | `#0F0F0F` (not drawn: Standard keeps 1.0.0's black) |
-| Secondary text | B mixed 0.69 of the way to F, raised in steps of 0.01 until it is 4.5:1 on B and on the rows | `#B0B0B0` |
+| Secondary text | B mixed 0.69 of the way to F, raised in steps of 0.01 until it is 4.5:1 on B, the rows, the button fill and the backing at its worst (the panel at 90% over white and over black) | `#B0B0B0` |
 | Idle words | 0.83 of the way, or the secondary text's share if higher | `#D4D4D4` |
 | Selected fill, selected label | F, B | white, black |
 | Selected secondary | B mixed 0.23 of the way to F, lowered in steps of 0.01 until it is 4.5:1 on F | `#3B3B3B` (1.0.0 draws `#3A3A3C`) |
@@ -127,19 +127,23 @@ A theme is two 8-bit sRGB colors, B and F. Standard alone also has an accent, `#
 
 Mixing is per sRGB component, rounded to the nearest 8-bit step (a half to the even step). The provided themes, each held to the rule of release-1.1.md 13.4 by `NopeThemeTests` (text 7:1 on B and on rows, 4.5:1 on button fills, secondary text 4.5:1, the selected label 7:1 on its fill):
 
-| Theme | B | F | Text on B | Text on rows | Text on buttons | Secondary (least) |
-| --- | --- | --- | --- | --- | --- | --- |
-| Standard | `#000000` | `#FFFFFF` (accent `#40C8E0`) | 21.00 | 17.04 | 12.63 | 7.86 |
-| Hot Pink | `#FF69B4` | `#000000` | 7.93 | 10.47 | 12.79 | 4.94 |
-| Green | `#46552C` | `#FFFFFF` | 8.09 | 11.69 | 14.85 | 4.85 |
-| Red | `#A3120F` | `#FFFFFF` | 7.92 | 11.81 | 14.99 | 4.54 |
-| Blue | `#0B3C8C` | `#FFFFFF` | 10.30 | 13.84 | 16.38 | 5.76 |
-| Orange | `#FF8A1F` | `#000000` | 8.91 | 11.41 | 13.54 | 5.29 |
-| Purple and Yellow | `#3F2378` | `#FFD60A` | 8.63 | 10.89 | 12.26 | 4.83 |
-| White | `#FFFFFF` | `#1C1C1E` | 17.01 | 13.63 | 11.25 | 4.88 |
-| Gray | `#4A4A4A` | `#FFFFFF` | 8.86 | 12.45 | 15.33 | 5.24 |
+| Theme | B | F | Text on B | Text on rows | Text on buttons | Secondary share | Secondary on B and rows (least) | Secondary anywhere (least) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Standard | `#000000` | `#FFFFFF` (accent `#40C8E0`) | 21.00 | 17.04 | 12.63 | 0.69 | 7.86 | 5.83 |
+| Hot Pink | `#FF69B4` | `#000000` | 7.93 | 10.47 | 12.79 | 0.69 | 4.94 | 4.61 |
+| Green | `#46552C` | `#FFFFFF` | 8.09 | 11.69 | 14.85 | 0.71 | 5.04 | 4.57 |
+| Red | `#A3120F` | `#FFFFFF` | 7.92 | 11.81 | 14.99 | 0.71 | 4.54 | 4.54 |
+| Blue | `#0B3C8C` | `#FFFFFF` | 10.30 | 13.84 | 16.38 | 0.69 | 5.76 | 5.09 |
+| Orange | `#FF8A1F` | `#000000` | 8.91 | 11.41 | 13.54 | 0.69 | 5.29 | 4.86 |
+| Purple and Yellow | `#3F2378` | `#FFD60A` | 8.63 | 10.89 | 12.26 | 0.75 | 5.43 | 4.59 |
+| White | `#FFFFFF` | `#1C1C1E` | 17.01 | 13.63 | 11.25 | 0.73 | 5.60 | 4.62 |
+| Gray | `#4A4A4A` | `#FFFFFF` | 8.86 | 12.45 | 15.33 | 0.69 | 5.24 | 4.62 |
 
-Custom colors go through the same function and are not checked. Where words sit on a color that can be anything (the Custom tile's name), `NopeRGB.readableInk` gives black or white, whichever has more contrast: at least 4.58:1 whatever the color. A theme other than Standard also sets the light or dark appearance of every screen (light when F is the darker), and the rows, separators and page of `NopeForm` and `NopeList`. The theme drawn is observable (`NopeThemeState`): a view that reads a token is drawn again when the theme changes, without a new identity, so an open sheet stays open. Only Standard can be chosen until the Appearance setting is built (issue 138, part 2).
+"Secondary anywhere" is the least of secondary text on B, the rows, the button fill and the backing over white and over black (`NopeThemePalette.secondaryGrounds`).
+
+Custom colors go through the same function and are not checked. Where words sit on a color that can be anything (the Custom tile's name), `NopeRGB.readableInk` gives black or white, whichever has more contrast: at least 4.58:1 whatever the color. A theme other than Standard also sets the light or dark appearance of every screen (light when F is the darker), and the rows, separators and page of `NopeForm` and `NopeList`. The theme drawn is observable (`NopeThemeState`): a view that reads a token is drawn again when the theme changes, without a new identity, so an open sheet stays open. **Switches.** With Standard outside night mode a switch is the system's. In night mode it is drawn by `NightModeSwitch`: on is a filled track with a dark knob, off an outlined track with a red knob. In a theme other than Standard it is drawn the same way in the theme's colors (owner's decision): on is a track in F with a knob in B; off is a 1.5 pt outline in the secondary text color with a knob in F.
+
+Only Standard can be chosen until the Appearance setting is built (issue 138, part 2).
 
 ## Materials: `enum NopeMaterial`
 
@@ -148,7 +152,7 @@ Custom colors go through the same function and are not checked. Where words sit 
 | `backing` | `.ultraThinMaterial` under `panel` (black) at 86%; solid `panel` with Reduce Transparency or Increase Contrast (today's `darkBacking()`, renamed) | Everything on the picture |
 | `solid` | `panel` (black) | Failure banner, pause messages |
 | `tile` | `Color(.systemGray).opacity(0.3)` over `backing`; in a theme other than Standard the theme's `controlFill` at 30% over `backing`, and solid `controlFill` with Reduce Transparency or Increase Contrast | Tiles and buttons inside panels and dials |
-| `rowOverlay` | `background` (black) at 72% | Lens row and drive strip where they overlay the picture |
+| `rowOverlay` | `background` (black) at 72%; 95% in a theme other than Standard | Lens row and drive strip where they overlay the picture |
 
 ## Motion: `enum NopeMotion` (`Animation`)
 

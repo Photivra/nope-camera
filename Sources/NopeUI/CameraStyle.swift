@@ -1,3 +1,4 @@
+import NopeCore
 import SwiftUI
 
 /// The camera screen's colors and backings, one meaning each (issue #68, "Colors").
@@ -196,14 +197,18 @@ enum NightStyle {
 
 /// The switch in night mode: on is a filled track with a dark knob, off is an outlined track
 /// with a red knob (`docs/design/BUILD-SPEC.md`, 3.10, "Night mode"), so on and off differ by
-/// more than the knob's side, as the 0.3.0 night-mode finding asked. Outside night mode it is
-/// the system's switch, unchanged. ``NightModeStyle`` applies it; a toggle with its own style
+/// more than the knob's side, as the 0.3.0 night-mode finding asked. In a theme other than
+/// Standard it is drawn the same way in the theme's colors (owner's decision, issue #138): on is
+/// a track in the text color with a knob in the background color, off is an outlined track with
+/// a knob in the text color. With Standard outside night mode it is the system's switch,
+/// unchanged. ``NightModeStyle`` applies it; a toggle with its own style
 /// keeps that style.
 struct NightModeSwitchStyle: ToggleStyle {
     /// Creates the style. It holds no state.
     init() {}
 
-    /// The toggle: the system's outside night mode, ``NightModeSwitch`` in it.
+    /// The toggle: ``NightModeSwitch``, which draws the system's switch with Standard outside
+    /// night mode.
     ///
     /// - Parameter configuration: The toggle's label and state.
     func makeBody(configuration: Configuration) -> some View {
@@ -242,16 +247,54 @@ struct NightModeSwitch: View {
         self.configuration = configuration
     }
 
-    /// The system switch, or the night drawing.
-    var body: some View {
+    /// The colors of a switch drawn by the app, or `nil` for the system's switch.
+    struct Colors: Equatable {
+        /// The track's fill when on.
+        let onTrack: Color
+
+        /// The knob when on.
+        let onKnob: Color
+
+        /// The track's outline when off.
+        let offOutline: Color
+
+        /// The knob when off.
+        let offKnob: Color
+    }
+
+    /// The colors to draw a switch with: night mode's whites and grays under the red multiply;
+    /// in a theme other than Standard, the theme's own colors (on: the text color with a knob in
+    /// the background color; off: an outline in the secondary text color, 4.5:1 or more on the
+    /// background in every provided theme, with a knob in the text color); with Standard, `nil`,
+    /// the system's switch.
+    ///
+    /// - Parameters:
+    ///   - isNightMode: Whether night mode is on.
+    ///   - theme: The theme drawn now.
+    /// - Returns: The colors, or `nil` for the system's switch.
+    static func colors(isNightMode: Bool, theme: NopeTheme) -> Colors? {
         if isNightMode {
+            return Colors(
+                onTrack: NopeColor.nightInk, onKnob: NopeColor.nightInkDark,
+                offOutline: NopeColor.nightOutlineUnderMultiply, offKnob: NopeColor.nightInk)
+        }
+        guard !theme.isStandard else { return nil }
+        let palette = theme.palette
+        return Colors(
+            onTrack: NopeColor.swatch(palette.label), onKnob: NopeColor.swatch(palette.background),
+            offOutline: NopeColor.swatch(palette.labelSecondary), offKnob: NopeColor.swatch(palette.label))
+    }
+
+    /// The system switch, or the drawn one.
+    var body: some View {
+        if let colors = Self.colors(isNightMode: isNightMode, theme: NopeThemeState.drawn.theme) {
             Button {
                 configuration.isOn.toggle()
             } label: {
                 HStack(spacing: NopeSpace.s) {
                     configuration.label
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    track
+                    track(colors)
                 }
                 .contentShape(.rect)
             }
@@ -265,18 +308,20 @@ struct NightModeSwitch: View {
         }
     }
 
-    /// The track and knob: filled with a dark knob when on, outlined with a red knob when off.
-    private var track: some View {
+    /// The track and knob: filled with a knob in the other color when on, outlined when off.
+    ///
+    /// - Parameter colors: The colors to draw with.
+    private func track(_ colors: Colors) -> some View {
         let isOn = configuration.isOn
         let knob = Self.trackSize.height - Self.knobInset * 2
         return ZStack(alignment: isOn ? .trailing : .leading) {
             Capsule()
-                .fill(isOn ? NopeColor.nightInk : Color.clear)
+                .fill(isOn ? colors.onTrack : Color.clear)
             Capsule()
-                .strokeBorder(NopeColor.nightOutlineUnderMultiply, lineWidth: NopeSize.warningOutline)
+                .strokeBorder(colors.offOutline, lineWidth: NopeSize.warningOutline)
                 .opacity(isOn ? 0 : 1)
             Circle()
-                .fill(isOn ? NopeColor.nightInkDark : NopeColor.nightInk)
+                .fill(isOn ? colors.onKnob : colors.offKnob)
                 .frame(width: knob, height: knob)
                 .padding(Self.knobInset)
         }
@@ -373,7 +418,12 @@ struct SecondaryText: ShapeStyle {
     /// background (#F2F2F7), above WCAG 2.2's 4.5:1 for body text.
     static var lightGray: Color { NopeColor.labelSecondaryLight }
 
-    /// Creates the style. It holds no state.
+    /// The theme's secondary text, or `nil` with Standard. Read when the style is made, inside
+    /// the body that makes it, so the read is tracked and a theme change draws that body again;
+    /// a read inside ``resolve(in:)`` would not be tracked.
+    private let themed: Color? = NopeColor.isStandardTheme ? nil : NopeColor.labelSecondary
+
+    /// Creates the style, reading the theme drawn now.
     init() {}
 
     /// The style for the environment.
@@ -381,7 +431,7 @@ struct SecondaryText: ShapeStyle {
     /// - Parameter environment: The view's environment.
     func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
         if environment.isNightMode { return AnyShapeStyle(NopeColor.nightInk) }
-        if !NopeColor.isStandardTheme { return AnyShapeStyle(NopeColor.labelSecondary) }
+        if let themed { return AnyShapeStyle(themed) }
         return environment.colorScheme == .light ? AnyShapeStyle(Self.lightGray) : AnyShapeStyle(.secondary)
     }
 }

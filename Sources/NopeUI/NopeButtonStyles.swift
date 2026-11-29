@@ -1,3 +1,4 @@
+import NopeCore
 import SwiftUI
 
 // The custom button types of release 1.0.0 (docs/design/tokens.md, "Button types"). Seven types
@@ -666,7 +667,10 @@ public struct NopeButtonGallery: View {
         }
         .foregroundStyle(NopeColor.label)
         .background(NopeColor.background)
-        .environment(\.colorScheme, .dark)
+        .environment(
+            \.colorScheme,
+            ScreenAppearance.camera.colorScheme(isNightMode: false, system: nil, theme: NopeThemeState.drawn.theme)
+                ?? .dark)
         .nightModeStyle(isNightMode)
     }
 

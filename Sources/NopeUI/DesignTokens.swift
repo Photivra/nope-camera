@@ -366,6 +366,18 @@ enum NopeColor {
     /// the panels drawn on black, such as the guide's figures, the Q list and a badge's backing.
     static var background: Color { themed(.black, \.background) }
 
+    /// Themed. The camera screen's background: ``launchBackground`` (black) with Standard, so
+    /// the app's first frame is the launch screen's black; the theme's background otherwise. In
+    /// Night Mode the drawn theme is Standard, so it stays black.
+    static var cameraBackground: Color { themed(launchBackground, \.background) }
+
+    /// Themed. The page behind a screen or sheet that isn't the camera: the system's
+    /// `.background` with Standard, which follows the light or dark setting as in 1.0.0; the
+    /// theme's ``background`` otherwise.
+    static var pageStyle: AnyShapeStyle {
+        drawn.theme.isStandard ? AnyShapeStyle(.background) : AnyShapeStyle(background)
+    }
+
     /// Themed. Black: the solid panels over the picture (``NopeMaterial/solid``, and
     /// ``NopeMaterial/backing`` when it is solid) and the dimming over the backing's material.
     static var panel: Color { themed(.black, \.panel) }
@@ -657,8 +669,10 @@ enum NopeMaterial: CaseIterable, Sendable {
     /// The opacity of the system gray in ``tile``: 30%.
     static let tileFillOpacity: Double = 0.3
 
-    /// The opacity of the black in ``rowOverlay``: 72%.
-    static let rowOverlayOpacity: Double = 0.72
+    /// Themed. The opacity of ``NopeColor/background`` in ``rowOverlay``: 72% with Standard, as
+    /// in 1.0.0; 95% in another theme, whose background may be light or saturated, so text on
+    /// the overlaid rows keeps close to its contrast on the background over any scene.
+    static var rowOverlayOpacity: Double { NopeColor.isStandardTheme ? 0.72 : 0.95 }
 
     /// The material's name in docs/design/tokens.md.
     var name: String {
@@ -672,7 +686,7 @@ enum NopeMaterial: CaseIterable, Sendable {
 
     /// Whether the material is drawn as solid black instead of a translucent material: with
     /// Reduce Transparency or Increase Contrast, for ``backing`` and the backing under ``tile``;
-    /// always for ``solid``; never for ``rowOverlay``, which is a fixed 72% black.
+    /// always for ``solid``; never for ``rowOverlay``, which is a fixed share of the background.
     ///
     /// - Parameters:
     ///   - reduceTransparency: Whether Reduce Transparency is on.

@@ -148,6 +148,8 @@ struct DesignTokensTests {
         #expect(NopeColor.page == nil)
         #expect(NopeColor.tint == nil)
         #expect(NopeColor.separator == nil)
+        #expect(NopeColor.cameraBackground == NopeColor.launchBackground)
+        #expect(NopeMaterial.rowOverlayOpacity == 0.72)
         #expect(NopeMaterial.tileGray == Color(uiColor: .systemGray))
         // With Standard a tile is 1.0.0's 30% system gray over its backing, solid or not.
         #expect(NopeMaterial.tileOverlay(isSolid: false) == Color(uiColor: .systemGray).opacity(0.3))
@@ -206,6 +208,30 @@ struct DesignTokensTests {
         }
         #expect(ScreenAppearance.system.colorScheme(isNightMode: false, system: .light, theme: .standard) == .light)
         #expect(ScreenAppearance.camera.colorScheme(isNightMode: false, system: .light, theme: .standard) == .dark)
+    }
+
+    /// The switch (owner's decision, issue #138): the system's with Standard; Night Mode's drawing
+    /// in Night Mode, whatever the theme; in another theme the same drawing in the theme's
+    /// colors: on a track in the text color with a knob in the background color, off an outline
+    /// in the secondary text color with a knob in the text color.
+    @Test func switchesAreDrawnInTheThemesColors() {
+        #expect(NightModeSwitch.colors(isNightMode: false, theme: .standard) == nil)
+        let night = NightModeSwitch.Colors(
+            onTrack: NopeColor.nightInk, onKnob: NopeColor.nightInkDark,
+            offOutline: NopeColor.nightOutlineUnderMultiply, offKnob: NopeColor.nightInk)
+        for theme in NopeTheme.provided {
+            #expect(NightModeSwitch.colors(isNightMode: true, theme: theme) == night)
+            guard !theme.isStandard else { continue }
+            let palette = theme.palette
+            let colors = NightModeSwitch.colors(isNightMode: false, theme: theme)
+            #expect(Self.hex(colors?.onTrack ?? .clear) == palette.label.description + "FF")
+            #expect(Self.hex(colors?.onKnob ?? .clear) == palette.background.description + "FF")
+            #expect(Self.hex(colors?.offOutline ?? .clear) == palette.labelSecondary.description + "FF")
+            #expect(Self.hex(colors?.offKnob ?? .clear) == palette.label.description + "FF")
+            // The knob stands out from the on track, and the off outline from the background.
+            #expect(palette.background.contrast(with: palette.label) >= 7)
+            #expect(palette.labelSecondary.contrast(with: palette.background) >= 4.5)
+        }
     }
 
     @Test func materialTokensMatchTheDesign() throws {

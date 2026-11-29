@@ -306,7 +306,7 @@ struct CameraReadyView: View {
                     .frame(idealWidth: 420, idealHeight: 560)
                     // Opaque: a translucent sheet or popover lets the live picture through and
                     // fails the contrast audit.
-                    .presentationBackground(.background)
+                    .presentationBackground(NopeColor.pageStyle)
                     // Full height: at half height the explanation is cut off at large text sizes.
                     .presentationDetents([.large])
             }
@@ -320,7 +320,7 @@ struct CameraReadyView: View {
                 lenses: model.capabilities?.lenses ?? [], session: model.sessionPhotos.photos)
                 // Red on black in night mode, as every other sheet of the camera.
                 .nightModeStyle(isNightMode)
-                .presentationBackground(.background)
+                .presentationBackground(NopeColor.pageStyle)
                 // Page sized on iPad: in the shorter form sheet the list's last rows sat at the
                 // sheet's lower edge, where the audit measured them against the dimmed camera.
                 .presentationSizing(.page)
@@ -336,7 +336,7 @@ struct CameraReadyView: View {
         .sheet(isPresented: $showsAstroSettings) {
             AstroSheet(model: model)
                 .nightModeStyle(isNightMode)
-                .presentationBackground(.background)
+                .presentationBackground(NopeColor.pageStyle)
                 .presentationDetents([.large])
                 .presentationSizing(.page)
         }
@@ -348,7 +348,7 @@ struct CameraReadyView: View {
         .sheet(isPresented: $showsIntervalSettings) {
             IntervalSheet(model: model)
                 .nightModeStyle(isNightMode)
-                .presentationBackground(.background)
+                .presentationBackground(NopeColor.pageStyle)
                 .presentationDetents([.large])
                 .presentationSizing(.page)
         }
@@ -357,7 +357,7 @@ struct CameraReadyView: View {
         .sheet(isPresented: $showsBracketSettings) {
             BracketSheet(model: model)
                 .nightModeStyle(isNightMode)
-                .presentationBackground(.background)
+                .presentationBackground(NopeColor.pageStyle)
                 .presentationDetents([.large])
                 .presentationSizing(.page)
         }
@@ -369,7 +369,7 @@ struct CameraReadyView: View {
                     .nightModeStyle(isNightMode)
                     // Presets follows the system's light or dark setting, as in Settings.
                     .screenAppearance(.system, isNightMode: isNightMode)
-                    .presentationBackground(.background)
+                    .presentationBackground(NopeColor.pageStyle)
                     .presentationDetents([.large])
                     .presentationSizing(.page)
             }

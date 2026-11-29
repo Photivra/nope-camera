@@ -159,9 +159,9 @@ public struct CameraScreen<Viewfinder: View>: View {
         }
         // Black whenever the camera's appearance applies, without waiting for the window's dark
         // style, so the first frame is the launch screen's black in the light appearance too
-        // (docs/design/LAUNCH-SCREEN.md, 6.1). The screens that follow the system keep its
-        // background.
-        .background(usesLaunchBackground ? AnyShapeStyle(NopeColor.launchBackground) : AnyShapeStyle(.background))
+        // (docs/design/LAUNCH-SCREEN.md, 6.1); in another theme, the theme's background. The
+        // screens that follow the system keep its background with Standard.
+        .background(usesLaunchBackground ? AnyShapeStyle(NopeColor.cameraBackground) : NopeColor.pageStyle)
         // A popover on iPad (a sheet in night mode, see AdaptivePresentation); a sheet on iPhone.
         // Night mode turned on in the popover moves Settings to the sheet at once, on the same page.
         .adaptivePresentation(isPresented: $showsSettings, prefersSheet: settings.isNightModeOn, switchesToSheet: true) {
@@ -175,7 +175,7 @@ public struct CameraScreen<Viewfinder: View>: View {
                 .frame(idealWidth: 480, idealHeight: 720)
                 // Opaque: a translucent popover lets the camera through and fails the contrast
                 // audit.
-                .presentationBackground(.background)
+                .presentationBackground(NopeColor.pageStyle)
         }
         .onChange(of: showsSettings) { _, isPresenting in
             presentsSheet(isPresenting)

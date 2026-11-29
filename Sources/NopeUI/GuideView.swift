@@ -282,7 +282,7 @@ struct GuideView: View {
         .padding(.vertical, NopeSpace.s)
         .frame(maxWidth: NopeSize.pictureStackMaxWidth + 2 * NopeSpace.l)
         .frame(maxWidth: .infinity)
-        .background(.background)
+        .background(NopeColor.pageStyle)
     }
 
     /// "2 of 7", read as "Page, 2 of 7": the label "Page" and the number as its value.
@@ -417,8 +417,11 @@ struct GuideFigure: View {
             .padding(.vertical, NopeSpace.m)
             .padding(.horizontal, NopeSpace.s)
             .background(NopeColor.background, in: RoundedRectangle(cornerRadius: NopeRadius.large))
-            // The camera's controls on the camera's black, in both appearances.
-            .environment(\.colorScheme, .dark)
+            // The camera's controls in the camera's colors, in both appearances.
+            .environment(
+                \.colorScheme,
+                ScreenAppearance.camera.colorScheme(isNightMode: false, system: nil, theme: NopeThemeState.drawn.theme)
+                    ?? .dark)
             .foregroundStyle(NopeColor.label)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -528,7 +531,7 @@ struct GuideSheet: ViewModifier {
                     isPresented = false
                 }
                 .nightModeStyle(isNightMode)
-                .presentationBackground(.background)
+                .presentationBackground(NopeColor.pageStyle)
                 .presentationDetents([.large])
                 // A form sheet on iPad and the iPhone Duo's inner display, with the text at a
                 // readable width.
