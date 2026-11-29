@@ -182,8 +182,10 @@ Options:
 - `--site DIR` compares a built site with the app's file: every topic has a page at
   `help/<id>/index.html` whose `meta name="manual-hash"` equals the topic's hash in the app's
   file, and there is no page for a topic the app doesn't have.
-- `--touched BASE` lists the topics whose file, tests, settings or quoted strings a diff since
-  `BASE` touches, for the author and the reviewer. It never fails for that.
+- `--touched BASE` lists the topics whose file, tests, settings, controls, screens or quoted
+  strings a diff since `BASE` touches, including a string whose English value changed under the
+  same key (the app's built file is not counted), for the author and the reviewer. It never fails
+  for that.
 
 At a release, `scripts/build-manual.py --record-released` runs the release check and, only if it
 passes, adds every topic id and heading anchor of the output to `manual/released-ids.txt`; from

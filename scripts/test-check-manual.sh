@@ -382,5 +382,12 @@ expect fail "a site page for a topic the app doesn't have" "a topic page the app
 expect pass "--touched lists the topic whose string changed" "alpha: string 'Done'" \
   "git init -q . && git -c user.name=t -c user.email=t@example.com add -A && git -c user.name=t -c user.email=t@example.com commit -qm base && sub Sources/NopeUI/Resources/Localizable.xcstrings '\"Done\": {\"comment\": \"Fixture.\"}' '\"Done\": {\"comment\": \"Fixture, changed.\"}' && git -c user.name=t -c user.email=t@example.com commit -qam change" --touched HEAD~1
 
+gitc() { git -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false "$@"; }
+pretty_watch() { python3 -I -c 'import json, sys; p = "App/NopeWatch/Localizable.xcstrings"; d = json.load(open(p)); d["strings"]["Take Photo"]["localizations"] = {"en": {"stringUnit": {"state": "translated", "value": sys.argv[1]}}}; json.dump(d, open(p, "w"), indent=2)' "$1"; }
+expect pass "--touched lists a watch string whose English value changed under the same key" "alpha: string 'Take Photo' (its English value changed)" \
+  "pretty_watch 'Take Photo' && rebuild && git init -q . && gitc add -A && gitc commit -qm base && pretty_watch 'Take a Photo' && rebuild && gitc commit -qam change" --touched HEAD~1
+expect pass "--touched lists a control whose code changed" "control q.grid" \
+  "git init -q . && gitc add -A && gitc commit -qm base && sub Sources/NopeUI/QuickControls.swift 'Text(\"Grid\")' 'Text(\"Grid Lines\")' && gitc commit -qam change" --touched HEAD~1
+
 if [[ $failures -ne 0 ]]; then echo "$failures of $count case(s) failed"; exit 1; fi
 echo "all $count manual check tests passed"

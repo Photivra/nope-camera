@@ -134,27 +134,57 @@ def read_object(root, path, report, required=True):
     return data
 
 
-def load_catalogs(root, language, report):
-    """{prefix: {key: English value}} from the String Catalogs; None for a key with variants."""
+def add_catalog(table, data, language):
+    """Adds one catalog's keys to a table of {key: English value}."""
+    for key, entry in data.get("strings", {}).items():
+        unit = entry.get("localizations", {}).get(language, {})
+        if "variations" in unit or "stringSet" in unit:
+            value = None  # plural, device or phrase variants: not one sentence
+        else:
+            value = unit.get("stringUnit", {}).get("value", key)
+        table[key] = "\0ambiguous" if key in table and table[key] != value else value
+
+
+def load_catalogs(root, language, report, read=None):
+    """{prefix: {key: English value}} from the String Catalogs; None for a key with variants.
+
+    `read(path)`, when given, returns a catalog's data (or None) instead of the working tree's file,
+    as --touched does for the base of a diff."""
     tables = {}
     for prefix, paths in CATALOGS.items():
         table = {}
         for path in paths:
-            if not os.path.exists(os.path.join(root, path)):
+            if read is not None:
+                data = read(path)
+            elif not os.path.exists(os.path.join(root, path)):
                 report.error(path, "a String Catalog the manual reads is missing; if it moved, update CATALOGS in scripts/manual_tool.py")
                 continue
-            data = read_json(root, path, report, default={})
-            if not data:
-                continue
-            for key, entry in data.get("strings", {}).items():
-                unit = entry.get("localizations", {}).get(language, {})
-                if "variations" in unit or "stringSet" in unit:
-                    value = None  # plural, device or phrase variants: not one sentence
-                else:
-                    value = unit.get("stringUnit", {}).get("value", key)
-                table[key] = "\0ambiguous" if key in table and table[key] != value else value
+            else:
+                data = read_json(root, path, report, default={})
+            if data:
+                add_catalog(table, data, language)
         tables[prefix] = table
     return tables
+
+
+def ui_key(token):
+    """(prefix, key) of a {ui:...} token, as resolve_ui reads it."""
+    prefix, sep, name = token.partition(":")
+    return (prefix, name) if sep and prefix in CATALOGS else ("", token)
+
+
+def code_needle(identifier):
+    """What an identifier looks like in its code, for --touched."""
+    namespace, _, name = identifier.partition(".")
+    if namespace == "settings":
+        return f'"{identifier}"'
+    if namespace == "q":
+        return f'"{name}"'
+    if namespace == "watch":
+        return f'"Watch{name[:1].upper()}{name[1:]}"'
+    if namespace == "sheet":
+        return f"{name[:1].upper()}{name[1:]}Sheet"
+    return identifier
 
 
 def read_text(root, path):
@@ -628,9 +658,7 @@ def parse_tokens(segment, is_strong, where, ctx, strict, problems, spans):
 
 
 def resolve_ui(key, ctx, strict, problems):
-    prefix, sep, name = key.partition(":")
-    if not sep or prefix not in CATALOGS:
-        prefix, name = "", key
+    prefix, name = ui_key(key)
     value = ctx.catalogs.get(prefix, {}).get(name)
     if value is None:
         if strict:
@@ -1386,9 +1414,25 @@ def print_touched(root, base, contexts):
         return
     files = set(re.findall(r"^\+\+\+ b/(.+)$|^--- a/(.+)$", diff, re.M))
     files = {a or b for a, b in files}
-    changed = "\n".join(line for line in diff.split("\n") if line[:1] in "+-" and not line.startswith(("+++", "---")))
+    # Changed lines, outside the app's built file, which holds every topic's text.
+    changed_lines = []
+    current = None
+    for line in diff.split("\n"):
+        if line.startswith("diff --git "):
+            current = line.rsplit(" b/", 1)[-1]
+        elif line[:1] in "+-" and not line.startswith(("+++", "---")) and not (current or "").startswith(APP_DIR + "/"):
+            changed_lines.append(line)
+    changed = "\n".join(changed_lines)
+    def base_catalog(path):
+        shown = subprocess.run(["git", "-C", root, "show", f"{base}:{path}"], capture_output=True, text=True)
+        try:
+            return json.loads(shown.stdout) if shown.returncode == 0 else None
+        except ValueError:
+            return None
+
     touched = []
-    for ctx in contexts.values():
+    for language, ctx in contexts.items():
+        before = load_catalogs(root, LANGUAGES[language], Report(), read=base_catalog)
         for topic_id, topic in sorted(ctx.topic_files.items()):
             header = topic["header"]
             reasons = []
@@ -1398,17 +1442,19 @@ def print_touched(root, base, contexts):
                 name = entry.split("/")[0]
                 if any(os.path.basename(f) == f"{name}.swift" for f in files):
                     reasons.append(f"test {name}")
-            for setting in header.get("settings", []):
-                if f'"{setting}"' in changed:
-                    reasons.append(f"setting {setting}")
+            for key in ("settings", "controls", "screens"):
+                for identifier in header.get(key, []):
+                    if code_needle(identifier) in changed:
+                        reasons.append(f"{key[:-1] if key != 'settings' else 'setting'} {identifier}")
             keys = set()
             for _, data, _, _ in topic["raw"]:
                 texts = [data] if isinstance(data, str) else [d for _, d, _ in data if isinstance(d, str)] if isinstance(data, list) else []
                 for text in texts:
-                    keys.update(key.partition(":")[2] if key.startswith("watch:") else key
-                                for kind, key, _, _ in TOKEN_RE.findall(text) if kind == "ui")
-            for key in sorted(keys):
-                if json.dumps(key, ensure_ascii=False) in changed:
+                    keys.update(ui_key(key) for kind, key, _, _ in TOKEN_RE.findall(text) if kind == "ui")
+            for prefix, key in sorted(keys):
+                if before.get(prefix, {}).get(key) != ctx.catalogs.get(prefix, {}).get(key):
+                    reasons.append(f"string {key!r} (its English value changed)")
+                elif json.dumps(key, ensure_ascii=False) in changed:
                     reasons.append(f"string {key!r}")
             if reasons:
                 touched.append(f"{topic_id}: {', '.join(reasons)}")
