@@ -176,3 +176,47 @@ extension XCUIAccessibilityAuditIssue {
         return "\(compactDescription): \"\(current.label)\" (identifier \"\(current.identifier)\") at \(current.frame)"
     }
 }
+
+extension XCTestCase {
+    /// Taps an element that can go away by itself, such as Cancel Timer when the countdown ends
+    /// or Stop Burst when the burst reaches its last photo: the tap happens only while the
+    /// element is still there and hittable, and its going away first is not a failure.
+    ///
+    /// `if element.exists { element.tap() }` leaves a gap between the two queries: `tap()` waits
+    /// for the app to be idle and then looks the element up again, and when it has gone by then
+    /// XCTest records "Failed to get matching snapshot: No matches found" (CI on pull request
+    /// #89, `testTheCloseUpSwitchIsDisabledDuringTheCountdown`). Here only that failure, an
+    /// element no longer found, is expected (`XCTExpectFailure`, not strict); any other failure
+    /// in the tap is recorded as usual and fails the test. `continueAfterFailure` is true for the
+    /// tap alone, so an expected failure doesn't stop the test, and is put back afterwards.
+    ///
+    /// Use it only where the element goes away on its own; a control that stays until it is
+    /// tapped is tapped directly, so a missing one fails the test. The test checks the outcome
+    /// it needs afterwards (the countdown or burst has ended either way).
+    ///
+    /// - Parameter element: The element to tap.
+    @MainActor
+    func tapIfStillThere(_ element: XCUIElement) {
+        guard element.exists else { return }
+        let options = XCTExpectedFailure.Options()
+        options.isStrict = false
+        options.issueMatcher = { issue in isElementGoneIssue(issue) }
+        let continued = continueAfterFailure
+        continueAfterFailure = true
+        defer { continueAfterFailure = continued }
+        XCTExpectFailure("The element went away by itself before the tap.", options: options) {
+            guard element.isHittable else { return }
+            element.tap()
+        }
+    }
+}
+
+/// Whether a recorded failure is XCTest not finding an element any more: the only failure
+/// ``XCTestCase/tapIfStillThere(_:)`` expects.
+///
+/// - Parameter issue: The recorded failure.
+/// - Returns: `true` for "Failed to get matching snapshot" and "No matches found".
+func isElementGoneIssue(_ issue: XCTIssue) -> Bool {
+    let text = issue.compactDescription
+    return text.contains("Failed to get matching snapshot") || text.contains("No matches found")
+}

@@ -1492,6 +1492,62 @@ about one run in three on the iPad Air 11-inch (M4) with iOS 27.2). The test now
 with `openOverlaySettings`, as the other overlay tests do: drags of a third of the popover's height,
 until the row is wholly inside it; the Grid Style choices on the page are found the same way.
 
+#### Timed readings and controls that end on their own
+
+Two failures in the CI run of pull request #89 came from timing on a loaded runner, not from the
+app:
+
+- **Readings dropped at the start.** `testTooCloseSuggestsTheUltraWideAndNeverSwitchesByItself`
+  (iPad shard 5) waited 20 seconds for "Switch to Ultra Wide", which never came. The `tooClose`
+  scenario sent its reading 12 times, a quarter second apart (3 seconds), and the close-up
+  detector needs 2 seconds of them; the model drops readings that arrive before the lens is
+  known or before full auto's shutter limit applies, so a slow start left too few. The scenario
+  now sends 120 (30 seconds, longer than the tests wait), and `closeUpSweep` rests for 120
+  readings instead of 12. A simulated reading stream that a test waits on lasts longer than that
+  wait.
+- **A control gone before the tap.** `testTheCloseUpSwitchIsDisabledDuringTheCountdown` (iPhone
+  shard 2) failed with "Failed to get matching snapshot" on `if cancel.exists { cancel.tap() }`:
+  the countdown ended between the two calls, because `tap()` waits for the app to be idle and
+  then looks the element up again. A control that can go away by itself (Cancel Timer at the
+  end of a countdown, Stop Burst at a burst's last photo) is tapped with `tapIfStillThere(_:)`
+  (`UITestSupport.swift`), which expects only the "no longer found" failure for that one tap;
+  the test then checks the outcome it needs. Controls that stay until they are tapped are tapped
+  directly, so a missing one still fails. It is used in
+  `testTheCloseUpSwitchIsDisabledDuringTheCountdown` and `testDriveCardsAtTheLargestTextSize`
+  (Cancel Timer after an audit), and in `testBurstLargestText` and
+  `testLevelBecomesLevelUnderASheetAndDuringABurst` (Stop Burst after an audit or a wait).
+
+Reviews of the iPad and iPhone shards and the watch tests after that run found the same kinds of
+hazard in other tests, and the tests now follow these rules:
+
+- **No audit inside a short countdown that a later check needs.** A 10-second countdown is
+  checked and cancelled first; the audit runs in a further countdown that nothing after it
+  depends on, which then ends with its photo, or in `launchCountingDown`'s 60-second countdown
+  (`LensWhileBusyUITests.swift`). The same goes for a burst, which without a limit ends on its
+  own at 50 photos (about 20 seconds in the `burst` scenario): it is stopped before the audit,
+  or the audited burst is left to end. A focus bracket that must outlast an audit or a trip to
+  the background takes 50 frames; an astro run keeps the 10-second start delay.
+- **Scripted timings longer than a slow runner's steps.** The simulated level becomes level
+  after 20 seconds (`SimulatedGravity`), the night-mode search test switches after 60 and 30
+  seconds, the Shortcuts countdown tests use 30 seconds, and the Keep Screen On tests that act
+  before the screen dims use a 15-second dim (`slowKeepScreenOnTimes`).
+- **Brief states polled quickly or held.** Lock shows for three seconds after a tap: the tests
+  about it poll every 50 ms, and the tests that aren't about its fade launch with
+  `-NopeSimulatedAssistiveTechnology`, which holds it.
+- **Going away is waited for.** A check that something goes after an action uses
+  `waitForNonExistence`, not `XCTAssertFalse(x.waitForExistence(timeout:))`, which fails when it
+  goes a moment later. A check that something never appears keeps the latter.
+- **Settings rows below the bar.** In the iPad popover the list runs under its navigation bar,
+  where a row reads as hittable but a tap lands on the bar. `settingsElement`,
+  `scrollSettings(_:to:)` and `open(_:row:)` scroll with short, held drags inside the list until
+  the row is in its part below the bar (`visibleSettingsFrame(_:in:)`), and tests no longer fling
+  Settings with full-window swipes.
+- **Turns and sheets waited for.** After a rotation the tests wait for the window's shape, not a
+  fixed time; the shutter is tapped once a closing sheet has gone and Take Photo is enabled
+  (`waitForTheShutter`); labels that change when the phone answers are waited for on the watch.
+
+`testBurstSlideOffStops` (`BurstUITests.swift`) was reviewed and left as it is.
+
 #### Audits that don't finish
 
 In build 44185929631 two tests failed with "Audit failed to complete in time" (XCTest's error
@@ -1525,7 +1581,8 @@ header of Viewfinder Overlays (`testOverlaySettingsAndProTools`), black on `#EFE
 
 The rule: every audit goes through `performCompleteAccessibilityAudit`
 (`UITestSupport.swift`), which, for each contrast finding on an element that exists and lies
-wholly in the window, takes a screenshot of the element's frame and measures its contrast
+wholly in the window, cuts the element's frame (read in one snapshot) from a screenshot of the
+app and measures its contrast
 (`MeasuredContrast` in `MeasuredContrast.swift`): the frame's most common color is the
 background, and the foreground is the color that at least 0.5% of the frame's pixels reach
 (nine pixels at least); the ratio is the WCAG 2.2 contrast of the two. The finding is set aside

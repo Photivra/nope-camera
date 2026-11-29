@@ -114,16 +114,26 @@ extension XCUIApplication {
     /// iOS version, and its screenshot is attached to the test result.
     ///
     /// Only a contrast finding on an element that exists and lies wholly in the window is
-    /// measured; any other finding, and one below 7:1, is never set aside.
+    /// measured; any other finding, and one below 7:1, is never set aside. The element's part is
+    /// cut from a screenshot of the app at the frame read in one snapshot
+    /// (``XCUIAccessibilityAuditIssue/currentElement``): a screenshot of the element itself
+    /// looks it up again and fails the test if it went in between ("Findings on an element that
+    /// is gone", docs/TESTING.md).
     ///
     /// - Parameter issue: A finding of the accessibility audit.
     @MainActor
     func isSetAsideByMeasuredContrast(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
-        guard issue.auditType == .contrast, let live = issue.element, let element = issue.currentElement else { return false }
+        guard issue.auditType == .contrast, let element = issue.currentElement else { return false }
         let frame = element.frame
         guard !frame.isEmpty, windows.firstMatch.frame.contains(frame) else { return false }
-        let screenshot = live.screenshot()
-        guard let image = screenshot.image.cgImage, let measured = MeasuredContrast.ratio(of: image) else { return false }
+        let appFrame = self.frame
+        guard let whole = screenshot().image.cgImage, appFrame.width > 0 else { return false }
+        let scale = CGFloat(whole.width) / appFrame.width
+        let cut = CGRect(
+            x: (frame.minX - appFrame.minX) * scale, y: (frame.minY - appFrame.minY) * scale, width: frame.width * scale,
+            height: frame.height * scale
+        ).integral
+        guard let image = whole.cropping(to: cut), let measured = MeasuredContrast.ratio(of: image) else { return false }
         let system = "iOS \(UIDevice.current.systemVersion)"
         guard measured >= MeasuredContrast.setAsideMinimum else {
             NSLog(
@@ -134,7 +144,7 @@ extension XCUIApplication {
         NSLog(
             "Contrast finding set aside: %@ on \"%@\" (%@) at %@, measured %.2f:1, %@", issue.compactDescription,
             element.label, element.identifier, "\(frame)", measured, system)
-        let attachment = XCTAttachment(screenshot: screenshot)
+        let attachment = XCTAttachment(image: UIImage(cgImage: image))
         attachment.name = String(format: "Contrast set aside, %.2f to 1, %@: %@", measured, system, element.label)
         attachment.lifetime = .keepAlways
         XCTContext.runActivity(named: "Contrast finding set aside: \(element.label), \(String(format: "%.2f", measured)):1, \(system)") {

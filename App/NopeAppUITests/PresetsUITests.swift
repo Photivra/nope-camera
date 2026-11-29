@@ -40,6 +40,9 @@ extension NopeAppUITests {
         tapListButton(app, "Save Current Settings")
         let field = app.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
+        // Focused first: typing needs the keyboard, which a field shown with focus may not have
+        // yet on a slow runner.
+        field.tap()
         field.typeText(name)
         app.navigationBars["Save Preset"].buttons["Save"].tap()
         XCTAssertTrue(app.navigationBars["Presets"].waitForExistence(timeout: 5))

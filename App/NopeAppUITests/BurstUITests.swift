@@ -119,16 +119,23 @@ extension NopeAppUITests {
         XCTAssertTrue(burstWaitForValue(shutter, containing: "Taking a burst. Press to stop."))
         XCTAssertTrue(element(app, containing: "a second").waitForExistence(timeout: 10), "the measured rate from the third photo")
         XCTAssertFalse(app.buttons["Interval"].isEnabled, "the other words are disabled")
-        try audit(app)
         stop.tap()
-        XCTAssertFalse(stop.waitForExistence(timeout: 10))
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 10))
         XCTAssertTrue(element(app, containing: "photos saved").waitForExistence(timeout: 15))
         // The shutter stops a started burst too.
         app.buttons["Start Burst"].tap()
         XCTAssertTrue(stop.waitForExistence(timeout: 5))
         Thread.sleep(forTimeInterval: 1)
         shutter.tap()
-        XCTAssertFalse(stop.waitForExistence(timeout: 10))
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 10))
+        // The running burst is audited in a third, which may end on its own at 50 photos (about
+        // 20 seconds here) while the audit runs.
+        let start = app.buttons["Start Burst"]
+        XCTAssertTrue(start.waitForExistence(timeout: 15))
+        start.tap()
+        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        try audit(app)
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 60), "the burst didn't end at 50 photos")
     }
 
     /// The selected Burst word opens the speed menu; Slow changes the card's title, the strip's
@@ -172,7 +179,7 @@ extension NopeAppUITests {
         let ultraWide = app.buttons["Ultra Wide"]
         XCTAssertTrue(ultraWide.waitForExistence(timeout: 5))
         ultraWide.tap()
-        XCTAssertFalse(summary.waitForExistence(timeout: 3))
+        XCTAssertTrue(summary.waitForNonExistence(timeout: 5))
         XCTAssertTrue(element(app, containing: "Fast burst").waitForExistence(timeout: 5))
     }
 
@@ -204,7 +211,7 @@ extension NopeAppUITests {
         let stop = app.buttons["Stop Burst"]
         XCTAssertTrue(stop.waitForExistence(timeout: 5))
         try auditScrollingScreen(app)
-        if stop.exists { stop.tap() }
+        tapIfStillThere(stop)
         XCTAssertTrue(element(app, containing: "photos saved").waitForExistence(timeout: 20))
         try auditScrollingScreen(app)
     }
@@ -223,7 +230,8 @@ extension NopeAppUITests {
         XCTAssertTrue(stop.waitForExistence(timeout: 5))
         XCTAssertLessThan(stop.frame.midX, element(app, containing: "Photos taken").frame.midX)
         try audit(app)
-        stop.tap()
+        // No Stop after the audit: the burst may have ended on its own at 50 photos.
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 60), "the burst didn't end at 50 photos")
     }
 
     /// Night mode: the cards are red on black.
@@ -238,8 +246,9 @@ extension NopeAppUITests {
         XCTAssertTrue(stop.waitForExistence(timeout: 5))
         XCTAssertEqual(nonRedPixels(app, outside: app.otherElements["Viewfinder"].frame), 0)
         try audit(app)
-        stop.tap()
-        XCTAssertTrue(element(app, containing: "photos saved").waitForExistence(timeout: 15))
+        // No Stop after the audit: the burst may have ended on its own at 50 photos; it does by
+        // then either way.
+        XCTAssertTrue(element(app, containing: "photos saved").waitForExistence(timeout: 60))
         XCTAssertEqual(nonRedPixels(app, outside: app.otherElements["Viewfinder"].frame), 0)
     }
 
@@ -276,7 +285,7 @@ extension NopeAppUITests {
         XCTAssertTrue(burstWaitForValue(shutter, containing: "Burst, fast, 10 photos."))
         try audit(app)
         shutter.tap()
-        XCTAssertTrue(app.buttons["Stop Burst"].waitForExistence(timeout: 5))
+        // No check for Stop Burst: ten photos can be taken before it is looked for.
         XCTAssertTrue(element(app, containing: "10 of 10 photos saved").waitForExistence(timeout: 30))
         XCTAssertFalse(app.buttons["Start Burst"].exists)
         try audit(app)

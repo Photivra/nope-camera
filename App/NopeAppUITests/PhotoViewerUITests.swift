@@ -46,19 +46,56 @@ extension NopeAppUITests {
     /// Chooses Interval on the drive strip (the lowest button of that name), starts the default
     /// series (10 photos, 10 seconds apart) and brightens the screen the series dims.
     @MainActor
-    private func startIntervalSeries(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+    private func startIntervalSeries(
+        _ app: XCUIApplication, interval: String? = nil, file: StaticString = #filePath, line: UInt = #line
+    ) {
         let take = app.buttons["Take Photo"]
         XCTAssertTrue(take.waitForExistence(timeout: 20), file: file, line: line)
         let matches = app.buttons.matching(NSPredicate(format: "label == %@", "Interval"))
         let lowest = matches.allElementsBoundByIndex.enumerated().max { $0.element.frame.minY < $1.element.frame.minY }
         matches.element(boundBy: lowest?.offset ?? 0).tap()
         XCTAssertTrue(app.buttons["Interval Settings"].waitForExistence(timeout: 5), file: file, line: line)
+        if let interval { chooseInterval(app, interval, file: file, line: line) }
         take.tap()
         // The series dims the screen; a tap on the cover brightens it, and the series continues.
         let brighten = app.buttons["Brighten Screen"]
         XCTAssertTrue(brighten.waitForExistence(timeout: 15), file: file, line: line)
         brighten.tap()
         XCTAssertTrue(wait(brighten, "exists == false"), file: file, line: line)
+    }
+
+    /// The page and page count of the viewer's photo label ("Photo 3 of 5"), (1, 1) for "Photo"
+    /// (the only photo), or `nil` for another label.
+    private func viewerPage(_ label: String) -> (page: Int, count: Int)? {
+        if label == "Photo" { return (1, 1) }
+        let words = label.split(separator: " ")
+        guard words.count == 4, words[0] == "Photo", words[2] == "of", let page = Int(words[1]), let count = Int(words[3])
+        else { return nil }
+        return (page, count)
+    }
+
+    /// Sets the interval of Interval Settings, opened from the idle card, and closes it.
+    ///
+    /// - Parameters:
+    ///   - app: The app, with Interval chosen.
+    ///   - choice: The interval's menu item, such as "30 sec".
+    @MainActor
+    private func chooseInterval(_ app: XCUIApplication, _ choice: String, file: StaticString = #filePath, line: UInt = #line) {
+        app.buttons["Interval Settings"].tap()
+        let row = app.collectionViews.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", "Interval", "Interval,"))
+            .firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "no Interval row", file: file, line: line)
+        row.tap()
+        let item = app.buttons.matching(NSPredicate(format: "label == %@", choice)).firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5), choice, file: file, line: line)
+        item.tap()
+        XCTAssertTrue(item.waitForNonExistence(timeout: 5), "the menu didn't close", file: file, line: line)
+        let done = app.buttons["Done"]
+        for _ in 0..<6 where !done.exists || !done.isHittable {
+            app.collectionViews.firstMatch.swipeUp()
+        }
+        done.tap()
+        XCTAssertTrue(done.waitForNonExistence(timeout: 5), "Interval Settings didn't close", file: file, line: line)
     }
 
     /// Opens the viewer from Last Photo and returns its photo element.
@@ -228,7 +265,8 @@ extension NopeAppUITests {
         XCTAssertTrue(photo.waitForExistence(timeout: 10), "Done didn't return to the viewer")
         app.buttons["Open in Photos"].tap()
         let photos = XCUIApplication(bundleIdentifier: "com.apple.mobileslideshow")
-        XCTAssertTrue(photos.wait(for: .runningForeground, timeout: 15))
+        // A cold start of Photos on a loaded runner can take far longer than 15 seconds.
+        XCTAssertTrue(photos.wait(for: .runningForeground, timeout: 60))
         app.activate()
     }
 
@@ -240,20 +278,31 @@ extension NopeAppUITests {
         startIntervalSeries(app)
         XCTAssertTrue(lastPhoto(app, says: "Saved", timeout: 20))
         let photo = openViewer(app)
-        XCTAssertEqual(photo.label, "Photo")
-        // The series takes its next photo 10 seconds after the first.
+        // The viewer opens on the newest photo: "Photo" while it is the only one, or "Photo n of
+        // n" when the series' next photo (10 seconds after the first) came before it opened.
+        let opened = viewerPage(photo.label)
+        XCTAssertTrue(opened.map { $0.page == $0.count } == true, "the viewer didn't open on the newest photo: \(photo.label)")
+        let openedPage = opened?.page ?? 1
         let newPhoto = app.buttons["New Photo"]
         XCTAssertTrue(newPhoto.waitForExistence(timeout: 25), "New Photo didn't appear")
-        XCTAssertTrue(photo.label.hasPrefix("Photo 1 of"), "the page shown changed: \(photo.label)")
+        let before = viewerPage(photo.label)
+        XCTAssertEqual(before?.page, openedPage, "the page shown changed: \(photo.label)")
+        let countBefore = before?.count ?? 0
+        XCTAssertGreaterThan(countBefore, openedPage, "no page was added: \(photo.label)")
         try audit(app)
         newPhoto.tap()
         XCTAssertTrue(wait(newPhoto, "exists == false"))
-        // New Photo goes to the newest page, "Photo n of n". The series takes a photo every 10
-        // seconds, so by now that may be the third photo rather than the second.
-        let words = photo.label.split(separator: " ")
-        XCTAssertTrue(words.count == 4 && words[1] == words[3] && words[1] != "1", "not the newest page: \(photo.label)")
+        // New Photo goes to the newest page, "Photo n of n", at least the count before the tap:
+        // the series goes on taking a photo every 10 seconds.
+        var last = photo.label
+        let newest = waitUntil(timeout: .seconds(10), poll: .milliseconds(100)) {
+            last = photo.label
+            guard let page = viewerPage(last) else { return false }
+            return page.page == page.count && page.count >= countBefore
+        }
+        XCTAssertTrue(newest, "not the newest page: \(last)")
         closeViewer(app)
-        app.buttons["Stop"].tap()
+        tapIfStillThere(app.buttons["Stop"])
     }
 
     /// A photo that fails while the viewer is open shows the Photo Not Saved chip; the chip
@@ -261,11 +310,13 @@ extension NopeAppUITests {
     @MainActor
     func testViewerFailureWhileOpen() throws {
         let app = launch("firstSaveOnly", extraArguments: Self.signingOn)
-        startIntervalSeries(app)
+        // Every 30 seconds, so the viewer is open before the second photo fails: the chip comes
+        // from a change seen while the viewer is open, not from a failure before it opened.
+        startIntervalSeries(app, interval: "30 sec")
         XCTAssertTrue(lastPhoto(app, says: "Saved", timeout: 20))
         openViewer(app)
         let chip = app.buttons["Photo Not Saved"]
-        XCTAssertTrue(chip.waitForExistence(timeout: 25), "the chip didn't appear")
+        XCTAssertTrue(chip.waitForExistence(timeout: 45), "the chip didn't appear")
         try audit(app)
         chip.tap()
         XCTAssertTrue(wait(viewerPhoto(app), "exists == false"))
@@ -354,8 +405,9 @@ extension NopeAppUITests {
         takeViewerPhoto(app)
         let photo = openViewer(app)
         rotate(app, to: .landscapeLeft)
-        let window = app.windows.firstMatch.frame
-        XCTAssertGreaterThan(window.width, window.height, "the viewer didn't turn with the phone")
+        let window = app.windows.firstMatch
+        XCTAssertTrue(
+            waitUntil(timeout: .seconds(10)) { window.frame.width > window.frame.height }, "the viewer didn't turn with the phone")
         XCTAssertGreaterThan(app.buttons["Close"].frame.minX, photo.frame.maxX - 1, "Close isn't in the trailing column")
         try audit(app)
         rotate(app, to: .portrait)
@@ -406,7 +458,17 @@ extension NopeAppUITests {
         closeViewer(app)
         pressSimulatedHardwareButton()
         XCTAssertTrue(lastPhoto(app, says: "Saved", timeout: 15))
-        XCTAssertTrue(wait(openViewer(app), "label == 'Photo 2 of 2'"), "the next press didn't take a photo")
+        // "Saved" can still be the first photo's: the second may be saved after the viewer opens,
+        // and then it is a New Photo there.
+        let viewer = openViewer(app)
+        let newPhoto = app.buttons["New Photo"]
+        XCTAssertTrue(
+            waitUntil(timeout: .seconds(15)) { viewer.label == "Photo 2 of 2" || newPhoto.exists },
+            "the next press didn't take a photo")
+        if viewer.label != "Photo 2 of 2" {
+            newPhoto.tap()
+            XCTAssertTrue(wait(viewer, "label == 'Photo 2 of 2'"), "New Photo didn't show the second photo")
+        }
         try audit(app)
     }
 

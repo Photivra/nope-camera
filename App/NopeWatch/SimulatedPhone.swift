@@ -67,6 +67,10 @@ final class SimulatedPhone: PhoneLink {
     /// Whether the countdown was cancelled, in the countdown scenario.
     private var isCancelled = false
 
+    /// Whether the camera stopped, in the becomesUnavailable scenario: later status requests
+    /// (a scene that becomes active again) then answer that it isn't running, not ready.
+    private var hasStopped = false
+
     /// Creates a simulated phone.
     ///
     /// - Parameter scenario: What it does.
@@ -127,6 +131,7 @@ final class SimulatedPhone: PhoneLink {
             cancel()
         case (.countdown, _):
             PhoneUpdate(status: isCancelled ? .ready : .countingDown(secondsLeft: 10))
+        case (.becomesUnavailable, _) where hasStopped: PhoneUpdate(status: .unavailable(.notRunning))
         case (_, .takePhoto): photoResult()
         default: PhoneUpdate(status: .ready)
         }
@@ -136,7 +141,9 @@ final class SimulatedPhone: PhoneLink {
     ///
     /// - Returns: The update with the scenario's result.
     private func photoResult() -> PhoneUpdate {
-        switch scenario {
+        // The camera stops with this photo: later status requests say so (``hasStopped``).
+        if scenario == .becomesUnavailable { hasStopped = true }
+        return switch scenario {
         case .notSigned: PhoneUpdate(status: .ready, result: .saved(isSigned: false), unsignedReason: .failed)
         case .notSignedByChoice: PhoneUpdate(status: .ready, result: .saved(isSigned: false), unsignedReason: .turnedOff)
         case .notSignedNoReason: PhoneUpdate(status: .ready, result: .saved(isSigned: false))
