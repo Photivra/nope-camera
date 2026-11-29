@@ -29,7 +29,7 @@ Section 39 was added on 2026-11-29, after 1.0.0 reached the App Store, by an aud
 | 15 | 152 | Level: pointing straight up |
 | 16 | 139 | "Cryptographically signed" |
 | 17 | 143 | The viewer's Close, where Last Photo was |
-| 18 | 142 | Disabled controls and contrast (options) |
+| 18 | 142 | Disabled controls and contrast: a floor of 3:1 (decided), with the options it was chosen from |
 | 19 | 131 | A preview inside RAW files |
 | 20 | 140 | Photo Details on iPad |
 | 21 | 148, 149, 150 | Small changes to words and states |
@@ -559,9 +559,9 @@ Figure: [release-1.1/viewer-close.svg](release-1.1/viewer-close.svg).
 
 ## 18. Disabled controls and contrast (issue 142)
 
-Figure: [release-1.1/disabled-contrast.svg](release-1.1/disabled-contrast.svg).
+Figure: [release-1.1/disabled-contrast.svg](release-1.1/disabled-contrast.svg), which draws the decided design (18.1).
 
-Today a disabled custom control is drawn at 40% opacity, and the audit helpers exempt disabled controls from the contrast check, as WCAG 2.2 does for inactive components. Calculated on black: a disabled white label is 3.66:1, a disabled secondary caption such as "No RAW" about 2.2:1 (2.96:1 was measured on iPad at the largest text size), and a disabled control in Night Mode about 1.6:1. The owner asked to revisit this so that people can read what is unavailable and why. The options (decision 51):
+Today a disabled custom control is drawn at 40% opacity, and the audit helpers exempt disabled controls from the contrast check, as WCAG 2.2 does for inactive components. Calculated on black: a disabled white label is 3.66:1, a disabled secondary caption such as "No RAW" about 2.2:1 (2.96:1 was measured on iPad at the largest text size), and a disabled control in Night Mode about 1.6:1. The owner asked to revisit this so that people can read what is unavailable and why. The options were (decision 51; decided: (a)):
 
 | Option | Disabled text and symbols | Normal | Night Mode | Cost |
 | --- | --- | --- | --- | --- |
@@ -575,6 +575,63 @@ In every option a disabled control keeps what it has today: the not-enabled trai
 - The audit helpers lose the exemption. Instead, each disabled state of each custom control is measured with `MeasuredContrast` in normal colors, Night Mode and Increase Contrast, against the option's floor.
 - In a theme (section 13) the disabled color is worked out by the same function: F mixed toward B until the floor is left.
 - [tokens.md](tokens.md) and [ACCESSIBILITY.md](ACCESSIBILITY.md) state the rule; AGENTS.md by decision 54.
+
+### 18.1 The design as decided
+
+**Decided by the owner on 2026-11-22: (a), a floor of 3:1.** The table above is kept as the record of the choice; this part is what group R builds. The figure draws it.
+
+**The rule.** A disabled control is no longer drawn at an opacity. Its text and symbols take one disabled color, and its fill is dimmed. The disabled color keeps at least 3:1 against whatever is directly behind it: the background, a row of a settings page, or its own dimmed fill. With Increase Contrast, outside Night Mode, it keeps 4.5:1. Values are calculated with a margin of 0.15 above each floor (3.15:1 and 4.65:1), so that a measurement from a screenshot, which reads a little lower because of anti-aliasing, still passes; this is the same reason section 1 uses 4.62:1 for a 3:1 floor.
+
+**The tokens** (`DesignTokens.swift` and [tokens.md](tokens.md)):
+
+| Token | Standard | Night Mode, as shown | In a theme |
+| --- | --- | --- | --- |
+| `NopeColor.disabledLabel` | `#6B6B6B`: 3.94:1 on black, 3.20:1 on a row, 3.46:1 on the dimmed fill | `#C80000` (drawn as `Color(white: 0xC8 / 255)` under the red multiply): 3.46:1 on black, 3.29:1 on a row, 3.42:1 on the dimmed fill | The palette's `disabledLabel` |
+| `NopeColor.disabledLabelHighContrast` (Increase Contrast) | `#878787`: 5.85:1, 4.74:1 and 5.13:1 | `#C80000`, unchanged: in red on black there is no room for both a higher floor and a visible difference from enabled | The palette's `disabledLabelHighContrast` |
+| `NopeColor.disabledFill` | `#141414`: the control fill `#333333`, 0.40 of the way from the background | `#080000`: the night fill `#140000`, the same share | The palette's `disabledFill` |
+
+`NopeMotion.disabledOpacity` (0.4) stays only as that share of the fill, renamed `NopeMotion.disabledFillShare`; `NopeMotion.opacity(isPressed:isEnabled:)` no longer dims a disabled control.
+
+**In a theme** the three values are worked out by the palette function of 13.9, in `NopeTheme.swift`, with Standard returning the values above exactly (a unit test holds them):
+
+- `disabledFill`: the background mixed 0.40 toward the theme's control fill.
+- `disabledLabel`: the background mixed toward the text color by the smallest share, in steps of 0.01, at which it keeps 3.15:1 on the background, on rows and on `disabledFill`.
+- `disabledLabelHighContrast`: the same with 4.65:1.
+
+| Theme | Dimmed fill | Disabled | On background, row, dimmed fill | With Increase Contrast | On background, row, dimmed fill |
+| --- | --- | --- | --- | --- | --- |
+| Standard | `#141414` | `#6B6B6B` (0.42) | 3.94, 3.20, 3.46 | `#878787` (0.53) | 5.85, 4.74, 5.13 |
+| Hot Pink | `#FF87C3` | `#7D3358` (0.51) | 3.19, 4.21, 3.82 | `#54233B` (0.67) | 4.72, 6.23, 5.66 |
+| Green | `#384423` | `#9DA58F` (0.47) | 3.16, 4.57, 4.07 | `#C2C7B9` (0.67) | 4.69, 6.77, 6.02 |
+| Red | `#830E0C` | `#D69493` (0.55) | 3.21, 4.79, 4.19 | `#E5BDBC` (0.72) | 4.65, 6.94, 6.07 |
+| Blue | `#093070` | `#7490BD` (0.43) | 3.17, 4.26, 3.88 | `#9DB1D1` (0.60) | 4.73, 6.35, 5.78 |
+| Orange | `#FFA14C` | `#804510` (0.50) | 3.21, 4.11, 3.77 | `#59300B` (0.65) | 4.81, 6.16, 5.64 |
+| Purple and Yellow | `#331C60` | `#9F7C41` (0.50) | 3.15, 3.98, 3.68 | `#C29D2D` (0.68) | 4.73, 5.97, 5.53 |
+| White | `#EDEDED` | `#808081` (0.56) | 3.95, 3.16, 3.37 | `#656566` (0.68) | 5.82, 4.67, 4.97 |
+| Gray | `#3B3B3B` | `#9B9B9B` (0.45) | 3.19, 4.48, 4.03 | `#BCBCBC` (0.63) | 4.67, 6.56, 5.90 |
+
+Calculated with the WCAG 2.2 formula and the palette's mixing (8-bit sRGB, a half rounded to the even step, as group T1 built it); not measured. In every theme the disabled color is dimmer than secondary text, except with Increase Contrast in Red, where the two are one step apart (secondary text is `#E4BAB9`): there, as everywhere, the dimmed fill, the not-enabled trait and the reason in words tell a disabled control, never its color alone. Custom colors pass through the same function and are not checked (13.5): where two custom colors are too close for any share to reach the floor, the share ends at 1.00, which is the text color itself. Night Mode draws with Standard's night values whatever theme is chosen.
+
+**Each kind of control, disabled:**
+
+| Control | Fill | Text and symbols | Outline |
+| --- | --- | --- | --- |
+| A capsule, an icon button, a lens, a Q tile, not selected | `disabledFill` | `disabledLabel` | None; with Increase Contrast, 1 pt in the disabled color |
+| The same, selected or on (a tile that is on and cannot be changed now) | `disabledLabel` | The background color: the same ratio as the disabled color on the background, 3.94:1 in Standard | As above |
+| Words without a fill (a drive word that is not selected) | None | `disabledLabel` | None |
+| A caption under a control ("No RAW") | None | `disabledLabel` | None |
+| The shutter | None | Ring and disc in `disabledLabel`; nothing else of it changes | None |
+| A destructive button (Stop, Delete) that cannot be used | `disabledFill` | `disabledLabel`, not red: nothing can be stopped | As the first row |
+| Night Mode's own switch (`NightModeToggleStyle`) | Track in the night `disabledFill` | Label, knob and track outline in the night disabled color | The track's outline |
+| A row of a settings page or a sheet that the system draws (`Toggle`, `Picker`, `Button` in a `Form`) | The row, unchanged | The label in `disabledLabel`, set by the app's row types; the explanation under it keeps the normal secondary color, because it is the reason and is not itself unavailable. The system's switch, menu arrows and chevron keep the system's disabled drawing | None |
+
+- **With Increase Contrast** every row above uses `disabledLabelHighContrast` where it says `disabledLabel`.
+- **Nothing else about a disabled control changes:** the not-enabled trait; the reason in words where there is one (a caption, a footer, a VoiceOver hint such as "The camera is taking photos. Try again when it's done."); its size and place; and the delay before the lens buttons dim during a short wait (`LensBusy`, `NopeMotion.busyDimDelay`).
+- **Never disabled, so not in the table:** warnings and the filled chips of 13.3, the Show Controls button (section 1), and the theme tiles of the Appearance sheet.
+- **Which controls.** Every use of the 40% opacity in 1.0.0: `NopeButtonStyles.swift` (every custom button style, through `NopeMotion.opacity`), `ShutterButton.swift` (the ring and disc) and `CameraStyle.swift` (Night Mode's switch); `LensBusy.swift` only names the token in its notes. The states that reach them, kept as a list in the test: a lens without RAW and the other lenses during a countdown, a burst, a series or an Astro run; the drive words that are not selected while one of those runs; the shutter while the camera cannot take a photo; All Auto with every control already automatic; a Q tile that cannot be used; Start in the Interval sheet when a series cannot start; the bracket kind in the Bracket sheet when a lens offers one kind only; Try Again on a not-saved message while the camera cannot take a photo; the exposure and focus lock switches in Pro Tools when a lens cannot lock; a format that cannot be turned off in Photo Format; Continue before a choice in the share step (section 7). A disabled state found later joins the list.
+- **The audit helpers.** Today `isExemptFromContrast` (in `NopeAppUITests.swift`, and its copy in `ButtonGalleryUITests.swift`) drops every contrast finding on a control that is not enabled. That unconditional exemption is removed. The system's audit may still report text between 3:1 and 4.5:1 (to confirm in group R's first build step, by running the audit on the button gallery with the new colors). If it does, a contrast finding on a not-enabled element is accepted only when that element, measured there and then with `MeasuredContrast`, meets the floor (3:1; 4.5:1 with Increase Contrast outside Night Mode); a finding on a disabled element below the floor fails the test. If it does not report them, the filter is removed outright.
+- [tokens.md](tokens.md) and [ACCESSIBILITY.md](ACCESSIBILITY.md) state the rule and the table; AGENTS.md by decision 54 (3).
+- **Not changed:** what makes a control disabled, any wording, and any system surface (menus, alerts, the share sheet).
 
 ## 19. A preview inside RAW files (issue 131)
 
