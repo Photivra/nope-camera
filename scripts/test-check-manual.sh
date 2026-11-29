@@ -255,8 +255,9 @@ expect fail "an A to Z entry with a malformed identifier" "is not a dotted ident
 
 # The words of a setting's place (manual/settings.json).
 expect fail "a setting in the output with no entry" "no entry for settings.formats" "echo '{}' >manual/settings.json"
-expect fail "an entry that is no SettingsID" "is no SettingsID raw value" "json_set manual/settings.json 'd[\"settings.gone\"] = {\"title\": \"Gone\", \"place\": \"\"}'"
+expect fail "an entry that is no SettingsID" "is no SettingsID raw value" "json_set manual/settings.json 'd[\"settings.gone\"] = {\"title\": \"Gone\", \"place\": \"Camera\"}'"
 expect fail "an entry no topic names" "is named by no topic" "json_set manual/settings.json 'd[\"settings.fastShutter\"] = {\"title\": \"Fast Shutter\", \"place\": \"Camera\"}'"
+expect fail "an entry with an empty place" "needs its title and its place" "json_set manual/settings.json 'd[\"settings.formats\"][\"place\"] = \" \"'"
 expect fail "an entry without its place" "needs its title and its place" "json_set manual/settings.json 'del d[\"settings.formats\"][\"place\"]'"
 
 # Related topics.

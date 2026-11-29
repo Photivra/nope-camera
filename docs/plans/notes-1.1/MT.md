@@ -32,7 +32,7 @@ Branch `n110-MT`, from `int-1.1.0` (c520b52). Plan sections 3.62 and 5.4e; desig
   the output to `released-ids.txt`. It runs Python with `-I`.
 - **`scripts/check-manual.sh`** (new): design 8.6 steps 1 to 5 and 11.3, with `--release`,
   `--site DIR` and `--touched BASE` (14.2). Rules: docs/TESTING.md, "The manual".
-- **`scripts/test-check-manual.sh`** (new, 141 cases): a fixture manual with a task, a reference
+- **`scripts/test-check-manual.sh`** (new, 149 cases): a fixture manual with a task, a reference
   and a gated topic, one captured picture and the app's file; passing cases, and a failing case
   for each rule, each checked for the rule's own message.
 - **`.github/workflows/repo-checks.yml`**: one step, `scripts/test-check-manual.sh && scripts/check-manual.sh`.
@@ -44,7 +44,7 @@ Branch `n110-MT`, from `int-1.1.0` (c520b52). Plan sections 3.62 and 5.4e; desig
 
 Run on the Mac with `taskpolicy -b nice -n 19`, no build and no Simulator, after the review fixes:
 
-- `scripts/test-check-manual.sh`: 141 of 141 cases passed.
+- `scripts/test-check-manual.sh`: 149 of 149 cases passed.
 - `scripts/check-manual.sh`: passed; 3 topics in the output (shoot-raw, fast-shutter,
   watch-remote), half-press left out by its gate, 76 planned topics without a file, the two
   pictures not captured, the app's folder not in the repository yet.
