@@ -2,7 +2,7 @@
 
 Proposed 2026-11-28 for release 1.1.0, and accepted by the owner the same day with all sixteen decisions as recommended (section 18); not yet built; not in the screen counts of [README.md](README.md). A design and a plan, not a record of work done: no app code was changed, nothing was built or run, and no size was measured. The figures are HTML sketches in [`manual-1.1/`](manual-1.1/index.html). The build groups, the issues to file and the effect on the timeline are in [docs/plans/1.1.0.md](../plans/1.1.0.md), sections 3.62, 5.4e and 5.8.
 
-Contents: 1. What was decided · 2. Names · 3. Information architecture · 4. Search · 5. Help from each screen · 6. Entry points · 7. The topics for 1.1.0 · 8. One source · 9. The app's pages · 10. The site's pages · 11. Pictures · 12. Accessibility in the app · 13. Size · 14. Keeping a topic true · 15. Draft topics · 16. Figures · 17. What is unverified · 18. Decisions (owner, 2026-11-28) · 19. Decisions after the first review of topics
+Contents: 1. What was decided · 2. Names · 3. Information architecture · 4. Search · 5. Help from each screen · 6. Entry points · 7. The topics for 1.1.0 · 8. One source · 9. The app's pages · 10. The site's pages · 11. Pictures · 12. Accessibility in the app · 13. Size · 14. Keeping a topic true · 15. Draft topics · 16. Figures · 17. What is unverified · 18. Decisions (owner, 2026-11-28) · 19. Decisions after the first review of topics · 20. What the builders need (gap audit, 2026-11-29)
 
 ## 1. What was decided
 
@@ -81,7 +81,7 @@ Every topic opens with a one-line summary (also the search result's line, the si
 
 ### 3.4 The A to Z
 
-One page: every feature, control, setting and term in alphabetical order, with a section index on the trailing edge (the system's, as Contacts has) and its own filter field. Each entry is a name and, on a second line, where it is ("Settings › Camera", "In Q", "On the camera, above the shutter") in the words Settings search already uses (`SettingsSearch.place(of:)`, `CameraPointer.Place`). A tap opens the topic that covers it, at the heading for that entry.
+One page: every feature, control, setting and term in alphabetical order, with a section index on the trailing edge (the system's, as Contacts has) and the Search Help field of section 4.1 at its top. Each entry is a name and, on a second line, where it is ("Settings › Camera", "In Q", "On the camera, above the shutter") in the words Settings search already uses (`SettingsSearch.place(of:)`, `CameraPointer.Place`). A tap opens the topic that covers it, at the heading for that entry.
 
 An entry is not always a topic: "Color Space" is an entry that opens the topic "File options for HEIF and JPEG copies" at its Color Space heading. Entries also cover the words people use that the app does not ("DNG" for RAW, "EXIF" for Details in Each Photo, "Dark mode" for Night Mode and Appearance), marked "see".
 
@@ -106,7 +106,7 @@ The same rule as Settings search, so the two never disagree: the search is split
 
 Each result shows the title, the group, and one line: the summary for a title or keyword match, or the sentence that holds the match for a text match, with the matching words in the semibold weight (not color). A tap opens the topic at the matching heading.
 
-No result: "No results for “…”", then two rows that always work: "A to Z" and "Report a problem or ask a question" (the support topic).
+No result: "No Results for “…”" and one line under it, then two rows: "A to Z" and "Report a problem or ask a question" (the support topic, when it is in the output). The states and the exact strings are in section 20.
 
 ### 4.3 How it works with no connection
 
@@ -127,9 +127,9 @@ Section 10.5.
 ### 5.1 The two forms
 
 - **A Help button, "?"** (`questionmark.circle`), in the navigation bar of a Settings page or a sheet, on the trailing side. It opens the topic for that page. Its accessibility label is "Help: " and the topic's title, its Voice Control name is "Help", and its hint is "Opens Help at this topic."
-- **Learn More**, a link at the end of a setting's explanation text, where one setting on a page has a topic of its own and its explanation cannot say everything. It reads as part of the explanation and is a separate element for VoiceOver ("Learn more about Fast Shutter, link").
+- **Learn More**, a link at the end of a setting's explanation text, where one setting on a page has a topic of its own and its explanation cannot say everything. It is drawn on a line of its own under the explanation, with a full-size target (section 20.4), and is a separate element for VoiceOver ("Learn more about Fast Shutter, link").
 
-One rule decides which: a page gets one "?"; a row gets Learn More only when its topic is not the page's topic. No row gets both, and no page has more than three Learn More links, so the forms never crowd a page (figure `app-entry.html`).
+One rule decides which: a page gets one "?"; a row gets Learn More only when its topic is not the page's topic. No row gets both, and no page has more than three Learn More links, so the forms never crowd a page (figure `app-entry.html`). How the limit of three is counted on the Settings list, which is one page with five groups, is a question for the owner (section 20.10).
 
 ### 5.2 How a topic opens and closes
 
@@ -140,7 +140,7 @@ One rule decides which: a page gets one "?"; a row gets Learn More only when its
 
 ### 5.3 The map: which screen opens which topic
 
-The map is data, not code: each topic's source names the screens it serves (`screens:` in section 8.2), each screen is a stable identifier, and a check fails if a screen that must have help has none, or two topics claim one screen (section 14).
+The complete map, with each screen's identifier, the sheets added by 1.1.0 and what is drawn for a topic behind a gate, is in section 20.4, which governs where the two differ. The map is data, not code: each topic's source names the screens it serves (`screens:` in section 8.2), each screen is a stable identifier, and a check fails if a screen that must have help has none, or two topics claim one screen (section 14).
 
 | Screen or setting | Form | Topic |
 | --- | --- | --- |
@@ -206,7 +206,7 @@ The map is data, not code: each topic's source names the screens it serves (`scr
 
 ### 6.2 On the site
 
-"Help" in the header and footer navigation of every page; a "How to use it" link on the landing page, in the place the marketing design gives it (`docs/design/marketing-1.1.md`, on branch `plan-1.1.0`; that document owns the landing page, this one owns `/help/`); the support page's "Get help" section opens with it. The App Store's support URL stays `/support/`.
+"Help" in the header and footer navigation of every page; a "How to use the app" link on the landing page, in the place the marketing design gives it (`docs/design/marketing-1.1.md`, section 6.1, row 11; that document owns the landing page, this one owns `/help/`); the support page's "Get help" section opens with it. The App Store's support URL stays `/support/`.
 
 ### 6.3 Where there is none
 
@@ -467,12 +467,12 @@ Figures: `app-home.html`, `app-topic.html`, `app-search.html`, `app-entry.html`.
 
 - **Structure.** New files only, apart from the lines of section 6: `NopeCore/Manual.swift` (the model, decoded from the bundled file), `ManualSearch.swift`, `ManualTopicID.swift`; `NopeUI/ManualHomeView.swift`, `ManualGroupView.swift`, `ManualTopicView.swift`, `ManualIndexView.swift` (A to Z), `ManualSearchResults.swift`, `ManualFigure.swift`, `HelpLink.swift` (the "?" and Learn More), `ManualText.swift` (the reader's own strings, in the String Catalog with translator comments).
 - **Drawing.** `NopeList` and the Settings row styles, so a topic looks like a Settings page: the title as the navigation title, the summary in the secondary color, headings as section headers, steps as rows with their number, a note as a row with the info symbol, pictures as rows. System fonts with Dynamic Type; colors from the tokens only; no custom drawing.
-- **A topic's foot.** Related (links to topics), "Open in Settings" where the topic has a setting, and for a topic whose `needs` this device lacks, a first row: "This iPhone doesn't have this feature." (the topic stays readable; the A to Z marks such entries the same way, and search lists them last).
+- **A topic's foot.** Related (links to topics), a button that opens each setting the topic has ("Open Formats in Settings"; section 20.1), and for a topic whose `needs` this device lacks, a first row: "This iPhone doesn't have this feature." (the topic stays readable; the A to Z marks such entries the same way, and search lists them last).
 - **No feedback control.** "Was this helpful?" would need somewhere to send the answer. The topic "Report a problem or ask a question" is the way.
 - **Copying text.** Text selection is not turned on in 1.1.0 (decision M7). The same text is on the site; issue 135 is reducing what the app puts on the clipboard, and this design adds nothing to that question.
 - **State.** Help remembers nothing between launches: no last topic, no history, no bookmarks. While the app runs, going back to Help from Settings returns to the page that was open, as the Settings stack does.
 - **The Lock Screen camera** has no Settings and so no Help. The watch app has none (decision M8).
-- **Strings.** The reader's own strings (about 20: Help, Search Help, A to Z, Start here, Related, Open in Settings, Learn More, No results…) go through `Localizable.xcstrings` at integration, with comments, the pseudo-language and right-to-left tests.
+- **Strings.** The reader's own strings (the 30 of section 20.2) go through `Localizable.xcstrings` at integration, with comments, the pseudo-language and right-to-left tests.
 
 ## 10. The site's pages
 
@@ -500,8 +500,8 @@ Each page says which version it describes: "This page describes version 1.1.0. H
 
 | Point | Design | Check |
 | --- | --- | --- |
-| Title | `<Topic title> · Photivra Nope Camera Help`, unique | Existing: a title on every page, no two the same |
-| Meta description | The topic's summary (one sentence, at most 150 characters), unique | Existing: present. **New:** no two the same; length 50 to 160 |
+| Title | `<Topic title> · Photivra Nope Camera Help`, unique | Existing: a title on every page, no two the same. **New:** at most 90 characters under `/help/` (section 20.6) |
+| Meta description | The topic's summary (one sentence, at most 150 characters), unique | Existing: present. **New:** no two the same; length 70 to 160, the same range as the rest of the site (section 20.6) |
 | Canonical | `https://nope.photivra.com/help/<id>/` | Existing |
 | Headings | One `h1` (the title); the topic's `##` headings are `h2`; "Related" is an `h2`; no level skipped | Existing: exactly one `h1`. **New:** no skipped level, no empty heading |
 | Internal links | Breadcrumbs (Help › group › topic); Related topics (at least two per topic); previous and next in the group; every topic linked from the home page and the A to Z | Existing: every internal link resolves. **New:** every topic page has at least two links in from other topics, and no page is more than two links from `/help/` |
@@ -562,7 +562,7 @@ A text field that filters the list as a person types needs a script. The owner d
 | Clean HTML | Semantic elements only; all content in the HTML as served; no content behind a script or a control | Existing: `promises`. New: the text of each page equals the text of its topic (the hash of 8.6) |
 | A topic index | `/help/index.json`: the app version, the release date, and for each topic its `id`, title, summary, kind, group, keywords, the page's address, the Markdown address and the text hash | New: it parses, lists exactly the built topics, and every address in it exists |
 | Markdown | `/help/<id>/index.md`: the topic with its tokens resolved, plain Markdown, linked from the page with `link rel="alternate" type="text/markdown"` | New: one for each topic, same hash |
-| `llms.txt` | `/llms.txt` on the site (the site now has enough pages to need one): the app in one paragraph, then the pages, the help home, `index.json` and every topic's Markdown address with its summary. `/llms-full.txt`: every topic's Markdown in one file | New: both exist, every link resolves, `llms-full.txt` holds every topic once |
+| `llms.txt` | `/llms.txt` on the site (the site now has enough pages to need one): the app in one paragraph, then the pages, the help home, `index.json` and every topic's Markdown address with its summary (how this fits the home page's check of the same file: section 20.6). `/llms-full.txt`: every topic's Markdown in one file | New: both exist, every link resolves, `llms-full.txt` holds every topic once |
 | The repository's `llms.txt` | Gains `manual/` (the source), this design and `/help/` | Existing: `scripts/check-repo.sh` checks its links |
 | Stable anchors | Every heading has an `id` from the source's `{#anchor}`; the A to Z entries have ids; none changes after release | New: `manual/released-ids.txt` (8.6) |
 | `robots.txt` | Unchanged: everything allowed | Existing |
@@ -591,7 +591,7 @@ Each picture shows its point plainly and large: it is cropped to the part of the
 
 ### 11.3 The checks
 
-`scripts/check-manual.sh`: every `shot:` in a topic is in `shots.json` and has both files; each file's hash equals the manifest's (so the app's copy was made from the committed capture); every file in the two folders is used; each app picture is within its size limit; with `--release`, every picture was captured for the version being released.
+The list of pictures, and how "plainly and large" is checked, are in section 20.5. `scripts/check-manual.sh`: every `shot:` in a topic is in `shots.json` and has both files; each file's hash equals the manifest's (so the app's copy was made from the committed capture); every file in the two folders is used; each app picture is within its size limit; with `--release`, every picture was captured for the version being released.
 
 ### 11.4 In Night Mode and the themes
 
@@ -602,7 +602,7 @@ The pictures are drawn inside the reader, so Night Mode's red multiply covers th
 | Point | Design |
 | --- | --- |
 | VoiceOver | The title and each heading are headers, so the rotor moves between them. A step reads as "Step 2 of 5" and its text. A picture is one element with its alternative text; its caption is not read twice. Search results read the title, then the group, then the line. The "?" reads "Help: Fast Shutter, button" |
-| Announcements | Search announces the number of results after typing stops ("4 results"), as Settings search does |
+| Announcements | Search announces the number of results after typing stops ("4 results"). Settings search has no announcement of its own, so this one is Help's (section 20.3) |
 | Larger Text | Everything is rows of a list, so it reflows to the largest accessibility size with nothing cut: a step's number moves above its text, a result's group moves under its title (figures, the "largest" panels). A picture keeps the full width and can be opened full screen and zoomed |
 | Voice Control, Switch Control, keyboard | Every row is a standard button or link named by its visible text. The A to Z's index is the system's |
 | Right to left | The list mirrors. Step numbers follow the language. Pictures are not mirrored (they show the interface as captured). The A to Z sorts by the language's own order |
@@ -878,6 +878,7 @@ In [`manual-1.1/`](manual-1.1/index.html). Self-contained HTML with inline CSS a
 | `app-topic.html` | A task topic (Shoot RAW) with steps, a picture, notes, Related and Open in Settings. The same four panels |
 | `app-search.html` | Search results for "raw": topics with the matching line, then settings. The same four panels |
 | `app-entry.html` | The Fast Shutter page with its "?" and the Fast Shutter row with Learn More, in the four panels; and Settings › More with the Help row |
+| `app-states.html` | The pages and states the others do not show (section 20.1): a group page, the A to Z, no result, a topic for a feature the device lacks, a picture that can't be shown and a picture opened, a topic opened from a "?" on a sheet, Help topics in Settings search, and the file that can't be read |
 | `site-home.html` | `/help/`: the groups with every topic, the A to Z link, the Find hint. Reflows from phone to desktop |
 | `site-topic.html` | `/help/shoot-raw/`: breadcrumbs, steps, a picture, Related, previous and next. Reflows |
 
@@ -948,3 +949,322 @@ A string with a placeholder (a Siri phrase with the application's name, a senten
 
 - **Compare.** The sentence in the comparison view about the second photo (`ComparisonScreen.swift`) holds a measured delay, so a topic cannot quote it. It is split into two strings: the first keeps the delay; the second, with no placeholder, is "It may combine several frames, and it may differ from what other camera apps save." The topic `compare` then quotes the second with `{ui:…}`. Until then the topic's paraphrase stays and is read in the Honesty review. No claim is added to the store's claim table for it.
 - **Astro.** The sentence at the head of Astro Settings (`AstroText.honesty`) says "single RAW frames" and "doesn't … process them". Astro saves each frame in the formats chosen, so with RAW off the saved files are developed copies. The string is to be corrected in the sweep, with the owner's Honesty review; the topic `astro` uses its own sentence until the corrected string can be quoted.
+
+## 20. What the builders need (gap audit, 2026-11-29)
+
+Added by the gap audit of the 1.1.0 design. It fills what a builder of groups MA, ML, MP and MS would otherwise have to invent, and records what is left for MT and MW. Where it differs from an earlier section, that section was corrected in place and says so. Nothing here changes an owner decision of section 18; the two questions it raises for the owner are in 20.10. Figure: [`manual-1.1/app-states.html`](manual-1.1/app-states.html).
+
+### 20.1 The reader: every page and state (group MA)
+
+| Page or state | What is drawn | Figure |
+| --- | --- | --- |
+| **Help home** | Section 3.1. "Start here" and the group names are the file's. The header over the task groups is string R4. The row "How to Use nope." has the second line R7 and opens the guide as Settings › More does | `app-home.html` |
+| **A group** | Navigation title: the group's title, large; under it the group's second line in the secondary color; then one row for each topic in the group's order: the title and, under it, the summary. A topic whose `needs` this device lacks keeps its row, with R12 as a third line. A group with no topic in the output is not in the file and has no row on the home page | `app-states.html`, A |
+| **A topic** | Section 9. One layout for the four kinds; a kind adds nothing of its own to the page. Blocks in the file's order: `heading` is a section header; `paragraph` a row; `steps` one row for each step, with its number in a circle; `bullets` one row for each; `note` a row with the `info.circle` symbol and its label in the semibold weight; `figure` a picture row (below). Then **Related** (R9), one row for each id of `related`; then one button for each `SettingsID` in the topic's `settings` that Settings shows on this device, at most three, in the header's order (R10); then, only when the topic was opened from a "?" or Learn More, the row R19 | `app-topic.html`; `app-states.html`, E |
+| **A link inside a sentence** (a span with `topic`) | The words underlined in the text color; a tap pushes that topic at its `anchor`. A span with `setting` is the same and opens Settings at that row, as a result of Settings search does. A sentence with a link is one VoiceOver element whose links are in the rotor's Links, and each link is also a custom action named by its words | |
+| **A topic opened at a heading** | The list scrolls so that the heading is the first row under the navigation bar, with no highlight. With Reduce Motion the page opens there without scrolling | |
+| **A feature this device lacks** | The topic stays readable. Its first row is R11 with the `info.circle` symbol. The buttons R10 are left out for a setting Settings does not show on this device (`SettingsSearch.Availability.offers`). The A to Z and the group page add R12 to the entry; search lists such topics last | `app-states.html`, A and D |
+| **A picture** | Full width of the row, at most its natural size (one point for each two pixels of the 780-pixel file), centered, on black, with corners of `NopeRadius.small`; the caption under it in the footnote style and the secondary color. A tap opens it over the page: black, the picture at the full width, pinch and double tap to zoom (1× to 4×), the caption under it, and Done. Night Mode's red covers both | `app-topic.html`; `app-states.html`, D |
+| **A picture that can't be shown** (the file is missing or does not decode) | Its alternative text in its place, in the secondary color, inside a dashed outline with the `photo` symbol; the caption stays. No tap. `scripts/check-manual.sh` makes this state unreachable in a release; the view still draws it | `app-states.html`, D |
+| **The A to Z** | Navigation title R5. The search field; then one section for each first letter (the system's sorting for the language; entries that start with a digit or a symbol under "#", last), each entry a row: the entry, and under it its place. The place is `SettingsSearch.place(of:)` for an entry whose `id` is a setting, `CameraPointer.Place` text for a camera control, the title of its topic otherwise, and R13 with the entry's target for a "see" entry. The section index on the trailing edge is the system's (`sectionIndexLabel`); it is left out at accessibility text sizes, where the system hides it, and in Night Mode if a check at build time shows the system draws it in a color the red filter does not reach (then the letter headers alone remain). A tap opens the topic at the entry's `anchor` | `app-states.html`, B |
+| **Search, typing** | Section 4. Results replace the page's list under the field, on the home page and on the A to Z alike: the header R14, the topic rows, then the header "In Settings" (the existing string of Settings search) and the setting rows, drawn by the existing row of `SettingsSearchResults`. Searching starts at the first character that is not a space and follows each keystroke; nothing is shown for a search of spaces only | `app-search.html` |
+| **Search, no result** | The app's own view, not the system's empty state, because two rows follow it: R16 with the search text, R17 under it, then the rows A to Z and, when the topic `get-help` is in the output, that topic by its title | `app-states.html`, C |
+| **Help opened from "?" or Learn More over the camera** | Section 5.2: a sheet with the topic's title in the bar and Done. R19 as the last row pushes the Help home page inside the same sheet; from there the whole of Help is reachable, and Done closes the sheet | `app-states.html`, E |
+| **The bundled file can't be read** | R20 and R21 in the place of the list, and the row "How to Use nope.". A "?" or Learn More whose topic can't be found is not drawn (20.4). `ManualTests` decodes the committed file, so this is not expected in a release | `app-states.html`, E |
+| **Loading** | None. The file is decoded once, the first time Help, a "?" or Settings search needs it, and kept while the app runs. To confirm by measurement when built: decoding takes under 50 ms on the oldest supported iPhone; if not, it is decoded off the main actor when Settings opens, and a page that needs it earlier shows the system's `ProgressView` in the place of its list | |
+| **iPad** | The same lists inside the Settings popover or sheet, at its width; the reading width is the list's. A topic opened from a "?" on a popover is a sheet over the window (5.2). With a hardware keyboard: Command-F puts the cursor in the search field; the arrow keys and Return move through rows as in Settings; Escape closes a sheet | |
+| **Landscape, iPhone Duo** | The list reflows; a picture keeps its natural size and is centered. Nothing is laid out specially | |
+| **Right to left** | The lists mirror; the step numbers stay Western digits unless the language's own digits are the system's choice; pictures and interface names quoted from the catalog are not mirrored; the section index moves to the other edge | `app-states.html`, B |
+| **Largest text** | Section 12. The title wraps; nothing is truncated; a step's number goes above its text; the place line of an A to Z entry goes under the entry (it already is); the A to Z has no section index | The "largest" panels |
+| **Night Mode** | Red on black through `NightModeStyle`; the search field is `NightSearchField` with its placeholder "Search" and the accessibility name R2, used as it is (`night-search-field.md`). The system keyboard is the system's and is not red, as in Settings search. Pictures are under the red filter. The full-screen picture's background is black | The night panels |
+| **Themes (#138)** | `NopeColor` and `CameraStyle` tokens only; no color literal (`scripts/check-architecture.sh`, group T1's rule). Pictures keep the Standard theme (11.4) | |
+| **Reduce Motion, Increase Contrast, Differentiate Without Color, Reduce Transparency** | Nothing in Help moves, uses color alone or is translucent. Links are underlined; a search match is semibold; the outline of the missing picture and of the Night Mode field follow Increase Contrast as the tokens do | |
+
+State that is kept: the navigation path of Help while Settings stays open (section 9). The search text is cleared when Help's home page or the A to Z leaves the stack, when Settings closes and when Night Mode changes, as Settings search is.
+
+### 20.2 The reader's strings (groups MA and ML)
+
+Drafts for the Honesty review, written by the naming rule of release-1.1.md, section 24. They go in `Localizable.xcstrings` through `ManualText` (MA) and `HelpLink` (ML), each with a translator comment. H marks a string for the Honesty catalog. Titles, summaries, group names, entries, alternative text and captions are not here: they come from the manual's file.
+
+| # | Where | Text | H |
+| --- | --- | --- | --- |
+| R1 | The Settings row, the About row, the home page's title, the header of the Help section in Settings search | Help | |
+| R2 | The search field's prompt on the home page and the A to Z; the accessibility name of the Night Mode field | Search Help | |
+| R3 | A page where "?" does not fit in the bar (20.4): the last row | Help with This Page | |
+| R4 | Home, the header over the task groups | What do you want to do? | |
+| R5 | Home, the A to Z row; the A to Z's title; the first row after no result | A to Z | |
+| R6 | Home, the A to Z row's second line | Every feature and setting | |
+| R7 | Home, the second line of the row How to Use nope. | The quick tour | |
+| R8 | Home, the foot | Help is part of the app. It works without a connection. It describes version %@. | H |
+| R9 | A topic, the header over the related topics | Related | |
+| R10 | A topic, the button that opens a setting | Open %@ in Settings | |
+| R11 | A topic, the first row when the device lacks the feature | This iPhone doesn't have this feature. · iPad: This iPad doesn't have this feature. | |
+| R12 | A group page and the A to Z, the added line for such a topic or entry | Not on this iPhone · iPad: Not on this iPad | |
+| R13 | The A to Z, the place line of a "see" entry | See %@ | |
+| R14 | Search, the header over the topics | Help Topics | |
+| R15 | Search, the announcement after typing stops | %lld results · one: 1 result · none: No results | |
+| R16 | Search, no result | No Results for “%@” | |
+| R17 | Search, no result, the line under it | Check the spelling, or look in the A to Z. | |
+| R18 | A step, VoiceOver, before the step's text | Step %1$lld of %2$lld | |
+| R19 | A topic opened from "?" or Learn More, the last row | All Help Topics | |
+| R20 | The file can't be read | Help Couldn't Be Opened | |
+| R21 | The file can't be read, the line under it | Update the app, or read the same topics at nope.photivra.com/help. | |
+| R22 | A picture, VoiceOver hint | Shows the picture larger. | |
+| R23 | The "?" on a page or sheet: accessibility label; the Settings list's "?" reads R1 alone | Help: %@ | |
+| R24 | The "?": VoiceOver hint | Opens Help at this topic. | |
+| R25 | Learn More, the visible words | Learn More | |
+| R26 | Learn More, accessibility label, with the setting's title | Learn more about %@ | |
+| R27 | The guide's last page, the link | More in Help | |
+| R28 | Settings search, the last row of the Help section | Search Help for “%@” | |
+| R29 | Settings search keywords of the Help row | manual, user guide, instructions, how to, help, questions | |
+| R30 | The iPad menu command (decision M9), in the system's Help menu, Command-? | Photivra Nope Camera Help | |
+
+- The existing strings "Done", "Search" (the Night Mode field's placeholder), "Cancel", "In Settings" and "How to Use nope." are used as they are.
+- R8's version is the app's own (`CFBundleShortVersionString`): the file is built from the same commit. Its second sentence is a statement about the network, so it is an H string; it rests on claim C4.
+- R11 and R12 use the catalog's device variation. No watch form: the watch has no Help (decision M8).
+- R16 is in the capitals of the system's own empty search state, which Settings search shows beside it. Section 4.2 said "No results for"; it is corrected.
+- VoiceOver for a result row is one element: the title, the group's title, the line. For a picture: the alternative text, the image trait and R22. For the "?": R23 or R1, the button trait and R24; its Voice Control name is "Help" (`accessibilityInputLabels`). Learn More: R26 with the link trait.
+- R21 names an address in words. The app opens no link by itself, and the sentence is not a link.
+
+### 20.3 Search: what section 4 leaves open (group MA)
+
+- **When.** Each change of the text searches at once; the scan is the pure function `ManualSearch.results(for:in:availability:)` in `NopeCore`. The announcement R15 is posted 0.5 s after the last change, once for each result set, and not at all while the text is empty. Settings search posts no announcement of its own today (`ACCESSIBILITY.md`: the system's count); section 12 said "as Settings search does" and is corrected.
+- **Order.** Section 4.2, then: topics whose `needs` the device lacks after all others; within one rank, the order of the groups and of the topics in them. A topic appears once, at its best rank.
+- **The line under a result.** For a title, entry or keyword match: the summary. For a heading match: the heading. For a text match: the block that holds the first match (a paragraph, a step, a bullet or a note), cut at a word to at most 120 characters around the match, with "…" where it was cut. Matches are semibold in the title and in the line.
+- **Where a result opens.** At the entry's anchor for an entry match; at the heading for a heading match; at the heading above the block for a text match; at the top otherwise.
+- **The settings section** lists `SettingsSearch.results(for:availability:)`'s settings for the same text, not its camera pointers (the topics cover the camera's controls). The Help row itself is left out.
+- **The count** in R15 is topics and settings together. The header R14 shows no count (the figure `app-search.html` shows one; the announcement carries it).
+- **Leaves nothing behind (4.4):** the field sets `autocorrectionDisabled`, takes no part in Handoff or Spotlight, and its text is in no `@AppStorage`, `@SceneStorage` or log. Issue 135's guard tests gain the field's two places.
+- **In Settings search (ML, decision M4):** after the settings, a section headed R1 with the first three topics of the same scan and the row R28, which opens Help's home page with the same text already searched. With no setting found but a topic found, the section is shown alone, and the system's empty state is not.
+
+### 20.4 The help map, complete (group ML)
+
+This table replaces the one in 5.3 where they differ. "Id" is the screen identifier a topic's `screens:` names. Identifiers in the namespaces `settings` and `sheet` exist today; the namespace `screen` is new and is a fixed list in code, `HelpScreen` in `NopeCore/ManualTopicID.swift` (MA), which the tool reads as it reads the others. A topic may serve several screens; a screen has one topic.
+
+| Screen | Id | Form | Topic | Waits for |
+| --- | --- | --- | --- | --- |
+| Settings, the list | `settings` | ? | Help home | |
+| Presets, the page and the sheet from Q | `settings.presets`, `sheet.presets` | ? | `presets` | |
+| Formats, the page and the sheet on the camera | `settings.formats`, `sheet.formatDetails` | ? | `shoot-raw` | |
+| Formats › Paired with RAW | `settings.formats.pairedWithRAW` | Learn More | `paired-with-raw` | |
+| HEIF and JPEG Copies | `settings.copies` | ? | `copy-file-options` | |
+| HEIF and JPEG Copies › Look | `settings.copies.look` | Learn More | `look` | |
+| Photo Size | `settings.photoSize` | ? | `photo-size` | |
+| Photos › Mirror Front Camera | `settings.mirrorFrontCamera` | Learn More | `mirror-front-camera` | |
+| Details in Each Photo | `settings.details` | ? | `details-in-each-photo` | |
+| Details in Each Photo › Location | `settings.details.location` | Learn More | `location` | |
+| Details in Each Photo › Standard File Tags | `settings.details.standardFileTags` | Learn More | `standard-file-tags` | |
+| Details in Each Photo › Neutral File Names | the row's `SettingsID`, added by group G | Learn More | `file-names` | #133 |
+| Privacy › Sign Each Photo | `settings.signEachPhoto` | Learn More | `sign-each-photo` | |
+| When Sharing, the page | the page's `SettingsID`, added by group G | ? | `share-a-copy` | #132 |
+| Privacy › When Sharing, the row | the same | Learn More (see 20.10, question 1) | `share-a-copy` | #132 |
+| Assistant Access | `settings.assistantAccess` | ? | `assistant-access` | |
+| Fast Shutter, the page | `settings.fastShutter` | ? | `fast-shutter` | |
+| Camera › Fast Shutter, the row | `settings.fastShutter` | Learn More (see 20.10, question 1) | `fast-shutter` | |
+| Camera › Focus on Faces | `settings.focusOnFaces` | Learn More | `focus-on-faces` | |
+| Camera › Pinch | `settings.pinch` | Learn More (see 20.10, question 1) | `lenses` | |
+| Camera › Half-Press | the row's `SettingsID`, added by group F | Learn More | `half-press` | #130, R6 |
+| Camera › Shutter Sound | the row's `SettingsID`, added by group C | Learn More | `shutter-sound` | #128 |
+| Shooting Modes | the page's `SettingsID`, added by group SE | ? | `shooting-modes` | #172 |
+| Viewfinder Overlays | `settings.overlays` | ? | `viewfinder-overlays` | |
+| Screen › Start in Clean View | `settings.startInCleanView` | Learn More | `clean-view` | |
+| Screen › Night Mode, Keep Night Mode After Astro, Red Viewfinder | `settings.nightMode` | Learn More, once, under Red Viewfinder | `night-mode` | |
+| Screen › Keep Screen On, Dim After | `settings.keepScreenOn`, `settings.dimAfter` | Learn More, once, under Dim After | `keep-screen-on` | |
+| Screen › Live Activity | `settings.liveActivity` | Learn More (see 20.10, question 1) | `live-activity` | |
+| Accessibility | `settings.accessibility` | ? | `accessibility-settings` | |
+| Honesty | `settings.honesty` | ? | `honesty-screen` | |
+| About and Licenses | `settings.about` | ? | `about-and-licenses` | |
+| Appearance, the sheet | `sheet.appearance` | ? | `appearance` | #138 |
+| Bracket Settings, Interval Settings, Astro Settings | `sheet.bracket`, `sheet.interval`, `sheet.astro` | ? | `bracketing`, `interval`, `astro` | |
+| Pro Tools | `sheet.proTools` | ? | `pro-tools` | |
+| Light Meter, the sheet | `sheet.lightMeter` | ? | `light-meter` | #184, R16 |
+| What's in This Photo, and its Every Tag page | `sheet.photoDetails`, `screen.everyTag` | ? | `whats-in-this-photo` | |
+| Share…: the step with the two options (Ask Each Time) | `screen.shareStep` | Learn More, under the note | `share-a-copy` | #132 |
+| Share…: the summary of a copy without optional details | `screen.shareSummary` | Learn More, under the note | `share-a-copy` | #132 |
+| Compare, the comparison view | `screen.comparison` | ? | `compare` | |
+| The camera-access screens (not asked, declined) | `screen.cameraAccess` | Learn More, under the explanation | `camera-access` | |
+| The explanation a warning chip opens | `screen.warning` | Learn More | `warnings` | |
+| The Lock Screen settings notice | `screen.lockScreenNotice` | Learn More, after Try Again | `lock-screen-settings` | #134 |
+| How to Use nope., the last page | `screen.guideLastPage` | The link R27 | Help home | |
+
+Corrections to 5.3: Neutral File Names is on the Details in Each Photo page, not in Settings › Privacy (release-1.1.md, section 8); When Sharing is a page (release-1.1.md, section 7.2), so it has a "?" as well as the Learn More on its row; the step of Share… is added beside its summary; the Every Tag page is named.
+
+**Pages with no "?", on purpose:** License, Notices and Trademarks (documents, not settings); Rename Preset; the full-screen picture; the system's color picker, share sheet and alerts. Section 5.3's list of what is not on the map stands.
+
+**How the forms are drawn.**
+
+- **"?"** is a toolbar button, `questionmark.circle`, on the trailing side; on a page or sheet with Done, it is the item before Done. At the largest text size on the narrowest iPhone, if the title, "?" and Done do not fit without truncating the title to fewer than eight characters (to check when built, section 17), the "?" leaves the bar on that page and a last row, R3, takes its place, with the accessibility label R23.
+- **Learn More** is a button on a line of its own under the setting's explanation, in the explanation's text style, underlined, in the text color, with a target at least 44 pt high. Section 5.1 and the figure `app-entry.html` draw it as the last words of the explanation; a line of its own is what gives it a full target and makes it a separate element. A row that is itself a link or a switch keeps its own action for the rest of the row.
+- **In the Lock Screen camera** (`offersHelp` false in the environment): no "?" and no Learn More is drawn, as that camera has no Help (5.3).
+- **A topic that is not in the file** (its gate is pending or was dropped, or the file could not be read): the "?" or Learn More for that screen is not drawn. `helpMap` in the file is the only source: `HelpLink` looks the screen's id up and draws nothing when there is none.
+- **Opening** follows 5.2. `HelpLink` reads from the environment whether it is inside the Settings stack (push) or on a sheet or popover over the camera (present a sheet).
+
+**The check that the map is complete.** `ManualCoverageTests` fails when a `SettingsPage`, a view named `…Sheet` that the camera presents, or a case of `HelpScreen` is claimed by no topic's `screens:`, unless it is in the test's short list of pages with no "?" above, and when two topics claim one. `scripts/check-manual.sh --release` fails when a claimed screen has no entry in the built `helpMap`.
+
+### 20.5 Pictures: the list, and how "clear and big" is checked (group MP)
+
+**The list.** `manual/shots.json` holds eight pictures today. The plan for 1.1.0 is 44 (38 from the iPhone, 6 from the watch). Group MW adds each entry with its topic's step; this is the list it works from. A picture is dropped where the step reads clearly without it, and none is added past 50 (decision M11).
+
+| Topic | Pictures: what each shows (the crop) |
+| --- | --- |
+| `take-a-photo` | The shutter row (in `shots.json`) |
+| `camera-screen` | The whole camera screen: the one whole-screen picture, because the topic is about the whole screen |
+| `shoot-raw` | The status line reading RAW (in `shots.json`) |
+| `save-copies` | The Formats sheet with RAW and HEIF on |
+| `processed-marker` | The status line with the Processed marker, on a simulated lens without RAW |
+| `lenses` | The lens row (in `shots.json`) |
+| `focus-and-exposure` | The focus square with Lock (in `shots.json`) |
+| `focus-aids` | The Close-Up hint over the picture |
+| `focus-peaking` | A part of the picture with edges highlighted |
+| `grid-and-level` | The middle of the picture with the grid and the level; the level when pointing straight up (#152) |
+| `histogram-and-readout` | The histogram and the readout over the picture |
+| `fast-shutter` | The status line with the Fast Shutter pill |
+| `flash-and-light` | Q's Flash and Light tiles |
+| `manual-controls` | The lens row with Manual Controls on and the readout row; one dial open |
+| `manual-focus-wb` | The focus dial with Magnify |
+| `pro-tools` | The Pro Tools sheet |
+| `light-meter` | The meter scale under the readouts; the Light Meter sheet's reading (#184, R16) |
+| `self-timer` | The mode row with Timer chosen; the countdown with Cancel Timer |
+| `burst` | The shutter row during a burst, with its count |
+| `bracketing` | Bracket Settings |
+| `interval` | The running card with Stop |
+| `astro` | Astro Settings |
+| `compare` | The comparison view in Split |
+| `last-photo` | The Last Photo spot beside the shutter; the viewer's bar |
+| `whats-in-this-photo` | The summary rows at the top of the sheet |
+| `share-a-copy` | The summary of a copy without optional details (#132) |
+| `details-in-each-photo` | The top of the page: Remove All Optional Details and the first switches |
+| `not-signed` | The Not Signed chip over the picture |
+| `warnings` | A warning chip (Storage Low) with its explanation open |
+| `photo-not-saved` | The message on the camera |
+| `camera-access` | The declined-access screen |
+| `clean-view` | The shutter and Show Controls (in `shots.json`) |
+| `quick-menu` | Q's panel (in `shots.json`) |
+| `night-mode` | The lower rows in Night Mode (in `shots.json`) |
+| `appearance` | The Appearance sheet (#138) |
+| `presets` | The Presets page with one saved preset |
+| `find-a-setting` | Settings search with a result |
+| `shooting-modes` | The Shooting Modes page (#172) |
+| `lock-screen-settings` | The notice with Try Again (#134) |
+| `watch-remote` | Camera ready (in `shots.json`); Delay; the last result |
+| `watch-burst` | Start Burst (#181) |
+| `watch-status` | Can't reach your phone; Camera not available (#171) |
+
+**The requirement** (11.1): each picture obviously shows the one thing its step is about, at a size a person can read without opening it.
+
+**How it is checked.** Three mechanical rules, in the picture tests, and one look by a person.
+
+1. **The point is in the picture.** Each entry of `shots.json` gains `shows`: the accessibility identifiers of the controls its step names. The test fails unless each exists, and its frame lies wholly inside the crop.
+2. **Cropped to the point.** The crop is at most 45% of the screen's height, unless the entry has `whole` with a reason in words (the camera screen; a sheet or page that is the subject). The test fails on a taller crop without it.
+3. **At a size to read.** A crop is the full width of the screen or narrower, never wider than one screen, and the reader draws it at its natural size (20.1), so text in a picture is the size it is in the app. On the site the `sizes` attribute gives a picture the column's width, at most its natural width. The test fails if the smallest control named in `shows` is under 44 pt in either direction inside the crop, measured in the capture.
+4. **A person looks at each one.** The capture script writes `manual/shots/review.html` (not committed): each picture at the size the reader draws it, with its step, its caption and its alternative text. For each picture the reviewer answers three questions, and the pull request records the answers in group MP's notes: is the thing the step names the most prominent thing in the picture; can its label be read at arm's length on the smallest supported iPhone without opening the picture; would the picture still make its point with the caption covered. The owner sees the first ten this way when confirming the size budget (M11), and all of them in the Honesty review's reading copy (14.4).
+
+`shows` and `whole` are new keys of `shots.json`: MP adds them to `scripts/manual_tool.py`'s validation, to `manual/FORMAT.md` and to `docs/TESTING.md`, with a passing and a failing fixture in `scripts/test-check-manual.sh`.
+
+### 20.6 The site: what section 10 leaves open (group MS)
+
+**Site-only sentences**, in `site/content/help.json`, each with its claims as the other content files have:
+
+| Key | Text | Claims |
+| --- | --- | --- |
+| `title` (the `/help/` page) | Help · Photivra Nope Camera manual | none |
+| `lede` | How to use Photivra Nope Camera: every feature and setting, by what you want to do. | none |
+| `findHeading`, `find` | Find a topic. / Every topic is listed on this page with one line on what it covers, so your browser's Find works here. Or use the [A to Z of every feature and setting](/help/a-z/), or [every topic on one page](/help/all/). | none |
+| `version` | This page describes version {version}. Help in the app describes the version you have. | none |
+| `versionHome` | This page describes version {version}. Help in the app describes the version you have, and works without a connection. | C4 |
+| `where` | Where it is in the app: | none |
+| `related`, `previous`, `next`, `allTopics` | Related / Previous: / Next: / Help: all topics | none |
+| `markdown` | This topic as Markdown | none |
+| `azTitle`, `azLede` | A to Z / Every feature, control, setting and term, in alphabetical order. | none |
+| `allTitle`, `allLede` | Every topic on one page / For your browser's Find, and for printing. | none |
+| `removed` | This topic is no longer part of Help. See [{title}]({address}). | none |
+| `navHelp` (in `site/content/common.json`) | Help | none |
+| `helpLink` (in `site/content/home.json`; marketing-1.1.md, 6.2) | How to use the app | none |
+
+A topic whose `needs` names a device capability gets no marker on the site: the topic's own words say "where the device allows".
+
+**Three points where this design and marketing-1.1.md, section 7.5, set one check two ways.** Both groups build in wave 4, K first; the rule for each is:
+
+| Check | Marketing 7.5 | This design | Settled as |
+| --- | --- | --- | --- |
+| Title length | At most 60 characters | `<Topic title> · Photivra Nope Camera Help`; nine of the 67 topics written so far are 61 to 82 characters with the suffix | The 60-character limit applies to pages outside `/help/`. Under `/help/` the title is checked to be unique and at most 90 characters; the topic's own title comes first, so a shortened title in a search result still names the topic |
+| Meta description | 70 to 160 characters, unique | 50 to 160 | 70 to 160 everywhere. The description is the topic's summary; the shortest written so far is 75 characters. `scripts/check-manual.sh` gains the lower limit (a summary is 70 to 150 characters), so a short summary fails in seconds and not in the site build |
+| `/llms.txt` | Lists exactly the sitemap's pages | Also lists `/help/index.json` and each topic's Markdown address | The check is: every sitemap page is listed with its own title and description, and nothing else is listed except, under a "Help" heading, `/help/index.json`, `/llms-full.txt` and one Markdown address for each topic page that is listed |
+
+**Also MS's:** `scripts/check-site.sh` runs `scripts/check-manual.sh --site _site`; the site checks confirm each page's text equals its topic's text and fail on a stray folder under `help/` (group MT's review finding 12); the pictures are written by `site/tools/render-images.mjs` from `manual/shots/`; the header's fifth link, Help, and the home page's link (`helpLink`) are added by MS, because they must not exist before `/help/` does.
+
+### 20.7 Tests, by group
+
+| Group | Tests |
+| --- | --- |
+| MA | `ManualTests`: the committed file decodes; every block type has a view; a topic's text by the rule of `manual/FORMAT.md` equals `block_text`'s for a fixture. `ManualSearchTests`: the matching and order of 4.2 and 20.3, the line and its cut, the count, the device-lacks order, an empty and a spaces-only search, diacritics, a 13,000-word fixture inside the time limit. `ManualCoverageTests`: section 14, the namespaces of section 19, and the map check of 20.4. `ManualFactsTests`: 14.3. A NopeUI unit test: every entry of `manual/settings.json` against `SettingsText.title(of:)` and `SettingsSearch.place(of:)`. `ManualUITests`: each row of 20.1, opened with the debug argument of 20.8; audits by section 12 in light, dark and Night Mode, at the default and the largest text size, right to left, on iPhone and iPad; in Night Mode the count of pixels that are not black or red is 0 on the home page, a topic with a picture, the A to Z, the results and the full-screen picture (the keyboard hidden); the search text is gone after Help closes and reopens |
+| ML | `HelpLinksUITests`: for each row of 20.4 that is in the file, the control exists, opens its topic (the navigation title is the topic's title) and returns to the same page at the same scroll position; a sheet's "?" opens a sheet and Done returns to the sheet below; R19 reaches the home page; the Settings list's "?" opens the home page; no "?" or Learn More in the Lock Screen camera; a screen whose topic is not in the file draws no control (a fixture file through the debug argument); the Help row is found by each word of R29; Settings search shows the Help section and R28 opens Help with the text; the guide's last page opens Help after the guide closes; the About row; with M9, Command-? opens Help. Audits on one page with "?", one with Learn More and one sheet, in the modes of section 12. Unit: the lookup of a screen's topic and the push-or-sheet choice |
+| MP | `ManualShotsUITests`, `ManualShotsWatchUITests`: one test for each picture, with the three rules of 20.5. `scripts/test-check-manual.sh`: fixtures for `shows` and `whole`. The capture script has a dry run that checks every crop against the capture's size without writing |
+| MS | The `manual` group of `scripts/site_checks.py` with a passing and a failing page for each new rule of section 10 and of 20.6 in `scripts/test_check_site.py`; `scripts/check-manual.sh --site`; axe and the sideways-scrolling rule on every help page; Lighthouse on the three pages of 10.4 |
+| MT | Built. `scripts/test-check-manual.sh` gains a case for the summary's lower limit (20.6) |
+| MW | None of its own: `scripts/check-manual.sh` on every push, and the coverage and facts tests once MA is merged |
+
+### 20.8 Files the plan's lists do not name
+
+| Group | File | Why |
+| --- | --- | --- |
+| MA | new `App/NopeApp/DebugTools/SimulatedHelp.swift`, and one line in `App/NopeApp/NopeApp.swift` (handed to the group that has that file in wave 1, or added at integration) | The Debug-only launch argument `-NopeOpenHelp <home, a-z, a topic id, or search:text>`, which shows Help in a Settings sheet over the camera; `-NopeHelpFile <fixture name>` reads a fixture in place of the bundled file. MA's and MP's UI tests use them until ML's entry points exist |
+| MA | `scripts/manual_tool.py`, `docs/TESTING.md` | Remove the skip for a missing app file (MT's hand-off); add the namespaces of section 19 and `screen`; the summary's lower limit |
+| MA | new `Tests/NopeUITests/ManualSettingsPlacesTests.swift` | The `settings.json` comparison |
+| ML | `Sources/NopeUI/SettingsScreen.swift` also for the environment value `offersHelp` and the destination of the Help row; `PhotoDetailsTags.swift` (the Every Tag page's "?"); the views of the share step and summary, the camera-access screens, the warning explanation and the Lock Screen notice (one Learn More each); `SettingsSearchTests` (the Help row's keywords) | 20.4 |
+| MP | `scripts/manual_tool.py`, `scripts/test-check-manual.sh`, `manual/FORMAT.md`, `docs/TESTING.md` | `shows` and `whole` (20.5) |
+| MS | `scripts/check-site.sh`; `site/tools/render-images.mjs`; `site/content/common.json`, `site/content/home.json` and `site/templates/home.html` (one key and one line each); the base template that holds the header | 20.6 |
+| Integration | `docs/RELEASING.md` (`scripts/check-manual.sh --release` before the release, `scripts/build-manual.py --record-released` at it), `llms.txt`, `CHANGELOG.md` | MT's hand-off |
+
+### 20.9 Done when, by group
+
+| Group, issue | Done when |
+| --- | --- |
+| MT, #189 | Built and merged. Left: the summary's lower limit of 20.6, and the namespaces of section 19, which come with MA |
+| MA, #190 | Every row of 20.1 is drawn and covered by `ManualUITests` with its audits; the four unit test files pass with every line and branch of the new `NopeCore` code covered; the committed file is compared byte for byte and a missing one fails; search meets its time limit on the oldest supported iPhone or runs off the main actor; nothing of a search is stored |
+| MW, #191 | Every topic of section 7 has a file or its gate is dropped; each of the thirteen topics with a 1.1.0 part (group MW's notes) had its pass after its group merged; `astro` and `compare` quote the app's corrected strings once group K's sweep is merged; `scripts/check-manual.sh --release` reports no planned topic and no link to a topic in no output |
+| ML, #192 | Every row of 20.4 whose topic is in the file has its control, and `HelpLinksUITests` passes; no control is drawn for a topic that is not in the file or in the Lock Screen camera; Q and the camera screen are unchanged (Q's rule tests pass untouched) |
+| MP, #193 | Every picture of `shots.json` is captured from the release commit and passes the three rules of 20.5; the review of rule 4 is recorded for each; the first ten were measured and the budget confirmed by the owner (M11); the app's pictures are within 60 KB each and 2.0 MB in all |
+| MS, #194 | Every topic in the app's file has a page with the same hash and text; the new checks of section 10 and 20.6 pass with their failing cases; no existing size budget is raised; `/help/` is in the header of every page and linked from the home page |
+
+### 20.10 Open
+
+**For the owner.**
+
+1. **How many Learn More links.** Decision M5 allows at most three on a page. The Settings list is one page, and the map of 5.3 puts twelve on it (one in Photos, two in Privacy, five in Camera, four in Screen). (a) **Recommended:** the limit is three in each group of the Settings list, and a row that opens a page of its own (Fast Shutter, When Sharing) has none because that page has the "?": Camera keeps Focus on Faces, Half-Press and Shutter Sound; Screen keeps Start in Clean View, Night Mode and Keep Screen On; Pinch and Live Activity have none and are reached through "?", search and the A to Z. (b) No limit on the Settings list; every row of 20.4 keeps its link. (c) Three on the whole Settings list. *Reason: (a) keeps the reason for the limit, that the links never crowd a group; the four rows it removes either open a page with a "?" or have an explanation that already says what the setting does.* 20.4 lists all twelve, as (b), until this is answered; the four rows that (a) removes are marked.
+2. **The sentence at the foot of Help** (R8): "It works without a connection." is a new statement about the network in the app, resting on claim C4. For the Honesty review with the other H strings.
+
+**Waits on research or a device.** Each topic or part behind a gate of section 8.5 (20.11). Whether "?" fits beside Done at the largest text size (section 17; the fallback row is in 20.4). Whether the system's section index can be red in Night Mode (20.1). The search and decoding times (4.3, 20.1). Whether `sips` writes HEIC of the needed quality (section 17).
+
+### 20.11 Groups MT and MW: where they stand
+
+**MT** is built and merged in `int-1.1.0` (issue 189). Against this design, what is left: the summary's lower limit (20.6); the keys `shows` and `whole` (20.5, with MP); the namespaces of section 19 and `screen` (with MA); the check of a translation's structure (8.4), which 1.1.0 does not need. The plan placed MT in wave 0 and MW from wave 1; both were built earlier.
+
+**MW:** 67 topic files are in `int-1.1.0`. Sixty-four are in the output; `voiceover` and `voice-switch-keyboard` wait behind `accessibility-pass`, and `half-press` behind its gate. Fourteen topics wait for their feature:
+
+| Topic | Waits for | Build group | What it must cover is in |
+| --- | --- | --- | --- |
+| `shutter-sound` | #128; wording by R2 | C | release-1.1.md, section 2: the switch, off by default, "Always On" where the system does not allow silence, each row of the behavior table |
+| `half-press` | #130; R6 go or no-go | F | The plan, 3.8 (a draft; the design follows R6). The file exists as a draft of section 15.4 and is rewritten from the built feature |
+| `share-a-copy` | #132; the DNG part by R9 | G | release-1.1.md, section 7: When Sharing and its three choices, Share… in the viewer, the step, the summary, what a copy without optional details holds and what it loses (the date, the signature) |
+| `file-names` | #133; names in Photos by R7 | G | release-1.1.md, section 8: the rule, random names, Neutral File Names and its place |
+| `lock-screen-settings` | #134; R8 | H | release-1.1.md, section 9: the notice, Try Again, the too-large copy, what the Lock Screen camera uses with no copy |
+| `privacy-cover` | #136; R10 | I | release-1.1.md, section 10: what is covered and when, the viewfinder, what is not covered |
+| `raw-preview` | #131; R11, decision 52 | L | release-1.1.md, section 19 |
+| `appearance` | #138 | T1, T2 | release-1.1.md, section 13: the tile, the sheet, the themes, Custom Colors, Night Mode, presets, Factory Defaults; and that the manual's pictures show the Standard theme (11.4) |
+| `get-help` | #144 | M | release-1.1.md, section 14: Send Feedback, Report a Problem, what the message holds |
+| `shooting-modes` | #172 | SE | release-1.1.md, section 27: the page, Single always shown, what hiding does and does not do |
+| `watch-burst` | #181 | V | release-1.1.md, section 26.5 |
+| `watch-status` | #170, #171 (decision 56) | V | release-1.1.md, sections 26.2 to 26.4: each status, its instruction and what to do |
+| `light-meter` | #184; R16, decision 59 | LM | release-1.1.md, section 36: the scale, the sheet, Use and Hold, out of range, What This Measures. If R16 passes only for auto exposure, the topic has no scale and no suggestions |
+| `camera-paused` | #179; R15 | CP | release-1.1.md, section 37.2. What the pause is and how long it waits is decided by R15, so nothing more can be said until then |
+
+Each is covered by its design section except `half-press` and `camera-paused`, whose behavior is not designed until R6 and R15.
+
+**`astro` and issue 197.** The topic types its own sentence ("saves each one as its own photo, in the formats you chose") because the app's sentence at the head of Astro Settings says "single RAW frames" (section 19). When group K's corrected string is merged, after the owner's Honesty review, the topic quotes it with `{ui:…}` and the typed sentence goes.
+
+**The same kind of statement elsewhere in the manual.** The topic `unprocessed` says "On a lens that can save RAW, each photo is one frame from the sensor, saved as a RAW file (DNG)", and the draft of 15.1 says "each photo is one RAW file (DNG)" after "RAW is on from the start". RAW can be turned off in Formats, so both are true by default and not always. They follow the store description's sentence of claim C1; the question is one for the owner, raised in marketing-1.1.md, section 8.4, and the topics take whatever wording is decided there.
+
+**Burst Limit and Monochrome.** No topic, entry, fact or picture counts on Monochrome (#188, removed). The topic `burst` describes Burst Limit as the code has it and loses that part when #180 is merged (group SE); `ManualCoverageTests` then fails until it does (section 14).
+
+**The issues.** #189 MT, #190 MA, #191 MW, #192 ML, #193 MP, #194 MS, all in milestone 1.1.0; #195 (Siri and Shortcuts actions to open Help and the guide, decision M10) has no milestone.
