@@ -1,0 +1,39 @@
+---
+id: manual-exposure
+title: ISO, shutter and exposure
+summary: What the exposure compensation, ISO, shutter and aperture readouts set, and the range each has on this lens.
+kind: reference
+keywords: iso, shutter speed, exposure time, ev, exposure compensation, aperture, f-stop, brighter, darker, meter
+index: Exposure Compensation; EV (see); ISO; Shutter, in Manual Controls; Shutter speed (see); Aperture; Meter, on a manual dial > #notes
+since: 1.0.0
+related: manual-controls, pro-tools
+tests: ManualControlsUITests/testManualDialForEachControl, ManualControlsUITests/testManualFixedApertureDial, ManualValueTests, ManualControlSupportTests
+---
+
+These are four of the readouts that [Manual Controls](topic:manual-controls) show. Tap one to
+open its dial. Under the slider, the dial shows the range this lens allows.
+
+## The controls {#controls}
+
+- **{ui:Exposure Compensation}** makes the camera's own exposure brighter or darker, within
+  {fact:manual.compensationLimit} either way.
+- **ISO** sets the sensor's sensitivity. Higher is brighter, with more noise.
+- **{ui:Shutter}** sets how long each photo is exposed. Longer is brighter, and shows more
+  motion blur.
+- **{ui:Aperture}** sets the lens opening, on a lens that can change it.
+
+ISO, the shutter and exposure compensation move in steps of {fact:manual.exposureStep}. ISO and
+the shutter end exactly at the lens's limits.
+
+## Good to know {#notes}
+
+- Beside the value, the dial shows the meter: how far your exposure is from the camera's
+  reading, in EV.
+- {ui:Exposure compensation works only while ISO or the shutter is on Auto.}
+- On a lens that can't set ISO and the shutter separately, setting one also fixes the other
+  at the value in use.
+- On a lens with a fixed aperture, the aperture dial says
+  **{ui:This lens has a fixed aperture.}**
+- A readout this lens can't set shows **{ui:n/a}**, and its dial says
+  **{ui:Not available on this lens.}**
+- To lock the camera's exposure instead, see [Pro Tools](topic:pro-tools).

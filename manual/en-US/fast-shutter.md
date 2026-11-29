@@ -34,4 +34,4 @@ The default is {fact:fastShutter.default}.
 - With Manual Controls on, you set the shutter speed yourself, and Q has no Fast Shutter
   tile.
 - While Manual Controls are off and a choice other than Standard is on, the camera shows
-  its shutter speed. Tap it and choose **{ui:Use Standard Shutter}** to go back.
+  its shutter speed. Tap it to go back to Standard.

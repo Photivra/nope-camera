@@ -1,0 +1,44 @@
+---
+id: whats-in-this-photo
+title: What's in This Photo
+summary: See what the files of a photo you just took hold: exposure, lens, files, details kept and left out, signature and every tag.
+kind: reference
+keywords: photo details, exif, metadata, tags, info, file info, exposure, read back, inspect
+index: What's in This Photo; Photo Details; Every Tag > #every-tag; Show Hidden Values > #every-tag; Timing, of a photo > #sections
+screens: sheet.photoDetails
+since: 1.0.0
+claims: C6, C9, C10
+related: last-photo, details-in-each-photo, sign-each-photo, not-signed
+tests: PhotoDetailsTests, PhotoDetailsTextTests, PhotoDetailsValuesTests, PhotoSaverDetailsTests, PhotoDetailsUITests
+---
+
+What's in This Photo lists what the app read back from each file of a photo before it was
+added to Photos. {ui:Only for photos taken since nope. opened: nope. can't read your photo library, and these details aren't stored.}
+
+## Where it is {#where}
+
+- In the [Last Photo viewer](topic:last-photo): tap **{ui:Photo Details}**.
+- With VoiceOver or Voice Control: **{ui:Photo Details}** is an action of **{ui:Last Photo}**.
+
+## What it shows {#sections}
+
+- **{ui:Photo details: Exposure}**, and **{ui:Lens and Camera}**.
+- **{ui:RAW Sensor Data}**, for a RAW file.
+- **{ui:Files}** and **{ui:Processing}**: each file saved, and what was done to its picture.
+- **{ui:Details in This Photo}**: which optional details the files hold, which were left
+  out, and what is always saved. To see the hidden location, tap **{ui:Show Value}**.
+- **{ui:Content Credentials}**: whether the files are signed. See
+  [Sign Each Photo](topic:sign-each-photo).
+- **{ui:Timing}**: how long each step of taking and saving the photo took.
+
+For a photo of an exposure bracket, choose the frame in **{ui:Photo}**.
+
+## Every Tag {#every-tag}
+
+{ui:Every tag, block and property nope. read back from each file before saving it, with its value.}
+Values that could identify the device or link photos are hidden until you tap **{ui:Show Hidden Values}** in that group.
+
+## Good to know {#notes}
+
+- {ui:To change what the next photos hold, open Details in Each Photo in Settings. The files of this photo stay as they are.}
+  See [Choose the details in each photo](topic:details-in-each-photo).
