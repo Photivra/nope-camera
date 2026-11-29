@@ -28,6 +28,17 @@ on:
       - "scripts/check-site.sh"
       - "scripts/test-check-site.sh"
       - "scripts/test_check_site.py"
+      # The manual's pages, /help/, are built from manual/ with the app's String Catalogs and the
+      # identifiers manual_tool reads (docs/design/manual-1.1.md, 10.7).
+      - "manual/**"
+      - "scripts/site_manual.py"
+      - "scripts/manual_tool.py"
+      - "scripts/check-manual.sh"
+      - "Sources/NopeUI/Resources/*.xcstrings"
+      - "App/Shared/*.xcstrings"
+      - "App/NopeWatch/Localizable.xcstrings"
+      - "App/NopeApp/AppShortcuts.xcstrings"
+      - "Sources/NopeUI/SettingsSearch.swift"
       - "docs/store/privacy-policy*.md"
       - "docs/store/accessibility-label.md"
       - "docs/store/README.md"
