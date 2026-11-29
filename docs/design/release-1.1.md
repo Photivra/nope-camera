@@ -29,7 +29,7 @@ Section 39 was added on 2026-11-29, after 1.0.0 reached the App Store, by an aud
 | 15 | 152 | Level: pointing straight up |
 | 16 | 139 | "Cryptographically signed" |
 | 17 | 143 | The viewer's Close, where Last Photo was |
-| 18 | 142 | Disabled controls and contrast (options) |
+| 18 | 142 | Disabled controls and contrast: a floor of 3:1 (decided), with the options it was chosen from |
 | 19 | 131 | A preview inside RAW files |
 | 20 | 140 | Photo Details on iPad |
 | 21 | 148, 149, 150 | Small changes to words and states |
@@ -78,11 +78,13 @@ A new quiet look for this one button: no fill, and a ring and symbol in one dim 
 - **Only on solid black.** The quiet look applies where the button sits on the solid black shutter row or control column. The builder checks each layout (`stacked`, `rows`, `controlColumn`, the Lock Screen camera, iPhone Duo outer display). In any layout where the spot is drawn over the picture or over a material, the button keeps today's look there.
 - **Nothing else changes:** the 52 pt size, the hit target (`nopeHitTarget`), the place, the label "Show Controls", the Large Content Viewer, the VoiceOver action on the shutter, the Voice Control name, Switch Control and keyboard access, and the swipe that toggles clean view.
 - Other icon buttons (Switch Camera, Q, close, More) are not changed.
+- **In a theme (section 13).** The table above is Standard, whose row is black. In any other theme the ring and the symbol take the theme's secondary text color (the palette's `labelSecondary`), which the palette already holds at 4.5:1 or more on the theme's background (13.4; 4.54:1 at the least, in Red). So the 3:1 floor holds with the same margin in every provided theme, and no new palette value is needed. With Increase Contrast the button has the theme's full-strength look, as every icon button has. Night Mode draws with Standard (13.3), so the two night rows above hold whatever theme is chosen. With custom colors the ring is as readable as the two colors allow (not checked, as decided).
+- **States.** The button has no selected state and is never disabled: it shows only in clean view, and clean view can always be left. Pressed is the row above. Decisions 1 and 2 of the plan are both (a), which is what the table draws.
 
 ### 1.3 Build notes
 
 - `NopeButtonStyles.swift`: a `prominence` value on `NopeIconButtonStyle` (`.standard`, `.quiet`), resolved in `NopeControlAppearance.resolve` so the four states above are one pure function with unit tests.
-- `DesignTokens.swift` and `tokens.md`: `NopeColor.quietControl` (`Color(white: 0x76 / 255)`), `NopeSize.quietOutline` (1.5). The night value reuses `nightOutlineUnderMultiply`.
+- `DesignTokens.swift` and `tokens.md`: `NopeColor.quietControl`, a themed token as group T1 built them (`themed(Color(white: 0x76 / 255), \.labelSecondary)`: `#767676` with Standard, the palette's secondary text color otherwise), and `NopeSize.quietOutline` (1.5). The night value reuses `nightOutlineUnderMultiply`.
 - `CameraReadyView.swift`: `ShowControlsButton` only.
 - Redraw `screens/camera-clean` and the clean-view figures for iPad, Duo and Night Mode when accepted.
 
@@ -432,7 +434,7 @@ Rules:
 
 ## 13. Appearance themes (issue 138)
 
-Figures: [release-1.1/themes-overview.svg](release-1.1/themes-overview.svg) (every theme on the camera), [release-1.1/appearance-sheet.svg](release-1.1/appearance-sheet.svg) (the tile and the sheet), and one file for each theme with the camera, Q, Settings and the viewer: [Standard](release-1.1/theme-standard.svg), [Hot Pink](release-1.1/theme-hot-pink.svg), [Green](release-1.1/theme-green.svg), [Red](release-1.1/theme-red.svg), [Blue](release-1.1/theme-blue.svg), [Orange](release-1.1/theme-orange.svg), [Purple and Yellow](release-1.1/theme-purple-and-yellow.svg), [White](release-1.1/theme-white.svg), [Gray](release-1.1/theme-gray.svg).
+Figures: [release-1.1/themes-overview.svg](release-1.1/themes-overview.svg) (every theme on the camera), [release-1.1/appearance-sheet.svg](release-1.1/appearance-sheet.svg) (the tile and the sheet, panels A to F), and one file for each theme with the camera, Q, Settings and the viewer: [Standard](release-1.1/theme-standard.svg), [Hot Pink](release-1.1/theme-hot-pink.svg), [Green](release-1.1/theme-green.svg), [Red](release-1.1/theme-red.svg), [Blue](release-1.1/theme-blue.svg), [Orange](release-1.1/theme-orange.svg), [Purple and Yellow](release-1.1/theme-purple-and-yellow.svg), [White](release-1.1/theme-white.svg), [Gray](release-1.1/theme-gray.svg).
 
 ### 13.1 Decided
 
@@ -460,7 +462,7 @@ A theme is a background **B** and a text-and-buttons color **F**. Every other co
 | Aqua: links, switches, check marks, the RAW and Signed marks | F | Standard is the one question: decision 49 |
 | Rows of settings pages (`#1C1C1E`), the fill of buttons (`#333333`), panels over the picture | B stepped away from F | So text on them keeps its contrast: lighter under dark text, darker under light text. A background with no room to step away (black under light text, white under dark text) steps toward F, which is what the app does today |
 | Secondary text (`#AEAEB2`), idle drive words (`#D1D1D6`) | F mixed toward B | By the share today's grays have (0.69 and 0.83), raised until secondary text keeps 4.5:1 on the background and on rows |
-| Separators and outlines | F mixed into the row color | Outlines added by Increase Contrast are F |
+| Separators and outlines | F mixed into the row color, by a share of 0.12 (13.12) | Outlines added by Increase Contrast are the secondary text color, as in 1.0.0 (13.12) |
 
 The shares and the stepping rule are in the build notes (13.9). With Standard's two colors the function returns today's values exactly, and a unit test holds every token to its 1.0.0 color.
 
@@ -514,6 +516,7 @@ Figure: [release-1.1/appearance-sheet.svg](release-1.1/appearance-sheet.svg).
 - **Custom colors are not checked,** as decided: no contrast test, no warning, no note. They pass through the same function as the provided themes, so rows, fills and secondary text are still worked out from them. What stays readable whatever two colors are chosen, by construction and without any note: the theme tiles in the sheet (each drawn in its own colors), warnings and Stop (filled chips with fixed colors), and Night Mode, which can be turned on from Control Center.
 - **Presets** store the theme, or the two custom colors, with their other values; applying a preset applies its look. A preset saved before 1.1.0 holds no theme and leaves the look as it is. **Factory Defaults** returns to Standard and resets the custom colors to Standard's two. People who update from 1.0.0 have Standard.
 - **Not in Settings.** The tile is the entry point, as decided. Settings search does not list it in 1.1.0; the how-to guide's page on Q names it.
+- Every state of the tile and the sheet, with the measures and the VoiceOver words, is in 13.10; the filled marks are in 13.11.
 
 ### 13.6 Standard: white and aqua
 
@@ -527,7 +530,7 @@ Today Standard has two foreground colors. The figure draws the three ways to set
 
 - **Contrast:** the provided themes by the rule of 13.4. Custom colors are the person's own choice and are not checked (decided).
 - **Never color alone:** unchanged. Selection is a fill with a check mark or the selected trait; warnings keep their triangle and words; a signed photo keeps its seal and the word.
-- **Increase Contrast:** every unselected control gets its outline, in F. **Reduce Transparency:** panels over the picture are solid. **Smart Invert:** the picture stays excluded, as today. **Differentiate Without Color:** nothing depends on the theme's colors.
+- **Increase Contrast:** every unselected control gets its outline, in the secondary text color, as in 1.0.0. **Reduce Transparency:** panels over the picture are solid. **Smart Invert:** the picture stays excluded, as today. **Differentiate Without Color:** nothing depends on the theme's colors.
 - **VoiceOver:** the tile reads "Appearance, Standard, button" with the hint "Opens Appearance." (string 129). In the sheet each theme is a button with its name and the selected trait on the current one; the color rows are the system's pickers with their labels. Labels do not change with the theme.
 - **Dynamic Type, right to left, Voice Control, Switch Control, Full Keyboard Access:** the sheet is a standard sheet with standard controls; theme tiles are at least 44 pt tall and wrap their names.
 - **The store's accessibility statements.** Before 1.1.0 is described as supporting Sufficient Contrast and Dark Interface, Apple's criteria for those labels are read again and cited, because the app will offer a light theme and unchecked custom colors. What the label says is the owner's to decide; nothing in it is changed without the owner.
@@ -542,6 +545,105 @@ In the plan, section 3.16. In short: unit tests on the palette function (every p
 - `NopeUI`: `NopeColor`'s constants become values read from the current theme, so call sites do not change; a sweep removes the color literals that bypass the tokens. This part is built first and changes nothing on screen (the plan, group T1).
 - A color chosen outside sRGB is clamped to sRGB when stored.
 - [tokens.md](tokens.md): the color table gains the theme column; the rule "no yellow" becomes "no yellow as a status color".
+
+### 13.10 The tile and the sheet, state by state
+
+Added by the audit of 2026-11-29, so that group T2 builds no state from its own judgment. Figure: [release-1.1/appearance-sheet.svg](release-1.1/appearance-sheet.svg), panels A to F. Two points wait for the owner (the plan's report of the audit): the tile's shown value, and the color rows in Night Mode. Each is written below with the recommended option first.
+
+**The tile in Q**
+
+- Name "Appearance" (string 122), symbol `paintpalette`. It is a button tile and is never drawn as on (it has no filled state), like Presets. It is never disabled: changing the colors does not touch the camera, so it works during a countdown, a burst, a series and an Astro run.
+- A tap closes Q and opens the sheet, by the same path as the Presets tile (`CameraControlContext` gains `showsAppearance` beside `showsPresets`; the sheet is presented from `CameraReadyView.swift` beside the Presets sheet).
+- **Its value, and the tile's height.** The value is the chosen theme's name (string 124), "Custom" for custom colors, and stays the chosen theme's name while Night Mode is on. Issue 167 (section 33) makes every tile of Q the same height at the default text size, and a row of Q is as tall as its tallest tile. A value that does not fit beside the symbol puts the symbol above it and makes the tile a line taller, as "None Saved" does today; "Purple and Yellow" cannot fit beside a symbol in a third of the panel, and "Standard" may not. So one of these holds, by the owner's choice:
+  - **(a) Recommended: the tile shows its symbol and no value text,** as the Compare tile does. VoiceOver still reads the theme as the tile's value ("Appearance, Standard, button"). Every tile keeps one height in every theme, and issue 167's test holds for all ten values.
+  - (b) The tile shows the theme's name, as panel A draws it. The last row of Q is then taller in the themes whose names do not fit, and issue 167's equal-height test is run in Standard only if "Standard" fits beside the symbol; if it does not, (b) cannot meet issue 167 and (a) is built.
+  - Panel A draws (b), the form drawn on 2026-11-22; it is redrawn if (a) is chosen.
+- VoiceOver: "Appearance, Standard, button", hint "Opens Appearance." (string 129). Voice Control: "Appearance". At the accessibility text sizes, where Q is a list, it is the last row and shows its value at the trailing side, as the other rows do, in either option.
+- Not shown in the Lock Screen camera, where the theme itself applies (13.5).
+
+**The sheet: how it is presented**
+
+- Presented as the Presets sheet is: a sheet at full height on iPhone (`presentationDetents([.large])`), a page sheet on iPad with the camera visible around it, an opaque background, and the Night Mode style when Night Mode is on. Title "Appearance", inline. "Done" (string 123) at the trailing side of the bar closes it; so do a swipe down, Escape on a keyboard and VoiceOver's scrub. There is no Cancel: a choice is applied and stored at once, and Done only closes.
+- Opening or closing the sheet changes nothing by itself.
+- **A choice never closes the sheet, moves its scrolling or moves VoiceOver's focus.** The whole interface is redrawn in the new colors without rebuilding the screen: the open sheet, clean view, an open dial and the camera session all stay as they were (13.12, the first item). The colors change at once, without an animation, so Reduce Motion needs nothing.
+
+**The theme tiles**
+
+- Two columns of equal width with `NopeSpace.s` (12 pt) between tiles and between rows; one column at the accessibility text sizes (panel F). Order, reading across from the leading side: Standard, Hot Pink; Green, Red; Blue, Orange; Purple and Yellow, White; Gray, Custom. Right to left the columns mirror: Standard is at the top right.
+- A tile is at least 60 pt tall, with a `NopeRadius.small` corner. Its fill is the theme's background. Its name is in the theme's text color, `NopeFont.tileValue`, at the leading side with `NopeSpace.s` padding, and wraps between words ("Purple and" / "Yellow"), growing the tile and its row; it is never cut or scaled. A tile has a 1 pt outline in its own two colors mixed half and half, so that a tile is bounded even where its background equals the sheet's.
+- **The current theme** has a 3 pt outline in its own text color, drawn 3 pt outside the tile, a 22 pt disc in its text color at the trailing side holding a check mark in its background color, and the selected trait. With Increase Contrast every tile's 1 pt outline is 2 pt and in the tile's own text color.
+- **The Custom tile** is the one tile whose two colors can be anything, so it does not rely on them. Its fill is the custom background. Its name is drawn in black or white, whichever has more contrast with that background (always at least 4.58:1, by arithmetic; nothing is checked, refused or noted). At the trailing side it has a 22 pt disc in the custom text color with a 1 pt ring in the name's color, so the second color shows even when the two are alike; when Custom is the current theme the check mark is drawn on that disc, in black or white by the same rule, and the 3 pt outline is in the name's color.
+- A tap on a theme applies it at once and stores it. A tap on the current theme does nothing. A tap on Custom applies the two stored custom colors; before any color has been chosen they are Standard's two, so Custom then looks like Standard without the aqua accent.
+- VoiceOver: each tile is a button, its label the theme's name, with the selected trait on the current one; no hint. The two headings (string 125) are headers. The names do not change with the theme. Voice Control uses the names. The order is the reading order above.
+
+**The Custom Colors rows**
+
+- Two rows, "Background" and "Text and Buttons" (string 126), each the system's `ColorPicker` with `supportsOpacity: false`; the row's well shows the stored color.
+- Opening a picker changes nothing. Choosing a color stores it (clamped to 8-bit sRGB), selects Custom and applies it while the picker is still open, so the person sees the result as they choose. The other color keeps its stored value.
+- Choosing a provided theme keeps both custom colors, so Custom can be returned to. Nothing in the sheet resets them: Factory Defaults does (13.5).
+- VoiceOver reads each row as the system's color control with its label; the picker is the system's and keeps the system's look and accessibility.
+- **While Night Mode is on** a color cannot be judged (everything is shown in red) and the system's picker is not red. By the owner's choice:
+  - **(a) Recommended: the two rows are unavailable while Night Mode is on.** They have the not-enabled trait and the disabled look of section 18.1, and a line under them gives the reason: "Turn off Night Mode to choose custom colors." (string 210). The Custom tile can still be chosen.
+  - (b) The rows work as usual and open the system's picker, which keeps the system's colors, as the share sheet does (13.3).
+
+**Custom colors that are hard to read** (panel E)
+
+- Decided: custom colors are not checked and the app shows no note. Any two colors are accepted, the same color twice included, and the app never changes or refuses them.
+- What stays readable whatever was chosen, by construction: the ten tiles of the sheet (the nine provided themes in their own colors; Custom's name in black or white); the filled warning and Stop marks (13.11); Night Mode, from Control Center or the Lock Screen control, which draws with its own colors; and everything iOS draws.
+- The way back needs no reading: the Q button and Appearance, the last tile, are where they always are, and one tap on a provided theme restores a readable app. VoiceOver, Voice Control and Switch Control are not affected by any colors.
+- The rest of the sheet (its title, Done, the headings, the row labels, the footer) follows the theme like every other screen and may be unreadable in that state; the sheet can still be closed by a swipe down.
+
+**While Night Mode is on** (panel D)
+
+- The sheet is red on black, like every sheet. The tiles are drawn under the same red multiply, so each shows as shades of red; their names, the outline and the check mark tell them apart, not their colors.
+- The first footer line is string 128, then string 127. A theme can be chosen: it is stored, the selection mark moves, and nothing else on screen changes until Night Mode goes off. The tile in Q names the chosen theme.
+
+**Largest text, right to left, iPad**
+
+- At the accessibility text sizes: one column of tiles in the same order, each as tall as its name needs; the color rows wrap their labels above the well where they must; the footer wraps. Nothing is cut (panel F).
+- Right to left: the columns, the check disc, the color wells and Done mirror; the theme names are text and follow the language.
+- iPad: the same sheet, centered; the camera around it changes with each choice. In the camera's column layout nothing differs.
+
+**Presets, Factory Defaults and Siri**
+
+- The presets list shows a preset's name only, as in 1.0.0; no row names a theme. The sentence that says what a preset holds gains the colors (string 212). Applying a preset that holds a look applies it at once, and Undo returns the look with every other setting. While Night Mode is on the look is stored and shows when Night Mode goes off, like a choice in the sheet.
+- A preset saved in 1.0.0 holds no look and leaves the current one. Factory Defaults returns to Standard and sets both custom colors to Standard's two.
+- Applying a preset from Siri or Shortcuts applies its look; there is no action that sets a theme by itself (13.5).
+
+**The guide.** The Q and Settings page names the tile in one sentence (string 211), which replaces the page's text as a whole string.
+
+### 13.11 The filled warning and Stop marks, in full
+
+13.3 says that on any theme other than Standard a warning or Stop is drawn as a filled chip. The values and the places, for the build:
+
+| Part | Value | Contrast |
+| --- | --- | --- |
+| Warning fill | `#FF9F0A` (the amber Standard draws on black, as a fixed sRGB value, so that it does not change with the light appearance) | |
+| Stop fill | `#FF7169` (today's `NopeColor.destructive`) | |
+| Words and symbol on either | `#000000` | 10.22:1 on the amber, 7.82:1 on the red |
+| Outline | 1.5 pt (`NopeSize.warningOutline`) in the theme's text color | Decoration: the words inside do not depend on it |
+
+- **A warning with its own shape** (the warning pill of `CameraWarnings.swift`, the message about a photo that was not saved, the format chip's warning state): the shape is filled with the warning fill, and its symbol and words are black.
+- **A warning symbol that stands beside text of the page** (the triangle in Photo Details and the viewer's notes, the note in the live aids panel, the guide's figure): the symbol is drawn black on a small rounded square of the warning fill, the symbol's own size plus `NopeSpace.xxs` (4 pt) on each side, with a 4 pt corner; the words beside it stay in the theme's text color.
+- **A destructive button** (Stop, Delete; `isDestructive` in the button styles): filled with the Stop fill, label black, with the outline.
+- With Standard all three are drawn exactly as in 1.0.0. In Night Mode they are drawn as 1.0.0's Night Mode draws them, whatever theme is chosen.
+- One modifier and one style hold the rule (`warningMark()` beside `CameraStyle.warning`, and the destructive case of `NopeControlAppearance.resolve`), so that each place changes by one line. The places in 1.0.0: `BracketControls.swift`, `CameraWarnings.swift`, `CaptureFeedback.swift`, `FormatChip.swift`, `GuideView.swift`, `LiveAidsPanel.swift`, `PhotoDetailsGroups.swift`, `PhotoDetailsSheet.swift`, `PhotoDetailsSummary.swift`, `PhotoViewer.swift` and `NopeButtonStyles.swift`. `StatePills.swift` draws no warning color of its own.
+- The fixed colors are tokens (`NopeColor.warningFill`, `stopFill`, `markInk`), not literals at the call sites, by the lint rule of group T1.
+
+### 13.12 Group T1 as built, and what is left
+
+Group T1 is built on branch `n110-T1` (notes: `docs/plans/notes-1.1/T1.md` on that branch): `NopeTheme`, `NopeThemePalette` and `NopeThemeState` in `NopeCore`, the themed tokens, the sweep of 55 color literals, the lint rule, and unit tests that hold every ratio of 13.4 and Standard's palette to the 1.0.0 tokens. Against this section and the plan (3.16), this is what is left before group T2 can build the sheet. The first four are best done on the T1 branch before it is merged, because they are in `NopeTheme.swift` and `DesignTokens.swift`, which are group R's and not group T2's in wave 3.
+
+1. **A theme change must redraw the interface without rebuilding it.** The tokens are static and read `NopeThemeState`; T1's notes suggest changing the root view's identity when the theme changes. That would close the Appearance sheet on every tap and reset the camera screen's own state (13.10). `NopeThemeState` should instead be observable (`Observation`), so that a view whose body reads a token is drawn again when the theme changes, with the root's identity unchanged. A unit test changes the theme and holds that a tracked read of a token is invalidated; group T2's UI test holds that the sheet stays open and focus stays on the chosen tile.
+2. **Separators.** 13.3 says separators are the text color mixed into the row color and gives no share. The share is 0.12 (Standard: `#373737` on the row, the system's `#38383A` within one step); the palette gains `separator`, and `NopeForm` and `NopeList` use it outside Standard. Standard keeps the system's separator.
+3. **`NopeMaterial.tile`** still uses the system gray. In a theme its gray is the palette's control fill, at the same opacity over the backing; with Reduce Transparency or Increase Contrast it is the solid control fill, as today's rule.
+4. **The fixed tokens of 13.11** (`warningFill`, `stopFill`, `markInk`), and the black or white choice for the Custom tile as a function of `NopeRGB` (`NopeRGB.readableInk`: black or white, whichever has more contrast), with unit tests.
+5. **The outline that Increase Contrast adds stays the secondary text color,** as 1.0.0 draws it (`#B0B0B0` in Standard, section 1.1) and as T1 built it. 13.3 and 13.7 said "in F"; they are corrected, because Standard must equal 1.0.0 token by token, and the secondary color is at least 4.5:1 on the background in every provided theme.
+6. **Not yet run:** the build for iOS, the widget extension and the watch app; `DesignTokensTests` and the rest of the `NopeUI` tests; coverage of the new file; the 1.0.0 UI test shards and screenshot comparisons in Standard (T1's notes list them). They run when the Mac is free, before T1 is merged. Standard's palette differs from two system-tinted grays by one or two steps (rows `#1C1C1C` against `#1C1C1E`, a selected tile's name `#3B3B3B` against `#3A3A3C`); Standard keeps drawing the 1.0.0 values, so nothing changes on screen.
+7. **Outside `NopeUI`:** the lint does not read `App/`. The Lock Screen camera's root (`NopeCaptureExtension.swift`) fills its background with a literal black; in a theme it must be the theme's background, or a black band shows around the camera there. That one line is group T2's, with the Lock Screen camera's check in device check 20.
+8. **Integration:** `llms.txt` lists the notes file; `docs/api/` is regenerated for the new public types.
+
+What T2 can rely on as built: the theme model and its ten identifiers; custom colors clamped and round-tripped through `Codable`; every ratio of 13.4, held by tests that fail the build when a value changes; Night Mode resolving to Standard for every theme (`NopeTheme.resolved`); the light or dark appearance of system surfaces from the two colors (`prefersLightAppearance`; two equal colors give the dark appearance); and `NopeColor.swatch` for drawing a tile in its own colors.
 
 ## 14. Send Feedback, and Report a Problem on GitHub (issue 144)
 
@@ -564,7 +666,10 @@ Figure: [release-1.1/level-up.svg](release-1.1/level-up.svg).
 - **The figure is the top-down level's:** a fixed ring and an inner circle that moves toward the side that is raised. Seen from below, with the screen facing down, the circle must still move the way the tilt looks on the screen: tipping an edge toward the person moves the circle toward that edge of the screen. The signs of pitch and roll are set for that and held by unit tests; the device check confirms them by eye.
 - **Between the three levels:** the horizon level shows between the two ranges. Each two-axis level has its own hysteresis, so near 30° from straight up or down the level that is showing stays.
 - **The tap** (`LevelTapRule`, [level-haptic.md](level-haptic.md)) plays as the up level becomes level, with the same rules and hold-backs as the top-down level. Moving from one level to another never plays it by itself.
-- **Words:** VoiceOver value "Pointing straight up, level" and "Pointing up, not level" (strings 142, 143); the Level explanation and the Accessibility page name straight up as well as straight down (string 144); search keywords gain "up", "ceiling", "sky".
+- **Words:** VoiceOver value "Pointing straight up, level" and "Pointing up, not level" (strings 142, 143); the Level explanation names straight up as well as straight down (string 144); search keywords gain "up", "ceiling", "sky".
+  - The announcement when the up level becomes level is string 142, the same words as its value, as the top-down level announces its own; it is posted at low priority by the same code path. The element keeps its label, "Level".
+  - The Accessibility page needs no new sentence: its one sentence about the level ("…and marks the moment the level is level.") names no direction and stays true. [level-haptic.md](level-haptic.md) gains the up level in its table of levels and in its two-axis paragraph, in the words of this section.
+- **States:** not shown (Level off, or the device between the ranges, where the horizon level shows); pointing up and tilted (panel A); pointing straight up and level (panel B). There is no loading or error state: without motion data no level is drawn, as today. iPad has the figure, the words and the announcement and no tap, as for the other levels. The Lock Screen camera shows it like the app does.
 - **Accessibility:** as the top-down level: an announcement at low priority when it becomes level, never color alone (the circles meet and thicken), white with a dark edge on the picture, red in Night Mode, no animation beyond the circle's movement, which follows the device.
 
 ## 16. "Cryptographically signed" (issue 139)
@@ -593,9 +698,9 @@ Figure: [release-1.1/viewer-close.svg](release-1.1/viewer-close.svg).
 
 ## 18. Disabled controls and contrast (issue 142)
 
-Figure: [release-1.1/disabled-contrast.svg](release-1.1/disabled-contrast.svg).
+Figure: [release-1.1/disabled-contrast.svg](release-1.1/disabled-contrast.svg), which draws the decided design (18.1).
 
-Today a disabled custom control is drawn at 40% opacity, and the audit helpers exempt disabled controls from the contrast check, as WCAG 2.2 does for inactive components. Calculated on black: a disabled white label is 3.66:1, a disabled secondary caption such as "No RAW" about 2.2:1 (2.96:1 was measured on iPad at the largest text size), and a disabled control in Night Mode about 1.6:1. The owner asked to revisit this so that people can read what is unavailable and why. The options (decision 51):
+Today a disabled custom control is drawn at 40% opacity, and the audit helpers exempt disabled controls from the contrast check, as WCAG 2.2 does for inactive components. Calculated on black: a disabled white label is 3.66:1, a disabled secondary caption such as "No RAW" about 2.2:1 (2.96:1 was measured on iPad at the largest text size), and a disabled control in Night Mode about 1.6:1. The owner asked to revisit this so that people can read what is unavailable and why. The options were (decision 51; decided: (a)):
 
 | Option | Disabled text and symbols | Normal | Night Mode | Cost |
 | --- | --- | --- | --- | --- |
@@ -609,6 +714,63 @@ In every option a disabled control keeps what it has today: the not-enabled trai
 - The audit helpers lose the exemption. Instead, each disabled state of each custom control is measured with `MeasuredContrast` in normal colors, Night Mode and Increase Contrast, against the option's floor.
 - In a theme (section 13) the disabled color is worked out by the same function: F mixed toward B until the floor is left.
 - [tokens.md](tokens.md) and [ACCESSIBILITY.md](ACCESSIBILITY.md) state the rule; AGENTS.md by decision 54.
+
+### 18.1 The design as decided
+
+**Decided by the owner on 2026-11-22: (a), a floor of 3:1.** The table above is kept as the record of the choice; this part is what group R builds. The figure draws it.
+
+**The rule.** A disabled control is no longer drawn at an opacity. Its text and symbols take one disabled color, and its fill is dimmed. The disabled color keeps at least 3:1 against whatever is directly behind it: the background, a row of a settings page, or its own dimmed fill. With Increase Contrast, outside Night Mode, it keeps 4.5:1. Values are calculated with a margin of 0.15 above each floor (3.15:1 and 4.65:1), so that a measurement from a screenshot, which reads a little lower because of anti-aliasing, still passes; this is the same reason section 1 uses 4.62:1 for a 3:1 floor.
+
+**The tokens** (`DesignTokens.swift` and [tokens.md](tokens.md)):
+
+| Token | Standard | Night Mode, as shown | In a theme |
+| --- | --- | --- | --- |
+| `NopeColor.disabledLabel` | `#6B6B6B`: 3.94:1 on black, 3.20:1 on a row, 3.46:1 on the dimmed fill | `#C80000` (drawn as `Color(white: 0xC8 / 255)` under the red multiply): 3.46:1 on black, 3.29:1 on a row, 3.42:1 on the dimmed fill | The palette's `disabledLabel` |
+| `NopeColor.disabledLabelHighContrast` (Increase Contrast) | `#878787`: 5.85:1, 4.74:1 and 5.13:1 | `#C80000`, unchanged: in red on black there is no room for both a higher floor and a visible difference from enabled | The palette's `disabledLabelHighContrast` |
+| `NopeColor.disabledFill` | `#141414`: the control fill `#333333`, 0.40 of the way from the background | `#080000`: the night fill `#140000`, the same share | The palette's `disabledFill` |
+
+`NopeMotion.disabledOpacity` (0.4) stays only as that share of the fill, renamed `NopeMotion.disabledFillShare`; `NopeMotion.opacity(isPressed:isEnabled:)` no longer dims a disabled control.
+
+**In a theme** the three values are worked out by the palette function of 13.9, in `NopeTheme.swift`, with Standard returning the values above exactly (a unit test holds them):
+
+- `disabledFill`: the background mixed 0.40 toward the theme's control fill.
+- `disabledLabel`: the background mixed toward the text color by the smallest share, in steps of 0.01, at which it keeps 3.15:1 on the background, on rows and on `disabledFill`.
+- `disabledLabelHighContrast`: the same with 4.65:1.
+
+| Theme | Dimmed fill | Disabled | On background, row, dimmed fill | With Increase Contrast | On background, row, dimmed fill |
+| --- | --- | --- | --- | --- | --- |
+| Standard | `#141414` | `#6B6B6B` (0.42) | 3.94, 3.20, 3.46 | `#878787` (0.53) | 5.85, 4.74, 5.13 |
+| Hot Pink | `#FF87C3` | `#7D3358` (0.51) | 3.19, 4.21, 3.82 | `#54233B` (0.67) | 4.72, 6.23, 5.66 |
+| Green | `#384423` | `#9DA58F` (0.47) | 3.16, 4.57, 4.07 | `#C2C7B9` (0.67) | 4.69, 6.77, 6.02 |
+| Red | `#830E0C` | `#D69493` (0.55) | 3.21, 4.79, 4.19 | `#E5BDBC` (0.72) | 4.65, 6.94, 6.07 |
+| Blue | `#093070` | `#7490BD` (0.43) | 3.17, 4.26, 3.88 | `#9DB1D1` (0.60) | 4.73, 6.35, 5.78 |
+| Orange | `#FFA14C` | `#804510` (0.50) | 3.21, 4.11, 3.77 | `#59300B` (0.65) | 4.81, 6.16, 5.64 |
+| Purple and Yellow | `#331C60` | `#9F7C41` (0.50) | 3.15, 3.98, 3.68 | `#C29D2D` (0.68) | 4.73, 5.97, 5.53 |
+| White | `#EDEDED` | `#808081` (0.56) | 3.95, 3.16, 3.37 | `#656566` (0.68) | 5.82, 4.67, 4.97 |
+| Gray | `#3B3B3B` | `#9B9B9B` (0.45) | 3.19, 4.48, 4.03 | `#BCBCBC` (0.63) | 4.67, 6.56, 5.90 |
+
+Calculated with the WCAG 2.2 formula and the palette's mixing (8-bit sRGB, a half rounded to the even step, as group T1 built it); not measured. In every theme the disabled color is dimmer than secondary text, except with Increase Contrast in Red, where the two are one step apart (secondary text is `#E4BAB9`): there, as everywhere, the dimmed fill, the not-enabled trait and the reason in words tell a disabled control, never its color alone. Custom colors pass through the same function and are not checked (13.5): where two custom colors are too close for any share to reach the floor, the share ends at 1.00, which is the text color itself. Night Mode draws with Standard's night values whatever theme is chosen.
+
+**Each kind of control, disabled:**
+
+| Control | Fill | Text and symbols | Outline |
+| --- | --- | --- | --- |
+| A capsule, an icon button, a lens, a Q tile, not selected | `disabledFill` | `disabledLabel` | None; with Increase Contrast, 1 pt in the disabled color |
+| The same, selected or on (a tile that is on and cannot be changed now) | `disabledLabel` | The background color: the same ratio as the disabled color on the background, 3.94:1 in Standard | As above |
+| Words without a fill (a drive word that is not selected) | None | `disabledLabel` | None |
+| A caption under a control ("No RAW") | None | `disabledLabel` | None |
+| The shutter | None | Ring and disc in `disabledLabel`; nothing else of it changes | None |
+| A destructive button (Stop, Delete) that cannot be used | `disabledFill` | `disabledLabel`, not red: nothing can be stopped | As the first row |
+| Night Mode's own switch (`NightModeToggleStyle`) | Track in the night `disabledFill` | Label, knob and track outline in the night disabled color | The track's outline |
+| A row of a settings page or a sheet that the system draws (`Toggle`, `Picker`, `Button` in a `Form`) | The row, unchanged | The label in `disabledLabel`, set by the app's row types; the explanation under it keeps the normal secondary color, because it is the reason and is not itself unavailable. The system's switch, menu arrows and chevron keep the system's disabled drawing | None |
+
+- **With Increase Contrast** every row above uses `disabledLabelHighContrast` where it says `disabledLabel`.
+- **Nothing else about a disabled control changes:** the not-enabled trait; the reason in words where there is one (a caption, a footer, a VoiceOver hint such as "The camera is taking photos. Try again when it's done."); its size and place; and the delay before the lens buttons dim during a short wait (`LensBusy`, `NopeMotion.busyDimDelay`).
+- **Never disabled, so not in the table:** warnings and the filled chips of 13.3, the Show Controls button (section 1), and the theme tiles of the Appearance sheet.
+- **Which controls.** Every use of the 40% opacity in 1.0.0: `NopeButtonStyles.swift` (every custom button style, through `NopeMotion.opacity`), `ShutterButton.swift` (the ring and disc) and `CameraStyle.swift` (Night Mode's switch); `LensBusy.swift` only names the token in its notes. The states that reach them, kept as a list in the test: a lens without RAW and the other lenses during a countdown, a burst, a series or an Astro run; the drive words that are not selected while one of those runs; the shutter while the camera cannot take a photo; All Auto with every control already automatic; a Q tile that cannot be used; Start in the Interval sheet when a series cannot start; the bracket kind in the Bracket sheet when a lens offers one kind only; Try Again on a not-saved message while the camera cannot take a photo; the exposure and focus lock switches in Pro Tools when a lens cannot lock; a format that cannot be turned off in Photo Format; Continue before a choice in the share step (section 7). A disabled state found later joins the list.
+- **The audit helpers.** Today `isExemptFromContrast` (in `NopeAppUITests.swift`, and its copy in `ButtonGalleryUITests.swift`) drops every contrast finding on a control that is not enabled. That unconditional exemption is removed. The system's audit may still report text between 3:1 and 4.5:1 (to confirm in group R's first build step, by running the audit on the button gallery with the new colors). If it does, a contrast finding on a not-enabled element is accepted only when that element, measured there and then with `MeasuredContrast`, meets the floor (3:1; 4.5:1 with Increase Contrast outside Night Mode); a finding on a disabled element below the floor fails the test. If it does not report them, the filter is removed outright.
+- [tokens.md](tokens.md) and [ACCESSIBILITY.md](ACCESSIBILITY.md) state the rule and the table; AGENTS.md by decision 54 (3).
+- **Not changed:** what makes a control disabled, any wording, and any system surface (menus, alerts, the share sheet).
 
 ## 19. A preview inside RAW files (issue 131)
 
@@ -835,6 +997,10 @@ Figure: [release-1.1/camera-rows.html](release-1.1/camera-rows.html).
 - **Readouts and setting tiles.** Text keeps `NopeSpace.xs` (8 pt) from each side of its tile, and never less than `NopeSpace.xxs` (4 pt). A value that does not fit is handled in this order: (1) shown in full; (2) scaled down, to 85% at most (`minimumScaleFactor(0.85)`); (3) the unit word moves up beside the mode letter ("M ISO" above "12,096"), so the number is whole. A value is never cut, rounded or abbreviated. VoiceOver reads the same label and value in all three forms.
 - **The edge fade.** A row that scrolls is clipped at its container's edge. At an edge with content beyond it, the content fades out over `NopeSize.edgeFade` (16 pt, a new token) by an alpha mask; at an edge with nothing beyond it there is no fade. The fade follows scrolling. With Reduce Transparency it is a plain clip. The mask has no color of its own, so it is the same in Night Mode and in every theme. Right to left it is mirrored.
 - **Where.** The drive strip and the manual readout row, and any other row of the camera screen that scrolls sideways. Not Q.
+  - In 1.0.0 one row of the camera screen scrolls: the drive strip's fallback row (`DriveStrip.swift`, its `ScrollView`). The manual readout row does not scroll, so today it gets the inset rule and no fade; the modifier is applied to it only if a later change makes it scroll.
+  - If a layout scrolls a row down a column instead of sideways, the fade is on the top and bottom edges by the same rule (`edgeFade(axis: .vertical)`); the modifier takes the axis for that.
+- **What the fade does not change.** A word under the fade keeps its full 44 pt target and can be tapped; the fade is not a control, takes no touches and has no label. The selected word is scrolled fully clear of the fade, so its filled capsule is never drawn half faded. With Increase Contrast the fade stays (it marks hidden content and hides no state); a word's outline fades with the word.
+- **The states of a row:** fits (no scrolling, no fade); scrolls, at the start (a fade at the trailing edge only); in the middle (both edges); at the end (the leading edge only). A row whose content exactly fills its container has no fade.
 
 ### 25.3 Build notes
 
@@ -952,6 +1118,9 @@ Figure: [release-1.1/clean-view.html](release-1.1/clean-view.html).
 - **A margin of 24 pt** at the bottom edge is left out, for the system's Home gesture.
 - **Off** in the scrolling layout at the largest text sizes, as the picture's swipe is; off while Q is open; never on Q or its tiles.
 - VoiceOver, Voice Control and Switch Control keep the Hide Controls and Show Controls buttons. The swipe is a shortcut only.
+- **What the empty area is.** Everything of the camera screen outside the picture that is not a control: the space around and between the controls in the rows below the picture (or in the column beside it), and, in clean view, the whole shutter row apart from the shutter and Show Controls. The band above the picture is not part of it (the status line, and the system's own swipes from the top edge). A touch that starts in a row's gap between two controls counts; one that starts on a control's 44 pt target does not, even outside its visible shape.
+- **The same result as on the picture.** The swipe sends the same action as the picture's (`setCleanView`), so the animation, the Reduce Motion behavior, the haptic and the VoiceOver announcement, where the picture's swipe has them, are the same; nothing new is announced. A sideways drag, or one shorter than 60 pt, does nothing, and the drive strip still scrolls sideways under a drag that starts on it.
+- **Also off:** while a dial, the exposure control or a mode card is open over the rows (the touch is theirs), and while a sheet is presented. In the Lock Screen camera it works as in the app.
 
 ### 30.2 The status bar and the Home indicator (issue 175)
 
@@ -961,12 +1130,30 @@ Figure: [release-1.1/clean-view.html](release-1.1/clean-view.html).
 - Warnings about the photo stay where they are and do not move into the space the bar leaves.
 - Start in Clean View opens with the bars hidden. iPad: the same, in Split View and Stage Manager where the system allows it (device check 31).
 - What iOS always shows stays: the Dynamic Island and the camera-in-use dot. The system's swipes keep working.
+- **The rule, in full.** `SystemBarsRule` takes the screen (camera or viewer), clean view and Night Mode, and returns two values: whether the status bar is hidden, and whether the Home indicator is asked to hide.
+
+  | Screen | Clean view | Night Mode | Status bar | Home indicator |
+  | --- | --- | --- | --- | --- |
+  | Camera | off | off | shown | shown |
+  | Camera | on | off | hidden | hidden |
+  | Camera | off | on | hidden, with the indicator of section 31 | hidden, as in 1.0.0 |
+  | Camera | on | on | hidden, with the indicator of section 31 | hidden |
+  | Viewer | either | off | shown | shown |
+  | Viewer | either | on | hidden, with the indicator of section 31 | hidden, as in 1.0.0 |
+
+  Every other screen is outside the rule and keeps what 1.0.0 does. A sheet over the camera (Settings, Presets, Appearance, Photo Details) does not set the bars itself; on iPhone the system is expected to keep the camera's choice while a sheet is over it (to confirm on the Simulator in the first build step, `SystemBarsUITests`). A full-screen cover (Pro Tools, Compare) shows the system's status bar as in 1.0.0, in Night Mode too.
+- **The Home indicator is asked to hide, not hidden outright.** `persistentSystemOverlays(.hidden)` is a request: iOS fades the indicator a moment after the last touch and shows it again when the screen is touched, as it already does in Night Mode in 1.0.0. The app never defers the system's edge gestures (`defersSystemGestures` is not used), so one swipe up from the bottom edge goes Home, as always. How long the fade takes, and that the first swipe works, are confirmed by eye in device check 31. A UI test cannot see the Home indicator: the rule's unit tests and the device check cover it.
+- **The kept top inset** is remembered for the window's current size and orientation and forgotten when either changes, so a rotated iPad or a resized window never keeps a stale inset. On a device whose safe area does not change when the bar hides (a Dynamic Island or a notch), nothing needs keeping and nothing is added.
+- **Assistive technologies.** Hiding the status bar removes the system's time, signal and battery from VoiceOver's elements on that screen. In Night Mode the app's own indicator reads the time and battery (section 31); in clean view without Night Mode nothing replaces them, by design: clean view shows the picture and the shutter. Notification Center and Control Center stay reachable from the top edge, and Home and the App Switcher from the bottom edge, with VoiceOver's own edge gestures; that is the system's behavior and is confirmed in device check 31 with VoiceOver on. Voice Control and Switch Control are not affected: neither bar is one of the app's controls.
+- **States:** Start in Clean View (hidden from the first frame of the camera; the launch screen itself shows the system's bar, as it must); leaving the app and returning (the rule is applied again; nothing is stored); the Lock Screen camera (the same rule; what iOS allows there is device check 32); iPad in a resizable window, where iPadOS may keep its own window controls and bar (nothing is forced; the picture still does not move); first run, camera access declined and no camera (not the camera screen's ready state: the bars show).
 
 ### 30.3 The guide page (issue 174)
 
 - A page, "Hide the Controls", after Lenses, so that the two pages about gestures on the picture are together: page 5 of 8. The page order is the enum's order; its raw values are not stored (`GuideInvitation` stores one Boolean).
 - Text (string 174): "Swipe down on the picture, or on the empty space below it, to hide everything except the shutter. Swipe up to bring the controls back. While the controls are hidden, the status bar is hidden too. Hide Controls in the Quick Menu and the Show Controls button do the same. Warnings about the photo always show. With VoiceOver or Switch Control, use the Hide Controls and Show Controls buttons."
-- The words "or on the empty space below it" ship only with issue 166, and the status bar sentence only with issue 175: the page describes what the same release does.
+- The words "or on the empty space below it" ship only with issue 166, and the status bar sentence only with issue 175: the page describes what the same release does. Each form is a whole string, never a sentence joined on: string 174 with both, string 213 without issue 166, string 214 without issue 175, and with neither the text is string 213 without its third sentence.
+- The page's title is a heading, its text one element, then the link, then the page number, as on the other pages. The illustration is decoration and is hidden from VoiceOver, as the others are. The link has the guide's existing hint and closes the guide before Settings opens at the row.
+- In the column layout the empty space is beside the picture, not below it; the page's words stay "below it", because the guide's illustration and the phone's upright layout are the common case, and the Hide Controls button is named for everything else.
 - A link, "Start in Clean View", to its Settings row, through the page's existing `link`.
 - The illustration, in the guide's style: the picture with a downward arrow and the shutter below it; legible at the largest text size, in light and dark, red in Night Mode.
 - The guide's page count changes from 7 to 8 in the UI tests, `docs/TESTING.md` and the support page.
@@ -988,6 +1175,32 @@ Figure: [release-1.1/night-status.html](release-1.1/night-status.html).
 - **The Lock Screen camera** uses the same screen, so the same rule; what iOS allows there is device check 32.
 - **Build:** `SystemBarsRule` and `NightStatus` (the label and the fill, from a time and a `BatteryReading`) in `NopeCore`; a new `NopeUI/NightStatusIndicator.swift`. The viewer's two lines are added by the group that has `PhotoViewer.swift` in that wave.
 
+The states and measures, so that nothing is left to the build:
+
+- **The two parts.** Leading: the time. Trailing: the percentage, then the bolt while charging, then the battery outline. Right to left the two sides swap, as the system's bar does, and the trailing group keeps its order mirrored.
+- **The battery outline:** 24 by 12 pt with a 3.5 pt corner and a 1 pt line, a 2 by 4 pt cap on its end, and an inner bar inset 2 pt whose width is the level's share of the inside, never under 2 pt while the level is above 0. Outline, bar, bolt (`bolt.fill`) and text are all the night text red. It scales with the text (`@ScaledMetric`, relative to `caption`).
+- **The level shown** is the reported level as a percentage rounded to the nearest 5; a level above 0 that would round to 0 shows 5%. iOS reports the level in steps of 5% today, so the rounding only makes the rule exact for the unit tests.
+
+  | Battery | Shown | VoiceOver (string 175) |
+  | --- | --- | --- |
+  | 45%, not plugged in | 10:42 PM · 45% and the outline | "10:42 PM, battery 45 percent" |
+  | 80%, plugged in | 22:42 · 80%, the bolt and the outline | "22:42, battery 80 percent, charging" |
+  | 100%, plugged in | 100%, the bolt and the full outline: iOS reports plugged in, not whether it is still charging, and the bolt means plugged in, as in the system's bar | "…, battery 100 percent, charging" |
+  | 10% or less, not plugged in | The same red, no other color, no blinking. The Battery Low warning, where 1.0.0 shows it, is separate and unchanged | As the first row |
+  | Low Power Mode | No sign of its own: the system marks it with yellow, which Night Mode cannot show. The Battery Low warning names Low Power Mode where it shows | As the first row |
+  | Level unknown (the Simulator), or a device without a battery | The time alone; no percentage, bolt or outline, and no placeholder | "10:42 PM" |
+
+- **Time:** the locale's short time with hour and minute ("10:42 PM", "22:42"), following the person's 12- or 24-hour setting even when it differs from the locale's default, with the locale's own digits. It changes on the minute and when the system's clock, time zone or 12- or 24-hour setting changes. No seconds and no date.
+- **Where it sits.** Inside the band above the picture that the status bar leaves (the kept top inset of section 30.2), centered on that band's height, which on a phone with a Dynamic Island or a notch is the island's center line (by eye, device check 32). On such a phone (a top inset of 44 pt or more in the upright window) each part is centered in the outer third of the width on its side, clear of the island and of the screen's rounded corners. On iPad, and on a phone without an island or notch, the time is `NopeSpace.m` (16 pt) from the leading edge and the battery the same from the trailing edge. The indicator is never drawn over the picture, a warning or a control, and takes no taps.
+- **Held sideways on iPhone** the camera's interface stays upright in the window and its controls turn in place (`UprightUnit`, as in 1.0.0); the indicator does not turn and stays in the same band, as the system's bar does for this app. On iPad it is at the top of the window in every orientation and window size.
+- **Text size.** `caption` semibold with monospaced digits, following Dynamic Type up to `xxxLarge`. The band's height is the system's and does not grow, so above that size, and wherever a part would be wider than its third or taller than the band, the part is scaled down to fit and never wraps or moves into the picture; at the accessibility sizes a touch and hold shows it in the Large Content Viewer, with the words of string 175.
+- **With clean view:** unchanged; it is the one thing besides the picture, the shutter, Show Controls and warnings that clean view shows in Night Mode (panel D).
+- **With a theme (section 13):** Night Mode draws with Standard's night colors, so the indicator is the same red on black whatever theme is chosen.
+- **Under other things:** a sheet over the camera leaves the indicator showing in the band above the sheet's top edge on iPhone; the privacy cover of section 10 covers it with everything else; a full-screen cover (Pro Tools, Compare) is not the camera screen, so it shows the system's bar as in 1.0.0 and no indicator.
+- **When it appears and goes:** with Night Mode, at once, with the fade the rest of Night Mode uses and no movement; Reduce Motion needs nothing more. Turning Night Mode on from Control Center or from Q is the same.
+- **VoiceOver and the others.** One static element, first in the camera screen's order, with string 175 as its label and no value, hint or action; not a button. It is not announced when the minute changes. Voice Control shows no name for it (nothing to activate). Differentiate Without Color: charging is the bolt, the level is the number and the bar.
+- **Battery use.** The time is drawn by `TimelineView(.everyMinute)` only while the indicator is on screen; the battery comes from the reading the app already refreshes when iOS reports a change (`DeviceStatus`). Nothing polls.
+
 ## 32. Burst without a Burst Limit (issue 180)
 
 No figure: a setting is removed.
@@ -1008,6 +1221,9 @@ Figure: [release-1.1/presets-tile.html](release-1.1/presets-tile.html). **Needs 
 - VoiceOver's value stays in full: "None saved", "2 saved". The Presets row in Settings keeps "None Saved"; the tile and the row get their own strings (today they share one).
 - At larger text sizes the existing rule applies: names and values wrap only between words, nothing is cut, and the symbol may go above the value where it must.
 - If "None" still does not fit on a supported device, the tile's spacing is not changed without a second sign-off: the test's measurement is recorded and put to the owner.
+- **In the code** the tile and the row already have their own functions (`QuickControlsText.saved` in `QuickControls.swift`, `PresetText.savedCount` in `PresetsScreen.swift`) that share one catalog entry. Only the tile's function changes, and the Settings row needs no edit. "None" gets a catalog key of its own with a translator comment that names the Presets tile, because the bare word may be translated differently elsewhere. The tile's VoiceOver value is set apart from its shown value ("None saved", "%lld saved", string 178), with plural rules.
+- **States:** no preset ("None"); one ("1 Saved"); several ("2 Saved"). Night Mode, right to left and the accessibility list show the same value text.
+- **With the Appearance tile.** Presets and Appearance share the last row of Q, and a row is as tall as its tallest tile, so this issue's equal heights also depend on the Appearance tile's value (13.10, "Its value, and the tile's height").
 
 ## 34. Honesty: the App Store's totals (issue 168)
 
@@ -1158,8 +1374,20 @@ Groups A, U, Y, W and X add no string: their work is in tests, scripts and docum
 
 | # | Where | Text | H |
 | --- | --- | --- | --- |
+| 210 | Appearance sheet, under the Custom Colors rows, while Night Mode is on (only if the rows are unavailable then: 13.10) | Turn off Night Mode to choose custom colors. | |
+| 211 | Guide, the Q and Settings page, its text (replaces "Tap Q to open the Quick Menu. Everything else is in Settings.") | Tap Q to open the Quick Menu. Its last tile, Appearance, changes the app's colors. Everything else is in Settings. | |
+| 212 | Presets, what a preset holds (replaces the sentence of 1.0.0) | A preset holds every setting: photos, privacy, camera, the app's colors, and the lens, exposure and drive mode. A preset that includes Location still asks for location access. | |
+| 213 | Guide, Hide the Controls, its text if issue 166 is not in the release | Swipe down on the picture to hide everything except the shutter. Swipe up to bring the controls back. While the controls are hidden, the status bar is hidden too. Hide Controls in the Quick Menu and the Show Controls button do the same. Warnings about the photo always show. With VoiceOver or Switch Control, use the Hide Controls and Show Controls buttons. | |
+| 214 | Guide, Hide the Controls, its text if issue 175 is not in the release | Swipe down on the picture, or on the empty space below it, to hide everything except the shutter. Swipe up to bring the controls back. Hide Controls in the Quick Menu and the Show Controls button do the same. Warnings about the photo always show. With VoiceOver or Switch Control, use the Hide Controls and Show Controls buttons. | |
 
-No string is added for these groups yet.
+Notes:
+
+- **210** is built only if the owner chooses to make the color rows unavailable in Night Mode (13.10); otherwise it is unused.
+- **211** describes Q only as a button that opens the menu, and names the one tile this release adds; it ships only with the tile.
+- **212** is not an Honesty-catalog string in 1.0.0 and stays in the same catalog; "the app's colors" ships only with the themes.
+- **213 and 214** are the whole-string forms of string 174 for a release without one of the two issues (30.3). With both issues, which is the plan, string 174 is used and these two are not.
+- **127, as built.** By the naming rule of section 24 the sheet's footer reads: "Themes change the app's colors only. Your photos are not changed. Night Mode keeps its own colors. Presets save the theme." The sheet is the app's own screen and names the app nowhere else, so "the app" stands without the full name before it; the Honesty review confirms.
+- **Groups R, B, S, N and Z add no string.** Group N's strings are 142 to 144, group Z's is 175, the Presets tile's are 178, and the theme names and the sheet's other words are 122 to 129.
 
 ### 39.3 Groups C, D, E, F, G, I, L, CP and LM (strings 230 to 249)
 
