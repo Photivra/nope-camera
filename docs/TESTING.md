@@ -83,6 +83,19 @@ string of `Sources/NopeUI/AccessibilitySettingsView.swift` runs it too, and fail
 sentence of the accessibility page is no longer one of that screen's strings, until
 `site/content/accessibility.json` is updated to match.
 
+**The manual's pages, `/help/`** (release 1.1.0; `docs/design/manual-1.1.md`, section 10) are
+built by `scripts/site_manual.py` from `manual/`, through the same `manual_tool.load_manual` call
+as the app's Help, so a topic gets its page, its Markdown copy, its line in `/help/index.json` and
+`/llms.txt`, and its A to Z entries as soon as it is in the manual's output. `site_checks.py`'s
+`manual` group checks that each topic page's text, title, summary, hash, structured data and
+Markdown copy are its topic's, the help pages' landmarks, headings, titles, descriptions, links and
+budgets, and that nothing stray is under `help/`; `check-site.sh` then runs
+`scripts/check-manual.sh --site _site`, which compares each page's hash with the app's file. The
+browser checks run every page of the build; Lighthouse runs `/help/`, one task topic and
+`/help/a-z/`. A picture is on a page once group MP has captured it and
+`node site/tools/render-images.mjs --manual` (run in `site/`) has written its site images to
+`site/assets/help/`; until then a step has no picture, on the site as in the app.
+
 Lighthouse's `robots-txt` audit is skipped: Lighthouse fetches `robots.txt` from inside the page,
 and the site's Content-Security-Policy (`default-src 'none'`) blocks that fetch, so the audit
 reports a CSP violation rather than anything about the file. `site_checks.py` checks the file's
