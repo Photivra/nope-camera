@@ -186,7 +186,8 @@ extension NopeAppUITests {
     @MainActor
     func testFocusBracketPausesAndContinues() throws {
         let app = launch("astro")
-        chooseFocusBracket(app, frames: "12")
+        // Fifty frames (about 25 seconds), so the series is still running when the app leaves.
+        chooseFocusBracket(app, frames: "50")
         app.buttons["Take Photo"].tap()
         brightenIfDimmed(app)
         XCTAssertTrue(app.buttons["Stop Bracket"].waitForExistence(timeout: 10))
@@ -196,7 +197,7 @@ extension NopeAppUITests {
         app.activate()
         // Not brightened again: the series can end, and the cover go, before a tap lands, and
         // the end card is read without it.
-        XCTAssertTrue(element(app, containing: "12 photos saved").waitForExistence(timeout: 40), "the series didn't continue")
+        XCTAssertTrue(element(app, containing: "50 photos saved").waitForExistence(timeout: 90), "the series didn't continue")
     }
 
     /// The end cards: every photo saved, and the frames whose focus the lens reported off their
@@ -269,17 +270,17 @@ extension NopeAppUITests {
         word.tap()
         let card = bracketCard(app)
         XCTAssertTrue(card.waitForExistence(timeout: 5))
-        // The scrolling camera can still be settling after the word's tap; try the card again.
-        // After the swipe that brought the word into view the card can sit mostly above the
-        // window, with only its lower strip on screen behind the status bar, where a tap does
-        // nothing; it is scrolled down below the status bar first.
-        for _ in 0..<3 where !app.navigationBars["Bracket Settings"].exists {
-            scrollUntilHittable(app, card)
-            scrollBelowTheStatusBar(app, card)
-            card.tap()
-            _ = app.navigationBars["Bracket Settings"].waitForExistence(timeout: 5)
+        // The selected word opens Bracket Settings (`DriveStrip`). The card is not used: after
+        // the swipe that brought the word into view it can sit above the window, and
+        // scrollUntilHittable only swipes up, away from it. The scrolling camera can still be
+        // settling after the first tap; the word is tried again.
+        let sheet = app.navigationBars["Bracket Settings"]
+        for _ in 0..<3 where !sheet.exists {
+            scrollUntilHittable(app, word)
+            word.tap()
+            _ = sheet.waitForExistence(timeout: 10)
         }
-        XCTAssertTrue(app.navigationBars["Bracket Settings"].exists)
+        XCTAssertTrue(sheet.exists)
         // The Type row, its title over its value, grows with the text (about 44 points high at
         // the default size).
         let typeRow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Type")).firstMatch
@@ -294,31 +295,6 @@ extension NopeAppUITests {
         closeBracketSettings(app)
         XCTAssertTrue(waitForValue(bracketCard(app), containing: "Focus bracket:"))
         try auditScrollingScreen(app)
-    }
-
-    /// The space at the top of the window that the status bar covers, with a margin: on an
-    /// iPhone with the Dynamic Island the status bar area is about 60 points high.
-    static let statusBarClearance: CGFloat = 70
-
-    /// Scrolls the scrolling camera down, by dragging the element's visible part, until the whole
-    /// element is below the status bar (``statusBarClearance``). An element whose top is already
-    /// there is left as it is.
-    @MainActor
-    func scrollBelowTheStatusBar(_ app: XCUIApplication, _ element: XCUIElement) {
-        let window = app.windows.firstMatch.frame
-        let top = window.minY + Self.statusBarClearance
-        let origin = app.coordinate(withNormalizedOffset: .zero)
-        var drags = 0
-        while element.exists && element.frame.minY < top && element.frame.maxY > top && drags < 6 {
-            let frame = element.frame
-            let start = CGPoint(x: frame.midX, y: (top + min(frame.maxY, window.maxY)) / 2)
-            // Slow, with a hold at the end, so the scroll view doesn't keep moving after the drag.
-            let distance = min(top - frame.minY + 20, window.height * 0.4)
-            origin.withOffset(CGVector(dx: start.x, dy: start.y)).press(
-                forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: start.x, dy: start.y + distance)),
-                withVelocity: .slow, thenHoldForDuration: 0.2)
-            drags += 1
-        }
     }
 
     /// Right to left: the card, the dial and Bracket Settings mirror and pass the audit.
