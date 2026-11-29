@@ -135,7 +135,7 @@ What `check-manual.sh` fails on:
   name; an unknown `kind`, platform, claim (the claim table in `docs/store/README.md`) or gate; a
   `settings:` value that is no `SettingsID` raw value; a `controls:`, `screens:` or A to Z
   identifier in no namespace, or naming nothing in its code; a `needs:` value that is no property of
-  `SettingsSearch.Availability`; a `tests:` entry (`File` or `File/testName`) with no such file
+  `SettingsSearch.Availability`; a `tests:` entry (`File`, `File/testName`, or a repository check `scripts/check-*.sh`) with no such file
   in a test folder (a folder under `Tests/` or `App/` whose name ends in `Tests`), or no such test
   function in it; a summary that is not one sentence of
   at most 150 characters.

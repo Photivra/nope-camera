@@ -78,6 +78,7 @@ CLAIM_WORD = re.compile(r"\b(?:un)?(process|track|network|connect|sign|metadata|
 ID_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 DOTTED_RE = re.compile(r"^[a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)+$")
 VERSION_RE = re.compile(r"^\d+\.\d+\.\d+$")
+CHECK_SCRIPT_RE = re.compile(r"^scripts/check-[a-z0-9]+(?:-[a-z0-9]+)*\.sh$")
 TEST_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)(?:/([A-Za-z_][A-Za-z0-9_]*))?$")
 HEADING_RE = re.compile(r"^## (.+?) \{#([^}]*)\}$")
 STEP_RE = re.compile(r"^(\d+)\. (.*)$")
@@ -899,9 +900,14 @@ def resolve_topic(topic, group, ctx):
 
 
 def check_test_entry(entry, where, ctx):
+    """A test file in a test folder, File/testName, or a repository check, scripts/check-*.sh."""
+    if CHECK_SCRIPT_RE.match(entry):
+        if not os.path.isfile(os.path.join(ctx.root, entry)):
+            ctx.report.error(where, f"tests: there is no {entry}")
+        return
     match = TEST_RE.match(entry)
     if not match:
-        ctx.report.error(where, f"tests: {entry!r} is a test file name or File/testName")
+        ctx.report.error(where, f"tests: {entry!r} is a test file name, File/testName or scripts/check-*.sh")
         return
     name, method = match.groups()
     paths = ctx.test_files.get(name)

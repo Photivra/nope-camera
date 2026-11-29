@@ -57,6 +57,8 @@ write("Sources/NopeUI/OverlaySettingsView.swift", 'return QuickControlItem(\n   
 write("Sources/NopeUI/FormatChip.swift", "struct FormatDetailsSheet: View {}\n")
 write("App/NopeWatch/RemoteShutterView.swift", 'Button {}.accessibilityIdentifier("WatchShutter")\n')
 write("docs/store/README.md", "| C1 | A claim | Status | Proof | Where |\n")
+write("scripts/check-fixture.sh", "#!/usr/bin/env bash\n")
+write("scripts/run-fixture.sh", "#!/usr/bin/env bash\n")
 write("Config/Base.xcconfig", "MARKETING_VERSION = 1.1.0\n")
 write("Tests/NopeCoreTests/AlphaTests.swift", "final class AlphaTests { func testSteps() {} }\n")
 write("App/NopeAppUITests/BetaUITests.swift", "final class BetaUITests {}\n")
@@ -241,6 +243,10 @@ expect fail "an unknown device capability" "is not a property of SettingsSearch.
 expect fail "an unknown claim" "unknown claim 'C99'" "sub $beta 'claims: C1' 'claims: C99'"
 expect fail "a test file that doesn't exist" "no file GoneTests.swift" "sub $beta 'tests: BetaUITests' 'tests: GoneTests'"
 expect fail "a test name that is a file outside a test folder" "no file AppModel.swift in a test folder" "mkdir -p App/NopeApp && touch App/NopeApp/AppModel.swift && sub $beta 'tests: BetaUITests' 'tests: AppModel'"
+expect pass "a repository check script as a test" "" "sub $beta 'tests: BetaUITests' 'tests: BetaUITests, scripts/check-fixture.sh'"
+expect fail "a check script that doesn't exist" "there is no scripts/check-gone.sh" "sub $beta 'tests: BetaUITests' 'tests: scripts/check-gone.sh'"
+expect fail "a script that is not a check" "is a test file name, File/testName or scripts/check-*.sh" "sub $beta 'tests: BetaUITests' 'tests: scripts/run-fixture.sh'"
+expect fail "a check that is not a shell script" "is a test file name, File/testName or scripts/check-*.sh" "sub $beta 'tests: BetaUITests' 'tests: scripts/check-fixture.py'"
 expect fail "a test method that doesn't exist" "has no func testGone()" "sub $alpha 'AlphaTests/testSteps' 'AlphaTests/testGone'"
 expect fail "an empty item in a list" "has an empty item" "sub $alpha 'keywords: alpha, first' 'keywords: alpha, , first'"
 

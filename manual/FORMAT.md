@@ -28,7 +28,7 @@ A topic file starts with a header of `key: value` lines between two `---` lines:
 | `gate` | No | A gate of `gates.json` for the whole topic |
 | `claims` | No | Claim ids of the claim table in `docs/store/README.md` |
 | `related` | No | Topic ids to show as related, beyond the topics the body links to |
-| `tests` | Yes | `File` or `File/testName`, a Swift file in a test folder |
+| `tests` | Yes | `File` or `File/testName`, a Swift file in a test folder, or a repository check, `scripts/check-*.sh` |
 
 The body is a fixed subset of Markdown: paragraphs; `## Heading {#anchor}`; steps `1. `, a line
 that goes on a step indented by three spaces, with a picture inside a step; bullets `- `, a line
