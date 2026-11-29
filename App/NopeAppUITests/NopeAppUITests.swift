@@ -2157,9 +2157,11 @@ final class NopeAppUITests: XCTestCase {
         waitForTheCamera(app)
         viewfinder(app).tap()
         let lock = app.buttons["Lock Focus and Exposure"]
-        XCTAssertTrue(lock.waitForExistence(timeout: 10))
-        // Pressed within the three seconds before Lock fades (docs/design/device-feedback-1.0.md,
-        // section 5); the tapped state's audit is in testTheFocusSquareStaysWithAssistiveTechnology.
+        // A fast poll, then the press, within the three seconds before Lock fades
+        // (docs/design/device-feedback-1.0.md, section 5). Not with assistive technology, which
+        // keeps Lock under the square where the press and hold below lands. The tapped state's
+        // audit is in testTheFocusSquareStaysWithAssistiveTechnology.
+        XCTAssertTrue(waitUntil(timeout: .seconds(5), poll: .milliseconds(50)) { lock.exists }, "Lock didn't show")
         lock.tap()
         let unlock = app.buttons["Unlock Focus and Exposure"]
         XCTAssertTrue(unlock.waitForExistence(timeout: 10))
@@ -2167,7 +2169,7 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertTrue(pill.exists)
         try audit(app)
         pill.tap()
-        XCTAssertFalse(pill.waitForExistence(timeout: 2))
+        XCTAssertTrue(pill.waitForNonExistence(timeout: 5))
         XCTAssertFalse(unlock.exists)
         // Press and hold locks in one step; the button under the square unlocks, which returns
         // focus to continuous auto at the center (no square).
@@ -2177,7 +2179,7 @@ final class NopeAppUITests: XCTestCase {
         viewfinder(app).press(forDuration: 1.2)
         XCTAssertTrue(unlock.waitForExistence(timeout: 10))
         unlock.tap()
-        XCTAssertFalse(unlock.waitForExistence(timeout: 2))
+        XCTAssertTrue(unlock.waitForNonExistence(timeout: 5))
         XCTAssertFalse(lock.exists)
     }
 
@@ -2261,7 +2263,8 @@ final class NopeAppUITests: XCTestCase {
 
     @MainActor
     func testFocusAidsAtTheLargestTextSize() throws {
-        let app = launch("dimLight", extraArguments: Self.largestTextSize)
+        // Lock held, as with VoiceOver: this test isn't about its fade.
+        let app = launch("dimLight", extraArguments: Self.largestTextSize + Self.assistiveTechnologyOn)
         XCTAssertTrue(viewfinder(app).waitForExistence(timeout: 20))
         waitForTheCamera(app)
         viewfinder(app).tap()
@@ -2272,7 +2275,8 @@ final class NopeAppUITests: XCTestCase {
 
     @MainActor
     func testFocusAidsRightToLeft() throws {
-        let app = launch("dimLight", extraArguments: Self.rightToLeft)
+        // Lock held, as with VoiceOver: this test isn't about its fade.
+        let app = launch("dimLight", extraArguments: Self.rightToLeft + Self.assistiveTechnologyOn)
         XCTAssertTrue(viewfinder(app).waitForExistence(timeout: 20))
         waitForTheCamera(app)
         viewfinder(app).tap()

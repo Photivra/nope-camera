@@ -224,12 +224,13 @@ extension NopeAppUITests {
         waitForTheShutter(app)
         viewfinder.tap()
         let lock = app.buttons["Lock Focus and Exposure"]
-        XCTAssertTrue(lock.waitForExistence(timeout: 5))
+        // A fast poll: Lock shows for three seconds.
+        XCTAssertTrue(waitUntil(timeout: .seconds(5), poll: .milliseconds(50)) { lock.exists }, "Lock didn't show")
         XCTAssertTrue(lock.waitForNonExistence(timeout: 8), "Lock didn't fade")
         // The viewfinder keeps its action, so the lock needs no timing.
         XCTAssertTrue(viewfinder.exists)
         viewfinder.tap()
-        XCTAssertTrue(lock.waitForExistence(timeout: 5), "a second tap brings Lock back")
+        XCTAssertTrue(waitUntil(timeout: .seconds(5), poll: .milliseconds(50)) { lock.exists }, "a second tap brings Lock back")
         // On the iPad Simulator the test's press and hold arrives as a tap (docs/TESTING.md,
         // issue #146).
         guard !isPad else { return }
