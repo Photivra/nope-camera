@@ -33,7 +33,7 @@ One promise, then two reasons to trust it, then what the photographer controls.
 
 | Order | Message | Headline | The one sentence under it | Rests on |
 | --- | --- | --- | --- | --- |
-| 1 | **Unprocessed RAW** | Unprocessed RAW. One frame. | Each photo is one frame of sensor data, saved as Bayer RAW (DNG): never ProRAW, never merged frames. | C1 |
+| 1 | **Unprocessed RAW** | Unprocessed RAW. One frame. | By default, each photo is one frame of sensor data, saved as Bayer RAW (DNG): never ProRAW, never merged frames. | C1 |
 | 1a | The app says when it can't | No RAW on this lens? It says so. | If a lens can't save unprocessed RAW, the app tells you before you shoot and labels the photo. | C2 |
 | 2 | **Private** | No network. No analytics. No accounts. | The app makes no network connections, and each file keeps only what you choose. | C4, C5, C6, C7, C8 |
 | 3 | **Signed** | Signed. Checkable. Your choice. | A cryptographic signature (Content Credentials, C2PA) shows whether a file has changed since it was signed. It is not proof of who took a photo. | C9, M9, M10 |
@@ -90,16 +90,16 @@ Files are in `store/metadata/en-US/`. Counts are characters, except keywords, wh
 
 ### 4.4 Description
 
-3,679 of 4,000 characters without the tags (3,789 with the store-only last line of section 4.5). Today's description is 1,985.
+3,891 of 4,000 characters without the tags (4,001 with the store-only last line of section 4.5), after the changes the owner decided on 2026-11-29 (section 8.4). Today's description is 1,985.
 
 ```text
-Photivra Nope Camera saves unprocessed RAW wherever the lens allows it: one frame of sensor data per photo, never ProRAW and never merged frames. It makes no network connections, and it can cryptographically sign each photo. Open it and shoot: there's nothing to set up. ⟨M9⟩
+Photivra Nope Camera saves unprocessed RAW by default, wherever the lens allows it: one frame of sensor data per photo, never ProRAW and never merged frames. It makes no network connections, and it can cryptographically sign each photo. Open it and shoot: there's nothing to set up. ⟨M9⟩
 Photivra (foh-TIV-ruh, /foʊˈtɪvɹə/) ⟨M16⟩
 
 ONE FRAME. UNPROCESSED RAW.
-• On a lens that can save RAW, each photo is a single-frame Bayer RAW (DNG), with as little processing as the camera allows. These photos are never ProRAW or merged frames.
+• With RAW on, as it is from the start, each photo from a lens that can save RAW is a single-frame Bayer RAW (DNG), with as little processing as the camera allows. These photos are never ProRAW or merged frames.
 • If a lens can't save unprocessed RAW, the app tells you before you shoot, unless you turn that marker off, and labels the photo.
-• You can also save HEIF or JPEG, developed by the app from the same RAW, with noise reduction, sharpening and local tone mapping turned off.
+• You can also save HEIF or JPEG, or save them in place of the RAW: the app develops them from the same single frame, with noise reduction, sharpening and local tone mapping turned off.
 • There is no digital zoom. Pinch to switch lenses: the picture is never enlarged or cropped. ⟨M1⟩
 • Each RAW file holds a small preview, so file browsers can show a thumbnail. What's in This Photo lists it. ⟨M11⟩
 
@@ -123,7 +123,7 @@ MANUAL WHEN YOU WANT IT
 • Manual Controls: set focus, shutter, ISO and white balance yourself, or leave any of them on auto. ⟨M2⟩
 • Timer, Burst, Interval, Astro and Bracket. Every frame is saved as its own photo. The app never merges frames. ⟨M3⟩
 • Light Meter: a reflected-light reading from the camera's own meter, with suggested settings. The app states its limits. ⟨M14⟩
-• Night Mode turns the whole screen red on black. ⟨M4⟩
+• Night Mode turns the app's own screens red on black. ⟨M4⟩
 • Appearance: nine color themes, or your own two colors. ⟨M15⟩
 
 HONEST ABOUT THE LIMITS
@@ -137,6 +137,7 @@ ON IPHONE, IPAD AND APPLE WATCH
 
 FOR EVERYONE
 • The volume buttons work as a shutter.
+• Help, a manual inside the app, explains each feature and setting, with search. It works without a connection. ⟨M18⟩
 
 Free and open source under the GNU GPL, version 3.
 ```
@@ -455,7 +456,7 @@ C1 to C12 are the claims of `docs/store/README.md` and keep their checks there. 
 | M1 | No digital zoom; pinch switches lenses | RAW group, bullet 4 | `docs/design/pinch-lens.md`; `docs/TESTING.md`, "Pinch to switch lenses on a device" | None | The bullet is removed |
 | M2 | Manual Controls: focus, shutter, ISO and white balance | Control group, bullet 1; caption 6; keyword `manual`; site section | `docs/TESTING.md`, "Manual controls on a device"; the list must match the readout row of the release build | None | The bullet, caption 6 and the keyword are removed. If M3 is also open, the whole group and its site section go |
 | M3 | Timer, Burst, Interval, Astro, Bracket; every frame its own photo; never merged | Control group, bullet 2; keywords `astro`, `burst` | The tag check on series frames; `docs/TESTING.md`, "Bracketing on a device" and "Astro helper on a device" | #172 (Shooting Modes) lets a mode be hidden; the sentence stays true. #180 removes Burst Limit; the sentence doesn't name it | The bullet and both keywords are removed |
-| M4 | Night Mode: the whole screen red on black | Control group, bullet 4 | The all-red pixel check | #176 changes what the status bar shows in Night Mode; the all-red check is rerun on the 1.1.0 build either way | The bullet is removed |
+| M4 | Night Mode: the app's own screens red on black | Control group, bullet 4 | The all-red pixel check | #176 changes what the status bar shows in Night Mode; the all-red check is rerun on the 1.1.0 build either way | The bullet is removed |
 | M5 | Opens from the Lock Screen, Control Center or the Action button | Devices group, bullet 1 | `docs/TESTING.md`, "Lock Screen, Control Center, Siri and Shortcuts on a device" | None (#134 changes the settings copy, not the claim) | The bullet is removed |
 | M6 | iPad: both orientations, and in a window beside other apps | Devices group, bullet 2 | The iPad pass on the test iPad | None | The bullet is removed |
 | M7 | The Apple Watch app is a remote shutter and takes no photos itself; take a photo, start a timer | Devices group, bullet 3; the badge line; watch images 1, 3, 4 | `docs/TESTING.md`, "Apple Watch on a device" (recorded 2026-11-23 and 2026-11-24 on an Apple Watch Series 10) | **"or start and stop a burst" waits for #181** and its device check | Without #181: "The Apple Watch app is a remote shutter for the iPhone: take a photo or start a timer. It takes no photos itself." Watch image 2 is the countdown screen |
@@ -475,20 +476,20 @@ C1 to C12 are the claims of `docs/store/README.md` and keep their checks there. 
 | M14 | Light Meter: a reflected-light reading from the camera's own meter, with suggested settings; the app states its limits | Control group, bullet 3; What's New; the scale in image 6 | **#184** (group LM); **R16** go or no-go; **decision 59** | R16's table in `docs/TESTING.md`; `LightMeterTests`, `LightMeterUITests` | The bullet and the line are removed; image 6 is captured without the scale. If R16 passes only for auto exposure: "with suggested settings" is removed |
 | M15 | Appearance: nine color themes, or your own two colors | Control group, bullet 5; What's New | **#138** (groups T1, T2); decisions 49, 50, 54; the gate of plan 4.2 on the Sufficient Contrast and Dark Interface statements | `AppearanceThemeUITests.swift` (each provided theme at 7:1) | The bullet and the line are removed. If only T1 ships (no custom colors): "Appearance: nine color themes." The number is counted from the release build |
 | M16 | The pronunciation line | Description, second line; site hero | **#183** (group K) | The site check that compares the three sources | The line is removed from both |
-| M18 | Help: a manual inside the app, with search and an A to Z; it works without a connection | What's New; the home page's `helpLink` and the site's `/help/` pages name no claim | **The manual** (plan 3.62: #190, #191, #192; pictures #193 are not claimed) | `ManualUITests`, `HelpLinksUITests`; `scripts/check-no-networking.sh` (C4); **device check 38** (Help opens and searches in Airplane Mode; App Privacy Report lists no domain) | The line is removed. If Help ships without its pictures, the line stands: it names none |
+| M18 | Help: a manual inside the app, with search and an A to Z; it works without a connection | What's New; the description's last bullet of "FOR EVERYONE" (8.4); the home page's `helpLink` and the site's `/help/` pages name no claim | **The manual** (plan 3.62: #190, #191, #192; pictures #193 are not claimed) | `ManualUITests`, `HelpLinksUITests`; `scripts/check-no-networking.sh` (C4); **device check 38** (Help opens and searches in Airplane Mode; App Privacy Report lists no domain) | The line is removed. If Help ships without its pictures, the line stands: it names none |
 | W | Each What's New line | Section 4.7 | The issue and gate named in its tag: **#128/R2**, **#129** (steps 1 and 2; **step 3 by R3 and decision 8**), **#130/R6**, **#133** (with **#132 and R9**, since a shared copy is the only file the app names; **R7** for names in Photos, not claimed here), **#137** (decisions 26, 47), **#144**, **#152**, **#171** (decision 56), **#172**, **#175**, **#176**, **#180**, **#181** | The acceptance checks of plan section 6 and the device checks of section 7 | The line is removed |
 | (none) | Capture speed and battery | Nowhere: no sentence is drafted | **#179** parts 1 to 6 and **#104** by **R15**; **decision 58** (zero shutter lag) | `docs/design/BURST.md` and `docs/POWER.md`, the numbers before and after | Nothing to remove. A sentence is written only from recorded numbers |
 
 Read with the plan's gates: every "if it fails" outcome of plan sections 4.1 to 4.3 maps to one row above, and the copy for both outcomes is written here, so no wording has to be invented at release.
 
-### 8.4 Found in the gap audit of 2026-11-29: open for the owner
+### 8.4 Found in the gap audit of 2026-11-29, and decided by the owner the same day
 
-Issue 197 found that the Astro sentence in the app said "RAW frames" where the chosen formats decide what is saved. The store text, the site copy and the manual were read for the same kind of statement. Nothing below is changed in this design until the owner decides; each is a question with a recommendation, and group K writes the decided wording.
+Issue 197 found that the Astro sentence in the app said "RAW frames" where the chosen formats decide what is saved. The store text, the site copy and the manual were read for the same kind of statement, and four questions went to the owner. All four were answered on 2026-11-29 (the plan, decisions 77 to 79), and the sections above now hold the decided wording; group K writes it into the store files and the site in wave 4, by the gates of this section's table as before.
 
-1. **"Each photo is a RAW" when RAW can be turned off.** RAW is on from the start, but Formats lets a person turn it off and save only HEIF or JPEG (at least one format stays on). These sentences say or imply that every photo from a lens that can save RAW is saved as a RAW file: the RAW group's first bullet ("On a lens that can save RAW, each photo is a single-frame Bayer RAW (DNG)", in the listing since 1.0.0, claim C1); the lead ("saves unprocessed RAW wherever the lens allows it: one frame of sensor data per photo"); the promotional texts ("Unprocessed RAW wherever the lens allows"); message 1 of section 2; the meta description; and the manual's topic `unprocessed`. What stays true with RAW off: each photo is still one frame, never merged, and the copy is developed by the app from that frame's RAW data (C3). (a) **Recommended:** say the default where a sentence says "each photo": the bullet becomes "With RAW on, as it is from the start, each photo from a lens that can save RAW is a single-frame Bayer RAW (DNG). These photos are never ProRAW or merged frames.", the lead becomes "saves unprocessed RAW by default, wherever the lens allows it", and the third bullet becomes "You can also save HEIF or JPEG, or save them in place of the RAW: the app develops them from the same single frame, with noise reduction, sharpening and local tone mapping turned off." Headlines, the subtitle and the captions are unchanged: they name the file kind and do not say "each photo". (b) Change only the third bullet, so the choice to save without RAW is stated once. (c) No change. *Reason: (a) is the correction issue 197 makes in the app, applied to the listing; the lead promise is as strong, and no sentence depends on a setting staying at its default.*
-2. **"Night Mode turns the whole screen red on black"** (M4). The system's keyboard, menus, alerts and share sheet are drawn by iOS and are not red (`night-search-field.md`, section 1), and until #176 ships the status bar is the system's. (a) **Recommended:** "Night Mode turns the app's own screens red on black." (b) Keep the sentence, with the all-red pixel check as its proof for the screens the check covers. *Reason: the check samples the app's views; the sentence should claim what the check shows.*
-3. **The signing-first page's promotional text** says "A signature shows whether a file has changed." Section 3 gives the wording as "has changed since it was signed", so that it is not read as "since it was taken". (a) **Recommended:** "Cryptographically sign photos with Content Credentials (C2PA), a new key for each. A signature shows if a file changed since signing. It is not proof of who took a photo." (170 of 170); if M9 is open, "Sign photos with…", 152. (b) Keep it as drafted. *Reason: the limit of 170 characters cut the phrase the wording rules ask for.*
-4. **Help in the description.** The manual is the largest addition of 1.1.0 and has a What's New line (M18) but no sentence in the description, which has room (3,679 of 4,000). (a) **Recommended:** one bullet in "FOR EVERYONE", after the accessibility statements: "Help, a manual inside the app, explains each feature and setting, with search. It works without a connection." ⟨M18⟩ (b) What's New only. *Reason: a person deciding whether to install benefits from knowing the app explains itself; the sentence makes no claim beyond C4 and what device check 38 records.*
+1. **"Each photo is a RAW" when RAW can be turned off: the store and the site say that RAW is the default** (decision 77). RAW is on from the start, but Formats lets a person turn it off and save only HEIF or JPEG. The RAW group's first bullet now begins "With RAW on, as it is from the start, each photo from a lens that can save RAW is…" and keeps "with as little processing as the camera allows"; the lead says "saves unprocessed RAW by default, wherever the lens allows it"; the third bullet says "You can also save HEIF or JPEG, or save them in place of the RAW: the app develops them from the same single frame…"; and message 1 of section 2 begins "By default, each photo is…". Headlines, the subtitle, the captions, the promotional texts and the meta description are unchanged: they name the kind of file and what a frame is ("one frame per photo, never ProRAW, never merged", which holds with RAW off too), and do not say that each photo is saved as RAW. The manual's topic `unprocessed` follows (`manual-1.1.md`, section 20.11). What stays true with RAW off: each photo is still one frame, never merged, and the copy is developed by the app from that frame's RAW data (C3).
+2. **Night Mode: "the app's own screens"** (decision 78). The bullet is "Night Mode turns the app's own screens red on black." The system's keyboard, menus, alerts and share sheet are drawn by iOS and are not red (`night-search-field.md`, section 1); the all-red pixel check samples the app's views, and the sentence now claims what the check shows.
+3. **The signing-first page's promotional text says "since signing"** (decision 79). It is the 170-character sentence of section 11, with the shorter form if M9 is open.
+4. **Help has a bullet in the description** (decision 79): the last bullet of "FOR EVERYONE", "Help, a manual inside the app, explains each feature and setting, with search. It works without a connection." It rests on M18 and on C4, is absent if the manual does not ship complete, and "It works without a connection" is recorded by device check 38.
 
 ## 9. Where this is built
 
@@ -601,13 +602,13 @@ Rests on C4, C6 and C1 ("wherever the lens allows": C2). No sentence in it waits
 
 **Searches it serves:** the keywords `c2pa,content credentials`, assigned to this page. Both rest on C9.
 
-**Promotional text** (170 of 170):
+**Promotional text** (170 of 170; reworded by the owner's decision of 2026-11-29 so that it says "since signing", section 8.4):
 
-> Cryptographically sign each photo with Content Credentials (C2PA), a new key each time. A signature shows whether a file has changed. It is not proof of who took a photo.
+> Cryptographically sign photos with Content Credentials (C2PA), a new key for each. A signature shows if a file changed since signing. It is not proof of who took a photo.
 
-Rests on C9. "Cryptographically" rests on M9 (#139 and its wording review, decision 26 of the plan). If M9 is open, the 1.0.0 wording is used (152 of 170):
+Rests on C9. "Cryptographically" rests on M9 (#139 and its wording review, decision 26 of the plan). If M9 is open, the same sentence without the first word is used (152 of 170):
 
-> Sign each photo with Content Credentials (C2PA), a new key each time. A signature shows whether a file has changed. It is not proof of who took a photo.
+> Sign photos with Content Credentials (C2PA), a new key for each. A signature shows if a file changed since signing. It is not proof of who took a photo.
 
 | # | Caption | Second line | Frame | Gate | The same fact in the description |
 | --- | --- | --- | --- | --- | --- |
