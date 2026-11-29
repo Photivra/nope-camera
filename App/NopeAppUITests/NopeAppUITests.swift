@@ -2437,9 +2437,8 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertTrue(stop.waitForExistence(timeout: 5))
         XCTAssertTrue(element(app, containing: "Photos taken").exists)
         XCTAssertEqual(shutter.value as? String, "Taking a burst. Press to stop.")
-        try audit(app)
         stop.tap()
-        XCTAssertFalse(stop.waitForExistence(timeout: 10))
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 10))
         XCTAssertTrue(lastPhoto(app, says: "photos saved and signed.", timeout: 15))
         // Start Burst again, and the shutter stops it.
         let start = app.buttons["Start Burst"]
@@ -2447,7 +2446,14 @@ final class NopeAppUITests: XCTestCase {
         start.tap()
         XCTAssertTrue(stop.waitForExistence(timeout: 5))
         shutter.tap()
-        XCTAssertFalse(stop.waitForExistence(timeout: 10))
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 10))
+        // The running burst is audited in a third, which may end on its own at 50 photos while
+        // the audit runs.
+        XCTAssertTrue(start.waitForExistence(timeout: 15))
+        start.tap()
+        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        try audit(app)
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 60), "the burst didn't end at 50 photos")
     }
 
     @MainActor

@@ -84,7 +84,7 @@ extension NopeAppUITests {
         XCTAssertTrue(brighten.waitForExistence(timeout: 10))
         try audit(app)
         brighten.tap()
-        XCTAssertFalse(brighten.waitForExistence(timeout: 2))
+        XCTAssertTrue(brighten.waitForNonExistence(timeout: 5))
         XCTAssertTrue(element(app, containing: "Next photo in").waitForExistence(timeout: 15))
         XCTAssertTrue(element(app, containing: "of 10 photos taken").exists)
         // The other words are disabled while the series runs.
@@ -93,7 +93,7 @@ extension NopeAppUITests {
         let stop = app.buttons["Stop"]
         XCTAssertTrue(stop.exists)
         stop.tap()
-        XCTAssertFalse(element(app, containing: "photos taken").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "photos taken").waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Interval Settings"].waitForExistence(timeout: 5))
     }
 
@@ -138,9 +138,15 @@ extension NopeAppUITests {
         let stop = app.buttons["Stop Burst"]
         XCTAssertTrue(stop.waitForExistence(timeout: 5))
         XCTAssertTrue(element(app, containing: "Photos taken").exists)
-        try audit(app)
         stop.tap()
-        XCTAssertFalse(stop.waitForExistence(timeout: 10))
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 10))
+        // The running card is audited in a second burst, which may end on its own at 50 photos
+        // while the audit runs.
+        XCTAssertTrue(start.waitForExistence(timeout: 15))
+        start.tap()
+        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        try audit(app)
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 60), "the burst didn't end at 50 photos")
     }
 
     /// Astro: the ready card is the button Astro Settings and, with the readouts, covers no
@@ -248,7 +254,8 @@ extension NopeAppUITests {
         brightenIfDimmed(app)
         XCTAssertEqual(nonRedPixels(app, outside: app.otherElements["Viewfinder"].frame), 0)
         try audit(app)
-        app.buttons["Stop"].tap()
+        // No Stop at the end: the screen can dim again during the audit, and the cover would
+        // take the tap. Closing the app ends the series.
     }
 
     /// Sideways on an iPhone, the card turns upright with the rest of the bottom stack.
