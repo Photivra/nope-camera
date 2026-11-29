@@ -179,9 +179,9 @@ set it above the newest uploaded build, which App Store Connect lists under Test
      the `.p8` file, including its BEGIN and END lines) and `ASC_TEAM_ID` (your team ID, from the
      developer account's Membership page). Nothing in the repository holds any of these.
 3. **The first run (R13 in the 1.1.0 plan; device check 26).** Not before issue #165 has landed:
-   until the C2PA library is rebuilt with a 26.0 minimum (branch `n110-Y-c2pa`), published as a
-   new `c2pa-lib` release and pinned in `Package.swift`, the archive's `C2PAC.framework` says
-   15.0, so `scripts/check-archive.sh` fails the archive job and nothing reaches the upload. The
+   until the C2PA library is rebuilt with a 26.0 minimum, published as a new `c2pa-lib` release
+   and pinned in `Package.swift`, the archive's `C2PAC.framework` says 15.0, so
+   `scripts/check-archive.sh` fails the archive job and nothing reaches the upload. The
    check stays as it is; the library is what changes. In order: steps 1 and 2 above, #165 merged
    to `main`, then this run. Once the workflow is on `main` and #165 is in,
    run it with a branch that changes no app code, approve the upload, and record in this section:
@@ -213,9 +213,9 @@ same key, in the same `app-store` environment, so every run waits for your appro
 - **Reference** prints App Store Connect's placement groups and the pixel sizes each accepts.
 
 **Not yet proven.** No run has reached App Store Connect yet: compare, publish and reference are
-built against Apple's documentation and recorded responses only. Treat publish as unproven
-until the first real runs (reference, then compare, then publish of a version being prepared;
-device check 26) have worked and are recorded here.
+built against Apple's documentation and tested only with fixtures written from it. Treat publish
+as unproven until the first real runs (reference, then compare, then publish of a version being
+prepared; device check 26) have worked and are recorded here.
 
 The version must already exist in App Store Connect (App Store, "+" next to iOS App); the tool
 never creates one. **What stays by hand, in App Store Connect:** creating the version, App

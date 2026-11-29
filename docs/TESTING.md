@@ -1391,7 +1391,8 @@ the retry on and at least one test `flaky`; otherwise it is a test failure.
 
 An expected failure (`XCTExpectFailure`, as in `tapIfStillThere(_:)`, "Timed readings and
 controls that end on their own") doesn't fail its test and is never taken as a test's first
-failure.
+failure: a failure message that starts with "Expected failure:" is skipped, and any other
+message, even one that mentions an expected failure, counts.
 
 **Not yet seen in a real run.** The retry is built from `xcodebuild`'s documented options and
 tested against written logs only. Still to confirm on the Mac: one shard run with
@@ -1536,8 +1537,10 @@ app:
   the test then checks the outcome it needs. Controls that stay until they are tapped are tapped
   directly, so a missing one still fails. It is used in
   `testTheCloseUpSwitchIsDisabledDuringTheCountdown` and `testDriveCardsAtTheLargestTextSize`
-  (Cancel Timer after an audit), and in `testBurstLargestText` and
-  `testLevelBecomesLevelUnderASheetAndDuringABurst` (Stop Burst after an audit or a wait).
+  (Cancel Timer after an audit), in `testBurstLargestText` and
+  `testLevelBecomesLevelUnderASheetAndDuringABurst` (Stop Burst after an audit or a wait), and
+  in `testViewerNewPhotoWhileOpen` (`PhotoViewerUITests.swift`; Stop of the interval series,
+  which can end on its own while the viewer is open).
 
 Reviews of the iPad and iPhone shards and the watch tests after that run found the same kinds of
 hazard in other tests, and the tests now follow these rules:
