@@ -203,7 +203,6 @@ extension NopeAppUITests {
         XCTAssertTrue(element(app, containing: "Bracket in").waitForExistence(timeout: 5))
         let cancel = app.buttons["Cancel"]
         XCTAssertTrue(cancel.exists)
-        try audit(app)
         cancel.tap()
         XCTAssertTrue(bracketCard(app).waitForExistence(timeout: 5))
         // The shutter cancels it too.
@@ -212,6 +211,11 @@ extension NopeAppUITests {
         shutter.tap()
         XCTAssertTrue(bracketCard(app).waitForExistence(timeout: 5))
         XCTAssertFalse(app.descendants(matching: .any)["Last Photo"].exists, "a photo was taken")
+        // The countdown is audited in a third one, with nothing checked after it: an audit can
+        // outlast the ten seconds.
+        shutter.tap()
+        XCTAssertTrue(element(app, containing: "Bracket in").waitForExistence(timeout: 5))
+        try audit(app)
     }
 
     /// While the frames are saved the card says how many; then "3 photos saved" until the next
@@ -222,8 +226,12 @@ extension NopeAppUITests {
         let app = launch("astro")
         chooseBracket(app)
         app.buttons["Take Photo"].tap()
-        XCTAssertTrue(element(app, containing: "Saving:").waitForExistence(timeout: 10))
-        XCTAssertFalse(bracketWord(app, "Single").isEnabled, "the other words are dimmed")
+        // Read together in a fast poll: the three frames are saved in about a second and a half.
+        let saving = element(app, containing: "Saving:")
+        let single = bracketWord(app, "Single")
+        XCTAssertTrue(
+            waitUntil(timeout: .seconds(10), poll: .milliseconds(50)) { saving.exists && !single.isEnabled },
+            "no Saving card with the other words dimmed")
         let saved = element(app, containing: "3 photos saved")
         XCTAssertTrue(saved.waitForExistence(timeout: 15))
         try audit(app)

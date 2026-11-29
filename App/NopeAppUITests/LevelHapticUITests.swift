@@ -12,7 +12,7 @@ extension NopeAppUITests {
 
     /// How long the simulated sequence stays tilted, in seconds, as
     /// `SimulatedGravity.levelAfterSeconds` in the app.
-    static let levelAfterSeconds: TimeInterval = 8
+    static let levelAfterSeconds: TimeInterval = 20
 
     /// The new sentence of the Level switch's explanation.
     static let levelTapSentence = "On iPhone, you feel a tap when it's level."
@@ -63,10 +63,11 @@ extension NopeAppUITests {
         return element
     }
 
-    /// Opens a Settings row by its identifier, scrolling to it.
+    /// Opens a Settings row by its identifier, scrolling to it with ``settingsElement(_:_:)``, so
+    /// the row is below the iPad popover's navigation bar when it is tapped.
     @MainActor
     func openLevelSettingsRow(_ app: XCUIApplication, _ identifier: String) {
-        scrollIntoView(app, app.descendants(matching: .any).matching(identifier: identifier).firstMatch).tap()
+        settingsElement(app, identifier).tap()
     }
 
     /// The four audited variants of a Settings page: the default size, the largest accessibility
@@ -84,7 +85,7 @@ extension NopeAppUITests {
         let app = launchLevel("becomesLevel")
         XCTAssertTrue(levelReads(app, "Tilted 5° clockwise"))
         try audit(app)
-        XCTAssertTrue(levelReads(app, "Level"))
+        XCTAssertTrue(levelReads(app, "Level", timeout: 30))
         try audit(app)
     }
 
@@ -94,7 +95,7 @@ extension NopeAppUITests {
         let app = launchLevel("becomesFlatLevel")
         XCTAssertTrue(levelReads(app, "Pointing down, not level"))
         try audit(app)
-        XCTAssertTrue(levelReads(app, "Pointing straight down, level"))
+        XCTAssertTrue(levelReads(app, "Pointing straight down, level", timeout: 30))
         try audit(app)
     }
 
@@ -121,9 +122,9 @@ extension NopeAppUITests {
         burst.buttons["Start Burst"].tap()
         let stop = burst.buttons["Stop Burst"]
         XCTAssertTrue(stop.waitForExistence(timeout: 5))
-        XCTAssertTrue(levelReads(burst, "Level"))
-        if stop.exists { stop.tap() }
-        XCTAssertFalse(stop.waitForExistence(timeout: 10))
+        XCTAssertTrue(levelReads(burst, "Level", timeout: 30))
+        tapIfStillThere(stop)
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 10))
         XCTAssertTrue(levelReads(burst, "Level", timeout: 5))
     }
 

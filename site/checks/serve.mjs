@@ -2,6 +2,7 @@
 // address serves its index.html, and an unknown address serves 404.html with status 404.
 // Used only by the checks; nothing here is published.
 import { createServer } from "node:http";
+import { readdirSync, readFileSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 
@@ -29,4 +30,25 @@ export async function serve(root) {
   return { origin: `http://127.0.0.1:${server.address().port}`, close: () => server.close() };
 }
 
-export const pages = ["/", "/privacy/", "/support/", "/accessibility/", "/no-such-page/"];
+// Every page of the build, read from the built folder, so every help page is checked as it is
+// added (docs/design/manual-1.1.md, 10.3), and an unknown address for the not-found page.
+export function builtPages(root) {
+  const found = [];
+  const walk = (folder, address) => {
+    for (const entry of readdirSync(folder, { withFileTypes: true })) {
+      if (entry.isDirectory()) walk(path.join(folder, entry.name), `${address}${entry.name}/`);
+      else if (entry.name === "index.html") found.push(address);
+    }
+  };
+  walk(root, "/");
+  return found.sort().concat(["/no-such-page/"]);
+}
+
+// The topic page Lighthouse runs for the help pages: the first task topic with a picture, or the
+// first task topic while no picture is captured (help/index.json lists the topics).
+export function lighthouseTopic(root) {
+  const index = JSON.parse(readFileSync(path.join(root, "help", "index.json"), "utf8"));
+  const tasks = index.topics.filter((topic) => topic.kind === "task").map((topic) => `/help/${topic.id}/`);
+  const pictured = tasks.find((address) => readFileSync(path.join(root, address, "index.html"), "utf8").includes("<picture>"));
+  return pictured || tasks[0];
+}

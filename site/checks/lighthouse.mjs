@@ -10,12 +10,14 @@
 import path from "node:path";
 import * as chromeLauncher from "chrome-launcher";
 import lighthouse from "lighthouse";
-import { serve } from "./serve.mjs";
+import { lighthouseTopic, serve } from "./serve.mjs";
 
-const pages = ["/", "/privacy/", "/support/", "/accessibility/", "/404.html"];
+const root = path.resolve(process.argv[2] || "_site");
+// The help pages share three templates, so three of them run (docs/design/manual-1.1.md, 10.4):
+// /help/, one task topic (with a picture once one is captured) and /help/a-z/.
+const pages = ["/", "/privacy/", "/support/", "/accessibility/", "/help/", lighthouseTopic(root), "/help/a-z/", "/404.html"];
 
 const floors = { performance: 95, accessibility: 100, "best-practices": 95, seo: 100 };
-const root = path.resolve(process.argv[2] || "_site");
 const runs = Number(process.argv[3] || 3);
 const server = await serve(root);
 const chrome = await chromeLauncher.launch({ chromeFlags: ["--headless=new", "--no-first-run"] });

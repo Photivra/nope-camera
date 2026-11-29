@@ -119,6 +119,9 @@ extension NopeAppUITests {
         // It doesn't come back after Settings, nor after a photo.
         openSettings(app)
         app.buttons["Done"].tap()
+        // The shutter is tapped once Settings has gone, not under the closing sheet.
+        XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
+        waitForTheShutter(app)
         app.buttons["Take Photo"].tap()
         XCTAssertTrue(lastPhoto(app, says: "Saved."))
         XCTAssertFalse(guideCard(app).exists)
@@ -176,9 +179,10 @@ extension NopeAppUITests {
     func testGuideSwipesBetweenPagesAndCloses() throws {
         let app = launchWithGuideCard()
         openGuideFromCard(app)
-        app.staticTexts["guide.title"].swipeLeft()
+        // The first match: during a page change the old and new titles can both be there.
+        app.staticTexts["guide.title"].firstMatch.swipeLeft()
         XCTAssertTrue(guideTitle(app, is: Self.guideTitles[1]), "a swipe toward the leading edge didn't go forward")
-        app.staticTexts["guide.title"].swipeRight()
+        app.staticTexts["guide.title"].firstMatch.swipeRight()
         XCTAssertTrue(guideTitle(app, is: Self.guideTitles[0]), "a swipe toward the trailing edge didn't go back")
         app.buttons["guide.close"].tap()
         XCTAssertTrue(guideIsClosed(app))

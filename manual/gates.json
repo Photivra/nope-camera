@@ -1,0 +1,57 @@
+{
+  "half-press": {
+    "state": "pending",
+    "decides": "Research step R6, issue 130: whether an app receives the Camera Control's light press",
+    "covers": "the topic half-press"
+  },
+  "light-meter": {
+    "state": "pending",
+    "decides": "Research step R16 and decision 59, issue 184",
+    "covers": "the topic light-meter"
+  },
+  "raw-preview": {
+    "state": "pending",
+    "decides": "Research step R11 and decision 52, issue 131",
+    "covers": "the topic raw-preview"
+  },
+  "camera-paused": {
+    "state": "pending",
+    "decides": "Research step R15, issue 179",
+    "covers": "the topic camera-paused"
+  },
+  "share-dng": {
+    "state": "pending",
+    "decides": "Research step R9, issue 132: sharing a DNG copy",
+    "covers": "the DNG part of share-a-copy"
+  },
+  "photos-file-names": {
+    "state": "pending",
+    "decides": "Research step R7, issue 133: the name Photos keeps",
+    "covers": "the names in Photos part of file-names"
+  },
+  "save-while-saving": {
+    "state": "pending",
+    "decides": "Research step R3 and decision 8, issue 129 step 3",
+    "covers": "shooting during a save, in take-a-photo"
+  },
+  "watch-status-layout": {
+    "state": "pending",
+    "decides": "Issue 171 (decision 56), group V",
+    "covers": "the status layout in watch-remote and watch-status"
+  },
+  "headphone-remote": {
+    "state": "pending",
+    "decides": "Device check 35, issue 81",
+    "covers": "the headphone remote in buttons"
+  },
+  "watch-burst": {
+    "state": "pending",
+    "decides": "Issue 181 (group V): the watch's Start Burst and Stop",
+    "covers": "the topic watch-burst, and the Burst sentence in watch-remote"
+  },
+  "accessibility-pass": {
+    "state": "pending",
+    "decides": "The manual accessibility pass recorded in store/accessibility-status.json (claim C11)",
+    "covers": "the topics voiceover and voice-switch-keyboard"
+  }
+}

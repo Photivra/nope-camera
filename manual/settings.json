@@ -1,0 +1,250 @@
+{
+  "settings.fastShutter": {
+    "title": "Fast Shutter",
+    "place": "Camera"
+  },
+  "settings.formats": {
+    "title": "Formats",
+    "place": "Photos"
+  },
+  "settings.mirrorFrontCamera": {
+    "title": "Mirror Front Camera",
+    "place": "Photos"
+  },
+  "settings.showProcessedMarker": {
+    "title": "Show Processed Marker",
+    "place": "Screen"
+  },
+  "settings.honesty": {
+    "title": "Honesty",
+    "place": "More"
+  },
+  "settings.details": {
+    "title": "Details in Each Photo",
+    "place": "Privacy"
+  },
+  "settings.details.exactCameraModel": {
+    "title": "Exact Model for RAW Editors",
+    "place": "Privacy › Details in Each Photo"
+  },
+  "settings.details.lensCorrections": {
+    "title": "Lens Correction Instructions",
+    "place": "Privacy › Details in Each Photo"
+  },
+  "settings.about": {
+    "title": "About and Licenses",
+    "place": "More"
+  },
+  "settings.about.license": {
+    "title": "License",
+    "place": "More › About and Licenses"
+  },
+  "settings.about.notices": {
+    "title": "Notices and Trademarks",
+    "place": "More › About and Licenses"
+  },
+  "settings.about.rateOrReview": {
+    "title": "Rate or Review",
+    "place": "More › About and Licenses"
+  },
+  "settings.copies": {
+    "title": "HEIF and JPEG Copies",
+    "place": "Photos"
+  },
+  "settings.copies.colorSpace": {
+    "title": "Color Space",
+    "place": "Photos › HEIF and JPEG Copies"
+  },
+  "settings.copies.copySize": {
+    "title": "Copy Size",
+    "place": "Photos › HEIF and JPEG Copies"
+  },
+  "settings.copies.heifBitDepth": {
+    "title": "HEIF Bit Depth",
+    "place": "Photos › HEIF and JPEG Copies"
+  },
+  "settings.copies.heifCompression": {
+    "title": "HEIF Compression",
+    "place": "Photos › HEIF and JPEG Copies"
+  },
+  "settings.copies.jpegCompression": {
+    "title": "JPEG Compression",
+    "place": "Photos › HEIF and JPEG Copies"
+  },
+  "settings.copies.look": {
+    "title": "Look",
+    "place": "Photos › HEIF and JPEG Copies"
+  },
+  "settings.copies.restoreDefaults": {
+    "title": "Restore Defaults",
+    "place": "Photos › HEIF and JPEG Copies"
+  },
+  "settings.formats.pairedWithRAW": {
+    "title": "Paired with RAW",
+    "place": "Photos › Formats"
+  },
+  "settings.photoSize": {
+    "title": "Photo Size",
+    "place": "Photos"
+  },
+  "settings.pinch": {
+    "title": "Pinch",
+    "place": "Camera"
+  },
+  "settings.honesty.closeUpFocus": {
+    "title": "Lenses Never Switch on Their Own",
+    "place": "More › Honesty"
+  },
+  "settings.overlays.focusPeaking": {
+    "title": "Focus Peaking",
+    "place": "Screen › Viewfinder Overlays"
+  },
+  "settings.overlays.grid": {
+    "title": "Grid",
+    "place": "Screen › Viewfinder Overlays"
+  },
+  "settings.overlays.gridStyle": {
+    "title": "Grid Style",
+    "place": "Screen › Viewfinder Overlays"
+  },
+  "settings.overlays.level": {
+    "title": "Level",
+    "place": "Screen › Viewfinder Overlays"
+  },
+  "settings.overlays.histogram": {
+    "title": "Histogram",
+    "place": "Screen › Viewfinder Overlays"
+  },
+  "settings.overlays.liveReadout": {
+    "title": "Live Camera Readout",
+    "place": "Screen › Viewfinder Overlays"
+  },
+  "settings.overlays.keepReadout": {
+    "title": "Keep Readout in Clean View",
+    "place": "Screen › Viewfinder Overlays"
+  },
+  "settings.overlays": {
+    "title": "Viewfinder Overlays",
+    "place": "Screen"
+  },
+  "settings.focusOnFaces": {
+    "title": "Focus on Faces",
+    "place": "Camera"
+  },
+  "settings.burstLimit": {
+    "title": "Burst Limit",
+    "place": "Camera"
+  },
+  "settings.keepNightModeAfterAstro": {
+    "title": "Keep Night Mode After Astro",
+    "place": "Screen"
+  },
+  "settings.liveActivity": {
+    "title": "Live Activity",
+    "place": "Screen"
+  },
+  "settings.details.dateAndTime": {
+    "title": "Date and Time Taken",
+    "place": "Privacy › Details in Each Photo"
+  },
+  "settings.details.subSecondTime": {
+    "title": "Sub-Second Time",
+    "place": "Privacy › Details in Each Photo"
+  },
+  "settings.details.timeZone": {
+    "title": "Time Zone",
+    "place": "Privacy › Details in Each Photo"
+  },
+  "settings.details.cameraMakeAndModel": {
+    "title": "Camera Make and Model",
+    "place": "Privacy › Details in Each Photo"
+  },
+  "settings.details.lensMakeAndModel": {
+    "title": "Lens Make and Model",
+    "place": "Privacy › Details in Each Photo"
+  },
+  "settings.details.exposureSettings": {
+    "title": "Exposure Settings",
+    "place": "Privacy › Details in Each Photo"
+  },
+  "settings.details.systemVersion": {
+    "title": "iOS Version",
+    "place": "Privacy › Details in Each Photo"
+  },
+  "settings.details.makerNotes": {
+    "title": "Maker Notes",
+    "place": "Privacy › Details in Each Photo"
+  },
+  "settings.details.appNameAndVersion": {
+    "title": "App Name and Version",
+    "place": "Privacy › Details in Each Photo"
+  },
+  "settings.details.alwaysSaved": {
+    "title": "Always Saved",
+    "place": "Privacy › Details in Each Photo"
+  },
+  "settings.details.removeAll": {
+    "title": "Remove All Optional Details",
+    "place": "Privacy › Details in Each Photo"
+  },
+  "settings.details.location": {
+    "title": "Location",
+    "place": "Privacy › Details in Each Photo"
+  },
+  "settings.details.standardFileTags": {
+    "title": "Standard File Tags",
+    "place": "Privacy › Details in Each Photo"
+  },
+  "settings.signEachPhoto": {
+    "title": "Sign Each Photo",
+    "place": "Privacy"
+  },
+  "settings.assistantAccess": {
+    "title": "Assistant Access",
+    "place": "Privacy"
+  },
+  "settings.assistantAccess.switch": {
+    "title": "Assistant Access",
+    "place": "Privacy › Assistant Access"
+  },
+  "settings.assistantAccess.ask": {
+    "title": "Ask First",
+    "place": "Privacy › Assistant Access"
+  },
+  "settings.dimAfter": {
+    "title": "Dim After",
+    "place": "Screen"
+  },
+  "settings.keepScreenOn": {
+    "title": "Keep Screen On",
+    "place": "Screen"
+  },
+  "settings.nightMode": {
+    "title": "Night Mode",
+    "place": "Screen"
+  },
+  "settings.presets": {
+    "title": "Presets",
+    "place": "Settings"
+  },
+  "settings.presets.factoryDefaults": {
+    "title": "Factory Defaults",
+    "place": "Presets"
+  },
+  "settings.presets.saveCurrent": {
+    "title": "Save Current Settings",
+    "place": "Presets"
+  },
+  "settings.redViewfinder": {
+    "title": "Red Viewfinder",
+    "place": "Screen"
+  },
+  "settings.startInCleanView": {
+    "title": "Start in Clean View",
+    "place": "Screen"
+  },
+  "settings.accessibility": {
+    "title": "Accessibility",
+    "place": "More"
+  }
+}

@@ -6,6 +6,8 @@ fresh git repository, so the "Last updated" rules can be tested), with site/node
 in for the Tailwind CLI. Standard library only.
 """
 import datetime
+import hashlib
+import importlib.util
 import json
 import os
 import pathlib
@@ -14,14 +16,21 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import zlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 COPY = [
     "scripts/build-site.py", "scripts/site_checks.py", "site/site.json", "site/content", "site/templates",
     "site/styles", "site/assets", "docs/store/privacy-policy-draft.md", "docs/store/accessibility-label.md",
     "docs/store/README.md", "docs/design/tokens.md", "store/metadata/en-US", "store/accessibility-status.json",
-    "Config/Base.xcconfig", "CHANGELOG.md", "README.md", "NOTICE", "Sources/NopeUI/AccessibilitySettingsView.swift",
+    "Config/Base.xcconfig", "CHANGELOG.md", "README.md", "NOTICE",
+    "manual", "scripts/manual_tool.py", "scripts/site_manual.py",
 ]
+# Read-only inputs of the manual (String Catalogs, identifiers, test names): mirrored into the test
+# tree as real folders of symbolic links, which is quick; `edit` refuses to write through a link.
+MIRROR = ["Sources", "App", "Tests"]
+# Repository checks a topic's tests: may name (manual/FORMAT.md): linked in as files.
+MIRROR_FILES = ["scripts/check-*.sh"]
 # The build reads every date in UTC, so the tests do too.
 TODAY = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
 # The test tree's first commit is dated before every "Last updated" in the repository, so the
@@ -47,6 +56,16 @@ def git(tree, *args, date=None):
 
 def make_tree(base):
     tree = pathlib.Path(base) / "repo"
+    for folder in MIRROR:
+        mirror(ROOT / folder, tree / folder)
+    for pattern in MIRROR_FILES:
+        for source in ROOT.glob(pattern):
+            target = tree / source.relative_to(ROOT)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.symlink_to(source)
+    accessibility = tree / "Sources/NopeUI/AccessibilitySettingsView.swift"
+    accessibility.unlink()
+    shutil.copy(ROOT / "Sources/NopeUI/AccessibilitySettingsView.swift", accessibility)
     for item in COPY:
         source, target = ROOT / item, tree / item
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -68,14 +87,86 @@ def make_tree(base):
     policy = tree / "docs/store/privacy-policy-draft.md"
     policy.write_text(re.sub(r"(?m)^(Effective date: .+?\. )Last updated: [0-9-]+\.", rf"\g<1>Last updated: {TODAY}.",
                              policy.read_text(), count=1))
+    link_every_topic(tree)
     git(tree, "init", "-q")
     git(tree, "add", "-A")
     git(tree, "commit", "-q", "-m", "test tree", date=TREE_DATE)
     return tree
 
 
+def mirror(source, target):
+    for directory, folders, names in os.walk(source):
+        here = target / pathlib.Path(directory).relative_to(source)
+        here.mkdir(parents=True, exist_ok=True)
+        for name in names:
+            (here / name).symlink_to(pathlib.Path(directory) / name)
+
+
+def output_topics():
+    spec = importlib.util.spec_from_file_location("site_manual", ROOT / "scripts" / "site_manual.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    _, document, _, errors = module.load(ROOT)
+    if errors or document is None:
+        sys.exit("test setup: manual/ has errors; run scripts/check-manual.sh")
+    return [topic["id"] for topic in document["topics"]]
+
+
+def link_every_topic(tree):
+    """The rule that every topic page has links in from two other topic pages is tested on its own
+    cases; so that the good build doesn't depend on how the topics link today, two topics of the
+    test tree list every topic as related."""
+    ids = output_topics()
+    for topic_id in ids[:2]:
+        path = tree / "manual/en-US" / f"{topic_id}.md"
+        text = path.read_text(encoding="utf-8")
+        others = ", ".join(i for i in ids if i != topic_id)
+        text, count = re.subn(r"(?m)^related: .*$", f"related: {others}", text, count=1)
+        if not count:
+            text = re.sub(r"(?m)^tests: ", f"related: {others}\ntests: ", text, count=1)
+        path.write_text(text, encoding="utf-8")
+
+
+def png(width, height):
+    """A small grey PNG, written with the standard library."""
+    def chunk(kind, data):
+        return len(data).to_bytes(4, "big") + kind + data + zlib.crc32(kind + data).to_bytes(4, "big")
+    rows = b"".join(b"\x00" + b"\x80" * width for _ in range(height))
+    header = width.to_bytes(4, "big") + height.to_bytes(4, "big") + bytes([8, 0, 0, 0, 0])
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
+
+
+def add_picture(tree, shot="camera-format-status", site_images=True):
+    """Records a captured picture (group MP's files) and, with site_images, its site images as
+    site/tools/render-images.mjs --manual writes them."""
+    capture = png(1206, 180)
+    app_copy = b"heic stand-in"
+    (tree / "manual/shots").mkdir(parents=True, exist_ok=True)
+    (tree / "manual/shots" / f"{shot}.png").write_bytes(capture)
+    images = tree / "Sources/NopeUI/Resources/Manual/images"
+    images.mkdir(parents=True, exist_ok=True)
+    (images / f"{shot}.heic").write_bytes(app_copy)
+    manifest = {"appVersion": "1.0.0", "shots": {shot: {
+        "png": hashlib.sha256(capture).hexdigest(), "heic": hashlib.sha256(app_copy).hexdigest(),
+        "crop": {"x": 0, "y": 120, "width": 1206, "height": 180}}}}
+    (tree / "manual/shots/manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    if not site_images:
+        return
+    folder = tree / "site/assets/help"
+    folder.mkdir(parents=True, exist_ok=True)
+    files = {}
+    for width, kind, data in ((402, "webp", b"RIFF-402"), (804, "webp", b"RIFF-804"), (402, "png", png(402, 60)), (804, "png", png(804, 120))):
+        name = f"{shot}-{width}.{kind}"
+        (folder / name).write_bytes(data)
+        files[name] = {"type": kind, "width": width, "sha256": hashlib.sha256(data).hexdigest()}
+    record = {"shots": {shot: {"source": hashlib.sha256(capture).hexdigest(), "width": 402, "height": 60, "files": files}}}
+    (folder / "manifest.json").write_text(json.dumps(record), encoding="utf-8")
+
+
 def edit(tree, path, old, new, count=1):
     file = tree / path
+    if file.is_symlink():
+        sys.exit(f"test setup: {path} is a link into the repository; copy it into the test tree first")
     text = file.read_text(encoding="utf-8")
     if old not in text:
         sys.exit(f"test setup: {old!r} not in {path}")
@@ -150,6 +241,56 @@ PAGE_CASES = [
     ("private host", "support/index.html", "</main>", "<p>example-" "stag" "ing.example.com</p></main>", "private test deployment"),
     ("security.txt", ".well-known/security.txt", "Expires: ", "Expires: 2001-01-01T00:00:00Z\nX: ", "Expires"),
     ("big page", "support/index.html", "</main>", "<p>" + os.urandom(9000).hex() + "</p></main>", "HTML"),
+    # The manual's pages (scripts/site_checks.py, "manual"; docs/design/manual-1.1.md, section 10).
+    ("help: long title", "help/shoot-raw/index.html", "<title>Shoot RAW · ", "<title>Shoot RAW " + "x" * 80 + " · ", "at most 90"),
+    ("help: short description", "help/a-z/index.html", '<meta name="description" content="Every feature', '<meta name="description" content="A to Z." data-x="', "70 to 160"),
+    ("help: same description", "help/a-z/index.html", '<meta name="description" content="Every feature, control, setting and term of Photivra Nope Camera, in alphabetical order, each linked to the topic that explains it.">',
+     '<meta name="description" content="How to use Photivra Nope Camera: every feature and setting, by what you want to do.">', "the same meta description"),
+    ("help: skipped heading", "help/shoot-raw/index.html", '<h2 id="check">Check the format of the next photo</h2>', '<h4 id="check">Check the format of the next photo</h4>', "a heading level is skipped"),
+    ("help: empty heading", "help/shoot-raw/index.html", '<h2 id="related">', '<h2 id="empty"></h2>\n<h2 id="related">', "an empty h2"),
+    ("help: image without size", "help/shoot-raw/index.html", '<nav class="pager"', '<img src="/favicon.ico" alt="x"><nav class="pager"', "without width, height"),
+    ("help: breadcrumbs", "help/shoot-raw/index.html", '<nav aria-label="Breadcrumb">', '<nav aria-label="Path">', 'aria-label="Breadcrumb"'),
+    ("help: topics nav", "help/index.html", '<nav aria-label="Help topics">', '<nav aria-label="Topics">', "the topics are not in"),
+    ("help: all noindex", "help/all/index.html", '<meta name="robots" content="noindex, follow">', "", "robots is None"),
+    ("help: structured type", "help/shoot-raw/index.html", '"@graph":[', '"@graph":[{"@type":"FAQPage"},', "is not allowed under"),
+    ("help: type for kind", "help/shoot-raw/index.html", '{"@type":"HowTo",', '{"@type":"TechArticle",', "this page has"),
+    ("help: HowTo steps", "help/shoot-raw/index.html", '"text":"Tap the format.', '"text":"Tap it.', "HowTo steps are not"),
+    ("help: structured address", "help/shoot-raw/index.html", '"item":"https://nope.photivra.com/help/#saving"', '"item":"https://nope.photivra.com/help/nowhere/"', "wasn't built"),
+    ("help: structured anchor", "help/shoot-raw/index.html", '"item":"https://nope.photivra.com/help/#saving"', '"item":"https://nope.photivra.com/help/#nowhere"', "an anchor that isn't there"),
+    ("help: structured other site", "help/shoot-raw/index.html", '"item":"https://nope.photivra.com/help/#saving"', '"item":"https://example.com/"', "not on this site"),
+    ("help: page text", "help/shoot-raw/index.html", "<li><p>Tap the format.", "<li><p>Tap the button.", "the page's text is not the topic's text"),
+    ("help: hash", "help/shoot-raw/index.html", '<meta name="manual-hash" content="', '<meta name="manual-hash" content="0', "manual-hash"),
+    ("help: h1", "help/shoot-raw/index.html", "<h1>Shoot RAW</h1>", "<h1>Shoot RAW files</h1>", "the h1 is"),
+    ("help: summary", "help/shoot-raw/index.html", '<meta name="description" content="Save each photo', '<meta name="description" content="Saves each photo', "not the topic's summary"),
+    ("help: og article", "help/shoot-raw/index.html", '<meta property="og:type" content="article">', '<meta property="og:type" content="website">', "og:type is not article"),
+    ("help: markdown link", "help/shoot-raw/index.html", '<link rel="alternate" type="text/markdown" href="/help/shoot-raw/index.md">', "", "rel=alternate"),
+    ("help: task steps", "help/shoot-raw/index.html", '<ol class="steps">', '<ol class="list">', "a task topic with no"),
+    ("help: JSON-LD twice", "help/shoot-raw/index.html", "</head>", '<script type="application/ld+json">{}</script></head>', "JSON-LD is allowed once"),
+    ("help: index.json topics", "help/index.json", '"id": "shoot-raw"', '"id": "shoot-raws"', "doesn't list exactly"),
+    ("help: index.json parse", "help/index.json", "{", "{{", "doesn't parse"),
+    ("help: index.json hash", "help/index.json", '"hash": "', '"hash": "0', "hash is not the topic's"),
+    ("help: markdown hash", "help/shoot-raw/index.md", "hash: ", "hash: 0", "its hash is not"),
+    ("help: markdown text", "help/shoot-raw/index.md", "2. Tap the format.", "2. Tap the button.", "its text is not the topic's text"),
+    ("help: markdown title", "help/shoot-raw/index.md", "# Shoot RAW\n", "# Shoot RAW files\n", "title and summary"),
+    ("help: llms extra page", "llms.txt", "## Help", "- [Elsewhere](https://nope.photivra.com/privacy/): x\n\n## Help", "isn't listed with its page's own title"),
+    ("help: llms missing page", "llms.txt", "- [Support · Photivra Nope Camera]", "- [Support]", "isn't listed with its page's own title"),
+    ("help: llms help list", "llms.txt", "](https://nope.photivra.com/help/shoot-raw/index.md)", "](https://nope.photivra.com/help/shoot-raw/)", 'under "Help"'),
+    ("help: llms broken link", "llms.txt", "](https://nope.photivra.com/help/shoot-raw/index.md)", "](https://nope.photivra.com/help/nowhere.md)", "not a file of this site"),
+    ("help: llms-full extra", "llms-full.txt", 'title: "Shoot RAW"', 'title: "Shoot RAW"\nhash: 0', "holds a topic that isn't built"),
+    ("help: one-page text", "help/all/index.html", '<h3 id="shoot-raw">Shoot RAW</h3>', '<h3 id="shoot-raw">Shoot RAWs</h3>', "its text is not every group and topic"),
+    ("help: home list", "help/index.html", "<span>Save each photo", "<span>Saves each photo", "the topics nav doesn't list every topic"),
+    ("help: A to Z entries", "help/a-z/index.html", "<span>Settings › More › About and Licenses</span>", "<span>About</span>", "the entries are not the manual's A to Z"),
+    ("help: Related items", "help/shoot-raw/index.html", "Processed</a><span>Why", "Processed</a><span>Because", "the Related list is not"),
+    ("help: llms-full is the Markdown", "llms-full.txt", "# Shoot RAW\n", "# Shoot RAW!\n", "is not the topics' Markdown files joined"),
+    ("help: index.json keywords", "help/index.json", '"keywords": [', '"keywords": ["x", ', "keywords is not the topic's"),
+    ("help: index.json groupTitle", "help/index.json", '"groupTitle": "Start here"', '"groupTitle": "Begin"', "groupTitle is not its group's title"),
+    ("help: HowTo name", "help/shoot-raw/index.html", '{"@type":"HowTo","name":"Shoot RAW"', '{"@type":"HowTo","name":"Shoot"', "name or headline and description"),
+    ("help: TechArticle headline", "help/fast-shutter/index.html", '"headline":"Fast Shutter"', '"headline":"Fast"', "name or headline and description"),
+    ("help: breadcrumb names", "help/shoot-raw/index.html", '"name":"Choose what gets saved"', '"name":"Saving"', "the breadcrumb data"),
+    ("help: breadcrumb starts at the site", "help/index.html", '"name":"Photivra Nope Camera"', '"name":"Home"', "the breadcrumb data"),
+    ("help: duplicate id", "help/shoot-raw/index.html", '<nav class="pager"', '<p id="check">x</p><nav class="pager"', "ids used more than once: check"),
+    ("help: home budget", "help/index.html", "</main>", "<p>" + os.urandom(12000).hex() + "</p></main>", "over 16384"),
+    ("help: all budget", "help/all/index.html", "</main>", "<p>" + os.urandom(45000).hex() + "</p></main>", "over 71680"),
 ]
 
 
@@ -178,6 +319,78 @@ def page_cases(tree, good):
         (out / "assets" / "x.css").write_text("@import url(https://example.com/a.css);")
         expect("css import", check(tree, out), False, "@import")
     expect("preview build without --preview", check(tree, good, preview=False), False, "--preview build")
+    help_cases(tree, good)
+
+
+def help_cases(tree, good):
+    """The manual's rules that need more than one replacement in one file, and what the good build holds."""
+    global passed
+    topic = (good / "help/shoot-raw/index.html").read_text()
+    home = (good / "help/index.html").read_text()
+    if 'href="/help/" aria-current="true">Help' in topic and 'href="/help/" aria-current="page">Help' in home:
+        passed += 1
+    else:
+        failures.append("help: the header's Help link is aria-current=page on /help/ and true under it")
+    spec = importlib.util.spec_from_file_location("site_manual", tree / "scripts/site_manual.py")
+    site_manual = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(site_manual)
+    escapes = {"3. Three": "3\\. Three", "- dash": "\\- dash", "# hash": "\\# hash", "a*b": "a\\*b"}
+    for text, wanted in escapes.items():
+        if site_manual.md_escape(text) == wanted:
+            passed += 1
+        else:
+            failures.append(f"help: Markdown escape of {text!r} is {site_manual.md_escape(text)!r}, not {wanted!r}")
+
+    def mutated(change):
+        tmp = tempfile.mkdtemp()
+        out = pathlib.Path(tmp) / "site"
+        shutil.copytree(good, out)
+        change(out)
+        return out
+
+    def stray(out):
+        (out / "help/old-page").mkdir()
+        (out / "help/old-page/index.html").write_text((out / "help/shoot-raw/index.html").read_text())
+    expect("help: stray folder", check(tree, mutated(stray)), False, "help/old-page/ is a stray folder")
+    expect("help: stray file", check(tree, mutated(lambda out: (out / "help/notes.txt").write_text("x"))), False,
+           "help/notes.txt is a stray file")
+    expect("help: stray file in a topic", check(tree, mutated(lambda out: (out / "help/shoot-raw/old.md").write_text("x"))), False,
+           "help/shoot-raw/old.md is a stray file")
+
+    def unlinked(out):
+        for page in (out / "help").glob("*/index.html"):
+            if page.parent.name != "shoot-raw":
+                page.write_text(page.read_text().replace('href="/help/shoot-raw/"', 'href="/help/"'))
+    expect("help: links in", check(tree, mutated(unlinked)), False, "/help/shoot-raw/: linked from 0 other topic")
+
+    def far(out):
+        page = out / "help/index.html"
+        page.write_text(page.read_text().replace('href="/help/a-z/"', 'href="/help/all/"'))
+    expect("help: two links from /help/", check(tree, mutated(far)), False, "/help/a-z/ is more than two links from /help/")
+
+    def no_page(out):
+        shutil.rmtree(out / "help/all")
+    expect("help: a page not built", check(tree, mutated(no_page)), False, "/help/all/ wasn't built")
+    expect("help: no llms.txt", check(tree, mutated(lambda out: (out / "llms.txt").unlink())), False, "no /llms.txt")
+
+    def no_markdown(out):
+        (out / "help/shoot-raw/index.md").unlink()
+    expect("help: no Markdown", check(tree, mutated(no_markdown)), False, "no /help/shoot-raw/index.md")
+
+    def full_missing(out):
+        full = out / "llms-full.txt"
+        full.write_text(re.sub(r"(url: https://nope\.photivra\.com/help/shoot-raw/\nversion: \S+\nhash: )", r"\1x", full.read_text(), count=1))
+    expect("help: llms-full holds each topic once", check(tree, mutated(full_missing)), False, "doesn't hold shoot-raw exactly once")
+
+    def heavy_topic(out):
+        page = out / "help/shoot-raw/index.html"
+        (out / "assets/help").mkdir(parents=True, exist_ok=True)
+        (out / "assets/help/big.webp").write_bytes(os.urandom(150000))
+        page.write_text(page.read_text().replace(
+            "</main>", '<img src="/assets/help/big.webp" width="10" height="10" alt="A large test picture"></main>'))
+    result = check(tree, mutated(heavy_topic))
+    expect("help: a topic's first view", result, False, "first view")
+    expect("help: a picture's budget", result, False, "over 46080")
 
 
 def build_cases(base):
@@ -248,6 +461,49 @@ def build_cases(base):
         if result.returncode == 0:
             result = check(tree, out)
         expect(name, result, False, needle)
+
+    # The manual: a source error stops the build; the help content has its claims.
+    tree, out = fresh("manual-error")
+    edit(tree, "manual/en-US/shoot-raw.md", "title: Shoot RAW\n", "titel: Shoot RAW\n")
+    expect("help: a manual error stops the build", build(tree, out), False, "manual/ has errors")
+    tree, out = fresh("help-claims")
+    edit(tree, "site/content/help.json", '"h1": {"md": "Help", "claims": ["none"]}', '"h1": {"md": "Help"}')
+    expect("help: claims of the help sentences", build(tree, out), False, "no \"claims\"")
+
+    tree, out = fresh("reserved-anchor")
+    edit(tree, "manual/en-US/shoot-raw.md", "## Good to know {#notes}", "## Good to know {#related}")
+    expect("help: a heading anchor the page already uses", build(tree, out), False, "the anchor #related")
+
+    # A removed topic leaves a noindex page that links its replacement.
+    tree, out = fresh("removed-topic")
+    edit(tree, "manual/manual.json", '"removed": {}', '"removed": {"old-topic": "shoot-raw"}')
+    expect("help: a removed topic's stub builds", build(tree, out), True)
+    expect("help: a removed topic's stub passes the checks", check(tree, out), True)
+    stub = out / "help/old-topic/index.html"
+    if not stub.exists() or '<meta name="robots" content="noindex">' not in stub.read_text() or "/help/old-topic/" in (out / "sitemap.xml").read_text():
+        failures.append("help: a removed topic's stub is missing, indexable or in the sitemap")
+    else:
+        stub.write_text(stub.read_text().replace('href="/help/shoot-raw/"', 'href="/help/"'))
+        expect("help: a stub without its replacement", check(tree, out), False, "doesn't link its replacement")
+
+    # Pictures: none until group MP captures them; once one is captured, its site images must exist.
+    tree, out = fresh("picture-no-site-images")
+    add_picture(tree, site_images=False)
+    expect("help: a captured picture without site images", build(tree, out), False, "no site images for shot:camera-format-status")
+    tree, out = fresh("picture")
+    add_picture(tree)
+    expect("help: a captured picture builds", build(tree, out), True)
+    expect("help: a captured picture passes the checks", check(tree, out), True)
+    page = (out / "help/shoot-raw/index.html").read_text() if (out / "help/shoot-raw/index.html").exists() else ""
+    picture = re.search(r"<picture>.*?</picture>", page, re.S)
+    if not picture or '<source type="image/webp"' not in picture.group(0) or 'width="402" height="60"' not in picture.group(0) \
+            or 'loading="lazy"' in picture.group(0) or '"image":"https://nope.photivra.com/assets/help/camera-format-status-804.' not in page:
+        failures.append("help: a captured picture: no <picture> with WebP, its size, an eager first-step image and a HowTo image")
+    markdown = (out / "help/shoot-raw/index.md").read_text() if (out / "help/shoot-raw/index.md").exists() else ""
+    if "![The top of the camera. The status line reads RAW.](https://nope.photivra.com/assets/help/camera-format-status-804." not in markdown:
+        failures.append("help: a captured picture is not in the topic's Markdown")
+    edit(tree, "site/assets/help/manifest.json", '"source": "', '"source": "0')
+    expect("help: site images from another capture", build(tree, out), False, "made from another capture")
 
     tree, out = fresh("available")
     edit(tree, "site/site.json", "\"appStoreId\": null,\n  \"available\": false", "\"appStoreId\": \"6838151647\",\n  \"available\": true")

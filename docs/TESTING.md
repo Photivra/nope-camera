@@ -83,6 +83,19 @@ string of `Sources/NopeUI/AccessibilitySettingsView.swift` runs it too, and fail
 sentence of the accessibility page is no longer one of that screen's strings, until
 `site/content/accessibility.json` is updated to match.
 
+**The manual's pages, `/help/`** (release 1.1.0; `docs/design/manual-1.1.md`, section 10) are
+built by `scripts/site_manual.py` from `manual/`, through the same `manual_tool.load_manual` call
+as the app's Help, so a topic gets its page, its Markdown copy, its line in `/help/index.json` and
+`/llms.txt`, and its A to Z entries as soon as it is in the manual's output. `site_checks.py`'s
+`manual` group checks that each topic page's text, title, summary, hash, structured data and
+Markdown copy are its topic's, the help pages' landmarks, headings, titles, descriptions, links and
+budgets, and that nothing stray is under `help/`; `check-site.sh` then runs
+`scripts/check-manual.sh --site _site`, which compares each page's hash with the app's file. The
+browser checks run every page of the build; Lighthouse runs `/help/`, one task topic and
+`/help/a-z/`. A picture is on a page once group MP has captured it and
+`node site/tools/render-images.mjs --manual` (run in `site/`) has written its site images to
+`site/assets/help/`; until then a step has no picture, on the site as in the app.
+
 Lighthouse's `robots-txt` audit is skipped: Lighthouse fetches `robots.txt` from inside the page,
 and the site's Content-Security-Policy (`default-src 'none'`) blocks that fetch, so the audit
 reports a CSP violation rather than anything about the file. `site_checks.py` checks the file's
@@ -91,6 +104,106 @@ lines instead.
 **Manual pass of the site** (design, section 9: VoiceOver in Safari on iPhone and on a Mac,
 keyboard only, 200% and 400% zoom, 320 px wide, both themes, print preview at Letter and A4):
 not yet done. Record the date, devices and result here.
+
+## The manual
+
+The user manual, Help in the app and `/help/` on the site, has one source: `manual/`
+(`docs/design/manual-1.1.md`, section 8). One Markdown file per topic in `manual/en-US/`, in a
+fixed subset, with a header naming what the topic covers and the tests that prove it;
+`manual.json` holds the groups and their topics, `gates.json` the gates, `shots.json` the
+pictures, `facts.json` the values the code decides, `settings.json` the words of each named
+setting's place, and `released-ids.txt` the identifiers that have shipped. `manual/FORMAT.md`
+specifies the source, the app's file and what the site reads.
+
+```sh
+scripts/build-manual.py          # write the app's file from manual/ and the String Catalogs
+scripts/test-check-manual.sh     # each rule of the check, with a passing and a failing case
+scripts/check-manual.sh          # the committed file and every rule; seconds, no build
+```
+
+`scripts/build-manual.py` writes `Sources/NopeUI/Resources/Manual/en.lproj/manual.json`. Run it
+after changing `manual/` or a string a topic quotes, and commit the file with the change: the
+check fails while the committed file is not what the source builds. Until that folder exists in
+the repository, the comparison is skipped and the check says so. Both scripts run in
+`repo-checks`.
+
+**Identifiers.** The header's `settings:`, `controls:` and `screens:`, and an A to Z entry's
+optional `= identifier` (`index: Fast Shutter = settings.fastShutter; Freeze Motion`), name what
+a topic covers. Each identifier is in one namespace, read from the code that the coverage tests
+(`ManualCoverageTests`) read too:
+
+| Namespace | Identifier | Read from |
+| --- | --- | --- |
+| `settings` | A `SettingsID` raw value, such as `settings.fastShutter` | `Sources/NopeUI/SettingsSearch.swift` |
+| `q` | `q.` and the id of a Q tile, such as `q.fastShutter`: an id passed to `QuickControlItem(id: ...)` | `Sources/NopeUI/*.swift` (`QuickControls.swift`, and the tiles made in `OverlaySettingsView.swift`, `ComparisonScreen.swift` and `PresetsScreen.swift`) |
+| `sheet` | `sheet.` and the name of a view `<Name>Sheet`, such as `sheet.formatDetails` for `FormatDetailsSheet` | `Sources/NopeUI/*.swift` |
+| `watch` | `watch.` and a watch accessibility identifier without its `Watch`, such as `watch.delay` for `WatchDelay` | `App/NopeWatch/*.swift` |
+
+A namespace for drive modes, Siri and Shortcuts actions, warning chips or Pro Tools rows is added
+to `NAMESPACES` in `scripts/manual_tool.py` and to this table when the first topic needs it.
+
+What `check-manual.sh` fails on:
+
+- **The header.** An unknown, repeated, empty or missing key; an `id` that is not the file's
+  name; an unknown `kind`, platform, claim (the claim table in `docs/store/README.md`) or gate; a
+  `settings:` value that is no `SettingsID` raw value; a `controls:`, `screens:` or A to Z
+  identifier in no namespace, or naming nothing in its code; a `needs:` value that is no property of
+  `SettingsSearch.Availability`; a `tests:` entry (`File`, `File/testName`, or a repository check `scripts/check-*.sh`) with no such file
+  in a test folder (a folder under `Tests/` or `App/` whose name ends in `Tests`), or no such test
+  function in it; a summary that is not one sentence of
+  at most 150 characters.
+- **The body.** Anything outside the subset: raw HTML and HTML entities, tables, nested lists,
+  bullets other than `- ` and steps other than `1. `, rules, `_emphasis_`, other heading levels,
+  headings without a `{#anchor}`, images that are not `shot:` pictures, links that are not
+  `topic:` or `settings:` addresses, and bare web addresses. A line that goes on a bullet is
+  indented by two spaces, one that goes on a step by three, and one that goes on a note starts
+  with `>`; any other line after them needs a blank line first. A `:::` gate fence is on a line
+  of its own, never inside a step, bullet or note. A `{ui:Key}` that is not a key of the app's String
+  Catalogs (`{ui:watch:Key}` for the watch app's, `{ui:shortcuts:Key}` for the App Shortcuts
+  catalog), a catalog of that list that is missing, or one with plural, device or phrase variants
+  or a placeholder; a `{fact:id}` not in `facts.json`, or a fact no topic uses; a link to an
+  unknown topic or a heading that isn't there; steps not numbered from 1; more than 250 words, or
+  more than nine steps; a task with no steps.
+- **Statements that need a source.** A word that marks a statement about processing, tracking,
+  the network, signing, metadata, location or privacy, typed in a topic with no `claims:`: in its
+  title, its summary, its A to Z entries or its body outside a `{ui:...}` token. A quoted string is the app's own
+  reviewed text and covers only itself, so a sentence the topic types around it still needs a
+  claim.
+- **The structure.** A `related:` topic that is unknown or the topic itself (`related` in the
+  app's file is the topics the body links to, then those `related:` adds); a topic in no group
+  or in two; a screen claimed by two topics; an A to Z
+  entry given twice, or pointing to a missing heading; an identifier of `released-ids.txt` that
+  no longer exists (a removed topic is listed under `"removed"` in `manual.json` with its
+  replacement); a language folder other than `en-US`, which is not built yet.
+- **Gates.** A gate with no state or no decision named; a topic or part whose gate was dropped and
+  that is still there. A topic or part whose gate is `pending` is checked as written but left out
+  of every output, and its interface names, settings and tests are not looked up until it ships.
+- **Pictures.** A `shot:` not in `shots.json`; a picture of `shots.json` used by no topic or by
+  two; alternative text that is not 20 to 250 characters, says "screenshot" or equals its caption;
+  a captured file whose SHA-256 is not the one in `manual/shots/manifest.json`, or a manifest
+  entry without its crop in whole pixels; a `settings.json` entry missing for a setting in the
+  output, or one that is no `SettingsID` or is named by no topic; an app picture
+  over 60 KB, or all of them over 2 MB, or more than 50 pictures. A picture that isn't captured
+  yet is left out of the output.
+- **Size.** The app's file over 250 KB.
+
+Options:
+
+- `--release` also fails while any gate is pending, any topic of `manual.json` has no file, any
+  link goes to a topic in no output, any picture is not captured or was captured for another
+  version, or the app's file is missing. Run it before the release.
+- `--site DIR` compares a built site with the app's file: every topic has a page at
+  `help/<id>/index.html` whose `meta name="manual-hash"` equals the topic's hash in the app's
+  file, and there is no page for a topic the app doesn't have.
+- `--touched BASE` lists the topics whose file, tests, settings, controls, screens or quoted
+  strings a diff since `BASE` touches, including a string whose English value changed under the
+  same key (the app's built file is not counted), for the author and the reviewer. It never fails
+  for that.
+
+At a release, `scripts/build-manual.py --record-released` runs the release check and, only if it
+passes, adds every topic id and heading anchor of the output to `manual/released-ids.txt`; from
+then on the check keeps them from changing. `build-manual.py` runs Python isolated (`-I`), as the
+check does.
 
 ## Unit tests and coverage
 
@@ -1349,6 +1462,62 @@ about one run in three on the iPad Air 11-inch (M4) with iOS 27.2). The test now
 with `openOverlaySettings`, as the other overlay tests do: drags of a third of the popover's height,
 until the row is wholly inside it; the Grid Style choices on the page are found the same way.
 
+#### Timed readings and controls that end on their own
+
+Two failures in the CI run of pull request #89 came from timing on a loaded runner, not from the
+app:
+
+- **Readings dropped at the start.** `testTooCloseSuggestsTheUltraWideAndNeverSwitchesByItself`
+  (iPad shard 5) waited 20 seconds for "Switch to Ultra Wide", which never came. The `tooClose`
+  scenario sent its reading 12 times, a quarter second apart (3 seconds), and the close-up
+  detector needs 2 seconds of them; the model drops readings that arrive before the lens is
+  known or before full auto's shutter limit applies, so a slow start left too few. The scenario
+  now sends 120 (30 seconds, longer than the tests wait), and `closeUpSweep` rests for 120
+  readings instead of 12. A simulated reading stream that a test waits on lasts longer than that
+  wait.
+- **A control gone before the tap.** `testTheCloseUpSwitchIsDisabledDuringTheCountdown` (iPhone
+  shard 2) failed with "Failed to get matching snapshot" on `if cancel.exists { cancel.tap() }`:
+  the countdown ended between the two calls, because `tap()` waits for the app to be idle and
+  then looks the element up again. A control that can go away by itself (Cancel Timer at the
+  end of a countdown, Stop Burst at a burst's last photo) is tapped with `tapIfStillThere(_:)`
+  (`UITestSupport.swift`), which expects only the "no longer found" failure for that one tap;
+  the test then checks the outcome it needs. Controls that stay until they are tapped are tapped
+  directly, so a missing one still fails. It is used in
+  `testTheCloseUpSwitchIsDisabledDuringTheCountdown` and `testDriveCardsAtTheLargestTextSize`
+  (Cancel Timer after an audit), and in `testBurstLargestText` and
+  `testLevelBecomesLevelUnderASheetAndDuringABurst` (Stop Burst after an audit or a wait).
+
+Reviews of the iPad and iPhone shards and the watch tests after that run found the same kinds of
+hazard in other tests, and the tests now follow these rules:
+
+- **No audit inside a short countdown that a later check needs.** A 10-second countdown is
+  checked and cancelled first; the audit runs in a further countdown that nothing after it
+  depends on, which then ends with its photo, or in `launchCountingDown`'s 60-second countdown
+  (`LensWhileBusyUITests.swift`). The same goes for a burst, which without a limit ends on its
+  own at 50 photos (about 20 seconds in the `burst` scenario): it is stopped before the audit,
+  or the audited burst is left to end. A focus bracket that must outlast an audit or a trip to
+  the background takes 50 frames; an astro run keeps the 10-second start delay.
+- **Scripted timings longer than a slow runner's steps.** The simulated level becomes level
+  after 20 seconds (`SimulatedGravity`), the night-mode search test switches after 60 and 30
+  seconds, the Shortcuts countdown tests use 30 seconds, and the Keep Screen On tests that act
+  before the screen dims use a 15-second dim (`slowKeepScreenOnTimes`).
+- **Brief states polled quickly or held.** Lock shows for three seconds after a tap: the tests
+  about it poll every 50 ms, and the tests that aren't about its fade launch with
+  `-NopeSimulatedAssistiveTechnology`, which holds it.
+- **Going away is waited for.** A check that something goes after an action uses
+  `waitForNonExistence`, not `XCTAssertFalse(x.waitForExistence(timeout:))`, which fails when it
+  goes a moment later. A check that something never appears keeps the latter.
+- **Settings rows below the bar.** In the iPad popover the list runs under its navigation bar,
+  where a row reads as hittable but a tap lands on the bar. `settingsElement`,
+  `scrollSettings(_:to:)` and `open(_:row:)` scroll with short, held drags inside the list until
+  the row is in its part below the bar (`visibleSettingsFrame(_:in:)`), and tests no longer fling
+  Settings with full-window swipes.
+- **Turns and sheets waited for.** After a rotation the tests wait for the window's shape, not a
+  fixed time; the shutter is tapped once a closing sheet has gone and Take Photo is enabled
+  (`waitForTheShutter`); labels that change when the phone answers are waited for on the watch.
+
+`testBurstSlideOffStops` (`BurstUITests.swift`) was reviewed and left as it is.
+
 #### Audits that don't finish
 
 In build 44185929631 two tests failed with "Audit failed to complete in time" (XCTest's error
@@ -1382,7 +1551,8 @@ header of Viewfinder Overlays (`testOverlaySettingsAndProTools`), black on `#EFE
 
 The rule: every audit goes through `performCompleteAccessibilityAudit`
 (`UITestSupport.swift`), which, for each contrast finding on an element that exists and lies
-wholly in the window, takes a screenshot of the element's frame and measures its contrast
+wholly in the window, cuts the element's frame (read in one snapshot) from a screenshot of the
+app and measures its contrast
 (`MeasuredContrast` in `MeasuredContrast.swift`): the frame's most common color is the
 background, and the foreground is the color that at least 0.5% of the frame's pixels reach
 (nine pixels at least); the ratio is the WCAG 2.2 contrast of the two. The finding is set aside

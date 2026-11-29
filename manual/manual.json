@@ -1,0 +1,169 @@
+{
+  "groups": [
+    {
+      "id": "start-here",
+      "title": "Start here",
+      "subtitle": "",
+      "topics": [
+        "take-a-photo",
+        "unprocessed",
+        "camera-screen"
+      ]
+    },
+    {
+      "id": "saving",
+      "title": "Choose what gets saved",
+      "subtitle": "RAW, HEIF and JPEG copies, size, look",
+      "topics": [
+        "shoot-raw",
+        "save-copies",
+        "look",
+        "copy-file-options",
+        "paired-with-raw",
+        "photo-size",
+        "processed-marker",
+        "mirror-front-camera",
+        "open-raw-files",
+        "raw-preview"
+      ]
+    },
+    {
+      "id": "framing",
+      "title": "Frame and focus",
+      "subtitle": "Lenses, focus, exposure, flash, the grid",
+      "topics": [
+        "lenses",
+        "focus-and-exposure",
+        "focus-aids",
+        "focus-peaking",
+        "grid-and-level",
+        "histogram-and-readout",
+        "viewfinder-overlays",
+        "focus-on-faces",
+        "flash-and-light",
+        "fast-shutter",
+        "half-press"
+      ]
+    },
+    {
+      "id": "manual",
+      "title": "Use Manual Controls",
+      "subtitle": "ISO, shutter, focus, white balance",
+      "topics": [
+        "manual-controls",
+        "manual-exposure",
+        "manual-focus-wb",
+        "pro-tools",
+        "light-meter"
+      ]
+    },
+    {
+      "id": "series",
+      "title": "Timer, burst and series",
+      "subtitle": "Self-timer, Burst, Bracket, Interval, Astro",
+      "topics": [
+        "self-timer",
+        "burst",
+        "bracketing",
+        "interval",
+        "astro",
+        "shooting-modes",
+        "live-activity",
+        "compare"
+      ]
+    },
+    {
+      "id": "review",
+      "title": "Check what you took",
+      "subtitle": "The last photo, its details, sharing a copy",
+      "topics": [
+        "last-photo",
+        "whats-in-this-photo",
+        "where-photos-go",
+        "share-a-copy",
+        "file-names"
+      ]
+    },
+    {
+      "id": "privacy",
+      "title": "Privacy and signing",
+      "subtitle": "Details in each photo, location, signatures",
+      "topics": [
+        "details-in-each-photo",
+        "location",
+        "remove-all-details",
+        "standard-file-tags",
+        "sign-each-photo",
+        "assistant-access",
+        "privacy-cover",
+        "no-connections",
+        "honesty-screen",
+        "lock-screen-settings"
+      ]
+    },
+    {
+      "id": "screen",
+      "title": "The screen and how the app looks",
+      "subtitle": "Clean view, Q, Night Mode, themes, presets",
+      "topics": [
+        "clean-view",
+        "quick-menu",
+        "night-mode",
+        "appearance",
+        "keep-screen-on",
+        "shutter-sound",
+        "presets",
+        "find-a-setting"
+      ]
+    },
+    {
+      "id": "watch",
+      "title": "Apple Watch",
+      "subtitle": "The remote shutter",
+      "topics": [
+        "watch-remote",
+        "watch-burst",
+        "watch-status"
+      ]
+    },
+    {
+      "id": "launch",
+      "title": "Open the camera, Siri and buttons",
+      "subtitle": "Lock Screen, Control Center, Siri, iPad",
+      "topics": [
+        "open-the-camera",
+        "siri-and-shortcuts",
+        "buttons",
+        "ipad",
+        "iphone-duo"
+      ]
+    },
+    {
+      "id": "accessibility",
+      "title": "Accessibility",
+      "subtitle": "VoiceOver, larger text, Voice Control",
+      "topics": [
+        "voiceover",
+        "larger-text",
+        "voice-switch-keyboard",
+        "accessibility-settings"
+      ]
+    },
+    {
+      "id": "problems",
+      "title": "If something goes wrong",
+      "subtitle": "A photo not saved, warnings, getting help",
+      "topics": [
+        "photo-not-saved",
+        "not-signed",
+        "camera-access",
+        "warnings",
+        "camera-paused",
+        "devices",
+        "get-help",
+        "about-and-licenses"
+      ]
+    }
+  ],
+  "removed": {}
+}

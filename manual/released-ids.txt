@@ -1,0 +1,4 @@
+# Topic ids and heading anchors that have shipped (docs/design/manual-1.1.md, 8.6). One per line:
+# "topic-id" or "topic-id#anchor". An identifier here never changes. A topic that is removed keeps
+# its line and is listed under "removed" in manual.json with its replacement. At a release,
+# scripts/build-manual.py --record-released adds the identifiers of the version being released.

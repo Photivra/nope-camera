@@ -183,7 +183,12 @@ computer): an unfinished policy, a "Last updated" date older than the text it da
 that names an accessibility feature (VoiceOver, Voice Control, text sizes, screen readers and the like) before an iPhone manual pass is recorded in
 `store/accessibility-status.json`, a page that
 loads anything from another site, a broken link, an accessibility violation, a budget exceeded,
-or a Lighthouse score under its floor. Each says what to fix. To see the pages locally before the
+a help page that doesn't match its topic in `manual/` (or a captured manual picture without its
+site images: run `node tools/render-images.mjs --manual` in `site/` and commit
+`site/assets/help/`), a manual that isn't complete (a publishing run calls
+`scripts/check-manual.sh --release --site _site`, which fails while a gate is pending, a planned
+topic has no file, a picture isn't captured for this version or the app's file is missing; the
+site isn't published until the manual is), or a Lighthouse score under its floor. Each says what to fix. To see the pages locally before the
 policy is final:
 
 ```sh

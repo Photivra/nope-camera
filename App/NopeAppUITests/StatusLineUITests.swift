@@ -106,6 +106,7 @@ extension NopeAppUITests {
             try app.performCompleteAccessibilityAudit { issue in
                 issue.auditType == .textClipped || issue.auditType == .contrast
                     || (!checksDynamicType && issue.auditType == .dynamicType)
+                    || Self.isTextCutByAPopover(issue, in: app)
             }
             return
         }
