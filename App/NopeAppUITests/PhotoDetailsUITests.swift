@@ -43,10 +43,26 @@ extension NopeAppUITests {
         return element.exists
     }
 
-    /// Scrolls the details back up until the element can be tapped, at most ten swipes.
+    /// Scrolls the details back up until the element is in view below the navigation bar, with
+    /// short, slow drags inside the list that end held, so the list doesn't coast and the sheet
+    /// isn't pulled down: full swipes down could close it. It stops when the list stops moving
+    /// (``settingsListPosition(_:)``) or the bar is gone, at most 40 drags.
     @MainActor
     func scrollDetailsBack(_ app: XCUIApplication, to element: XCUIElement) {
-        for _ in 0..<20 where !(element.exists && element.isHittable) { app.swipeDown() }
+        let list = settingsList(app)
+        let frame = settingsListFrame(app)
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        func point(_ fraction: CGFloat) -> XCUICoordinate {
+            origin.withOffset(CGVector(dx: frame.midX, dy: frame.minY + frame.height * fraction))
+        }
+        var position = settingsListPosition(list)
+        for _ in 0..<40 where !isInSettingsView(element, in: app, list: frame) {
+            guard app.navigationBars.firstMatch.exists else { return }
+            point(0.35).press(forDuration: 0.05, thenDragTo: point(0.65), withVelocity: .slow, thenHoldForDuration: 0.3)
+            let next = settingsListPosition(list)
+            if let next, next == position { return }
+            position = next
+        }
     }
 
     /// A row of the summary by its fact: `kind`, `signature`, `details` or `location`
