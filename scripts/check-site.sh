@@ -41,7 +41,9 @@ echo "== site checks (promises, links, search, truth, size, manual)"
 python3 scripts/site_checks.py ${preview[@]+"${preview[@]}"} "$out"
 
 echo "== the manual's pages against the app's file (docs/design/manual-1.1.md, 8.6, step 5)"
-scripts/check-manual.sh --site "$out"
+# A publishing run also refuses a manual that isn't complete (check-manual.sh --release).
+release=(); [[ ${#preview[@]} -eq 0 ]] && release=(--release)
+scripts/check-manual.sh ${release[@]+"${release[@]}"} --site "$out"
 [[ $static_only -eq 1 ]] && exit 0
 
 [[ -d site/node_modules ]] || { echo "site/node_modules is missing: run npm ci --ignore-scripts in site/" >&2; exit 1; }
