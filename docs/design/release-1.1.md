@@ -8,6 +8,8 @@ Sections 13 to 23 were added on 2026-11-22 for the 24 other issues of the milest
 
 Sections 24 to 38 were added on 2026-11-28 for the issues that joined the milestone after 1.0.0 was released (issues 163 to 184, 187 and 188). Section 24 lists them and the rules they share; their figures are HTML pages in [release-1.1/](release-1.1/).
 
+Section 39 was added on 2026-11-29, after 1.0.0 reached the App Store, by an audit of every build group against this document: where a group would have had to invent a screen, a state or a sentence, the missing part was added to that group's own section, and the new draft strings are collected in section 39. Issues 196 to 199 joined the milestone the same day.
+
 | Section | Issue | What |
 | --- | --- | --- |
 | 1 | 120 | The Show Controls button in clean view, made quieter |
@@ -34,6 +36,7 @@ Sections 24 to 38 were added on 2026-11-28 for the issues that joined the milest
 | 22 | 141, 146, 147, 151, 153 to 155, 157 to 162 | Changes without a screen (pointers to the plan, and the CI diagram) |
 | 23 | | Draft strings 122 to 151 |
 | 24 to 38 | 166 to 184, 188 | Added on 2026-11-28: see the table in section 24 |
+| 39 | 196 to 199, and the gap audit | Added on 2026-11-29: draft strings 191 onward, and the list of what the audit added to the sections above |
 
 Evidence note: everything about today's behavior was read from the code on branch `n100-H` at `9cef00d`. Nothing here was measured on a device or run on a simulator. Contrast ratios are calculated from the color values with the WCAG 2.2 formula (the same one `MeasuredContrast` uses in the UI tests); they are not measured from a screen. Each statement that needs a device is listed as a device check in the plan, section 7.
 
@@ -1006,3 +1009,44 @@ Notes:
 - **180, 182, 189** ship only if R16 is a go; an accuracy sentence is added only as measured.
 - **184 to 188** are withdrawn with #188 (removed 2026-11-28).
 - **190** ships only if the pause is built (section 37.2).
+
+## 39. Draft strings added on 2026-11-29
+
+For the Honesty review, as sections 6, 23 and 38. Numbers continue from 190. Written by the naming rule of section 24. Each part below belongs to a set of build groups and has its own range of numbers, so that numbers are never used twice; unused numbers in a range stay unused.
+
+### 39.1 Groups A, U, Y, W, X, J, P and H (strings 191 to 209)
+
+| # | Where | Text | H |
+| --- | --- | --- | --- |
+
+No string is added for these groups yet.
+
+### 39.2 Groups T1, T2, R, B, S, N, Z and CV (strings 210 to 229)
+
+| # | Where | Text | H |
+| --- | --- | --- | --- |
+
+No string is added for these groups yet.
+
+### 39.3 Groups C, D, E, F, G, I, L, CP and LM (strings 230 to 249)
+
+| # | Where | Text | H |
+| --- | --- | --- | --- |
+
+No string is added for these groups yet.
+
+### 39.4 Groups M, O, K, V and SE (strings 250 to 269)
+
+| # | Where | Text | H |
+| --- | --- | --- | --- |
+
+No string is added for these groups yet.
+
+### 39.5 The manual groups MT, MA, MW, ML, MP and MS (strings 270 to 289)
+
+The manual's own strings are in [manual-1.1.md](manual-1.1.md); only strings that belong in the app's catalogs and are not listed there go here.
+
+| # | Where | Text | H |
+| --- | --- | --- | --- |
+
+No string is added for these groups yet.
