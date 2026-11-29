@@ -15,6 +15,7 @@ Section 39 was added on 2026-11-29, after 1.0.0 reached the App Store, by an aud
 | 1 | 120 | The Show Controls button in clean view, made quieter |
 | 2 | 128 | Shutter Sound |
 | 3 | 129 | Capture feedback and save status |
+| 3A | 130 | Half-Press (built only if research step R6 is a go) |
 | 4 | 83 | Moved to release 1.2.0: [release-1.2.md](release-1.2.md) |
 | 5 | 85 | Which CI jobs a change runs (diagram only) |
 | 6 | | Every draft string, for the Honesty review |
@@ -108,11 +109,13 @@ Not confirmed on a device (plan, research step R2): when the system plays the so
 ### 2.2 The design
 
 - **Decided (issue 128, 2026-11-21):** the setting is off by default; where the system or regional rules require a shutter sound, that sound still plays, and the setting's description says so.
-- **Name and place:** Settings › Camera › **Shutter Sound**, a switch with its explanation under it (`ExplainedToggle`), after Face Detection. Search keywords: sound, shutter, silent, quiet, mute, click, noise.
+- **Name and place:** Settings › Camera › **Shutter Sound**, a switch with its explanation under it (`ExplainedToggle`). The Camera group then reads: Fast Shutter, Focus on Faces, Shooting Modes (section 27), the Pinch row where the device offers it, Shutter Sound, and Half-Press if it is built (section 3A). Search keywords: sound, shutter, silent, quiet, mute, click, noise.
 - **Off:** each capture asks the system not to play the shutter sound (`AVCapturePhotoSettings.isShutterSoundSuppressionEnabled`, only where `AVCapturePhotoOutput.isShutterSoundSuppressionSupported` is true).
 - **On:** the app asks for nothing, so the system's own sound plays by the system's rules (today's behavior). The app ships no sound of its own, starts no audio session and never changes the volume.
 - **Where the system does not allow silence** (`isShutterSoundSuppressionSupported` is false): the row is a value, "Always On", not a switch, with the reason under it. The row is not hidden: a person should be able to find out why the camera makes a sound.
 - **The sound carries no information of its own** (AGENTS.md, "Hearing"): the shutter haptic, the picture's dimming (section 3) and the saved sentence still mark every photo.
+- **A change applies from the next photo.** The setting is read when each capture is requested, so a change made while a series runs applies to its next photo.
+- **iPad.** The same row and states. String 5 says "this iPad" there (string 232, a device variation in the catalog, not a second key). On iPad the "on" explanation is string 3b unless R2 is also run on an iPad: string 3 names the ringer, which R2 records for the iPhone only.
 
 | Where | Behavior |
 | --- | --- |
@@ -128,11 +131,13 @@ Not confirmed on a device (plan, research step R2): when the system plays the so
 
 ### 2.3 Wording
 
-Strings 1 to 7 in section 6. The Honesty screen gains one entry under "What iOS May Still Do". The sentence about the ringer and volume (string 3) is used only if the device check confirms it; otherwise string 3b.
+Strings 1 to 7 in section 6. The Honesty screen gains one entry under "What iOS May Still Do". The sentence about the ringer and volume (string 3) is used only if the device check confirms it; otherwise string 3b. The Honesty entry is a heading and a paragraph like the others (`HonestyStatement`): the heading is "The Shutter Sound" (string 230) and the paragraph is string 6. It is the last entry of that section, after Keep Screen On, and search finds it by "sound" and "silent".
 
 ### 2.4 Accessibility
 
 - A sound can help a person who cannot see the picture dim. The Accessibility page gets a pointer row, "Shutter Sound", that opens the Camera setting (one value, one switch; decision 4).
+- **The pointer row** is in the page's Feedback section, after the sentence about VoiceOver: the speaker symbol, the title (string 7), the current value (Off, On or Always On; string 231) and a chevron. Choosing it shows Settings › Camera with the Shutter Sound row scrolled into view, the way choosing a search result does (`open(_:)` in `SettingsSearch.swift`). The page's other rows are sentences; this is its one row that acts, so it has the button trait and the hint "Opens Shutter Sound in Settings." The switch itself is never on this page.
+- Voice Control: "Shutter Sound" names the switch in Settings › Camera and the pointer row on the Accessibility page; the two are never on screen together. Switch Control and Full Keyboard Access reach both. The switch is the system's, so Differentiate Without Color and Increase Contrast are the system's too.
 - VoiceOver reads the row as title, value, then the explanation. The "Always On" row is read as a value with the reason, not as a dimmed switch.
 - Largest text sizes, right to left, Night Mode: the row is the existing `ExplainedToggle` pattern.
 
@@ -164,7 +169,7 @@ One rule for every surface: **feedback at capture says a photo was taken; only a
 
 Details:
 
-- **The dimming** is a black overlay on the picture only, 0 to 75% and back in 0.1 s, started by a new capture event from the camera (the system's "will capture" callback), not by the press, so it marks the real exposure. Reduce Motion: the same dimming without animation steps (one 0.1 s hold); it is a brightness change, not movement. Night Mode: black on red, unchanged. Bursts and series: one dimming per photo at Slow and in series; at Fast, where photos are less than 0.3 s apart, no dimming (the card's count carries it), to avoid a flicker. Long exposures (Astro, 1 s and longer): the dimming is at the start, and the existing progress display covers the rest.
+- **The dimming** is a black overlay on the picture only, 0 to 75% and back in 0.1 s, started by a new capture event from the camera (the system's "will capture" callback), not by the press, so it marks the real exposure. Reduce Motion: the same dimming without animation steps (one 0.1 s hold); it is a brightness change, not movement. Night Mode: black on red, unchanged. Bursts and series: a photo dims the picture only when at least 0.5 s has passed since the last dimming began, so the picture never dims more than twice a second, whatever the speed is called; that stays under the limit of three flashes in a second (WCAG 2.2, 2.3.1). A faster burst shows no dimming, and the card's count carries it. A Slow burst (at most 2 photos a second) and a series therefore dim for each photo; whether a burst should dim at all is an open choice (3.4). Long exposures (Astro, 1 s and longer): the dimming is at the start, and the existing progress display covers the rest.
 - **The early preview** is the photo's own preview delivered with the capture. It is never a frame of the viewfinder: a viewfinder frame is not the photo. If the camera delivers no preview, or asking for one slows the capture measurably (R3), the spot shows the ring on a neutral tile instead. The preview stays in memory only, as today, and is dropped at once when the save fails the metadata check.
 - **Saving is not openable.** A photo that is not saved yet cannot be opened in the viewer or in Photo Details; the spot is not a button, and VoiceOver reads it as "Last photo, saving".
 - **The shutter** stays disabled while a single photo saves, as today, unless step 3 of the plan is built. With step 3, the next photo can start as soon as the camera can take it, while earlier photos save in order; the spot shows how many are still saving (panel 3b), and the shutter is disabled again when the pending photos reach the limit (decision 10). Each photo still gets its own result; a failure names how many of the pending photos were not saved.
@@ -178,6 +183,92 @@ Details:
 - The ring is not the only signal: the spot's label says "saving", and the status line is unchanged.
 - The amber mark comes with the failure sentence and symbol; never color alone.
 - Reduce Motion, Increase Contrast and Night Mode as above. The ring is white on the dimmed preview (at least 4.5:1 by construction: the preview is under 60% black); in Night Mode, red.
+
+### 3.4 States and details the build needs
+
+Added 2026-11-29 by the audit of the build groups. Panel numbers are those of the figure.
+
+- **The ring** is the system's indeterminate progress ring (`ProgressView`), the one the spot shows alone today, drawn over the dimmed preview at today's size. It is hidden from VoiceOver: the spot is one element, "Last photo, saving" (string 8), with no button trait, no hint and no Voice Control name. With Reduce Motion the ring is the system's reduced form; nothing else in the spot moves.
+- **The neutral tile** (the camera delivered no preview, or none is asked for): the spot's square in its own background color with the same ring and the same label. It is today's spinner state with a frame.
+- **Where the spot is empty today it stays empty:** in clean view, and during a countdown or a series before its first photo (`LastPhotoSpot.content`). Before the first photo of a session the spot goes from Open Photos straight to the preview, saving.
+- **Burst.** No preview is asked for with a burst's frames (issue 104 found that previews cost a burst something), so during a burst and while it saves the spot shows the ring on the neutral tile, where it shows the spinner today. The burst card keeps the counts.
+- **Bracket, focus bracket, interval and astro.** The spot shows the preview of the newest frame the camera returned, as saving, until every frame taken so far is confirmed saved; then the newest saved frame, as today.
+- **The comparison photo** (Compare) is never saved, so it never appears in the spot and has no saving state.
+- **Not saved (panel 5).** The preview stays dimmed, the ring is replaced by the warning triangle (`exclamationmark.triangle.fill`; amber, red in Night Mode) in the middle of the preview, and the spot is still not a button; VoiceOver reads "Last photo, not saved" (string 11). The mark is in the middle of a dimmed preview so that it cannot be taken for the corner mark of a saved photo that could not be signed, which sits on a full-strength thumbnail. It stays exactly as long as the "Not saved: …" message is shown: until Dismiss, Try Again (which takes a new photo, as today), Open Settings or the next photo. Then the last saved photo returns, or Open Photos when there is none. Nothing about it is on a timer.
+- **"Photo taken. Saving."** (string 9) is a low-priority announcement, like the saved sentence, so it never interrupts speech in progress. It is not shown as text: the spot's ring is the visible form.
+- **iPad and sideways:** the spot is the same view in every layout; the dimming covers the picture's own frame only, never the bars or the controls.
+- **A burst and the dimming: open.** `BURST.md` says that the screen does not blink for each photo of a burst. This section dims for each photo that is at least 0.5 s after the last dimming, which includes a Slow burst. One of the two has to change, and the choice is the owner's (reported with the audit). Until it is made, group D builds the 0.5 s rule behind one constant and one Boolean for bursts, so that either answer is a one-line change, and `BURST.md` is edited only with the answer.
+
+**Step 3 (group E), only if it is built:**
+
+- **The count (panel 3b).** With one photo pending the spot is as above. From two, the spot shows the newest pending photo's preview with the ring and the count as a numeral in the ring, in the system's number format; VoiceOver reads "Saving 3 photos" (string 10), and the Large Content Viewer shows the same words.
+- **The shutter at the limit** looks and reads as it does today while a single photo saves: dimmed, "Take Photo", not available. A press of a hardware button, the watch or Siri at the limit is answered as a press during a save is today. No new words.
+- **A failure with photos pending.** After a failure the shutter stays unavailable until the photos still pending have their results. Then one message reports them: for one photo the existing "Not saved: …" sentence; for several, string 12 with the first failure's reason after the colon ("2 of 3 photos were not saved: the photo library couldn't add the photo."). String 12 has plural forms in the catalog ("1 of 3 photos was not saved:"). The spot shows the not-saved state of the newest failed photo while the message is shown.
+- **Saved** is still said once for each photo that was saved, in capture order; a count is never rounded up into "Saved".
+
+## 3A. Half-Press (issue 130)
+
+Figure: [release-1.1/half-press.html](release-1.1/half-press.html). Added 2026-11-29 by the audit of the build groups; the plan's section 3.8 had the behavior as a draft and no design. **Built only if research step R6 is a go.** If R6 is a no-go, nothing of this section is built, strings 233 to 237 are not used, and no document, store text or Help topic mentions it.
+
+### 3A.1 What exists
+
+- The volume buttons and the Camera Control are the shutter through `onCameraCaptureEvent` (AVKit) in `NopeApp.swift` and the capture extension. The photo is taken when the button is released, as in the system's Camera app; in Burst, photos are taken while it is held. The app takes these events only while the camera runs (`CameraModel.handlesHardwareButtons`).
+- No light-press event is handled, and none has been observed: whether an App Store app receives one, with its release, is what R6 records. Nothing below is described as supported before then.
+- The app has one focus and exposure lock already: Lock under the focus square (shown as the lock pill "AE/AF"), and the switches AE-L and AF-L in Pro Tools (the pill shows "AE-L" or "AF-L"). VoiceOver says "Focus and exposure locked" and "Focus and exposure unlocked".
+
+### 3A.2 The gate
+
+R6 is a go only if all of these are recorded on a phone with a Camera Control, in a build made with public API only:
+
+1. the app receives the light press and its release as events of their own, apart from the full press;
+2. a full press that follows a light press, without letting go, still arrives as the shutter's press and release;
+3. what iOS itself draws or does on a light press does not hide the lock pill and does not take the press away from the app while the lock is held;
+4. the same events arrive in the Lock Screen camera, or R6 records that they do not (the feature is then built for the app only; 3A.3).
+
+If 1, 2 or 3 fails, it is a no-go. The volume buttons are expected to give no light press; if R6 confirms that, they are the shutter as today and are not mentioned.
+
+### 3A.3 The setting
+
+- **Decided (owner):** Settings › Camera › **Half-Press**, with three choices: **Off** (the default, for new installs and for people who update), **Focus and Exposure**, **Focus**.
+- **The row** is a menu row with a note under the title, the pattern of Dim After (`DimAfterSettingRow`): the title, the current choice at the trailing edge, and one explanation that does not change with the choice (string 234). It is the last row of the Camera group, after Shutter Sound (section 2.2). Figure, panels A and B.
+- **On a device without a Camera Control** the row is a value, "Not Available", with the reason under it (string 235; "this iPhone" or "this iPad" by the catalog's device variation), not a dimmed menu: the pattern of Shutter Sound's "Always On" (section 2). The stored choice is kept, so a settings copy or a restored backup is not changed by the device it lands on. Whether a device has a Camera Control is read from the system at run time; which property reports it is recorded by R6. Figure, panel C.
+- **Search keywords:** half, half-press, light press, camera control, focus lock, exposure lock, AE lock, AF lock, recompose. The result reads "Half-Press, in Camera".
+- **Factory Defaults** sets it to Off. **Presets** do not store it, and applying one does not change it. No Siri or Shortcuts action changes it. It is in the settings copy for the Lock Screen camera (section 9).
+- **The Lock Screen camera** follows the setting if R6 shows that the light press arrives there. If it does not, the row in the Lock Screen camera's Settings is the value "Not Available" with the second reason of string 235, and the app's own row is unchanged.
+
+### 3A.4 On the camera
+
+The lock a light press sets is the lock the app already has, with a different lifetime: it starts on the light press and ends when the button is let go.
+
+| Choice | A light press, held | The pill |
+| --- | --- | --- |
+| Off | Nothing | None |
+| Focus and Exposure | Focus and exposure are locked where they are, as Lock under the focus square does | "AE/AF" with the closed lock |
+| Focus | Focus is locked where it is, as AF-L does; exposure keeps adjusting | "AF-L" with the closed lock |
+
+- **The pill** is the existing lock pill, in its place among the state pills (figure, panel D). While the lock comes from a light press it has no Unlock action, because letting go is the unlock; VoiceOver reads it as "Exposure and Focus Lock" with the pill's text as its value, as today. It is also shown in clean view, where the pill is a status and not a control: without it, clean view would give no sign of the lock.
+- **Haptic:** the on-screen lock has none today. If R6 records that the Camera Control's own click is felt on a light press, the app adds none. Otherwise one selection tap when the lock is set (`.selection`, as for a lens change; a new `NopeHaptic` value recorded in `tokens.md`, "Haptics"). None on release.
+- **VoiceOver:** "Focus and exposure locked" or "Focus locked" once when the lock is set; "Focus and exposure unlocked" or "Focus unlocked" when the button is let go without a photo (string 236). After a photo, only the photo's own announcements follow.
+- **A full press while the lock is held** takes the photo with the locked values. The photo is taken on release, as today, and the lock ends after that photo's exposure has started, never before it.
+- **Something already locked or set by hand wins.** While focus and exposure are locked on the screen, while AE-L or AF-L is on, or while Manual Controls are on, a light press does nothing: no pill change, no haptic from the app, no announcement. The setting's explanation says so.
+- **A lens with fixed focus** (a front camera without autofocus): with Focus and Exposure the exposure alone is locked and the pill reads "AE-L"; with Focus a light press does nothing.
+- **Modes.** The lock behaves in each mode as the on-screen lock does there today; only its lifetime is new. Single: as above. Burst: the lock holds for every photo while the button is held, and ends on release. Bracket and focus bracket: the lock holds until the last frame of the set has started. Timer, Interval and Astro: see the open choice below.
+- **While the camera cannot take a photo** (starting, paused, the viewer, Compare, Settings or another sheet open, a countdown or a series running, a save that holds the shutter), a light press does nothing.
+- **Open choice, Timer, Interval and Astro (reported with the audit).** A full press there starts a countdown or a series and the button is then let go. Drawn here, as recommended: the lock is held until the first photo that the press started has begun its exposure, the pill stays until then, and canceling the countdown or the series unlocks. The alternative is that letting go always unlocks at once, so a light press has no effect on a timed photo. In both, a lock never lasts beyond the first photo of what the press started.
+- **A lock never outlives the press** otherwise: leaving the app, the camera stopping, a lens change or a mode change ends it, as does the button's events ending without a release (the case `NopeApp.swift` already handles for the shutter).
+
+### 3A.5 Accessibility
+
+- VoiceOver reads the row as title, value, then the explanation; the menu's choices are the system's. The "Not Available" row is read as a value with its reason, not as a dimmed control.
+- Half-Press is never the only way to lock: Lock under the focus square, AE-L and AF-L, and the VoiceOver action Lock Focus and Exposure stay as they are. The Accessibility page says so in one sentence in its Focus and Exposure Lock section (string 237), shown only on a device with a Camera Control.
+- Nothing is conveyed by color or by the haptic alone: the pill has a symbol and text, and VoiceOver has the announcement.
+- Largest text sizes, right to left, Night Mode, Increase Contrast: the row is the Dim After pattern and the pill is the existing one; neither adds a new layout. Reduce Motion: the pill appears and leaves without movement, as today.
+- Voice Control, Switch Control and Full Keyboard Access reach the row. They cannot give a light press; the on-screen lock is their way to lock, which is why it stays.
+
+### 3A.6 Build notes
+
+- The lock on press and release is a pure rule in `NopeCore` beside the shutter's phases: given the choice, what is already locked, the mode and the event, it returns lock, unlock or nothing. The interface holds no rule.
+- Tests: the plan, 3.8. The real button is device check 10.
 
 ## 4. Protection for high-risk use (issue 83)
 
@@ -308,6 +399,20 @@ The viewer's controls gain **Share…** (string 104) between Photo Details and O
 - Voice Control names match the visible labels; Switch Control and Full Keyboard Access reach every action; Escape goes back without sharing.
 - The unavailable Share… is dimmed in place, not hidden, and its reason is read.
 
+### 7.7 States and details the build needs
+
+Added 2026-11-29 by the audit of the build groups.
+
+- **While the copy is made.** With Without Optional Details (set, or chosen in the step), the summary screen opens at once with a progress ring and "Making the copy…" (string 239) in place of its rows, and Continue unavailable. Back cancels and removes the temporary file. A HEIF or JPEG copy is expected to take well under a second (R9 records it); the state exists so that a slow copy never shows an empty screen. VoiceOver reads the line once when the screen opens and moves to the summary's title when the rows appear.
+- **The copy could not be made** (no free space, a write error), for either choice: "Not shared: the copy couldn't be made." (string 239), with the warning symbol, in the place of string 34 and with Close as the only action. Nothing is shared and the temporary file is removed. A failed read-back shows string 34 in the same place with the same Close.
+- **After the share sheet closes,** finished or canceled, the viewer is shown again as it was. The app says nothing about whether the share was completed: it does not know what the receiving app did.
+- **Without Optional Details is set, and the photo is RAW only while no RAW copy can be made** (string 107b; only if R9 does not pass the DNG copy): the share step is shown, as with Ask Each Time, with Share Without Optional Details unavailable and string 107b under it, and As Saved to choose. Nothing is chosen for the person: the app never shares As Saved by itself when the setting says otherwise.
+- **As Saved, a RAW pair with a location:** the confirmation says "These files include their location." (string 238).
+- **Continue, before a choice,** is dimmed with "Choose one to continue." under it (string 240), which is also its VoiceOver hint.
+- **The summary's rows** are the optional details of the Details in Each Photo page, with that page's names and in its order, then Signature, then File name. A row reads "Removed" or "Not in the file" and nothing else: a detail still in the copy fails the read-back and is never listed.
+- **Share… when it is unavailable:** the button stays in its place, dimmed. String 106 is shown as a line under the viewer's controls, in the place and style of the viewer's own message (section 21, string 148), for as long as the photo shown has no held file, and it is the button's VoiceOver hint. Paging to a photo whose file is held removes the line.
+- **iPad:** the share sheet and the location confirmation are anchored to the Share… button. The step and the summary are sheets of the size Photo Details uses. Sideways and at the largest text sizes they scroll; Continue stays at the end of the content, not pinned over it.
+
 ## 8. File names (issue 133)
 
 Moved here from [release-1.2.md](release-1.2.md), section 3, "File names" (review decision 7 on issue 83; decision 29 of the 1.2.0 plan for photos saved to Photos).
@@ -317,8 +422,9 @@ Moved here from [release-1.2.md](release-1.2.md), section 3, "File names" (revie
 - **Where a name is shown:** in the share step and the summary (string 51).
 - **Photos saved to Photos** follow the same rule only if research step R7 shows that Photos keeps the name the app gives. Today the app gives none. If Photos uses its own name whatever the app gives, nothing changes for saves and the documents record what name Photos keeps.
 - **Neutral File Names** is an option that makes every name random, for people who keep the date in the file but not in its name (string 25). In 1.1.0 it is drawn under Date and Time on the Details in Each Photo page; its place is the plan's decision 40. It is off by default and not stored in presets.
+- **The row** is a switch with its explanation (`ExplainedToggle`): string 110 as the title and string 25 as the explanation, or string 241 when R7 shows that Photos does not keep the name the app gives. It is shown whether Date and Time is on or off. Remove All Optional Details does not change it, because it is not a detail in the file. Search keywords: name, file name, filename, random, rename; the result reads "Neutral File Names, in Details in Each Photo".
 - **The patterns** are the plan's decision 41. Drawn: `8F3K2QXD.heic` for a random name, and `2026-11-22 14.03.07.heic` for a dated one.
-- **Accessibility:** a random name is read letter by letter by VoiceOver, which is slow and of no use; the row's label reads "File name, random" or "File name, with the date and time", and the name itself is available as the row's value.
+- **Accessibility:** a random name is read letter by letter by VoiceOver, which is slow and of no use; the row's label reads "File name, random" or "File name, with the date and time" (string 242), and the name itself is available as the row's value.
 
 ## 9. The Lock Screen camera's settings copy (issue 134)
 
@@ -392,6 +498,9 @@ When the app stops being the active app, iOS keeps a picture of its last screen 
 - **iPad:** in Split View and Stage Manager a window can be visible without being the active one. R10 records when the cover shows there, and the design follows what it finds: the cover must be in the snapshot, and should not hide the camera while the person is using it beside another app.
 - **The Lock Screen camera** gets the same cover.
 - **Not covered:** Settings pages, which show no photo. Their notice and values are not photo content.
+- **The mark and the colors.** The mark is the launch screen's own asset at the launch screen's size, centered in the window in every orientation and at every iPad window size; nothing else is drawn, so no text size applies. The cover does not follow the Appearance theme (section 13): it is black with the mark under every theme, as the launch screen is. Its colors are design tokens, not literals.
+- **The app's own sheets over the camera** (Settings, Q, Pro Tools, Appearance, Help) show no photo and get no cover of their own; the camera behind them is covered by the camera screen's cover. A sheet that shows the live picture or a photo gets the same cover: Photo Details and the share step and summary, listed above, and the Light Meter sheet (section 36), if it is built, by group LM.
+- **"Camera paused"** (section 37.3), if it is built, is under the camera screen's cover like the rest of the camera screen.
 
 ### 10.3 Accessibility
 
@@ -787,6 +896,10 @@ Figure: [release-1.1/small-changes.svg](release-1.1/small-changes.svg), panel A.
 - **Privacy:** the preview's directory holds only what a picture needs to open (size, compression, orientation). The read-back treats any other tag in it like any tag off the allowlist: removed, or the photo is not saved.
 - **Sharing a copy (section 7):** the preview is image data, not an optional detail. A DNG copy without optional details, if research step R9 passes one, keeps it.
 - **The gates** (whether browsers use a preview placed where the app can place it, and what it costs) are in the plan, section 4.2.
+- **The row in Photo Details, in full.** "Preview for file browsers" is directly under the RAW file's row and has the value "JPEG, 1024 px": the format and the long side read back from the file (string 145). The RAW file's size reads "24.6 MB, of which preview 0.2 MB" (string 243), both from the read-back, in the system's byte-count format. The explanation (string 146) is the footer of that group. For a RAW pair the row and the size line belong to the RAW file only; a HEIF or JPEG photo has neither. VoiceOver reads the row as label and value, with "px" spoken as "pixels". At the largest text sizes the value goes under the label, as the other rows do.
+- **If decision 52 falls back to the camera's own thumbnail (b),** strings 146 and 147 are replaced by string 244, which says who made the preview. Exactly one pair ships.
+- **The Honesty entry's place:** in the screen's first section, directly after "The RAW Is Never Changed", which it qualifies. The place is confirmed in the Honesty review with the wording.
+- **If neither maker passes its gate,** #131 does not ship: no row, no size line, no Honesty entry, and none of strings 145 to 147, 243 and 244.
 
 ## 20. Photo Details on iPad (issue 140)
 
@@ -1276,6 +1389,31 @@ Figure: [release-1.1/light-meter.html](release-1.1/light-meter.html). **Built on
 - The sheet is a new `NopeUI/LightMeterSheet.swift`; the scale a new `NopeUI/MeterScale.swift`. It reads `ManualControlsModel`'s reading; no new hardware call.
 - Every value has a label and a unit for VoiceOver; the scale is one adjustable-free element with its value; Use buttons name what they set ("Use 1/640 second"). Teal and amber always come with words. Night Mode: red. Audits at the default and the largest text size.
 
+### 36.5 States and details the build needs
+
+Added 2026-11-29 by the audit of the build groups.
+
+- **The row in Pro Tools** is a navigation row, "Light Meter", in the section that holds Metering: after the Metering menu, or first in that section on a device with one metering choice. It pushes the Light Meter page inside the Pro Tools sheet (the back button of the figure).
+
+| State of the page | What it shows |
+| --- | --- |
+| Full auto (no manual shutter or ISO) | The reading, Metering, For Another Camera, What This Measures. No For This Photo |
+| A manual shutter or ISO | The same, with For This Photo above For Another Camera |
+| Held | The reading and every value worked out from it stay as they were, with "Held" beside the reading; the button reads Resume. The live picture keeps running |
+| Out of range | String 182 with the warning symbol in place of the number. For This Photo and For Another Camera are not shown |
+| The camera is not running (starting, in use by another app, paused) | The camera's own message in the picture's place (`SessionStatusView`), no reading, and neither of the two sections |
+
+- **Metering** on the page is the app's Metering setting itself, the menu Pro Tools has; changing it here changes it there.
+- **For Another Camera: which value is worked out.** A segmented row, Calculate, with Shutter and Aperture (string 246); Shutter at the start of a session, with ISO 100 and f/8. The value that is worked out is in large type and has no menu; the other two are menus. A result outside 30 s to 1/8000 s, or f/1 to f/32, is shown as the exact value alone, without the "nearest third" line.
+- **Use** reads "Use 1/640 second" to VoiceOver (string 246, with the value spoken in full). After Use, the suggestions are worked out again from the new value.
+- **The scale's number** has one decimal, in the system's number format, always with its sign, and "0" when it matches. The scale is a number line and is not mirrored right to left: under is at the same end in every language; its label and number follow the layout direction. Differentiate Without Color: the match is also the number "0" and the words "Matches the meter", never the teal alone.
+- **At the accessibility text sizes,** where the Manual bar becomes a list (`ManualControlsList.swift`), the scale is a row of that list: "Meter" with the number as its value and the same VoiceOver words.
+- **The accuracy sentence** follows What This Measures and has one of two forms, filled from R16's table (string 247): within half a stop on every lens and light, the first; within one stop, the second. Without a go there is no sheet, so there is no third form.
+- **If R16's second gate fails** (the reading does not keep updating with a manual shutter and ISO): the scale, For This Photo and strings 181 and 183 are not built, and with a manual shutter or ISO the page shows string 248 in place of the reading.
+- **The privacy cover** (section 10) is drawn over this page's live picture whenever the app is not active.
+- **The Honesty entry** (string 189) has the heading "The Light Meter" and is the last entry of the screen's first section; the place is confirmed in the Honesty review with the wording.
+- **If it is not built** (R16 is a no-go, or decision 59 is (c)): no row, no page, no scale, no Honesty entry, none of strings 179 to 183, 189 and 246 to 248, and no mention in the store text or Help, which are gated on the same result ([marketing-1.1.md](marketing-1.1.md), M14; [manual-1.1.md](manual-1.1.md)).
+
 ## 37. Monochrome copies, and what capture speed shows on screen
 
 ### 37.1 Monochrome (issue 188) — removed
@@ -1287,10 +1425,26 @@ Removed 2026-11-28 by the owner; #188 is closed (not planned).
 Most of this work has no screen: it is measured and built by the plan (3.56). Three things are visible.
 
 - **The burst summary** keeps reporting the rate actually reached. No wording changes.
-- **"Camera paused"** (built only if R15 shows that pausing saves at least a fifth of the idle camera's measured power): after 3 minutes (provisional, set from R15) with no touch, photo, hardware press or watch request, and never during a countdown, a burst, a bracket, a series, a save or while the watch app is in use, the session stops and the picture's place shows the pause symbol and "Camera paused to save battery. Tap to resume." (string 190). Any touch, a hardware button, a watch request or a Siri request resumes it. The touch or press that resumes takes no photo, and VoiceOver says so in the hint. Keep Screen On does not prevent the pause; a running series does.
+- **"Camera paused"** (built only if R15 shows that pausing saves at least a fifth of the idle camera's measured power): after 3 minutes (provisional, set from R15) with no touch, photo, hardware press or watch request, and never during a countdown, a burst, a bracket, a series, a save or while the watch app is in use, the session stops and the picture's place shows the pause symbol and "Camera paused to save battery. Tap to resume." (string 190). Any touch, a watch request or a Siri request resumes it; a hardware button only if the check of 37.3 allows it. The touch or press that resumes takes no photo, and VoiceOver says so in the hint. Keep Screen On does not prevent the pause; a running series does.
 - **Zero shutter lag** is not designed here. It is a go or no-go for the owner after R15 (decision 58), because it can save a frame from just before the press.
 
 Nothing in this work changes a file: one full-resolution RAW photo for each frame, the same save path, the same checks and signature.
+
+### 37.3 The paused camera, in full, and what else is visible
+
+Added 2026-11-29 by the audit of the build groups. Everything here is built only if the pause passes its gate (plan, 4.3).
+
+- **One more case of a message the app already has.** Whenever the camera is not running, the app shows a symbol and a sentence in the middle of the picture, on solid black (`SessionStatusView`; BUILD-SPEC.md, 3.7, figure `camera-paused`): another app has the camera, the device is cooling down, and so on. The idle pause is drawn in the same place with the same layout: the `pause.circle` symbol above the sentence of string 190. The controls around the picture look as they do in those states. No new figure is needed.
+- **What resumes it:** a touch anywhere on the camera screen, a request from the watch, or a Siri or Shortcuts request. The camera then starts as it does when the app comes back from the background.
+- **The hardware buttons: a correction to 37.2.** The app takes the volume buttons and the Camera Control only while the camera runs (`CameraModel.handlesHardwareButtons`) and leaves them to the system at other times, as AVKit asks of an app that cannot respond to them. While the camera is paused, a volume button therefore changes the volume and the app does not receive the press. "A hardware button resumes it" is built, and said anywhere, only if device check 28 records that a press reaches the app while the camera is stopped. String 190 says "Tap to resume.", which is true in both cases.
+- **A touch that resumes does nothing else:** the control under it is not pressed and no photo is taken. A watch, Siri or Shortcuts request for a photo resumes the camera and is then carried out, with the wait and the answers of a request that finds the camera starting (section 21, strings 149 and 150).
+- **Never paused:** during a countdown, a burst, a bracket, a series or a save; while the watch app is in use; while Compare or the Light Meter page (section 36) is open; and, as recommended in the open choice reported with the audit, while VoiceOver, Switch Control or Voice Control is running. Their gestures do not reach the app as touches, a person who shoots with the volume buttons could not resume without the screen, and nothing important may disappear on a timer (AGENTS.md, "Motion and timing").
+- **VoiceOver, if the owner allows the pause with it:** the sentence is announced once when the pause starts; the message is one button whose label is the sentence and whose hint is "Resumes the camera. Doesn't take a photo." (string 190); Voice Control names it "Resume" (string 245). Focus returns to where it was when the camera is back.
+- **Night Mode, the largest text sizes, right to left, Reduce Motion:** as the other messages in that place: red on black, wrapping, no animation.
+- **The Lock Screen camera** follows the same rule and shows the same message.
+- **Nowhere else.** The pause has no setting, no Honesty entry and no store text. Help has one topic behind the same gate ([manual-1.1.md](manual-1.1.md), `camera-paused`). If the gate fails, strings 190 and 245, the view, the rule and the topic are all left out.
+- **The other parts of the plan's 3.56 add no screen, word or setting.** With signing during a burst (part 3), a frame counts as saved only when its signature is written, so the burst card's count of photos still saving covers it, and no "signing" state is shown. A lower preview rate (part 6) adds no words; the existing heat and battery warnings are unchanged.
+- **Checked against the Honesty rule** (single-frame Bayer RAW, never multi-frame capture): every part of 3.56 keeps one capture for each photo and merges nothing. Two points go to the owner and are not settled here. Zero shutter lag is decision 58. And overlapping requests (part 1): if R15 finds that iOS offers overlap for RAW only through its responsive capture option, and Apple's documentation, read and cited in R15, says that option requires zero shutter lag, then part 1 is part of decision 58 and is not built without it.
 
 ## 38. Draft strings added on 2026-11-28
 
@@ -1393,8 +1547,34 @@ Notes:
 
 | # | Where | Text | H |
 | --- | --- | --- | --- |
+| 230 | Honesty, What iOS May Still Do: the heading of string 6's entry | The Shutter Sound | H |
+| 231 | Accessibility page, the Shutter Sound pointer row: its values and VoiceOver hint | Off · On · Always On · Opens Shutter Sound in Settings. | |
+| 232 | Shutter Sound, the explanation of string 5 on iPad | On this iPad, iOS always plays the shutter sound. The app can't turn it off. | H |
+| 233 | Settings › Camera, row and its choices | Half-Press · Off · Focus and Exposure · Focus | |
+| 234 | Its explanation | A light press on the Camera Control locks focus, or focus and exposure, while you hold it. Press all the way to take the photo. Let go to unlock. A light press does nothing while focus is locked on the screen or Manual Controls are on. | |
+| 235 | The value and reasons where it can't be used | Not Available · This iPhone has no Camera Control. · This iPad has no Camera Control. · (Lock Screen camera, only if R6 finds no light press there) The Lock Screen camera doesn't receive a light press. | |
+| 236 | VoiceOver, a lock of focus alone or exposure alone | Focus locked · Focus unlocked · Exposure locked · Exposure unlocked | |
+| 237 | Accessibility page, Focus and Exposure Lock | With Half-Press on in Settings › Camera, a light press on the Camera Control locks while you hold it. Lock on the screen does the same without the Camera Control. | |
+| 238 | As Saved, a RAW pair whose files hold a location (the plural of 31b) | These files include their location. · Share · Cancel | H |
+| 239 | Summary, while the copy is made; when it could not be made | Making the copy… · Not shared: the copy couldn't be made. · Close | H |
+| 240 | Share step, under Continue before a choice | Choose one to continue. | |
+| 241 | Neutral File Names, explanation, if Photos does not keep the app's name (R7) | A copy's name includes the date and time only when the file itself holds them. With this on, every shared copy gets a random name. | H |
+| 242 | Share step and summary, the file name row, VoiceOver | File name, random · File name, with the date and time | H |
+| 243 | Photo Details, the RAW file's size with a preview | %1$@, of which preview %2$@ | H |
+| 244 | Strings 146 and 147 if the camera makes the preview (decision 52 (b)) | The preview is a small processed picture that the camera makes from the same capture, so Finder and Files can show a thumbnail. The RAW data is not changed by it. · A Preview Inside RAW Files · Each RAW file holds a small preview picture, made by the camera from the same capture, so file browsers can show a thumbnail. The preview is processed; the RAW data is not. The preview holds no details of its own, and a signature covers it with the rest of the file. | H |
+| 245 | Camera, paused: Voice Control name (only if built) | Resume | |
+| 246 | Light Meter page: a held reading; the choice of the worked-out value; VoiceOver, Use | Held · Calculate · Shutter · Aperture · Use %@ | |
+| 247 | Light Meter, the accuracy sentence (one of two, by R16) | On the devices tested, readings were within about %@ of a stop of a reference meter. · Readings are approximate. On the devices tested, they were within about %@ of a stop of a reference meter. | H |
+| 248 | Light Meter, with a manual shutter or ISO, only if R16's second gate fails | No reading with a manual shutter or ISO. Set both to Auto to meter. | H |
 
-No string is added for these groups yet.
+Notes:
+
+- **230 to 232** are for group C (section 2). 232 is the iPad form of string 5, written by the naming rule of section 24; string 5 becomes "On this iPhone, iOS always plays the shutter sound. The app can't turn it off." by the same rule.
+- **233 to 237** are for group F (section 3A) and ship only if R6 is a go. Camera Control is Apple's name. 236 joins the existing "Focus and exposure locked" and "Focus and exposure unlocked"; the exposure pair is for a lens with fixed focus.
+- **238 to 242** are for group G (sections 7.7 and 8). 238 is a plural form of 31b in the catalog, not a second key. 241 is string 25 without its last clause; exactly one of the two ships, by R7.
+- **243 and 244** are for group L (section 19). 244 is used in place of 146 and 147 only if decision 52 falls back to (b); "holds no details of its own" then stands only if R11 found no tag off the allowlist in the camera's thumbnail.
+- **245** is for group CP (section 37.3) and ships only with string 190.
+- **246 to 248** are for group LM (section 36.5) and ship only if R16 is a go. 247 is filled with the spread R16 measured, as a fraction of a stop; the sentence "not calibrated against a reference" of string 180 stays in both cases, because a comparison is not a calibration. 249 is not used.
 
 ### 39.4 Groups M, O, K, V and SE (strings 250 to 269)
 
