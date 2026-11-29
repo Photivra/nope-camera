@@ -35,6 +35,16 @@ public struct CapturedPhoto: Equatable, Sendable {
     /// The ISO the camera used, read just before the capture, or `nil` when unknown.
     public let iso: Double?
 
+    /// The camera's own small preview of this photo, delivered with it, or `nil` when the camera
+    /// delivered none. The Last Photo spot shows it, marked as saving, until the photo is saved
+    /// (``CameraModel/pendingPhoto``; issue #129, decision 12). It is never a frame of the
+    /// viewfinder, which is not the photo.
+    ///
+    /// Privacy: it lives in memory only. It is not part of ``data``, is never written to a file
+    /// or saved, and is dropped when the save fails the metadata check (AGENTS.md, "Photos never
+    /// linger").
+    public let preview: PhotoThumbnail?
+
     /// Creates a captured photo.
     ///
     /// - Parameters:
@@ -46,9 +56,11 @@ public struct CapturedPhoto: Equatable, Sendable {
     ///   - iso: The ISO, or `nil`.
     ///   - rawImageData: The reference RAW image data, or `nil`.
     ///   - rawClipping: The RAW clipping, or `nil`.
+    ///   - preview: The camera's own preview of the photo, or `nil`.
     public init(
         data: Data, format: CaptureFormat, lensID: Lens.ID, dimensions: PhotoDimensions,
-        exposureDuration: Double?, iso: Double?, rawImageData: Data? = nil, rawClipping: RAWClippingResult? = nil
+        exposureDuration: Double?, iso: Double?, rawImageData: Data? = nil, rawClipping: RAWClippingResult? = nil,
+        preview: PhotoThumbnail? = nil
     ) {
         self.data = data
         self.rawImageData = rawImageData
@@ -58,5 +70,6 @@ public struct CapturedPhoto: Equatable, Sendable {
         self.dimensions = dimensions
         self.exposureDuration = exposureDuration
         self.iso = iso
+        self.preview = preview
     }
 }

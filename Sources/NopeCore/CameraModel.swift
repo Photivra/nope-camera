@@ -3,9 +3,10 @@ import Observation
 
 /// The camera's state machine: the single object an interface talks to.
 ///
-/// An interface observes ``state``, ``selectedLens``, ``captureFormat``, ``sessionStatus`` and
-/// ``captureStatus``, and sends ``CameraIntent`` values through ``send(_:)``. It also runs
-/// ``observeEvents()`` for as long as it is visible. The model asks its ``CaptureBackend`` for
+/// An interface observes ``state``, ``selectedLens``, ``captureFormat``, ``sessionStatus``,
+/// ``captureStatus``, and for the capture feedback ``pendingPhoto`` and ``exposureDimmings``,
+/// and sends ``CameraIntent`` values through ``send(_:)``. It also runs ``observeEvents()`` for
+/// as long as it is visible. The model asks its ``CaptureBackend`` for
 /// facts and decides the next state; the interface holds no rules of its own (AGENTS.md, "One
 /// direction of flow").
 ///
@@ -48,8 +49,36 @@ public final class CameraModel {
         didSet {
             // A new photo, burst or bracket starts afresh.
             if captureStatus == .capturing { failedBracket = nil }
+            settlePendingPhoto()
         }
     }
+
+    /// The photo the camera returned that is still being saved, or whose save just failed, or
+    /// `nil` (issue #129; design release-1.1.md, 3.2 to 3.4).
+    ///
+    /// It is set when the camera returns a single photo (a blank picture's retry, a comparison
+    /// shot's own photo and each interval photo included) or a bracket, with the newest frame's
+    /// preview, and it stays ``PendingPhoto/Phase/saving`` until ``captureStatus`` says how the
+    /// save ended: a confirmed save clears it; a failure leaves it ``PendingPhoto/Phase/notSaved``
+    /// until the next capture starts, without its preview when the files failed the metadata
+    /// check. A burst's frames, a focus bracket's and an astro run's set none: the spot shows the
+    /// neutral Saving tile while ``captureStatus`` is busy, as the design says for a burst.
+    ///
+    /// It never stands for a saved photo: ``sessionPhotos`` and ``lastPressPhotos`` hold saved
+    /// photos only, and ``captureStatus`` keeps its meaning for interfaces that ignore this.
+    public internal(set) var pendingPhoto: PendingPhoto?
+
+    /// The photos the camera has returned since the model was created, for
+    /// ``PendingPhoto/number``.
+    @ObservationIgnored var returnedPhotoCount = 0
+
+    /// How many exposures have dimmed the picture since the model was created: an interface
+    /// dims the picture for a moment each time it grows (design release-1.1.md, 3.2). The rule
+    /// is ``CaptureDimming``: at most once in any 0.5 seconds, and never while a burst runs.
+    public private(set) var exposureDimmings = 0
+
+    /// The dimming rule's record of the last dimming.
+    @ObservationIgnored var dimming = CaptureDimming()
 
     /// The exposure bracket being taken and saved, or `nil` when none is (docs/design/BRACKETING.md,
     /// section 4, "The card and the shutter").
@@ -371,6 +400,7 @@ public final class CameraModel {
             if !isInForeground {
                 isViewerOpen = false
                 sessionPhotos.releasePreviews()
+                pendingPhoto?.preview = nil
                 // A shutter held down as the app left may never report coming up (issue #101).
                 cancelShutterHolds()
             }
@@ -438,6 +468,8 @@ public final class CameraModel {
             await manual.subjectAreaDidChange()
         case .torchUnavailable:
             light.systemMadeTorchUnavailable()
+        case .exposureStarted:
+            if dimming.exposureStarted(at: now(), isBurstRunning: drive.burstProgress != nil) { exposureDimmings += 1 }
         }
     }
 
@@ -648,6 +680,7 @@ public final class CameraModel {
             let start = now()
             let takenAt = wallClock()
             let photo = try await backend.capturePhoto(request)
+            beginPending(photo)
             if let comparisonBackend {
                 await saveComparing(
                     photo, started: start, takenAt: takenAt, request: request, settings: settings,
@@ -736,6 +769,7 @@ public final class CameraModel {
             let start = now()
             let takenAt = wallClock()
             let photo = try await backend.capturePhoto(request)
+            beginPending(photo)
             await save(photo, lens: request.lens, takenAt: takenAt, settings: settings, captureDuration: now() - start)
         } catch .blankPicture {
             sessionStatus = .noPicture
@@ -774,6 +808,8 @@ public final class CameraModel {
             captureStatus = .failed(error)
             return
         }
+        // The newest frame the camera returned stands for the bracket until every frame is saved.
+        if let newest = photos.last { beginPending(newest) }
         guard let saver else {
             captureStatus = .failed(.savingUnavailable)
             return
@@ -799,6 +835,33 @@ public final class CameraModel {
             }
         }
         captureStatus = .savedBracket(saved)
+    }
+
+    /// Shows a photo the camera just returned as saving (``pendingPhoto``), with its preview while
+    /// the app is in the foreground. A photo of an interval series or an astro run isn't
+    /// announced when its save is slow: series have no per-photo speech.
+    ///
+    /// - Parameter photo: The photo the camera returned.
+    func beginPending(_ photo: CapturedPhoto) {
+        returnedPhotoCount += 1
+        // Privacy: a preview that arrives in the background isn't kept, as for `sessionPhotos`.
+        pendingPhoto = PendingPhoto(
+            number: returnedPhotoCount, preview: isInForeground ? photo.preview : nil, returnedAt: now(),
+            announcesSlowSave: manual.intervalProgress == nil && !astro.isRunning)
+    }
+
+    /// Settles ``pendingPhoto`` after a change of ``captureStatus``: a new capture, a confirmed
+    /// save or nothing taken clears it; a failure marks it not saved, and drops its preview when
+    /// the files failed the metadata check (design release-1.1.md, 3.2); saving leaves it.
+    private func settlePendingPhoto() {
+        switch captureStatus {
+        case .saving:
+            return
+        case .failed(let error):
+            pendingPhoto?.fail(dropsPreview: error == .metadataNotAllowed)
+        case .idle, .capturing, .saved, .savedBracket, .savedBurst:
+            pendingPhoto = nil
+        }
     }
 
     /// Adds a saved photo and its preview to ``sessionPhotos``, and the photo to
