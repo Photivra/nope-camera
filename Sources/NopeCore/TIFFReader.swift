@@ -10,7 +10,8 @@ import Foundation
 /// or hostile file produces ``MetadataInventory/problems`` and never a crash. The fuzz tests in
 /// `NopeCoreTests` feed it random and mutated files.
 struct TIFFReader {
-    /// The most directories a file may have. The app's DNG has two (IFD0 and EXIF).
+    /// The most directories a file may have. The app's DNG has up to four (IFD0, its preview,
+    /// EXIF and GPS).
     static let maximumDirectories = 64
     /// The most entries one directory may have. The app's largest has about 40.
     static let maximumEntriesPerDirectory = 1024
@@ -57,7 +58,25 @@ struct TIFFReader {
         static let tileOffsets: UInt16 = 0x0144
         /// `TileByteCounts`.
         static let tileByteCounts: UInt16 = 0x0145
+        /// `NewSubFileType`.
+        static let newSubFileType: UInt16 = 0x00FE
+        /// `ImageWidth`.
+        static let imageWidth: UInt16 = 0x0100
+        /// `ImageLength`.
+        static let imageLength: UInt16 = 0x0101
+        /// `BitsPerSample`.
+        static let bitsPerSample: UInt16 = 0x0102
+        /// `Compression`.
+        static let compression: UInt16 = 0x0103
+        /// `PhotometricInterpretation`.
+        static let photometricInterpretation: UInt16 = 0x0106
+        /// `SamplesPerPixel`.
+        static let samplesPerPixel: UInt16 = 0x0115
     }
+
+    /// `Compression` 7, JPEG: each strip is a complete JPEG stream (TIFF Technical Note 2; DNG
+    /// 1.7, `Compression`), the form of the app's preview (issue #131).
+    static let jpegCompression = 7
 
     /// The result of reading a TIFF structure.
     struct Result: Equatable {
@@ -93,6 +112,10 @@ struct TIFFReader {
     private var directoryCount = 0
     /// What has been found so far.
     private var result = Result()
+    /// Whether the file is a DNG, whose image data and embedded previews are read. Only then is
+    /// a preview's JPEG read, so a JPEG's EXIF block can never lead the readers into each other
+    /// without end.
+    private var readsDNG = false
 
     /// Creates a reader over a file's bytes.
     ///
@@ -109,6 +132,7 @@ struct TIFFReader {
     /// - Returns: Every tag, the problems, and IFD0's image data if asked for.
     static func read(_ bytes: [UInt8], extractImageData: Bool = false) -> Result {
         var reader = TIFFReader(bytes: bytes)
+        reader.readsDNG = extractImageData
         reader.run(extractImageData: extractImageData)
         return reader.result
     }
@@ -164,6 +188,9 @@ struct TIFFReader {
             result.inventory.tags.append(
                 MetadataInventory.Tag(
                     directory: directory, tag: entry.tag, text: text(of: entry), values: numbers(of: entry)))
+        }
+        if directory == .subImage && readsDNG {
+            result.inventory.previews.append(preview(in: entries))
         }
         for entry in entries {
             follow(entry, from: directory)
@@ -295,6 +322,30 @@ struct TIFFReader {
             data.append(contentsOf: bytes[offset..<offset + count])
         }
         return data
+    }
+
+    /// What a directory reached through `SubIFDs` holds: its picture's structure and, for a
+    /// single JPEG strip, the JPEG's own segments and tags (issue #131).
+    ///
+    /// - Parameter entries: The directory's entries.
+    /// - Returns: The record.
+    private func preview(in entries: [Entry]) -> MetadataInventory.EmbeddedPreview {
+        func values(_ tag: UInt16) -> [Int] {
+            entries.first { $0.tag == tag }.map(self.values(of:)) ?? []
+        }
+        let offsets = values(Tag.stripOffsets)
+        let counts = values(Tag.stripByteCounts)
+        let inBounds = offsets.count == counts.count && zip(offsets, counts).allSatisfy { $0 + $1 <= bytes.count }
+        let compression = values(Tag.compression).first
+        var jpeg: MetadataInventory?
+        if compression == Self.jpegCompression, inBounds, offsets.count == 1 {
+            jpeg = JPEGReader.read(Array(bytes[offsets[0]..<offsets[0] + counts[0]]))
+        }
+        return MetadataInventory.EmbeddedPreview(
+            newSubFileType: values(Tag.newSubFileType).first, width: values(Tag.imageWidth).first,
+            height: values(Tag.imageLength).first, bitsPerSample: values(Tag.bitsPerSample), compression: compression,
+            photometricInterpretation: values(Tag.photometricInterpretation).first,
+            samplesPerPixel: values(Tag.samplesPerPixel).first, byteCount: inBounds ? counts.reduce(0, +) : 0, jpeg: jpeg)
     }
 
     /// Records a problem.

@@ -163,3 +163,91 @@ public struct MetadataAllowlist: Equatable, Sendable {
         imageIOKeys.contains(key) || key.dictionary.map(wildcardImageIODictionaries.contains) == true
     }
 }
+
+/// What the one preview a DNG may hold must be (issue #131): a small JPEG picture for file
+/// browsers, in a directory reached through IFD0's `SubIFDs`, with nothing of its own beyond what
+/// describes the picture.
+///
+/// `NopeDevelop`'s `DNGPreviewWriter` writes exactly this; ``MetadataVerifier`` rejects anything
+/// else (AGENTS.md, "Fail closed"), and the save then keeps the file without its preview
+/// (``PhotoSaver``). Only a DNG may hold one.
+public enum DNGPreviewRules {
+    /// The preview's longest side, in pixels: the design's default (docs/design/release-1.1.md,
+    /// sections 19 and 40), until device check 19 records what file browsers need.
+    public static let longestSide = 1024
+    /// The most the preview's JPEG may take, in bytes: the budget of about 300 KB the design
+    /// sets (section 19).
+    public static let maximumByteCount = 300_000
+    /// `NewSubFileType` 1: a reduced-resolution image (DNG 1.7, chapter 4, `NewSubFileType`).
+    public static let newSubFileType = 1
+    /// `Compression` 7: JPEG, each strip a complete JPEG stream (TIFF Technical Note 2).
+    public static let compression = 7
+    /// `PhotometricInterpretation` 6: YCbCr, what a baseline JPEG holds (TIFF 6.0, section 21).
+    public static let photometricInterpretation = 6
+    /// `SamplesPerPixel` 3 and `BitsPerSample` 8, 8, 8: an 8-bit color picture.
+    public static let samplesPerPixel = 3
+    /// `BitsPerSample`: 8 for each of the three samples.
+    public static let bitsPerSample = [8, 8, 8]
+    /// `PreviewColorSpace` 2: sRGB (DNG 1.7, `PreviewColorSpace`), the picture's color space.
+    public static let previewColorSpace = 2.0
+    /// `PlanarConfiguration` 1: the samples of a pixel stored together (TIFF 6.0, section 8).
+    public static let planarConfiguration = 1.0
+
+    /// The values the preview directory's numeric tags must have, where the verifier checks
+    /// them beyond ``MetadataInventory/EmbeddedPreview``'s fields.
+    public static let tagValues: [MetadataAllowlist.TagID: [Double]] = [
+        MetadataAllowlist.TagID(.subImage, 0xC71A): [previewColorSpace],
+        MetadataAllowlist.TagID(.subImage, 0x011C): [planarConfiguration],
+    ]
+
+    /// The segments the preview's JPEG may have: what the system encoder writes for a picture
+    /// and nothing else (`JPEGReader` names; observed with ImageIO on macOS 27 and the iOS 27
+    /// Simulator, `DNGPreviewTests`). No XMP, no thumbnail and nothing after the end of the image.
+    public static let jpegBlocks: Set<String> = [
+        "jpeg:APP0:JFIF", "jpeg:APP1:Exif", "jpeg:APP2:ICC", "jpeg:APP13:empty-IPTC", "jpeg:SOF", "jpeg:DHT",
+        "jpeg:DQT", "jpeg:DRI", "jpeg:SOS", "jpeg:EOI",
+    ]
+
+    /// The tags the preview's JPEG may have in its EXIF segment: the EXIF pointer and the
+    /// picture's own `ColorSpace`, `PixelXDimension` and `PixelYDimension`, which the system
+    /// encoder writes for every JPEG. Nothing from the photo: no date, device, exposure or
+    /// location.
+    public static let jpegTags: Set<MetadataAllowlist.TagID> = [
+        MetadataAllowlist.TagID(.primary, 0x8769), MetadataAllowlist.TagID(.exif, 0xA001),
+        MetadataAllowlist.TagID(.exif, 0xA002), MetadataAllowlist.TagID(.exif, 0xA003),
+    ]
+
+    /// Why a preview isn't the one the app writes, or nothing when it is.
+    ///
+    /// - Parameter preview: The preview the read-back found.
+    /// - Returns: One short reason per difference, in English for the developer's eyes only
+    ///   (the person is told only that the preview wasn't kept).
+    public static func problems(in preview: MetadataInventory.EmbeddedPreview) -> [String] {
+        var problems: [String] = []
+        if preview.newSubFileType != newSubFileType { problems.append("not a reduced-resolution preview") }
+        if preview.compression != compression { problems.append("not JPEG-compressed") }
+        if preview.photometricInterpretation != photometricInterpretation { problems.append("not YCbCr") }
+        if preview.samplesPerPixel != samplesPerPixel || preview.bitsPerSample != bitsPerSample {
+            problems.append("not an 8-bit color picture")
+        }
+        if !hasAllowedSize(preview) { problems.append("its size is missing or too large") }
+        if preview.byteCount == 0 || preview.byteCount > maximumByteCount { problems.append("its data is missing or too large") }
+        guard let jpeg = preview.jpeg else { return problems + ["its JPEG can't be read"] }
+        problems += jpeg.problems
+        problems += jpeg.blocks.filter { !jpegBlocks.contains($0) }.map { "a JPEG block \($0)" }
+        problems += jpeg.tags.map { MetadataAllowlist.TagID($0.directory, $0.tag) }.filter { !jpegTags.contains($0) }
+            .map { "a JPEG tag \($0)" }
+        problems += jpeg.xmpProperties.map { "a JPEG XMP property \($0.name)" }
+        return problems
+    }
+
+    /// Whether a preview has both sides, each at least 1 pixel, and its longest side at most
+    /// ``longestSide``.
+    ///
+    /// - Parameter preview: The preview.
+    /// - Returns: `true` if its size is allowed.
+    static func hasAllowedSize(_ preview: MetadataInventory.EmbeddedPreview) -> Bool {
+        guard let width = preview.width, let height = preview.height else { return false }
+        return min(width, height) > 0 && max(width, height) <= longestSide
+    }
+}

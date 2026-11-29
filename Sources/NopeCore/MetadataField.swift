@@ -209,7 +209,31 @@ extension MetadataField {
     /// tag tables. A tag that isn't here is never written and fails the read-back.
     public static let catalog: [MetadataField] = structure + raw + capture + [
         software, uniqueCameraModel, artist, copyright, orientation, exifPointer, gpsPointer, makerNote,
-    ] + gpsFields
+    ] + gpsFields + preview
+
+    /// The DNG's preview for file browsers (issue #131): the `SubIFDs` pointer (`0x014A`) in IFD0,
+    /// and the preview's own directory, which holds only what a JPEG picture needs to open: its
+    /// kind, size, sample layout, compression and color space (TIFF 6.0, sections 3 and 8; TIFF
+    /// Technical Note 2; DNG 1.7, chapter 4 and `PreviewColorSpace`). No date, device, location
+    /// or other detail. A DNG may lack all of them, because a file whose preview can't be made
+    /// or fails the read-back is saved without one; ``MetadataVerifier`` checks the values.
+    /// They are listed after every other field, so a lookup by tag number alone finds IFD0's
+    /// field of the same number first.
+    static let preview: [MetadataField] = [
+        locked("SubIFDs", .primary, 0x014A, [], .imageStructure, rawOnly),
+        locked("NewSubfileType (preview)", .subImage, 0x00FE, [], .imageStructure, rawOnly),
+        locked("ImageWidth (preview)", .subImage, 0x0100, [], .imageStructure, rawOnly),
+        locked("ImageLength (preview)", .subImage, 0x0101, [], .imageStructure, rawOnly),
+        locked("BitsPerSample (preview)", .subImage, 0x0102, [], .imageStructure, rawOnly),
+        locked("Compression (preview)", .subImage, 0x0103, [], .imageStructure, rawOnly),
+        locked("PhotometricInterpretation (preview)", .subImage, 0x0106, [], .imageStructure, rawOnly),
+        locked("StripOffsets (preview)", .subImage, 0x0111, [], .imageStructure, rawOnly),
+        locked("SamplesPerPixel (preview)", .subImage, 0x0115, [], .imageStructure, rawOnly),
+        locked("RowsPerStrip (preview)", .subImage, 0x0116, [], .imageStructure, rawOnly),
+        locked("StripByteCounts (preview)", .subImage, 0x0117, [], .imageStructure, rawOnly),
+        locked("PlanarConfiguration (preview)", .subImage, 0x011C, [], .imageStructure, rawOnly),
+        locked("PreviewColorSpace", .subImage, 0xC71A, [], .colorCalibration, rawOnly),
+    ]
 
     /// The locked image structure fields.
     private static let structure: [MetadataField] = [
