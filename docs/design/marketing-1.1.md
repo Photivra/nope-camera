@@ -173,10 +173,11 @@ raw,dng,bayer,unprocessed,privacy,private,metadata,exif,c2pa,content credentials
 
 ### 4.7 What's New in 1.1.0
 
-1,522 of 4,000 characters without the tags. Plain sentences from the user-facing lines of the CHANGELOG, with Shutter Sound first as the plan orders (plan, 5.6). Every line is a 1.1 item: **a line is included only if its item shipped and its check is recorded.**
+1,642 of 4,000 characters without the tags. Plain sentences from the user-facing lines of the CHANGELOG, with Shutter Sound first as the plan orders (plan, 5.6). Every line is a 1.1 item: **a line is included only if its item shipped and its check is recorded.**
 
 ```text
 • Shutter Sound is now a setting, off by default. Where iOS requires a shutter sound, it still plays. ⟨#128, R2⟩
+• Help: a manual inside the app, with search and an A to Z of every feature and setting. It works without a connection. ⟨M18: #190 to #193⟩
 • Share a copy without its optional details from the Last Photo viewer. Choose how in Settings › Privacy › When Sharing. ⟨#132, R9⟩
 • RAW files hold a small preview, so file browsers can show a thumbnail. ⟨#131, R11⟩
 • A new photo shows at once as saving, and is marked saved only when the save is confirmed. ⟨#129 steps 1 and 2⟩
@@ -185,7 +186,7 @@ raw,dng,bayer,unprocessed,privacy,private,metadata,exif,c2pa,content credentials
 • Appearance: nine color themes, or your own two colors, from the last tile in Q. ⟨#138⟩
 • Apple Watch: start and stop a burst from the watch, and one clear status at a time. ⟨#181, #171⟩
 • When you leave the app, its picture in the app switcher is covered. ⟨#136, R10⟩
-• A name the app gives a shared copy has no date unless the file holds one. ⟨#133⟩
+• A name the app gives a shared copy has no date unless the file holds one. ⟨#133, #132, R9⟩
 • Shooting Modes: choose which modes show in the camera's row. The Burst Limit setting is gone; Start Burst stays. ⟨#172, #180⟩
 • Half-press: a light press on the Camera Control can lock focus, or focus and exposure. Off by default. ⟨#130, R6⟩
 • Level: a two-axis level when the camera points straight up. ⟨#152⟩
@@ -196,6 +197,8 @@ raw,dng,bayer,unprocessed,privacy,private,metadata,exif,c2pa,content credentials
 
 - No "bug fixes and improvements" line. Fixes that a person would notice are named in the CHANGELOG's own words when the list is final.
 - The line about taking the next photo during a save is included only if step 3 of #129 is built (R3 decides). No line says "faster" or "quicker": a speed sentence needs R3's or R15's recorded numbers, and then states what was measured.
+- A line with two sentences or two halves loses only the part whose item is open. The watch line is "Apple Watch: start and stop a burst from the watch." with #181 alone and "Apple Watch: one clear status at a time." with #171 alone; the clean view and Night Mode sentences (#175, #176) and the Shooting Modes and Burst Limit sentences (#172, #180) each stand alone. The file-name line needs Share… (#132), because a shared copy is the only file the app names; names in Photos (R7) are not claimed.
+- The Help line is the release's manual (plan 3.62). It is included only if Help is in the build with its entry points (#190, #192) and device check 38 is recorded.
 - The capture speed and battery work (#179, #104) has no line drafted. If any part ships, its line is written from `docs/design/BURST.md`'s recorded numbers.
 
 ### 4.8 Fields that don't change
@@ -225,6 +228,7 @@ Changed for 1.1.0: six iPhone images in place of the planned eight to ten, one f
 
 - **The first three** carry messages 1, 1a and 2 for someone who sees only the search result.
 - **Image 5 is new:** the 1.0.0 set showed the Sign Each Photo switch, off. This one shows a signed photo's details, which is what a signature looks like in the app. Its second line keeps "Off by default" and "not proof" on the image itself.
+- **Image 6** shows the Light Meter scale only if #184 ships with the scale: R16 must show that the offset keeps updating with a manual shutter and ISO (plan 4.3). If R16 passes only for auto exposure, the sheet is built without the scale and image 6 is captured without it.
 - **Image 6** is left out if M2's device check is open; the set then has five images, which the owner's decision allows.
 - **Not shown, as in 1.0.0:** Compare, any "before and after", a gallery of photos, and any picture presented as a result.
 
@@ -287,7 +291,7 @@ Figure: [marketing-1.1/site-home.html](marketing-1.1/site-home.html). Only `/` c
 
 | # | Section | Headline | Content | Source of the words |
 | --- | --- | --- | --- | --- |
-| 1 | Header | | The mark, "Photivra Nope Camera", and four links: Privacy, Support, Accessibility, Source code | Unchanged |
+| 1 | Header | | The mark, "Photivra Nope Camera", and four links: Privacy, Support, Accessibility, Source code. A fifth, Help, is added by group MS with the manual's pages (`manual-1.1.md`, sections 6.2 and 20.6), before Source code | Unchanged by this design |
 | 2 | Hero, on black in both themes | The wordmark lockup (the page's one `h1`), then **Unprocessed RAW. One frame per photo.** | The pronunciation line; the lead paragraph; the App Store badge with "For iPhone, iPad and Apple Watch. Free and open source."; image 1 | Lockup: AGENTS.md. Pronunciation: string 177 ⟨M16⟩. Lead: the first paragraph of `description.txt`. Promise and badge line: `home.json` |
 | 3 | The tagline, as three links | Processing? Nope. · Tracking? Nope. · Network? Nope. | Each part with its scoped sentence, linking to the section that backs it | `home.json` |
 | 4 | RAW | **One frame. Bayer DNG. Nothing merged.** | One sentence, the group's statements, image 2 | Statements: `description.txt`, group 1, word for word |
@@ -297,7 +301,7 @@ Figure: [marketing-1.1/site-home.html](marketing-1.1/site-home.html). Only `/` c
 | 8 | Limits | **Honest about the limits.** | One sentence, the group's statement, image 3, and the line "The statements in the sections above are the same as the App Store description, word for word." | Group 5, word for word |
 | 9 | Devices | **On iPhone, iPad and Apple Watch.** | The group's statements; "For everyone" beside it with a link to the accessibility page; one line saying where the screens were captured | Groups 6 and 7, word for word |
 | 10 | The site's own rules | This site keeps the same rules | Unchanged | Unchanged |
-| 11 | What you need, and open source | What you need | Devices in short with the link to the full list; the license line; the closing call to action | README; the last line of `description.txt` |
+| 11 | What you need, and open source | What you need | Devices in short with the link to the full list; the link "How to use the app" to `/help/`, on a line of its own after the devices (added by group MS, and shown only when the build has the manual's pages); the license line; the closing call to action | README; the last line of `description.txt`; `helpLink` in `home.json` |
 | 12 | Footer | | Unchanged, with "Apple Watch" kept in Apple's credit line | Unchanged |
 
 What keeps the site true is unchanged: **every statement about the app in sections 4 to 9 is a sentence of `description.txt`, placed by the build, not typed into the site.** Today the build shows the description's groups in one grid under "What it does, and what it doesn't". This design gives each group its own section with a headline, one sentence and one picture; the statements themselves are still the listing's. A group that leaves the listing leaves the site in the same build, with its headline and picture.
@@ -326,6 +330,7 @@ These sentences live in `site/content/home.json`, each with the claim ids it rel
 | `sameWords` | The statements in the sections above are the same as the App Store description, word for word. | none |
 | `captured` | Screens of Photivra Nope Camera 1.1.0, unedited. The camera screens show a photo taken by the developer in place of the live camera picture. They were captured in Apple's Simulator, which has no camera. | none (checked against how the set was made) |
 | `closing` | Download on the App Store | none |
+| `helpLink` | How to use the app | none (a link to `/help/`; it states no fact about the app) |
 
 - A headline or sentence is shown only while every claim it names is recorded. `manualHeadline` goes with its group; `signedLede` falls back to "A signature that shows whether a file has changed since it was signed." if M9 is open.
 - The tagline's three parts are never shown without their sentences, which is the rule the 1.0.0 site set for the tagline.
@@ -335,7 +340,7 @@ These sentences live in `site/content/home.json`, each with the claim ids it rel
 
 - **One App Store badge,** in the hero, under the lead paragraph: Apple's black U.S. English badge, unchanged, at least 40 px high, linking to the app's App Store page. The rules of `nope-site.md`, section 4.3, are kept: Apple's own artwork, self-hosted, shown only when `site/site.json` holds the id and `available: true`. The mockup draws a dashed placeholder because Apple's artwork is not drawn here.
 - **A closing text link,** "Download on the App Store", at the end of the page beside the repository link. It is a plain link, not a second badge, so the page keeps one badge (decision 5).
-- **Secondary:** the repository link ("github.com/Photivra/nope-camera") and the header's Source code link. No newsletter, no form, no other call to action.
+- **Secondary:** the repository link ("github.com/Photivra/nope-camera") and the header's Source code link; and, once the manual's pages exist, the link to Help of section 6.1, row 11. No newsletter, no form, no other call to action.
 - The three tagline links are in-page links to sections 4 and 5; they are navigation, not calls to action.
 
 ### 6.4 Pictures on the page
@@ -410,7 +415,7 @@ Added checks: `/llms.txt` lists exactly the sitemap's pages, with each page's ow
 
 For `scripts/site_checks.py`, each with a passing and a failing page in `scripts/test_check_site.py`, as the existing rules have:
 
-1. Title at most 60 characters; meta description 70 to 160 characters and unique.
+1. Title at most 60 characters on every page outside `/help/` (the manual's pages carry a topic's title and a suffix, and have their own limit: `manual-1.1.md`, section 20.6); meta description 70 to 160 characters and unique, on every page.
 2. No skipped heading level; every `section` named by a heading that exists.
 3. `og:title` and `og:description` equal the page's; the social image is 1200 × 630.
 4. JSON-LD: every `screenshot` is a picture on the page with its caption; no `featureList`, award or rating; `softwareVersion` equals the app's version.
@@ -419,12 +424,12 @@ For `scripts/site_checks.py`, each with a passing and a failing page in `scripts
 7. Every statement in sections 4 to 9 is a bullet of `description.txt`; every description heading has a section entry in `home.json` (today's rule for the `groups` map, extended).
 8. Each tagline part is followed by a sentence with claim ids.
 9. At most one App Store badge on a page.
-10. `/llms.txt` matches the sitemap; the section ids exist.
+10. `/llms.txt` lists every page of the sitemap with its own title and description, and no other page; the section ids exist. When the manual's pages are built, the file may also list, under a "Help" heading, `/help/index.json`, `/llms-full.txt` and one Markdown address for each topic (`manual-1.1.md`, section 20.6).
 11. The three sources of the pronunciation line agree (already planned, plan 3.57).
 
 ## 8. Claim table
 
-C1 to C12 are the claims of `docs/store/README.md` and keep their checks there. M1 to M17 are new to the listing; group K adds them to that table, with their own numbers there, as each is recorded. "1.1 item" names what the claim waits for in 1.1.0; "none" means the feature shipped in 1.0.0 and only its check is open. **A row whose gate is open at submission is handled as its last column says. No softened version of a sentence is used in its place.**
+C1 to C12 are the claims of `docs/store/README.md` and keep their checks there. M1 to M17 are new to the listing; group K adds them to that table, with their own numbers there, as each is recorded. "1.1 item" names what the claim waits for in 1.1.0; "none" means the feature shipped in 1.0.0 and only its check is open. In `docs/store/README.md` the new claims take the numbers after C12 in this order: M1 to M17 are C13 to C29, and M18 is C30. A claim joins that table, and `CLAIM_IDS` in `scripts/build-site.py`, only when its proof is recorded, so the site build fails on a sentence in `site/content/` that names a claim whose check is not recorded; that is how "recorded" is enforced, and group K writes a sentence into a store file only when its row is in the table. **A row whose gate is open at submission is handled as its last column says. No softened version of a sentence is used in its place.**
 
 ### 8.1 Claims already in the listing
 
@@ -470,10 +475,20 @@ C1 to C12 are the claims of `docs/store/README.md` and keep their checks there. 
 | M14 | Light Meter: a reflected-light reading from the camera's own meter, with suggested settings; the app states its limits | Control group, bullet 3; What's New; the scale in image 6 | **#184** (group LM); **R16** go or no-go; **decision 59** | R16's table in `docs/TESTING.md`; `LightMeterTests`, `LightMeterUITests` | The bullet and the line are removed; image 6 is captured without the scale. If R16 passes only for auto exposure: "with suggested settings" is removed |
 | M15 | Appearance: nine color themes, or your own two colors | Control group, bullet 5; What's New | **#138** (groups T1, T2); decisions 49, 50, 54; the gate of plan 4.2 on the Sufficient Contrast and Dark Interface statements | `AppearanceThemeUITests.swift` (each provided theme at 7:1) | The bullet and the line are removed. If only T1 ships (no custom colors): "Appearance: nine color themes." The number is counted from the release build |
 | M16 | The pronunciation line | Description, second line; site hero | **#183** (group K) | The site check that compares the three sources | The line is removed from both |
-| W | Each What's New line | Section 4.7 | The issue and gate named in its tag: **#128/R2**, **#129** (steps 1 and 2; **step 3 by R3 and decision 8**), **#130/R6**, **#133** (**R7** for names in Photos, not claimed here), **#137** (decisions 26, 47), **#144**, **#152**, **#171** (decision 56), **#172**, **#175**, **#176**, **#180**, **#181** | The acceptance checks of plan section 6 and the device checks of section 7 | The line is removed |
+| M18 | Help: a manual inside the app, with search and an A to Z; it works without a connection | What's New; the home page's `helpLink` and the site's `/help/` pages name no claim | **The manual** (plan 3.62: #190, #191, #192; pictures #193 are not claimed) | `ManualUITests`, `HelpLinksUITests`; `scripts/check-no-networking.sh` (C4); **device check 38** (Help opens and searches in Airplane Mode; App Privacy Report lists no domain) | The line is removed. If Help ships without its pictures, the line stands: it names none |
+| W | Each What's New line | Section 4.7 | The issue and gate named in its tag: **#128/R2**, **#129** (steps 1 and 2; **step 3 by R3 and decision 8**), **#130/R6**, **#133** (with **#132 and R9**, since a shared copy is the only file the app names; **R7** for names in Photos, not claimed here), **#137** (decisions 26, 47), **#144**, **#152**, **#171** (decision 56), **#172**, **#175**, **#176**, **#180**, **#181** | The acceptance checks of plan section 6 and the device checks of section 7 | The line is removed |
 | (none) | Capture speed and battery | Nowhere: no sentence is drafted | **#179** parts 1 to 6 and **#104** by **R15**; **decision 58** (zero shutter lag) | `docs/design/BURST.md` and `docs/POWER.md`, the numbers before and after | Nothing to remove. A sentence is written only from recorded numbers |
 
 Read with the plan's gates: every "if it fails" outcome of plan sections 4.1 to 4.3 maps to one row above, and the copy for both outcomes is written here, so no wording has to be invented at release.
+
+### 8.4 Found in the gap audit of 2026-11-29: open for the owner
+
+Issue 197 found that the Astro sentence in the app said "RAW frames" where the chosen formats decide what is saved. The store text, the site copy and the manual were read for the same kind of statement. Nothing below is changed in this design until the owner decides; each is a question with a recommendation, and group K writes the decided wording.
+
+1. **"Each photo is a RAW" when RAW can be turned off.** RAW is on from the start, but Formats lets a person turn it off and save only HEIF or JPEG (at least one format stays on). These sentences say or imply that every photo from a lens that can save RAW is saved as a RAW file: the RAW group's first bullet ("On a lens that can save RAW, each photo is a single-frame Bayer RAW (DNG)", in the listing since 1.0.0, claim C1); the lead ("saves unprocessed RAW wherever the lens allows it: one frame of sensor data per photo"); the promotional texts ("Unprocessed RAW wherever the lens allows"); message 1 of section 2; the meta description; and the manual's topic `unprocessed`. What stays true with RAW off: each photo is still one frame, never merged, and the copy is developed by the app from that frame's RAW data (C3). (a) **Recommended:** say the default where a sentence says "each photo": the bullet becomes "With RAW on, as it is from the start, each photo from a lens that can save RAW is a single-frame Bayer RAW (DNG). These photos are never ProRAW or merged frames.", the lead becomes "saves unprocessed RAW by default, wherever the lens allows it", and the third bullet becomes "You can also save HEIF or JPEG, or save them in place of the RAW: the app develops them from the same single frame, with noise reduction, sharpening and local tone mapping turned off." Headlines, the subtitle and the captions are unchanged: they name the file kind and do not say "each photo". (b) Change only the third bullet, so the choice to save without RAW is stated once. (c) No change. *Reason: (a) is the correction issue 197 makes in the app, applied to the listing; the lead promise is as strong, and no sentence depends on a setting staying at its default.*
+2. **"Night Mode turns the whole screen red on black"** (M4). The system's keyboard, menus, alerts and share sheet are drawn by iOS and are not red (`night-search-field.md`, section 1), and until #176 ships the status bar is the system's. (a) **Recommended:** "Night Mode turns the app's own screens red on black." (b) Keep the sentence, with the all-red pixel check as its proof for the screens the check covers. *Reason: the check samples the app's views; the sentence should claim what the check shows.*
+3. **The signing-first page's promotional text** says "A signature shows whether a file has changed." Section 3 gives the wording as "has changed since it was signed", so that it is not read as "since it was taken". (a) **Recommended:** "Cryptographically sign photos with Content Credentials (C2PA), a new key each time. A signature shows if a file changed since signing. It is not proof of who took a photo." (171 of 170); if M9 is open, "Sign photos with…", 153. (b) Keep it as drafted. *Reason: the limit of 170 characters cut the phrase the wording rules ask for.*
+4. **Help in the description.** The manual is the largest addition of 1.1.0 and has a What's New line (M18) but no sentence in the description, which has room (3,679 of 4,000). (a) **Recommended:** one bullet in "FOR EVERYONE", after the accessibility statements: "Help, a manual inside the app, explains each feature and setting, with search. It works without a connection." ⟨M18⟩ (b) What's New only. *Reason: a person deciding whether to install benefits from knowing the app explains itself; the sentence makes no claim beyond C4 and what device check 38 records.*
 
 ## 9. Where this is built
 
