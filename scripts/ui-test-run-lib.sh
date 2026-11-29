@@ -88,8 +88,9 @@ for line in open(log, errors="replace"):
     line = line.rstrip("\n")
     match = failure.search(line)
     # An expected failure (XCTExpectFailure, as in tapIfStillThere) doesn't fail its test, so it
-    # is never a test's first failure.
-    if match and "expected failure" not in match.group(4).lower():
+    # is never a test's first failure. XCTest starts its message with "Expected failure:"; a real
+    # failure whose own text mentions an expected failure further on still counts.
+    if match and not match.group(4).lstrip().startswith("Expected failure:"):
         messages.setdefault(match.group(2) + "/" + match.group(3), match.group(4).strip()[:300])
         continue
     match = pattern.match(line)

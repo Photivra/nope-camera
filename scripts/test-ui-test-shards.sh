@@ -273,10 +273,15 @@ printf '%s\n' "Test Case '-[T.C testOne]' started." \
   "Test Case '-[T.C testOne]' failed (4.0 seconds)." \
   "Test Case '-[T.C testTwo]' started." \
   "/path/A.swift:9: error: -[T.C testTwo] : Expected failure: The element went away by itself before the tap.: No matches found" \
-  "Test Case '-[T.C testTwo]' passed (2.0 seconds)." >"$log"
+  "Test Case '-[T.C testTwo]' passed (2.0 seconds)." \
+  "Test Case '-[T.C testThree]' started." \
+  "/path/A.swift:20: error: -[T.C testThree] : XCTAssertEqual failed - the expected failure: count" \
+  "Test Case '-[T.C testThree]' failed (1.0 seconds)." >"$log"
+check "a real failure that mentions an expected failure keeps its text" "$(NOPE_UI_TEST_RETRY=0 "$lib" --results "$log" 1 | rows | tail -1)" \
+  "C/testThree failed failed 1.0 once XCTAssertEqual failed - the expected failure: count False"
 check "an expected failure isn't the first failure" "$(NOPE_UI_TEST_RETRY=0 "$lib" --results "$log" 1 | rows | head -1)" \
   "C/testOne failed failed 4.0 once XCTAssertTrue failed - the photo False"
-check "a test with only an expected failure passed" "$(NOPE_UI_TEST_RETRY=0 "$lib" --results "$log" 1 | rows | tail -1)" \
+check "a test with only an expected failure passed" "$(NOPE_UI_TEST_RETRY=0 "$lib" --results "$log" 1 | rows | sed -n 2p)" \
   "C/testTwo passed passed 2.0 once - False"
 rm -f "$log"
 
