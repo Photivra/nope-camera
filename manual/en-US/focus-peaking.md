@@ -4,8 +4,9 @@ title: Focus Peaking
 summary: Focus Peaking marks the sharpest edges in the picture, so you can see what is in focus.
 kind: reference
 keywords: peaking, focus check, sharp, sharpness, edges, magenta, manual focus
-index: Focus Peaking = settings.overlays.focusPeaking; Peaking (see); Sharp edges, highlighted
+index: Focus Peaking = settings.overlays.focusPeaking; Peaking (see); Sharp edges, highlighted; Focus Peaking, in Q > #where = q.focusPeaking
 settings: settings.overlays.focusPeaking
+controls: q.focusPeaking
 since: 1.0.0
 related: focus-aids, manual-focus-wb, bracketing
 tests: ViewfinderOverlayTests, OverlayUITests, LiveViewTests

@@ -4,8 +4,9 @@ title: Presets
 summary: Save every setting under a name, apply it later with one tap, or go back to Factory Defaults.
 kind: task
 keywords: preset, presets, profile, saved settings, reset, restore, defaults, factory, custom mode
-index: Presets = settings.presets; Presets, in Q; Factory Defaults = settings.presets.factoryDefaults; Save Current Settings = settings.presets.saveCurrent; Undo, after a preset > #apply; Reset all settings (see)
+index: Presets = settings.presets; Presets, in Q = q.presets; Factory Defaults = settings.presets.factoryDefaults; Save Current Settings = settings.presets.saveCurrent; Undo, after a preset > #apply; Reset all settings (see)
 settings: settings.presets, settings.presets.factoryDefaults, settings.presets.saveCurrent
+controls: q.presets
 screens: settings.presets, sheet.presets
 since: 1.0.0
 related: find-a-setting, quick-menu

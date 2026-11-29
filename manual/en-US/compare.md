@@ -4,7 +4,8 @@ title: Compare
 summary: See your photo next to a second photo of the same scene finished by iOS; only your photo is saved.
 kind: task
 keywords: compare, comparison, side by side, before and after, iphone camera, difference, split
-index: Compare; Compare, turning off > #notes; Split, in Compare > #look; Side by side (see)
+index: Compare = q.compare; Compare, turning off > #notes; Split, in Compare > #look; Side by side (see)
+controls: q.compare
 since: 1.0.0
 related: unprocessed, whats-in-this-photo, quick-menu
 tests: ComparisonTests, ComparisonCaptureTests, MetadataComparisonTests, ComparisonUITests

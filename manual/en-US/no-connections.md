@@ -8,7 +8,7 @@ index: App Privacy Report; Internet, no connection (see); Offline, using the app
 since: 1.0.0
 claims: C4, C5
 related: honesty-screen, where-photos-go
-tests: NopeAppUITests
+tests: scripts/check-no-networking.sh
 ---
 
 {ui:nope. contains no networking code and makes no network connections.} It needs no account and works with no connection. You can check this with App Privacy Report, a feature of iOS.

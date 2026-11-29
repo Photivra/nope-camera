@@ -4,8 +4,9 @@ title: Histogram and Live Camera Readout
 summary: A brightness graph of the preview, and a list of the camera's live values over the picture.
 kind: reference
 keywords: histogram, clipping, blown highlights, overexposed, underexposed, stats, readout, exif, values, technical, nerd
-index: Histogram = settings.overlays.histogram; Highlights clipped > #histogram; Shadows clipped > #histogram; Clipping, in the preview > #histogram; Live Camera Readout = settings.overlays.liveReadout; Readout, in Q > #readout; Keep Readout in Clean View = settings.overlays.keepReadout
+index: Histogram = settings.overlays.histogram; Highlights clipped > #histogram; Shadows clipped > #histogram; Clipping, in the preview > #histogram; Live Camera Readout = settings.overlays.liveReadout; Readout, in Q > #readout = q.liveReadout; Keep Readout in Clean View = settings.overlays.keepReadout
 settings: settings.overlays.histogram, settings.overlays.liveReadout, settings.overlays.keepReadout
+controls: q.liveReadout
 since: 1.0.0
 related: viewfinder-overlays, manual-controls, pro-tools
 tests: OverlayUITests, OverlayTextTests, LiveViewTests
