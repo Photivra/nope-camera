@@ -212,7 +212,14 @@ extension NopeAppUITests {
         XCTAssertTrue(stop.waitForExistence(timeout: 5))
         try auditScrollingScreen(app)
         tapIfStillThere(stop)
-        XCTAssertTrue(element(app, containing: "photos saved").waitForExistence(timeout: 20))
+        // The ended card: the summary when the tap stopped the burst, or why it stopped when it
+        // ended on its own at 50 photos during the audit. "Saving: … photos saved" comes first,
+        // so the card is waited for by Start Burst, which only the ended card has here.
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 30))
+        XCTAssertTrue(start.waitForExistence(timeout: 20))
+        XCTAssertTrue(
+            element(app, containing: "photos saved").exists || element(app, containing: "Burst stopped at 50 photos").exists,
+            "the ended card")
         try auditScrollingScreen(app)
     }
 
@@ -246,9 +253,12 @@ extension NopeAppUITests {
         XCTAssertTrue(stop.waitForExistence(timeout: 5))
         XCTAssertEqual(nonRedPixels(app, outside: app.otherElements["Viewfinder"].frame), 0)
         try audit(app)
-        // No Stop after the audit: the burst may have ended on its own at 50 photos; it does by
-        // then either way.
-        XCTAssertTrue(element(app, containing: "photos saved").waitForExistence(timeout: 60))
+        // No Stop after the audit: nothing stops this burst, so it ends on its own at 50 photos,
+        // and the ended card says why ("Burst stopped at 50 photos, the most one burst takes.",
+        // docs/design/BURST.md, 3.6). Only a burst the person stops has the "photos saved"
+        // summary.
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 60), "the burst didn't end at 50 photos")
+        XCTAssertTrue(element(app, containing: "Burst stopped at 50 photos").waitForExistence(timeout: 15))
         XCTAssertEqual(nonRedPixels(app, outside: app.otherElements["Viewfinder"].frame), 0)
     }
 
