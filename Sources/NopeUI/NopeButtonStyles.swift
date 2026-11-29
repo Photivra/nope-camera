@@ -7,7 +7,7 @@ import SwiftUI
 // | Type          | Swift                                         |
 // | ------------- | --------------------------------------------- |
 // | Primary       | `ShutterButton` (ShutterButton.swift)         |
-// | Icon          | `NopeIconButtonStyle(size:isSelected:)`       |
+// | Icon          | `NopeIconButtonStyle(size:isSelected:prominence:)` |
 // | Capsule       | `NopeCapsuleStyle(isSelected:role:size:…)`    |
 // | Tile          | `NopeTileStyle(isOn:minHeight:alignment:)`    |
 // | Pill and chip | `NopePillStyle(isSelected:isOnPicture:)`, `WarningChip` |
@@ -38,6 +38,20 @@ enum NopeIdleFill: Equatable, Sendable {
     case none
 }
 
+/// How strongly an unselected icon button is drawn (release-1.1.md, section 1).
+enum NopeControlProminence: Equatable, Sendable {
+    /// The full look of every custom control: the fill, and the label in the text color.
+    case standard
+
+    /// A quieter look for a button that is always there but seldom needed, on the camera's solid
+    /// row: no fill, and a ``NopeSize/quietOutline`` ring and the symbol in
+    /// ``NopeColor/quietControl``; in night mode both in the night outline's red. With Increase
+    /// Contrast it is ``standard``'s look, and in night mode with Increase Contrast both are the
+    /// full night red. Only Show Controls in clean view uses it (issue #120), and only where its
+    /// spot is on the solid row or column, never over the picture or a material.
+    case quiet
+}
+
 /// The colors of a custom control in one state, resolved from the tokens. It is plain data, so
 /// the rules are tested without drawing.
 ///
@@ -64,10 +78,14 @@ struct NopeControlAppearance: Equatable {
     /// The label's secondary color, for a tile's name or a readout's mode letter.
     let secondaryLabel: Color
 
-    /// The outline, or `nil` for none. Its width is ``NopeSize/outline``.
+    /// The outline, or `nil` for none. Its width is ``outlineWidth``.
     let outline: Color?
 
-    /// Creates an appearance. Use ``resolve(isSelected:idleFill:isDestructive:isNightMode:increaseContrast:)``
+    /// The outline's width, in points: ``NopeSize/outline`` (1), or ``NopeSize/quietOutline``
+    /// (1.5) for the ring of a ``NopeControlProminence/quiet`` button.
+    let outlineWidth: CGFloat
+
+    /// Creates an appearance. Use ``resolve(isSelected:idleFill:isDestructive:prominence:isNightMode:increaseContrast:)``
     /// to get the one the design gives a state.
     ///
     /// - Parameters:
@@ -75,11 +93,13 @@ struct NopeControlAppearance: Equatable {
     ///   - label: The label's primary color.
     ///   - secondaryLabel: The label's secondary color.
     ///   - outline: The outline, or `nil` for none.
-    init(fill: Fill, label: Color, secondaryLabel: Color, outline: Color?) {
+    ///   - outlineWidth: The outline's width, in points. Defaults to ``NopeSize/outline``.
+    init(fill: Fill, label: Color, secondaryLabel: Color, outline: Color?, outlineWidth: CGFloat = NopeSize.outline) {
         self.fill = fill
         self.label = label
         self.secondaryLabel = secondaryLabel
         self.outline = outline
+        self.outlineWidth = outlineWidth
     }
 
     /// The appearance of a control.
@@ -88,17 +108,23 @@ struct NopeControlAppearance: Equatable {
     ///   - isSelected: Whether the control is selected or on.
     ///   - idleFill: What the control is filled with when it isn't selected.
     ///   - isDestructive: Whether the label is a destructive action, such as Stop.
+    ///   - prominence: How strongly the control is drawn when it isn't selected. Defaults to
+    ///     ``NopeControlProminence/standard``; ``NopeControlProminence/quiet`` is for Show
+    ///     Controls (``quiet(isNightMode:increaseContrast:)``).
     ///   - isNightMode: Whether night mode is on.
     ///   - increaseContrast: Whether Increase Contrast is on.
     /// - Returns: The fill, label colors and outline.
     static func resolve(
-        isSelected: Bool, idleFill: NopeIdleFill, isDestructive: Bool = false, isNightMode: Bool,
-        increaseContrast: Bool
+        isSelected: Bool, idleFill: NopeIdleFill, isDestructive: Bool = false,
+        prominence: NopeControlProminence = .standard, isNightMode: Bool, increaseContrast: Bool
     ) -> NopeControlAppearance {
         if isSelected {
             return NopeControlAppearance(
                 fill: .color(NopeColor.selectedFill), label: NopeColor.selectedLabel,
                 secondaryLabel: isNightMode ? NopeColor.selectedLabel : NopeColor.selectedLabelSecondary, outline: nil)
+        }
+        if prominence == .quiet, let quiet = quiet(isNightMode: isNightMode, increaseContrast: increaseContrast) {
+            return quiet
         }
         if isNightMode {
             // On is filled and off is outlined; every label is the full night red, because a
@@ -120,6 +146,36 @@ struct NopeControlAppearance: Equatable {
         return NopeControlAppearance(
             fill: fill, label: label, secondaryLabel: NopeColor.stripIdle,
             outline: increaseContrast ? NopeColor.labelSecondary : nil)
+    }
+
+    /// The quiet look of an unselected button (release-1.1.md, 1.2), or `nil` where the design
+    /// gives it the standard look: with Increase Contrast outside night mode.
+    ///
+    /// | State | Fill | Ring and symbol | On black |
+    /// | --- | --- | --- | --- |
+    /// | Normal | none | ``NopeColor/quietControl`` (`#767676` with Standard) | 4.62:1 |
+    /// | Increase Contrast | the standard look (`nil`) | | 21:1 and 9.68:1 |
+    /// | Night Mode | none | ``NopeColor/nightOutlineUnderMultiply`` (`#CC0000`) | 3.57:1 |
+    /// | Night Mode with Increase Contrast | none | ``NopeColor/label`` (`#FF0000`) | 5.25:1 |
+    ///
+    /// A symbol and its ring are held to 3:1 (WCAG 2.2, 1.4.11), not the 4.5:1 of text; the
+    /// gray keeps 4.5:1, so a screenshot still measures above 3:1 after anti-aliasing. In night
+    /// mode the theme drawn is Standard, so the two night rows hold in every theme.
+    ///
+    /// - Parameters:
+    ///   - isNightMode: Whether night mode is on.
+    ///   - increaseContrast: Whether Increase Contrast is on.
+    /// - Returns: The quiet appearance, or `nil` for the standard one.
+    static func quiet(isNightMode: Bool, increaseContrast: Bool) -> NopeControlAppearance? {
+        let color: Color
+        switch (isNightMode, increaseContrast) {
+        case (false, true): return nil
+        case (false, false): color = NopeColor.quietControl
+        case (true, false): color = NopeColor.nightOutlineUnderMultiply
+        case (true, true): color = NopeColor.label
+        }
+        return NopeControlAppearance(
+            fill: .none, label: color, secondaryLabel: color, outline: color, outlineWidth: NopeSize.quietOutline)
     }
 }
 
@@ -148,7 +204,7 @@ struct NopeControlBackground<S: InsettableShape>: ViewModifier {
         filled(content)
             .overlay {
                 if let outline = appearance.outline {
-                    shape.strokeBorder(outline, lineWidth: NopeSize.outline)
+                    shape.strokeBorder(outline, lineWidth: appearance.outlineWidth)
                 }
             }
     }
@@ -202,9 +258,10 @@ struct NopePressEffect: ViewModifier {
 /// A round symbol button: 44 points across by default, 52 for Q (docs/design/tokens.md, "Icon").
 ///
 /// Use it for Switch Camera, Q, minus and plus, close, Show Controls and More. Selected (Q while
-/// its panel is open) is filled white with a black symbol. The button can't grow with the text
-/// size, so its label is shown in the Large Content Viewer; give the button an accessibility
-/// label.
+/// its panel is open) is filled white with a black symbol. Show Controls is quiet
+/// (``NopeControlProminence/quiet``): a ring and the symbol in a dim color, with no fill. The
+/// button can't grow with the text size, so its label is shown in the Large Content Viewer; give
+/// the button an accessibility label.
 ///
 /// ```swift
 /// Button(action: toggleQuickMenu) {
@@ -228,6 +285,10 @@ struct NopeIconButtonStyle: ButtonStyle {
     /// rows, or the tile fill on a hint over the picture.
     let idleFill: NopeIdleFill
 
+    /// How strongly the button is drawn when it isn't selected: ``NopeControlProminence/quiet``
+    /// for Show Controls on the camera's solid row, ``NopeControlProminence/standard`` otherwise.
+    let prominence: NopeControlProminence
+
     /// Whether night mode is on.
     @Environment(\.isNightMode) private var isNightMode
 
@@ -242,14 +303,18 @@ struct NopeIconButtonStyle: ButtonStyle {
     ///   - isSelected: Whether the button is selected, as Q is while its panel is open.
     ///   - cornerRadius: The corner radius of a rounded square, or `nil` for the circle.
     ///   - idleFill: The fill when not selected. Defaults to the control fill.
+    ///   - prominence: How strongly the button is drawn when not selected. Defaults to
+    ///     ``NopeControlProminence/standard``. Use ``NopeControlProminence/quiet`` only where the
+    ///     button sits on the camera's solid row or column.
     init(
         size: CGFloat = NopeSize.iconButton, isSelected: Bool = false, cornerRadius: CGFloat? = nil,
-        idleFill: NopeIdleFill = .control
+        idleFill: NopeIdleFill = .control, prominence: NopeControlProminence = .standard
     ) {
         self.size = size
         self.isSelected = isSelected
         self.cornerRadius = cornerRadius
         self.idleFill = idleFill
+        self.prominence = prominence
     }
 
     /// The button's shape: a circle is a rounded square with half its side as the radius.
@@ -263,7 +328,7 @@ struct NopeIconButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         let appearance = NopeControlAppearance.resolve(
             isSelected: isSelected, idleFill: idleFill, isDestructive: configuration.role == .destructive,
-            isNightMode: isNightMode, increaseContrast: contrast == .increased)
+            prominence: prominence, isNightMode: isNightMode, increaseContrast: contrast == .increased)
         configuration.label
             .foregroundStyle(appearance.label)
             .environment(\.nopeSecondaryLabel, appearance.secondaryLabel)
@@ -626,6 +691,18 @@ public struct NopeButtonGallery: View {
                             .accessibilityLabel(Text(verbatim: "Increase, disabled"))
                     }
                 }
+                section("Quiet icon") {
+                    // Show Controls in clean view (issue #120), and its Increase Contrast look,
+                    // which the UI tests can't turn on: the system setting has no launch argument.
+                    HStack(spacing: NopeSize.targetGap) {
+                        Button {} label: { Image(systemName: "eye").font(.title3) }
+                            .buttonStyle(NopeIconButtonStyle(size: NopeSize.thumbnail, prominence: .quiet))
+                            .accessibilityLabel(Text(verbatim: "Show Controls"))
+                        Button {} label: { QuietIncreasedContrastSample(isNightMode: isNightMode) }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text(verbatim: "Show Controls, Increase Contrast"))
+                    }
+                }
                 section("Capsule") {
                     flow {
                         Button {} label: { Label { Text(verbatim: "Auto") } icon: { Image(systemName: "slider.horizontal.3") } }
@@ -716,6 +793,34 @@ public struct NopeButtonGallery: View {
     private func readout(mode: String, value: String, isOpen: Bool) -> some View {
         Button {} label: { GalleryReadoutLabel(mode: mode, value: value) }
             .buttonStyle(NopeTileStyle(isOn: isOpen, minHeight: NopeSize.readout, alignment: .center))
+    }
+}
+
+/// The quiet icon button as Increase Contrast draws it, in the gallery: the eye in
+/// ``NopeSize/thumbnail`` with the appearance ``NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isNightMode:increaseContrast:)``
+/// gives the quiet prominence with Increase Contrast, drawn by ``NopeControlBackground`` as
+/// ``NopeIconButtonStyle`` draws it.
+struct QuietIncreasedContrastSample: View {
+    /// Whether the gallery is in night mode.
+    let isNightMode: Bool
+
+    /// Creates the sample.
+    ///
+    /// - Parameter isNightMode: Whether the gallery is in night mode.
+    init(isNightMode: Bool) {
+        self.isNightMode = isNightMode
+    }
+
+    /// The eye in its circle.
+    var body: some View {
+        let appearance = NopeControlAppearance.resolve(
+            isSelected: false, idleFill: .control, prominence: .quiet, isNightMode: isNightMode, increaseContrast: true)
+        Image(systemName: "eye")
+            .font(.title3)
+            .foregroundStyle(appearance.label)
+            .frame(width: NopeSize.thumbnail, height: NopeSize.thumbnail)
+            .modifier(NopeControlBackground(appearance: appearance, shape: Circle()))
+            .contentShape(Circle())
     }
 }
 

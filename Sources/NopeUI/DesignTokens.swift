@@ -186,6 +186,10 @@ enum NopeSize {
     /// (docs/design/design-system.html). Not in tokens.md.
     static let warningOutline: CGFloat = 1.5
 
+    /// 1.5 points: the ring of a quiet icon button, Show Controls in clean view
+    /// (``NopeControlProminence/quiet``; release-1.1.md, 1.2).
+    static let quietOutline: CGFloat = 1.5
+
     /// Every size token whose name is a row of docs/design/tokens.md, with its value, in the order
     /// of the table, for the tests and the gallery. The values named only in the table's notes
     /// (``shutterRing``, ``shutterDisc``, ``capsuleLarge``, ``lensItemMinWidth``) and those not in
@@ -198,6 +202,7 @@ enum NopeSize {
             ("statusRow", statusRow), ("lensRow", lensRow), ("driveRow", driveRow),
             ("shutterRowMin", shutterRowMin), ("column", column), ("scrollingPicture", scrollingPicture),
             ("panelMaxWidth", panelMaxWidth), ("focusSquare", focusSquare), ("startMark", startMark),
+            ("quietOutline", quietOutline),
         ]
     }
 
@@ -352,6 +357,14 @@ enum NopeColor {
     /// Themed. An 83% gray (`#D4D4D4`, 14.1:1 on black): unselected drive words and tile names.
     /// The mockups draw it as `#D1D1D6`.
     static var stripIdle: Color { themed(Color(white: 0.83), \.stripIdle) }
+
+    /// Themed. A 46% gray (`#767676`, 4.62:1 on black): the ring and the symbol of a quiet icon
+    /// button, Show Controls in clean view (``NopeControlProminence/quiet``; release-1.1.md,
+    /// 1.2). It is the darkest common gray that keeps 4.5:1 on black, so a screenshot still
+    /// measures above the 3:1 a symbol needs (WCAG 2.2, 1.4.11) after anti-aliasing. In another
+    /// theme, the theme's secondary text, which the palette holds at 4.5:1 or more on its
+    /// background.
+    static var quietControl: Color { themed(Color(white: 0x76 / 255), \.labelSecondary) }
 
     /// Themed. Black: the label on ``selectedFill``.
     static var selectedLabel: Color { themed(.black, \.selectedLabel) }
@@ -590,6 +603,7 @@ enum NopeColor {
             ("launchBackground", launchBackground), ("mark", mark), ("markPeriod", markPeriod),
             ("background", background), ("panel", panel), ("primaryActionFill", primaryActionFill),
             ("primaryActionLabel", primaryActionLabel), ("labelSecondaryLight", labelSecondaryLight),
+            ("quietControl", quietControl),
         ]
     }
 
