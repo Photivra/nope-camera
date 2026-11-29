@@ -119,11 +119,13 @@ Run on the Mac with `taskpolicy -b nice -n 19`; no Xcode, no Simulator, no brows
 - `scripts/build-site.py --preview`: builds.
 - `scripts/site_checks.py --preview _site`: fails only on the content point below (three topics
   linked from one other topic each). Everything else passes.
-- `scripts/test-check-site.sh`: RESULT_TESTS.
+- `scripts/test-check-site.sh`: 147 passed, 0 failed (91 before this branch).
 - `scripts/check-manual.sh` and `scripts/check-manual.sh --site _site`: pass (64 topics; the
   committed app file is not compared until group MA adds it).
-- `scripts/test-check-manual.sh`: RESULT_MANUAL_TESTS.
-- `scripts/check-repo.sh`: RESULT_REPO.
+- `scripts/test-check-manual.sh`: 155 of 155 cases passed (`manual_tool.py` is unchanged).
+- `scripts/check-repo.sh`: fails only on `llms.txt` not listing `MT.md` and `MW.md`, as on
+  `int-1.1.0` before this branch (integration's, per MT's notes); this file is listed.
+- `scripts/check-security.sh`: passed.
 - Not run: the Nu HTML Checker, the browser checks and Lighthouse (Chrome-heavy, left for a quiet
   Mac or CI); `node --check` passes on the three changed scripts.
 
