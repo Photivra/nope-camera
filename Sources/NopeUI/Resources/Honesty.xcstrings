@@ -1,6 +1,10 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@, of which preview %@" : {
+      "comment" : "In the photo details: the RAW file's size, and how much of it is the preview for file browsers, such as 24.6 MB, of which preview 0.2 MB. Both placeholders are sizes in the system's file size format. Draft wording for the Honesty review (issue #131).",
+      "extractionState" : "manual"
+    },
     "%lld of %lld photos saved" : {
       "comment" : "Burst card on the camera and VoiceOver after a burst with a Burst Limit: how many photos it saved of the photos one press asked for, such as 10 of 10 or 4 of 10. Draft wording for the Honesty review (issue #121).",
       "extractionState" : "manual"
@@ -396,6 +400,14 @@
     },
     "JPEG with some device processing" : {
       "comment" : "Spoken format name for the no-RAW fallback. JPEG is a file format name.",
+      "extractionState" : "manual"
+    },
+    "JPEG, %lld pixels" : {
+      "comment" : "VoiceOver reading of the value of the Preview for file browsers row in the photo details, such as JPEG, 1024 pixels. JPEG is a file format name. Draft wording for the Honesty review (issue #131).",
+      "extractionState" : "manual"
+    },
+    "JPEG, %lld px" : {
+      "comment" : "In the photo details: the value of the Preview for file browsers row, its format and the pixels on its longest side, such as JPEG, 1024 px. px is the short form of pixels. JPEG is a file format name. Draft wording for the Honesty review (issue #131).",
       "extractionState" : "manual"
     },
     "Keep Screen On" : {
@@ -910,6 +922,10 @@
       "comment" : "Privacy note under the settings presets: presets are never synced or sent, but device backups (iCloud Backup or a computer) include them with the other settings (docs/PRIVACY.md, \"Settings presets\"). Keep \"nope.\" unchanged. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
+    "Preview for file browsers" : {
+      "comment" : "Row in the photo details, under the RAW file: the small JPEG picture inside the RAW file that Finder, Files and other file browsers show as its thumbnail. Name it as a preview, never as the photo. Draft wording for the Honesty review (issue #131).",
+      "extractionState" : "manual"
+    },
     "Preview Not Kept" : {
       "comment" : "Title in the Last Photo viewer when the preview of the photo shown was released from memory, so only its small thumbnail is left. Honesty wording. Draft for the Honesty review.",
       "extractionState" : "manual"
@@ -1199,6 +1215,10 @@
           }
         }
       }
+    },
+    "The preview is a small processed picture that nope. makes from the same RAW data, so Finder and Files can show a thumbnail. The RAW data is not changed by it." : {
+      "comment" : "Footer in the photo details when the RAW file holds a preview for file browsers. nope. makes the preview from the RAW data; the RAW data itself stays as the camera recorded it. Finder and Files are Apple app names. Keep nope. unchanged. Draft wording for the Honesty review (issue #131).",
+      "extractionState" : "manual"
     },
     "The RAW Is Never Changed" : {
       "comment" : "Honesty heading: the HEIF and JPEG look setting doesn't alter the RAW. RAW is a file format name. Honesty wording: a fluent human must review every translation before release.",

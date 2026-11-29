@@ -389,7 +389,10 @@ struct SensorSection: View {
 }
 
 /// Files (group 4): one row for each file, with its size, pixels, bit depth and, for a developed
-/// copy, color space and quality; then how a RAW and a copy were added to Photos.
+/// copy, color space and quality; directly under a RAW file that holds one, its preview for file
+/// browsers, with the preview's share in the RAW file's size and the explanation as the group's
+/// footer (issue #131; docs/design/release-1.1.md, section 19); then how a RAW and a copy were
+/// added to Photos.
 struct FilesSection: View {
     /// The details.
     let details: PhotoDetails
@@ -407,15 +410,52 @@ struct FilesSection: View {
             ForEach(Array(details.files.enumerated()), id: \.offset) { _, file in
                 DetailRow(
                     title: Text(verbatim: FormatsSettingsView.name(of: file.format)),
-                    value: Text(verbatim: file.byteCount.formatted(.byteCount(style: .file))),
+                    value: Self.size(of: file),
                     note: Self.facts(of: file))
+                if let preview = file.preview {
+                    DetailRow(title: Self.previewTitle, value: Self.value(of: preview))
+                        .accessibilityIdentifier("details.preview")
+                }
             }
             if let pairing = details.inPhotos {
                 DetailRow(title: Text("In Photos", tableName: "Honesty", bundle: .module, comment: "Row in the photo details: how the files were added to the Photos app. Photos is the system photo library app. Draft wording for the Honesty review."), value: Self.pairing(pairing))
             }
         } header: {
             Text("Files", bundle: .module, comment: "Heading in the photo details: the files saved for this photo.")
+        } footer: {
+            if details.rawFile?.preview != nil {
+                Self.previewExplanation
+            }
         }
+    }
+
+    /// The preview row's title (string 145).
+    static let previewTitle = Text("Preview for file browsers", tableName: "Honesty", bundle: .module, comment: "Row in the photo details, under the RAW file: the small JPEG picture inside the RAW file that Finder, Files and other file browsers show as its thumbnail. Name it as a preview, never as the photo. Draft wording for the Honesty review (issue #131).")
+
+    /// The footer under the files when the RAW file holds a preview (string 146).
+    static let previewExplanation = Text("The preview is a small processed picture that nope. makes from the same RAW data, so Finder and Files can show a thumbnail. The RAW data is not changed by it.", tableName: "Honesty", bundle: .module, comment: "Footer in the photo details when the RAW file holds a preview for file browsers. nope. makes the preview from the RAW data; the RAW data itself stays as the camera recorded it. Finder and Files are Apple app names. Keep nope. unchanged. Draft wording for the Honesty review (issue #131).")
+
+    /// A file's size, in the system's byte-count format; for a RAW file with a preview, with the
+    /// preview's share (string 243), both read back from the saved file.
+    ///
+    /// - Parameter file: The file.
+    /// - Returns: The text.
+    static func size(of file: PhotoDetails.File) -> Text {
+        let size = file.byteCount.formatted(.byteCount(style: .file))
+        guard let preview = file.preview else { return Text(verbatim: size) }
+        let share = preview.byteCount.formatted(.byteCount(style: .file))
+        return Text("\(size), of which preview \(share)", tableName: "Honesty", bundle: .module, comment: "In the photo details: the RAW file's size, and how much of it is the preview for file browsers, such as 24.6 MB, of which preview 0.2 MB. Both placeholders are sizes in the system's file size format. Draft wording for the Honesty review (issue #131).")
+    }
+
+    /// The preview's format and longest side, such as "JPEG, 1024 px" (string 145), read by
+    /// VoiceOver with "pixels" in full.
+    ///
+    /// - Parameter preview: The preview.
+    /// - Returns: The text.
+    static func value(of preview: PhotoDetails.Preview) -> Text {
+        let side = preview.longestSide
+        return Text("JPEG, \(side) px", tableName: "Honesty", bundle: .module, comment: "In the photo details: the value of the Preview for file browsers row, its format and the pixels on its longest side, such as JPEG, 1024 px. px is the short form of pixels. JPEG is a file format name. Draft wording for the Honesty review (issue #131).")
+            .accessibilityLabel(Text("JPEG, \(side) pixels", tableName: "Honesty", bundle: .module, comment: "VoiceOver reading of the value of the Preview for file browsers row in the photo details, such as JPEG, 1024 pixels. JPEG is a file format name. Draft wording for the Honesty review (issue #131)."))
     }
 
     /// A file's pixels, bit depth and, for a developed copy, color space and quality; for a RAW,
