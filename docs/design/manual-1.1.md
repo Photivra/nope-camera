@@ -1238,6 +1238,8 @@ A topic whose `needs` names a device capability gets no marker on the site: the 
 
 ### 20.11 Groups MT and MW: where they stand
 
+**Changed by the owner on 2026-11-29: there is no research phase.** The topics that waited on a research result (`half-press`, `light-meter`, `camera-paused`, `raw-preview`, the DNG part of `share-a-copy`, the names-in-Photos part of `file-names`, `shutter-sound`, `privacy-cover`, `lock-screen-settings`) are written once their groups are merged, from the merged code, with the defaults of [release-1.1.md](release-1.1.md), section 40. A topic says only what the build's own wording says: `file-names` follows string 292, `light-meter` says "approximate" unless device check 33 gave a number, and `lock-screen-settings` does not say the app checks that each change arrived. If a device check takes a feature out, its topic and gate go with it.
+
 **MT** is built and merged in `int-1.1.0` (issue 189). Against this design, what is left: the summary's lower limit (20.6); the keys `shows` and `whole` (20.5, with MP); the namespaces of section 19 and `screen` (with MA); the check of a translation's structure (8.4), which 1.1.0 does not need. The plan placed MT in wave 0 and MW from wave 1; both were built earlier.
 
 **MW:** 67 topic files are in `int-1.1.0`. Sixty-four are in the output; `voiceover` and `voice-switch-keyboard` wait behind `accessibility-pass`, and `half-press` behind its gate. Fourteen topics wait for their feature:

@@ -37,6 +37,8 @@ Section 39 was added on 2026-11-29, after 1.0.0 reached the App Store, by an aud
 | 22 | 141, 146, 147, 151, 153 to 155, 157 to 162 | Changes without a screen (pointers to the plan, and the CI diagram) |
 | 23 | | Draft strings 122 to 151 |
 | 24 to 38 | 166 to 184, 188 | Added on 2026-11-28: see the table in section 24 |
+| 37.4 | 179 | Zero shutter lag (decision 58) |
+| 40 | | No research phase: what is built and its default (the owner, 2026-11-29) |
 | 39 | 196 to 199, and the gap audit | Added on 2026-11-29: draft strings 191 onward, and the list of what the audit added to the sections above |
 
 Evidence note: everything about today's behavior was read from the code on branch `n100-H` at `9cef00d`. Nothing here was measured on a device or run on a simulator. Contrast ratios are calculated from the color values with the WCAG 2.2 formula (the same one `MeasuredContrast` uses in the UI tests); they are not measured from a screen. Each statement that needs a device is listed as a device check in the plan, section 7.
@@ -208,7 +210,7 @@ Added 2026-11-29 by the audit of the build groups. Panel numbers are those of th
 
 ## 3A. Half-Press (issue 130)
 
-Figure: [release-1.1/half-press.html](release-1.1/half-press.html). Added 2026-11-29 by the audit of the build groups; the plan's section 3.8 had the behavior as a draft and no design. **Built only if research step R6 is a go.** If R6 is a no-go, nothing of this section is built, strings 233 to 237 are not used, and no document, store text or Help topic mentions it.
+Figure: [release-1.1/half-press.html](release-1.1/half-press.html). Added 2026-11-29 by the audit of the build groups; the plan's section 3.8 had the behavior as a draft and no design. **Changed by the owner on 2026-11-29: there is no research phase and no feature flag. This feature is built in 1.1.0 and is on by default; section 40 gives its default and the device check that can still take it out, and holds wherever this section says "if R…", "only if" or "if built".** It was written as "built only if research step R6 is a go"; the three points of 3A.2 are now the pass criteria of device check 10.
 
 ### 3A.1 What exists
 
@@ -229,7 +231,7 @@ If 1, 2 or 3 fails, it is a no-go. The volume buttons are expected to give no li
 
 ### 3A.3 The setting
 
-- **Decided (owner):** Settings › Camera › **Half-Press**, with three choices: **Off** (the default, for new installs and for people who update), **Focus and Exposure**, **Focus**.
+- **Decided (owner):** Settings › Camera › **Half-Press**, with three choices: **Off**, **Focus and Exposure**, **Focus**. **The default is on (the owner, 2026-11-29: "All on"); it had been Off.** Which of the two choices is the default, and whether people who update get it too, is the plan's question 83; drawn here as Focus and Exposure for everyone, with the change named in the release notes.
 - **The row** is a menu row with a note under the title, the pattern of Dim After (`DimAfterSettingRow`): the title, the current choice at the trailing edge, and one explanation that does not change with the choice (string 234). It is the last row of the Camera group, after Shutter Sound (section 2.2). Figure, panels A and B.
 - **On a device without a Camera Control** the row is a value, "Not Available", with the reason under it (string 235; "this iPhone" or "this iPad" by the catalog's device variation), not a dimmed menu: the pattern of Shutter Sound's "Always On" (section 2). The stored choice is kept, so a settings copy or a restored backup is not changed by the device it lands on. Whether a device has a Camera Control is read from the system at run time; which property reports it is recorded by R6. Figure, panel C.
 - **Search keywords:** half, half-press, light press, camera control, focus lock, exposure lock, AE lock, AF lock, recompose. The result reads "Half-Press, in Camera".
@@ -943,6 +945,8 @@ Calculated with the WCAG 2.2 formula and the palette's mixing (8-bit sRGB, a hal
 
 ## 19. A preview inside RAW files (issue 131)
 
+**Changed by the owner on 2026-11-29: there is no research phase and no feature flag. This feature is built in 1.1.0 and is on by default; section 40 gives its default and the device check that can still take it out, and holds wherever this section says "if R…", "only if" or "if built".**
+
 Figure: [release-1.1/small-changes.svg](release-1.1/small-changes.svg), panel A.
 
 - **Decided (owner):** a saved DNG holds a small embedded preview, so Finder and other file browsers show a thumbnail instead of a generic icon.
@@ -1507,7 +1511,7 @@ Part of group K's sweep in 1.1.0 (decided by the owner on 2026-11-29; plan, deci
 
 ## 36. Light Meter (issue 184)
 
-Figure: [release-1.1/light-meter.html](release-1.1/light-meter.html). **Built only if research step R16 is a go (plan, section 4.3; decision 59).**
+Figure: [release-1.1/light-meter.html](release-1.1/light-meter.html). **Changed by the owner on 2026-11-29: there is no research phase and no feature flag. This feature is built in 1.1.0 and is on by default; section 40 gives its default and the device check that can still take it out, and holds wherever this section says "if R…", "only if" or "if built".** Decision 59: built, opened from Pro Tools, no tile in Q.
 
 ### 36.1 What it is, and what it is not
 
@@ -1566,6 +1570,8 @@ Added 2026-11-29 by the audit of the build groups.
 
 ## 37. Monochrome copies, and what capture speed shows on screen
 
+**Changed by the owner on 2026-11-29: there is no research phase and no feature flag. This feature is built in 1.1.0 and is on by default; section 40 gives its default and the device check that can still take it out, and holds wherever this section says "if R…", "only if" or "if built".** Every part of the plan's 3.56 is built, the idle pause included; zero shutter lag is 37.4.
+
 ### 37.1 Monochrome (issue 188) — removed
 
 Removed 2026-11-28 by the owner; #188 is closed (not planned).
@@ -1595,6 +1601,23 @@ Added 2026-11-29 by the audit of the build groups. Everything here is built only
 - **Nowhere else.** The pause has no setting, no Honesty entry and no store text. Help has one topic behind the same gate ([manual-1.1.md](manual-1.1.md), `camera-paused`). If the gate fails, strings 190 and 245, the view, the rule and the topic are all left out.
 - **The other parts of the plan's 3.56 add no screen, word or setting.** With signing during a burst (part 3), a frame counts as saved only when its signature is written, so the burst card's count of photos still saving covers it, and no "signing" state is shown. A lower preview rate (part 6) adds no words; the existing heat and battery warnings are unchanged.
 - **Checked against the Honesty rule** (single-frame Bayer RAW, never multi-frame capture): every part of 3.56 keeps one capture for each photo and merges nothing. Two points go to the owner and are not settled here. Zero shutter lag is decision 58. And overlapping requests (part 1): if R15 finds that iOS offers overlap for RAW only through its responsive capture option, and Apple's documentation, read and cited in R15, says that option requires zero shutter lag, then part 1 is part of decision 58 and is not built without it.
+
+### 37.4 Zero shutter lag (issue 179; decision 58, decided by the owner on 2026-11-29)
+
+**On wherever iOS offers it, but only where the saved file stays the same single Bayer RAW frame, not merged and not processed. Where an interface of iOS would merge or process frames, it stays off on that path.** There is no setting for it and no flag.
+
+- **What it is.** With zero shutter lag the camera keeps its most recent frames in memory while the viewfinder runs, and at the press it can hand over the frame from the moment of the press in place of one exposed a moment later. The photo is still one exposure. The frames it does not use are never saved, never leave memory and are dropped as the next ones arrive.
+- **The rule at run time** (in `NopeCapture/CapturePolicy.swift`, as plain values `NopeCore` can test with a fake):
+  1. The photo output reports that it supports zero shutter lag for the session as the app configures it. If not: off.
+  2. The request is the app's ordinary request for one Bayer RAW photo. It is off for a bracket, a flash photo, a long exposure, Astro, manual exposure and any request for which the system's documentation says it does not apply or is ignored; the builder reads and cites that list from Apple's documentation in the code and in `docs/research/capture-and-file-settings.md`.
+  3. For each photo, the resolved settings the camera reports are checked before the photo is accepted: one photo expected, its format Bayer RAW, and nothing processed, deferred, proxy or made from more than one frame. If a path ever reports otherwise, the photo is not saved as if it were a single frame (the save fails closed, as for an unexpected tag), and zero shutter lag is off on that path for the rest of the session.
+  4. Nothing else about the request changes: no quality setting is lowered to get it, no ProRAW, no lower resolution.
+- **To confirm, and by what:** that iOS offers zero shutter lag for a Bayer RAW request at all is not known; it was R15's question. If it is not offered, rule 1 leaves it off everywhere, nothing is shown, and string 290 is not in the build. If it is, device check 39 proves that each file is the same single frame.
+- **What a person sees.** Nothing new on the camera: no chip, no switch, no message. The Honesty screen says it (string 290), and Photo Details says nothing new, because the file is the same kind of file.
+- **Honesty text** (drafts, for the Honesty review): string 290 for zero shutter lag, built only if rule 1 can ever be true on a supported iPhone; string 291 for the idle pause.
+- **Overlapping requests** (the plan's 3.56, part 1) follow rules 1 to 4 in the same way: they are used only where each photo's resolved settings are still one Bayer RAW photo.
+- **Tests.** Unit, with the fake hardware: each of rules 1 to 3 turning it off; a resolved photo that is not a single Bayer frame is refused and turns it off for the session; the request is otherwise identical with it on and off. The fixture test of 3.56 (the RAW bytes and the tags identical). No UI test, because nothing is shown. Device check 39.
+- **Accessibility:** nothing is shown, so nothing is added. The idle pause is 37.3.
 
 ## 38. Draft strings added on 2026-11-28
 
@@ -1751,3 +1774,41 @@ Notes:
 The manual's own strings are in [manual-1.1.md](manual-1.1.md); only strings that belong in the app's catalogs and are not listed there go here.
 
 None is added here. The strings of the reader and of the help links are R1 to R30 in [manual-1.1.md](manual-1.1.md), section 20.2, with their own numbers; one of them, R8 ("Help is part of the app. It works without a connection. It describes version %@."), is an H string and is read in the Honesty review with the strings of this document. The site-only sentences of the manual's pages are in section 20.6 there, and the store and home page text in [marketing-1.1.md](marketing-1.1.md). Numbers 270 to 289 stay unused.
+
+### 39.6 No research phase (strings 290 to 299; added 2026-11-29)
+
+| # | Where | Text | H |
+| --- | --- | --- | --- |
+| 290 | Honesty, an entry (only if iOS offers zero shutter lag for the app's RAW capture on a supported iPhone; section 37.4) | The Moment of the Press · Where iOS offers it, the camera keeps its most recent frames in memory, so a photo can be the frame from the moment you pressed. That frame was captured a moment before the press was registered. Each photo is still one frame from the sensor, never merged. Photivra Nope Camera turns this off wherever iOS would merge or process frames. | H |
+| 291 | Honesty, an entry on the idle pause | When the Camera Pauses · After 3 minutes without a touch, the app pauses the camera to save battery. It never pauses during a series or a save, and a touch resumes it without taking a photo. | H |
+| 292 | Neutral File Names, explanation (in place of string 25 in 1.1.0) | A copy's name includes the date and time only when the file itself holds them. With this on, every shared copy gets a random name, and the app gives each photo it saves to Photos a random name too. Photos may show or keep a name of its own. | H |
+| 293 | Light Meter, the accuracy sentence until device check 33 gives a number | Readings are approximate. | H |
+
+Notes:
+
+- **290** is checked word for word against device check 39: "a moment" stands only if the frame is from no more than about half a second before the press.
+- **291:** the period is the one the build uses; if the pause is removed in code, the entry goes with it.
+- **292** replaces string 25, which says what Photos keeps; 25 is for a later release, after device check 13. String 241 is not used: the app does name its saves to Photos.
+- **293** is used alone if device check 33 is made after the release build is final (the plan's question 81); otherwise string 247 by the thresholds.
+- Not used in 1.1.0: string 3 (Shutter Sound, "It follows the iPhone's ringer and volume"; 3b is used) and string 120's "checks that each change arrived" (the Honesty entry on the Lock Screen camera says: "The Lock Screen camera uses a copy of your settings. Photivra Nope Camera sends it each change, and Settings tells you when it knows one has not arrived.").
+
+## 40. No research phase: what is built, and its default (the owner, 2026-11-29)
+
+The owner decided on 2026-11-29 that 1.1.0 has no research phase ("Just do them in 1.1 no research needed"), that every feature the research gated is on by default ("Do them. All on."), and that none has a flag ("No special on/off feature flag to test them"). The plan's section 4.5 has the full table with each device check and what passes. This section is the design's side of it: for each place where a section above waited for a result, the default the design lead chose, by one rule: **a single unprocessed frame, and nothing said that is not verified, so the build carries the wording that claims less.** Where this section and an earlier one differ, this one holds.
+
+| Section | What waited | The default that is built |
+| --- | --- | --- |
+| 2, Shutter Sound | String 3 or 3b (R2) | String 3b. String 3 is not in the build. iPad: 3b. A burst with the sound on: the system's sound for each photo. The setting itself stays as decided (off by default; the plan's question 82) |
+| 3, capture status | Whether to build step 3 (decision 8); the limit (decision 10); the preview's source (decision 12) | Step 3 is built (3.4, "Step 3"). At most two photos wait at sizes up to 12 MP and one at larger sizes; the count on the spot and the shutter at the limit are as 3.4 draws them. The preview is the photo's own from the camera, or the neutral Saving tile; never a viewfinder frame |
+| 3A, Half-Press | Go or no-go (R6) | Built, and on (the default choice is the plan's question 83; drawn as Focus and Exposure). No Camera Control: "Not Available" with string 235's reason. The Lock Screen camera does not use Half-Press in 1.1.0: its buttons work as in 1.0.0, and the row's explanation is unchanged because it names the Camera Control in the app. If iOS draws its own overlay over the pill, that is found in device check 10 and fixed there |
+| 7, sharing a copy | Whether RAW is offered Without Optional Details (R9) | Offered. The copy is read back before it is shared, and a copy that fails is not shared (strings 34 and 239). The summary's row list is the one for RAW in 7.7 |
+| 8, file names | Whether saves to Photos get the app's name (R7) | They do. The explanation is string 292 |
+| 9, the Lock Screen copy | Whether the copy can be read back (R8) | The read-back is built and the notice's states are those of 9.3. A hand-off that cannot be read back shows nothing. The Honesty entry is the sentence in the note under 39.6, not string 120 |
+| 10, the privacy cover | The signal (R10) | The cover whenever the scene is not active |
+| 19, the DNG preview | Who makes the preview (R11, decision 52) | The app, from the same RAW data, as decided; strings 146, 147 and 243. The camera's own preview only as the fallback, with string 244 |
+| 36, Light Meter | Go or no-go, and the accuracy sentence (R16) | Built: the Pro Tools row, the sheet of 36.3 and 36.5, the scale in manual exposure. No tile in Q. The accuracy sentence is string 293 until device check 33 gives a number; the Honesty entry (string 189) uses string 180 and that sentence |
+| 37, capture speed | Every part's gate, zero shutter lag, the pause (R15) | Every part is built. Zero shutter lag by 37.4. The pause of 37.2 and 37.3 after 3 minutes; Honesty string 291 |
+
+**No flags, in the design's terms.** None of these has a hidden, debug or build switch. Where a section above says a group builds something "behind one constant", that is a named value in the code, not a switch a person or a test can flip. The debug launch arguments the sections name (`-NopeSimulatedHandOff`, the simulated meter reading, the simulated light press, the simulated viewer drag) simulate hardware or a condition; none turns a feature on or off, and UI tests reach every feature through its real row, button or gesture.
+
+**If a device check fails,** the feature is fixed, or taken out of the release in code with its strings, its Help topic and its line in the store text; the tables of the manual and marketing designs already say what goes with each.

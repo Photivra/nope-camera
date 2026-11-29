@@ -430,6 +430,8 @@ For `scripts/site_checks.py`, each with a passing and a failing page in `scripts
 
 ## 8. Claim table
 
+**Changed by the owner on 2026-11-29: there is no research phase.** Where a row below names R2 to R16 as what a sentence waits for, it now waits for the device check that took that step's place (the plan, section 4.5), made at the end: the feature is built and on, and its sentence is written only once that check is recorded, as before. A sentence may say no more than the build's own wording: nothing about what Photos keeps of a name (string 292), "approximate" for the Light Meter unless device check 33 gave a number, and nothing about zero shutter lag beyond Honesty string 290. No sentence is drafted for capture speed until device check 28 shows a gain.
+
 C1 to C12 are the claims of `docs/store/README.md` and keep their checks there. M1 to M17 are new to the listing; group K adds them to that table, with their own numbers there, as each is recorded. "1.1 item" names what the claim waits for in 1.1.0; "none" means the feature shipped in 1.0.0 and only its check is open. In `docs/store/README.md` the new claims take the numbers after C12 in this order: M1 to M17 are C13 to C29, and M18 is C30. A claim joins that table, and `CLAIM_IDS` in `scripts/build-site.py`, only when its proof is recorded, so the site build fails on a sentence in `site/content/` that names a claim whose check is not recorded; that is how "recorded" is enforced, and group K writes a sentence into a store file only when its row is in the table. **A row whose gate is open at submission is handled as its last column says. No softened version of a sentence is used in its place.**
 
 ### 8.1 Claims already in the listing
