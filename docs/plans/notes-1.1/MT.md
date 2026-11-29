@@ -69,8 +69,9 @@ Run on the Mac with `taskpolicy -b nice -n 19`, no build and no Simulator:
    output, including the A to Z and the help map.
 6. **Pictures** are left out of the output until they are captured, that is, until
    `manual/shots/manifest.json` lists them and `manual/shots/<name>.png` exists. The manifest
-   format, for group MP's capture script: `{"appVersion": "1.1.0", "shots": {"<name>":
-   {"png": "<sha256>", "heic": "<sha256>"}}}`, with the app's copy at
+   format, for group MP's capture script, is in `manual/FORMAT.md`: `{"appVersion": "1.1.0",
+   "shots": {"<name>": {"png": "<sha256>", "heic": "<sha256>", "crop": {"x", "y", "width",
+   "height"}}}}`, the crop in whole pixels of the capture, with the app's copy at
    `Sources/NopeUI/Resources/Manual/images/<name>.heic`. Each picture is used in one place.
 7. **The app's file** (format 1) is specified in `manual/FORMAT.md`: compact JSON, one topic on
    each line, groups with no topic in the output left out. It holds no separate search text: the

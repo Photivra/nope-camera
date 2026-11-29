@@ -89,3 +89,21 @@ each keyed by the source language (`en-US`):
 - `contexts[language].settings_places`: `settings.json`.
 
 Each topic page carries the topic's `hash`; `scripts/check-manual.sh --site DIR` compares them.
+
+## The pictures: `shots.json` and `shots/manifest.json`
+
+`shots.json` says what each picture is for the person who reads it: `devices` (the Simulators),
+`settings` (the fixed capture settings), and for each picture its `device`, `state` and `crop` in
+words. `manual/shots/manifest.json` is written by group MP's capture script and records what was
+captured:
+
+```json
+{ "appVersion": "1.1.0",
+  "shots": { "camera-format-status": { "png": "<sha256>", "heic": "<sha256>",
+                                       "crop": { "x": 0, "y": 120, "width": 1206, "height": 180 } } } }
+```
+
+`png` is the SHA-256 of `manual/shots/<name>.png`, `heic` that of
+`Sources/NopeUI/Resources/Manual/images/<name>.heic`, and `crop` the rectangle cut from the
+capture, in whole pixels of the capture, so the crop can be repeated and checked. A picture is in
+the output only once the manifest lists it.

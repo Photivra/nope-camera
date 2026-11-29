@@ -76,7 +76,8 @@ png, heic = b"png bytes", b"heic bytes"
 write("manual/shots/pic.png", png)
 write("Sources/NopeUI/Resources/Manual/images/pic.heic", heic)
 write("manual/shots/manifest.json", json.dumps({"appVersion": "1.1.0", "shots": {"pic": {
-    "png": hashlib.sha256(png).hexdigest(), "heic": hashlib.sha256(heic).hexdigest()}}}))
+    "png": hashlib.sha256(png).hexdigest(), "heic": hashlib.sha256(heic).hexdigest(),
+    "crop": {"x": 0, "y": 120, "width": 1206, "height": 180}}}}))
 write("manual/en-US/alpha.md", '''---
 id: alpha
 title: Alpha task
@@ -351,6 +352,8 @@ expect fail "alternative text too short" "alternative text has" "sub $alpha '![T
 expect fail "alternative text the same as the caption" "are the same" "sub $alpha '   The status line.' '   The top of the camera, with the status line across it.'"
 expect fail "alternative text that says screenshot" "never \"screenshot\"" "sub $alpha 'The top of the camera, with' 'A screenshot of the camera, with'"
 expect fail "a picture without its device" "needs a device of" "json_set manual/shots.json 'd[\"shots\"][\"pic\"][\"device\"] = \"ipad\"'"
+expect fail "a manifest entry without its crop" "needs its crop" "json_set manual/shots/manifest.json 'del d[\"shots\"][\"pic\"][\"crop\"]'"
+expect fail "a crop that is not whole pixels" "needs its crop" "json_set manual/shots/manifest.json 'd[\"shots\"][\"pic\"][\"crop\"][\"width\"] = 10.5'"
 expect fail "a captured file that differs from the manifest" "is not the manifest's" "printf 'changed' >manual/shots/pic.png"
 expect fail "an app picture not in the manifest" "is not in manual/shots/manifest.json" "printf 'x' >Sources/NopeUI/Resources/Manual/images/extra.heic"
 expect fail "an app picture over 60 KB" "a picture is at most" "head -c 70000 /dev/zero >Sources/NopeUI/Resources/Manual/images/pic.heic && python3 -I -c 'import hashlib, json; p=\"manual/shots/manifest.json\"; d=json.load(open(p)); d[\"shots\"][\"pic\"][\"heic\"]=hashlib.sha256(open(\"Sources/NopeUI/Resources/Manual/images/pic.heic\",\"rb\").read()).hexdigest(); json.dump(d, open(p,\"w\"))'"

@@ -1196,6 +1196,12 @@ def check_shots(ctx):
     images = os.path.join(ctx.root, APP_IMAGES)
     total = 0
     for name, entry in sorted(manifest_shots.items()):
+        crop = entry.get("crop")
+        if not (isinstance(crop, dict) and set(crop) == {"x", "y", "width", "height"}
+                and all(isinstance(v, int) and not isinstance(v, bool) and v >= 0 for v in crop.values())
+                and crop["width"] > 0 and crop["height"] > 0):
+            report.error("manual/shots/manifest.json", f"{name} needs its crop: x, y, width and height in pixels "
+                                                       "of the capture, whole numbers")
         for kind, path in (("png", f"manual/shots/{name}.png"), ("heic", f"{APP_IMAGES}/{name}.heic")):
             full = os.path.join(ctx.root, path)
             if not os.path.exists(full):
