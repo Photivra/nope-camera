@@ -98,8 +98,9 @@ The user manual, Help in the app and `/help/` on the site, has one source: `manu
 (`docs/design/manual-1.1.md`, section 8). One Markdown file per topic in `manual/en-US/`, in a
 fixed subset, with a header naming what the topic covers and the tests that prove it;
 `manual.json` holds the groups and their topics, `gates.json` the gates, `shots.json` the
-pictures, `facts.json` the values the code decides, and `released-ids.txt` the identifiers that
-have shipped.
+pictures, `facts.json` the values the code decides, `settings.json` the words of each named
+setting's place, and `released-ids.txt` the identifiers that have shipped. `manual/FORMAT.md`
+specifies the source, the app's file and what the site reads.
 
 ```sh
 scripts/build-manual.py          # write the app's file from manual/ and the String Catalogs
@@ -166,7 +167,9 @@ What `check-manual.sh` fails on:
   of every output, and its interface names, settings and tests are not looked up until it ships.
 - **Pictures.** A `shot:` not in `shots.json`; a picture of `shots.json` used by no topic or by
   two; alternative text that is not 20 to 250 characters, says "screenshot" or equals its caption;
-  a captured file whose SHA-256 is not the one in `manual/shots/manifest.json`; an app picture
+  a captured file whose SHA-256 is not the one in `manual/shots/manifest.json`, or a manifest
+  entry without its crop in whole pixels; a `settings.json` entry missing for a setting in the
+  output, or one that is no `SettingsID` or is named by no topic; an app picture
   over 60 KB, or all of them over 2 MB, or more than 50 pictures. A picture that isn't captured
   yet is left out of the output.
 - **Size.** The app's file over 250 KB.

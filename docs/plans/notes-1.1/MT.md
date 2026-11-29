@@ -15,34 +15,71 @@ Branch `n110-MT`, from `int-1.1.0` (c520b52). Plan sections 3.62 and 5.4e; desig
     for the Burst sentence of watch-remote and for the topic watch-burst when MW writes it.
   - `shots.json`: the CI Simulators (iPhone 18 Pro and Apple Watch Series 12 (46mm), iOS and
     watchOS 27.2), the fixed capture settings of design 11.2, and the two pictures the drafts use.
-  - `facts.json`: `fastShutter.default` and `halfPress.default` (behind the `half-press` gate).
+  - `facts.json`: `formats.rawName`, `fastShutter.default` and `halfPress.default` (behind the
+    `half-press` gate).
+  - `settings.json`: the English title and place of the two settings the drafts name, for the
+    site's words of a `settings:` link.
+  - `FORMAT.md`: the source format, the app's file, the pictures' manifest and what the site
+    reads.
   - `released-ids.txt`: empty; nothing of the manual has shipped.
   - `en-US/`: the four drafts of section 15 (below).
 - **`scripts/manual_tool.py`** (new): the parser, the build and every check, standard library
-  only, Python 3.9 or later. `load_manual(root)` returns the app's document per language; the
-  site (group MS) builds from the same call.
+  only, Python 3.9 or later. `load_manual(root)` returns the app's document per language, with the
+  removed topics and `settings.json` on each language's context; the site (group MS) builds from
+  the same call.
 - **`scripts/build-manual.py`** (new): writes `Sources/NopeUI/Resources/Manual/en.lproj/manual.json`;
-  `--record-released` also adds every topic id and anchor of the output to `released-ids.txt`.
+  `--record-released` runs the release check and, if it passes, adds every topic id and anchor of
+  the output to `released-ids.txt`. It runs Python with `-I`.
 - **`scripts/check-manual.sh`** (new): design 8.6 steps 1 to 5 and 11.3, with `--release`,
   `--site DIR` and `--touched BASE` (14.2). Rules: docs/TESTING.md, "The manual".
-- **`scripts/test-check-manual.sh`** (new, 88 cases): a fixture manual with a task, a reference
-  and a gated topic, one captured picture and the app's file; 9 passing cases and a failing
-  case for each rule, each checked for the rule's own message.
+- **`scripts/test-check-manual.sh`** (new, 141 cases): a fixture manual with a task, a reference
+  and a gated topic, one captured picture and the app's file; passing cases, and a failing case
+  for each rule, each checked for the rule's own message.
 - **`.github/workflows/repo-checks.yml`**: one step, `scripts/test-check-manual.sh && scripts/check-manual.sh`.
-- **`docs/TESTING.md`**: a new section, "The manual".
+- **`docs/TESTING.md`**: a new section, "The manual", with the identifier namespaces.
+- **AGENTS.md**: the owner-approved paragraph "The user manual changes with the app" (added by
+  the coordinator, 70ca9aca).
 
 ## Test results
 
-Run on the Mac with `taskpolicy -b nice -n 19`, no build and no Simulator:
+Run on the Mac with `taskpolicy -b nice -n 19`, no build and no Simulator, after the review fixes:
 
-- `scripts/test-check-manual.sh`: 88 of 88 cases passed.
+- `scripts/test-check-manual.sh`: 141 of 141 cases passed.
 - `scripts/check-manual.sh`: passed; 3 topics in the output (shoot-raw, fast-shutter,
   watch-remote), half-press left out by its gate, 76 planned topics without a file, the two
   pictures not captured, the app's folder not in the repository yet.
-- `scripts/check-manual.sh --release`: fails, as it must now: nine pending gates, 76 topics
-  without a file, two pictures not captured, four links to topics that don't exist yet, and no
-  app file.
-- `scripts/check-repo.sh` (before this notes file was added), `scripts/check-security.sh`: passed.
+- `scripts/check-manual.sh --release`: fails, as it must now: ten pending gates, 76 topics
+  without a file, two pictures not captured, links to topics not written yet, and no app file.
+- `scripts/check-security.sh`: passed. `scripts/check-repo.sh` fails only because `llms.txt`
+  doesn't list this file yet (integration, as for the other groups' notes).
+
+## Review fixes (design lead, on 70ca9aca)
+
+1. A `:::` fence inside a step, bullet or note, or in running text, fails (it could leak gated
+   text into the output).
+2. The app's file is compact, one topic on each line, with no `text` field and no empty groups
+   (about 2.5 KB a topic, within the 250 KB budget at 80 topics).
+3. The watch's Burst sentence is behind a new pending gate, `watch-burst` (#181).
+4. A marked word in typed text always needs `claims:`; a Honesty `{ui:...}` covers only its own
+   text; the title and summary are scanned.
+5. A link to a heading in a pending part is plain text, and fails with `--release`.
+6. A fact whose gate has not shipped can't be used in text that is in the output.
+7. The committed file is compared as bytes; a stale `<language>.lproj/manual.json` fails.
+8. A to Z entries may carry an identifier (`Entry = settings.fastShutter`); identifiers are in the
+   namespaces `settings`, `q`, `sheet`, `watch`, each checked against its code
+   (docs/TESTING.md); the drafts use real identifiers.
+9. The drafts' wording, checked against the code (below).
+10. Bare web addresses, entities, `_emphasis_`, `+`/`*` bullets, `1)` steps, rules, and lines that
+    go on a bullet, step or note without their indent fail.
+11. Malformed JSON entries fail with a message.
+12. (MS's, below.)
+13. A missing String Catalog fails; `{ui:shortcuts:Key}`.
+14. `tests:` names a file in a test folder; `--record-released` needs the release check to pass;
+    `build-manual.py` runs with `-I`.
+
+Settled for later groups: `manual/settings.json` (MA's NopeUI unit test compares it with
+`SettingsSearch.place(of:)`), a `related:` header key (related = body links, then `related:`),
+`load_manual` gives the removed topics, and the manifest records each crop in pixels.
 
 ## Choices where the design left a detail open
 
@@ -84,10 +121,12 @@ Run on the Mac with `taskpolicy -b nice -n 19`, no build and no Simulator:
    a summary is one sentence ending in a period. Titles and summaries are plain text.
 10. **Languages:** a folder other than `en-US` fails ("not built yet"), until a translation's
     structure check exists (8.4 builds nothing more for 1.1.0).
-11. **Index entries** are separated by semicolons, since an entry can hold a comma.
+11. **Index entries** are separated by semicolons, since an entry can hold a comma; an entry is
+    `Entry[ > #anchor][ (see)][ = identifier]`.
 12. **Facts** need `text` and `compare` (what `ManualFactsTests` compares), may name a `gate`
     (the test then skips it while it is pending), and a fact no topic uses fails.
-13. **Released identifiers** are written at a release by `build-manual.py --record-released`. A
+13. **Released identifiers** are written at a release by `build-manual.py --record-released`,
+    which first runs the release check. A
     removed topic is listed under `"removed"` in `manual.json` with its replacement.
 14. **Group ids:** `start-here`, `saving`, `framing`, `manual`, `series`, `review`, `privacy`,
     `screen`, `watch`, `launch`, `accessibility`, `problems`; none is a topic id.
@@ -125,18 +164,7 @@ All four are drafts for the owner's Honesty review; group MW finishes them from 
   hand instead, the line is:
   `part "repo-checks: manual" - bash -c 'scripts/test-check-manual.sh && scripts/check-manual.sh'`
   (only one of the two, so the check runs once).
-- **AGENTS.md (owner approval needed), "Readable, documented code", after the bullet "Human
-  documentation lives in `docs/`":**
-
-  > - **The user manual changes with the app.** `manual/` is the one source of Help in the app
-  >   and of `/help/` on the site (`docs/design/manual-1.1.md`). A pull request that changes what
-  >   a person sees or does changes the topic that describes it in the same pull request, and a
-  >   new setting or control comes with its topic or an A to Z entry. Interface names are
-  >   `{ui:...}` tokens and values the code decides are `{fact:...}` tokens, never retyped. Run
-  >   `scripts/build-manual.py` and commit its output; `scripts/check-manual.sh` fails when the
-  >   committed file is not what `manual/` builds, and `scripts/check-manual.sh --touched <base>`
-  >   lists the topics a change touches.
-
+- **AGENTS.md:** done; the owner approved the paragraph and the coordinator committed it.
 - **At integration:** `llms.txt` gains `manual/`, `docs/design/manual-1.1.md` and this file
   (`scripts/check-repo.sh` fails until this file is listed, as for the other groups' notes); the
   quick checks list of `docs/TESTING.md` may gain the two commands; `CHANGELOG.md`;
@@ -150,11 +178,21 @@ All four are drafts for the owner's Honesty review; group MW finishes them from 
 - **Group MS:** `scripts/site_manual.py` loads `scripts/manual_tool.py` (by file path, as
   `build-manual.py` does, since the scripts run with `python3 -I`), builds from
   `load_manual(root)`, writes each topic's `hash` as `<meta name="manual-hash" content="…">`,
-  and `scripts/check-site.sh` runs `scripts/check-manual.sh --site _site`. Open for MS: a
-  `[text](settings:id)` link carries only the setting's id; the site needs the words of its place
-  ("Settings › Camera › Fast Shutter"), which today exist only in Swift
-  (`SettingsSearch.place(of:)`).
-- **Group MP:** writes `manual/shots/manifest.json` in the format of choice 6.
+  and `scripts/check-site.sh` runs `scripts/check-manual.sh --site _site`. The words of a
+  `[text](settings:id)` link come from `contexts[language].settings_places` (`settings.json`),
+  the stub pages from `contexts[language].removed`, and the related links from `related`
+  (`manual/FORMAT.md`). **Review finding 12 is MS's:** `--site` compares only the hash in each
+  page's `meta`; MS's site checks must also confirm that each page's text is the topic's text
+  (not only that the page carries the right hash), and fail on a stray folder under `help/` that
+  is neither a topic, a removed topic's stub, `a-z` nor `all`.
+- **Group MA:** also adds the NopeUI unit test that compares each entry of `manual/settings.json`
+  with `SettingsText.title(of:)` and `SettingsSearch.place(of:)`, reads the identifier
+  namespaces of `docs/TESTING.md` in `ManualCoverageTests`, and derives search text by the rule in
+  `manual/FORMAT.md`.
+- **Group MP:** writes `manual/shots/manifest.json` in the format of choice 6, with each crop.
+- **Group MW:** writes the topic watch-burst behind the `watch-burst` gate; adds a namespace to
+  `NAMESPACES` and to docs/TESTING.md when a topic first names a drive mode, Siri action, warning
+  chip or Pro Tools row; adds a `settings.json` entry for each setting it names.
 
 ## Left or blocked
 

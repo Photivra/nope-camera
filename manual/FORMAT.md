@@ -4,6 +4,41 @@ The formats `scripts/manual_tool.py` reads and writes, for the groups that build
 ML, MP, MS). The design is `docs/design/manual-1.1.md`, section 8; the checks are in
 `docs/TESTING.md`, "The manual".
 
+## The source
+
+`manual/` holds `manual.json` (the groups, in order, each with its topics; `"removed"`, each
+removed topic's replacement), `gates.json` (each gate's `state`, `pending`, `shipped` or
+`dropped`, and what `decides` it), `facts.json` (each fact's `text`, what `ManualFactsTests`
+compares it with as `compare`, and an optional `gate`), `settings.json`, `shots.json`,
+`released-ids.txt`, and one folder per language with one file per topic, `<id>.md`.
+
+A topic file starts with a header of `key: value` lines between two `---` lines:
+
+| Key | Required | Value |
+| --- | --- | --- |
+| `id` | Yes | The file's name: lowercase words with hyphens |
+| `title`, `summary` | Yes | Plain text; the summary is one sentence of at most 150 characters |
+| `kind` | Yes | `task`, `reference`, `concept` or `problem` |
+| `keywords` | No | Words people search with, separated by commas |
+| `index` | Yes | A to Z entries separated by semicolons, each `Entry`, then optionally ` > #anchor` (open at that heading) or ` (see)`, then optionally ` = identifier` (what the entry names) |
+| `settings`, `controls`, `screens` | No | Identifiers separated by commas, in the namespaces of `docs/TESTING.md`, "The manual" |
+| `platforms` | No | `iphone`, `ipad`, `watch`; all when absent |
+| `needs` | No | One property of `SettingsSearch.Availability` |
+| `since` | Yes | The version the topic first describes |
+| `gate` | No | A gate of `gates.json` for the whole topic |
+| `claims` | No | Claim ids of the claim table in `docs/store/README.md` |
+| `related` | No | Topic ids to show as related, beyond the topics the body links to |
+| `tests` | Yes | `File` or `File/testName`, a Swift file in a test folder |
+
+The body is a fixed subset of Markdown: paragraphs; `## Heading {#anchor}`; steps `1. `, a line
+that goes on a step indented by three spaces, with a picture inside a step; bullets `- `, a line
+that goes on indented by two; notes `> **Label.** text`; `**bold**`; pictures
+`![alternative text](shot:name)` with the caption on the next line; and a marked part between
+`::: gate name` and `:::`, each on a line of its own. Tokens: `{ui:Key}` (a String Catalog key;
+`{ui:watch:Key}` and `{ui:shortcuts:Key}` for the watch and App Shortcuts catalogs), `{fact:id}`,
+`[text](topic:id#anchor)` and `[text](settings:id)`. `docs/TESTING.md`, "The manual", lists what
+the check refuses.
+
 ## The app's file
 
 `scripts/build-manual.py` writes `Sources/NopeUI/Resources/Manual/<language>.lproj/manual.json`
@@ -18,7 +53,7 @@ Top level, format 1:
 | `format` | `1` |
 | `language` | The catalog language, `en` |
 | `groups` | Each group with at least one topic in the output, in order: `id`, `title`, `subtitle` (may be empty), `topics` (ids in order) |
-| `index` | The A to Z, sorted ignoring case and diacritics: `entry`, `topic`, and when present `anchor` (open the topic at that heading) and `see: true` (a word the app doesn't use, shown as "see") |
+| `index` | The A to Z, sorted ignoring case and diacritics: `entry`, `topic`, and when present `anchor` (open the topic at that heading), `see: true` (a word the app doesn't use, shown as "see") and `id` (the identifier the entry names) |
 | `helpMap` | Screen identifier to the topic its "?" or Learn More opens |
 | `topics` | The topics in the output, in group order |
 
