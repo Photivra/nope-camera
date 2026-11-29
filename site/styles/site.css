@@ -200,8 +200,8 @@
     @apply inline-flex items-center min-h-11 m-0;
   }
   .help .crumbs li + li::before {
-    content: "›";
-    @apply mr-2 text-muted;
+    content: "›" / "";
+    @apply me-2 text-muted;
   }
   .help ul.topics {
     @apply m-0 p-0 list-none;
@@ -216,7 +216,7 @@
     @apply block text-small text-muted;
   }
   .help ol.steps {
-    @apply mb-4 pl-6 list-decimal;
+    @apply mb-4 ps-6 list-decimal;
   }
   .help ol.steps > li {
     @apply mb-3 pl-1;

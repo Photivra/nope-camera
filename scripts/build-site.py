@@ -631,6 +631,10 @@ def nav_items(t, current=None, footer=False):
     items = []
     for href, label in links:
         mark = ' aria-current="page"' if href == current and not footer else ""
+        # Under /help/ the header's Help link marks the section the page is in.
+        if not mark and not footer and href == "/help/" and current and current.startswith("/help/"):
+            mark = ' aria-current="true"'
+
         items.append(f'<li><a class="{cls}" href="{href}"{mark}>{label}</a></li>')
     return "".join(items)
 

@@ -32,6 +32,9 @@ TITLE_SUFFIX = " · Photivra Nope Camera Help"
 APP_NAME = "Photivra Nope Camera"
 # The folders under /help/ that are not topics.
 FIXED_FOLDERS = ("a-z", "all")
+# Ids a topic page has of its own (the layout's main, the Related heading), which no heading's
+# anchor may take.
+RESERVED_IDS = {"main", "related"}
 # The site's images of the manual's pictures, and the record of what they were made from.
 IMAGES = "site/assets/help"
 IMAGES_MANIFEST = IMAGES + "/manifest.json"
@@ -230,7 +233,7 @@ class Help:
             else:
                 sources.append(f'<source type="{mime}" srcset="{srcset}" sizes="{sizes}">')
         loading = 'decoding="async"' if eager else 'loading="lazy" decoding="async"'
-        img = (f'<img class="block w-full max-w-full h-auto rounded-small" src="{fallback[0]}" srcset="{fallback[1]}" '
+        img = (f'<img class="block max-w-full h-auto rounded-small" src="{fallback[0]}" srcset="{fallback[1]}" '
                f'sizes="{sizes}" width="{width}" height="{height}" alt="{esc(figure["alt"])}" {loading}>')
         return (f'<figure class="figure"><picture>{"".join(sources)}{img}</picture>'
                 f'<figcaption>{esc(figure["caption"])}</figcaption></figure>')
@@ -314,9 +317,12 @@ class Help:
                 + "".join(parts) + "</ol></nav>")
 
     def breadcrumb_data(self, items):
+        """The trail in the data starts at the site's home, so even /help/ has the two items Google's
+        breadcrumb rules ask for; the visible breadcrumbs start at Help."""
+        trail = [(APP_NAME, "/")] + items
         return {"@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": n, "name": name, "item": self.base + path}
-            for n, (name, path) in enumerate(items, 1)]}
+            for n, (name, path) in enumerate(trail, 1)]}
 
     def jsonld(self, graph):
         data = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False,
@@ -351,6 +357,11 @@ class Help:
 
     def topic_page(self, topic, previous, following):
         group = self.group_by_id[topic["group"]]
+        # A heading's anchor must not take an id the page already uses.
+        for block in topic["blocks"]:
+            if block["type"] == "heading" and block["anchor"] in RESERVED_IDS:
+                self.site.fail(f"manual/en-US/{topic['id']}.md: the anchor #{block['anchor']} is an id the topic page "
+                               f"already uses ({', '.join(sorted(RESERVED_IDS))}); choose another")
         crumbs = [(self.t["h1"], HELP), (group["title"], f"{HELP}#{group['id']}"), (topic["title"], topic_path(topic["id"]))]
         body = "\n".join(self.blocks_html(topic["blocks"], self.link_page, first_step=[]))
         where = [setting_words(s, self.places) for s in topic["settings"]]
@@ -434,7 +445,7 @@ class Help:
         # Digits and symbols last, as the app's A to Z (design, 20.1).
         letters.sort(key=lambda letter: (letter == "#", letter))
         index = "".join(f'<li><a href="#{letter_id(letter)}">{esc(letter)}</a></li>' for letter in letters)
-        body = "\n".join(f'<section aria-labelledby="{letter_id(letter)}"><h2 id="{letter_id(letter)}">{esc(letter)}</h2>'
+        body = "\n".join(f'<section><h2 id="{letter_id(letter)}">{esc(letter)}</h2>'
                          f'<ul class="topics">\n' + "\n".join(sections[letter]) + "\n</ul></section>" for letter in letters)
         crumbs = [(self.t["h1"], HELP), (self.t["azTitle"], f"{HELP}a-z/")]
         main = self.site.fill("help-index.html", {**self.t, "doc": self.site.DOC, "crumbs": self.crumbs(crumbs),
@@ -452,7 +463,7 @@ class Help:
             for tid in group["topics"]:
                 topic = self.by_id[tid]
                 body = "\n".join(self.blocks_html(topic["blocks"], link, level=4, anchor_prefix=f"{tid}--"))
-                topics.append(f'<section aria-labelledby="{tid}"><h3 id="{tid}">{esc(topic["title"])}</h3>\n'
+                topics.append(f'<section><h3 id="{tid}">{esc(topic["title"])}</h3>\n'
                               f'<p class="lead">{esc(topic["summary"])}</p>\n{body}\n'
                               f'<p class="text-small"><a href="{topic_path(tid)}">{esc(topic["title"])}</a></p></section>')
             parts.append(f'<section aria-labelledby="group-{group["id"]}"><h2 id="group-{group["id"]}">{esc(group["title"])}</h2>\n'
@@ -608,7 +619,8 @@ def md_escape(text, start=True):
     line start that would read as a heading, list or quote."""
     text = MD_SPECIAL.sub(r"\\\1", text)
     if start:
-        text = re.sub(r"^(#|>|-|\+|\d+\.)", r"\\\1", text)
+        text = re.sub(r"^(#|>|-|\+)", r"\\\1", text)
+        text = re.sub(r"^(\d+)\.", r"\1\\.", text)
     return text
 
 

@@ -7,7 +7,7 @@
     "h1": {"md": "Support", "claims": ["none"]},
     "intro": {"md": "Photivra Nope Camera has no accounts and makes no network connections, so it can’t send us a report, and we can’t see what happened on your device. To get help, write to us in one of these ways.", "claims": ["C4"]},
     "helpHeading": {"md": "Get help", "claims": ["none"]},
-    "helpLink": {"md": "[Help](/help/) explains every feature and setting, and what to do when something goes wrong. If it doesn’t answer your question:", "claims": ["none"]},
+    "helpLink": {"md": "[Help](/help/) explains every feature and setting, and has a section for when something goes wrong.", "claims": ["none"]},
     "issueHeading": {"md": "Report a problem or ask a question", "claims": ["none"]},
     "issue": {"md": "[Open an issue on GitHub](https://github.com/Photivra/nope-camera/issues). You need a free GitHub account.", "claims": ["none"]},
     "issueNote": {"md": "Issues are public. Don’t include personal information, and attach a photo only if you’re willing to make it public: a photo can carry its location and other details.", "claims": ["none"]},
