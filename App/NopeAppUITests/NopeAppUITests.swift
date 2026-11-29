@@ -1003,9 +1003,12 @@ final class NopeAppUITests: XCTestCase {
         // After scrolling, a finding whose element is gone is skipped as one whose text isn't on
         // screen now: the screen it was found on has moved.
         guard issue.auditType != .contrast, let element else { return true }
+        // The row on screen now, read in one snapshot: a row laid out again between queries
+        // would fail the test on reading its frame ("Findings on an element that is gone").
         let current = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", element.label))
             .firstMatch
-        return !current.exists || !current.isHittable || current.frame != element.frame
+        guard let now = try? current.snapshot() else { return true }
+        return now.frame != element.frame || !current.isHittable
     }
 
     /// Scrolls to a navigation row whose label contains the text, and opens it.
@@ -1506,7 +1509,7 @@ final class NopeAppUITests: XCTestCase {
     @MainActor
     func testCleanViewKeepsTheNoRAWWarning() throws {
         let app = launch("allow")
-        app.buttons["Continue"].tap()
+        continuePastFirstRun(app)
         let telephoto = app.buttons["Telephoto"]
         XCTAssertTrue(telephoto.waitForExistence(timeout: 20))
         telephoto.tap()
@@ -1799,19 +1802,27 @@ final class NopeAppUITests: XCTestCase {
 
         // Settings rotates normally, and the camera is back in its layout when it closes.
         openSettings(app)
-        Thread.sleep(forTimeInterval: 1.5)
-        let window = app.windows.firstMatch.frame
-        XCTAssertGreaterThan(window.width, window.height, "Settings didn't rotate")
+        let window = app.windows.firstMatch
+        XCTAssertTrue(waitUntil(timeout: .seconds(10)) { window.frame.width > window.frame.height }, "Settings didn't rotate")
         // Settings is audited in full in portrait (testSettingsScreensPassAccessibilityAudits);
         // in landscape the Dynamic Type and clipped-text checks ran past the audit's time limit,
         // so this audit runs the others.
         // Contrast is left out too: on iPad Settings is a popover (an open finding, see
         // audit(_:)), and on the 4.7-inch iPhone the audit reported a contrast finding in the
         // rotated sheet whose cause wasn't found. Settings' contrast is checked in portrait.
-        try app.performCompleteAccessibilityAudit(for: XCUIAccessibilityAuditType.all.subtracting([.dynamicType, .textClipped, .contrast])) { _ in false }
+        // The element-less finding of text cut by the popover is set aside as in audit(_:).
+        try app.performCompleteAccessibilityAudit(for: XCUIAccessibilityAuditType.all.subtracting([.dynamicType, .textClipped, .contrast])) {
+            issue in Self.isTextCutByAPopover(issue, in: app)
+        }
         app.buttons["Done"].tap()
         XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 5))
-        Thread.sleep(forTimeInterval: 1.5)
+        // Back in the camera's layout: on iPhone it stays in portrait, on iPad it turns.
+        XCTAssertTrue(
+            waitUntil(timeout: .seconds(10)) {
+                let frame = window.frame
+                return isPad ? frame.width > frame.height : frame.height > frame.width
+            }, "the camera didn't return to its layout")
+        settle()
         assertArrangement(app)
     }
 
@@ -1829,7 +1840,9 @@ final class NopeAppUITests: XCTestCase {
         next.tap()
         XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 10))
         rotate(app, to: .landscapeLeft)
-        try auditVisibleElements(app)
+        // The scrolling camera's audit, run again after the layout settles when it fails, not the
+        // single pass of auditVisibleElements.
+        try auditScrollingScreen(app)
     }
 
     /// At the largest text size every manual control can be set in landscape too: on iPad (and
