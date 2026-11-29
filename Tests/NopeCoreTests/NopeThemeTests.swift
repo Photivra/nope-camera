@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import Testing
 
 @testable import NopeCore
@@ -103,6 +104,8 @@ struct NopeThemeTests {
         #expect(Self.isClose(palette.row, NopeRGB(hex: 0x1C1C1E)))
         #expect(palette.row.description == "#1C1C1C")
         #expect(Self.isClose(palette.selectedLabelSecondary, NopeRGB(hex: 0x3A3A3C)))
+        // 0.12 of the way to the text color; not drawn, since Standard keeps the system's separator.
+        #expect(palette.separator.description == "#373737")
         #expect(!NopeTheme.standard.prefersLightAppearance)
         #expect(NopeTheme.standard.isStandard)
     }
@@ -201,6 +204,52 @@ struct NopeThemeTests {
         #expect(NopeRGB.black.mixed(toward: .white, by: 2) == .white)
     }
 
+    // MARK: Separators, the filled marks and readable ink (release-1.1.md, 13.11 and 13.12)
+
+    /// Separators are the text color mixed 0.12 into the row color, in every theme and Custom.
+    @Test(arguments: NopeThemeTests.themes)
+    func separatorsAreTheTextColorMixedIntoTheRows(theme: NopeTheme) {
+        let palette = theme.palette
+        #expect(palette.separator == palette.row.mixed(toward: palette.label, by: 0.12))
+        #expect(palette.separator != palette.row || palette.row == palette.label)
+    }
+
+    @Test func theFilledMarksHaveTheirFixedColorsAndContrast() {
+        func rounded(_ value: Double) -> Double { (value * 100).rounded() / 100 }
+        #expect(NopeMarkColors.warningFill.description == "#FF9F0A")
+        #expect(NopeMarkColors.stopFill.description == "#FF7169")
+        #expect(NopeMarkColors.ink == .black)
+        #expect(rounded(NopeMarkColors.ink.contrast(with: NopeMarkColors.warningFill)) == 10.22)
+        #expect(rounded(NopeMarkColors.ink.contrast(with: NopeMarkColors.stopFill)) == 7.82)
+    }
+
+    /// Black or white, whichever has more contrast: never under 4.58:1, whatever the color.
+    @Test func readableInkIsBlackOrWhiteWhicheverHasMoreContrast() {
+        #expect(NopeRGB.white.readableInk == .black)
+        #expect(NopeRGB.black.readableInk == .white)
+        #expect(NopeRGB(hex: 0x767676).readableInk == .black)  // 4.62:1 against white's 4.54:1
+        #expect(NopeRGB(hex: 0x757575).readableInk == .white)  // 4.60:1 against black's 4.56:1
+        #expect(NopeTheme.hotPink.background.readableInk == .black)
+        #expect(NopeTheme.blue.background.readableInk == .white)
+        var least = 21.0
+        for red in stride(from: 0, through: 255, by: 15) {
+            for green in stride(from: 0, through: 255, by: 15) {
+                for blue in stride(from: 0, through: 255, by: 15) {
+                    let color = NopeRGB(red: UInt8(red), green: UInt8(green), blue: UInt8(blue))
+                    let ink = color.readableInk
+                    let other: NopeRGB = ink == .black ? .white : .black
+                    #expect(color.contrast(with: ink) >= color.contrast(with: other))
+                    least = min(least, color.contrast(with: ink))
+                }
+            }
+        }
+        for gray in 0...255 {
+            let color = NopeRGB(red: UInt8(gray), green: UInt8(gray), blue: UInt8(gray))
+            least = min(least, color.contrast(with: color.readableInk))
+        }
+        #expect(least >= 4.58)
+    }
+
     // MARK: Night Mode
 
     @Test(arguments: NopeThemeTests.themes)
@@ -218,5 +267,65 @@ struct NopeThemeTests {
         #expect(NopeThemeState.drawn.theme == .standard)
         NopeThemeState.draw(.standard, isNightMode: false)
         #expect(NopeThemeState.drawn.theme == .standard)
+    }
+
+    // MARK: Redrawing without rebuilding (release-1.1.md, 13.12, item 1)
+
+    /// Whether an observation's change handler ran. Set from the handler, which may run on
+    /// another thread.
+    final class Fired: @unchecked Sendable {
+        /// Guards `value`.
+        private let lock = NSLock()
+
+        /// Whether it fired.
+        private var value = false
+
+        /// Records that the handler ran.
+        func fire() { lock.withLock { value = true } }
+
+        /// Whether the handler ran.
+        var didFire: Bool { lock.withLock { value } }
+    }
+
+    /// Reads the store's drawn theme inside an observation, as a SwiftUI body reading a token
+    /// does, then runs `change`.
+    ///
+    /// - Parameters:
+    ///   - store: The store.
+    ///   - change: What to do after the tracked read.
+    /// - Returns: Whether the tracked read was invalidated.
+    static func invalidates(_ store: NopeThemeState.Store, _ change: () -> Void) -> Bool {
+        let fired = Fired()
+        withObservationTracking {
+            _ = store.drawn
+        } onChange: {
+            fired.fire()
+        }
+        change()
+        return fired.didFire
+    }
+
+    /// A tracked read of the drawn theme is invalidated when the drawn theme changes, and only
+    /// then, so a view that reads a token is drawn again in the new colors without a new identity.
+    /// The test uses a store of its own, so the other tests keep drawing Standard.
+    @Test func aThemeChangeInvalidatesATrackedRead() {
+        let store = NopeThemeState.Store()
+        #expect(store.drawn.theme == .standard)
+        #expect(Self.invalidates(store) { store.draw(.hotPink, isNightMode: false) })
+        #expect(store.drawn.theme == .hotPink)
+        #expect(store.drawn.palette == NopeTheme.hotPink.palette)
+        // The same theme again changes nothing, so nothing is drawn again.
+        #expect(!Self.invalidates(store) { store.draw(.hotPink, isNightMode: false) })
+        // Night Mode draws Standard: a change.
+        #expect(Self.invalidates(store) { store.draw(.hotPink, isNightMode: true) })
+        #expect(store.drawn.theme == .standard)
+        // Another theme chosen while Night Mode is on still draws Standard: no change.
+        #expect(!Self.invalidates(store) { store.draw(.white, isNightMode: true) })
+        #expect(Self.invalidates(store) { store.draw(.white, isNightMode: false) })
+        #expect(store.drawn.theme == .white)
+    }
+
+    @Test func theTokensReadTheSharedStore() {
+        #expect(NopeThemeState.shared.drawn == NopeThemeState.drawn)
     }
 }

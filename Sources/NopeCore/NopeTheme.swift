@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 
 // Appearance themes (issue #138; docs/design/release-1.1.md, section 13): a theme is two colors,
 // a background and one color for text and buttons, and every other color of the interface is
@@ -87,6 +88,14 @@ public struct NopeRGB: Hashable, Sendable, Codable, CustomStringConvertible {
         return (max(a, b) + 0.05) / (min(a, b) + 0.05)
     }
 
+    /// Black or white, whichever has more contrast with this color: the ink for words drawn on
+    /// a color that can be anything, such as the Custom tile's name on the custom background
+    /// (release-1.1.md, 13.10). Black when the two are equal. Whatever this color is, the ink
+    /// has at least 4.58:1 with it.
+    public var readableInk: NopeRGB {
+        contrast(with: .black) >= contrast(with: .white) ? .black : .white
+    }
+
     /// This color moved toward another, in sRGB components, each rounded to the nearest 8-bit
     /// step, a half to the even step (as the design's ratios were worked out).
     ///
@@ -102,6 +111,22 @@ public struct NopeRGB: Hashable, Sendable, Codable, CustomStringConvertible {
         return NopeRGB(
             red: channel(red, other.red), green: channel(green, other.green), blue: channel(blue, other.blue))
     }
+}
+
+/// The fixed colors of the filled warning and Stop marks drawn on every theme but Standard
+/// (release-1.1.md, 13.11). They are the same on any background, custom ones included, so the
+/// words inside a mark never depend on the theme; its outline is the theme's text color.
+public enum NopeMarkColors {
+    /// The warning fill, `#FF9F0A`: the amber Standard draws on black, as a fixed sRGB value, so
+    /// it does not change with the light appearance.
+    public static let warningFill = NopeRGB(hex: 0xFF9F0A)
+
+    /// The Stop fill, `#FF7169`: 1.0.0's `NopeColor.destructive`.
+    public static let stopFill = NopeRGB(hex: 0xFF7169)
+
+    /// The words and symbol on either fill, black: 10.22:1 on the warning fill and 7.82:1 on the
+    /// Stop fill.
+    public static let ink = NopeRGB.black
 }
 
 /// An appearance theme: a background and one color for text and buttons (release-1.1.md, 13.3).
@@ -266,6 +291,10 @@ public struct NopeThemePalette: Hashable, Sendable {
     /// The same share for panels over the picture.
     public static let panelStepToward = 0.06
 
+    /// The share of the way from the row color to the text color for the separators between
+    /// rows: Standard's `#373737` on `#1C1C1C` (the system draws `#38383A`).
+    public static let separatorShare = 0.12
+
     /// The contrast a step away must have with the background to be used: 1.12:1.
     public static let minimumStep = 1.12
 
@@ -294,6 +323,9 @@ public struct NopeThemePalette: Hashable, Sendable {
 
     /// The rows of settings pages.
     public let row: NopeRGB
+
+    /// The separators between rows of settings pages: the text color mixed into ``row``.
+    public let separator: NopeRGB
 
     /// The fill of unselected buttons.
     public let controlFill: NopeRGB
@@ -347,6 +379,8 @@ public struct NopeThemePalette: Hashable, Sendable {
             panel = background.mixed(toward: foreground, by: Self.panelStepToward)
         }
 
+        separator = row.mixed(toward: foreground, by: Self.separatorShare)
+
         // Shares in hundredths, so the steps are exact.
         var secondary = Int((Self.secondaryShare * 100).rounded())
         while secondary < 100 {
@@ -372,35 +406,69 @@ public struct NopeThemePalette: Hashable, Sendable {
 /// The theme the interface draws with now (``NopeTheme/resolved(chosen:isNightMode:)``), read by
 /// the design tokens (`NopeColor` in Sources/NopeUI/DesignTokens.swift).
 ///
-/// In 1.1.0's first part only Standard exists here: nothing sets another theme, so every screen
-/// draws exactly as 1.0.0 does. The setting that chooses a theme sets it, together with Night
-/// Mode, and redraws the interface from its root.
+/// The drawn theme is observable (`Observation`): a SwiftUI view whose body reads a color token
+/// reads ``drawn`` through it, so it is drawn again when the theme changes, with no change of the
+/// view's identity. An open sheet, clean view, an open dial and the camera session stay as they
+/// were (release-1.1.md, 13.10 and 13.12, item 1).
+///
+/// In 1.1.0's first part only Standard is drawn: nothing in the app sets another theme, so every
+/// screen draws exactly as 1.0.0 does. The setting that chooses a theme calls
+/// ``draw(_:isNightMode:)`` whenever it or Night Mode changes.
 public enum NopeThemeState {
-    /// The theme and its palette, behind a lock: the tokens are read from any thread.
-    private final class Storage: @unchecked Sendable {
-        /// Guards `drawn`.
-        let lock = NSLock()
+    /// The one store the tokens read.
+    static let shared = Store()
 
-        /// The theme drawn now, with its palette.
-        var drawn = (theme: NopeTheme.standard, palette: NopeTheme.standard.palette)
-    }
-
-    /// The one storage.
-    private static let storage = Storage()
-
-    /// The theme drawn now and its palette, worked out once when the theme is set.
+    /// The theme drawn now and its palette, worked out once when the theme is set. Reading it
+    /// inside an observation (a SwiftUI body, `withObservationTracking`) tracks it.
     public static var drawn: (theme: NopeTheme, palette: NopeThemePalette) {
-        storage.lock.withLock { storage.drawn }
+        shared.drawn
     }
 
-    /// Sets the theme to draw: the chosen theme, or Standard in Night Mode.
+    /// Sets the theme to draw: the chosen theme, or Standard in Night Mode. Views that read a
+    /// token are drawn again only when the drawn theme changes.
     ///
     /// - Parameters:
     ///   - chosen: The person's theme.
     ///   - isNightMode: Whether Night Mode is on.
     public static func draw(_ chosen: NopeTheme, isNightMode: Bool) {
-        let theme = NopeTheme.resolved(chosen: chosen, isNightMode: isNightMode)
-        let palette = theme.palette
-        storage.lock.withLock { storage.drawn = (theme, palette) }
+        shared.draw(chosen, isNightMode: isNightMode)
+    }
+
+    /// The drawn theme and its palette, behind a lock because the tokens are read from any
+    /// thread, with observation done by hand so that each read and write is both locked and
+    /// tracked. Internal, so the tests can use a store of their own and never change what the
+    /// rest of the tests draw.
+    final class Store: Observable, @unchecked Sendable {
+        /// Tracks reads of ``drawn`` and tells observers of a change. It is thread-safe itself.
+        private let registrar = ObservationRegistrar()
+
+        /// Guards `value`.
+        private let lock = NSLock()
+
+        /// The theme drawn now, with its palette. Read and written under `lock` only.
+        private var value = (theme: NopeTheme.standard, palette: NopeTheme.standard.palette)
+
+        /// Creates a store that draws Standard.
+        init() {}
+
+        /// The theme drawn now and its palette; a tracked read.
+        var drawn: (theme: NopeTheme, palette: NopeThemePalette) {
+            registrar.access(self, keyPath: \.drawn)
+            return lock.withLock { value }
+        }
+
+        /// Sets the theme to draw, and tells observers only when it changes.
+        ///
+        /// - Parameters:
+        ///   - chosen: The person's theme.
+        ///   - isNightMode: Whether Night Mode is on.
+        func draw(_ chosen: NopeTheme, isNightMode: Bool) {
+            let theme = NopeTheme.resolved(chosen: chosen, isNightMode: isNightMode)
+            guard lock.withLock({ value.theme }) != theme else { return }
+            let palette = theme.palette
+            registrar.withMutation(of: self, keyPath: \.drawn) {
+                lock.withLock { value = (theme, palette) }
+            }
+        }
     }
 }

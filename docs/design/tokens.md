@@ -105,7 +105,7 @@ Rules: one meaning for each color; never color alone; no yellow as a status colo
 
 Colors are written only in `DesignTokens.swift` and `Sources/NopeCore/NopeTheme.swift`. `scripts/check-architecture.sh` ("Color literals") fails on a color written anywhere else in `Sources/NopeUI`: a `Color`, `UIColor`, `CGColor` or `NSColor` initializer, a named system color (`Color.clear` is allowed), a shorthand such as `.white` or `.black`, `#colorLiteral`, or a `NopeRGB` value written by hand. A view that shows a theme in its own colors uses `NopeColor.swatch(_:)`.
 
-The tokens `DesignTokens.swift` adds for the drawing, not in the table: `selectedLabel` (black; B), `selectedLabelSecondary` (`#3A3A3C`; the selected secondary), `hairline` (black; B), `row` and `page` (the system's with Standard; row color and B), `tint` and `primaryStyle`, `tertiaryStyle` (the system's with Standard; F and the secondary text); fixed: `nightOutlineUnderMultiply`, `controlFillNight`, `nightRowUnderMultiply`, `nightBackground`, `nightInk` (white under the multiply), `nightInkDark`, `nightTrackUnderMultiply`, `unmultiplied` (the multiply that changes nothing), `pictureGuide` and `pictureGuideEdge` (white and black: the grid, the level, the focus square, the histogram and the Compare divider, drawn on the picture), `pictureEmpty`, `viewfinderPlaceholder`, `privacyCover` and `privacyCoverLabel` (the viewer's and Compare's covers), and `hitArea`.
+The tokens `DesignTokens.swift` adds for the drawing, not in the table: `selectedLabel` (black; B), `selectedLabelSecondary` (`#3A3A3C`; the selected secondary), `hairline` (black; B), `row` and `page` (the system's with Standard; row color and B), `separator` (the system's with Standard; the palette's separator), `tint` and `primaryStyle`, `tertiaryStyle` (the system's with Standard; F and the secondary text); fixed: `nightOutlineUnderMultiply`, `controlFillNight`, `nightRowUnderMultiply`, `nightBackground`, `nightInk` (white under the multiply), `nightInkDark`, `nightTrackUnderMultiply`, `unmultiplied` (the multiply that changes nothing), `pictureGuide` and `pictureGuideEdge` (white and black: the grid, the level, the focus square, the histogram and the Compare divider, drawn on the picture), `pictureEmpty`, `viewfinderPlaceholder`, `privacyCover` and `privacyCoverLabel` (the viewer's and Compare's covers), `hitArea`, and the filled marks of release-1.1.md 13.11: `warningFill` (`#FF9F0A`), `stopFill` (`#FF7169`) and `markInk` (black; 10.22:1 and 7.82:1 on the two fills), from `NopeMarkColors` in `NopeTheme.swift`.
 
 **Night mode rows.** In night mode every settings page and sheet (`NopeForm` and `NopeList`) draws its rows in `nightRowUnderMultiply`, `Color(white: 0x1C / 255)`, shown as `#1C0000` under the multiply, on a black page (`#000000`), as the dark appearance does outside a sheet (`#1C1C1E` rows on black). Contrast: the night red `#FF0000` is 5.0:1 on `#1C0000`. The system's sheet rows, `#2C2C2E`, showed as `#2C0000`, 4.74:1, which the iOS 26.5 accessibility audit reported as "Contrast nearly passed"; they are no longer used in night mode. Outside night mode the system's rows and page are unchanged with Standard; another theme draws its row color on B.
 
@@ -123,6 +123,7 @@ A theme is two 8-bit sRGB colors, B and F. Standard alone also has an accent, `#
 | Selected fill, selected label | F, B | white, black |
 | Selected secondary | B mixed 0.23 of the way to F, lowered in steps of 0.01 until it is 4.5:1 on F | `#3B3B3B` (1.0.0 draws `#3A3A3C`) |
 | Accent | Standard's accent, otherwise F | `#40C8E0` |
+| Separator | The rows mixed 0.12 of the way to F | `#373737` (not drawn: Standard keeps the system's `#38383A`) |
 
 Mixing is per sRGB component, rounded to the nearest 8-bit step (a half to the even step). The provided themes, each held to the rule of release-1.1.md 13.4 by `NopeThemeTests` (text 7:1 on B and on rows, 4.5:1 on button fills, secondary text 4.5:1, the selected label 7:1 on its fill):
 
@@ -138,7 +139,7 @@ Mixing is per sRGB component, rounded to the nearest 8-bit step (a half to the e
 | White | `#FFFFFF` | `#1C1C1E` | 17.01 | 13.63 | 11.25 | 4.88 |
 | Gray | `#4A4A4A` | `#FFFFFF` | 8.86 | 12.45 | 15.33 | 5.24 |
 
-Custom colors go through the same function and are not checked. A theme other than Standard also sets the light or dark appearance of every screen (light when F is the darker), and the rows and page of `NopeForm` and `NopeList`. Only Standard can be chosen until the Appearance setting is built (issue 138, part 2).
+Custom colors go through the same function and are not checked. Where words sit on a color that can be anything (the Custom tile's name), `NopeRGB.readableInk` gives black or white, whichever has more contrast: at least 4.58:1 whatever the color. A theme other than Standard also sets the light or dark appearance of every screen (light when F is the darker), and the rows, separators and page of `NopeForm` and `NopeList`. The theme drawn is observable (`NopeThemeState`): a view that reads a token is drawn again when the theme changes, without a new identity, so an open sheet stays open. Only Standard can be chosen until the Appearance setting is built (issue 138, part 2).
 
 ## Materials: `enum NopeMaterial`
 
@@ -146,7 +147,7 @@ Custom colors go through the same function and are not checked. A theme other th
 | --- | --- | --- |
 | `backing` | `.ultraThinMaterial` under `panel` (black) at 86%; solid `panel` with Reduce Transparency or Increase Contrast (today's `darkBacking()`, renamed) | Everything on the picture |
 | `solid` | `panel` (black) | Failure banner, pause messages |
-| `tile` | `Color(.systemGray).opacity(0.3)` over `backing` | Tiles and buttons inside panels and dials |
+| `tile` | `Color(.systemGray).opacity(0.3)` over `backing`; in a theme other than Standard the theme's `controlFill` at 30% over `backing`, and solid `controlFill` with Reduce Transparency or Increase Contrast | Tiles and buttons inside panels and dials |
 | `rowOverlay` | `background` (black) at 72% | Lens row and drive strip where they overlay the picture |
 
 ## Motion: `enum NopeMotion` (`Animation`)

@@ -381,6 +381,15 @@ enum NopeColor {
         return drawn.theme.isStandard ? nil : Color(drawn.palette.row)
     }
 
+    /// Themed. The separators between rows of settings pages and lists outside night mode
+    /// (``NopeForm``, ``NopeList``): `nil` with Standard, which keeps the system's separator
+    /// (`#38383A` in the dark appearance); the palette's separator in another theme, the text
+    /// color mixed 12% into the row color.
+    static var separator: Color? {
+        let drawn = Self.drawn
+        return drawn.theme.isStandard ? nil : Color(drawn.palette.separator)
+    }
+
     /// Themed. The page behind settings rows outside night mode: `nil` with Standard, which keeps
     /// the system's page; the theme's background in another theme.
     static var page: Color? {
@@ -438,6 +447,20 @@ enum NopeColor {
     static var isStandardTheme: Bool { drawn.theme.isStandard }
 
     // MARK: Fixed in every theme
+
+    /// The fill of a filled warning mark, `#FF9F0A` (``NopeMarkColors/warningFill``), drawn on
+    /// every theme but Standard with ``markInk`` words and an outline in ``label``
+    /// (release-1.1.md, 13.11). A fixed sRGB value, unlike ``warning``, which is the system's
+    /// orange. Not in tokens.md.
+    static var warningFill: Color { Color(NopeMarkColors.warningFill) }
+
+    /// The fill of a filled Stop or destructive mark, `#FF7169` (``NopeMarkColors/stopFill``),
+    /// the same color as ``destructive``. Not in tokens.md.
+    static var stopFill: Color { Color(NopeMarkColors.stopFill) }
+
+    /// Black (``NopeMarkColors/ink``): the words and symbol on ``warningFill`` (10.22:1) and on
+    /// ``stopFill`` (7.82:1). Not in tokens.md.
+    static var markInk: Color { Color(NopeMarkColors.ink) }
 
     /// System orange (`#FF9F0A`, 10.2:1 on black): warnings only, always with a triangle and words.
     static var warning: Color { .orange }
@@ -568,6 +591,7 @@ enum NopeColor {
             ("unmultiplied", unmultiplied), ("pictureGuide", pictureGuide), ("pictureGuideEdge", pictureGuideEdge),
             ("pictureEmpty", pictureEmpty), ("viewfinderPlaceholder", viewfinderPlaceholder),
             ("privacyCover", privacyCover), ("privacyCoverLabel", privacyCoverLabel), ("hitArea", hitArea),
+            ("warningFill", warningFill), ("stopFill", stopFill), ("markInk", markInk),
         ]
     }
 }
@@ -611,7 +635,10 @@ enum NopeMaterial: CaseIterable, Sendable {
     /// which must be readable over any scene.
     case solid
 
-    /// A 30% system gray over ``backing``: tiles and buttons inside the Q panel and dials.
+    /// A 30% system gray over ``backing``: tiles and buttons inside the Q panel and dials. In a
+    /// theme other than Standard the gray is the theme's ``NopeColor/controlFill``, at the same
+    /// 30% over the backing, and solid with Reduce Transparency or Increase Contrast
+    /// (``tileOverlay(isSolid:)``).
     case tile
 
     /// ``NopeColor/background`` (black with Standard) at ``rowOverlayOpacity``: the lens row and
@@ -659,13 +686,26 @@ enum NopeMaterial: CaseIterable, Sendable {
         }
     }
 
-    /// The system gray of ``tile``. On watchOS, which has no `UIColor.systemGray`, SwiftUI's gray.
+    /// Themed. The gray of ``tile``: the system gray with Standard (on watchOS, which has no
+    /// `UIColor.systemGray`, SwiftUI's gray); the theme's ``NopeColor/controlFill`` otherwise.
     static var tileGray: Color {
+        guard NopeColor.isStandardTheme else { return NopeColor.controlFill }
         #if os(watchOS)
-        Color.gray
+        return Color.gray
         #else
-        Color(uiColor: .systemGray)
+        return Color(uiColor: .systemGray)
         #endif
+    }
+
+    /// What ``tile`` draws over its backing: ``tileGray`` at ``tileFillOpacity``. In a theme
+    /// other than Standard a solid backing (Reduce Transparency, Increase Contrast) gets the solid
+    /// control fill instead, so the tile is the theme's button fill exactly (release-1.1.md,
+    /// 13.12, item 3); Standard keeps 1.0.0's 30% gray over the solid black.
+    ///
+    /// - Parameter isSolid: Whether the backing is solid.
+    /// - Returns: The overlay's color.
+    static func tileOverlay(isSolid: Bool) -> Color {
+        isSolid && !NopeColor.isStandardTheme ? tileGray : tileGray.opacity(tileFillOpacity)
     }
 }
 
@@ -710,7 +750,7 @@ struct NopeMaterialBackground<S: Shape>: ViewModifier {
             case .solid:
                 shape.fill(NopeColor.panel)
             case .tile:
-                backing.overlay(shape.fill(NopeMaterial.tileGray.opacity(NopeMaterial.tileFillOpacity)))
+                backing.overlay(shape.fill(NopeMaterial.tileOverlay(isSolid: isSolid)))
             case .rowOverlay:
                 shape.fill(NopeColor.background.opacity(NopeMaterial.rowOverlayOpacity))
             }

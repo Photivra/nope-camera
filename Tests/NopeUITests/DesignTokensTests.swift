@@ -147,6 +147,11 @@ struct DesignTokensTests {
         #expect(NopeColor.row == nil)
         #expect(NopeColor.page == nil)
         #expect(NopeColor.tint == nil)
+        #expect(NopeColor.separator == nil)
+        #expect(NopeMaterial.tileGray == Color(uiColor: .systemGray))
+        // With Standard a tile is 1.0.0's 30% system gray over its backing, solid or not.
+        #expect(NopeMaterial.tileOverlay(isSolid: false) == Color(uiColor: .systemGray).opacity(0.3))
+        #expect(NopeMaterial.tileOverlay(isSolid: true) == Color(uiColor: .systemGray).opacity(0.3))
         #expect(SecondaryText.lightGray == NopeColor.labelSecondaryLight)
     }
 
@@ -166,6 +171,13 @@ struct DesignTokensTests {
         #expect(NightStyle.controlTint == NopeColor.nightInk)
         #expect(NightStyle.trackTint == NopeColor.nightTrackUnderMultiply)
         #expect(Self.hex(NopeColor.markPeriod) == "#40C8E0FF")
+        // The filled warning and Stop marks (release-1.1.md, 13.11), fixed in every appearance.
+        for scheme in [ColorScheme.dark, .light] {
+            #expect(Self.hex(NopeColor.warningFill, scheme: scheme) == "#FF9F0AFF")
+            #expect(Self.hex(NopeColor.stopFill, scheme: scheme) == "#FF7169FF")
+            #expect(Self.hex(NopeColor.markInk, scheme: scheme) == "#000000FF")
+        }
+        #expect(Self.hex(NopeColor.stopFill) == Self.hex(NopeColor.destructive))
     }
 
     /// A theme's own color, drawn exactly (the Appearance sheet's tiles).

@@ -53,8 +53,8 @@ struct NopeList<Content: View>: View {
 }
 
 /// Puts ``NopeColor/nightRowUnderMultiply`` behind each row in night mode; outside it, the
-/// theme's row color (``NopeColor/row``), which with Standard is `nil` and leaves the system's
-/// row background. Applied to the sections and rows of ``NopeForm`` and ``NopeList``.
+/// theme's row color (``NopeColor/row``) and separator (``NopeColor/separator``), which with
+/// Standard are `nil` and leave the system's row background and separator. Applied to the sections and rows of ``NopeForm`` and ``NopeList``.
 ///
 /// In a sheet the system draws grouped rows in its elevated dark gray, `#2C2C2E`, which night
 /// mode's multiply by red (``NightModeStyle``) turns into `#2C0000`. The night red is only
@@ -71,7 +71,9 @@ struct NightModeRowBackground: ViewModifier {
     ///
     /// - Parameter content: The sections and rows.
     func body(content: Content) -> some View {
-        content.listRowBackground(isNightMode ? NopeColor.nightRowUnderMultiply : NopeColor.row)
+        content
+            .listRowBackground(isNightMode ? NopeColor.nightRowUnderMultiply : NopeColor.row)
+            .listRowSeparatorTint(isNightMode ? nil : NopeColor.separator)
     }
 }
 
