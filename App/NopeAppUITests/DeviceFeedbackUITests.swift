@@ -73,12 +73,12 @@ extension NopeAppUITests {
         XCTAssertFalse(openPhotos(app).exists, "Open Photos during the countdown")
         app.buttons["Cancel Timer"].tap()
         XCTAssertTrue(openPhotos(app).waitForExistence(timeout: 5))
-        // The audit runs in a second countdown that nothing after it depends on: an audit can
-        // outlast ten seconds.
+        // The audit runs in a second countdown that nothing after it depends on, which then
+        // ends with its photo: an audit can outlast ten seconds.
         app.buttons["Take Photo"].tap()
         XCTAssertTrue(app.buttons["Cancel Timer"].waitForExistence(timeout: 5))
         try audit(app)
-        tapIfStillThere(app.buttons["Cancel Timer"])
+        XCTAssertTrue(app.buttons["Cancel Timer"].waitForNonExistence(timeout: 20), "the second countdown didn't end")
     }
 
     /// Open Photos at the largest text size and right to left, and red in night mode.

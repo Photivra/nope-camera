@@ -256,12 +256,12 @@ extension NopeAppUITests {
         XCTAssertFalse(app.buttons["Burst"].isEnabled)
         cancel.tap()
         XCTAssertTrue(app.buttons["Burst"].waitForExistence(timeout: 5))
-        // The audit runs in a second countdown that nothing after it depends on: an audit can
-        // outlast ten seconds.
+        // The audit runs in a second countdown that nothing after it depends on, which then
+        // ends with its photo: an audit can outlast ten seconds.
         shutter.tap()
         XCTAssertTrue(cancel.waitForExistence(timeout: 5))
         try audit(app)
-        tapIfStillThere(cancel)
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 20), "the second countdown didn't end")
     }
 
     /// Interval settings open from the selected Interval word.
