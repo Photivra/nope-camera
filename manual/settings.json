@@ -70,5 +70,49 @@
   "settings.photoSize": {
     "title": "Photo Size",
     "place": "Photos"
+  },
+  "settings.pinch": {
+    "title": "Pinch",
+    "place": "Camera"
+  },
+  "settings.honesty.closeUpFocus": {
+    "title": "Lenses Never Switch on Their Own",
+    "place": "More › Honesty"
+  },
+  "settings.overlays.focusPeaking": {
+    "title": "Focus Peaking",
+    "place": "Screen › Viewfinder Overlays"
+  },
+  "settings.overlays.grid": {
+    "title": "Grid",
+    "place": "Screen › Viewfinder Overlays"
+  },
+  "settings.overlays.gridStyle": {
+    "title": "Grid Style",
+    "place": "Screen › Viewfinder Overlays"
+  },
+  "settings.overlays.level": {
+    "title": "Level",
+    "place": "Screen › Viewfinder Overlays"
+  },
+  "settings.overlays.histogram": {
+    "title": "Histogram",
+    "place": "Screen › Viewfinder Overlays"
+  },
+  "settings.overlays.liveReadout": {
+    "title": "Live Camera Readout",
+    "place": "Screen › Viewfinder Overlays"
+  },
+  "settings.overlays.keepReadout": {
+    "title": "Keep Readout in Clean View",
+    "place": "Screen › Viewfinder Overlays"
+  },
+  "settings.overlays": {
+    "title": "Viewfinder Overlays",
+    "place": "Screen"
+  },
+  "settings.focusOnFaces": {
+    "title": "Focus on Faces",
+    "place": "Camera"
   }
 }

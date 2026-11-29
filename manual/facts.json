@@ -55,5 +55,37 @@
   "copies.copySizeDefault": {
     "text": "Full Size",
     "compare": "CopiesSettingsView.title(of:) of DevelopedFileOptions().size, OutputSize.full"
+  },
+  "pinch.default": {
+    "text": "Switch Lenses",
+    "compare": "The name (PinchText.name) of a new NopeSettings()'s pinch, PinchAction.switchLenses (NopeSettings.swift, LensPinchViews.swift)"
+  },
+  "magnify.scale": {
+    "text": "three times",
+    "compare": "FocusMagnifier.scale (3), Sources/NopeUI/FocusAids.swift; the Magnify pill reads 3×"
+  },
+  "overlays.default": {
+    "text": "off",
+    "compare": "A new OverlayOptions(): showsGrid, showsLevel, showsFocusPeaking, showsHistogram and showsLiveReadout are all false (Sources/NopeCore/OverlayOptions.swift)"
+  },
+  "gridStyle.default": {
+    "text": "Thirds",
+    "compare": "The name (OverlaySettingsView.name(of:)) of a new OverlayOptions()'s gridStyle, GridStyle.thirds"
+  },
+  "focusOnFaces.default": {
+    "text": "off",
+    "compare": "A new NopeSettings()'s followsFaces, false (Sources/NopeCore/NopeSettings.swift)"
+  },
+  "flash.default": {
+    "text": "Flash Off",
+    "compare": "The name (FlashText.name(of:)) of a new NopeSettings()'s flashMode, FlashMode.off (Sources/NopeCore/NopeSettings.swift)"
+  },
+  "light.defaultBrightness": {
+    "text": "25%",
+    "compare": "LightModel.defaultTorchLevel (0.25), as a percentage (Sources/NopeCore/Light.swift)"
+  },
+  "light.brightnessLevels": {
+    "text": "10%, 25%, 50%, 75% and 100%",
+    "compare": "LightModel.torchLevels ([0.1, 0.25, 0.5, 0.75, 1]), as percentages (Sources/NopeCore/Light.swift)"
   }
 }

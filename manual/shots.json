@@ -22,6 +22,18 @@
       "state": "The camera with default settings, before the first photo since the app opened (Open Photos in the last photo's place)",
       "crop": "The shutter row at the bottom of the camera, full width",
       "topic": "take-a-photo"
+    },
+    "camera-lens-row": {
+      "device": "iphone",
+      "state": "The camera with default settings, on the main lens",
+      "crop": "The lens row under the picture: Manual Controls, the lens buttons and Switch Camera",
+      "topic": "lenses"
+    },
+    "camera-focus-lock": {
+      "device": "iphone",
+      "state": "The camera with default settings, just after a tap on the picture",
+      "crop": "The part of the picture around the focus square, with Lock under it",
+      "topic": "focus-and-exposure"
     }
   }
 }
