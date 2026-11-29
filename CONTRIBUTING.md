@@ -12,6 +12,7 @@ Thank you for your interest in Photivra Nope Camera. The design is in issue #1, 
 - Work on a branch, and open a pull request against `main`.
 - Sign off each commit (`git commit -s`).
 - Keep each pull request focused on one change. Describe what changed and how it was tested.
+- Run every test locally before CI: `scripts/run-all-tests.sh` runs what CI runs ([docs/TESTING.md](docs/TESTING.md), "Run every test locally before CI").
 - Report security issues privately through GitHub's private vulnerability reporting, not in a public issue.
 
 ## Translations

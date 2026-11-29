@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# Tests for scripts/check-store.sh: each case builds a small store/ tree (text files, and PNG or
+# JPEG headers of a given pixel size) and checks pass or fail. Then the repository's own store/
+# must pass.
+set -euo pipefail
+
+here="$(cd "$(dirname "$0")/.." && pwd)"
+check="$here/scripts/check-store.sh"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+failures=0
+group=IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE
+
+new_tree() {
+  local d="$work/$1"
+  mkdir -p "$d/store/metadata/en-US" "$d/store/screenshots/en-US/$group"
+  printf 'Photivra Nope Camera\n' >"$d/store/metadata/en-US/name.txt"
+  printf 'RAW photos. No tracking.\n' >"$d/store/metadata/en-US/subtitle.txt"
+  printf 'raw,dng\n' >"$d/store/metadata/en-US/keywords.txt"
+  printf 'https://example.com/support/\n' >"$d/store/metadata/en-US/support_url.txt"
+  echo "$d"
+}
+
+# picture <file> png|png-alpha|jpeg <width> <height>: a file with just enough header to be read.
+picture() {
+  python3 -I - "$@" <<'PY'
+import struct, sys, zlib
+path, kind, width, height = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
+if kind.startswith("png"):
+    color = 6 if kind == "png-alpha" else 2
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, color, 0, 0, 0)
+    chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+    data = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(b"")) + chunk(b"IEND", b"")
+else:
+    app0 = b"\xff\xe0" + struct.pack(">H", 16) + b"JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
+    sof = b"\xff\xc0" + struct.pack(">HBHHB", 11, 8, height, width, 1) + b"\x01\x11\x00"
+    data = b"\xff\xd8" + app0 + sof + b"\xff\xd9"
+with open(path, "wb") as handle:
+    handle.write(data)
+PY
+}
+
+expect() { # expect pass|fail "name" <root>
+  local want=$1 name=$2 got
+  if "$check" --root "$3" >"$work/out" 2>&1; then got=pass; else got=fail; fi
+  if [[ $got == "$want" ]]; then echo "ok   $name"; else
+    echo "FAIL $name (expected $want, got $got)"; sed 's/^/     /' "$work/out"; failures=$((failures + 1)); fi
+}
+
+d=$(new_tree text); expect pass "text within its limits" "$d"
+
+d=$(new_tree name); printf '%031d\n' 0 >"$d/store/metadata/en-US/name.txt"
+expect fail "a name of 31 characters" "$d"
+
+d=$(new_tree subtitle); printf '%030d\n' 0 >"$d/store/metadata/en-US/subtitle.txt"
+expect pass "a subtitle of exactly 30 characters" "$d"
+
+d=$(new_tree keywords); python3 -I -c 'print("é" * 51)' >"$d/store/metadata/en-US/keywords.txt"
+expect fail "keywords of 51 characters but 102 bytes" "$d"
+
+d=$(new_tree promo); printf '%0171d\n' 0 >"$d/store/metadata/en-US/promotional_text.txt"
+expect fail "promotional text of 171 characters" "$d"
+
+d=$(new_tree description); python3 -I -c 'print("x" * 4001)' >"$d/store/metadata/en-US/description.txt"
+expect fail "a description of 4,001 characters" "$d"
+
+d=$(new_tree empty); : >"$d/store/metadata/en-US/subtitle.txt"
+expect fail "an empty field file" "$d"
+
+d=$(new_tree http); printf 'http://example.com/\n' >"$d/store/metadata/en-US/marketing_url.txt"
+expect fail "an address that isn't https" "$d"
+
+d=$(new_tree png); picture "$d/store/screenshots/en-US/$group/01.png" png 1320 2868
+picture "$d/store/screenshots/en-US/$group/02.jpg" jpeg 1290 2796
+picture "$d/store/screenshots/en-US/$group/03.png" png 2868 1320
+expect pass "PNG and JPEG screenshots at accepted sizes, portrait and landscape" "$d"
+
+d=$(new_tree wrong-size); picture "$d/store/screenshots/en-US/$group/01.png" png 1242 2688
+expect fail "a screenshot at a size the group doesn't accept" "$d"
+
+d=$(new_tree alpha); picture "$d/store/screenshots/en-US/$group/01.png" png-alpha 1320 2868
+expect fail "a screenshot with transparency" "$d"
+
+d=$(new_tree eleven)
+for i in $(seq -w 1 11); do picture "$d/store/screenshots/en-US/$group/$i.png" png 1320 2868; done
+expect fail "11 screenshots in one group" "$d"
+
+d=$(new_tree previews)
+for i in 1 2 3 4; do : >"$d/store/screenshots/en-US/$group/preview-$i.mp4"; done
+expect fail "4 app previews in one group" "$d"
+
+d=$(new_tree unknown-group); mkdir -p "$d/store/screenshots/en-US/IPAD_SOMETHING"
+picture "$d/store/screenshots/en-US/IPAD_SOMETHING/01.png" png 2064 2752
+expect fail "a folder that isn't a known placement group" "$d"
+
+d=$(new_tree stray); printf 'notes\n' >"$d/store/screenshots/en-US/$group/notes.txt"
+expect fail "a file that isn't a picture or a preview" "$d"
+
+d=$(new_tree unreadable); printf 'not a png' >"$d/store/screenshots/en-US/$group/01.png"
+expect fail "a picture whose size can't be read" "$d"
+
+expect pass "the repository's own store/" "$here"
+
+if [[ $failures -ne 0 ]]; then echo "$failures store check test(s) failed"; exit 1; fi
+echo "all store check tests passed"

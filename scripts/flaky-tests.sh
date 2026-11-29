@@ -8,11 +8,16 @@
 #   scripts/flaky-tests.sh --from <directory>
 #       reports on the .jsonl files under a directory instead (already downloaded results)
 #
-# It prints three lists, each with counts: tests that passed and failed on the same commit (the
-# test changed its result without the code changing), tests that passed and failed across the
-# commits looked at, and tests that passed only in the second run after an infrastructure
-# failure. A test's result in a job is its last attempt's; a test cut short by a dying
-# Simulator and not run again ("interrupted") is counted apart from a failure.
+# It prints four lists, each with counts. First the flaky tests: those that failed and then
+# passed on their retry in the same job (result "flaky"), with the number of runs; a test that
+# was flaky in two or more runs is marked as needing an issue, which whoever reads the list opens
+# (docs/TESTING.md, "Flaky tests"; CI opens none). Then the tests that passed and failed on the
+# same commit (the test changed its result without the code changing), the tests that passed and
+# failed across the commits looked at, and the tests that passed only in the second run after an
+# infrastructure failure. A test's result in a job is its last attempt's; a test cut short by a
+# dying Simulator and not run again ("interrupted") is counted apart from a failure. Results of
+# the on-demand workflow, which repeats tests, are counted only when its files are given with
+# --from.
 set -euo pipefail
 
 runs=20 repo= branch= from=
@@ -79,10 +84,24 @@ def bad(counter):
     return counter["failed"] + counter["interrupted"]
 
 def counts(counter):
-    parts = [f"{counter[name]} {name}" for name in ("passed", "failed", "interrupted", "passed on attempt 2") if counter[name]]
+    parts = [f"{counter[name]} {name}" for name in ("passed", "flaky", "failed", "interrupted", "passed on attempt 2") if counter[name]]
     return ", ".join(parts)
 
+# Flaky: failed, then passed on the retry in the same job (only the retry of a CI job counts;
+# the on-demand workflow's repeated runs are reported in its own summary).
+flaky = collections.defaultdict(set)
+for row in final.values():
+    if row["result"] == "flaky" and row.get("mode", "retry") == "retry":
+        flaky[(row["test"], device(row))].add((row.get("run_id"), row.get("run_attempt")))
+
 print(f"{len(final)} results of {len(overall)} tests from {len(run_ids)} run(s) on {len(commits)} commit(s)")
+print()
+print("Flaky (failed, then passed on the retry):")
+for (test, kind), runs in sorted(flaky.items(), key=lambda item: (-len(item[1]), item[0])):
+    issue = "; flaky in 2 or more runs: open an issue" if len(runs) >= 2 else ""
+    print(f"  {test} ({kind}): {len(runs)} run(s){issue}")
+if not flaky:
+    print("  none")
 print()
 print("Passed and failed on the same commit:")
 same = sorted(((bad(c), key) for key, c in by_commit.items() if c["passed"] and bad(c)), reverse=True)

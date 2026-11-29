@@ -6,10 +6,16 @@ here="$(cd "$(dirname "$0")/.." && pwd)"
 check="$here/scripts/check-security.sh"
 failures=0
 
+# The tree's security/allowed-networking.txt keeps only its comments: an entry must name a file
+# that exists, so a case that needs one adds it (allow_networking).
 new_tree() {
   local d; d=$(mktemp -d)
   cp -R "$here/security" "$d/security"
+  grep -E '^\s*(#|$)' "$here/security/allowed-networking.txt" >"$d/security/allowed-networking.txt" || true
   echo "$d"
+}
+allow_networking() { # allow_networking <tree> <entry>
+  echo "$2" >>"$1/security/allowed-networking.txt"
 }
 
 expect() { # expect pass|fail "name" dir
@@ -27,6 +33,36 @@ expect fail "URLSession is banned" "$d"
 
 d=$(new_tree); mkdir -p "$d/App"; printf 'import WebKit\n' >"$d/App/A.swift"
 expect fail "WebKit is banned" "$d"
+
+f=Tools/StorePage/Sources/StorePageKit/URLSessionTransport.swift
+d=$(new_tree); mkdir -p "$d/$(dirname "$f")"; printf 'let s = URLSession(configuration: .ephemeral)\n' >"$d/$f"; allow_networking "$d" "$f"
+expect pass "URLSession in the file security/allowed-networking.txt lists" "$d"
+
+d=$(new_tree); mkdir -p "$d/$(dirname "$f")"; printf 'let s = URLSession(configuration: .ephemeral)\n' >"$d/$f"
+expect fail "URLSession in that file when it isn't listed" "$d"
+
+d=$(new_tree); mkdir -p "$d/$(dirname "$f")"; printf 'let s = URLSession.shared\nprint(s)\n' >"$d/$f"; allow_networking "$d" "$f"
+expect fail "other banned APIs in the allowed networking file" "$d"
+
+d=$(new_tree); mkdir -p "$d/$(dirname "$f")"; printf 'let s = URLSession.shared; print(s)\n' >"$d/$f"; allow_networking "$d" "$f"
+expect fail "a banned API on the same line as URLSession in the allowed file" "$d"
+
+d=$(new_tree); mkdir -p "$d/Tools/StorePage/Sources/StorePageKit"; printf 'let s = URLSession.shared\n' >"$d/Tools/StorePage/Sources/StorePageKit/Other.swift"; allow_networking "$d" "$f"
+expect fail "URLSession in another file of the same tool" "$d"
+
+# An allowed networking entry must name an existing file under Tools/.
+d=$(new_tree); allow_networking "$d" "$f"
+expect fail "an allowed networking entry naming a file that doesn't exist" "$d"
+for entry in App/NopeApp/Net.swift Sources/NopeCore/Net.swift /Tools/Net.swift Tools/../App/Net.swift Tools/./Net.swift Tools/ "Tools/a b.swift" ToolsX/Net.swift; do
+  d=$(new_tree); mkdir -p "$d/App/NopeApp" "$d/Sources/NopeCore" "$d/Tools"
+  for made in App/NopeApp/Net.swift Sources/NopeCore/Net.swift Tools/Net.swift "Tools/a b.swift" App/Net.swift; do
+    printf 'struct N {}\n' >"$d/$made"
+  done
+  allow_networking "$d" "$entry"
+  expect fail "the allowed networking entry '$entry' (not a file under Tools/)" "$d"
+done
+d=$(new_tree); mkdir -p "$d/Tools/Other"; printf 'struct N {}\n' >"$d/Tools/Other/Net.swift"; allow_networking "$d" Tools/Other/Net.swift
+expect pass "an allowed networking entry naming an existing file under Tools/" "$d"
 
 d=$(new_tree); mkdir -p "$d/App"; printf 'import AdjustSdk\n' >"$d/App/A.swift"
 expect fail "Adjust SDK import is banned" "$d"

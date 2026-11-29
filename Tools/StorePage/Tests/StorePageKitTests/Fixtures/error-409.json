@@ -1,0 +1,1 @@
+{"errors":[{"status":"409","code":"STATE_ERROR.INVALID_STATE","title":"The request cannot be fulfilled because of the state of another resource.","detail":"The version can't be edited in its current state."}]}

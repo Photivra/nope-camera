@@ -44,6 +44,8 @@ jobs:
         run: scripts/test-check-app-store-id.sh
       - name: Test the UI test shard check
         run: scripts/test-ui-test-shards.sh
+      - name: Test that scripts/run-all-tests.sh runs every job CI runs
+        run: scripts/test-run-all-tests.sh
       - name: Test the owner's Mac proof scripts (content key, proof check, dry run)
         run: scripts/test-owner-mac-proof.sh
       - name: Test the design screen count
@@ -52,3 +54,11 @@ jobs:
         run: scripts/ui-test-shards.sh check
       - name: Test the manual checks, then check the manual (the one source against the app's file)
         run: scripts/test-check-manual.sh && scripts/check-manual.sh
+      - name: Test the CI scope (which changes run which build jobs) and the build workflow's scope rule
+        run: scripts/test-ci-scope.sh
+      - name: Test the release workflows' rules and the release scripts
+        run: scripts/test-workflows.sh
+      - name: Test the store page check
+        run: scripts/test-check-store.sh
+      - name: Test the archive check
+        run: scripts/test-check-archive.sh
