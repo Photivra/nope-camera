@@ -21,7 +21,7 @@ A topic file starts with a header of `key: value` lines between two `---` lines:
 | `kind` | Yes | `task`, `reference`, `concept` or `problem` |
 | `keywords` | No | Words people search with, separated by commas |
 | `index` | Yes | A to Z entries separated by semicolons, each `Entry`, then optionally ` > #anchor` (open at that heading) or ` (see)`, then optionally ` = identifier` (what the entry names) |
-| `settings`, `controls`, `screens` | No | Identifiers separated by commas, in the namespaces of `docs/TESTING.md`, "The manual" |
+| `settings`, `controls`, `screens` | No | Identifiers separated by commas, in the namespaces of `docs/TESTING.md`, "The manual": `settings.<SettingsID raw value>`, `q.<Q tile id>` (any `QuickControlItem(id: ...)` in `Sources/NopeUI`), `sheet.<name>`, `watch.<name>` |
 | `platforms` | No | `iphone`, `ipad`, `watch`; all when absent |
 | `needs` | No | One property of `SettingsSearch.Availability` |
 | `since` | Yes | The version the topic first describes |

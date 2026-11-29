@@ -53,6 +53,7 @@ enum SettingsSearch {
 }
 ''')
 write("Sources/NopeUI/QuickControls.swift", 'static func grid() -> QuickControlItem {\n    QuickControlItem(\n        id: "grid", title: Text("Grid"))\n}\n')
+write("Sources/NopeUI/OverlaySettingsView.swift", 'return QuickControlItem(\n    id: "level", title: Text("Level"))\nreturn StatePill(id: "pill", label: Text("Pill"))\n')
 write("Sources/NopeUI/FormatChip.swift", "struct FormatDetailsSheet: View {}\n")
 write("App/NopeWatch/RemoteShutterView.swift", 'Button {}.accessibilityIdentifier("WatchShutter")\n')
 write("docs/store/README.md", "| C1 | A claim | Status | Proof | Where |\n")
@@ -247,6 +248,8 @@ expect fail "an empty item in a list" "has an empty item" "sub $alpha 'keywords:
 expect pass "an A to Z entry carries its identifier into the app's file" "" "grep -q '{\"entry\":\"Alpha\",\"topic\":\"alpha\",\"id\":\"q.grid\"}' Sources/NopeUI/Resources/Manual/en.lproj/manual.json"
 expect fail "an identifier in no namespace" "is in no namespace" "sub $alpha 'controls: q.grid' 'controls: drive.burst'"
 expect fail "an unknown Q tile" "unknown identifier 'q.zoom'" "sub $alpha 'controls: q.grid' 'controls: q.zoom'"
+expect pass "a Q tile made outside QuickControls.swift" "" "sub $alpha 'controls: q.grid' 'controls: q.grid, q.level' && rebuild"
+expect fail "an id that is not a QuickControlItem's" "unknown identifier 'q.pill'" "sub $alpha 'controls: q.grid' 'controls: q.pill'"
 expect fail "an unknown sheet" "unknown identifier 'sheet.formats'" "sub $alpha 'sheet.formatDetails' 'sheet.formats'"
 expect fail "an unknown watch control" "unknown identifier 'watch.delay'" "sub $alpha 'watch.shutter' 'watch.delay'"
 expect fail "an A to Z entry with an unknown identifier" "unknown identifier 'q.zoom'" "sub $alpha 'Alpha = q.grid' 'Alpha = q.zoom'"

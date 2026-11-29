@@ -122,7 +122,7 @@ a topic covers. Each identifier is in one namespace, read from the code that the
 | Namespace | Identifier | Read from |
 | --- | --- | --- |
 | `settings` | A `SettingsID` raw value, such as `settings.fastShutter` | `Sources/NopeUI/SettingsSearch.swift` |
-| `q` | `q.` and a `QuickControlItem` id, such as `q.fastShutter` | `Sources/NopeUI/QuickControls.swift` |
+| `q` | `q.` and the id of a Q tile, such as `q.fastShutter`: an id passed to `QuickControlItem(id: ...)` | `Sources/NopeUI/*.swift` (`QuickControls.swift`, and the tiles made in `OverlaySettingsView.swift`, `ComparisonScreen.swift` and `PresetsScreen.swift`) |
 | `sheet` | `sheet.` and the name of a view `<Name>Sheet`, such as `sheet.formatDetails` for `FormatDetailsSheet` | `Sources/NopeUI/*.swift` |
 | `watch` | `watch.` and a watch accessibility identifier without its `Watch`, such as `watch.delay` for `WatchDelay` | `App/NopeWatch/*.swift` |
 

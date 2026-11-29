@@ -198,13 +198,12 @@ def read_text(root, path):
 # The namespaces of the identifiers in `settings:`, `controls:`, `screens:` and A to Z entries,
 # and the code each is read from; the coverage tests (group MA) read the same sources. A new
 # namespace is added here and in docs/TESTING.md, "The manual".
-QUICK_CONTROLS_SOURCE = "Sources/NopeUI/QuickControls.swift"
-SHEETS_FOLDER = "Sources/NopeUI"
+NOPEUI_FOLDER = "Sources/NopeUI"
 WATCH_FOLDER = "App/NopeWatch"
 NAMESPACES = {
     "settings": f"a SettingsID raw value ({SETTINGS_SOURCE})",
-    "q": f"q.<id>, a QuickControlItem id ({QUICK_CONTROLS_SOURCE})",
-    "sheet": f"sheet.<name>, a view named <Name>Sheet in {SHEETS_FOLDER}",
+    "q": f"q.<id>, the id of a QuickControlItem(id: ...) made in {NOPEUI_FOLDER}",
+    "sheet": f"sheet.<name>, a view named <Name>Sheet in {NOPEUI_FOLDER}",
     "watch": f"watch.<name>, a watch accessibility identifier Watch<Name> in {WATCH_FOLDER}",
 }
 
@@ -223,9 +222,10 @@ def swift_sources(root, folder):
 def load_identifiers(root, settings_ids):
     """Every identifier of every namespace, as written in the manual (`q.fastShutter`)."""
     ids = set(settings_ids)
-    quick = read_text(root, QUICK_CONTROLS_SOURCE)
-    ids.update("q." + name for name in re.findall(r'QuickControlItem\(\s*id:\s*"([A-Za-z0-9]+)"', quick))
-    for source in swift_sources(root, SHEETS_FOLDER):
+    for source in swift_sources(root, NOPEUI_FOLDER):
+        # Only an id passed to QuickControlItem(id: ...) is a Q tile: the tiles are made in
+        # QuickControls.swift and in the files of the features they belong to.
+        ids.update("q." + name for name in re.findall(r'QuickControlItem\(\s*id:\s*"([A-Za-z0-9]+)"', source))
         ids.update("sheet." + lower_camel(name) for name in re.findall(r"\bstruct ([A-Z][A-Za-z0-9]*)Sheet\b", source))
     for source in swift_sources(root, WATCH_FOLDER):
         ids.update("watch." + lower_camel(name)
