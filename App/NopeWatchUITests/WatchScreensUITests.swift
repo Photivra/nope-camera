@@ -174,7 +174,7 @@ extension NopeWatchUITests {
         for (scenario, message, figure) in messages {
             let app = launch(scenario)
             XCTAssertTrue(status(in: app).waitForExistence(timeout: 10))
-            XCTAssertEqual(status(in: app).label, message)
+            XCTAssertTrue(waitForLabel(status(in: app), message), status(in: app).label)
             XCTAssertFalse(app.buttons["WatchShutter"].isEnabled)
             attachScreenshot(of: app, named: figure)
             try audit(app)
@@ -249,7 +249,7 @@ extension NopeWatchUITests {
         let app = launch("unreachable", extraArguments: Self.doubleLength)
         XCTAssertTrue(status(in: app).waitForExistence(timeout: 10))
         let warning = "Can't reach your phone. Unlock it and open nope."
-        XCTAssertEqual(status(in: app).label, "\(warning) \(warning)")
+        XCTAssertTrue(waitForLabel(status(in: app), "\(warning) \(warning)"), status(in: app).label)
         attachScreenshot(of: app, named: "watch-long-text-warning")
         try audit(app)
         app.terminate()
