@@ -231,11 +231,11 @@ If 1, 2 or 3 fails, it is a no-go. The volume buttons are expected to give no li
 
 ### 3A.3 The setting
 
-- **Decided (owner):** Settings › Camera › **Half-Press**, with three choices: **Off**, **Focus and Exposure**, **Focus**. **The default is on (the owner, 2026-11-29: "All on"); it had been Off.** Which of the two choices is the default, and whether people who update get it too, is the plan's question 83; drawn here as Focus and Exposure for everyone, with the change named in the release notes.
+- **Decided (owner):** Settings › Camera › **Half-Press**, with three choices: **Off**, **Focus and Exposure**, **Focus**. **The default is on (the owner, 2026-11-29: "All on"); it had been Off.** **The default is Focus and Exposure, for everyone, people who update included (decided by the owner on 2026-11-29; plan, decision 83),** and the change is named in the release notes.
 - **The row** is a menu row with a note under the title, the pattern of Dim After (`DimAfterSettingRow`): the title, the current choice at the trailing edge, and one explanation that does not change with the choice (string 234). It is the last row of the Camera group, after Shutter Sound (section 2.2). Figure, panels A and B.
 - **On a device without a Camera Control** the row is a value, "Not Available", with the reason under it (string 235; "this iPhone" or "this iPad" by the catalog's device variation), not a dimmed menu: the pattern of Shutter Sound's "Always On" (section 2). The stored choice is kept, so a settings copy or a restored backup is not changed by the device it lands on. Whether a device has a Camera Control is read from the system at run time; which property reports it is recorded by R6. Figure, panel C.
 - **Search keywords:** half, half-press, light press, camera control, focus lock, exposure lock, AE lock, AF lock, recompose. The result reads "Half-Press, in Camera".
-- **Factory Defaults** sets it to Off. **Presets** do not store it, and applying one does not change it. No Siri or Shortcuts action changes it. It is in the settings copy for the Lock Screen camera (section 9).
+- **Factory Defaults** sets it to Focus and Exposure (decision 83). **Presets** do not store it, and applying one does not change it. No Siri or Shortcuts action changes it. It is in the settings copy for the Lock Screen camera (section 9).
 - **The Lock Screen camera** follows the setting if R6 shows that the light press arrives there. If it does not, the row in the Lock Screen camera's Settings is the value "Not Available" with the second reason of string 235, and the app's own row is unchanged.
 
 ### 3A.4 On the camera
@@ -1789,7 +1789,7 @@ Notes:
 - **290** is checked word for word against device check 39: "a moment" stands only if the frame is from no more than about half a second before the press.
 - **291:** the period is the one the build uses; if the pause is removed in code, the entry goes with it.
 - **292** replaces string 25, which says what Photos keeps; 25 is for a later release, after device check 13. String 241 is not used: the app does name its saves to Photos.
-- **293** is used alone if device check 33 is made after the release build is final (the plan's question 81); otherwise string 247 by the thresholds.
+- **293** is what the build carries until device check 33, which is made in the first sitting with the phone, before the build is final (plan, decision 81); string 247 then replaces it by the thresholds, with the measured number, or 293 stays if no number can be stated.
 - Not used in 1.1.0: string 3 (Shutter Sound, "It follows the iPhone's ringer and volume"; 3b is used) and string 120's "checks that each change arrived" (the Honesty entry on the Lock Screen camera says: "The Lock Screen camera uses a copy of your settings. Photivra Nope Camera sends it each change, and Settings tells you when it knows one has not arrived.").
 
 ## 40. No research phase: what is built, and its default (the owner, 2026-11-29)
@@ -1798,9 +1798,9 @@ The owner decided on 2026-11-29 that 1.1.0 has no research phase ("Just do them 
 
 | Section | What waited | The default that is built |
 | --- | --- | --- |
-| 2, Shutter Sound | String 3 or 3b (R2) | String 3b. String 3 is not in the build. iPad: 3b. A burst with the sound on: the system's sound for each photo. The setting itself stays as decided (off by default; the plan's question 82) |
+| 2, Shutter Sound | String 3 or 3b (R2) | String 3b. String 3 is not in the build. iPad: 3b. A burst with the sound on: the system's sound for each photo. The setting itself stays off by default, as decided on 2026-11-21 and confirmed on 2026-11-29 (plan, decision 82) |
 | 3, capture status | Whether to build step 3 (decision 8); the limit (decision 10); the preview's source (decision 12) | Step 3 is built (3.4, "Step 3"). At most two photos wait at sizes up to 12 MP and one at larger sizes; the count on the spot and the shutter at the limit are as 3.4 draws them. The preview is the photo's own from the camera, or the neutral Saving tile; never a viewfinder frame |
-| 3A, Half-Press | Go or no-go (R6) | Built, and on (the default choice is the plan's question 83; drawn as Focus and Exposure). No Camera Control: "Not Available" with string 235's reason. The Lock Screen camera does not use Half-Press in 1.1.0: its buttons work as in 1.0.0, and the row's explanation is unchanged because it names the Camera Control in the app. If iOS draws its own overlay over the pill, that is found in device check 10 and fixed there |
+| 3A, Half-Press | Go or no-go (R6) | Built, and on: Focus and Exposure by default, for everyone (plan, decision 83). No Camera Control: "Not Available" with string 235's reason. The Lock Screen camera does not use Half-Press in 1.1.0: its buttons work as in 1.0.0, and the row's explanation is unchanged because it names the Camera Control in the app. If iOS draws its own overlay over the pill, that is found in device check 10 and fixed there |
 | 7, sharing a copy | Whether RAW is offered Without Optional Details (R9) | Offered. The copy is read back before it is shared, and a copy that fails is not shared (strings 34 and 239). The summary's row list is the one for RAW in 7.7 |
 | 8, file names | Whether saves to Photos get the app's name (R7) | They do. The explanation is string 292 |
 | 9, the Lock Screen copy | Whether the copy can be read back (R8) | The read-back is built and the notice's states are those of 9.3. A hand-off that cannot be read back shows nothing. The Honesty entry is the sentence in the note under 39.6, not string 120 |
@@ -1810,5 +1810,9 @@ The owner decided on 2026-11-29 that 1.1.0 has no research phase ("Just do them 
 | 37, capture speed | Every part's gate, zero shutter lag, the pause (R15) | Every part is built. Zero shutter lag by 37.4. The pause of 37.2 and 37.3 after 3 minutes; Honesty string 291 |
 
 **No flags, in the design's terms.** None of these has a hidden, debug or build switch. Where a section above says a group builds something "behind one constant", that is a named value in the code, not a switch a person or a test can flip. The debug launch arguments the sections name (`-NopeSimulatedHandOff`, the simulated meter reading, the simulated light press, the simulated viewer drag) simulate hardware or a condition; none turns a feature on or off, and UI tests reach every feature through its real row, button or gesture.
+
+**The watch's connection (issue 170, section 26.4)** is built with no research step either (plan, decision 84): the schedule as designed, its times named values in one place, measured in device check 29.
+
+**When the checks are made (plan, decision 81):** in a first sitting with the phone, on a build from the Mac, before the final local run and the one CI run, so that a wording set by a check (the Light Meter's accuracy) and any fix are in the build that is released.
 
 **If a device check fails,** the feature is fixed, or taken out of the release in code with its strings, its Help topic and its line in the store text; the tables of the manual and marketing designs already say what goes with each.
