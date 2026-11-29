@@ -50,8 +50,11 @@ trap cleanup EXIT
 # The archive is unpacked into a folder of its own and checked before the key is written, so a
 # bad archive stops the upload with no key on disk. No member may be an absolute path or climb
 # out with "..", and no symbolic link in it may point outside it.
+# The listing is read whole first: with pipefail, `tar -tf | grep -q` can end with tar's SIGPIPE
+# (141) when grep stops at a match, and the bad member would get through.
 mkdir "$work/archive"
-if tar -tf "$tarball" | grep -qE '^/|(^|/)\.\.(/|$)'; then
+listing=$(tar -tf "$tarball") || { echo "upload: $tarball can't be listed; stopping"; exit 1; }
+if grep -qE '^/|(^|/)\.\.(/|$)' <<<"$listing"; then
   echo "upload: $tarball has a member with an absolute path or ..; stopping"; exit 1
 fi
 tar -xf "$tarball" -C "$work/archive"

@@ -477,6 +477,33 @@ with tarfile.open(sys.argv[1], "w") as t:
     t.addfile(tarfile.TarInfo("../x"), io.BytesIO(b""))' "$repo/climb.tar"
 bad_archive "a member with .." climb.tar
 grep -q 'absolute path or \.\.' "$work/out" && pass "the climbing member is refused by name" || fail "the climbing member is refused by name"
+# The same member first in a listing far larger than a pipe buffer (about 400 KB), with a grep
+# that stops at its first match and a tar that a broken pipe ends with SIGPIPE, as GNU grep and
+# GNU tar do (the Mac's grep reads all of its input, and its bsdtar exits 0 after a broken pipe).
+# A piped `tar -tf | grep -q` would then end with 141 and, under pipefail, let the member through.
+mkdir -p "$work/early-grep"
+cat >"$work/early-grep/tar" <<'SH'
+#!/usr/bin/env bash
+set -o pipefail
+if [[ $1 == -tf ]]; then /usr/bin/tar -tf "$2" | cat; exit; fi
+exec /usr/bin/tar "$@"
+SH
+cat >"$work/early-grep/grep" <<'SH'
+#!/usr/bin/env bash
+if [[ $1 == -qE ]]; then
+  while IFS= read -r line; do [[ $line =~ $2 ]] && exit 0; done
+  exit 1
+fi
+exec /usr/bin/grep "$@"
+SH
+chmod +x "$work/early-grep/grep" "$work/early-grep/tar"
+python3 -I -c 'import io, sys, tarfile
+with tarfile.open(sys.argv[1], "w") as t:
+    t.addfile(tarfile.TarInfo("../x"), io.BytesIO(b""))
+    for i in range(4000):
+        t.addfile(tarfile.TarInfo("big/" + "n" * 90 + "/%05d" % i), io.BytesIO(b""))' "$repo/climb-big.tar"
+PATH="$work/early-grep:$PATH" bad_archive "a member with .. in a long listing" climb-big.tar
+grep -q 'absolute path or \.\.' "$work/out" && pass "the climbing member in a long listing is refused by name" || fail "the climbing member in a long listing is refused by name"
 cp -R "$repo/build/nope.xcarchive" "$work/broken.xcarchive"
 rm -rf "$work/broken.xcarchive/dSYMs"
 (cd "$work" && tar -cf "$repo/broken.tar" broken.xcarchive)
