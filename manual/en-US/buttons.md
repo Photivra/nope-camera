@@ -6,7 +6,7 @@ kind: reference
 keywords: volume button, volume up, volume down, camera control, camera button, hardware button, keyboard, space bar, shutter button, remote
 index: Volume buttons, as a shutter; Camera Control; Space bar, as a shutter; Camera menu, with a keyboard; Hardware buttons (see)
 since: 1.0.0
-related: take-a-photo, burst, self-timer
+related: take-a-photo, burst, self-timer, open-the-camera
 tests: DriveTests, ShutterTouchesTests, PhotoViewerUITests/testHardwareShutterClosesPhotoDetailsAndTheViewer, NopeAppUITests/testSpaceTakesAPhoto
 ---
 

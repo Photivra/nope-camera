@@ -7,7 +7,7 @@ keywords: requirements, compatible, supported, which iphone, ipad, apple watch, 
 index: Requirements (see); Supported devices; Device features > #features
 since: 1.0.0
 claims: C1, C2
-related: ipad, iphone-duo
+related: ipad, iphone-duo, about-and-licenses, mirror-front-camera, watch-remote
 tests: SettingsSearchTests, LensCatalogTests, CaptureSettingsUITests/testNoPhotoSizeRowWhenEveryLensHasRAW
 ---
 

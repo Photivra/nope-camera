@@ -9,7 +9,7 @@ settings: settings.about, settings.about.license, settings.about.notices, settin
 screens: settings.about
 since: 1.0.0
 claims: C4, C12
-related: devices, honesty-screen
+related: devices, honesty-screen, no-connections
 tests: NopeUITests, RateOrReviewUITests/testRateOrReviewIsALinkLastOnAbout, NopeAppUITests/testSourceCodeIsAnHTTPSLink, GuideUITests/testGuideOpensFromSettingsAndAbout
 ---
 

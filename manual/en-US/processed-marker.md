@@ -10,7 +10,7 @@ screens: settings.showProcessedMarker
 needs: offersProcessedMarker
 since: 1.0.0
 claims: C1, C2
-related: shoot-raw, unprocessed, whats-in-this-photo
+related: shoot-raw, unprocessed, whats-in-this-photo, photo-size
 tests: ProcessedMarkerUITests, StatusLineTests
 ---
 

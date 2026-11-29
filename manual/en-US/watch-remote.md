@@ -8,6 +8,7 @@ index: Apple Watch; Remote shutter; Delay, on Apple Watch = watch.delay; Take Ph
 controls: watch.shutter, watch.cancelTimer, watch.delay, watch.result, watch.status
 platforms: watch, iphone
 since: 1.0.0
+related: take-a-photo, self-timer, devices
 tests: WatchTests, NopeWatchUITests, WatchScreensUITests
 ---
 

@@ -7,7 +7,7 @@ keywords: photos app, library, camera roll, saved, gallery, older photos, add on
 index: Photos app; Camera roll (see); Library, Photos (see); Older photos > #older
 since: 1.0.0
 claims: C8
-related: last-photo, paired-with-raw, open-raw-files, camera-access
+related: last-photo, paired-with-raw, open-raw-files, camera-access, no-connections
 tests: PhotoSaverTests, PhotoKitMappingTests, SessionPhotosTests
 ---
 
