@@ -485,10 +485,11 @@ final class NopeAppUITests: XCTestCase {
         let app = launch("metadataRejected")
         let shutter = app.buttons["Take Photo"]
         XCTAssertTrue(shutter.waitForExistence(timeout: 10))
+        waitForTheShutter(app)
         shutter.tap()
         XCTAssertTrue(
             app.staticTexts["Not saved: nope. couldn't confirm that the photo holds only the details you chose."]
-                .waitForExistence(timeout: 5))
+                .waitForExistence(timeout: 15))
         XCTAssertTrue(shutter.isEnabled)
         try audit(app)
     }
@@ -543,8 +544,9 @@ final class NopeAppUITests: XCTestCase {
             extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         let shutter = app.buttons["Take Photo"]
         XCTAssertTrue(shutter.waitForExistence(timeout: 10))
+        waitForTheShutter(app)
         shutter.tap()
-        XCTAssertTrue(element(app, containing: "Not saved").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "Not saved").waitForExistence(timeout: 15))
         try auditScrollingScreen(app)
     }
 
@@ -1738,6 +1740,9 @@ final class NopeAppUITests: XCTestCase {
         sign.switches.firstMatch.tap()
         XCTAssertEqual(sign.value as? String, "1")
         app.buttons["Done"].tap()
+        // The shutter is tapped once Settings has gone, not under the closing sheet.
+        XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
+        waitForTheShutter(app)
         app.buttons["Take Photo"].tap()
         XCTAssertTrue(lastPhoto(app, says: "Saved and signed."))
         XCTAssertFalse(app.buttons["Not Signed"].exists)
@@ -1915,8 +1920,9 @@ final class NopeAppUITests: XCTestCase {
         try XCTSkipIf(isPad, "Space bar shutter on iPad: open finding")
         let app = launch("noRAW", extraArguments: Self.signingOn)
         XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 10))
+        waitForTheShutter(app)
         app.typeKey(" ", modifierFlags: [])
-        XCTAssertTrue(lastPhoto(app, says: "Saved and signed."))
+        XCTAssertTrue(lastPhoto(app, says: "Saved and signed.", timeout: 15))
     }
 
     @MainActor

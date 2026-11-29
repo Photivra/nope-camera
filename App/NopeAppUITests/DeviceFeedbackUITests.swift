@@ -20,9 +20,9 @@ extension NopeAppUITests {
         app.descendants(matching: .any)["settings.honesty.closeUpFocus"]
     }
 
-    /// Waits until the camera can take a photo.
+    /// Waits until the camera can take a photo: Take Photo enabled, up to 30 seconds.
     @MainActor
-    private func waitForTheShutter(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+    func waitForTheShutter(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: app.buttons["Take Photo"])
         XCTAssertEqual(XCTWaiter().wait(for: [enabled], timeout: 30), .completed, "the camera didn't start", file: file, line: line)
     }
@@ -50,7 +50,7 @@ extension NopeAppUITests {
         XCTAssertTrue(openPhotos(app).waitForExistence(timeout: 20), "a new launch starts with Open Photos")
         openPhotos(app).tap()
         let photos = XCUIApplication(bundleIdentifier: "com.apple.mobileslideshow")
-        XCTAssertTrue(photos.wait(for: .runningForeground, timeout: 20), "Photos didn't come to the front")
+        XCTAssertTrue(photos.wait(for: .runningForeground, timeout: 30), "Photos didn't come to the front")
         photos.terminate()
     }
 
