@@ -292,6 +292,8 @@ expect fail "a note that goes on without its >" "a line that goes on a bullet is
 expect fail "a bullet with +" "bullets start with" "sub $beta '- **{ui:Fixture: Standard}**' '+ **{ui:Fixture: Standard}**'"
 expect fail "a step numbered 1)" "bullets start with" "sub $alpha '2. Tap' '2) Tap'"
 expect fail "a rule" "there are no rules" "sub $beta \$'## More {#more}\\n' \$'---\\n\\n## More {#more}\\n'"
+expect fail "a rule right after a paragraph line" "there are no rules" "sub $beta 'Nothing is tracked here, says claim C1.' \$'Nothing is tracked here, says claim C1.\\n---'"
+expect fail "a + bullet right after a paragraph line" "bullets start with" "sub $beta 'Nothing is tracked here, says claim C1.' \$'Nothing is tracked here, says claim C1.\\n+ item'"
 expect fail "_emphasis_" "_emphasis_ is not in the subset" "sub $beta 'Nothing is tracked here' 'Nothing is _tracked_ here'"
 expect fail "an HTML entity" "HTML entities are not in the subset" "sub $beta 'Nothing is tracked here' 'Nothing is tracked&nbsp;here'"
 expect fail "a heading without an anchor" "a heading is ## Title {#anchor}" "sub $beta '## More {#more}' '## More'"

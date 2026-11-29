@@ -319,7 +319,7 @@ def parse_body(lines, where, report, first_line):
             flush()
             i += 1
             continue
-        starts_block = (stripped.startswith(("#", "- ", "> ", "![", "|", ":::")) or STEP_RE.match(line))
+        starts_block = starts_block_line(line)
         if paragraph and not starts_block and not line.startswith(" "):
             paragraph.append((stripped, number))
             i += 1
@@ -431,7 +431,8 @@ def parse_body(lines, where, report, first_line):
 
 
 def starts_block_line(text):
-    return bool(text.startswith(("#", "- ", "> ", "![", "|", ":::")) or STEP_RE.match(text))
+    return bool(text.startswith(("#", "- ", "> ", "![", "|", ":::")) or STEP_RE.match(text)
+                or OTHER_MARKUP_RE.match(text))
 
 
 def parse_step(item, where, report):
