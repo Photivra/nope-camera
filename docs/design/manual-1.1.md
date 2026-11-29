@@ -129,7 +129,7 @@ Section 10.5.
 - **A Help button, "?"** (`questionmark.circle`), in the navigation bar of a Settings page or a sheet, on the trailing side. It opens the topic for that page. Its accessibility label is "Help: " and the topic's title, its Voice Control name is "Help", and its hint is "Opens Help at this topic."
 - **Learn More**, a link at the end of a setting's explanation text, where one setting on a page has a topic of its own and its explanation cannot say everything. It is drawn on a line of its own under the explanation, with a full-size target (section 20.4), and is a separate element for VoiceOver ("Learn more about Fast Shutter, link").
 
-One rule decides which: a page gets one "?"; a row gets Learn More only when its topic is not the page's topic. No row gets both, and no page has more than three Learn More links, so the forms never crowd a page (figure `app-entry.html`). How the limit of three is counted on the Settings list, which is one page with five groups, is a question for the owner (section 20.10).
+One rule decides which: a page gets one "?"; a row gets Learn More only when its topic is not the page's topic. No row gets both, and no page has more than three Learn More links, so the forms never crowd a page (figure `app-entry.html`). On the Settings list, which is one page with five groups, the limit is three in each group, and a row that opens a page of its own has none (decided by the owner on 2026-11-29; section 20.10).
 
 ### 5.2 How a topic opens and closes
 
@@ -952,7 +952,7 @@ A string with a placeholder (a Siri phrase with the application's name, a senten
 
 ## 20. What the builders need (gap audit, 2026-11-29)
 
-Added by the gap audit of the 1.1.0 design. It fills what a builder of groups MA, ML, MP and MS would otherwise have to invent, and records what is left for MT and MW. Where it differs from an earlier section, that section was corrected in place and says so. Nothing here changes an owner decision of section 18; the two questions it raises for the owner are in 20.10. Figure: [`manual-1.1/app-states.html`](manual-1.1/app-states.html).
+Added by the gap audit of the 1.1.0 design. It fills what a builder of groups MA, ML, MP and MS would otherwise have to invent, and records what is left for MT and MW. Where it differs from an earlier section, that section was corrected in place and says so. Nothing here changes an owner decision of section 18; the question it raised for the owner was answered on 2026-11-29 and is recorded in 20.10. Figure: [`manual-1.1/app-states.html`](manual-1.1/app-states.html).
 
 ### 20.1 The reader: every page and state (group MA)
 
@@ -1057,12 +1057,12 @@ This table replaces the one in 5.3 where they differ. "Id" is the screen identif
 | Details in Each Photo › Neutral File Names | the row's `SettingsID`, added by group G | Learn More | `file-names` | #133 |
 | Privacy › Sign Each Photo | `settings.signEachPhoto` | Learn More | `sign-each-photo` | |
 | When Sharing, the page | the page's `SettingsID`, added by group G | ? | `share-a-copy` | #132 |
-| Privacy › When Sharing, the row | the same | Learn More (see 20.10, question 1) | `share-a-copy` | #132 |
+| Privacy › When Sharing, the row | the same | None (20.10): reached through the page's "?", search and the A to Z | `share-a-copy` | #132 |
 | Assistant Access | `settings.assistantAccess` | ? | `assistant-access` | |
 | Fast Shutter, the page | `settings.fastShutter` | ? | `fast-shutter` | |
-| Camera › Fast Shutter, the row | `settings.fastShutter` | Learn More (see 20.10, question 1) | `fast-shutter` | |
+| Camera › Fast Shutter, the row | `settings.fastShutter` | None (20.10): reached through the page's "?", search and the A to Z | `fast-shutter` | |
 | Camera › Focus on Faces | `settings.focusOnFaces` | Learn More | `focus-on-faces` | |
-| Camera › Pinch | `settings.pinch` | Learn More (see 20.10, question 1) | `lenses` | |
+| Camera › Pinch | `settings.pinch` | None (20.10): reached through the page's "?", search and the A to Z | `lenses` | |
 | Camera › Half-Press | the row's `SettingsID`, added by group F | Learn More | `half-press` | #130, R6 |
 | Camera › Shutter Sound | the row's `SettingsID`, added by group C | Learn More | `shutter-sound` | #128 |
 | Shooting Modes | the page's `SettingsID`, added by group SE | ? | `shooting-modes` | #172 |
@@ -1070,7 +1070,7 @@ This table replaces the one in 5.3 where they differ. "Id" is the screen identif
 | Screen › Start in Clean View | `settings.startInCleanView` | Learn More | `clean-view` | |
 | Screen › Night Mode, Keep Night Mode After Astro, Red Viewfinder | `settings.nightMode` | Learn More, once, under Red Viewfinder | `night-mode` | |
 | Screen › Keep Screen On, Dim After | `settings.keepScreenOn`, `settings.dimAfter` | Learn More, once, under Dim After | `keep-screen-on` | |
-| Screen › Live Activity | `settings.liveActivity` | Learn More (see 20.10, question 1) | `live-activity` | |
+| Screen › Live Activity | `settings.liveActivity` | None (20.10): reached through the page's "?", search and the A to Z | `live-activity` | |
 | Accessibility | `settings.accessibility` | ? | `accessibility-settings` | |
 | Honesty | `settings.honesty` | ? | `honesty-screen` | |
 | About and Licenses | `settings.about` | ? | `about-and-licenses` | |
@@ -1227,11 +1227,11 @@ A topic whose `needs` names a device capability gets no marker on the site: the 
 | MP, #193 | Every picture of `shots.json` is captured from the release commit and passes the three rules of 20.5; the review of rule 4 is recorded for each; the first ten were measured and the budget confirmed by the owner (M11); the app's pictures are within 60 KB each and 2.0 MB in all |
 | MS, #194 | Every topic in the app's file has a page with the same hash and text; the new checks of section 10 and 20.6 pass with their failing cases; no existing size budget is raised; `/help/` is in the header of every page and linked from the home page |
 
-### 20.10 Open
+### 20.10 Decided, and what is still open
 
-**For the owner.**
+**Decided by the owner on 2026-11-29.**
 
-1. **How many Learn More links.** Decision M5 allows at most three on a page. The Settings list is one page, and the map of 5.3 puts twelve on it (one in Photos, two in Privacy, five in Camera, four in Screen). (a) **Recommended:** the limit is three in each group of the Settings list, and a row that opens a page of its own (Fast Shutter, When Sharing) has none because that page has the "?": Camera keeps Focus on Faces, Half-Press and Shutter Sound; Screen keeps Start in Clean View, Night Mode and Keep Screen On; Pinch and Live Activity have none and are reached through "?", search and the A to Z. (b) No limit on the Settings list; every row of 20.4 keeps its link. (c) Three on the whole Settings list. *Reason: (a) keeps the reason for the limit, that the links never crowd a group; the four rows it removes either open a page with a "?" or have an explanation that already says what the setting does.* 20.4 lists all twelve, as (b), until this is answered; the four rows that (a) removes are marked.
+1. **How many Learn More links** (the plan's decision 76). Decision M5 allows at most three on a page, and the Settings list is one page on which the map of 5.3 would put twelve. **The limit is three in each group of the Settings list, and a row that opens a page of its own (Fast Shutter, When Sharing) has none,** because that page has the "?". Photos keeps its one; Privacy keeps one; Camera keeps Focus on Faces, Half-Press and Shutter Sound; Screen keeps Start in Clean View, Night Mode and Keep Screen On. Pinch and Live Activity have none and are reached through "?", search and the A to Z. The table of 20.4 shows this. `HelpLinksUITests.swift` counts the links in each group and fails on a fourth.
 2. **The sentence at the foot of Help** (R8): "It works without a connection." is a new statement about the network in the app, resting on claim C4. For the Honesty review with the other H strings.
 
 **Waits on research or a device.** Each topic or part behind a gate of section 8.5 (20.11). Whether "?" fits beside Done at the largest text size (section 17; the fallback row is in 20.4). Whether the system's section index can be red in Night Mode (20.1). The search and decoding times (4.3, 20.1). Whether `sips` writes HEIC of the needed quality (section 17).
@@ -1263,7 +1263,7 @@ Each is covered by its design section except `half-press` and `camera-paused`, w
 
 **`astro` and issue 197.** The topic types its own sentence ("saves each one as its own photo, in the formats you chose") because the app's sentence at the head of Astro Settings says "single RAW frames" (section 19). When group K's corrected string is merged, after the owner's Honesty review, the topic quotes it with `{ui:…}` and the typed sentence goes.
 
-**The same kind of statement elsewhere in the manual.** The topic `unprocessed` says "On a lens that can save RAW, each photo is one frame from the sensor, saved as a RAW file (DNG)", and the draft of 15.1 says "each photo is one RAW file (DNG)" after "RAW is on from the start". RAW can be turned off in Formats, so both are true by default and not always. They follow the store description's sentence of claim C1; the question is one for the owner, raised in marketing-1.1.md, section 8.4, and the topics take whatever wording is decided there.
+**The same kind of statement elsewhere in the manual.** The topic `unprocessed` says "On a lens that can save RAW, each photo is one frame from the sensor, saved as a RAW file (DNG)", and the draft of 15.1 says "each photo is one RAW file (DNG)" after "RAW is on from the start". RAW can be turned off in Formats, so both are true by default and not always. They follow the store description's sentence of claim C1; the owner decided on 2026-11-29 that the store and the site say RAW is the default (marketing-1.1.md, section 8.4), and the topics follow: `unprocessed` says "With RAW on, as it is from the start, each photo from a lens that can save RAW is one frame from the sensor, saved as a RAW file (DNG)", and the draft of 15.1 already says that RAW is on from the start. Group MW makes the change to `unprocessed` in its last pass.
 
 **Burst Limit and Monochrome.** No topic, entry, fact or picture counts on Monochrome (#188, removed). The topic `burst` describes Burst Limit as the code has it and loses that part when #180 is merged (group SE); `ManualCoverageTests` then fails until it does (section 14).
 
