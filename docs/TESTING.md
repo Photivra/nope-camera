@@ -122,7 +122,7 @@ a topic covers. Each identifier is in one namespace, read from the code that the
 | Namespace | Identifier | Read from |
 | --- | --- | --- |
 | `settings` | A `SettingsID` raw value, such as `settings.fastShutter` | `Sources/NopeUI/SettingsSearch.swift` |
-| `q` | `q.` and a `QuickControlItem` id, such as `q.fastShutter` | `Sources/NopeUI/QuickControls.swift` |
+| `q` | `q.` and the id of a Q tile, such as `q.fastShutter`: an id passed to `QuickControlItem(id: ...)` | `Sources/NopeUI/*.swift` (`QuickControls.swift`, and the tiles made in `OverlaySettingsView.swift`, `ComparisonScreen.swift` and `PresetsScreen.swift`) |
 | `sheet` | `sheet.` and the name of a view `<Name>Sheet`, such as `sheet.formatDetails` for `FormatDetailsSheet` | `Sources/NopeUI/*.swift` |
 | `watch` | `watch.` and a watch accessibility identifier without its `Watch`, such as `watch.delay` for `WatchDelay` | `App/NopeWatch/*.swift` |
 
@@ -135,7 +135,7 @@ What `check-manual.sh` fails on:
   name; an unknown `kind`, platform, claim (the claim table in `docs/store/README.md`) or gate; a
   `settings:` value that is no `SettingsID` raw value; a `controls:`, `screens:` or A to Z
   identifier in no namespace, or naming nothing in its code; a `needs:` value that is no property of
-  `SettingsSearch.Availability`; a `tests:` entry (`File` or `File/testName`) with no such file
+  `SettingsSearch.Availability`; a `tests:` entry (`File`, `File/testName`, or a repository check `scripts/check-*.sh`) with no such file
   in a test folder (a folder under `Tests/` or `App/` whose name ends in `Tests`), or no such test
   function in it; a summary that is not one sentence of
   at most 150 characters.
