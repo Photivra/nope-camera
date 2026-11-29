@@ -1104,12 +1104,9 @@ def index_entry(entry, topic, ctx):
     if not item["entry"] or re.search(r"[{}\[\]*<>#=]", item["entry"]):
         ctx.report.error(topic["path"], f"A to Z entry {entry!r} is Entry, with > #anchor, (see) or = identifier after it")
         return None
-    if identifier is not None:
-        if not DOTTED_RE.match(identifier):
-            ctx.report.error(topic["path"], f"A to Z entry {entry!r}: {identifier!r} is not a dotted identifier")
-            return None
-        check_identifier(identifier, topic["path"], ctx)
-        item["id"] = identifier
+    if identifier is not None and not DOTTED_RE.match(identifier):
+        ctx.report.error(topic["path"], f"A to Z entry {entry!r}: {identifier!r} is not a dotted identifier")
+        return None
     if sep:
         if see:
             ctx.report.error(topic["path"], f"A to Z entry {entry!r} is a (see) entry or points to a heading, not both")
@@ -1119,6 +1116,11 @@ def index_entry(entry, topic, ctx):
         if not included_anchor(topic, anchor, ctx):
             return None
         item["anchor"] = anchor
+    # Looked up only once the entry is in the output: an entry into a pending part may name
+    # something the code doesn't have yet.
+    if identifier is not None:
+        check_identifier(identifier, topic["path"], ctx)
+        item["id"] = identifier
     if see:
         item["see"] = True
     return item

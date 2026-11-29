@@ -250,6 +250,7 @@ expect fail "an unknown Q tile" "unknown identifier 'q.zoom'" "sub $alpha 'contr
 expect fail "an unknown sheet" "unknown identifier 'sheet.formats'" "sub $alpha 'sheet.formatDetails' 'sheet.formats'"
 expect fail "an unknown watch control" "unknown identifier 'watch.delay'" "sub $alpha 'watch.shutter' 'watch.delay'"
 expect fail "an A to Z entry with an unknown identifier" "unknown identifier 'q.zoom'" "sub $alpha 'Alpha = q.grid' 'Alpha = q.zoom'"
+expect pass "an A to Z entry into a pending part may name an identifier that doesn't exist yet" "" "sub $alpha \$'::: gate part\\n' \$'::: gate part\\n## Later {#later}\\n\\n' && sub $alpha 'index: Alpha = q.grid;' 'index: Alpha = q.grid; Later thing > #later = q.notYet;'"
 expect fail "an A to Z entry with a malformed identifier" "is not a dotted identifier" "sub $alpha 'Alpha = q.grid' 'Alpha = grid'"
 
 # The words of a setting's place (manual/settings.json).
