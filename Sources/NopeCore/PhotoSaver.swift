@@ -8,7 +8,11 @@ import Foundation
 /// 1. Build the files. A Bayer RAW photo's DNG already has its metadata built from the
 ///    allowlist by the capture backend; HEIF and JPEG are developed from it
 ///    (``PhotoDeveloping``). A lens without RAW gives its processed fallback file.
-/// 2. Read each file back (``MetadataReading``) and check it with ``MetadataVerifier``.
+/// 2. Give the DNG its preview for file browsers (``DNGPreviewing``, issue #131), when the
+///    developer can make one, and read it back. A preview that can't be made, or a file with it
+///    that fails the read-back, leaves the DNG as the camera wrote it: the photo is saved
+///    without a preview. The RAW image data is the same either way, which the read-back checks.
+///    Then read each file back (``MetadataReading``) and check it with ``MetadataVerifier``.
 ///    Any violation rejects the whole photo: nothing is saved (AGENTS.md, "Fail closed").
 /// 3. Sign each file (``PhotoSigning``), when signing is on and a signer exists, and check the
 ///    signed file the same way. A signed file that fails is never saved: the unsigned file,
@@ -163,23 +167,11 @@ public struct PhotoSaver: Sendable {
         var status = SignatureStatus.signed
         var finished: [PhotoDetails.CheckedFile] = []
         for file in files {
-            // Fail closed: the unsigned file must pass before anything else happens to it.
-            let unsigned = try check(file, signed: false, plan: plan, rawImageData: photo.rawImageData, timings: &timings)
-            switch await sign(file, isOn: settings.metadata.signsPhotos, timings: &timings) {
-            case .signed(let signedFile):
-                // A signed file is saved only if it passes too; otherwise the unsigned file,
-                // which did, is saved instead and the status says so (issue #66).
-                if let readBack = try? check(
-                    signedFile, signed: true, plan: plan, rawImageData: photo.rawImageData, timings: &timings)
-                {
-                    finished.append(PhotoDetails.CheckedFile(file: signedFile, readBack: readBack))
-                    continue
-                }
-                if status == .signed { status = .unsigned(.signedFileFailedCheck) }
-            case .notSigned(let reason):
-                if status == .signed { status = .unsigned(reason) }
-            }
-            finished.append(PhotoDetails.CheckedFile(file: file, readBack: unsigned))
+            let result = try await finish(
+                file, signs: settings.metadata.signsPhotos, plan: plan, rawImageData: photo.rawImageData,
+                timings: &timings)
+            if let reason = result.unsignedReason, status == .signed { status = .unsigned(reason) }
+            finished.append(result.checked)
         }
         let start = now()
         try await library.add(PhotoLibraryAsset.assets(for: finished.map(\.file), pairing: settings.rawPairing))
@@ -201,6 +193,102 @@ public struct PhotoSaver: Sendable {
         let savedFiles = finished.map(\.file)
         let preview = makesPreview && makesPreviews ? previewer.flatMap { maker in quickest(of: savedFiles).flatMap(maker.preview(of:)) } : nil
         return (saved, savedFiles, preview)
+    }
+
+    /// Checks, signs and checks again one built file, giving a DNG its preview first.
+    ///
+    /// The order is fixed (plan 1.1.0, 3.15): the preview, then the read-back of the file with
+    /// it, then the signature (whose slot the signer makes in the file with the preview, so the
+    /// signature covers it), then the signed file's read-back. A preview never costs a photo or
+    /// its signature: a DNG whose preview can't be made or fails the read-back is checked and
+    /// signed without one, and so is one that can be signed only without it.
+    ///
+    /// - Parameters:
+    ///   - file: A built file.
+    ///   - signs: Whether the person has signing on.
+    ///   - plan: The metadata plan.
+    ///   - rawImageData: The RAW image data the camera returned.
+    ///   - timings: The timings, which get the read-back's and the signer's time.
+    /// - Returns: The file to save with its read-back, and why it isn't signed, or `nil` when it is.
+    /// - Throws: ``CaptureError/metadataNotAllowed`` if the file fails the read-back without a
+    ///   preview: then nothing of the photo is saved.
+    private func finish(
+        _ file: PhotoFile, signs: Bool, plan: MetadataPlan, rawImageData: Data?, timings: inout SaveTimings
+    ) async throws(CaptureError) -> Finished {
+        if let previewed = previewed(file, plan: plan, rawImageData: rawImageData, timings: &timings) {
+            let result = await signAndCheck(
+                previewed, signs: signs, plan: plan, rawImageData: rawImageData, timings: &timings)
+            guard result.unsignedReason == .failed || result.unsignedReason == .signedFileFailedCheck else { return result }
+            // Signing failed with the preview: the file without it is tried, and kept only if it
+            // is signed; otherwise the file with the preview is saved unsigned, as any file is.
+            guard let plain = try? check(file, signed: false, plan: plan, rawImageData: rawImageData, timings: &timings)
+            else { return result }
+            let retried = await signAndCheck(
+                PhotoDetails.CheckedFile(file: file, readBack: plain), signs: signs, plan: plan,
+                rawImageData: rawImageData, timings: &timings)
+            return retried.unsignedReason == nil ? retried : result
+        }
+        // Fail closed: the unsigned file must pass before anything else happens to it.
+        let unsigned = try check(file, signed: false, plan: plan, rawImageData: rawImageData, timings: &timings)
+        return await signAndCheck(
+            PhotoDetails.CheckedFile(file: file, readBack: unsigned), signs: signs, plan: plan,
+            rawImageData: rawImageData, timings: &timings)
+    }
+
+    /// A DNG with its preview for file browsers, read back and passed, or `nil`: for a HEIF or
+    /// JPEG, with a developer that makes no previews, when the preview can't be made, and when
+    /// the file with it fails the read-back (fail closed: the DNG is then saved without one).
+    ///
+    /// - Parameters:
+    ///   - file: A built file.
+    ///   - plan: The metadata plan.
+    ///   - rawImageData: The RAW image data the camera returned, which the file with the preview
+    ///     must still hold byte for byte.
+    ///   - timings: The timings, which get the read-back's time.
+    /// - Returns: The file with the preview and its read-back, or `nil`.
+    private func previewed(
+        _ file: PhotoFile, plan: MetadataPlan, rawImageData: Data?, timings: inout SaveTimings
+    ) -> PhotoDetails.CheckedFile? {
+        guard file.format == .raw, let writer = developer as? any DNGPreviewing,
+            let withPreview = writer.addingPreview(to: file),
+            let readBack = try? check(withPreview, signed: false, plan: plan, rawImageData: rawImageData, timings: &timings)
+        else { return nil }
+        return PhotoDetails.CheckedFile(file: withPreview, readBack: readBack)
+    }
+
+    /// Signs a file that passed the read-back, and checks the signed file.
+    ///
+    /// - Parameters:
+    ///   - unsigned: The file and its passing read-back.
+    ///   - signs: Whether the person has signing on.
+    ///   - plan: The metadata plan.
+    ///   - rawImageData: The RAW image data the camera returned.
+    ///   - timings: The timings, which get the signer's and the read-back's time.
+    /// - Returns: The signed file when it passes; otherwise the unsigned file and why it isn't
+    ///   signed.
+    private func signAndCheck(
+        _ unsigned: PhotoDetails.CheckedFile, signs: Bool, plan: MetadataPlan, rawImageData: Data?,
+        timings: inout SaveTimings
+    ) async -> Finished {
+        switch await sign(unsigned.file, isOn: signs, timings: &timings) {
+        case .signed(let signedFile):
+            // A signed file is saved only if it passes too; otherwise the unsigned file, which
+            // did, is saved instead and the status says so (issue #66).
+            if let readBack = try? check(signedFile, signed: true, plan: plan, rawImageData: rawImageData, timings: &timings) {
+                return Finished(checked: PhotoDetails.CheckedFile(file: signedFile, readBack: readBack), unsignedReason: nil)
+            }
+            return Finished(checked: unsigned, unsignedReason: .signedFileFailedCheck)
+        case .notSigned(let reason):
+            return Finished(checked: unsigned, unsignedReason: reason)
+        }
+    }
+
+    /// One file ready to save.
+    private struct Finished {
+        /// The file and its passing read-back.
+        let checked: PhotoDetails.CheckedFile
+        /// Why the file isn't signed, or `nil` when it is.
+        let unsignedReason: SignatureStatus.UnsignedReason?
     }
 
     /// The last-photo thumbnail, from the file that is quickest to read.
@@ -300,4 +388,22 @@ public struct PhotoSaver: Sendable {
         /// No signed file, for this reason.
         case notSigned(SignatureStatus.UnsignedReason)
     }
+}
+
+/// Adds a small preview for file browsers to a DNG (issue #131), so Finder, Files and other
+/// browsers can show a thumbnail of a RAW file.
+///
+/// `NopeDevelop`'s `RAWDeveloper` makes one (`DNGPreviewWriter`): a JPEG picture made from the
+/// file's own RAW data, placed in a directory of its own; the RAW image data and every other
+/// byte's meaning stay as they were. ``PhotoSaver`` asks its developer for one when the developer
+/// conforms, before the file is read back and signed, so the signature covers the preview. The
+/// file with the preview is read back like any file (``DNGPreviewRules``); one that fails is
+/// dropped and the DNG saved without a preview.
+public protocol DNGPreviewing: Sendable {
+    /// The DNG with its preview.
+    ///
+    /// - Parameter dng: The DNG as the camera wrote it.
+    /// - Returns: The same file with a preview added, or `nil` when none can be made or placed
+    ///   safely. Never throws: a missing preview never fails a save.
+    func addingPreview(to dng: PhotoFile) -> PhotoFile?
 }
