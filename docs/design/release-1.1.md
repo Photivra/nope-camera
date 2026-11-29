@@ -398,7 +398,7 @@ Rules:
 
 ## 13. Appearance themes (issue 138)
 
-Figures: [release-1.1/themes-overview.svg](release-1.1/themes-overview.svg) (every theme on the camera), [release-1.1/appearance-sheet.svg](release-1.1/appearance-sheet.svg) (the tile and the sheet), and one file for each theme with the camera, Q, Settings and the viewer: [Standard](release-1.1/theme-standard.svg), [Hot Pink](release-1.1/theme-hot-pink.svg), [Green](release-1.1/theme-green.svg), [Red](release-1.1/theme-red.svg), [Blue](release-1.1/theme-blue.svg), [Orange](release-1.1/theme-orange.svg), [Purple and Yellow](release-1.1/theme-purple-and-yellow.svg), [White](release-1.1/theme-white.svg), [Gray](release-1.1/theme-gray.svg).
+Figures: [release-1.1/themes-overview.svg](release-1.1/themes-overview.svg) (every theme on the camera), [release-1.1/appearance-sheet.svg](release-1.1/appearance-sheet.svg) (the tile and the sheet, panels A to F), and one file for each theme with the camera, Q, Settings and the viewer: [Standard](release-1.1/theme-standard.svg), [Hot Pink](release-1.1/theme-hot-pink.svg), [Green](release-1.1/theme-green.svg), [Red](release-1.1/theme-red.svg), [Blue](release-1.1/theme-blue.svg), [Orange](release-1.1/theme-orange.svg), [Purple and Yellow](release-1.1/theme-purple-and-yellow.svg), [White](release-1.1/theme-white.svg), [Gray](release-1.1/theme-gray.svg).
 
 ### 13.1 Decided
 
@@ -426,7 +426,7 @@ A theme is a background **B** and a text-and-buttons color **F**. Every other co
 | Aqua: links, switches, check marks, the RAW and Signed marks | F | Standard is the one question: decision 49 |
 | Rows of settings pages (`#1C1C1E`), the fill of buttons (`#333333`), panels over the picture | B stepped away from F | So text on them keeps its contrast: lighter under dark text, darker under light text. A background with no room to step away (black under light text, white under dark text) steps toward F, which is what the app does today |
 | Secondary text (`#AEAEB2`), idle drive words (`#D1D1D6`) | F mixed toward B | By the share today's grays have (0.69 and 0.83), raised until secondary text keeps 4.5:1 on the background and on rows |
-| Separators and outlines | F mixed into the row color | Outlines added by Increase Contrast are F |
+| Separators and outlines | F mixed into the row color, by a share of 0.12 (13.12) | Outlines added by Increase Contrast are the secondary text color, as in 1.0.0 (13.12) |
 
 The shares and the stepping rule are in the build notes (13.9). With Standard's two colors the function returns today's values exactly, and a unit test holds every token to its 1.0.0 color.
 
@@ -480,6 +480,7 @@ Figure: [release-1.1/appearance-sheet.svg](release-1.1/appearance-sheet.svg).
 - **Custom colors are not checked,** as decided: no contrast test, no warning, no note. They pass through the same function as the provided themes, so rows, fills and secondary text are still worked out from them. What stays readable whatever two colors are chosen, by construction and without any note: the theme tiles in the sheet (each drawn in its own colors), warnings and Stop (filled chips with fixed colors), and Night Mode, which can be turned on from Control Center.
 - **Presets** store the theme, or the two custom colors, with their other values; applying a preset applies its look. A preset saved before 1.1.0 holds no theme and leaves the look as it is. **Factory Defaults** returns to Standard and resets the custom colors to Standard's two. People who update from 1.0.0 have Standard.
 - **Not in Settings.** The tile is the entry point, as decided. Settings search does not list it in 1.1.0; the how-to guide's page on Q names it.
+- Every state of the tile and the sheet, with the measures and the VoiceOver words, is in 13.10; the filled marks are in 13.11.
 
 ### 13.6 Standard: white and aqua
 
@@ -493,7 +494,7 @@ Today Standard has two foreground colors. The figure draws the three ways to set
 
 - **Contrast:** the provided themes by the rule of 13.4. Custom colors are the person's own choice and are not checked (decided).
 - **Never color alone:** unchanged. Selection is a fill with a check mark or the selected trait; warnings keep their triangle and words; a signed photo keeps its seal and the word.
-- **Increase Contrast:** every unselected control gets its outline, in F. **Reduce Transparency:** panels over the picture are solid. **Smart Invert:** the picture stays excluded, as today. **Differentiate Without Color:** nothing depends on the theme's colors.
+- **Increase Contrast:** every unselected control gets its outline, in the secondary text color, as in 1.0.0. **Reduce Transparency:** panels over the picture are solid. **Smart Invert:** the picture stays excluded, as today. **Differentiate Without Color:** nothing depends on the theme's colors.
 - **VoiceOver:** the tile reads "Appearance, Standard, button" with the hint "Opens Appearance." (string 129). In the sheet each theme is a button with its name and the selected trait on the current one; the color rows are the system's pickers with their labels. Labels do not change with the theme.
 - **Dynamic Type, right to left, Voice Control, Switch Control, Full Keyboard Access:** the sheet is a standard sheet with standard controls; theme tiles are at least 44 pt tall and wrap their names.
 - **The store's accessibility statements.** Before 1.1.0 is described as supporting Sufficient Contrast and Dark Interface, Apple's criteria for those labels are read again and cited, because the app will offer a light theme and unchecked custom colors. What the label says is the owner's to decide; nothing in it is changed without the owner.
@@ -508,6 +509,105 @@ In the plan, section 3.16. In short: unit tests on the palette function (every p
 - `NopeUI`: `NopeColor`'s constants become values read from the current theme, so call sites do not change; a sweep removes the color literals that bypass the tokens. This part is built first and changes nothing on screen (the plan, group T1).
 - A color chosen outside sRGB is clamped to sRGB when stored.
 - [tokens.md](tokens.md): the color table gains the theme column; the rule "no yellow" becomes "no yellow as a status color".
+
+### 13.10 The tile and the sheet, state by state
+
+Added by the audit of 2026-11-29, so that group T2 builds no state from its own judgment. Figure: [release-1.1/appearance-sheet.svg](release-1.1/appearance-sheet.svg), panels A to F. Two points wait for the owner (the plan's report of the audit): the tile's shown value, and the color rows in Night Mode. Each is written below with the recommended option first.
+
+**The tile in Q**
+
+- Name "Appearance" (string 122), symbol `paintpalette`. It is a button tile and is never drawn as on (it has no filled state), like Presets. It is never disabled: changing the colors does not touch the camera, so it works during a countdown, a burst, a series and an Astro run.
+- A tap closes Q and opens the sheet, by the same path as the Presets tile (`CameraControlContext` gains `showsAppearance` beside `showsPresets`; the sheet is presented from `CameraReadyView.swift` beside the Presets sheet).
+- **Its value, and the tile's height.** The value is the chosen theme's name (string 124), "Custom" for custom colors, and stays the chosen theme's name while Night Mode is on. Issue 167 (section 33) makes every tile of Q the same height at the default text size, and a row of Q is as tall as its tallest tile. A value that does not fit beside the symbol puts the symbol above it and makes the tile a line taller, as "None Saved" does today; "Purple and Yellow" cannot fit beside a symbol in a third of the panel, and "Standard" may not. So one of these holds, by the owner's choice:
+  - **(a) Recommended: the tile shows its symbol and no value text,** as the Compare tile does. VoiceOver still reads the theme as the tile's value ("Appearance, Standard, button"). Every tile keeps one height in every theme, and issue 167's test holds for all ten values.
+  - (b) The tile shows the theme's name, as panel A draws it. The last row of Q is then taller in the themes whose names do not fit, and issue 167's equal-height test is run in Standard only if "Standard" fits beside the symbol; if it does not, (b) cannot meet issue 167 and (a) is built.
+  - Panel A draws (b), the form drawn on 2026-11-22; it is redrawn if (a) is chosen.
+- VoiceOver: "Appearance, Standard, button", hint "Opens Appearance." (string 129). Voice Control: "Appearance". At the accessibility text sizes, where Q is a list, it is the last row and shows its value at the trailing side, as the other rows do, in either option.
+- Not shown in the Lock Screen camera, where the theme itself applies (13.5).
+
+**The sheet: how it is presented**
+
+- Presented as the Presets sheet is: a sheet at full height on iPhone (`presentationDetents([.large])`), a page sheet on iPad with the camera visible around it, an opaque background, and the Night Mode style when Night Mode is on. Title "Appearance", inline. "Done" (string 123) at the trailing side of the bar closes it; so do a swipe down, Escape on a keyboard and VoiceOver's scrub. There is no Cancel: a choice is applied and stored at once, and Done only closes.
+- Opening or closing the sheet changes nothing by itself.
+- **A choice never closes the sheet, moves its scrolling or moves VoiceOver's focus.** The whole interface is redrawn in the new colors without rebuilding the screen: the open sheet, clean view, an open dial and the camera session all stay as they were (13.12, the first item). The colors change at once, without an animation, so Reduce Motion needs nothing.
+
+**The theme tiles**
+
+- Two columns of equal width with `NopeSpace.s` (12 pt) between tiles and between rows; one column at the accessibility text sizes (panel F). Order, reading across from the leading side: Standard, Hot Pink; Green, Red; Blue, Orange; Purple and Yellow, White; Gray, Custom. Right to left the columns mirror: Standard is at the top right.
+- A tile is at least 60 pt tall, with a `NopeRadius.small` corner. Its fill is the theme's background. Its name is in the theme's text color, `NopeFont.tileValue`, at the leading side with `NopeSpace.s` padding, and wraps between words ("Purple and" / "Yellow"), growing the tile and its row; it is never cut or scaled. A tile has a 1 pt outline in its own two colors mixed half and half, so that a tile is bounded even where its background equals the sheet's.
+- **The current theme** has a 3 pt outline in its own text color, drawn 3 pt outside the tile, a 22 pt disc in its text color at the trailing side holding a check mark in its background color, and the selected trait. With Increase Contrast every tile's 1 pt outline is 2 pt and in the tile's own text color.
+- **The Custom tile** is the one tile whose two colors can be anything, so it does not rely on them. Its fill is the custom background. Its name is drawn in black or white, whichever has more contrast with that background (always at least 4.58:1, by arithmetic; nothing is checked, refused or noted). At the trailing side it has a 22 pt disc in the custom text color with a 1 pt ring in the name's color, so the second color shows even when the two are alike; when Custom is the current theme the check mark is drawn on that disc, in black or white by the same rule, and the 3 pt outline is in the name's color.
+- A tap on a theme applies it at once and stores it. A tap on the current theme does nothing. A tap on Custom applies the two stored custom colors; before any color has been chosen they are Standard's two, so Custom then looks like Standard without the aqua accent.
+- VoiceOver: each tile is a button, its label the theme's name, with the selected trait on the current one; no hint. The two headings (string 125) are headers. The names do not change with the theme. Voice Control uses the names. The order is the reading order above.
+
+**The Custom Colors rows**
+
+- Two rows, "Background" and "Text and Buttons" (string 126), each the system's `ColorPicker` with `supportsOpacity: false`; the row's well shows the stored color.
+- Opening a picker changes nothing. Choosing a color stores it (clamped to 8-bit sRGB), selects Custom and applies it while the picker is still open, so the person sees the result as they choose. The other color keeps its stored value.
+- Choosing a provided theme keeps both custom colors, so Custom can be returned to. Nothing in the sheet resets them: Factory Defaults does (13.5).
+- VoiceOver reads each row as the system's color control with its label; the picker is the system's and keeps the system's look and accessibility.
+- **While Night Mode is on** a color cannot be judged (everything is shown in red) and the system's picker is not red. By the owner's choice:
+  - **(a) Recommended: the two rows are unavailable while Night Mode is on.** They have the not-enabled trait and the disabled look of section 18.1, and a line under them gives the reason: "Turn off Night Mode to choose custom colors." (string 210). The Custom tile can still be chosen.
+  - (b) The rows work as usual and open the system's picker, which keeps the system's colors, as the share sheet does (13.3).
+
+**Custom colors that are hard to read** (panel E)
+
+- Decided: custom colors are not checked and the app shows no note. Any two colors are accepted, the same color twice included, and the app never changes or refuses them.
+- What stays readable whatever was chosen, by construction: the ten tiles of the sheet (the nine provided themes in their own colors; Custom's name in black or white); the filled warning and Stop marks (13.11); Night Mode, from Control Center or the Lock Screen control, which draws with its own colors; and everything iOS draws.
+- The way back needs no reading: the Q button and Appearance, the last tile, are where they always are, and one tap on a provided theme restores a readable app. VoiceOver, Voice Control and Switch Control are not affected by any colors.
+- The rest of the sheet (its title, Done, the headings, the row labels, the footer) follows the theme like every other screen and may be unreadable in that state; the sheet can still be closed by a swipe down.
+
+**While Night Mode is on** (panel D)
+
+- The sheet is red on black, like every sheet. The tiles are drawn under the same red multiply, so each shows as shades of red; their names, the outline and the check mark tell them apart, not their colors.
+- The first footer line is string 128, then string 127. A theme can be chosen: it is stored, the selection mark moves, and nothing else on screen changes until Night Mode goes off. The tile in Q names the chosen theme.
+
+**Largest text, right to left, iPad**
+
+- At the accessibility text sizes: one column of tiles in the same order, each as tall as its name needs; the color rows wrap their labels above the well where they must; the footer wraps. Nothing is cut (panel F).
+- Right to left: the columns, the check disc, the color wells and Done mirror; the theme names are text and follow the language.
+- iPad: the same sheet, centered; the camera around it changes with each choice. In the camera's column layout nothing differs.
+
+**Presets, Factory Defaults and Siri**
+
+- The presets list shows a preset's name only, as in 1.0.0; no row names a theme. The sentence that says what a preset holds gains the colors (string 212). Applying a preset that holds a look applies it at once, and Undo returns the look with every other setting. While Night Mode is on the look is stored and shows when Night Mode goes off, like a choice in the sheet.
+- A preset saved in 1.0.0 holds no look and leaves the current one. Factory Defaults returns to Standard and sets both custom colors to Standard's two.
+- Applying a preset from Siri or Shortcuts applies its look; there is no action that sets a theme by itself (13.5).
+
+**The guide.** The Q and Settings page names the tile in one sentence (string 211), which replaces the page's text as a whole string.
+
+### 13.11 The filled warning and Stop marks, in full
+
+13.3 says that on any theme other than Standard a warning or Stop is drawn as a filled chip. The values and the places, for the build:
+
+| Part | Value | Contrast |
+| --- | --- | --- |
+| Warning fill | `#FF9F0A` (the amber Standard draws on black, as a fixed sRGB value, so that it does not change with the light appearance) | |
+| Stop fill | `#FF7169` (today's `NopeColor.destructive`) | |
+| Words and symbol on either | `#000000` | 10.22:1 on the amber, 7.82:1 on the red |
+| Outline | 1.5 pt (`NopeSize.warningOutline`) in the theme's text color | Decoration: the words inside do not depend on it |
+
+- **A warning with its own shape** (the warning pill of `CameraWarnings.swift`, the message about a photo that was not saved, the format chip's warning state): the shape is filled with the warning fill, and its symbol and words are black.
+- **A warning symbol that stands beside text of the page** (the triangle in Photo Details and the viewer's notes, the note in the live aids panel, the guide's figure): the symbol is drawn black on a small rounded square of the warning fill, the symbol's own size plus `NopeSpace.xxs` (4 pt) on each side, with a 4 pt corner; the words beside it stay in the theme's text color.
+- **A destructive button** (Stop, Delete; `isDestructive` in the button styles): filled with the Stop fill, label black, with the outline.
+- With Standard all three are drawn exactly as in 1.0.0. In Night Mode they are drawn as 1.0.0's Night Mode draws them, whatever theme is chosen.
+- One modifier and one style hold the rule (`warningMark()` beside `CameraStyle.warning`, and the destructive case of `NopeControlAppearance.resolve`), so that each place changes by one line. The places in 1.0.0: `BracketControls.swift`, `CameraWarnings.swift`, `CaptureFeedback.swift`, `FormatChip.swift`, `GuideView.swift`, `LiveAidsPanel.swift`, `PhotoDetailsGroups.swift`, `PhotoDetailsSheet.swift`, `PhotoDetailsSummary.swift`, `PhotoViewer.swift` and `NopeButtonStyles.swift`. `StatePills.swift` draws no warning color of its own.
+- The fixed colors are tokens (`NopeColor.warningFill`, `stopFill`, `markInk`), not literals at the call sites, by the lint rule of group T1.
+
+### 13.12 Group T1 as built, and what is left
+
+Group T1 is built on branch `n110-T1` (notes: `docs/plans/notes-1.1/T1.md` on that branch): `NopeTheme`, `NopeThemePalette` and `NopeThemeState` in `NopeCore`, the themed tokens, the sweep of 55 color literals, the lint rule, and unit tests that hold every ratio of 13.4 and Standard's palette to the 1.0.0 tokens. Against this section and the plan (3.16), this is what is left before group T2 can build the sheet. The first four are best done on the T1 branch before it is merged, because they are in `NopeTheme.swift` and `DesignTokens.swift`, which are group R's and not group T2's in wave 3.
+
+1. **A theme change must redraw the interface without rebuilding it.** The tokens are static and read `NopeThemeState`; T1's notes suggest changing the root view's identity when the theme changes. That would close the Appearance sheet on every tap and reset the camera screen's own state (13.10). `NopeThemeState` should instead be observable (`Observation`), so that a view whose body reads a token is drawn again when the theme changes, with the root's identity unchanged. A unit test changes the theme and holds that a tracked read of a token is invalidated; group T2's UI test holds that the sheet stays open and focus stays on the chosen tile.
+2. **Separators.** 13.3 says separators are the text color mixed into the row color and gives no share. The share is 0.12 (Standard: `#373737` on the row, the system's `#38383A` within one step); the palette gains `separator`, and `NopeForm` and `NopeList` use it outside Standard. Standard keeps the system's separator.
+3. **`NopeMaterial.tile`** still uses the system gray. In a theme its gray is the palette's control fill, at the same opacity over the backing; with Reduce Transparency or Increase Contrast it is the solid control fill, as today's rule.
+4. **The fixed tokens of 13.11** (`warningFill`, `stopFill`, `markInk`), and the black or white choice for the Custom tile as a function of `NopeRGB` (`NopeRGB.readableInk`: black or white, whichever has more contrast), with unit tests.
+5. **The outline that Increase Contrast adds stays the secondary text color,** as 1.0.0 draws it (`#B0B0B0` in Standard, section 1.1) and as T1 built it. 13.3 and 13.7 said "in F"; they are corrected, because Standard must equal 1.0.0 token by token, and the secondary color is at least 4.5:1 on the background in every provided theme.
+6. **Not yet run:** the build for iOS, the widget extension and the watch app; `DesignTokensTests` and the rest of the `NopeUI` tests; coverage of the new file; the 1.0.0 UI test shards and screenshot comparisons in Standard (T1's notes list them). They run when the Mac is free, before T1 is merged. Standard's palette differs from two system-tinted grays by one or two steps (rows `#1C1C1C` against `#1C1C1E`, a selected tile's name `#3B3B3B` against `#3A3A3C`); Standard keeps drawing the 1.0.0 values, so nothing changes on screen.
+7. **Outside `NopeUI`:** the lint does not read `App/`. The Lock Screen camera's root (`NopeCaptureExtension.swift`) fills its background with a literal black; in a theme it must be the theme's background, or a black band shows around the camera there. That one line is group T2's, with the Lock Screen camera's check in device check 20.
+8. **Integration:** `llms.txt` lists the notes file; `docs/api/` is regenerated for the new public types.
+
+What T2 can rely on as built: the theme model and its ten identifiers; custom colors clamped and round-tripped through `Codable`; every ratio of 13.4, held by tests that fail the build when a value changes; Night Mode resolving to Standard for every theme (`NopeTheme.resolved`); the light or dark appearance of system surfaces from the two colors (`prefersLightAppearance`; two equal colors give the dark appearance); and `NopeColor.swatch` for drawing a tile in its own colors.
 
 ## 14. Send Feedback, and Report a Problem on GitHub (issue 144)
 
@@ -997,6 +1097,9 @@ Figure: [release-1.1/presets-tile.html](release-1.1/presets-tile.html). **Needs 
 - VoiceOver's value stays in full: "None saved", "2 saved". The Presets row in Settings keeps "None Saved"; the tile and the row get their own strings (today they share one).
 - At larger text sizes the existing rule applies: names and values wrap only between words, nothing is cut, and the symbol may go above the value where it must.
 - If "None" still does not fit on a supported device, the tile's spacing is not changed without a second sign-off: the test's measurement is recorded and put to the owner.
+- **In the code** the tile and the row already have their own functions (`QuickControlsText.saved` in `QuickControls.swift`, `PresetText.savedCount` in `PresetsScreen.swift`) that share one catalog entry. Only the tile's function changes, and the Settings row needs no edit. "None" gets a catalog key of its own with a translator comment that names the Presets tile, because the bare word may be translated differently elsewhere. The tile's VoiceOver value is set apart from its shown value ("None saved", "%lld saved", string 178), with plural rules.
+- **States:** no preset ("None"); one ("1 Saved"); several ("2 Saved"). Night Mode, right to left and the accessibility list show the same value text.
+- **With the Appearance tile.** Presets and Appearance share the last row of Q, and a row is as tall as its tallest tile, so this issue's equal heights also depend on the Appearance tile's value (13.10, "Its value, and the tile's height").
 
 ## 34. Honesty: the App Store's totals (issue 168)
 
@@ -1138,8 +1241,20 @@ No string is added for these groups yet.
 
 | # | Where | Text | H |
 | --- | --- | --- | --- |
+| 210 | Appearance sheet, under the Custom Colors rows, while Night Mode is on (only if the rows are unavailable then: 13.10) | Turn off Night Mode to choose custom colors. | |
+| 211 | Guide, the Q and Settings page, its text (replaces "Tap Q to open the Quick Menu. Everything else is in Settings.") | Tap Q to open the Quick Menu. Its last tile, Appearance, changes the app's colors. Everything else is in Settings. | |
+| 212 | Presets, what a preset holds (replaces the sentence of 1.0.0) | A preset holds every setting: photos, privacy, camera, the app's colors, and the lens, exposure and drive mode. A preset that includes Location still asks for location access. | |
+| 213 | Guide, Hide the Controls, its text if issue 166 is not in the release | Swipe down on the picture to hide everything except the shutter. Swipe up to bring the controls back. While the controls are hidden, the status bar is hidden too. Hide Controls in the Quick Menu and the Show Controls button do the same. Warnings about the photo always show. With VoiceOver or Switch Control, use the Hide Controls and Show Controls buttons. | |
+| 214 | Guide, Hide the Controls, its text if issue 175 is not in the release | Swipe down on the picture, or on the empty space below it, to hide everything except the shutter. Swipe up to bring the controls back. Hide Controls in the Quick Menu and the Show Controls button do the same. Warnings about the photo always show. With VoiceOver or Switch Control, use the Hide Controls and Show Controls buttons. | |
 
-No string is added for these groups yet.
+Notes:
+
+- **210** is built only if the owner chooses to make the color rows unavailable in Night Mode (13.10); otherwise it is unused.
+- **211** describes Q only as a button that opens the menu, and names the one tile this release adds; it ships only with the tile.
+- **212** is not an Honesty-catalog string in 1.0.0 and stays in the same catalog; "the app's colors" ships only with the themes.
+- **213 and 214** are the whole-string forms of string 174 for a release without one of the two issues (30.3). With both issues, which is the plan, string 174 is used and these two are not.
+- **127, as built.** By the naming rule of section 24 the sheet's footer reads: "Themes change the app's colors only. Your photos are not changed. Night Mode keeps its own colors. Presets save the theme." The sheet is the app's own screen and names the app nowhere else, so "the app" stands without the full name before it; the Honesty review confirms.
+- **Groups R, B, S, N and Z add no string.** Group N's strings are 142 to 144, group Z's is 175, the Presets tile's are 178, and the theme names and the sheet's other words are 122 to 129.
 
 ### 39.3 Groups C, D, E, F, G, I, L, CP and LM (strings 230 to 249)
 
