@@ -164,7 +164,8 @@ extension NopeAppUITests {
     func testFocusBracketRunsAndStops() throws {
         // Each save takes half a second here.
         let app = launch("astro")
-        chooseFocusBracket(app, frames: "20")
+        // Fifty frames (about 25 seconds), so the series is still running after the audit.
+        chooseFocusBracket(app, frames: "50")
         app.buttons["Take Photo"].tap()
         brightenIfDimmed(app)
         let stop = app.buttons["Stop Bracket"]
@@ -176,7 +177,7 @@ extension NopeAppUITests {
         try audit(app, checksContrast: false)
         stop.tap()
         XCTAssertTrue(element(app, containing: "Bracket stopped:").waitForExistence(timeout: 15))
-        XCTAssertTrue(element(app, containing: "of 20 photos saved").exists)
+        XCTAssertTrue(element(app, containing: "of 50 photos saved").exists)
         XCTAssertTrue(element(app, containing: "Focus is back to Auto").exists)
         XCTAssertTrue(bracketLastPhoto(app, says: "Saved"))
     }
@@ -193,7 +194,8 @@ extension NopeAppUITests {
         XCTAssertTrue(app.wait(for: .runningBackgroundSuspended, timeout: 10) || app.state == .runningBackground)
         _ = XCTWaiter().wait(for: [XCTestExpectation(description: "Away from the app")], timeout: 3)
         app.activate()
-        brightenIfDimmed(app)
+        // Not brightened again: the series can end, and the cover go, before a tap lands, and
+        // the end card is read without it.
         XCTAssertTrue(element(app, containing: "12 photos saved").waitForExistence(timeout: 40), "the series didn't continue")
     }
 
@@ -204,7 +206,8 @@ extension NopeAppUITests {
         let app = launch("focusShort")
         chooseFocusBracket(app, frames: "3")
         app.buttons["Take Photo"].tap()
-        brightenIfDimmed(app)
+        // Not brightened: the three frames end about half a second after the tap, and nothing
+        // here needs the screen bright.
         XCTAssertTrue(element(app, containing: "3 photos saved").waitForExistence(timeout: 20))
         XCTAssertTrue(element(app, containing: "frames were not at their planned focus").exists)
         XCTAssertTrue(element(app, containing: "Focus is back to Auto").exists)
