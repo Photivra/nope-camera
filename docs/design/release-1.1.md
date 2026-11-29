@@ -15,6 +15,7 @@ Section 39 was added on 2026-11-29, after 1.0.0 reached the App Store, by an aud
 | 1 | 120 | The Show Controls button in clean view, made quieter |
 | 2 | 128 | Shutter Sound |
 | 3 | 129 | Capture feedback and save status |
+| 3A | 130 | Half-Press (built only if research step R6 is a go) |
 | 4 | 83 | Moved to release 1.2.0: [release-1.2.md](release-1.2.md) |
 | 5 | 85 | Which CI jobs a change runs (diagram only) |
 | 6 | | Every draft string, for the Honesty review |
@@ -202,6 +203,70 @@ Added 2026-11-29 by the audit of the build groups. Panel numbers are those of th
 - **The shutter at the limit** looks and reads as it does today while a single photo saves: dimmed, "Take Photo", not available. A press of a hardware button, the watch or Siri at the limit is answered as a press during a save is today. No new words.
 - **A failure with photos pending.** After a failure the shutter stays unavailable until the photos still pending have their results. Then one message reports them: for one photo the existing "Not saved: …" sentence; for several, string 12 with the first failure's reason after the colon ("2 of 3 photos were not saved: the photo library couldn't add the photo."). String 12 has plural forms in the catalog ("1 of 3 photos was not saved:"). The spot shows the not-saved state of the newest failed photo while the message is shown.
 - **Saved** is still said once for each photo that was saved, in capture order; a count is never rounded up into "Saved".
+
+## 3A. Half-Press (issue 130)
+
+Figure: [release-1.1/half-press.html](release-1.1/half-press.html). Added 2026-11-29 by the audit of the build groups; the plan's section 3.8 had the behavior as a draft and no design. **Built only if research step R6 is a go.** If R6 is a no-go, nothing of this section is built, strings 233 to 237 are not used, and no document, store text or Help topic mentions it.
+
+### 3A.1 What exists
+
+- The volume buttons and the Camera Control are the shutter through `onCameraCaptureEvent` (AVKit) in `NopeApp.swift` and the capture extension. The photo is taken when the button is released, as in the system's Camera app; in Burst, photos are taken while it is held. The app takes these events only while the camera runs (`CameraModel.handlesHardwareButtons`).
+- No light-press event is handled, and none has been observed: whether an App Store app receives one, with its release, is what R6 records. Nothing below is described as supported before then.
+- The app has one focus and exposure lock already: Lock under the focus square (shown as the lock pill "AE/AF"), and the switches AE-L and AF-L in Pro Tools (the pill shows "AE-L" or "AF-L"). VoiceOver says "Focus and exposure locked" and "Focus and exposure unlocked".
+
+### 3A.2 The gate
+
+R6 is a go only if all of these are recorded on a phone with a Camera Control, in a build made with public API only:
+
+1. the app receives the light press and its release as events of their own, apart from the full press;
+2. a full press that follows a light press, without letting go, still arrives as the shutter's press and release;
+3. what iOS itself draws or does on a light press does not hide the lock pill and does not take the press away from the app while the lock is held;
+4. the same events arrive in the Lock Screen camera, or R6 records that they do not (the feature is then built for the app only; 3A.3).
+
+If 1, 2 or 3 fails, it is a no-go. The volume buttons are expected to give no light press; if R6 confirms that, they are the shutter as today and are not mentioned.
+
+### 3A.3 The setting
+
+- **Decided (owner):** Settings › Camera › **Half-Press**, with three choices: **Off** (the default, for new installs and for people who update), **Focus and Exposure**, **Focus**.
+- **The row** is a menu row with a note under the title, the pattern of Dim After (`DimAfterSettingRow`): the title, the current choice at the trailing edge, and one explanation that does not change with the choice (string 234). It is the last row of the Camera group, after Shutter Sound (section 2.2). Figure, panels A and B.
+- **On a device without a Camera Control** the row is a value, "Not Available", with the reason under it (string 235; "this iPhone" or "this iPad" by the catalog's device variation), not a dimmed menu: the pattern of Shutter Sound's "Always On" (section 2). The stored choice is kept, so a settings copy or a restored backup is not changed by the device it lands on. Whether a device has a Camera Control is read from the system at run time; which property reports it is recorded by R6. Figure, panel C.
+- **Search keywords:** half, half-press, light press, camera control, focus lock, exposure lock, AE lock, AF lock, recompose. The result reads "Half-Press, in Camera".
+- **Factory Defaults** sets it to Off. **Presets** do not store it, and applying one does not change it. No Siri or Shortcuts action changes it. It is in the settings copy for the Lock Screen camera (section 9).
+- **The Lock Screen camera** follows the setting if R6 shows that the light press arrives there. If it does not, the row in the Lock Screen camera's Settings is the value "Not Available" with the second reason of string 235, and the app's own row is unchanged.
+
+### 3A.4 On the camera
+
+The lock a light press sets is the lock the app already has, with a different lifetime: it starts on the light press and ends when the button is let go.
+
+| Choice | A light press, held | The pill |
+| --- | --- | --- |
+| Off | Nothing | None |
+| Focus and Exposure | Focus and exposure are locked where they are, as Lock under the focus square does | "AE/AF" with the closed lock |
+| Focus | Focus is locked where it is, as AF-L does; exposure keeps adjusting | "AF-L" with the closed lock |
+
+- **The pill** is the existing lock pill, in its place among the state pills (figure, panel D). While the lock comes from a light press it has no Unlock action, because letting go is the unlock; VoiceOver reads it as "Exposure and Focus Lock" with the pill's text as its value, as today. It is also shown in clean view, where the pill is a status and not a control: without it, clean view would give no sign of the lock.
+- **Haptic:** the on-screen lock has none today. If R6 records that the Camera Control's own click is felt on a light press, the app adds none. Otherwise one selection tap when the lock is set (`.selection`, as for a lens change; a new `NopeHaptic` value recorded in `tokens.md`, "Haptics"). None on release.
+- **VoiceOver:** "Focus and exposure locked" or "Focus locked" once when the lock is set; "Focus and exposure unlocked" or "Focus unlocked" when the button is let go without a photo (string 236). After a photo, only the photo's own announcements follow.
+- **A full press while the lock is held** takes the photo with the locked values. The photo is taken on release, as today, and the lock ends after that photo's exposure has started, never before it.
+- **Something already locked or set by hand wins.** While focus and exposure are locked on the screen, while AE-L or AF-L is on, or while Manual Controls are on, a light press does nothing: no pill change, no haptic from the app, no announcement. The setting's explanation says so.
+- **A lens with fixed focus** (a front camera without autofocus): with Focus and Exposure the exposure alone is locked and the pill reads "AE-L"; with Focus a light press does nothing.
+- **Modes.** The lock behaves in each mode as the on-screen lock does there today; only its lifetime is new. Single: as above. Burst: the lock holds for every photo while the button is held, and ends on release. Bracket and focus bracket: the lock holds until the last frame of the set has started. Timer, Interval and Astro: see the open choice below.
+- **While the camera cannot take a photo** (starting, paused, the viewer, Compare, Settings or another sheet open, a countdown or a series running, a save that holds the shutter), a light press does nothing.
+- **Open choice, Timer, Interval and Astro (reported with the audit).** A full press there starts a countdown or a series and the button is then let go. Drawn here, as recommended: the lock is held until the first photo that the press started has begun its exposure, the pill stays until then, and canceling the countdown or the series unlocks. The alternative is that letting go always unlocks at once, so a light press has no effect on a timed photo. In both, a lock never lasts beyond the first photo of what the press started.
+- **A lock never outlives the press** otherwise: leaving the app, the camera stopping, a lens change or a mode change ends it, as does the button's events ending without a release (the case `NopeApp.swift` already handles for the shutter).
+
+### 3A.5 Accessibility
+
+- VoiceOver reads the row as title, value, then the explanation; the menu's choices are the system's. The "Not Available" row is read as a value with its reason, not as a dimmed control.
+- Half-Press is never the only way to lock: Lock under the focus square, AE-L and AF-L, and the VoiceOver action Lock Focus and Exposure stay as they are. The Accessibility page says so in one sentence in its Focus and Exposure Lock section (string 237), shown only on a device with a Camera Control.
+- Nothing is conveyed by color or by the haptic alone: the pill has a symbol and text, and VoiceOver has the announcement.
+- Largest text sizes, right to left, Night Mode, Increase Contrast: the row is the Dim After pattern and the pill is the existing one; neither adds a new layout. Reduce Motion: the pill appears and leaves without movement, as today.
+- Voice Control, Switch Control and Full Keyboard Access reach the row. They cannot give a light press; the on-screen lock is their way to lock, which is why it stays.
+
+### 3A.6 Build notes
+
+- The lock on press and release is a pure rule in `NopeCore` beside the shutter's phases: given the choice, what is already locked, the mode and the event, it returns lock, unlock or nothing. The interface holds no rule.
+- Tests: the plan, 3.8. The real button is device check 10.
 
 ## 4. Protection for high-risk use (issue 83)
 
@@ -1061,10 +1126,16 @@ No string is added for these groups yet.
 | 230 | Honesty, What iOS May Still Do: the heading of string 6's entry | The Shutter Sound | H |
 | 231 | Accessibility page, the Shutter Sound pointer row: its values and VoiceOver hint | Off · On · Always On · Opens Shutter Sound in Settings. | |
 | 232 | Shutter Sound, the explanation of string 5 on iPad | On this iPad, iOS always plays the shutter sound. The app can't turn it off. | H |
+| 233 | Settings › Camera, row and its choices | Half-Press · Off · Focus and Exposure · Focus | |
+| 234 | Its explanation | A light press on the Camera Control locks focus, or focus and exposure, while you hold it. Press all the way to take the photo. Let go to unlock. A light press does nothing while focus is locked on the screen or Manual Controls are on. | |
+| 235 | The value and reasons where it can't be used | Not Available · This iPhone has no Camera Control. · This iPad has no Camera Control. · (Lock Screen camera, only if R6 finds no light press there) The Lock Screen camera doesn't receive a light press. | |
+| 236 | VoiceOver, a lock of focus alone or exposure alone | Focus locked · Focus unlocked · Exposure locked · Exposure unlocked | |
+| 237 | Accessibility page, Focus and Exposure Lock | With Half-Press on in Settings › Camera, a light press on the Camera Control locks while you hold it. Lock on the screen does the same without the Camera Control. | |
 
 Notes:
 
 - **230 to 232** are for group C (section 2). 232 is the iPad form of string 5, written by the naming rule of section 24; string 5 becomes "On this iPhone, iOS always plays the shutter sound. The app can't turn it off." by the same rule.
+- **233 to 237** are for group F (section 3A) and ship only if R6 is a go. Camera Control is Apple's name. 236 joins the existing "Focus and exposure locked" and "Focus and exposure unlocked"; the exposure pair is for a lens with fixed focus.
 
 ### 39.4 Groups M, O, K, V and SE (strings 250 to 269)
 
