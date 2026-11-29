@@ -34,9 +34,10 @@ way each time. It is {fact:cleanView.startDefault} unless you turn it on.
 ## Good to know {#notes}
 
 - {ui:The camera opens with only the viewfinder and the shutter. Warnings about the photo always show.}
-- **{ui:Processed}** stays when the lens can't save RAW. See
+- **{ui:Processed}** stays when the lens can't save RAW, while Show Processed Marker is on. See
   [When a lens says Processed](topic:processed-marker).
-- The {ui:Light} pill stays while the light is on, so you can turn it off in one tap.
+- The {ui:Light} pill stays while the light is on, so you can still turn it off: tap it, then
+  **{ui:Turn Off Light}**.
 - The live readout stays only if you choose **{ui:Keep Readout in Clean View}**. See
   [Histogram and Live Camera Readout](topic:histogram-and-readout).
 - At the largest text sizes the swipe is off. Use **{ui:Hide Controls}** and

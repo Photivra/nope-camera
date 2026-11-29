@@ -10,7 +10,7 @@ related: shoot-raw, paired-with-raw, where-photos-go
 tests: FileCompatibilityTests, PhotoKitMappingTests
 ---
 
-nope. saves each photo to the Photos app. Its RAW file is a DNG.
+Photivra Nope Camera saves each photo to the Photos app. Its RAW file is a DNG.
 
 ## Find the RAW in Photos {#find}
 
@@ -25,7 +25,7 @@ nope. saves each photo to the Photos app. Its RAW file is a DNG.
 ## Why it can look different {#different}
 
 {ui:Photos and other apps develop a RAW their own way when they show it. The file doesn't change.}
-So the same DNG can look different in each app, and different from the copy nope. developed.
+So the same DNG can look different in each app, and different from the copy the app developed.
 
 ## Help an editor read it {#editors}
 

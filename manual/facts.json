@@ -52,10 +52,6 @@
     "text": "the smallest size",
     "compare": "Lens.defaultPhotoSize is the smallest of Lens.photoDimensions by pixel count, and NopeSettings.photoSize(for:) is nil (the default) for a new NopeSettings()"
   },
-  "devices.minimumSystem": {
-    "text": "26",
-    "compare": "Package.swift platforms .iOS(.v26) and .watchOS(.v26), and WATCHOS_DEPLOYMENT_TARGET = 26.0 in App/NopeCamera.xcodeproj"
-  },
   "copies.copySizeDefault": {
     "text": "Full Size",
     "compare": "CopiesSettingsView.title(of:) of DevelopedFileOptions().size, OutputSize.full"
@@ -247,5 +243,9 @@
   "presets.nameLength": {
     "text": "40",
     "compare": "SettingsPresets.maximumNameLength, Sources/NopeCore/SettingsPresets.swift"
+  },
+  "focusBracket.startDelayDefault": {
+    "text": "3 seconds",
+    "compare": "BracketModel().focusStartDelay, SelfTimerDelay.threeSeconds (Sources/NopeCore/BracketModel.swift)"
   }
 }

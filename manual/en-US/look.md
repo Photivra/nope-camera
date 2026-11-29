@@ -20,7 +20,7 @@ only while a copy is saved.
 
 - In [Settings](settings:settings.copies.look), under **{ui:Look}**.
 - On the camera: tap the format at the top, then **{ui:Look}**, which opens it in Settings.
-  The row is there while a HEIF or JPEG copy is saved.
+  The row is there on a lens that saves RAW, while a HEIF or JPEG copy is saved.
 
 ## Choices {#choices}
 

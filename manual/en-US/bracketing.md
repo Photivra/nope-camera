@@ -34,6 +34,8 @@ tests: BracketUITests, FocusBracketUITests, BracketDriveTests, BracketControlsTe
 2. Tap **{ui:Nearest Focus}**. On the picture, tap the nearest thing you want sharp, or move
    the slider, then tap **{ui:Set Nearest Focus}**. Do the same for **{ui:Farthest Focus}**.
 3. Choose **{ui:Frames}** and **{ui:Order}**, and whether to **{ui:Return Focus When Done}**.
+   A focus bracket has its own **{ui:Start Delay}**; the first time, it is
+   {fact:focusBracket.startDelayDefault}.
 4. Press the shutter. Press it again to stop.
 
 {ui:Use a tripod. Nothing in the picture should move between frames.}

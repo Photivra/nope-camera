@@ -22,8 +22,8 @@ open its dial. Under the slider, the dial shows the range this lens allows.
   motion blur.
 - **{ui:Aperture}** sets the lens opening, on a lens that can change it.
 
-ISO, the shutter and exposure compensation move in steps of {fact:manual.exposureStep}, ending
-exactly at the lens's limits.
+ISO, the shutter and exposure compensation move in steps of {fact:manual.exposureStep}. ISO and
+the shutter end exactly at the lens's limits.
 
 ## Good to know {#notes}
 

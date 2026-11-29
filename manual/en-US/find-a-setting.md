@@ -25,7 +25,8 @@ often use for it, such as "torch" for {ui:Light} or "timer" for {ui:Self-Timer}.
 - **{ui:On the Camera}** lists controls that are on the camera, not in Settings, with where
   they are: **{ui:In Q}**, **{ui:On the camera, above the shutter}** or
   **{ui:On the camera, beside the lenses}**. Close Settings to use them.
-- **{ui:In Settings}** lists settings, each with the group or page it is on.
+- Settings follow, each with the group or page it is on. The header **{ui:In Settings}**
+  shows only when camera results are listed too.
 
 ## Good to know {#notes}
 

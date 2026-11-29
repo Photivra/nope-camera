@@ -10,8 +10,7 @@ related: take-a-photo, shoot-raw, clean-view, quick-menu, ipad
 tests: CameraShellUITests, StatusLineUITests, StatusLineTests, CameraShellTests
 ---
 
-On an iPhone held upright, the camera has these parts from top to bottom. Most of them show
-only what isn't at its default.
+On an iPhone held upright, the camera has these parts from top to bottom.
 
 ## The status line {#top}
 
@@ -44,5 +43,5 @@ What the shutter does: **{ui:Drive strip: Single}**, **{ui:Drive strip: Timer}**
 The last photo, the shutter, and **Q**, which opens the quick menu. Settings opens from Q.
 See [Take a photo](topic:take-a-photo) and [Q, the Quick Menu](topic:quick-menu).
 
-> **Good to know.** On iPad, in a wide window, and at the largest text sizes the same parts
+> **Good to know.** Held sideways, the same parts move to the side of the picture. On iPad, in a wide window, and at the largest text sizes the same parts
 > are arranged differently. See [iPad](topic:ipad).

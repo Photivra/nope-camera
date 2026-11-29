@@ -15,19 +15,19 @@ In Burst, each photo is a separate single-frame photo, saved on its own.
 
 ## Hold the shutter {#hold}
 
-1. In the row of modes above the shutter, tap **{ui:Burst}**. A card says
-   **{ui:Hold the shutter. A tap takes one photo.}**
+1. In the row of modes above the shutter, tap **{ui:Burst}**. With Burst Limit off, a card
+   says **{ui:Hold the shutter. A tap takes one photo.}**
 2. Hold the shutter, or a volume button. Photos are taken until you let go.
 3. Let go. The card shows the photos saved while the last ones are saved.
 
 ## Start a burst without holding {#start}
 
-Tap **{ui:Start Burst}** on the card. The burst runs until you tap **{ui:Stop Burst}** or press
+With Burst Limit off, tap **{ui:Start Burst}** on the card. The burst runs until you tap **{ui:Stop Burst}** or press
 the shutter.
 
 ## Choose the speed {#speed}
 
-Tap **{ui:Burst}** again to open **{ui:Burst Speed}**:
+Where the lens offers two speeds, tap **{ui:Burst}** again to open **{ui:Burst Speed}**:
 
 - **{ui:Burst speed: Fast}**: {ui:As fast as the camera is ready}.
 - **{ui:Burst speed: Slow}**: up to {fact:burst.slowRate} photos a second.

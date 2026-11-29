@@ -18,7 +18,7 @@ Each is {fact:overlays.default} until you turn it on.
 ## The page {#page}
 
 Open [Viewfinder Overlays](settings:settings.overlays). Its row in Settings shows which
-overlays are on.
+overlays are on, or how many when three or more are on.
 
 - **{ui:Guides}**: **{ui:Grid}** and **{ui:Level}**. See
   [Grid and Level](topic:grid-and-level).

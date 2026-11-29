@@ -1,7 +1,7 @@
 ---
 id: siri-and-shortcuts
 title: Siri and Shortcuts
-summary: The actions Siri and the Shortcuts app can run in nope., and what they need first.
+summary: The actions Siri and the Shortcuts app can run in the app, and what they need first.
 kind: reference
 keywords: siri, shortcuts, automation, voice, hey siri, action, intent, take a photo with nope
 index: Siri; Shortcuts app; Actions, for Siri and Shortcuts; Take Photo, Siri action; Take Bracket, Siri action; Apply Preset, Siri action; Automation (see)
@@ -12,7 +12,7 @@ tests: ShortcutTests, ShortcutUITests, TakePhotoIntentUITests, AssistantAccessTe
 
 An action that takes a photo or changes something works only after you turn on
 [Assistant Access](settings:settings.assistantAccess). See
-[Assistant Access](topic:assistant-access) for how nope. asks before each one.
+[Assistant Access](topic:assistant-access) for how the app asks before each one.
 
 ## The actions {#actions}
 

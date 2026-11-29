@@ -1,7 +1,7 @@
 ---
 id: larger-text
 title: Larger text and display settings
-summary: How nope. follows the text size, contrast, motion, transparency and light or dark settings of your device.
+summary: How the app follows the text size, contrast, motion, transparency and light or dark settings of your device.
 kind: reference
 keywords: text size, dynamic type, larger text, bold text, contrast, reduce motion, reduce transparency, smart invert, dark mode, light mode, large content viewer
 index: Text size; Dynamic Type (see); Increase Contrast; Reduce Motion; Reduce Transparency; Smart Invert; Large Content Viewer; Dark mode (see); Light mode (see)
@@ -10,22 +10,23 @@ related: accessibility-settings, camera-screen, night-mode
 tests: CameraShellUITests/testCameraShellAtTheLargestTextSize, ScreenAppearanceTests, AppearanceUITests, DesignTokensTests
 ---
 
-nope. uses the settings you choose for your device in the Settings app, under
+Photivra Nope Camera uses the settings you choose for your device in the Settings app, under
 Accessibility and Display & Brightness. It has no text size of its own.
 
 ## Text size {#text}
 
-- Text in nope. grows and shrinks with your text size.
+- Text in the app grows and shrinks with your text size.
 - At the accessibility sizes, the camera scrolls: a shorter picture, then each
   control as a full-width row. The shutter stays at the bottom.
-- The shutter, the lens buttons, the readouts and some other controls keep their size.
+- The shutter, Q, the Manual Controls button, the format at the top and some other controls
+  keep their size.
   At the accessibility sizes, touch and hold one to see it larger in the Large Content
   Viewer.
 
 ## Contrast, transparency and motion {#display}
 
 - With Increase Contrast or Reduce Transparency on, the dark backing behind the
-  controls over the picture is solid black.
+  controls over the picture is solid black in most places.
 - With Reduce Motion on, panels on the camera and the last photo fade in and out instead of moving.
 
 ## Light and dark {#appearance}

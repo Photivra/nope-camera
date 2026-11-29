@@ -11,7 +11,7 @@ related: ipad, camera-screen
 tests: NopeUITests/duoOuterDisplayStacksInBothOrientations, NopeUITests/duoInnerDisplayUsesTheColumnAndRotatesForReal
 ---
 
-nope. lays out the camera for the display you are using.
+The app lays out the camera for the display you are using.
 
 ## The outer display {#outer}
 

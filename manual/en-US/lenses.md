@@ -13,7 +13,7 @@ related: shoot-raw, processed-marker, focus-aids
 tests: LensCatalogTests, LensPinchTests, LensPinchUITests, LensWhileBusyTests, LensWhileBusyUITests
 ---
 
-Each lens of your iPhone is a separate camera. nope. has no digital zoom: it uses the
+Each lens of your iPhone is a separate camera. The app has no digital zoom: it uses the
 lens you choose, and never changes lenses for you.
 
 ## Switch lenses {#buttons}
@@ -44,5 +44,5 @@ To turn it off, set [Pinch](settings:settings.pinch) to **{ui:Pinch: Off}**. The
   can't be chosen. Their buttons are dimmed until it ends.
 - A lens marked **{ui:No RAW}** can't save RAW. See
   [When a lens says Processed](topic:processed-marker).
-- Why nope. never switches lenses by itself, not even for a close-up, is in
+- Why the app never switches lenses by itself, not even for a close-up, is in
   [Lenses Never Switch on Their Own](settings:settings.honesty.closeUpFocus).

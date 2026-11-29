@@ -24,12 +24,13 @@ The camera is ready as soon as it shows the picture. You don't need to set anyth
 4. Tap it to look at the photo. See [Look at the last photo](topic:last-photo).
 
 {ui:The volume buttons, and the Camera Control on iPhones that have one, take a photo.} They
-do so only while the camera is showing.
+do so only while the camera is running and the compare view is closed.
 
 ## Good to know {#notes}
 
-- Before your first photo since nope. opened, the place beside the shutter holds
-  **{ui:Open Photos}**, which opens the Photos app.
+- Before your first photo since the app opened, the place beside the shutter holds
+  **{ui:Open Photos}**, which opens the Photos app. It isn't shown while a series runs, or in
+  the Lock Screen camera.
 - The shutter shows what a press does: with the self-timer on it shows the delay, and while a
   series or countdown runs it shows a square, because a press stops it.
 - If a photo isn't taken or saved, a message with a warning triangle says why, with

@@ -4,7 +4,7 @@ title: What's in This Photo
 summary: See what the files of a photo you just took hold: exposure, lens, files, details kept and left out, signature and every tag.
 kind: reference
 keywords: photo details, exif, metadata, tags, info, file info, exposure, read back, inspect
-index: What's in This Photo; Photo Details; Every Tag > #every-tag; Show Hidden Values > #every-tag; Show Location > #sections; Timing, of a photo > #sections
+index: What's in This Photo; Photo Details; Every Tag > #every-tag; Show Hidden Values > #every-tag; Timing, of a photo > #sections
 screens: sheet.photoDetails
 since: 1.0.0
 claims: C6, C9, C10
@@ -26,18 +26,17 @@ added to Photos. {ui:Only for photos taken since nope. opened: nope. can't read 
 - **{ui:RAW Sensor Data}**, for a RAW file.
 - **{ui:Files}** and **{ui:Processing}**: each file saved, and what was done to its picture.
 - **{ui:Details in This Photo}**: which optional details the files hold, which were left
-  out, and what is always saved. To see a hidden value, tap **{ui:Show Value}**, or
-  **{ui:Show Location}** for the place.
+  out, and what is always saved. To see the hidden location, tap **{ui:Show Value}**.
 - **{ui:Content Credentials}**: whether the files are signed. See
   [Sign Each Photo](topic:sign-each-photo).
 - **{ui:Timing}**: how long each step of taking and saving the photo took.
 
-For a photo of an exposure bracket, choose the frame in **{ui:Photo}** first.
+For a photo of an exposure bracket, choose the frame in **{ui:Photo}**.
 
 ## Every Tag {#every-tag}
 
 {ui:Every tag, block and property nope. read back from each file before saving it, with its value.}
-Values that could identify the device or link photos are hidden until you tap **{ui:Show Hidden Values}**.
+Values that could identify the device or link photos are hidden until you tap **{ui:Show Hidden Values}** in that group.
 
 ## Good to know {#notes}
 

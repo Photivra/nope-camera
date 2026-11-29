@@ -25,7 +25,7 @@ It is {fact:signing.default} until you turn it on in
 
 {ui:To check a file, open it in a Content Credentials checker. Each photo is signed with its own one-time key, so a checker should report the file as unchanged and the signer as unknown or untrusted. Checkers word this differently.}
 
-In nope., open the last photo and tap **{ui:Photo Details}**. Under
+In the app, open the last photo and tap **{ui:Photo Details}**. Under
 **{ui:Content Credentials}**, each signed file has its **{ui:Manifest SHA-256}**.
 
 ## Editing and sharing {#sharing}

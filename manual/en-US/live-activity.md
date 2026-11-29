@@ -22,8 +22,8 @@ It is {fact:liveActivity.default} until you turn it on.
 
 ## Follow a series {#follow}
 
-1. Start an [interval series](topic:interval), [Astro](topic:astro) frames, a focus
-   bracket, a burst or the self-timer.
+1. Start an [interval series](topic:interval), [Astro](topic:astro) frames or a focus
+   bracket.
 2. Leave the app or lock the iPhone. The Lock Screen and the Dynamic Island show how far
    it has got.
 
@@ -33,8 +33,9 @@ It is {fact:liveActivity.default} until you turn it on.
 
 ## Good to know {#notes}
 
-- **{ui:Stop}** is shown for an interval series, Astro frames and a focus bracket, not
-  for a burst or the self-timer.
+- **{ui:Stop}** is shown for an interval series, Astro frames and a focus bracket, once
+  the frames have started.
+- Leaving the app cancels the self-timer; no photo is taken.
 - The camera doesn't run while the app is in the background, so a series there is
   mostly paused. An interval series or Astro frames go on when you open the app again.
 - The switch is shown only when iOS allows Live Activities for the app.

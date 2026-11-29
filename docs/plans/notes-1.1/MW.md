@@ -39,7 +39,7 @@ sign-each-photo (#139), last-photo (#143, #148), siri-and-shortcuts (#149), abou
 (#183). Each needs a pass when its group is merged.
 
 `manual/facts.json`, `settings.json` and `shots.json` gained the entries the topics use (62
-facts, 62 settings, 8 pictures, the new ones pending capture by group MP).
+facts at first, 62 settings, 8 pictures, the new ones pending capture by group MP).
 
 ## Skipped: 1.1.0 features not merged
 
@@ -97,7 +97,42 @@ nothing (removed: no claim backs it); that Compare's second photo differs from o
 the lens-change announcement for VoiceOver; Bold Text, Button Shapes and Switch Control groups;
 heat as a warning chip (1.0.0 shows heat only as a pause message).
 
-## Questions for the design lead
+## Design lead's review (on 1329205c)
+
+Fixed on this branch, with the wording given:
+
+1. astro: the Honesty sentence "nope. takes single RAW frames…" is wrong with RAW off (to be filed
+   as an app bug). The topic types instead: "Astro takes single frames one after another and
+   saves each one as its own photo, in the formats you chose. It doesn't stack or merge them:
+   stack them in other software." **For the Honesty review:** this paragraph, and Compare's
+   paraphrase ("finished by iOS … may combine several frames").
+2. paired-with-raw: a locked iPhone doesn't split pairs (staging is
+   `completeFileProtectionUntilFirstUserAuthentication`, `ResourceStaging.swift`).
+3. live-activity: the series that show it, Stop once the frames have started, and that leaving
+   the app cancels the self-timer.
+4. photo-not-saved: the blank-picture retry, the spinner, "this version of the app can't save
+   photos", the "Bracket stopped:" prefix with Dismiss only, and the viewer's Photo Not Saved
+   chip. Trimmed to stay within 250 words.
+5. One-action pills act on a tap (`StatePills.swift`): compare, focus-and-exposure, focus-aids,
+   and MT's fast-shutter draft ("Tap it to go back to Standard."; it said "choose Use Standard
+   Shutter"). clean-view: the Light pill is a menu.
+6. whats-in-this-photo, 7. quick-menu's tile order (`QuickControls.swift`), 8. larger-text,
+   9. the hardware buttons work while the camera is running and the compare view is closed,
+   10. focus-and-exposure, 11. devices in README's words (the fact `devices.minimumSystem` is
+   removed), 12. "the app" or "Photivra Nope Camera" in typed text, "nope." only inside `{ui:}`
+   tokens, the control "Open nope." and the Siri phrase (honesty-screen's heading is now "What the
+   app never does"), 13. the minor points, with the new fact `focusBracket.startDelayDefault`.
+
+Answers: the `accessibility-pass` gate is right; `headphone-remote` stays pending (device check
+35); not-signed, camera-screen and the warnings list are right; "Q", "AE/AF", "0.5×" and "1×" stay
+bold words (MA adds a checked literal list); the Compare paraphrase stays, for the Honesty review.
+
+Waiting: MT's two tooling changes on `int-1.1.0` (`q.` ids from all of `Sources/NopeUI`; `tests:`
+accepting `scripts/check-*.sh`). Then: merge `origin/int-1.1.0`, give the grid, level,
+focusPeaking, liveReadout, compare and presets entries their `q.` identifiers, and set
+no-connections' `tests:` to `scripts/check-no-networking.sh`.
+
+## Questions for the design lead (first pass; answered above)
 
 1. Compare: a claim, or a Honesty sentence without device variants, for "finished by iOS … may
    combine several frames"?

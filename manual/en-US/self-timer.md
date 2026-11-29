@@ -31,4 +31,4 @@ Press the shutter again, or tap **{ui:Cancel Timer}** on the card. No photo is t
 - To take one photo with each press again, tap **{ui:Drive strip: Single}**.
 - With VoiceOver on, it says each second of the countdown.
 - A volume button or the Camera Control starts and cancels the timer as the shutter does.
-- The timer is also the start delay of a bracket: see [Bracketing](topic:bracketing).
+- The timer is also the start delay of an exposure bracket: see [Bracketing](topic:bracketing).

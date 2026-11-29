@@ -11,8 +11,8 @@ related: ipad, iphone-duo
 tests: SettingsSearchTests, LensCatalogTests, CaptureSettingsUITests/testNoPhotoSizeRowWhenEveryLensHasRAW
 ---
 
-Photivra Nope Camera runs on iOS and iPadOS {fact:devices.minimumSystem} or later. The
-Apple Watch app runs on watchOS {fact:devices.minimumSystem} or later.
+Photivra Nope Camera supports the two latest versions of each operating system: iOS and
+iPadOS 26 and 27, and watchOS 26 and 27 for the Apple Watch app.
 
 ## Devices {#devices}
 

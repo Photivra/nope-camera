@@ -13,13 +13,13 @@ tests: StatusLineUITests, NopeAppUITests, LightAndNightModeUITests, KeepScreenOn
 
 ## The chips {#chips}
 
-A warning chip is a small label with an amber outline and a triangle, near the top of the picture. Tap it to read what it means. It goes away when its cause ends.
+A warning chip is a small label with an amber outline and a triangle, near the top of the picture. Tap it to read what it means.
 
-- **{ui:Not Signed}**: Sign Each Photo is on, but a recent photo was saved without a signature. See [A photo was saved but not signed](topic:not-signed).
+- **{ui:Not Signed}**: Sign Each Photo is on, but the last photo was saved without a signature. See [A photo was saved but not signed](topic:not-signed).
 
 ## Storage {#storage}
 
-- **{ui:Storage Low}**: fewer than {fact:warnings.lowStoragePhotos} more photos fit, with the lens and formats you chose. Tap it for about how many.
+- **{ui:Storage Low}**: fewer than {fact:warnings.lowStoragePhotos} more photos fit, with the lens and formats you chose.
 - **{ui:Storage Full}**: {ui:The next photo won't fit. Free up storage on this device to keep taking photos.}
 
 ## Battery {#battery}
@@ -38,7 +38,9 @@ A warning chip is a small label with an amber outline and a triangle, near the t
 
 A message over or above the picture says why the camera stopped:
 
-- {ui:The camera is paused to let your device cool down.} It comes back once the device is cooler.
+- {ui:The camera is paused to let your device cool down.}
 - {ui:The camera is in use by another app or a call. It comes back when that ends.}
 - {ui:The camera is paused by the system. It comes back by itself.}
 - {ui:The camera couldn't start. Try another lens.}
+- {ui:The camera isn't sending a picture.}
+- {ui:The camera works only when nope. fills the screen.}

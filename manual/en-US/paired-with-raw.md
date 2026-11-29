@@ -32,5 +32,5 @@ RAW, HEIF and JPEG are all on, on a device that can save RAW. See
 
 - With RAW and one copy, that copy is always the one kept with the RAW.
 - Without RAW, each copy is a photo of its own.
-- If the two files can't be added together, for example while the iPhone is locked, the
-  RAW and the copy are saved as separate photos instead. The files are the same either way.
+- If the two files can't be added together, the RAW and the copy are saved as separate
+  photos instead. The files are the same either way.

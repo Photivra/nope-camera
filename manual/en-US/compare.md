@@ -4,7 +4,7 @@ title: Compare
 summary: See your photo next to a second photo of the same scene finished by iOS; only your photo is saved.
 kind: task
 keywords: compare, comparison, side by side, before and after, iphone camera, difference, split
-index: Compare; Turn Off Compare > #notes; Split, in Compare > #look; Side by side (see)
+index: Compare; Compare, turning off > #notes; Split, in Compare > #look; Side by side (see)
 since: 1.0.0
 related: unprocessed, whats-in-this-photo, quick-menu
 tests: ComparisonTests, ComparisonCaptureTests, MetadataComparisonTests, ComparisonUITests
@@ -33,6 +33,5 @@ combine several frames.
 - Only your photo goes to Photos.
 - Compare works with Single and the self-timer. It doesn't apply to a burst, a bracket,
   Interval or Astro.
-- While Compare is on, the camera shows a **{ui:Compare}** pill. Tap it and choose
-  **{ui:Turn Off Compare}** to turn it off.
+- While Compare is on, the camera shows a **{ui:Compare}** pill. Tap it to turn Compare off.
 - Compare is off each time the app opens, and isn't offered in the Lock Screen camera.

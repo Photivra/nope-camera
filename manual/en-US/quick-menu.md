@@ -22,10 +22,10 @@ Q shows only the tiles that work on this lens and in this mode. In order:
 
 - **{ui:Flash}** and **{ui:Light}**. See [Flash and Light](topic:flash-and-light).
 - **{ui:Exposure}**, while Manual Controls are off.
-- **{ui:Close-Up}** and **{ui:Far Focus}**, where the lens can use them, and **{ui:Magnify}**.
-  See [Close-Up, Far Focus and Magnify](topic:focus-aids).
+- **{ui:Close-Up}**, where the lens can use it, and **{ui:Far Focus}**, where the lens can
+  use it and Manual Controls are on. See [Close-Up, Far Focus and Magnify](topic:focus-aids).
 - **{ui:Fast Shutter}**, while Manual Controls are off. See [Fast Shutter](topic:fast-shutter).
-- **{ui:Focus Peaking}**, **{ui:Grid}**, **{ui:Level}** and **{ui:Readout}**.
+- **{ui:Magnify}**, **{ui:Focus Peaking}**, **{ui:Grid}**, **{ui:Level}** and **{ui:Readout}**.
 - **{ui:Night Mode}**. See [Night Mode](topic:night-mode).
 - **{ui:Compare}**. See [Compare](topic:compare).
 - **{ui:Presets}**. See [Presets](topic:presets).

@@ -30,7 +30,7 @@ It is {fact:location.default} until you turn it on.
 
 ## Location access {#access}
 
-The first time you turn Location on, iOS asks whether nope. may use your location while
+The first time you turn Location on, iOS asks whether the app may use your location while
 you use the app. If you don't allow it, the switch stays off.
 
 - {ui:Location access is off for nope., so photos can't include a location. To add one, allow location access in Settings.}

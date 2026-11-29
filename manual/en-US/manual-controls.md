@@ -10,14 +10,14 @@ related: manual-exposure, manual-focus-wb, pro-tools
 tests: ManualControlsUITests, ManualControlsModelTests, ManualControlsTests
 ---
 
-Manual Controls are {fact:manualControls.default} until you turn them on. Until then the
-camera sets everything for you.
+Manual Controls are {fact:manualControls.default} until you turn them on.
 
 ## Turn them on {#on}
 
 1. Tap **{ui:Manual Controls}** at the start of the lens row. It reads
    **{ui:Manual Controls button: Auto}** while they are off, and
-   **{ui:Manual Controls button: Manual}** while they are on.
+   **{ui:Manual Controls button: Manual}** while they are on. Where the row is tight, it
+   shows **A** or **M**.
 2. A row of readouts shows at the bottom of the picture.
 
 ## The readouts {#readouts}
@@ -30,8 +30,7 @@ this lens can't set shows **{ui:n/a}**. The last button, **{ui:More Manual Contr
 ## Set a value {#dial}
 
 1. Tap a readout. Its dial opens above the readouts.
-2. Move the slider, or tap **{ui:Decrease}** or **{ui:Increase}** for one step. The readout
-   now shows **M**.
+2. Move the slider, or tap **{ui:Decrease}** or **{ui:Increase}** for one step.
 3. To give that one control back to the camera, tap **{ui:Auto}** on its dial.
 4. Tap the readout again to close the dial.
 

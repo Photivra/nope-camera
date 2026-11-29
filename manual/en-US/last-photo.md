@@ -22,7 +22,8 @@ since the app opened.
 5. Tap **{ui:Photo Details}** to see
    [what's in this photo](topic:whats-in-this-photo), or **{ui:Open in Photos}** to open the
    Photos app.
-6. Tap **{ui:Close}**, or swipe down, to go back to the camera.
+6. Tap **{ui:Close}**, or swipe down, to go back to the camera. The swipe is off while the
+   photo is zoomed in.
 
 ## Good to know {#notes}
 

@@ -19,7 +19,7 @@ tests: NopeAppUITests
 2. Tap Privacy & Security, then App Privacy Report.
 3. Turn on App Privacy Report.
 4. Use the camera as you normally do.
-5. Come back to App Privacy Report later. nope. should list no domains.
+5. Come back to App Privacy Report later. The app should list no domains.
 
 The Honesty screen says the same in its **{ui:Check It Yourself}** entry: {ui:Turn on App Privacy Report (Settings › Privacy & Security). It lists every domain an app contacts during the last 7 days, starting from when you turn it on. nope. should list none.}
 

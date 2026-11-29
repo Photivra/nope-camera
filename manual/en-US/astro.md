@@ -12,7 +12,7 @@ related: night-mode, manual-controls, interval
 tests: AstroTests, AstroPauseTests, AstroNightModeTests, AstroUITests, AstroNightModeUITests
 ---
 
-{ui:nope. takes single RAW frames one after another and saves each one as its own photo. It doesn't stack, merge or process them: stack them in other software.}
+Astro takes single frames one after another and saves each one as its own photo, in the formats you chose. It doesn't stack or merge them: stack them in other software.
 
 ## Set up {#set}
 
@@ -20,8 +20,7 @@ tests: AstroTests, AstroPauseTests, AstroNightModeTests, AstroUITests, AstroNigh
 2. In the row above the shutter, tap **{ui:Astro}**. Manual Controls and
    [Night Mode](topic:night-mode) turn on. {ui:Set when Astro is turned on: focus at the far end, and the longest shutter and highest ISO this lens allows. Change them with the manual controls.}
 3. Tap **{ui:Astro}** again. **{ui:Astro Settings}** opens.
-4. Choose the number of **{ui:Frames}** and the **{ui:Start Delay}**. The
-   sheet estimates the storage they need.
+4. Choose the number of **{ui:Frames}** and the **{ui:Start Delay}**.
 5. Tap **{ui:Done}**.
 
 The first time, it is {fact:astro.defaults}.

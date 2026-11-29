@@ -1,7 +1,7 @@
 ---
 id: not-signed
 title: A photo was saved but not signed
-summary: Why a photo can be saved without a signature while Sign Each Photo is on, and where nope. says so.
+summary: Why a photo can be saved without a signature while Sign Each Photo is on, and where the app says so.
 kind: problem
 keywords: not signed, unsigned, signature failed, content credentials, warning
 index: Not Signed, warning; Not signed, in Photo Details > #where; Saved, not signed (see)
@@ -11,7 +11,7 @@ related: sign-each-photo, warnings
 tests: KeyAndManifestTests, PhotoSaverTests, NopeUITests, PhotoDetailsUITests/testDetailsSignatureStates
 ---
 
-With **{ui:Sign Each Photo}** on, a photo that can't be signed is still saved, and nope.
+With **{ui:Sign Each Photo}** on, a photo that can't be signed is still saved, and the app
 says so.
 
 ## What you see {#see}
@@ -28,7 +28,7 @@ After the photo, the camera shows one of these:
 - {ui:Signing was on, but the signed file didn't pass nope.'s check, so the file that passed was saved without a signature. The camera shows Not Signed after a photo that could not be signed, until the next photo is signed or signing is turned off.}
 - {ui:Signing was on, but this version of the app can't sign photos. The files were saved without a signature.}
 
-## Where nope. says so {#where}
+## Where the app says so {#where}
 
 - On the camera, **{ui:Not Signed}**. Tap it to read why.
 - In [What's in This Photo](topic:whats-in-this-photo), the row **{ui:Summary row: Not signed}**

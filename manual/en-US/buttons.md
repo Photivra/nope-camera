@@ -10,7 +10,8 @@ related: take-a-photo, burst, self-timer
 tests: DriveTests, ShutterTouchesTests, PhotoViewerUITests/testHardwareShutterClosesPhotoDetailsAndTheViewer, NopeAppUITests/testSpaceTakesAPhoto
 ---
 
-While the camera is showing, the buttons on your iPhone work as the shutter.
+While the camera is running and the compare view is closed, the buttons on your iPhone
+work as the shutter.
 
 ## The volume buttons and the Camera Control {#hardware}
 
