@@ -74,3 +74,18 @@ The check fails when a setting named in text that is in the output has no entry,
 no `SettingsID` raw value, lacks its title or place, or is named by no topic. A NopeUI unit test
 (group MA) compares every entry with the app's own title and place, so the words can't drift from
 the app's.
+
+## For the site: `load_manual`
+
+The site (group MS) builds from the same parse as the app. `scripts/site_manual.py` loads
+`scripts/manual_tool.py` by its path (the scripts run with `python3 -I`, so the folder is not on
+the import path) and calls `load_manual(root)`, which returns `(documents, report, contexts)`,
+each keyed by the source language (`en-US`):
+
+- `documents[language]`: the app's document above, the topics the site builds pages for;
+- `report.errors`: the build stops if there are any;
+- `contexts[language].removed`: each removed topic's id and its replacement (`"removed"` in
+  `manual.json`), for the stub page left at a released address;
+- `contexts[language].settings_places`: `settings.json`.
+
+Each topic page carries the topic's `hash`; `scripts/check-manual.sh --site DIR` compares them.

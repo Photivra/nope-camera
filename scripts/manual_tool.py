@@ -504,6 +504,7 @@ class Context:
         self.topic_files = {}  # id -> parsed topic
         self.planned = set()   # ids listed in manual.json
         self.release = False
+        self.removed = {}       # a removed topic -> its replacement (manual.json, "removed")
 
     def gate_state(self, gate):
         """The state of a gate, or None when it is unknown or malformed (check_gates says which)."""
@@ -955,7 +956,13 @@ def fold(text):
 
 
 def load_manual(root, release=False, report=None):
-    """Parses manual/ and returns ({language: the app's document}, report, context)."""
+    """Parses manual/ and returns (documents, report, contexts), each keyed by source language.
+
+    `documents[language]` is the app's document. What the site needs beyond it is on the context:
+    `contexts[language].removed` maps each removed topic to its replacement (for the site's stub
+    pages), and `contexts[language].settings_places` is manual/settings.json (the words of a
+    settings: link). The site builds from this call, so it and the app read one parse.
+    """
     report = report or Report()
     documents = {}
     contexts = {}
@@ -1070,6 +1077,7 @@ def build_document(root, language, ctx):
     check_shots(ctx)
     check_released(root, ctx, removed)
     check_removed(removed, ctx)
+    ctx.removed = dict(removed) if isinstance(removed, dict) else {}
 
     return {
         "format": 1,

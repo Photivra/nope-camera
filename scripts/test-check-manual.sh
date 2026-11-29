@@ -206,6 +206,8 @@ expect pass "a link to a heading in a pending part is plain text" "" \
 expect pass "no app folder yet: the comparison is skipped" "not in the repository yet" "rm -rf Sources/NopeUI/Resources/Manual manual/shots/manifest.json"
 expect pass "a removed topic that shipped is listed with its replacement" "" \
   "printf 'old-topic\n' >>manual/released-ids.txt && json_set manual/manual.json 'd[\"removed\"] = {\"old-topic\": \"beta\"}'"
+expect pass "load_manual gives the site the removed topics and the settings' places" "" \
+  "json_set manual/manual.json 'd[\"removed\"] = {\"old-topic\": \"beta\"}' && python3 -I -c 'import importlib.util, sys; spec = importlib.util.spec_from_file_location(\"m\", sys.argv[1]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); documents, report, contexts = m.load_manual(\".\"); c = contexts[\"en-US\"]; sys.exit(not (c.removed == {\"old-topic\": \"beta\"} and c.settings_places[\"settings.formats\"][\"place\"] == \"Photos\" and not report.errors))' $scripts/manual_tool.py"
 expect pass "the release check, with every gate decided and every topic and picture there" "(release)" \
   "json_set manual/gates.json 'd[\"g\"][\"state\"] = \"shipped\"; d[\"part\"][\"state\"] = \"shipped\"' && sub $alpha 'A string that does not exist yet' 'Formats' && sub $gamma 'settings: settings.notYet' 'settings: settings.fastShutter' && json_set manual/settings.json 'd[\"settings.fastShutter\"] = {\"title\": \"Fast Shutter\", \"place\": \"Camera\"}' && sub $gamma '{ui:A key that is not there yet}' '{ui:Done}' && sub $gamma 'tests: GammaTests' 'tests: AlphaTests' && json_set manual/manual.json 'd[\"groups\"][1][\"topics\"].remove(\"delta\")' && rebuild" --release
 
