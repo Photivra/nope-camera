@@ -138,13 +138,13 @@ struct ComparisonHiddenView: View {
     /// An opaque background with a short explanation.
     var body: some View {
         ZStack {
-            Color(white: 0).ignoresSafeArea()
+            NopeColor.privacyCover.ignoresSafeArea()
             Label {
                 Text("Comparison hidden while nope. is in the background", bundle: .module, comment: "Shown over the compare view while the app isn't in front, so the app switcher doesn't show the photos. Keep \"nope.\" unchanged.")
             } icon: {
                 Image(systemName: "eye.slash")
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(NopeColor.privacyCoverLabel)
             .padding(NopeSpace.m)
         }
     }
@@ -328,12 +328,12 @@ struct ComparisonPicturesView: View {
                 .offset(pan)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if !hasPictures {
-            Color(white: 0.15)
+            NopeColor.pictureEmpty
         } else {
             ZStack {
-                Color(white: 0.15)
+                NopeColor.pictureEmpty
                 Text("Picture unavailable", bundle: .module, comment: "Shown in the compare view where a photo couldn't be decoded for display.")
-                    .foregroundStyle(.white)
+                    .foregroundStyle(NopeColor.pictureGuide)
             }
         }
     }
@@ -344,12 +344,12 @@ struct ComparisonPicturesView: View {
     private func divider(width: CGFloat) -> some View {
         ZStack {
             Rectangle()
-                .fill(.white)
+                .fill(NopeColor.pictureGuide)
                 .frame(width: Self.dividerWidth)
             Image(systemName: "arrow.left.and.right.circle.fill")
                 .font(.title)
                 .symbolRenderingMode(.palette)
-                .foregroundStyle(.black, .white)
+                .foregroundStyle(NopeColor.pictureGuideEdge, NopeColor.pictureGuide)
                 .frame(width: NopeSize.minTarget, height: NopeSize.minTarget)
                 .contentShape(.rect)
                 .highPriorityGesture(
@@ -517,7 +517,7 @@ struct ComparisonSideLabel: View {
     var body: some View {
         text
             .font(.footnote.weight(.semibold))
-            .foregroundStyle(.white)
+            .foregroundStyle(NopeColor.label)
             .padding(.horizontal, NopeSpace.xs)
             .padding(.vertical, NopeSpace.xxs)
             .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small, style: .continuous))

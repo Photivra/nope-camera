@@ -29,10 +29,10 @@ struct StartMark: View {
             StartMarkShape(part: .frame)
             StartMarkShape(part: .letter)
         }
-        .foregroundStyle(isNightMode ? Color.white : NopeColor.mark)
+        .foregroundStyle(isNightMode ? NopeColor.nightInk : NopeColor.mark)
         .overlay {
             StartMarkShape(part: .period)
-                .foregroundStyle(isNightMode ? Color.white : NopeColor.markPeriod)
+                .foregroundStyle(isNightMode ? NopeColor.nightInk : NopeColor.markPeriod)
         }
         .accessibilityHidden(true)
     }

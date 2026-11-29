@@ -70,7 +70,7 @@ struct FirstRunView: View {
                 .padding(.horizontal, NopeSpace.l)
                 .padding(.vertical, NopeSpace.s)
                 .frame(maxWidth: .infinity)
-                .background(.background)
+                .background(NopeColor.pageStyle)
             }
         }
     }

@@ -1,3 +1,4 @@
+import NopeCore
 import SwiftUI
 
 // The design tokens of release 1.0.0 (direction B, "Reach"): every spacing, radius, size, type
@@ -6,8 +7,10 @@ import SwiftUI
 // tokens.md and fail when a name or value differs. Views use these constants instead of literals
 // (docs/design/BUILD-SPEC.md, section 1, "Tokens only").
 //
-// This file imports SwiftUI only and uses nothing else from NopeUI, so a target that doesn't
-// link NopeUI (the widget extension, the Apple Watch app) can compile it too.
+// This file imports SwiftUI and NopeCore (for the theme, `NopeTheme`) and uses nothing else from
+// NopeUI, so a target that doesn't link NopeUI (the widget extension, the Apple Watch app) can
+// compile it too; each of them links NopeCore. Color values are written only here and in
+// Sources/NopeCore/NopeTheme.swift (scripts/check-architecture.sh, "Color literals").
 
 /// The spacing scale, in points: one scale on a 4-point grid (docs/design/tokens.md, "Spacing").
 ///
@@ -294,39 +297,185 @@ extension View {
     }
 }
 
-/// The colors of the camera, one meaning each (docs/design/tokens.md, "Color").
+/// The colors of the interface, one meaning each (docs/design/tokens.md, "Color").
 ///
-/// The camera is always dark. Teal is for verified facts only, amber for warnings only, and a
-/// white fill for the selected item; there is no yellow, and no state is shown by color alone
-/// (AGENTS.md, "Vision settings"). Brand color reaches system controls only through `tint`.
+/// Teal is for verified facts only, amber for warnings only, and a filled control in the text
+/// color for the selected item; yellow is never a status color, and no state is shown by color
+/// alone (AGENTS.md, "Vision settings"). Brand color reaches system controls only through `tint`.
+///
+/// **Themes (issue #138).** The tokens marked "themed" read the theme drawn now
+/// (`NopeThemeState`, in NopeCore). With Standard, the default and 1.0.0's look, each returns
+/// exactly its 1.0.0 value, the system colors included; with another theme, its color from the
+/// theme's palette (`NopeThemePalette`). The fixed tokens are the same in every theme: warnings
+/// and Stop, Night Mode's colors, focus peaking, the guides drawn on the picture, the privacy
+/// covers and the launch mark. The call sites don't change.
 ///
 /// Night mode keeps `NightModeStyle`, which multiplies everything by pure red: a view under it
-/// draws white for the night red and uses ``nightOutlineUnderMultiply`` for an outline. ``night``
-/// and ``nightOutline`` are the final colors, for parts drawn outside that multiply.
+/// draws ``nightInk`` for the night red and uses ``nightOutlineUnderMultiply`` for an outline.
+/// ``night`` and ``nightOutline`` are the final colors, for parts drawn outside that multiply.
+/// While Night Mode is on the theme drawn is Standard, whatever is chosen.
 enum NopeColor {
-    /// System teal (`#40C8E0` in the dark appearance, 10.6:1 on black): verified facts only, such
-    /// as the RAW seal and the signed seal.
-    static var fact: Color { .teal }
+    // MARK: Themed
+
+    /// The theme drawn now and its palette.
+    private static var drawn: (theme: NopeTheme, palette: NopeThemePalette) { NopeThemeState.drawn }
+
+    /// A themed token: `standard` with Standard, otherwise the palette's color.
+    ///
+    /// - Parameters:
+    ///   - standard: The 1.0.0 value, drawn with Standard.
+    ///   - color: The palette's color for another theme.
+    /// - Returns: The color to draw.
+    private static func themed(_ standard: Color, _ color: KeyPath<NopeThemePalette, NopeRGB>) -> Color {
+        let drawn = Self.drawn
+        return drawn.theme.isStandard ? standard : Color(drawn.palette[keyPath: color])
+    }
+
+    /// Themed. System teal (`#40C8E0` in the dark appearance, 10.6:1 on black): verified facts
+    /// only, such as the RAW seal and the signed seal. Standard's accent; in another theme the
+    /// text color.
+    static var fact: Color { themed(.teal, \.accent) }
+
+    /// Themed. A 20% gray (`#333333`): the fill of buttons on the camera's rows.
+    static var controlFill: Color { themed(Color(white: 0.2), \.controlFill) }
+
+    /// Themed. White: the fill of a selected or on control. Its label is ``selectedLabel``.
+    static var selectedFill: Color { themed(.white, \.selectedFill) }
+
+    /// Themed. White (21:1 on black): text and symbols on the camera.
+    static var label: Color { themed(.white, \.label) }
+
+    /// Themed. A 69% gray (`#B0B0B0`, 9.7:1 on black, 5.8:1 on ``controlFill``): secondary text
+    /// on the camera. The mockups draw it as `#AEAEB2`.
+    static var labelSecondary: Color { themed(Color(white: 0.69), \.labelSecondary) }
+
+    /// Themed. An 83% gray (`#D4D4D4`, 14.1:1 on black): unselected drive words and tile names.
+    /// The mockups draw it as `#D1D1D6`.
+    static var stripIdle: Color { themed(Color(white: 0.83), \.stripIdle) }
+
+    /// Themed. Black: the label on ``selectedFill``.
+    static var selectedLabel: Color { themed(.black, \.selectedLabel) }
+
+    /// Themed. A dark gray (`#3A3A3C`, 11.4:1 on white): a tile's name on a selected tile. Not
+    /// in tokens.md (design-system.html, `.tile.sel small`).
+    static var selectedLabelSecondary: Color {
+        themed(Color(.sRGB, red: 0x3A / 255, green: 0x3A / 255, blue: 0x3C / 255), \.selectedLabelSecondary)
+    }
+
+    /// Themed. Black (`#000000`): the background of the camera's rows, the viewer, Compare and
+    /// the panels drawn on black, such as the guide's figures, the Q list and a badge's backing.
+    static var background: Color { themed(.black, \.background) }
+
+    /// Themed. The camera screen's background: ``launchBackground`` (black) with Standard, so
+    /// the app's first frame is the launch screen's black; the theme's background otherwise. In
+    /// Night Mode the drawn theme is Standard, so it stays black.
+    static var cameraBackground: Color { themed(launchBackground, \.background) }
+
+    /// Themed. The page behind a screen or sheet that isn't the camera: the system's
+    /// `.background` with Standard, which follows the light or dark setting as in 1.0.0; the
+    /// theme's ``background`` otherwise.
+    static var pageStyle: AnyShapeStyle {
+        drawn.theme.isStandard ? AnyShapeStyle(.background) : AnyShapeStyle(background)
+    }
+
+    /// Themed. Black: the solid panels over the picture (``NopeMaterial/solid``, and
+    /// ``NopeMaterial/backing`` when it is solid) and the dimming over the backing's material.
+    static var panel: Color { themed(.black, \.panel) }
+
+    /// Themed. Black: the thin edge around the shutter's ring, so it shows on a bright scene.
+    static var hairline: Color { themed(.black, \.background) }
+
+    /// Themed. The rows of settings pages and lists outside night mode (``NopeForm``,
+    /// ``NopeList``): `nil` with Standard, which keeps the system's rows (`#1C1C1E` in the dark
+    /// appearance); the palette's row color in another theme.
+    static var row: Color? {
+        let drawn = Self.drawn
+        return drawn.theme.isStandard ? nil : Color(drawn.palette.row)
+    }
+
+    /// Themed. The separators between rows of settings pages and lists outside night mode
+    /// (``NopeForm``, ``NopeList``): `nil` with Standard, which keeps the system's separator
+    /// (`#38383A` in the dark appearance); the palette's separator in another theme, the text
+    /// color mixed 12% into the row color.
+    static var separator: Color? {
+        let drawn = Self.drawn
+        return drawn.theme.isStandard ? nil : Color(drawn.palette.separator)
+    }
+
+    /// Themed. The page behind settings rows outside night mode: `nil` with Standard, which keeps
+    /// the system's page; the theme's background in another theme.
+    static var page: Color? {
+        let drawn = Self.drawn
+        return drawn.theme.isStandard ? nil : Color(drawn.palette.background)
+    }
+
+    /// Themed. The system's label color: the fill of the prominent button on the screens that
+    /// follow the system's light or dark setting (first run, the guide, camera access declined).
+    /// Its words are ``primaryActionLabel``.
+    static var primaryActionFill: Color {
+        #if os(watchOS)
+        themed(.white, \.selectedFill)
+        #else
+        themed(Color(uiColor: .label), \.selectedFill)
+        #endif
+    }
+
+    /// Themed. The system's background color: the words on ``primaryActionFill``.
+    static var primaryActionLabel: Color {
+        #if os(watchOS)
+        themed(.black, \.selectedLabel)
+        #else
+        themed(Color(uiColor: .systemBackground), \.selectedLabel)
+        #endif
+    }
+
+    /// Themed. A dark gray (`#6D6D72`, 5.2:1 on white and 4.8:1 on `#F2F2F7`): secondary text in
+    /// the light appearance (``SecondaryText``); in another theme, the theme's secondary text.
+    static var labelSecondaryLight: Color {
+        themed(Color(red: 0x6D / 255, green: 0x6D / 255, blue: 0x72 / 255), \.labelSecondary)
+    }
+
+    /// Themed. The tint of system controls outside night mode: `nil` with Standard, which keeps
+    /// the system's tint; the accent in another theme.
+    static var tint: Color? {
+        let drawn = Self.drawn
+        return drawn.theme.isStandard ? nil : Color(drawn.palette.accent)
+    }
+
+    /// Themed. The primary text style outside night mode: the system's `.primary` with Standard,
+    /// the theme's text color in another theme.
+    static var primaryStyle: AnyShapeStyle {
+        drawn.theme.isStandard ? AnyShapeStyle(.primary) : AnyShapeStyle(label)
+    }
+
+    /// Themed. The tertiary text style outside night mode: the system's `.tertiary` with
+    /// Standard, the theme's secondary text in another theme.
+    static var tertiaryStyle: AnyShapeStyle {
+        drawn.theme.isStandard ? AnyShapeStyle(.tertiary) : AnyShapeStyle(labelSecondary)
+    }
+
+    /// Whether the theme drawn now is Standard, which follows the system's light or dark setting
+    /// on the screens that aren't the camera.
+    static var isStandardTheme: Bool { drawn.theme.isStandard }
+
+    // MARK: Fixed in every theme
+
+    /// The fill of a filled warning mark, `#FF9F0A` (``NopeMarkColors/warningFill``), drawn on
+    /// every theme but Standard with ``markInk`` words and an outline in ``label``
+    /// (release-1.1.md, 13.11). A fixed sRGB value, unlike ``warning``, which is the system's
+    /// orange. Not in tokens.md.
+    static var warningFill: Color { Color(NopeMarkColors.warningFill) }
+
+    /// The fill of a filled Stop or destructive mark, `#FF7169` (``NopeMarkColors/stopFill``),
+    /// the same color as ``destructive``. Not in tokens.md.
+    static var stopFill: Color { Color(NopeMarkColors.stopFill) }
+
+    /// Black (``NopeMarkColors/ink``): the words and symbol on ``warningFill`` (10.22:1) and on
+    /// ``stopFill`` (7.82:1). Not in tokens.md.
+    static var markInk: Color { Color(NopeMarkColors.ink) }
 
     /// System orange (`#FF9F0A`, 10.2:1 on black): warnings only, always with a triangle and words.
     static var warning: Color { .orange }
-
-    /// A 20% gray (`#333333`): the fill of buttons on the camera's black rows.
-    static var controlFill: Color { Color(white: 0.2) }
-
-    /// White: the fill of a selected or on control. Its label is ``selectedLabel``.
-    static var selectedFill: Color { .white }
-
-    /// White (21:1 on black): text and symbols on the camera.
-    static var label: Color { .white }
-
-    /// A 69% gray (`#B0B0B0`, 9.7:1 on black, 5.8:1 on ``controlFill``): secondary text on the
-    /// camera. The mockups draw it as `#AEAEB2`.
-    static var labelSecondary: Color { Color(white: 0.69) }
-
-    /// An 83% gray (`#D4D4D4`, 14.1:1 on black): unselected drive words and tile names. The
-    /// mockups draw it as `#D1D1D6`.
-    static var stripIdle: Color { Color(white: 0.83) }
 
     /// A light red (`#FF7169`, 4.7:1 on ``controlFill``): the labels of Stop buttons.
     ///
@@ -367,15 +516,55 @@ enum NopeColor {
     /// tokens.md.
     static var nightBackground: Color { Color(.sRGB, red: 0, green: 0, blue: 0) }
 
-    /// Black: the label on ``selectedFill``.
-    static var selectedLabel: Color { .black }
+    /// White, drawn under night mode's multiply by pure red, where it shows as the full night
+    /// red: night text and symbols, the tint of system controls, and the knob and on track of
+    /// the night switch. Not in tokens.md.
+    static var nightInk: Color { .white }
 
-    /// A dark gray (`#3A3A3C`, 11.4:1 on white): a tile's name on a selected tile. Not in
-    /// tokens.md (design-system.html, `.tile.sel small`).
-    static var selectedLabelSecondary: Color { Color(.sRGB, red: 0x3A / 255, green: 0x3A / 255, blue: 0x3C / 255) }
+    /// Black, drawn under night mode's multiply, where it stays black: the knob of an on switch
+    /// in night mode. Not in tokens.md.
+    static var nightInkDark: Color { .black }
+
+    /// A 30% gray, shown as a dark red under the night multiply: the track of a switch and the
+    /// filled track of a slider in night mode, so the knob or thumb stands out from it by at
+    /// least 3:1 (WCAG 2.2, 1.4.11). Not in tokens.md.
+    static var nightTrackUnderMultiply: Color { Color(white: 0.3) }
+
+    /// White: the multiply that leaves colors as they are, for `colorMultiply` outside night
+    /// mode. Not a color that is drawn. Not in tokens.md.
+    static var unmultiplied: Color { .white }
 
     /// A bright magenta (`#FF33D9`, 6.7:1 on black): focus peaking only.
     static var peaking: Color { Color(.sRGB, red: 1, green: 0.2, blue: 0.85) }
+
+    /// White: the guides drawn on the picture itself (the grid, the level, the focus square, the
+    /// histogram, the Compare divider), which no theme changes (release-1.1.md, 13.3). Not in
+    /// tokens.md.
+    static var pictureGuide: Color { .white }
+
+    /// Black: the dark edge of the guides drawn on the picture (``pictureGuide``), so they show
+    /// on a bright scene. Not in tokens.md.
+    static var pictureGuideEdge: Color { .black }
+
+    /// A 15% gray: the place of a picture in Compare when there is none to show. Not in
+    /// tokens.md.
+    static var pictureEmpty: Color { Color(white: 0.15) }
+
+    /// Black: the plain viewfinder of tests and previews, standing in for the picture. Not in
+    /// tokens.md.
+    static var viewfinderPlaceholder: Color { .black }
+
+    /// Black: the covers that hide photos while the app isn't in front (the viewer and Compare),
+    /// the same in every theme, like the launch screen, so the app switcher shows what a start
+    /// shows. Their words are ``privacyCoverLabel``. Not in tokens.md.
+    static var privacyCover: Color { .black }
+
+    /// White: the words on ``privacyCover``. Not in tokens.md.
+    static var privacyCoverLabel: Color { .white }
+
+    /// Black at 1% opacity: a nearly clear area that still takes taps, such as the series screen's
+    /// tap area. Not a color that is seen. Not in tokens.md.
+    static var hitArea: Color { Color.black.opacity(0.01) }
 
     /// Black (`#000000`): the launch screen's color, `LaunchBackground` in the app's asset
     /// catalog, and the camera screen's background, so the app's first frame is the launch
@@ -399,6 +588,8 @@ enum NopeColor {
             ("label", label), ("labelSecondary", labelSecondary), ("stripIdle", stripIdle),
             ("destructive", destructive), ("night", night), ("nightOutline", nightOutline), ("peaking", peaking),
             ("launchBackground", launchBackground), ("mark", mark), ("markPeriod", markPeriod),
+            ("background", background), ("panel", panel), ("primaryActionFill", primaryActionFill),
+            ("primaryActionLabel", primaryActionLabel), ("labelSecondaryLight", labelSecondaryLight),
         ]
     }
 
@@ -407,8 +598,35 @@ enum NopeColor {
         [
             ("nightOutlineUnderMultiply", nightOutlineUnderMultiply), ("controlFillNight", controlFillNight),
             ("selectedLabel", selectedLabel), ("selectedLabelSecondary", selectedLabelSecondary),
-            ("nightBackground", nightBackground),
+            ("nightBackground", nightBackground), ("hairline", hairline), ("nightInk", nightInk),
+            ("nightInkDark", nightInkDark), ("nightTrackUnderMultiply", nightTrackUnderMultiply),
+            ("unmultiplied", unmultiplied), ("pictureGuide", pictureGuide), ("pictureGuideEdge", pictureGuideEdge),
+            ("pictureEmpty", pictureEmpty), ("viewfinderPlaceholder", viewfinderPlaceholder),
+            ("privacyCover", privacyCover), ("privacyCoverLabel", privacyCoverLabel), ("hitArea", hitArea),
+            ("warningFill", warningFill), ("stopFill", stopFill), ("markInk", markInk),
         ]
+    }
+}
+
+extension NopeColor {
+    /// An 8-bit sRGB color from NopeCore, drawn: a theme's own color, for a view that shows a
+    /// theme as it looks whatever theme is drawn now, such as a theme's tile in the Appearance
+    /// sheet. Views use this instead of `Color(red:green:blue:)`.
+    ///
+    /// - Parameter rgb: The color.
+    /// - Returns: The color in sRGB.
+    static func swatch(_ rgb: NopeRGB) -> Color {
+        Color(rgb)
+    }
+}
+
+extension Color {
+    /// A theme color, drawn in sRGB. Used through the tokens only (``NopeColor/swatch(_:)``).
+    ///
+    /// - Parameter rgb: The 8-bit sRGB color.
+    fileprivate init(_ rgb: NopeRGB) {
+        let components = rgb.components
+        self.init(.sRGB, red: components.red, green: components.green, blue: components.blue)
     }
 }
 
@@ -420,19 +638,23 @@ enum NopeColor {
 /// card.nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.large))
 /// ```
 enum NopeMaterial: CaseIterable, Sendable {
-    /// The system's ultra-thin material under black at ``backingDimming``; solid black with
-    /// Reduce Transparency or Increase Contrast. Everything on the picture: cards, the readout
+    /// The system's ultra-thin material under ``NopeColor/panel`` (black with Standard) at
+    /// ``backingDimming``; solid with Reduce Transparency or Increase Contrast. Everything on the picture: cards, the readout
     /// row, dials, hints, the Q panel and the status on iPad.
     case backing
 
-    /// Solid black: the failure banner and pause messages, which must be readable over any scene.
+    /// Solid ``NopeColor/panel`` (black with Standard): the failure banner and pause messages,
+    /// which must be readable over any scene.
     case solid
 
-    /// A 30% system gray over ``backing``: tiles and buttons inside the Q panel and dials.
+    /// A 30% system gray over ``backing``: tiles and buttons inside the Q panel and dials. In a
+    /// theme other than Standard the gray is the theme's ``NopeColor/controlFill``, at the same
+    /// 30% over the backing, and solid with Reduce Transparency or Increase Contrast
+    /// (``tileOverlay(isSolid:)``).
     case tile
 
-    /// Black at ``rowOverlayOpacity``: the lens row and drive strip where they overlay the
-    /// picture on the smallest iPhones.
+    /// ``NopeColor/background`` (black with Standard) at ``rowOverlayOpacity``: the lens row and
+    /// drive strip where they overlay the picture on the smallest iPhones.
     case rowOverlay
 
     /// The opacity of the black over the material in ``backing``: 90%.
@@ -447,8 +669,10 @@ enum NopeMaterial: CaseIterable, Sendable {
     /// The opacity of the system gray in ``tile``: 30%.
     static let tileFillOpacity: Double = 0.3
 
-    /// The opacity of the black in ``rowOverlay``: 72%.
-    static let rowOverlayOpacity: Double = 0.72
+    /// Themed. The opacity of ``NopeColor/background`` in ``rowOverlay``: 72% with Standard, as
+    /// in 1.0.0; 95% in another theme, whose background may be light or saturated, so text on
+    /// the overlaid rows keeps close to its contrast on the background over any scene.
+    static var rowOverlayOpacity: Double { NopeColor.isStandardTheme ? 0.72 : 0.95 }
 
     /// The material's name in docs/design/tokens.md.
     var name: String {
@@ -462,7 +686,7 @@ enum NopeMaterial: CaseIterable, Sendable {
 
     /// Whether the material is drawn as solid black instead of a translucent material: with
     /// Reduce Transparency or Increase Contrast, for ``backing`` and the backing under ``tile``;
-    /// always for ``solid``; never for ``rowOverlay``, which is a fixed 72% black.
+    /// always for ``solid``; never for ``rowOverlay``, which is a fixed share of the background.
     ///
     /// - Parameters:
     ///   - reduceTransparency: Whether Reduce Transparency is on.
@@ -476,13 +700,26 @@ enum NopeMaterial: CaseIterable, Sendable {
         }
     }
 
-    /// The system gray of ``tile``. On watchOS, which has no `UIColor.systemGray`, SwiftUI's gray.
+    /// Themed. The gray of ``tile``: the system gray with Standard (on watchOS, which has no
+    /// `UIColor.systemGray`, SwiftUI's gray); the theme's ``NopeColor/controlFill`` otherwise.
     static var tileGray: Color {
+        guard NopeColor.isStandardTheme else { return NopeColor.controlFill }
         #if os(watchOS)
-        Color.gray
+        return Color.gray
         #else
-        Color(uiColor: .systemGray)
+        return Color(uiColor: .systemGray)
         #endif
+    }
+
+    /// What ``tile`` draws over its backing: ``tileGray`` at ``tileFillOpacity``. In a theme
+    /// other than Standard a solid backing (Reduce Transparency, Increase Contrast) gets the solid
+    /// control fill instead, so the tile is the theme's button fill exactly (release-1.1.md,
+    /// 13.12, item 3); Standard keeps 1.0.0's 30% gray over the solid black.
+    ///
+    /// - Parameter isSolid: Whether the backing is solid.
+    /// - Returns: The overlay's color.
+    static func tileOverlay(isSolid: Bool) -> Color {
+        isSolid && !NopeColor.isStandardTheme ? tileGray : tileGray.opacity(tileFillOpacity)
     }
 }
 
@@ -525,11 +762,11 @@ struct NopeMaterialBackground<S: Shape>: ViewModifier {
             case .backing:
                 backing
             case .solid:
-                shape.fill(.black)
+                shape.fill(NopeColor.panel)
             case .tile:
-                backing.overlay(shape.fill(NopeMaterial.tileGray.opacity(NopeMaterial.tileFillOpacity)))
+                backing.overlay(shape.fill(NopeMaterial.tileOverlay(isSolid: isSolid)))
             case .rowOverlay:
-                shape.fill(.black.opacity(NopeMaterial.rowOverlayOpacity))
+                shape.fill(NopeColor.background.opacity(NopeMaterial.rowOverlayOpacity))
             }
         }
     }
@@ -537,9 +774,9 @@ struct NopeMaterialBackground<S: Shape>: ViewModifier {
     /// The backing: the dimmed material, or solid black.
     @ViewBuilder private var backing: some View {
         if isSolid {
-            shape.fill(.black)
+            shape.fill(NopeColor.panel)
         } else {
-            shape.fill(.ultraThinMaterial).overlay(shape.fill(.black.opacity(NopeMaterial.backingDimming)))
+            shape.fill(.ultraThinMaterial).overlay(shape.fill(NopeColor.panel.opacity(NopeMaterial.backingDimming)))
         }
     }
 }

@@ -470,7 +470,7 @@ struct ThumbnailSlot: View {
                     .font(.caption2.weight(.bold))
                     .foregroundStyle(badge == .signed ? CameraStyle.fact : CameraStyle.warning)
                     .padding(NopeSpace.xxs / 2)
-                    .background(.black, in: .circle)
+                    .background(NopeColor.background, in: .circle)
                     .padding(NopeSpace.xxs / 2)
             }
         }

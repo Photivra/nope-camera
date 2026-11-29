@@ -655,7 +655,10 @@ struct PhotoViewerCover: ViewModifier {
             }) {
                 PhotoViewerScreen(model: model, openPhoto: openPhotosApp.map { open in { open() } }) { setShown(false) }
                     .nightModeStyle(isNightMode)
-                    .environment(\.colorScheme, .dark)
+                    .environment(
+                        \.colorScheme,
+                        ScreenAppearance.camera.colorScheme(isNightMode: false, system: nil, theme: NopeThemeState.drawn.theme)
+                            ?? .dark)
                     // As on the camera: in night mode the system's home indicator and iPad window
                     // controls, which aren't red, are hidden (the iPad night-mode test found the
                     // gray window corner control in the viewer without this).
@@ -827,7 +830,7 @@ struct PhotoViewerScreen: View {
     /// The viewer.
     var body: some View {
         ZStack {
-            Color.black
+            NopeColor.background
                 .opacity(isVisible ? 1 - min(1, dismissOffset / max(size.height, 1)) : 0)
                 .ignoresSafeArea()
                 .accessibilityHidden(true)
@@ -854,7 +857,7 @@ struct PhotoViewerScreen: View {
         .overlay {
             // Privacy: no photo in the app switcher's snapshot (AGENTS.md, "Photos never linger").
             if scenePhase != .active {
-                Color.black.ignoresSafeArea().accessibilityHidden(true)
+                NopeColor.privacyCover.ignoresSafeArea().accessibilityHidden(true)
             }
         }
         .accessibilityAction(.escape, closeAnimated)
@@ -894,7 +897,7 @@ struct PhotoViewerScreen: View {
                     selection: frames.firstIndex { $0.id == shown.id } ?? 0)
                     .nightModeStyle(isNightMode)
                     .persistentSystemOverlays(isNightMode ? .hidden : .automatic)
-                    .presentationBackground(.background)
+                    .presentationBackground(NopeColor.pageStyle)
                     .presentationSizing(.page)
                     .presentationDetents([.large])
             }
@@ -1445,7 +1448,7 @@ struct PhotoViewerPage: View {
                         .simultaneousGesture(pinch(preview: preview))
                         .simultaneousGesture(pan(preview: preview), isEnabled: zoom.isZoomed)
                 } else {
-                    Color.black
+                    NopeColor.background
                         .contentShape(.rect)
                         .onTapGesture(perform: toggleControls)
                 }

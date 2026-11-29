@@ -143,7 +143,7 @@ struct PhotoDetailsCover: View {
     /// An opaque background.
     var body: some View {
         Rectangle()
-            .fill(.background)
+            .fill(NopeColor.pageStyle)
             .ignoresSafeArea()
             .accessibilityIdentifier("PhotoDetails.cover")
     }

@@ -1132,7 +1132,7 @@ struct SettingsSearchResults: View {
                 // Its own background, so the sheet's, which night mode's red can't reach, doesn't
                 // show through in Night Mode (issue #88).
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(.background)
+                .background(NopeColor.pageStyle)
         } else {
             NopeForm {
                 if !pointers.isEmpty {

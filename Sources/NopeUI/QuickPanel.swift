@@ -544,7 +544,7 @@ struct QuickMenuList: View {
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
         }
-        .background(.black)
+        .background(NopeColor.background)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(QuickControlsText.title)
         .accessibilityIdentifier("quickMenu")
