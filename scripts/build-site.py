@@ -12,7 +12,9 @@ The pages say nothing the repository doesn't (section 13):
 - the support page's device list is README.md, "Requirements";
 - the accessibility page's status is store/accessibility-status.json;
 - the app version is MARKETING_VERSION in Config/Base.xcconfig, and the release date is its
-  CHANGELOG.md entry.
+  CHANGELOG.md entry;
+- the manual's pages, /help/, are built from manual/ by scripts/site_manual.py, from the same parse
+  as the app's Help (docs/design/manual-1.1.md, section 10).
 
 The build refuses to publish a policy that still has a [bracketed] item or the word "draft" (in
 any case). --preview skips that rule, and, while such markers remain, the policy's app version
@@ -35,6 +37,7 @@ import argparse
 import datetime
 import hashlib
 import html
+import importlib.util
 import json
 import os
 import pathlib
@@ -46,6 +49,16 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
+
+
+def load_site_manual():
+    """scripts/site_manual.py, by its path, as the other scripts load their helpers."""
+    spec = importlib.util.spec_from_file_location("site_manual", ROOT / "scripts" / "site_manual.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 PREVIEW_MARK = "PREVIEW-NOT-FOR-PUBLISHING.txt"
 CSP = (
     "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; "
@@ -530,6 +543,9 @@ def build(out, preview):
     pages["/support/"] = page_support(support, version)
     pages["/accessibility/"] = page_accessibility(accessibility, version)
     pages["/404.html"] = page_404(notfound)
+    help_pages, help_listed, write_llms = load_site_manual().build(
+        sys.modules[__name__], out, base, version, released, content("help"), common_text, plain(home["description"]))
+    pages.update(help_pages)
 
     # The CSS, with the fonts' hashed names.
     css = tailwind()
@@ -581,8 +597,9 @@ def build(out, preview):
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(html_text, encoding="utf-8")
 
-    public = [path for path, _, _ in PAGES]
+    public = [path for path, _, _ in PAGES] + help_listed
     write_sitemap(out, base, public, released)
+    (out / "llms.txt").write_text(write_llms(pages, public), encoding="utf-8")
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {base}/sitemap.xml\n", encoding="utf-8")
     write_manifest(out, icon_svg, touch_icon)
     write_security_txt(out, base, config, released)
@@ -603,11 +620,13 @@ def check_app_store_id(site_id):
 def nav_items(t, current=None, footer=False):
     if footer:
         links = [("/", t["footHome"]), ("/privacy/", t["footPrivacy"]), ("/support/", t["footSupport"]),
-                 ("/accessibility/", t["footAccessibility"]), ("https://github.com/Photivra/nope-camera", t["footSource"])]
+                 ("/accessibility/", t["footAccessibility"]), ("/help/", t["navHelp"]),
+                 ("https://github.com/Photivra/nope-camera", t["footSource"])]
         cls = "inline-flex items-center min-h-11 text-ink font-semibold text-small"
     else:
         links = [("/privacy/", t["navPrivacy"]), ("/support/", t["navSupport"]),
-                 ("/accessibility/", t["navAccessibility"]), ("https://github.com/Photivra/nope-camera", t["navSource"])]
+                 ("/accessibility/", t["navAccessibility"]), ("/help/", t["navHelp"]),
+                 ("https://github.com/Photivra/nope-camera", t["navSource"])]
         cls = "inline-flex items-center min-h-11 px-2 font-semibold text-nav"
     items = []
     for href, label in links:
@@ -624,10 +643,12 @@ def head_meta(page, path, base, social, common):
     if path == "/404.html":
         tags.append('<meta name="robots" content="noindex">')
         return "\n".join(tags)
+    if page.get("robots"):
+        tags.append(f'<meta name="robots" content="{page["robots"]}">')
     url = base + path
     tags += [
         f'<link rel="canonical" href="{url}">',
-        '<meta property="og:type" content="website">',
+        f'<meta property="og:type" content="{page.get("ogType", "website")}">',
         '<meta property="og:site_name" content="Photivra Nope Camera">',
         f'<meta property="og:title" content="{html.escape(page["title"])}">',
         f'<meta property="og:description" content="{html.escape(description)}">',
@@ -639,6 +660,8 @@ def head_meta(page, path, base, social, common):
         '<meta property="og:locale" content="en_US">',
         '<meta name="twitter:card" content="summary_large_image">',
     ]
+    if page.get("head"):
+        tags.append(page["head"])
     return "\n".join(tags)
 
 
@@ -680,6 +703,8 @@ def page_home(home, config, version, available, badge):
             {"@type": "WebSite", "name": "Photivra Nope Camera", "url": f"https://{config['domain']}/"},
             {
                 "@type": "MobileApplication",
+                # The help pages' TechArticle data names the app as its subject by this id.
+                "@id": f"https://{config['domain']}/#app",
                 "name": "Photivra Nope Camera",
                 "operatingSystem": "iOS",
                 "applicationCategory": "PhotographyApplication",

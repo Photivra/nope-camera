@@ -7,6 +7,7 @@
     "navPrivacy": {"md": "Privacy", "claims": ["none"]},
     "navSupport": {"md": "Support", "claims": ["none"]},
     "navAccessibility": {"md": "Accessibility", "claims": ["none"]},
+    "navHelp": {"md": "Help", "claims": ["none"]},
     "navSource": {"md": "Source code", "claims": ["none"]},
     "footHome": {"md": "Home", "claims": ["none"]},
     "footPrivacy": {"md": "Privacy policy", "claims": ["none"]},
