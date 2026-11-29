@@ -265,6 +265,21 @@ check "repeated runs are marked" "$(NOPE_UI_TEST_REPEAT=2 "$lib" --results "$log
 check "a test run once" "$(NOPE_UI_TEST_RETRY=0 "$lib" --results "$log" 1 | rows | head -1 | cut -d' ' -f5)" once
 rm -f "$log" "$nc"
 
+# An expected failure (XCTExpectFailure in tapIfStillThere) is not a test's first failure.
+log=$(mktemp)
+printf '%s\n' "Test Case '-[T.C testOne]' started." \
+  "/path/A.swift:9: error: -[T.C testOne] : Expected failure: The element went away by itself before the tap.: Failed to get matching snapshot" \
+  "/path/A.swift:12: error: -[T.C testOne] : XCTAssertTrue failed - the photo" \
+  "Test Case '-[T.C testOne]' failed (4.0 seconds)." \
+  "Test Case '-[T.C testTwo]' started." \
+  "/path/A.swift:9: error: -[T.C testTwo] : Expected failure: The element went away by itself before the tap.: No matches found" \
+  "Test Case '-[T.C testTwo]' passed (2.0 seconds)." >"$log"
+check "an expected failure isn't the first failure" "$(NOPE_UI_TEST_RETRY=0 "$lib" --results "$log" 1 | rows | head -1)" \
+  "C/testOne failed failed 4.0 once XCTAssertTrue failed - the photo False"
+check "a test with only an expected failure passed" "$(NOPE_UI_TEST_RETRY=0 "$lib" --results "$log" 1 | rows | tail -1)" \
+  "C/testTwo passed passed 2.0 once - False"
+rm -f "$log"
+
 # How often a test runs: one retry by default, none with NOPE_UI_TEST_RETRY=0, n runs with
 # NOPE_UI_TEST_REPEAT (1 to 20).
 check "UI tests retry a failed test once" "$("$lib" --iteration-args | tr '\n' ' ')" "-retry-tests-on-failure -test-iterations 2 "

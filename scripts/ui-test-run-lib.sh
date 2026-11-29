@@ -87,7 +87,9 @@ runs, order, targets, messages, open_run = {}, [], {}, {}, {}
 for line in open(log, errors="replace"):
     line = line.rstrip("\n")
     match = failure.search(line)
-    if match:
+    # An expected failure (XCTExpectFailure, as in tapIfStillThere) doesn't fail its test, so it
+    # is never a test's first failure.
+    if match and "expected failure" not in match.group(4).lower():
         messages.setdefault(match.group(2) + "/" + match.group(3), match.group(4).strip()[:300])
         continue
     match = pattern.match(line)
