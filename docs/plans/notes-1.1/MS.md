@@ -177,3 +177,29 @@ its own case.
 
 The version line says the version in `Config/Base.xcconfig`, as the rest of the site does: 1.0.0 on
 this branch, 1.1.0 once the release sets it; the site is published only from a release.
+
+## Design review fixes (2026-11-29)
+
+1. **Publishing needs a complete manual.** A publishing run of `scripts/check-site.sh` (no
+   `--preview`) calls `scripts/check-manual.sh --release --site`, so the site isn't published while
+   a gate is pending, a planned topic has no file, a picture isn't captured or the app's file is
+   missing (owner's decision; `docs/RELEASING.md`, "What can stop a publication").
+2. A picture is never drawn wider than its natural width (`block max-w-full h-auto`).
+3. More comparisons in the `manual` group, each with a failing case: `/help/all/`'s text against
+   every group and topic; `/help/`'s topics nav (every topic in group order, with its title and
+   summary); the A to Z's entries in order, with address and place; each topic's Related items as
+   title and summary; `llms-full.txt` equal to the topics' Markdown files joined; `index.json`'s
+   `keywords` and `groupTitle`; the structured data's name or headline and description, and the
+   breadcrumb names.
+4. The build fails on a heading anchor `related` or `main` (ids the topic page already has), and
+   the checks fail on an id used twice on a help page.
+5. The breadcrumb data starts with the site, `{"name": "Photivra Nope Camera", "item":
+   "https://nope.photivra.com/"}`, so `/help/` has two items: Google's breadcrumb documentation
+   asks for "at least two ListItems" (Search Central, "Breadcrumb (BreadcrumbList) structured
+   data", read 2026-11-29). The visible breadcrumbs still start at Help.
+6. Landmarks: the per-topic sections of `/help/all/` and the letter sections of the A to Z are
+   plain `<section>`s; the group sections of `/help/all/` keep their labels.
+7. The Markdown escape of a numbered line start is `3\.`, not `\3.`.
+8. The header's Help link is `aria-current="true"` under `/help/` (`"page"` on `/help/` itself);
+   logical `me-2` and `ps-6`; the breadcrumb separator has empty alternative text
+   (`content: "›" / ""`). The support page's Help sentence is the owner's wording.
