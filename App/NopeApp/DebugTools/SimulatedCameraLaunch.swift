@@ -119,7 +119,7 @@ enum SimulatedCameraLaunch {
         /// As `aids`, in light too low for a handheld shutter: "Hold it steady or use a tripod".
         case dimLight
         /// As `aids`, with the wide lens stuck at its nearest focus while autofocus searches, a
-        /// reading every quarter second for three seconds: the ultra wide suggestion.
+        /// reading every quarter second for twenty seconds: the ultra wide suggestion.
         case tooClose
         /// As `aids`, the realistic close-up: autofocus searches while the wide lens sweeps in to
         /// its nearest position, then the lens rests there and the search has ended
@@ -409,8 +409,13 @@ enum SimulatedCameraLaunch {
         case .tooClose:
             return SimulatedCaptureBackend(
                 permission: .authorized, capabilities: DeviceCapabilities(lenses: aidLenses), reading: tooCloseReading,
-                // Three seconds, more than the two the close-up detector needs.
-                readingCount: 12, readingInterval: readingInterval)
+                // Twenty seconds of readings, as long as the UI tests wait for the hint, though the
+                // close-up detector needs only two. The model drops the readings that arrive
+                // before the lens is known and those taken before full auto's shutter limit
+                // applies, so on a slow start three seconds (12 readings) left less than two
+                // seconds counted and the hint never came (CI on pull request #89). Once shown,
+                // the hint stays while these readings go on, as when they stop.
+                readingCount: 80, readingInterval: readingInterval)
         case .closeUpSweep:
             return SimulatedCaptureBackend(
                 permission: .authorized, capabilities: DeviceCapabilities(lenses: aidLenses),
