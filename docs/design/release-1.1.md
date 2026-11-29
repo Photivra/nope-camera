@@ -78,11 +78,13 @@ A new quiet look for this one button: no fill, and a ring and symbol in one dim 
 - **Only on solid black.** The quiet look applies where the button sits on the solid black shutter row or control column. The builder checks each layout (`stacked`, `rows`, `controlColumn`, the Lock Screen camera, iPhone Duo outer display). In any layout where the spot is drawn over the picture or over a material, the button keeps today's look there.
 - **Nothing else changes:** the 52 pt size, the hit target (`nopeHitTarget`), the place, the label "Show Controls", the Large Content Viewer, the VoiceOver action on the shutter, the Voice Control name, Switch Control and keyboard access, and the swipe that toggles clean view.
 - Other icon buttons (Switch Camera, Q, close, More) are not changed.
+- **In a theme (section 13).** The table above is Standard, whose row is black. In any other theme the ring and the symbol take the theme's secondary text color (the palette's `labelSecondary`), which the palette already holds at 4.5:1 or more on the theme's background (13.4; 4.54:1 at the least, in Red). So the 3:1 floor holds with the same margin in every provided theme, and no new palette value is needed. With Increase Contrast the button has the theme's full-strength look, as every icon button has. Night Mode draws with Standard (13.3), so the two night rows above hold whatever theme is chosen. With custom colors the ring is as readable as the two colors allow (not checked, as decided).
+- **States.** The button has no selected state and is never disabled: it shows only in clean view, and clean view can always be left. Pressed is the row above. Decisions 1 and 2 of the plan are both (a), which is what the table draws.
 
 ### 1.3 Build notes
 
 - `NopeButtonStyles.swift`: a `prominence` value on `NopeIconButtonStyle` (`.standard`, `.quiet`), resolved in `NopeControlAppearance.resolve` so the four states above are one pure function with unit tests.
-- `DesignTokens.swift` and `tokens.md`: `NopeColor.quietControl` (`Color(white: 0x76 / 255)`), `NopeSize.quietOutline` (1.5). The night value reuses `nightOutlineUnderMultiply`.
+- `DesignTokens.swift` and `tokens.md`: `NopeColor.quietControl`, a themed token as group T1 built them (`themed(Color(white: 0x76 / 255), \.labelSecondary)`: `#767676` with Standard, the palette's secondary text color otherwise), and `NopeSize.quietOutline` (1.5). The night value reuses `nightOutlineUnderMultiply`.
 - `CameraReadyView.swift`: `ShowControlsButton` only.
 - Redraw `screens/camera-clean` and the clean-view figures for iPad, Duo and Night Mode when accepted.
 
