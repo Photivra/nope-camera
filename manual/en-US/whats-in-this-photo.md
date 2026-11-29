@@ -18,7 +18,10 @@ added to Photos. {ui:Only for photos taken since nope. opened: nope. can't read 
 ## Where it is {#where}
 
 - In the [Last Photo viewer](topic:last-photo): tap **{ui:Photo Details}**.
-- With VoiceOver or Voice Control: **{ui:Photo Details}** is an action of **{ui:Last Photo}**.
+
+::: gate accessibility-pass
+- With VoiceOver, **{ui:Photo Details}** is also an action of the photo in the viewer.
+:::
 
 ## What it shows {#sections}
 
