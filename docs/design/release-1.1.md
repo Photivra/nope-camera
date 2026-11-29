@@ -466,6 +466,9 @@ When the app stops being the active app, iOS keeps a picture of its last screen 
 - **iPad:** in Split View and Stage Manager a window can be visible without being the active one. R10 records when the cover shows there, and the design follows what it finds: the cover must be in the snapshot, and should not hide the camera while the person is using it beside another app.
 - **The Lock Screen camera** gets the same cover.
 - **Not covered:** Settings pages, which show no photo. Their notice and values are not photo content.
+- **The mark and the colors.** The mark is the launch screen's own asset at the launch screen's size, centered in the window in every orientation and at every iPad window size; nothing else is drawn, so no text size applies. The cover does not follow the Appearance theme (section 13): it is black with the mark under every theme, as the launch screen is. Its colors are design tokens, not literals.
+- **The app's own sheets over the camera** (Settings, Q, Pro Tools, Appearance, Help) show no photo and get no cover of their own; the camera behind them is covered by the camera screen's cover. A sheet that shows the live picture or a photo gets the same cover: Photo Details and the share step and summary, listed above, and the Light Meter sheet (section 36), if it is built, by group LM.
+- **"Camera paused"** (section 37.3), if it is built, is under the camera screen's cover like the rest of the camera screen.
 
 ### 10.3 Accessibility
 
@@ -695,6 +698,10 @@ Figure: [release-1.1/small-changes.svg](release-1.1/small-changes.svg), panel A.
 - **Privacy:** the preview's directory holds only what a picture needs to open (size, compression, orientation). The read-back treats any other tag in it like any tag off the allowlist: removed, or the photo is not saved.
 - **Sharing a copy (section 7):** the preview is image data, not an optional detail. A DNG copy without optional details, if research step R9 passes one, keeps it.
 - **The gates** (whether browsers use a preview placed where the app can place it, and what it costs) are in the plan, section 4.2.
+- **The row in Photo Details, in full.** "Preview for file browsers" is directly under the RAW file's row and has the value "JPEG, 1024 px": the format and the long side read back from the file (string 145). The RAW file's size reads "24.6 MB, of which preview 0.2 MB" (string 243), both from the read-back, in the system's byte-count format. The explanation (string 146) is the footer of that group. For a RAW pair the row and the size line belong to the RAW file only; a HEIF or JPEG photo has neither. VoiceOver reads the row as label and value, with "px" spoken as "pixels". At the largest text sizes the value goes under the label, as the other rows do.
+- **If decision 52 falls back to the camera's own thumbnail (b),** strings 146 and 147 are replaced by string 244, which says who made the preview. Exactly one pair ships.
+- **The Honesty entry's place:** in the screen's first section, directly after "The RAW Is Never Changed", which it qualifies. The place is confirmed in the Honesty review with the wording.
+- **If neither maker passes its gate,** #131 does not ship: no row, no size line, no Honesty entry, and none of strings 145 to 147, 243 and 244.
 
 ## 20. Photo Details on iPad (issue 140)
 
@@ -1151,12 +1158,15 @@ No string is added for these groups yet.
 | 240 | Share step, under Continue before a choice | Choose one to continue. | |
 | 241 | Neutral File Names, explanation, if Photos does not keep the app's name (R7) | A copy's name includes the date and time only when the file itself holds them. With this on, every shared copy gets a random name. | H |
 | 242 | Share step and summary, the file name row, VoiceOver | File name, random · File name, with the date and time | H |
+| 243 | Photo Details, the RAW file's size with a preview | %1$@, of which preview %2$@ | H |
+| 244 | Strings 146 and 147 if the camera makes the preview (decision 52 (b)) | The preview is a small processed picture that the camera makes from the same capture, so Finder and Files can show a thumbnail. The RAW data is not changed by it. · A Preview Inside RAW Files · Each RAW file holds a small preview picture, made by the camera from the same capture, so file browsers can show a thumbnail. The preview is processed; the RAW data is not. The preview holds no details of its own, and a signature covers it with the rest of the file. | H |
 
 Notes:
 
 - **230 to 232** are for group C (section 2). 232 is the iPad form of string 5, written by the naming rule of section 24; string 5 becomes "On this iPhone, iOS always plays the shutter sound. The app can't turn it off." by the same rule.
 - **233 to 237** are for group F (section 3A) and ship only if R6 is a go. Camera Control is Apple's name. 236 joins the existing "Focus and exposure locked" and "Focus and exposure unlocked"; the exposure pair is for a lens with fixed focus.
 - **238 to 242** are for group G (sections 7.7 and 8). 238 is a plural form of 31b in the catalog, not a second key. 241 is string 25 without its last clause; exactly one of the two ships, by R7.
+- **243 and 244** are for group L (section 19). 244 is used in place of 146 and 147 only if decision 52 falls back to (b); "holds no details of its own" then stands only if R11 found no tag off the allowlist in the camera's thumbnail.
 
 ### 39.4 Groups M, O, K, V and SE (strings 250 to 269)
 
