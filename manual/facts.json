@@ -1,0 +1,15 @@
+{
+  "formats.rawName": {
+    "text": "RAW (DNG)",
+    "compare": "FormatsSettingsView.name(of: .raw), the name of the RAW row on the Formats page and sheet"
+  },
+  "fastShutter.default": {
+    "text": "Standard",
+    "compare": "The name (FastShutterText.name) of a new NopeSettings()'s fastShutter, FastShutter.handheld"
+  },
+  "halfPress.default": {
+    "text": "Off",
+    "compare": "A new NopeSettings()'s Half-Press choice (issue 130, plan 3.8: default Off)",
+    "gate": "half-press"
+  }
+}

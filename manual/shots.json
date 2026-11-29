@@ -1,0 +1,21 @@
+{
+  "devices": {
+    "iphone": "iPhone 18 Pro, iOS 27.2 Simulator",
+    "watch": "Apple Watch Series 12 (46mm), watchOS 27.2 Simulator"
+  },
+  "settings": "English (U.S.), the default text size, the dark appearance, the Standard theme, the status bar at a fixed time with a full battery, the simulated viewfinder showing the store's still (-NopeSimulatedViewfinderImage)",
+  "shots": {
+    "camera-format-status": {
+      "device": "iphone",
+      "state": "The camera with default settings, on the main lens",
+      "crop": "The status line at the top of the camera, full width",
+      "topic": "shoot-raw"
+    },
+    "watch-ready": {
+      "device": "watch",
+      "state": "The watch app with the simulated phone's camera ready (-NopeSimulatedPhone)",
+      "crop": "The whole watch screen",
+      "topic": "watch-remote"
+    }
+  }
+}
