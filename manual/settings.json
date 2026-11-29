@@ -114,5 +114,17 @@
   "settings.focusOnFaces": {
     "title": "Focus on Faces",
     "place": "Camera"
+  },
+  "settings.burstLimit": {
+    "title": "Burst Limit",
+    "place": "Camera"
+  },
+  "settings.keepNightModeAfterAstro": {
+    "title": "Keep Night Mode After Astro",
+    "place": "Screen"
+  },
+  "settings.liveActivity": {
+    "title": "Live Activity",
+    "place": "Screen"
   }
 }

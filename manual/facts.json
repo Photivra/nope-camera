@@ -87,5 +87,85 @@
   "light.brightnessLevels": {
     "text": "10%, 25%, 50%, 75% and 100%",
     "compare": "LightModel.torchLevels ([0.1, 0.25, 0.5, 0.75, 1]), as percentages (Sources/NopeCore/Light.swift)"
+  },
+  "manualControls.default": {
+    "text": "off",
+    "compare": "A new ManualControlsModel's isEnabled, false (Sources/NopeCore/ManualControlsModel.swift)"
+  },
+  "manual.compensationLimit": {
+    "text": "3 EV",
+    "compare": "ControlScale.maximumCompensation, 3.0 (Sources/NopeCore/ControlScale.swift)"
+  },
+  "manual.exposureStep": {
+    "text": "a third of a stop",
+    "compare": "ControlScale.thirdStop, 1/3 EV, the step of the ISO, shutter and compensation scales (Sources/NopeCore/ControlScale.swift)"
+  },
+  "manual.focusSteps": {
+    "text": "20",
+    "compare": "1 / ControlScale.focusStep (0.05) (Sources/NopeCore/ControlScale.swift)"
+  },
+  "manual.whiteBalanceStep": {
+    "text": "100 K",
+    "compare": "ControlScale.temperatureStep, 100 kelvin (Sources/NopeCore/ControlScale.swift)"
+  },
+  "manual.whiteBalanceRange": {
+    "text": "2,500 K to 10,000 K",
+    "compare": "WhiteBalance.temperatureRange, 2500...10_000 (Sources/NopeCore/WhiteBalance.swift)"
+  },
+  "proTools.meteringDefault": {
+    "text": "Center",
+    "compare": "ControlText.name(ManualSettings.automatic.metering), MeteringMode.center"
+  },
+  "selfTimer.delays": {
+    "text": "3 or 10 seconds",
+    "compare": "SelfTimerDelay.allCases' seconds, [3, 10] (Sources/NopeCore/SelfTimer.swift)"
+  },
+  "selfTimer.firstDelay": {
+    "text": "3 seconds",
+    "compare": "The initial timerDelay of CameraReadyView, SelfTimerDelay.threeSeconds (Sources/NopeUI/CameraReadyView.swift)"
+  },
+  "burst.maximum": {
+    "text": "50",
+    "compare": "DriveModel.maximumBurstFrames (Sources/NopeCore/DriveMode.swift)"
+  },
+  "burst.slowRate": {
+    "text": "2",
+    "compare": "BurstSpeed.slow.maximumPhotosPerSecond (Sources/NopeCore/DriveMode.swift)"
+  },
+  "burst.slowMinimum": {
+    "text": "3",
+    "compare": "DriveModel.slowBurstMinimumFastRate, 3.0 (Sources/NopeCore/DriveMode.swift)"
+  },
+  "burst.speedDefault": {
+    "text": "Fast",
+    "compare": "The name (BurstSpeedText.name) of a new DriveModel's burstSpeed, BurstSpeed.fast"
+  },
+  "burst.limitChoices": {
+    "text": "Off, 3, 5, 10, 20 or 50",
+    "compare": "BurstLimit.allCases and their frameCount (nil for Off) (Sources/NopeCore/BurstLimit.swift)"
+  },
+  "burst.limitDefault": {
+    "text": "Off",
+    "compare": "BurstLimit.standard, .off, named \"Burst Limit: Off\" (Sources/NopeCore/BurstLimit.swift)"
+  },
+  "bracket.default": {
+    "text": "3 frames, 1 EV apart, darkest first",
+    "compare": "BracketSettings.standard: frameCount 3, step 1, order .darkestFirst (Sources/NopeCore/Bracketing.swift)"
+  },
+  "interval.default": {
+    "text": "a photo every 10 seconds, 10 photos",
+    "compare": "IntervalSettings.standard (interval 10 s, count 10, Stop After Number of Photos), the interval of a new ManualControlsModel, Sources/NopeCore/Bracketing.swift"
+  },
+  "interval.photoRange": {
+    "text": "from 2 to 999 photos, or a time of up to 24 hours",
+    "compare": "IntervalSettings.countRange (2...999) and the largest of IntervalSettings.durationRange (86 400 s), Sources/NopeCore/Bracketing.swift"
+  },
+  "astro.defaults": {
+    "text": "20 frames with a start delay of 10 seconds",
+    "compare": "AstroModel.defaultFrameCount (20) and a new AstroModel's startDelay (SelfTimerDelay.tenSeconds), Sources/NopeCore/AstroHelper.swift"
+  },
+  "liveActivity.default": {
+    "text": "off",
+    "compare": "A new NopeSettings()'s showsLiveActivity (false), Sources/NopeCore/NopeSettings.swift"
   }
 }
