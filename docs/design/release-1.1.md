@@ -608,7 +608,7 @@ A theme is a background **B** and a text-and-buttons color **F**. Every other co
 | White: text, symbols, the shutter, a selected control's fill | F | A selected control is filled with F and its label is B, as white and black are today |
 | Aqua: links, switches, check marks, the RAW and Signed marks | F | Standard is the one question: decision 49 |
 | Rows of settings pages (`#1C1C1E`), the fill of buttons (`#333333`), panels over the picture | B stepped away from F | So text on them keeps its contrast: lighter under dark text, darker under light text. A background with no room to step away (black under light text, white under dark text) steps toward F, which is what the app does today |
-| Secondary text (`#AEAEB2`), idle drive words (`#D1D1D6`) | F mixed toward B | By the share today's grays have (0.69 and 0.83), raised until secondary text keeps 4.5:1 on the background and on rows |
+| Secondary text (`#AEAEB2`), idle drive words (`#D1D1D6`) | F mixed toward B | By the share today's grays have (0.69 and 0.83), raised until secondary text keeps 4.5:1 on everything it is drawn on: the background, rows, button fills, and the backing over the picture (the panel at 90% over white and over black) |
 | Separators and outlines | F mixed into the row color, by a share of 0.12 (13.12) | Outlines added by Increase Contrast are the secondary text color, as in 1.0.0 (13.12) |
 
 The shares and the stepping rule are in the build notes (13.9). With Standard's two colors the function returns today's values exactly, and a unit test holds every token to its 1.0.0 color.
@@ -623,19 +623,19 @@ The shares and the stepping rule are in the build notes (13.9). With Standard's 
 
 ### 13.4 The themes provided
 
-The recommended variant of each, as drawn. Ratios are calculated with the WCAG 2.2 formula; the UI tests measure them on screen (13.8). "Text on buttons" is text on an unselected button's fill.
+The recommended variant of each, as drawn. Ratios are calculated with the WCAG 2.2 formula; the UI tests measure them on screen (13.8). "Text on buttons" is text on an unselected button's fill. The secondary share is how far secondary text is from B toward F; "least anywhere" counts button fills and the backing over a white or a black picture as well.
 
-| Theme | Background | Text and buttons | Text on background | Text on rows | Text on buttons | Secondary text (least) |
-| --- | --- | --- | --- | --- | --- | --- |
-| Standard | `#000000` | `#FFFFFF` (accent `#40C8E0`, decision 49) | 21.00:1 | 17.04:1 | 12.63:1 | 7.86:1 |
-| Hot Pink | `#FF69B4` | `#000000` | 7.93:1 | 10.47:1 | 12.79:1 | 4.94:1 |
-| Green | `#46552C` | `#FFFFFF` | 8.09:1 | 11.69:1 | 14.85:1 | 4.85:1 |
-| Red | `#A3120F` | `#FFFFFF` | 7.92:1 | 11.81:1 | 14.99:1 | 4.54:1 |
-| Blue | `#0B3C8C` | `#FFFFFF` | 10.30:1 | 13.84:1 | 16.38:1 | 5.76:1 |
-| Orange | `#FF8A1F` | `#000000` | 8.91:1 | 11.41:1 | 13.54:1 | 5.29:1 |
-| Purple and Yellow | `#3F2378` | `#FFD60A` | 8.63:1 | 10.89:1 | 12.26:1 | 4.83:1 |
-| White | `#FFFFFF` | `#1C1C1E` | 17.01:1 | 13.63:1 | 11.25:1 | 4.88:1 |
-| Gray | `#4A4A4A` | `#FFFFFF` | 8.86:1 | 12.45:1 | 15.33:1 | 5.24:1 |
+| Theme | Background | Text and buttons | Text on background | Text on rows | Text on buttons | Secondary text: share | Secondary text (least on background and rows) | Secondary text (least anywhere) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Standard | `#000000` | `#FFFFFF` (accent `#40C8E0`, decision 49) | 21.00:1 | 17.04:1 | 12.63:1 | 0.69 | 7.86:1 | 5.83:1 |
+| Hot Pink | `#FF69B4` | `#000000` | 7.93:1 | 10.47:1 | 12.79:1 | 0.69 | 4.94:1 | 4.61:1 |
+| Green | `#46552C` | `#FFFFFF` | 8.09:1 | 11.69:1 | 14.85:1 | 0.71 | 5.04:1 | 4.57:1 |
+| Red | `#A3120F` | `#FFFFFF` | 7.92:1 | 11.81:1 | 14.99:1 | 0.71 | 4.54:1 | 4.54:1 |
+| Blue | `#0B3C8C` | `#FFFFFF` | 10.30:1 | 13.84:1 | 16.38:1 | 0.69 | 5.76:1 | 5.09:1 |
+| Orange | `#FF8A1F` | `#000000` | 8.91:1 | 11.41:1 | 13.54:1 | 0.69 | 5.29:1 | 4.86:1 |
+| Purple and Yellow | `#3F2378` | `#FFD60A` | 8.63:1 | 10.89:1 | 12.26:1 | 0.75 | 5.43:1 | 4.59:1 |
+| White | `#FFFFFF` | `#1C1C1E` | 17.01:1 | 13.63:1 | 11.25:1 | 0.73 | 5.60:1 | 4.62:1 |
+| Gray | `#4A4A4A` | `#FFFFFF` | 8.86:1 | 12.45:1 | 15.33:1 | 0.69 | 5.24:1 | 4.62:1 |
 
 The rule each provided theme must pass, as a unit test on the values and as a measured UI test: text and symbols in F at least 7:1 on the background and on rows; at least 4.5:1 on a button's fill; secondary text at least 4.5:1; a selected control's label at least 7:1 on its fill.
 
@@ -688,7 +688,7 @@ In the plan, section 3.16. In short: unit tests on the palette function (every p
 
 ### 13.9 Build notes
 
-- `NopeCore`: new `NopeTheme.swift` (the two colors as 8-bit sRGB values, the provided themes, and the pure function from two colors to the full palette; `Foundation` only). Shares: rows 0.30 and button fills 0.50 toward the extreme away from F, panels 0.15, when that step is at least 1.12:1 from the background; otherwise 0.11, 0.20 and 0.06 toward F (today's `#1C1C1E`, `#333333` and the panel backing). Secondary text 0.69 of the way from B to F, raised in steps of 0.01 until it keeps 4.5:1; idle words 0.83 or the secondary share, whichever is higher.
+- `NopeCore`: new `NopeTheme.swift` (the two colors as 8-bit sRGB values, the provided themes, and the pure function from two colors to the full palette; `Foundation` only). Shares: rows 0.30 and button fills 0.50 toward the extreme away from F, panels 0.15, when that step is at least 1.12:1 from the background; otherwise 0.11, 0.20 and 0.06 toward F (today's `#1C1C1E`, `#333333` and the panel backing). Secondary text 0.69 of the way from B to F, raised in steps of 0.01 until it keeps 4.5:1 on the background, rows, button fills and the panel at 90% over white and over black (Green and Red 0.71, White 0.73, Purple and Yellow 0.75, the others 0.69); idle words 0.83 or the secondary share, whichever is higher.
 - `NopeUI`: `NopeColor`'s constants become values read from the current theme, so call sites do not change; a sweep removes the color literals that bypass the tokens. This part is built first and changes nothing on screen (the plan, group T1).
 - A color chosen outside sRGB is clamped to sRGB when stored.
 - [tokens.md](tokens.md): the color table gains the theme column; the rule "no yellow" becomes "no yellow as a status color".
@@ -784,6 +784,17 @@ Group T1 is built on branch `n110-T1` (notes: `docs/plans/notes-1.1/T1.md` on th
 6. **Not yet run:** the build for iOS, the widget extension and the watch app; `DesignTokensTests` and the rest of the `NopeUI` tests; coverage of the new file; the 1.0.0 UI test shards and screenshot comparisons in Standard (T1's notes list them). They run when the Mac is free, before T1 is merged. Standard's palette differs from two system-tinted grays by one or two steps (rows `#1C1C1C` against `#1C1C1E`, a selected tile's name `#3B3B3B` against `#3A3A3C`); Standard keeps drawing the 1.0.0 values, so nothing changes on screen.
 7. **Outside `NopeUI`:** the lint does not read `App/`. The Lock Screen camera's root (`NopeCaptureExtension.swift`) fills its background with a literal black; in a theme it must be the theme's background, or a black band shows around the camera there. That one line is group T2's, with the Lock Screen camera's check in device check 20.
 8. **Integration:** `llms.txt` lists the notes file; `docs/api/` is regenerated for the new public types.
+
+**Added by the review of 2026-11-29, and built on the T1 branch** (plan, 3.16). With Standard each of these draws exactly what 1.0.0 draws.
+
+- **Secondary text** keeps 4.5:1 on every color it is drawn on, not only on the background and rows (13.3, 13.4, 13.9).
+- **The camera's background and the pages behind sheets** are the theme's background (`NopeColor.cameraBackground`, `NopeColor.pageStyle`); with Standard they are the launch screen's black and the system's background.
+- **The rows that overlay the picture** on the smallest iPhones (`NopeMaterial.rowOverlay`) are the background at 95% in a theme, so text keeps 7:1 and idle words 4.5:1 over any scene; Standard keeps 72%.
+- **Switches** (decided by the owner on 2026-11-29). The system's switch has a white knob, which cannot be seen on a white or yellow track. In a theme other than Standard a switch is drawn as Night Mode's is, in the theme's colors: on is a track in F with a knob in B; off is a 1.5 pt outline in the secondary text color with a knob in F. The outline is the secondary color, like the outlines Increase Contrast adds (item 5): at least 4.5:1 on the background and on rows in every provided theme, and the knob in F carries the state. Standard keeps the system's switch.
+- **The viewer, the guide's figures and the button gallery** take the theme's light or dark appearance instead of always dark.
+- **A stored theme** is read by its identifier; only Custom reads its two stored colors, so a provided theme always has this version's colors.
+- **The theme is set on the main actor** (`NopeThemeState.draw`), where SwiftUI draws.
+- **The lint** also reads lists, the start of a line, what follows a `case`'s colon, and `.init`; a theme's identifier that shares a color's name passes when it is plainly a theme or is qualified (`NopeTheme.white`), and a line can be marked `// not-a-color`.
 
 What T2 can rely on as built: the theme model and its ten identifiers; custom colors clamped and round-tripped through `Codable`; every ratio of 13.4, held by tests that fail the build when a value changes; Night Mode resolving to Standard for every theme (`NopeTheme.resolved`); the light or dark appearance of system surfaces from the two colors (`prefersLightAppearance`; two equal colors give the dark appearance); and `NopeColor.swatch` for drawing a tile in its own colors.
 
