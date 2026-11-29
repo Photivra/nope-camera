@@ -397,6 +397,20 @@ The viewer's controls gain **Share…** (string 104) between Photo Details and O
 - Voice Control names match the visible labels; Switch Control and Full Keyboard Access reach every action; Escape goes back without sharing.
 - The unavailable Share… is dimmed in place, not hidden, and its reason is read.
 
+### 7.7 States and details the build needs
+
+Added 2026-11-29 by the audit of the build groups.
+
+- **While the copy is made.** With Without Optional Details (set, or chosen in the step), the summary screen opens at once with a progress ring and "Making the copy…" (string 239) in place of its rows, and Continue unavailable. Back cancels and removes the temporary file. A HEIF or JPEG copy is expected to take well under a second (R9 records it); the state exists so that a slow copy never shows an empty screen. VoiceOver reads the line once when the screen opens and moves to the summary's title when the rows appear.
+- **The copy could not be made** (no free space, a write error), for either choice: "Not shared: the copy couldn't be made." (string 239), with the warning symbol, in the place of string 34 and with Close as the only action. Nothing is shared and the temporary file is removed. A failed read-back shows string 34 in the same place with the same Close.
+- **After the share sheet closes,** finished or canceled, the viewer is shown again as it was. The app says nothing about whether the share was completed: it does not know what the receiving app did.
+- **Without Optional Details is set, and the photo is RAW only while no RAW copy can be made** (string 107b; only if R9 does not pass the DNG copy): the share step is shown, as with Ask Each Time, with Share Without Optional Details unavailable and string 107b under it, and As Saved to choose. Nothing is chosen for the person: the app never shares As Saved by itself when the setting says otherwise.
+- **As Saved, a RAW pair with a location:** the confirmation says "These files include their location." (string 238).
+- **Continue, before a choice,** is dimmed with "Choose one to continue." under it (string 240), which is also its VoiceOver hint.
+- **The summary's rows** are the optional details of the Details in Each Photo page, with that page's names and in its order, then Signature, then File name. A row reads "Removed" or "Not in the file" and nothing else: a detail still in the copy fails the read-back and is never listed.
+- **Share… when it is unavailable:** the button stays in its place, dimmed. String 106 is shown as a line under the viewer's controls, in the place and style of the viewer's own message (section 21, string 148), for as long as the photo shown has no held file, and it is the button's VoiceOver hint. Paging to a photo whose file is held removes the line.
+- **iPad:** the share sheet and the location confirmation are anchored to the Share… button. The step and the summary are sheets of the size Photo Details uses. Sideways and at the largest text sizes they scroll; Continue stays at the end of the content, not pinned over it.
+
 ## 8. File names (issue 133)
 
 Moved here from [release-1.2.md](release-1.2.md), section 3, "File names" (review decision 7 on issue 83; decision 29 of the 1.2.0 plan for photos saved to Photos).
@@ -406,8 +420,9 @@ Moved here from [release-1.2.md](release-1.2.md), section 3, "File names" (revie
 - **Where a name is shown:** in the share step and the summary (string 51).
 - **Photos saved to Photos** follow the same rule only if research step R7 shows that Photos keeps the name the app gives. Today the app gives none. If Photos uses its own name whatever the app gives, nothing changes for saves and the documents record what name Photos keeps.
 - **Neutral File Names** is an option that makes every name random, for people who keep the date in the file but not in its name (string 25). In 1.1.0 it is drawn under Date and Time on the Details in Each Photo page; its place is the plan's decision 40. It is off by default and not stored in presets.
+- **The row** is a switch with its explanation (`ExplainedToggle`): string 110 as the title and string 25 as the explanation, or string 241 when R7 shows that Photos does not keep the name the app gives. It is shown whether Date and Time is on or off. Remove All Optional Details does not change it, because it is not a detail in the file. Search keywords: name, file name, filename, random, rename; the result reads "Neutral File Names, in Details in Each Photo".
 - **The patterns** are the plan's decision 41. Drawn: `8F3K2QXD.heic` for a random name, and `2026-11-22 14.03.07.heic` for a dated one.
-- **Accessibility:** a random name is read letter by letter by VoiceOver, which is slow and of no use; the row's label reads "File name, random" or "File name, with the date and time", and the name itself is available as the row's value.
+- **Accessibility:** a random name is read letter by letter by VoiceOver, which is slow and of no use; the row's label reads "File name, random" or "File name, with the date and time" (string 242), and the name itself is available as the row's value.
 
 ## 9. The Lock Screen camera's settings copy (issue 134)
 
@@ -1131,11 +1146,17 @@ No string is added for these groups yet.
 | 235 | The value and reasons where it can't be used | Not Available · This iPhone has no Camera Control. · This iPad has no Camera Control. · (Lock Screen camera, only if R6 finds no light press there) The Lock Screen camera doesn't receive a light press. | |
 | 236 | VoiceOver, a lock of focus alone or exposure alone | Focus locked · Focus unlocked · Exposure locked · Exposure unlocked | |
 | 237 | Accessibility page, Focus and Exposure Lock | With Half-Press on in Settings › Camera, a light press on the Camera Control locks while you hold it. Lock on the screen does the same without the Camera Control. | |
+| 238 | As Saved, a RAW pair whose files hold a location (the plural of 31b) | These files include their location. · Share · Cancel | H |
+| 239 | Summary, while the copy is made; when it could not be made | Making the copy… · Not shared: the copy couldn't be made. · Close | H |
+| 240 | Share step, under Continue before a choice | Choose one to continue. | |
+| 241 | Neutral File Names, explanation, if Photos does not keep the app's name (R7) | A copy's name includes the date and time only when the file itself holds them. With this on, every shared copy gets a random name. | H |
+| 242 | Share step and summary, the file name row, VoiceOver | File name, random · File name, with the date and time | H |
 
 Notes:
 
 - **230 to 232** are for group C (section 2). 232 is the iPad form of string 5, written by the naming rule of section 24; string 5 becomes "On this iPhone, iOS always plays the shutter sound. The app can't turn it off." by the same rule.
 - **233 to 237** are for group F (section 3A) and ship only if R6 is a go. Camera Control is Apple's name. 236 joins the existing "Focus and exposure locked" and "Focus and exposure unlocked"; the exposure pair is for a lens with fixed focus.
+- **238 to 242** are for group G (sections 7.7 and 8). 238 is a plural form of 31b in the catalog, not a second key. 241 is string 25 without its last clause; exactly one of the two ships, by R7.
 
 ### 39.4 Groups M, O, K, V and SE (strings 250 to 269)
 
