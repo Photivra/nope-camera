@@ -1,0 +1,43 @@
+---
+id: clean-view
+title: Hide the controls
+summary: Clean view hides every control but the shutter, so you see more of the picture.
+kind: task
+keywords: clean view, hide controls, minimal, full screen, uncluttered, distraction free
+index: Clean view; Hide Controls = q.hideControls; Show Controls; Start in Clean View = settings.startInCleanView; Full screen (see); Minimal screen (see)
+settings: settings.startInCleanView
+controls: q.hideControls
+since: 1.0.0
+claims: C2
+related: quick-menu, camera-screen
+tests: NopeAppUITests/testCleanViewHidesControlsButKeepsTheShutter, NopeAppUITests/testStartInCleanViewSetting, NopeAppUITests/testCleanViewKeepsTheNoRAWWarning, CameraShellUITests/testCleanViewHidesManualControlsButton, OverlayUITests/testPinnedReadoutStaysInCleanView
+---
+
+In clean view the camera shows the picture and the shutter, and hides the other controls,
+including Q. You can still take photos as usual.
+
+## Hide the controls {#hide}
+
+1. Tap **Q**, then **{ui:Hide Controls}**. Or swipe down on the picture.
+
+   ![The camera in clean view: the picture, the shutter, and the Show Controls button beside it.](shot:camera-clean-view)
+   Clean view keeps the shutter and Show Controls.
+
+2. To bring the controls back, tap **{ui:Show Controls}**, in the place of the last photo.
+   Or swipe up on the picture.
+
+## Start in clean view {#start}
+
+Turn on [Start in Clean View](settings:settings.startInCleanView) to open the camera this
+way each time. It is {fact:cleanView.startDefault} unless you turn it on.
+
+## Good to know {#notes}
+
+- {ui:The camera opens with only the viewfinder and the shutter. Warnings about the photo always show.}
+- **{ui:Processed}** stays when the lens can't save RAW. See
+  [When a lens says Processed](topic:processed-marker).
+- The {ui:Light} pill stays while the light is on, so you can turn it off in one tap.
+- The live readout stays only if you choose **{ui:Keep Readout in Clean View}**. See
+  [Histogram and Live Camera Readout](topic:histogram-and-readout).
+- At the largest text sizes the swipe is off. Use **{ui:Hide Controls}** and
+  **{ui:Show Controls}** instead.

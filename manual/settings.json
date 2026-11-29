@@ -194,5 +194,37 @@
   "settings.assistantAccess.ask": {
     "title": "Ask First",
     "place": "Privacy › Assistant Access"
+  },
+  "settings.dimAfter": {
+    "title": "Dim After",
+    "place": "Screen"
+  },
+  "settings.keepScreenOn": {
+    "title": "Keep Screen On",
+    "place": "Screen"
+  },
+  "settings.nightMode": {
+    "title": "Night Mode",
+    "place": "Screen"
+  },
+  "settings.presets": {
+    "title": "Presets",
+    "place": "Settings"
+  },
+  "settings.presets.factoryDefaults": {
+    "title": "Factory Defaults",
+    "place": "Presets"
+  },
+  "settings.presets.saveCurrent": {
+    "title": "Save Current Settings",
+    "place": "Presets"
+  },
+  "settings.redViewfinder": {
+    "title": "Red Viewfinder",
+    "place": "Screen"
+  },
+  "settings.startInCleanView": {
+    "title": "Start in Clean View",
+    "place": "Screen"
   }
 }

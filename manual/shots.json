@@ -34,6 +34,24 @@
       "state": "The camera with default settings, just after a tap on the picture",
       "crop": "The part of the picture around the focus square, with Lock under it",
       "topic": "focus-and-exposure"
+    },
+    "camera-clean-view": {
+      "device": "iphone",
+      "state": "The camera in clean view (Q, then Hide Controls), default settings, on the main lens",
+      "crop": "The bottom of the camera: the shutter and the Show Controls button beside it, full width",
+      "topic": "clean-view"
+    },
+    "quick-menu-panel": {
+      "device": "iphone",
+      "state": "The camera with default settings and Q open",
+      "crop": "Q's panel: its tiles and its foot with Hide Controls and Settings",
+      "topic": "quick-menu"
+    },
+    "camera-night-mode": {
+      "device": "iphone",
+      "state": "The camera with Night Mode on, default settings otherwise, Red Viewfinder off",
+      "crop": "The lens row, the shutter row and Q's button, full width",
+      "topic": "night-mode"
     }
   }
 }

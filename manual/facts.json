@@ -203,5 +203,37 @@
   "assistantAsk.default": {
     "text": "Every Action",
     "compare": "The name (AssistantAccessText.name(of:)) of a new NopeSettings()'s assistantAsk, AssistantAskLevel.everyAction"
+  },
+  "cleanView.startDefault": {
+    "text": "off",
+    "compare": "A new NopeSettings()'s startsInCleanView (false), Sources/NopeCore/NopeSettings.swift"
+  },
+  "nightMode.default": {
+    "text": "off",
+    "compare": "A new NopeSettings()'s isNightModeOn (false), Sources/NopeCore/NopeSettings.swift"
+  },
+  "keepScreenOn.default": {
+    "text": "off",
+    "compare": "A new NopeSettings()'s keepsScreenOn (false), Sources/NopeCore/NopeSettings.swift"
+  },
+  "dimAfter.choices": {
+    "text": "1, 2 or 5 minutes",
+    "compare": "DimAfter.allCases other than .never, as KeepScreenOnRule.DimDelays.standard's delays (60, 120 and 300 seconds), Sources/NopeCore/KeepScreenOnRule.swift"
+  },
+  "dimAfter.default": {
+    "text": "2 minutes",
+    "compare": "DimAfter.standard (.twoMinutes), a new NopeSettings()'s dimAfter, and DimDelays.standard.twoMinutes (120 seconds)"
+  },
+  "keepScreenOn.hotDim": {
+    "text": "30 seconds",
+    "compare": "KeepScreenOnRule.standard.lowPowerDimDelay (.seconds(30)), used while KeepScreenOnConditions.dimsSooner"
+  },
+  "keepScreenOn.limit": {
+    "text": "30 minutes",
+    "compare": "KeepScreenOnRule.standard.limit (.seconds(1800))"
+  },
+  "presets.nameLength": {
+    "text": "40",
+    "compare": "SettingsPresets.maximumNameLength, Sources/NopeCore/SettingsPresets.swift"
   }
 }
