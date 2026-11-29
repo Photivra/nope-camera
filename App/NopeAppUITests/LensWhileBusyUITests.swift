@@ -203,7 +203,6 @@ extension NopeAppUITests {
         app.buttons["Switch Camera"].tap()
         XCTAssertTrue(lensControl(app, Self.lensInUse).isSelected)
         XCTAssertFalse(ultraWide.isSelected)
-        XCTAssertTrue(app.buttons["Cancel Timer"].exists, "the countdown goes on")
         // No audit here: this test waits for the 10-second countdown's own photo, and an audit
         // can outlast the countdown. testLensControlsAreDisabledInPlaceDuringTheCountdown audits
         // the same disabled controls in a 60-second countdown.

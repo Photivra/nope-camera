@@ -106,7 +106,6 @@ extension NopeAppUITests {
         let timer = driveCardsWord(app, "Timer")
         XCTAssertTrue(timer.waitForExistence(timeout: 5))
         XCTAssertFalse(modeCard(app).exists, "Timer has no idle card")
-        // Ten seconds, so the countdown is still running after the audit.
         timer.tap()
         let ten = app.buttons["10 seconds"]
         XCTAssertTrue(ten.waitForExistence(timeout: 5))
@@ -115,10 +114,15 @@ extension NopeAppUITests {
         let cancel = app.buttons["Cancel Timer"]
         XCTAssertTrue(cancel.waitForExistence(timeout: 5))
         XCTAssertTrue(element(app, containing: "Photo in").exists)
-        try audit(app)
         cancel.tap()
-        XCTAssertFalse(cancel.waitForExistence(timeout: 3))
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 3))
         XCTAssertFalse(modeCard(app).exists)
+        // The audit runs in a second countdown that nothing after it depends on: an audit can
+        // outlast ten seconds.
+        app.buttons["Take Photo"].tap()
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+        try audit(app)
+        tapIfStillThere(cancel)
     }
 
     /// Burst: the idle card offers Start Burst; the count rises and Stop Burst stops it

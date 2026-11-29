@@ -254,9 +254,14 @@ extension NopeAppUITests {
         let cancel = app.buttons["Cancel Timer"]
         XCTAssertTrue(cancel.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Burst"].isEnabled)
-        try audit(app)
         cancel.tap()
         XCTAssertTrue(app.buttons["Burst"].waitForExistence(timeout: 5))
+        // The audit runs in a second countdown that nothing after it depends on: an audit can
+        // outlast ten seconds.
+        shutter.tap()
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+        try audit(app)
+        tapIfStillThere(cancel)
     }
 
     /// Interval settings open from the selected Interval word.

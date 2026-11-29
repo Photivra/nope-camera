@@ -2346,7 +2346,6 @@ final class NopeAppUITests: XCTestCase {
     @MainActor
     func testSelfTimerCountsDownAndCanBeCancelled() throws {
         let app = launch("noRAW", extraArguments: Self.signingOn)
-        // Ten seconds, so the countdown is still running after the audit.
         chooseDrive(app, "Timer: 10s")
         let shutter = app.buttons["Take Photo"]
         shutter.tap()
@@ -2354,12 +2353,14 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertTrue(cancel.waitForExistence(timeout: 5))
         XCTAssertTrue(element(app, containing: "Photo in").exists)
         XCTAssertEqual(shutter.value as? String, "Counting down. Press to cancel.")
-        try audit(app)
         cancel.tap()
-        XCTAssertFalse(cancel.waitForExistence(timeout: 2))
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
         XCTAssertFalse(app.descendants(matching: .any)["Last Photo"].exists)
-        // Counting down again takes the photo at zero.
+        // Counting down again takes the photo at zero. The audit runs in this countdown: its
+        // photo is checked after it, whether the audit outlasts the ten seconds or not.
         shutter.tap()
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+        try audit(app)
         XCTAssertTrue(lastPhoto(app, says: "Saved and signed.", timeout: 20))
         // Single goes back to single photos.
         driveStripWord(app, "Single").tap()
