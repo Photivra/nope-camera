@@ -1049,6 +1049,31 @@ Figure: [release-1.1/light-meter.html](release-1.1/light-meter.html). **Built on
 - The sheet is a new `NopeUI/LightMeterSheet.swift`; the scale a new `NopeUI/MeterScale.swift`. It reads `ManualControlsModel`'s reading; no new hardware call.
 - Every value has a label and a unit for VoiceOver; the scale is one adjustable-free element with its value; Use buttons name what they set ("Use 1/640 second"). Teal and amber always come with words. Night Mode: red. Audits at the default and the largest text size.
 
+### 36.5 States and details the build needs
+
+Added 2026-11-29 by the audit of the build groups.
+
+- **The row in Pro Tools** is a navigation row, "Light Meter", in the section that holds Metering: after the Metering menu, or first in that section on a device with one metering choice. It pushes the Light Meter page inside the Pro Tools sheet (the back button of the figure).
+
+| State of the page | What it shows |
+| --- | --- |
+| Full auto (no manual shutter or ISO) | The reading, Metering, For Another Camera, What This Measures. No For This Photo |
+| A manual shutter or ISO | The same, with For This Photo above For Another Camera |
+| Held | The reading and every value worked out from it stay as they were, with "Held" beside the reading; the button reads Resume. The live picture keeps running |
+| Out of range | String 182 with the warning symbol in place of the number. For This Photo and For Another Camera are not shown |
+| The camera is not running (starting, in use by another app, paused) | The camera's own message in the picture's place (`SessionStatusView`), no reading, and neither of the two sections |
+
+- **Metering** on the page is the app's Metering setting itself, the menu Pro Tools has; changing it here changes it there.
+- **For Another Camera: which value is worked out.** A segmented row, Calculate, with Shutter and Aperture (string 246); Shutter at the start of a session, with ISO 100 and f/8. The value that is worked out is in large type and has no menu; the other two are menus. A result outside 30 s to 1/8000 s, or f/1 to f/32, is shown as the exact value alone, without the "nearest third" line.
+- **Use** reads "Use 1/640 second" to VoiceOver (string 246, with the value spoken in full). After Use, the suggestions are worked out again from the new value.
+- **The scale's number** has one decimal, in the system's number format, always with its sign, and "0" when it matches. The scale is a number line and is not mirrored right to left: under is at the same end in every language; its label and number follow the layout direction. Differentiate Without Color: the match is also the number "0" and the words "Matches the meter", never the teal alone.
+- **At the accessibility text sizes,** where the Manual bar becomes a list (`ManualControlsList.swift`), the scale is a row of that list: "Meter" with the number as its value and the same VoiceOver words.
+- **The accuracy sentence** follows What This Measures and has one of two forms, filled from R16's table (string 247): within half a stop on every lens and light, the first; within one stop, the second. Without a go there is no sheet, so there is no third form.
+- **If R16's second gate fails** (the reading does not keep updating with a manual shutter and ISO): the scale, For This Photo and strings 181 and 183 are not built, and with a manual shutter or ISO the page shows string 248 in place of the reading.
+- **The privacy cover** (section 10) is drawn over this page's live picture whenever the app is not active.
+- **The Honesty entry** (string 189) has the heading "The Light Meter" and is the last entry of the screen's first section; the place is confirmed in the Honesty review with the wording.
+- **If it is not built** (R16 is a no-go, or decision 59 is (c)): no row, no page, no scale, no Honesty entry, none of strings 179 to 183, 189 and 246 to 248, and no mention in the store text or Help, which are gated on the same result ([marketing-1.1.md](marketing-1.1.md), M14; [manual-1.1.md](manual-1.1.md)).
+
 ## 37. Monochrome copies, and what capture speed shows on screen
 
 ### 37.1 Monochrome (issue 188) — removed
@@ -1064,6 +1089,22 @@ Most of this work has no screen: it is measured and built by the plan (3.56). Th
 - **Zero shutter lag** is not designed here. It is a go or no-go for the owner after R15 (decision 58), because it can save a frame from just before the press.
 
 Nothing in this work changes a file: one full-resolution RAW photo for each frame, the same save path, the same checks and signature.
+
+### 37.3 The paused camera, in full, and what else is visible
+
+Added 2026-11-29 by the audit of the build groups. Everything here is built only if the pause passes its gate (plan, 4.3).
+
+- **One more case of a message the app already has.** Whenever the camera is not running, the app shows a symbol and a sentence in the middle of the picture, on solid black (`SessionStatusView`; BUILD-SPEC.md, 3.7, figure `camera-paused`): another app has the camera, the device is cooling down, and so on. The idle pause is drawn in the same place with the same layout: the `pause.circle` symbol above the sentence of string 190. The controls around the picture look as they do in those states. No new figure is needed.
+- **What resumes it:** a touch anywhere on the camera screen, a request from the watch, or a Siri or Shortcuts request. The camera then starts as it does when the app comes back from the background.
+- **The hardware buttons: a correction to 37.2.** The app takes the volume buttons and the Camera Control only while the camera runs (`CameraModel.handlesHardwareButtons`) and leaves them to the system at other times, as AVKit asks of an app that cannot respond to them. While the camera is paused, a volume button therefore changes the volume and the app does not receive the press. "A hardware button resumes it" is built, and said anywhere, only if device check 28 records that a press reaches the app while the camera is stopped. String 190 says "Tap to resume.", which is true in both cases.
+- **A touch that resumes does nothing else:** the control under it is not pressed and no photo is taken. A watch, Siri or Shortcuts request for a photo resumes the camera and is then carried out, with the wait and the answers of a request that finds the camera starting (section 21, strings 149 and 150).
+- **Never paused:** during a countdown, a burst, a bracket, a series or a save; while the watch app is in use; while Compare or the Light Meter page (section 36) is open; and, as recommended in the open choice reported with the audit, while VoiceOver, Switch Control or Voice Control is running. Their gestures do not reach the app as touches, a person who shoots with the volume buttons could not resume without the screen, and nothing important may disappear on a timer (AGENTS.md, "Motion and timing").
+- **VoiceOver, if the owner allows the pause with it:** the sentence is announced once when the pause starts; the message is one button whose label is the sentence and whose hint is "Resumes the camera. Doesn't take a photo." (string 190); Voice Control names it "Resume" (string 245). Focus returns to where it was when the camera is back.
+- **Night Mode, the largest text sizes, right to left, Reduce Motion:** as the other messages in that place: red on black, wrapping, no animation.
+- **The Lock Screen camera** follows the same rule and shows the same message.
+- **Nowhere else.** The pause has no setting, no Honesty entry and no store text. Help has one topic behind the same gate ([manual-1.1.md](manual-1.1.md), `camera-paused`). If the gate fails, strings 190 and 245, the view, the rule and the topic are all left out.
+- **The other parts of the plan's 3.56 add no screen, word or setting.** With signing during a burst (part 3), a frame counts as saved only when its signature is written, so the burst card's count of photos still saving covers it, and no "signing" state is shown. A lower preview rate (part 6) adds no words; the existing heat and battery warnings are unchanged.
+- **Checked against the Honesty rule** (single-frame Bayer RAW, never multi-frame capture): every part of 3.56 keeps one capture for each photo and merges nothing. Two points go to the owner and are not settled here. Zero shutter lag is decision 58. And overlapping requests (part 1): if R15 finds that iOS offers overlap for RAW only through its responsive capture option, and Apple's documentation, read and cited in R15, says that option requires zero shutter lag, then part 1 is part of decision 58 and is not built without it.
 
 ## 38. Draft strings added on 2026-11-28
 
@@ -1160,6 +1201,10 @@ No string is added for these groups yet.
 | 242 | Share step and summary, the file name row, VoiceOver | File name, random · File name, with the date and time | H |
 | 243 | Photo Details, the RAW file's size with a preview | %1$@, of which preview %2$@ | H |
 | 244 | Strings 146 and 147 if the camera makes the preview (decision 52 (b)) | The preview is a small processed picture that the camera makes from the same capture, so Finder and Files can show a thumbnail. The RAW data is not changed by it. · A Preview Inside RAW Files · Each RAW file holds a small preview picture, made by the camera from the same capture, so file browsers can show a thumbnail. The preview is processed; the RAW data is not. The preview holds no details of its own, and a signature covers it with the rest of the file. | H |
+| 245 | Camera, paused: Voice Control name (only if built) | Resume | |
+| 246 | Light Meter page: a held reading; the choice of the worked-out value; VoiceOver, Use | Held · Calculate · Shutter · Aperture · Use %@ | |
+| 247 | Light Meter, the accuracy sentence (one of two, by R16) | On the devices tested, readings were within about %@ of a stop of a reference meter. · Readings are approximate. On the devices tested, they were within about %@ of a stop of a reference meter. | H |
+| 248 | Light Meter, with a manual shutter or ISO, only if R16's second gate fails | No reading with a manual shutter or ISO. Set both to Auto to meter. | H |
 
 Notes:
 
@@ -1167,6 +1212,8 @@ Notes:
 - **233 to 237** are for group F (section 3A) and ship only if R6 is a go. Camera Control is Apple's name. 236 joins the existing "Focus and exposure locked" and "Focus and exposure unlocked"; the exposure pair is for a lens with fixed focus.
 - **238 to 242** are for group G (sections 7.7 and 8). 238 is a plural form of 31b in the catalog, not a second key. 241 is string 25 without its last clause; exactly one of the two ships, by R7.
 - **243 and 244** are for group L (section 19). 244 is used in place of 146 and 147 only if decision 52 falls back to (b); "holds no details of its own" then stands only if R11 found no tag off the allowlist in the camera's thumbnail.
+- **245** is for group CP (section 37.3) and ships only with string 190.
+- **246 to 248** are for group LM (section 36.5) and ship only if R16 is a go. 247 is filled with the spread R16 measured, as a fraction of a stop; the sentence "not calibrated against a reference" of string 180 stays in both cases, because a comparison is not a calibration. 249 is not used.
 
 ### 39.4 Groups M, O, K, V and SE (strings 250 to 269)
 
