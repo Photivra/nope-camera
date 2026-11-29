@@ -1033,7 +1033,11 @@ final class NopeAppUITests: XCTestCase {
         for towardEnd in [true, false] {
             var steps = 0
             var position = settingsListPosition(list)
-            while !row.isHittable && steps < Self.maximumSettingsDrags {
+            // The row's middle, where the tap lands, below the navigation bar too: a row can be
+            // taller than the list at the largest text size, so the whole row isn't required.
+            while !(row.isHittable && visibleSettingsFrame(frame, in: app).contains(CGPoint(x: row.frame.midX, y: row.frame.midY)))
+                && steps < Self.maximumSettingsDrags
+            {
                 point(towardEnd ? 0.7 : 0.4).press(forDuration: 0.05, thenDragTo: point(towardEnd ? 0.4 : 0.7))
                 steps += 1
                 let next = settingsListPosition(list)
@@ -1077,6 +1081,42 @@ final class NopeAppUITests: XCTestCase {
     @MainActor
     func settingsListFrame(_ app: XCUIApplication) -> CGRect {
         settingsList(app)?.frame ?? app.windows.firstMatch.frame
+    }
+
+    /// The part of a list's frame below the navigation bar. In the iPad popover the list runs
+    /// under the bar, and a row there reads as hittable and inside the list while a tap on it
+    /// lands on the bar (testBurstLimitRow, CI on pull request #89). The bar is read in one
+    /// snapshot, so a bar that is gone counts as none; the whole frame when nothing is left below
+    /// the bar.
+    ///
+    /// - Parameters:
+    ///   - frame: The list's frame.
+    ///   - app: The app.
+    /// - Returns: The visible part of the list.
+    @MainActor
+    func visibleSettingsFrame(_ frame: CGRect, in app: XCUIApplication) -> CGRect {
+        let barBottom = (try? app.navigationBars.firstMatch.snapshot())?.frame.maxY ?? frame.minY
+        let top = max(frame.minY, barBottom)
+        guard top < frame.maxY else { return frame }
+        return CGRect(x: frame.minX, y: top, width: frame.width, height: frame.maxY - top)
+    }
+
+    /// Whether an element is in view in a Settings list, below the navigation bar
+    /// (``visibleSettingsFrame(_:in:)``): wholly, or, for a row taller than the visible part (at
+    /// the largest text size), across its middle, where a tap lands. Its frame is read in one
+    /// snapshot.
+    ///
+    /// - Parameters:
+    ///   - element: The element.
+    ///   - app: The app.
+    ///   - list: The list's frame.
+    /// - Returns: `false` when the element is gone, not hittable or not in view.
+    @MainActor
+    func isInSettingsView(_ element: XCUIElement, in app: XCUIApplication, list: CGRect) -> Bool {
+        guard element.exists, element.isHittable, let row = (try? element.snapshot())?.frame else { return false }
+        let visible = visibleSettingsFrame(list, in: app)
+        if row.height <= visible.height { return visible.contains(row) }
+        return row.minY <= visible.midY && row.maxY >= visible.midY
     }
 
     /// The list under the open screen's navigation bar, as ``settingsListFrame(_:)`` finds it, or

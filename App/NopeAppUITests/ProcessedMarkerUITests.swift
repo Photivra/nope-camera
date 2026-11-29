@@ -57,14 +57,17 @@ extension NopeAppUITests {
 
     /// Opens Settings and scrolls to the Show Processed Marker switch.
     ///
-    /// - Returns: How many swipes it took.
+    /// - Returns: 1 when the list moved, 0 when the switch was in view at once.
     @MainActor
     @discardableResult
     private func openMarkerSwitch(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> Int {
         openSettings(app, file: file, line: line)
-        let swipes = swipeUntilHittable(app, markerSwitch(app))
+        // Short drags inside the list until the switch is in view below the navigation bar,
+        // which the iPad popover's list runs under: a fling could leave it there.
+        let before = settingsListPosition(settingsList(app))
+        scrollSettings(app, to: markerSwitch(app))
         XCTAssertTrue(markerSwitch(app).exists, file: file, line: line)
-        return swipes
+        return settingsListPosition(settingsList(app)) == before ? 0 : 1
     }
 
     @MainActor

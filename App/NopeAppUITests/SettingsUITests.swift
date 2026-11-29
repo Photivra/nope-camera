@@ -47,7 +47,19 @@ extension NopeAppUITests {
     /// bounds a list that never reports a position.
     @MainActor @discardableResult
     func settingsElement(_ app: XCUIApplication, _ identifier: String) -> XCUIElement {
-        let element = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+        scrollSettings(app, to: app.descendants(matching: .any).matching(identifier: identifier).firstMatch)
+    }
+
+    /// Scrolls the open Settings page to an element as ``settingsElement(_:_:)`` does, for an
+    /// element found another way (a switch inside a row): in view below the navigation bar
+    /// (``isInSettingsView(_:in:list:)``).
+    ///
+    /// - Parameters:
+    ///   - app: The app.
+    ///   - element: The element.
+    /// - Returns: The element.
+    @MainActor @discardableResult
+    func scrollSettings(_ app: XCUIApplication, to element: XCUIElement) -> XCUIElement {
         let list = settingsList(app)
         let frame = list?.frame ?? app.windows.firstMatch.frame
         let origin = app.coordinate(withNormalizedOffset: .zero)
@@ -57,15 +69,17 @@ extension NopeAppUITests {
         for towardEnd in [true, false] {
             var drags = 0
             var position = settingsListPosition(list)
-            while !(element.exists && element.isHittable && frame.contains(element.frame)) && drags < Self.maximumSettingsDrags {
+            // Below the navigation bar, which the iPad popover's list runs under.
+            while !isInSettingsView(element, in: app, list: frame) && drags < Self.maximumSettingsDrags {
+                let visible = visibleSettingsFrame(frame, in: app)
                 let row = element.exists ? element.frame : .null
-                if !row.isNull, row.height < frame.height, row.intersects(frame) {
+                if !row.isNull, row.height < visible.height, row.intersects(visible) {
                     // Partly in view and short enough to fit: a slow drag that ends held, so the
                     // list doesn't coast, moves the row's middle to the list's. A row 486 points
                     // tall in the 720-point iPad popover (Keep Night Mode After Astro at the
                     // largest text size) has only 234 points to land in, and a plain drag, which
                     // coasts about 375 points, stepped over them each way.
-                    let shift = max(-0.4, min(0.4, (frame.midY - row.midY) / frame.height))
+                    let shift = max(-0.4, min(0.4, (visible.midY - row.midY) / frame.height))
                     point(0.5).press(
                         forDuration: 0.05, thenDragTo: point(0.5 + shift), withVelocity: .slow, thenHoldForDuration: 0.3)
                 } else {
@@ -135,6 +149,12 @@ extension NopeAppUITests {
         assertSettingsRootRowsInOrder(app)
         // The rows that used to come and go: none appears or disappears when a switch changes.
         flipSwitch(settingsElement(app, "settings.nightMode"))
+        if isPad {
+            // Night Mode moves Settings from the popover to the night-mode sheet; the rows are
+            // found in the sheet once it is up.
+            waitUntil(timeout: .seconds(10)) { !app.popovers.firstMatch.exists && app.navigationBars["Settings"].exists }
+            settle()
+        }
         flipSwitch(settingsElement(app, "settings.signEachPhoto"))
         assertSettingsRootRowsInOrder(app)
         XCTAssertFalse(app.switches["Manual Controls"].exists, "Manual Controls left Settings (issue 77)")
@@ -447,7 +467,8 @@ extension NopeAppUITests {
         let window = app.windows.firstMatch.frame
         XCTAssertLessThan(bar.frame.minY, window.height * 0.1, "Settings opens as a popover")
         flipSwitch(settingsElement(app, "settings.nightMode"))
-        waitUntil(timeout: .seconds(5)) { bar.exists && bar.frame.minY > window.height * 0.1 }
+        // Read in one snapshot: the bar is replaced while Settings moves to the sheet.
+        waitUntil(timeout: .seconds(5)) { ((try? bar.snapshot())?.frame.minY ?? 0) > window.height * 0.1 }
         XCTAssertTrue(bar.exists, "Settings stays open")
         XCTAssertGreaterThan(bar.frame.minY, window.height * 0.1, "Settings is now the night-mode sheet")
         try audit(app, checksDynamicType: false, checksContrast: false)

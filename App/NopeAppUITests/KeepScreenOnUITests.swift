@@ -72,9 +72,9 @@ extension NopeAppUITests {
         for arguments in [Self.largestTextSize, Self.rightToLeft] {
             let app = launch("denied", extraArguments: arguments)
             openSettingsScreen(app)
-            // Near the end of a long list at the largest size: swipe until it is on screen.
-            let row = app.descendants(matching: .any).matching(identifier: "settings.keepScreenOn").firstMatch
-            for _ in 0..<30 where !(row.exists && row.isHittable) { app.swipeUp() }
+            // Near the end of a long list at the largest size: short drags inside the list until it
+            // is in view below the navigation bar.
+            let row = settingsElement(app, "settings.keepScreenOn")
             XCTAssertTrue(row.exists && row.isHittable, "Keep Screen On is in Settings")
             try audit(app, afterScrolling: true, checksDynamicType: arguments == Self.largestTextSize, checksContrast: !isPad)
             app.terminate()

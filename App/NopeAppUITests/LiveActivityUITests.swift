@@ -59,11 +59,9 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 10))
         openSettings(app)
         let toggle = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Live Activity")).firstMatch
-        var swipes = 0
-        while !(toggle.exists && toggle.isHittable) && swipes < 8 {
-            app.swipeUp()
-            swipes += 1
-        }
+        // Short drags inside the list, below the navigation bar: full-window swipes fling the
+        // iPad popover's lazy list past the row, or leave it under the bar.
+        scrollSettings(app, to: toggle)
         XCTAssertTrue(toggle.exists, "Settings offers the Live Activity where the device shows them")
         XCTAssertEqual(toggle.value as? String, "0", "off by default")
         XCTAssertTrue(element(app, containing: "Counts only; nope. sends nothing.").exists)
@@ -83,11 +81,11 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 10))
         openSettings(app)
         let toggle = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Live Activity")).firstMatch
-        var swipes = 0
-        while !(toggle.exists && toggle.isHittable) && swipes < 20 {
-            app.swipeUp()
-            swipes += 1
-        }
+        // The switch itself in view below the navigation bar: the row can be taller than the
+        // list, and the switch is at its top.
+        let liveActivitySwitch = app.switches.matching(NSPredicate(format: "label == %@", "Live Activity")).firstMatch
+            .switches.firstMatch
+        scrollSettings(app, to: liveActivitySwitch)
         XCTAssertTrue(toggle.exists)
         XCTAssertTrue(toggle.label.contains("nope. sends nothing."), "the explanation is read with the switch: \(toggle.label)")
         // The form's width: the window on iPhone, the Settings sheet on iPad.
@@ -96,7 +94,7 @@ extension NopeAppUITests {
         XCTAssertLessThan(toggle.frame.height, 1000, "the row is shorter than with the explanation beside the switch")
         XCTAssertEqual(toggle.value as? String, "0")
         // The switch itself, at the trailing end of the name; the text below it isn't a button.
-        app.switches.matching(NSPredicate(format: "label == %@", "Live Activity")).firstMatch.switches.firstMatch.tap()
+        liveActivitySwitch.tap()
         XCTAssertTrue(
             XCTWaiter().wait(
                 for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1'"), object: toggle)], timeout: 5)

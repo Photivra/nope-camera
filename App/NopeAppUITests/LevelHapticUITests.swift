@@ -63,10 +63,11 @@ extension NopeAppUITests {
         return element
     }
 
-    /// Opens a Settings row by its identifier, scrolling to it.
+    /// Opens a Settings row by its identifier, scrolling to it with ``settingsElement(_:_:)``, so
+    /// the row is below the iPad popover's navigation bar when it is tapped.
     @MainActor
     func openLevelSettingsRow(_ app: XCUIApplication, _ identifier: String) {
-        scrollIntoView(app, app.descendants(matching: .any).matching(identifier: identifier).firstMatch).tap()
+        settingsElement(app, identifier).tap()
     }
 
     /// The four audited variants of a Settings page: the default size, the largest accessibility
