@@ -14,7 +14,9 @@ import Foundation
 /// location or other personal data, and stays on the device.
 ///
 /// It copies every key ``SharedSettingsStore/isSettingsKey(_:)`` accepts, so a setting added later
-/// is included without changing this type.
+/// is included without changing this type: Shutter Sound (issue #128) among them, so the Lock
+/// Screen camera asks for silence exactly when the app does, and with no snapshot uses the
+/// default, off.
 public struct NopeSettingsSnapshot: Codable, Sendable, Equatable {
     /// The most bytes Apple allows in a `CameraCaptureIntent`'s `appContext` (LockedCameraCapture,
     /// "Creating a camera experience for the Lock Screen": "up to four KB").
@@ -53,13 +55,14 @@ extension NopeSettings {
     }
 
     /// Copies every stored setting a preset holds: all of ``makeSnapshot()`` except Assistant
-    /// Access, which no preset stores (`docs/design/assistant-access.md`, 3.5).
+    /// Access (`docs/design/assistant-access.md`, 3.5) and Shutter Sound (docs/plans/1.1.0.md,
+    /// decision 5), which no preset stores (``Key/presetExcludedKeys``).
     ///
     /// - Returns: The snapshot.
     /// - Throws: As ``makeSnapshot()``.
     func makePresetSnapshot() throws -> NopeSettingsSnapshot {
         let values = defaults.dictionaryRepresentation().filter {
-            SharedSettingsStore.isSettingsKey($0.key) && !Key.assistantKeys.contains($0.key)
+            SharedSettingsStore.isSettingsKey($0.key) && !Key.presetExcludedKeys.contains($0.key)
         }
         return NopeSettingsSnapshot(
             values: try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0))
