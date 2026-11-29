@@ -21,14 +21,14 @@ A topic file starts with a header of `key: value` lines between two `---` lines:
 | `kind` | Yes | `task`, `reference`, `concept` or `problem` |
 | `keywords` | No | Words people search with, separated by commas |
 | `index` | Yes | A to Z entries separated by semicolons, each `Entry`, then optionally ` > #anchor` (open at that heading) or ` (see)`, then optionally ` = identifier` (what the entry names) |
-| `settings`, `controls`, `screens` | No | Identifiers separated by commas, in the namespaces of `docs/TESTING.md`, "The manual" |
+| `settings`, `controls`, `screens` | No | Identifiers separated by commas, in the namespaces of `docs/TESTING.md`, "The manual": `settings.<SettingsID raw value>`, `q.<Q tile id>` (any `QuickControlItem(id: ...)` in `Sources/NopeUI`), `sheet.<name>`, `watch.<name>` |
 | `platforms` | No | `iphone`, `ipad`, `watch`; all when absent |
 | `needs` | No | One property of `SettingsSearch.Availability` |
 | `since` | Yes | The version the topic first describes |
 | `gate` | No | A gate of `gates.json` for the whole topic |
 | `claims` | No | Claim ids of the claim table in `docs/store/README.md` |
 | `related` | No | Topic ids to show as related, beyond the topics the body links to |
-| `tests` | Yes | `File` or `File/testName`, a Swift file in a test folder |
+| `tests` | Yes | `File` or `File/testName`, a Swift file in a test folder, or a repository check, `scripts/check-*.sh` |
 
 The body is a fixed subset of Markdown: paragraphs; `## Heading {#anchor}`; steps `1. `, a line
 that goes on a step indented by three spaces, with a picture inside a step; bullets `- `, a line
