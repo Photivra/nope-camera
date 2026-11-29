@@ -1046,7 +1046,4 @@ No string is added for these groups yet.
 
 The manual's own strings are in [manual-1.1.md](manual-1.1.md); only strings that belong in the app's catalogs and are not listed there go here.
 
-| # | Where | Text | H |
-| --- | --- | --- | --- |
-
-No string is added for these groups yet.
+None is added here. The strings of the reader and of the help links are R1 to R30 in [manual-1.1.md](manual-1.1.md), section 20.2, with their own numbers; one of them, R8 ("Help is part of the app. It works without a connection. It describes version %@."), is an H string and is read in the Honesty review with the strings of this document. The site-only sentences of the manual's pages are in section 20.6 there, and the store and home page text in [marketing-1.1.md](marketing-1.1.md). Numbers 270 to 289 stay unused.
