@@ -7,7 +7,7 @@ keywords: unprocessed, natural, no filter, noise reduction, sharpening, tone map
 index: As little processing; Unprocessed photos; Noise reduction, turned off; Sharpening, turned off; Tone mapping, turned off
 since: 1.0.0
 claims: C1, C2, C3, C10
-related: shoot-raw, look, processed-marker, honesty-screen
+related: shoot-raw, look, processed-marker, honesty-screen, compare
 tests: NeutralDevelopmentTests, ProcessedMarkerUITests
 ---
 

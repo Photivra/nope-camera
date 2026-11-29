@@ -7,7 +7,7 @@ keywords: warning, chip, alert, amber, triangle, storage, battery, heat, hot, to
 index: Warning chips; Storage Low > #storage; Storage Full > #storage; Battery Low > #battery; Light Unavailable > #light; Location On, warning > #location; Not Signed, chip > #chips; Heat, camera paused > #paused; Paused camera, messages > #paused
 since: 1.0.0
 claims: C7, C9
-related: photo-not-saved, not-signed, keep-screen-on
+related: photo-not-saved, not-signed, keep-screen-on, flash-and-light
 tests: StatusLineUITests, NopeAppUITests, LightAndNightModeUITests, KeepScreenOnTests
 ---
 

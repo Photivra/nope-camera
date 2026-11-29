@@ -9,7 +9,7 @@ settings: settings.presets, settings.presets.factoryDefaults, settings.presets.s
 controls: q.presets
 screens: settings.presets, sheet.presets
 since: 1.0.0
-related: find-a-setting, quick-menu
+related: find-a-setting, quick-menu, assistant-access
 tests: SettingsPresetsTests, PresetsUITests
 ---
 
