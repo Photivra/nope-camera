@@ -1663,8 +1663,13 @@ hazard in other tests, and the tests now follow these rules:
   depends on, which then ends with its photo, or in `launchCountingDown`'s 60-second countdown
   (`LensWhileBusyUITests.swift`). The same goes for a burst, which without a limit ends on its
   own at 50 photos (about 20 seconds in the `burst` scenario): it is stopped before the audit,
-  or the audited burst is left to end. A focus bracket that must outlast an audit or a trip to
-  the background takes 50 frames; an astro run keeps the 10-second start delay.
+  or the audited burst is left to end. A burst that ends at 50 photos has the card "Burst
+  stopped at 50 photos, the most one burst takes."; only a burst the person stops has the
+  "photos saved" summary, so a test that waits for the end of a burst left to end waits for
+  the first (`testBurstNightModeIsAllRed`), and one that may or may not have stopped it waits
+  for Start Burst and accepts either (`testBurstLargestText`). A focus bracket that must
+  outlast an audit or a trip to the background takes 50 frames; an astro run keeps the
+  10-second start delay.
 - **Scripted timings longer than a slow runner's steps.** The simulated level becomes level
   after 20 seconds (`SimulatedGravity`), the night-mode search test switches after 60 and 30
   seconds, the Shortcuts countdown tests use 30 seconds, and the Keep Screen On tests that act
