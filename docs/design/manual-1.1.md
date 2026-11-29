@@ -2,7 +2,7 @@
 
 Proposed 2026-11-28 for release 1.1.0, and accepted by the owner the same day with all sixteen decisions as recommended (section 18); not yet built; not in the screen counts of [README.md](README.md). A design and a plan, not a record of work done: no app code was changed, nothing was built or run, and no size was measured. The figures are HTML sketches in [`manual-1.1/`](manual-1.1/index.html). The build groups, the issues to file and the effect on the timeline are in [docs/plans/1.1.0.md](../plans/1.1.0.md), sections 3.62, 5.4e and 5.8.
 
-Contents: 1. What was decided · 2. Names · 3. Information architecture · 4. Search · 5. Help from each screen · 6. Entry points · 7. The topics for 1.1.0 · 8. One source · 9. The app's pages · 10. The site's pages · 11. Pictures · 12. Accessibility in the app · 13. Size · 14. Keeping a topic true · 15. Draft topics · 16. Figures · 17. What is unverified · 18. Decisions (owner, 2026-11-28)
+Contents: 1. What was decided · 2. Names · 3. Information architecture · 4. Search · 5. Help from each screen · 6. Entry points · 7. The topics for 1.1.0 · 8. One source · 9. The app's pages · 10. The site's pages · 11. Pictures · 12. Accessibility in the app · 13. Size · 14. Keeping a topic true · 15. Draft topics · 16. Figures · 17. What is unverified · 18. Decisions (owner, 2026-11-28) · 19. Decisions after the first review of topics
 
 ## 1. What was decided
 
@@ -345,7 +345,7 @@ Eighty topics. "Source of truth" names the code or design a topic is written fro
 | Take photos with VoiceOver (`voiceover`) | Task | What the camera announces, and adjusting controls | `ACCESSIBILITY.md`; the audits of every UI test | The manual pass recorded in `store/accessibility-status.json` |
 | Larger text and display settings (`larger-text`) | Reference | How the app follows text size, contrast, motion and color settings | `AppearanceUITests`, `ScreenAppearanceTests` | |
 | Voice Control, Switch Control and a keyboard (`voice-switch-keyboard`) | Reference | Names to say, and the keyboard commands | `ACCESSIBILITY.md` | As `voiceover` |
-| The Accessibility page (`accessibility-settings`) | Reference | The settings that help without looking at the screen: the level's tap, the self-timer, sounds | `SettingsUITests`, `LevelHapticUITests` | |
+| The Accessibility page (`accessibility-settings`) | Reference | The page's six information sections (Taking Photos, Siri and Shortcuts, Self-Timer and Burst, Focus and Exposure Lock, Feedback, Night Mode); it has no switches | `SettingsUITests`, `LevelHapticUITests` | |
 
 ### 11. If something goes wrong
 
@@ -354,7 +354,7 @@ Eighty topics. "Source of truth" names the code or design a topic is written fro
 | A photo was not saved (`photo-not-saved`) | Problem | Each message and what to do: Photos access, storage, a file that failed its check | `PhotoSaverTests`, `MetadataVerifierTests`, `CameraModelTests` | |
 | A photo was saved but not signed (`not-signed`) | Problem | The three reasons and where the app says so | `KeyAndManifestTests`, `PhotoDetailsUITests` | |
 | The camera asks for access (`camera-access`) | Problem | Camera, Photos and Location access, and where to change each | `CameraPermissionMappingTests`, `NopeAppUITests` | |
-| What a warning means (`warnings`) | Reference | Each chip over the picture: heat, low light, storage, the lens | `StatusLineTests`, `DeviceFeedbackUITests`, `SteadyHintUITests` | |
+| What a warning means (`warnings`) | Reference | Each chip over the picture (Not Signed, Storage Low and Storage Full, Battery Low, Light Unavailable, Location On), and each message that pauses the camera; heat is a pause message, not a chip | `CameraWarnings.swift`, `SessionStatusView.swift`; `StatusLineUITests`, `LightAndNightModeUITests`, `KeepScreenOnTests` | |
 | The camera paused (`camera-paused`) | Problem | Why the camera stops after a while without use, and how to resume | #179; `IdlePauseTests` | **R15** |
 | Devices and what each supports (`devices`) | Reference | Supported devices, and features that depend on the device | README.md, "Requirements" (word for word, as the support page) | |
 | Report a problem or ask a question (`get-help`) | Task | Send Feedback, GitHub, and what to include | #144; `FeedbackMessageTests`; `site/content/support.json` | #144 |
@@ -399,7 +399,7 @@ A topic is a header and a body. The header is a list of `key: value` lines betwe
 | `since` | Yes | The app version the topic first describes |
 | `gate` | No | A gate of `gates.json` for the whole topic |
 | `claims` | No | Claim numbers of the store's claim table that the topic's statements rest on, as `site/content/*.json` has them |
-| `tests` | Yes | The tests that prove what the topic says, as `File/testName` or a test file |
+| `tests` | Yes | The tests that prove what the topic says, as `File/testName` or a test file; or a check script, `scripts/check-*.sh`, where a script is the proof (section 19) |
 
 The body is a small, fixed subset of Markdown: paragraphs, `##` headings (each with a stable anchor, `## Choices {#choices}`), numbered steps, bullets, `**strong**`, notes (`> **Good to know.** …`), and five tokens:
 
@@ -915,3 +915,36 @@ The owner answered all sixteen questions on 2026-11-28, each as recommended. The
 | M14 | Does the manual ship complete or not at all? | **Complete:** all 80 topics, less dropped gates, or the release waits | (a) All 80 topics (less dropped gates) or the release waits; (b) ship with the 1.0.0 topics and the 1.1.0 topics that are ready, the rest as an A to Z entry that names the setting and its place | A to Z entries with no topic are what the coverage tests exist to prevent; the writing is not the longest group in any wave | MW |
 | M15 | Who reads every topic before release? | **The owner reads every topic** for this first edition; later releases, changed topics only | (a) The owner's Honesty review covers the manual, about three to four hours for 13,000 words; (b) the owner reviews the claims-marked sentences only (8.3) and a sample | For 1.1.0, the first edition; (b) for later releases, where only changed topics are read | The release |
 | M16 | Structured data on topic pages: `HowTo`, `TechArticle` and `BreadcrumbList` as in 10.2? | **All three:** `BreadcrumbList`, `HowTo` and `TechArticle` | (a) All three; (b) `BreadcrumbList` only | Each is what the page is; none makes a claim | MS |
+
+## 19. Decisions after the first review of topics
+
+Made by the design lead on 2026-11-28, after the review of group MW's first batch of topics (`docs/plans/notes-1.1/MW.md`). They correct or add to the sections named; none changes an owner decision of section 18.
+
+**Corrections to section 7.**
+
+- `warnings`: the camera has five warning chips, the builders of `CameraWarnings`: Not Signed, Storage (Low and Full), Battery Low, Light Unavailable and Location On. Heat is not a chip: it is one of the messages shown while the camera is paused (`SessionStatusView`), and the topic covers those messages under their own heading. The earlier line ("heat, low light, storage, the lens") was written from the design documents, not the code.
+- `accessibility-settings`: the Accessibility page holds six information sections and no switches. The topic says what each section explains and links to the topics of the features it names.
+- `buttons`: the code has nothing of its own for a headphone remote, so the topic has no headphone part for now and its title is "Buttons and a keyboard". The gate `headphone-remote` stays pending until device check 35 (issue 81) is done; it is then marked shipped, with a part added to the topic, or dropped.
+- The gate `accessibility-pass` holds the topics `voiceover` and `voice-switch-keyboard` until the manual pass is recorded in `store/accessibility-status.json`, as section 7 already says in words.
+
+**Tooling: group MT, now.**
+
+| Change | Why |
+| --- | --- |
+| `q.` identifiers are read from every Swift file of `Sources/NopeUI`, not only `QuickControls.swift` | The tiles Grid, Level, Focus Peaking, Readout, Compare and Presets are declared in other files and could not be named by a topic or an A to Z entry |
+| `tests:` accepts a check script, `scripts/check-*.sh`, that exists in the repository | For `no-connections` the proof is `scripts/check-no-networking.sh`, not a Swift test |
+
+**Tooling: with group MA**, together with `ManualCoverageTests` (section 14), which needs the same lists from the code.
+
+| Change | Until then |
+| --- | --- |
+| Namespaces for drive modes, App Intents (Siri and Shortcuts actions), warning chips, Pro Tools rows and the camera-access screens | Their A to Z entries carry no identifier |
+| A checked list of interface names that are drawn in code and have no String Catalog key ("Q", "AE/AF", the lens labels such as "0.5×" and "1×"), so that a renamed one fails the build | They are written in bold, as words |
+| Optional: `{ui:Key}` for a string with device variants, by naming the variant | The string is paraphrased, saying no more than the app's own sentence |
+
+A string with a placeholder (a Siri phrase with the application's name, a sentence with a measured value) stays paraphrased in a topic, never stronger than the app's sentence. Where the sentence is a statement of section 8.3, the app's string is split instead, as below.
+
+**For group K's wording sweep.**
+
+- **Compare.** The sentence in the comparison view about the second photo (`ComparisonScreen.swift`) holds a measured delay, so a topic cannot quote it. It is split into two strings: the first keeps the delay; the second, with no placeholder, is "It may combine several frames, and it may differ from what other camera apps save." The topic `compare` then quotes the second with `{ui:…}`. Until then the topic's paraphrase stays and is read in the Honesty review. No claim is added to the store's claim table for it.
+- **Astro.** The sentence at the head of Astro Settings (`AstroText.honesty`) says "single RAW frames" and "doesn't … process them". Astro saves each frame in the formats chosen, so with RAW off the saved files are developed copies. The string is to be corrected in the sweep, with the owner's Honesty review; the topic `astro` uses its own sentence until the corrected string can be quoted.
