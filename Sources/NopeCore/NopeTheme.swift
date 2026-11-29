@@ -187,6 +187,37 @@ public struct NopeTheme: Hashable, Sendable, Codable {
         self.accent = accent
     }
 
+    /// The keys a theme is stored under.
+    private enum CodingKeys: String, CodingKey {
+        /// ``identifier``.
+        case identifier
+        /// ``background``.
+        case background
+        /// ``foreground``.
+        case foreground
+        /// ``accent``.
+        case accent
+    }
+
+    /// Reads a stored theme. A provided theme is read by its identifier alone and gets the
+    /// colors this version of the app gives it, so a stored copy never keeps out-of-date or
+    /// altered colors for a provided theme; only Custom reads its stored two colors.
+    ///
+    /// - Parameter decoder: The decoder.
+    /// - Throws: `DecodingError` when the identifier is missing or unknown, or Custom's colors
+    ///   are missing.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let identifier = try container.decode(Identifier.self, forKey: .identifier)
+        if let provided = Self.provided(identifier) {
+            self = provided
+            return
+        }
+        self.init(
+            .custom, background: try container.decode(NopeRGB.self, forKey: .background),
+            foreground: try container.decode(NopeRGB.self, forKey: .foreground))
+    }
+
     /// A theme of the person's own two colors. They are kept as given, already 8-bit sRGB
     /// (``NopeRGB/init(clampingRed:green:blue:)`` clamps a picked color), and not checked.
     ///
@@ -309,8 +340,38 @@ public struct NopeThemePalette: Hashable, Sendable {
     /// label (the background) to the selected fill (the text color).
     public static let selectedSecondaryShare = 0.23
 
-    /// The contrast secondary text keeps on the background and on rows: 4.5:1 (WCAG 2.2, 1.4.3).
+    /// The contrast secondary text keeps on every color it is drawn on (``secondaryGrounds``):
+    /// 4.5:1 (WCAG 2.2, 1.4.3).
     public static let secondaryMinimum = 4.5
+
+    /// The opacity of the panel color over the picture in the backing behind cards, readouts and
+    /// the Q panel: 90% (`NopeMaterial.backingDimming` in DesignTokens.swift). The rest is the
+    /// scene, so the backing's worst cases are the panel at 90% over white and over black.
+    public static let panelBackingOpacity = 0.9
+
+    /// Every color secondary text is drawn on: the background, rows, the fill of buttons, and
+    /// the two worst cases of the backing over the picture (the panel at ``panelBackingOpacity``
+    /// over white and over black), each mixed per sRGB component.
+    ///
+    /// - Parameters:
+    ///   - background: The background.
+    ///   - row: The rows of settings pages.
+    ///   - controlFill: The fill of unselected buttons.
+    ///   - panel: The panel color over the picture.
+    /// - Returns: The colors, in that order.
+    public static func secondaryGrounds(
+        background: NopeRGB, row: NopeRGB, controlFill: NopeRGB, panel: NopeRGB
+    ) -> [NopeRGB] {
+        let scene = 1 - panelBackingOpacity
+        return [
+            background, row, controlFill, panel.mixed(toward: .white, by: scene), panel.mixed(toward: .black, by: scene),
+        ]
+    }
+
+    /// The colors secondary text is drawn on in this palette (``secondaryGrounds``).
+    public var secondaryGrounds: [NopeRGB] {
+        Self.secondaryGrounds(background: background, row: row, controlFill: controlFill, panel: panel)
+    }
 
     /// The background: the camera's rows, the viewer and pages.
     public let background: NopeRGB
@@ -354,7 +415,7 @@ public struct NopeThemePalette: Hashable, Sendable {
     /// text, darker under light text), so text keeps its contrast on them; a background with no
     /// room to step away steps toward the text color instead, as 1.0.0 does. Secondary text and
     /// idle words are the text color mixed toward the background, raised in steps of 0.01 until
-    /// secondary text keeps 4.5:1 on the background and on rows.
+    /// secondary text keeps 4.5:1 on the background, rows, button fills and the backing over the picture.
     ///
     /// - Parameters:
     ///   - background: The background.
@@ -382,10 +443,11 @@ public struct NopeThemePalette: Hashable, Sendable {
         separator = row.mixed(toward: foreground, by: Self.separatorShare)
 
         // Shares in hundredths, so the steps are exact.
+        let grounds = Self.secondaryGrounds(background: background, row: row, controlFill: controlFill, panel: panel)
         var secondary = Int((Self.secondaryShare * 100).rounded())
         while secondary < 100 {
             let color = background.mixed(toward: foreground, by: Double(secondary) / 100)
-            if min(color.contrast(with: background), color.contrast(with: row)) >= Self.secondaryMinimum { break }
+            if grounds.allSatisfy({ color.contrast(with: $0) >= Self.secondaryMinimum }) { break }
             secondary += 1
         }
         labelSecondary = background.mixed(toward: foreground, by: Double(secondary) / 100)
@@ -425,11 +487,13 @@ public enum NopeThemeState {
     }
 
     /// Sets the theme to draw: the chosen theme, or Standard in Night Mode. Views that read a
-    /// token are drawn again only when the drawn theme changes.
+    /// token are drawn again only when the drawn theme changes. Called on the main actor, where
+    /// SwiftUI draws; readers on any thread take the lock.
     ///
     /// - Parameters:
     ///   - chosen: The person's theme.
     ///   - isNightMode: Whether Night Mode is on.
+    @MainActor
     public static func draw(_ chosen: NopeTheme, isNightMode: Bool) {
         shared.draw(chosen, isNightMode: isNightMode)
     }
@@ -462,6 +526,7 @@ public enum NopeThemeState {
         /// - Parameters:
         ///   - chosen: The person's theme.
         ///   - isNightMode: Whether Night Mode is on.
+        @MainActor
         func draw(_ chosen: NopeTheme, isNightMode: Bool) {
             let theme = NopeTheme.resolved(chosen: chosen, isNightMode: isNightMode)
             guard lock.withLock({ value.theme }) != theme else { return }

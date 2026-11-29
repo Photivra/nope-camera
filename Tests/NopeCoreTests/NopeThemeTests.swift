@@ -56,6 +56,9 @@ struct NopeThemeTests {
         #expect(text.contrast(with: palette.controlFill) >= 4.5, "\(theme.identifier): text on buttons")
         #expect(palette.labelSecondary.contrast(with: palette.background) >= 4.5, "\(theme.identifier): secondary")
         #expect(palette.labelSecondary.contrast(with: palette.row) >= 4.5, "\(theme.identifier): secondary on rows")
+        for ground in palette.secondaryGrounds {
+            #expect(palette.labelSecondary.contrast(with: ground) >= 4.5, "\(theme.identifier): secondary on \(ground)")
+        }
         #expect(palette.stripIdle.contrast(with: palette.background) >= 4.5, "\(theme.identifier): idle words")
         #expect(palette.selectedLabel.contrast(with: palette.selectedFill) >= 7, "\(theme.identifier): selected")
         #expect(
@@ -65,15 +68,20 @@ struct NopeThemeTests {
     }
 
     /// The ratios the design lists for each theme (release-1.1.md, 13.4), to two decimals: text on
-    /// the background, on rows and on buttons, and the least of secondary text on the background
-    /// and on rows.
+    /// the background, on rows and on buttons, the least of secondary text on the background and
+    /// on rows, and the least of secondary text on every color it is drawn on (the button fill
+    /// and the backing at its worst over white and over black included).
     @Test(arguments: [
-        (NopeTheme.standard, 21.00, 17.04, 12.63, 7.86), (.hotPink, 7.93, 10.47, 12.79, 4.94),
-        (.green, 8.09, 11.69, 14.85, 4.85), (.red, 7.92, 11.81, 14.99, 4.54), (.blue, 10.30, 13.84, 16.38, 5.76),
-        (.orange, 8.91, 11.41, 13.54, 5.29), (.purpleAndYellow, 8.63, 10.89, 12.26, 4.83),
-        (.white, 17.01, 13.63, 11.25, 4.88), (.gray, 8.86, 12.45, 15.33, 5.24),
+        (NopeTheme.standard, 21.00, 17.04, 12.63, 7.86, 5.83), (.hotPink, 7.93, 10.47, 12.79, 4.94, 4.61),
+        (.green, 8.09, 11.69, 14.85, 5.04, 4.57), (.red, 7.92, 11.81, 14.99, 4.54, 4.54),
+        (.blue, 10.30, 13.84, 16.38, 5.76, 5.09), (.orange, 8.91, 11.41, 13.54, 5.29, 4.86),
+        (.purpleAndYellow, 8.63, 10.89, 12.26, 5.43, 4.59), (.white, 17.01, 13.63, 11.25, 5.60, 4.62),
+        (.gray, 8.86, 12.45, 15.33, 5.24, 4.62),
     ])
-    func theRatiosOfTheDesign(theme: NopeTheme, onBackground: Double, onRows: Double, onButtons: Double, secondary: Double) {
+    func theRatiosOfTheDesign(
+        theme: NopeTheme, onBackground: Double, onRows: Double, onButtons: Double, secondary: Double,
+        secondaryEverywhere: Double
+    ) {
         let palette = theme.palette
         func rounded(_ value: Double) -> Double { (value * 100).rounded() / 100 }
         #expect(rounded(palette.label.contrast(with: palette.background)) == onBackground)
@@ -82,6 +90,8 @@ struct NopeThemeTests {
         let least = min(
             palette.labelSecondary.contrast(with: palette.background), palette.labelSecondary.contrast(with: palette.row))
         #expect(rounded(least) == secondary)
+        let everywhere = palette.secondaryGrounds.map { palette.labelSecondary.contrast(with: $0) }.min() ?? 0
+        #expect(rounded(everywhere) == secondaryEverywhere)
     }
 
     // MARK: Standard
@@ -155,8 +165,18 @@ struct NopeThemeTests {
         #expect(red.palette.labelSecondary == red.background.mixed(toward: red.foreground, by: 0.71))
         let below = red.background.mixed(toward: red.foreground, by: 0.70)
         #expect(min(below.contrast(with: red.background), below.contrast(with: red.palette.row)) < 4.5)
-        let green = NopeTheme.green
-        #expect(green.palette.labelSecondary == green.background.mixed(toward: green.foreground, by: 0.69))
+        // Green, White and Purple and Yellow are raised for the button fill and the backing over
+        // the picture: 0.71, 0.73 and 0.75. The others keep 0.69.
+        for (theme, share) in [
+            (NopeTheme.green, 0.71), (.white, 0.73), (.purpleAndYellow, 0.75), (.standard, 0.69), (.hotPink, 0.69),
+            (.blue, 0.69), (.orange, 0.69), (.gray, 0.69),
+        ] {
+            let palette = theme.palette
+            #expect(palette.labelSecondary == theme.background.mixed(toward: theme.foreground, by: share))
+            guard share > 0.69 else { continue }
+            let one = theme.background.mixed(toward: theme.foreground, by: share - 0.01)
+            #expect(palette.secondaryGrounds.contains { one.contrast(with: $0) < 4.5 }, "\(theme.identifier)")
+        }
         // Idle words are never fainter than secondary text.
         for theme in NopeTheme.provided {
             #expect(
@@ -182,6 +202,27 @@ struct NopeThemeTests {
         #expect(NopeRGB(clampingRed: .nan, green: .infinity, blue: -.infinity) == NopeRGB(red: 0, green: 255, blue: 0))
         #expect(NopeRGB(clampingRed: 0x40 / 255, green: 0xC8 / 255, blue: 0xE0 / 255) == NopeRGB(hex: 0x40C8E0))
         #expect(NopeRGB(hex: 0xFF40C8E0) == NopeRGB(hex: 0x40C8E0))
+    }
+
+    /// A stored provided theme is read by its identifier: its stored colors are ignored, so it
+    /// always has this version's colors. Custom keeps its stored colors; a stored Custom without
+    /// them, or an unknown identifier, is an error.
+    @Test func aStoredProvidedThemeTakesItsCurrentColors() throws {
+        let decoder = JSONDecoder()
+        let altered = Data(
+            #"{"identifier":"hotPink","background":{"red":1,"green":2,"blue":3},"foreground":{"red":4,"green":5,"blue":6}}"#
+                .utf8)
+        #expect(try decoder.decode(NopeTheme.self, from: altered) == .hotPink)
+        let bare = Data(#"{"identifier":"standard"}"#.utf8)
+        #expect(try decoder.decode(NopeTheme.self, from: bare) == .standard)
+        let custom = Data(
+            #"{"identifier":"custom","background":{"red":1,"green":2,"blue":3},"foreground":{"red":4,"green":5,"blue":6},"accent":{"red":7,"green":8,"blue":9}}"#
+                .utf8)
+        let decoded = try decoder.decode(NopeTheme.self, from: custom)
+        #expect(decoded == .custom(background: NopeRGB(red: 1, green: 2, blue: 3), foreground: NopeRGB(red: 4, green: 5, blue: 6)))
+        #expect(decoded.accent == nil)
+        #expect(throws: DecodingError.self) { try decoder.decode(NopeTheme.self, from: Data(#"{"identifier":"custom"}"#.utf8)) }
+        #expect(throws: DecodingError.self) { try decoder.decode(NopeTheme.self, from: Data(#"{"identifier":"teal"}"#.utf8)) }
     }
 
     @Test func colorsAndThemesRoundTrip() throws {
@@ -258,6 +299,7 @@ struct NopeThemeTests {
         #expect(NopeTheme.resolved(chosen: theme, isNightMode: false) == theme)
     }
 
+    @MainActor
     @Test func theDrawnThemeIsStandardUntilAThemeIsChosen() {
         #expect(NopeThemeState.drawn.theme == .standard)
         #expect(NopeThemeState.drawn.palette == NopeTheme.standard.palette)
@@ -294,6 +336,7 @@ struct NopeThemeTests {
     ///   - store: The store.
     ///   - change: What to do after the tracked read.
     /// - Returns: Whether the tracked read was invalidated.
+    @MainActor
     static func invalidates(_ store: NopeThemeState.Store, _ change: () -> Void) -> Bool {
         let fired = Fired()
         withObservationTracking {
@@ -308,6 +351,7 @@ struct NopeThemeTests {
     /// A tracked read of the drawn theme is invalidated when the drawn theme changes, and only
     /// then, so a view that reads a token is drawn again in the new colors without a new identity.
     /// The test uses a store of its own, so the other tests keep drawing Standard.
+    @MainActor
     @Test func aThemeChangeInvalidatesATrackedRead() {
         let store = NopeThemeState.Store()
         #expect(store.drawn.theme == .standard)
