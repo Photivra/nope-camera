@@ -530,7 +530,10 @@ Figure: [release-1.1/level-up.svg](release-1.1/level-up.svg).
 - **The figure is the top-down level's:** a fixed ring and an inner circle that moves toward the side that is raised. Seen from below, with the screen facing down, the circle must still move the way the tilt looks on the screen: tipping an edge toward the person moves the circle toward that edge of the screen. The signs of pitch and roll are set for that and held by unit tests; the device check confirms them by eye.
 - **Between the three levels:** the horizon level shows between the two ranges. Each two-axis level has its own hysteresis, so near 30° from straight up or down the level that is showing stays.
 - **The tap** (`LevelTapRule`, [level-haptic.md](level-haptic.md)) plays as the up level becomes level, with the same rules and hold-backs as the top-down level. Moving from one level to another never plays it by itself.
-- **Words:** VoiceOver value "Pointing straight up, level" and "Pointing up, not level" (strings 142, 143); the Level explanation and the Accessibility page name straight up as well as straight down (string 144); search keywords gain "up", "ceiling", "sky".
+- **Words:** VoiceOver value "Pointing straight up, level" and "Pointing up, not level" (strings 142, 143); the Level explanation names straight up as well as straight down (string 144); search keywords gain "up", "ceiling", "sky".
+  - The announcement when the up level becomes level is string 142, the same words as its value, as the top-down level announces its own; it is posted at low priority by the same code path. The element keeps its label, "Level".
+  - The Accessibility page needs no new sentence: its one sentence about the level ("…and marks the moment the level is level.") names no direction and stays true. [level-haptic.md](level-haptic.md) gains the up level in its table of levels and in its two-axis paragraph, in the words of this section.
+- **States:** not shown (Level off, or the device between the ranges, where the horizon level shows); pointing up and tilted (panel A); pointing straight up and level (panel B). There is no loading or error state: without motion data no level is drawn, as today. iPad has the figure, the words and the announcement and no tap, as for the other levels. The Lock Screen camera shows it like the app does.
 - **Accessibility:** as the top-down level: an announcement at low priority when it becomes level, never color alone (the circles meet and thicken), white with a dark edge on the picture, red in Night Mode, no animation beyond the circle's movement, which follows the device.
 
 ## 16. "Cryptographically signed" (issue 139)
@@ -770,6 +773,10 @@ Figure: [release-1.1/camera-rows.html](release-1.1/camera-rows.html).
 - **Readouts and setting tiles.** Text keeps `NopeSpace.xs` (8 pt) from each side of its tile, and never less than `NopeSpace.xxs` (4 pt). A value that does not fit is handled in this order: (1) shown in full; (2) scaled down, to 85% at most (`minimumScaleFactor(0.85)`); (3) the unit word moves up beside the mode letter ("M ISO" above "12,096"), so the number is whole. A value is never cut, rounded or abbreviated. VoiceOver reads the same label and value in all three forms.
 - **The edge fade.** A row that scrolls is clipped at its container's edge. At an edge with content beyond it, the content fades out over `NopeSize.edgeFade` (16 pt, a new token) by an alpha mask; at an edge with nothing beyond it there is no fade. The fade follows scrolling. With Reduce Transparency it is a plain clip. The mask has no color of its own, so it is the same in Night Mode and in every theme. Right to left it is mirrored.
 - **Where.** The drive strip and the manual readout row, and any other row of the camera screen that scrolls sideways. Not Q.
+  - In 1.0.0 one row of the camera screen scrolls: the drive strip's fallback row (`DriveStrip.swift`, its `ScrollView`). The manual readout row does not scroll, so today it gets the inset rule and no fade; the modifier is applied to it only if a later change makes it scroll.
+  - If a layout scrolls a row down a column instead of sideways, the fade is on the top and bottom edges by the same rule (`edgeFade(axis: .vertical)`); the modifier takes the axis for that.
+- **What the fade does not change.** A word under the fade keeps its full 44 pt target and can be tapped; the fade is not a control, takes no touches and has no label. The selected word is scrolled fully clear of the fade, so its filled capsule is never drawn half faded. With Increase Contrast the fade stays (it marks hidden content and hides no state); a word's outline fades with the word.
+- **The states of a row:** fits (no scrolling, no fade); scrolls, at the start (a fade at the trailing edge only); in the middle (both edges); at the end (the leading edge only). A row whose content exactly fills its container has no fade.
 
 ### 25.3 Build notes
 
@@ -887,6 +894,9 @@ Figure: [release-1.1/clean-view.html](release-1.1/clean-view.html).
 - **A margin of 24 pt** at the bottom edge is left out, for the system's Home gesture.
 - **Off** in the scrolling layout at the largest text sizes, as the picture's swipe is; off while Q is open; never on Q or its tiles.
 - VoiceOver, Voice Control and Switch Control keep the Hide Controls and Show Controls buttons. The swipe is a shortcut only.
+- **What the empty area is.** Everything of the camera screen outside the picture that is not a control: the space around and between the controls in the rows below the picture (or in the column beside it), and, in clean view, the whole shutter row apart from the shutter and Show Controls. The band above the picture is not part of it (the status line, and the system's own swipes from the top edge). A touch that starts in a row's gap between two controls counts; one that starts on a control's 44 pt target does not, even outside its visible shape.
+- **The same result as on the picture.** The swipe sends the same action as the picture's (`setCleanView`), so the animation, the Reduce Motion behavior, the haptic and the VoiceOver announcement, where the picture's swipe has them, are the same; nothing new is announced. A sideways drag, or one shorter than 60 pt, does nothing, and the drive strip still scrolls sideways under a drag that starts on it.
+- **Also off:** while a dial, the exposure control or a mode card is open over the rows (the touch is theirs), and while a sheet is presented. In the Lock Screen camera it works as in the app.
 
 ### 30.2 The status bar and the Home indicator (issue 175)
 
@@ -896,12 +906,30 @@ Figure: [release-1.1/clean-view.html](release-1.1/clean-view.html).
 - Warnings about the photo stay where they are and do not move into the space the bar leaves.
 - Start in Clean View opens with the bars hidden. iPad: the same, in Split View and Stage Manager where the system allows it (device check 31).
 - What iOS always shows stays: the Dynamic Island and the camera-in-use dot. The system's swipes keep working.
+- **The rule, in full.** `SystemBarsRule` takes the screen (camera or viewer), clean view and Night Mode, and returns two values: whether the status bar is hidden, and whether the Home indicator is asked to hide.
+
+  | Screen | Clean view | Night Mode | Status bar | Home indicator |
+  | --- | --- | --- | --- | --- |
+  | Camera | off | off | shown | shown |
+  | Camera | on | off | hidden | hidden |
+  | Camera | off | on | hidden, with the indicator of section 31 | hidden, as in 1.0.0 |
+  | Camera | on | on | hidden, with the indicator of section 31 | hidden |
+  | Viewer | either | off | shown | shown |
+  | Viewer | either | on | hidden, with the indicator of section 31 | hidden, as in 1.0.0 |
+
+  Every other screen is outside the rule and keeps what 1.0.0 does. A sheet over the camera (Settings, Presets, Appearance, Photo Details) does not set the bars itself; on iPhone the system is expected to keep the camera's choice while a sheet is over it (to confirm on the Simulator in the first build step, `SystemBarsUITests`). A full-screen cover (Pro Tools, Compare) shows the system's status bar as in 1.0.0, in Night Mode too.
+- **The Home indicator is asked to hide, not hidden outright.** `persistentSystemOverlays(.hidden)` is a request: iOS fades the indicator a moment after the last touch and shows it again when the screen is touched, as it already does in Night Mode in 1.0.0. The app never defers the system's edge gestures (`defersSystemGestures` is not used), so one swipe up from the bottom edge goes Home, as always. How long the fade takes, and that the first swipe works, are confirmed by eye in device check 31. A UI test cannot see the Home indicator: the rule's unit tests and the device check cover it.
+- **The kept top inset** is remembered for the window's current size and orientation and forgotten when either changes, so a rotated iPad or a resized window never keeps a stale inset. On a device whose safe area does not change when the bar hides (a Dynamic Island or a notch), nothing needs keeping and nothing is added.
+- **Assistive technologies.** Hiding the status bar removes the system's time, signal and battery from VoiceOver's elements on that screen. In Night Mode the app's own indicator reads the time and battery (section 31); in clean view without Night Mode nothing replaces them, by design: clean view shows the picture and the shutter. Notification Center and Control Center stay reachable from the top edge, and Home and the App Switcher from the bottom edge, with VoiceOver's own edge gestures; that is the system's behavior and is confirmed in device check 31 with VoiceOver on. Voice Control and Switch Control are not affected: neither bar is one of the app's controls.
+- **States:** Start in Clean View (hidden from the first frame of the camera; the launch screen itself shows the system's bar, as it must); leaving the app and returning (the rule is applied again; nothing is stored); the Lock Screen camera (the same rule; what iOS allows there is device check 32); iPad in a resizable window, where iPadOS may keep its own window controls and bar (nothing is forced; the picture still does not move); first run, camera access declined and no camera (not the camera screen's ready state: the bars show).
 
 ### 30.3 The guide page (issue 174)
 
 - A page, "Hide the Controls", after Lenses, so that the two pages about gestures on the picture are together: page 5 of 8. The page order is the enum's order; its raw values are not stored (`GuideInvitation` stores one Boolean).
 - Text (string 174): "Swipe down on the picture, or on the empty space below it, to hide everything except the shutter. Swipe up to bring the controls back. While the controls are hidden, the status bar is hidden too. Hide Controls in the Quick Menu and the Show Controls button do the same. Warnings about the photo always show. With VoiceOver or Switch Control, use the Hide Controls and Show Controls buttons."
-- The words "or on the empty space below it" ship only with issue 166, and the status bar sentence only with issue 175: the page describes what the same release does.
+- The words "or on the empty space below it" ship only with issue 166, and the status bar sentence only with issue 175: the page describes what the same release does. Each form is a whole string, never a sentence joined on: string 174 with both, string 213 without issue 166, string 214 without issue 175, and with neither the text is string 213 without its third sentence.
+- The page's title is a heading, its text one element, then the link, then the page number, as on the other pages. The illustration is decoration and is hidden from VoiceOver, as the others are. The link has the guide's existing hint and closes the guide before Settings opens at the row.
+- In the column layout the empty space is beside the picture, not below it; the page's words stay "below it", because the guide's illustration and the phone's upright layout are the common case, and the Hide Controls button is named for everything else.
 - A link, "Start in Clean View", to its Settings row, through the page's existing `link`.
 - The illustration, in the guide's style: the picture with a downward arrow and the shutter below it; legible at the largest text size, in light and dark, red in Night Mode.
 - The guide's page count changes from 7 to 8 in the UI tests, `docs/TESTING.md` and the support page.
@@ -922,6 +950,32 @@ Figure: [release-1.1/night-status.html](release-1.1/night-status.html).
 - **Sideways and iPad:** the same two corners of the window.
 - **The Lock Screen camera** uses the same screen, so the same rule; what iOS allows there is device check 32.
 - **Build:** `SystemBarsRule` and `NightStatus` (the label and the fill, from a time and a `BatteryReading`) in `NopeCore`; a new `NopeUI/NightStatusIndicator.swift`. The viewer's two lines are added by the group that has `PhotoViewer.swift` in that wave.
+
+The states and measures, so that nothing is left to the build:
+
+- **The two parts.** Leading: the time. Trailing: the percentage, then the bolt while charging, then the battery outline. Right to left the two sides swap, as the system's bar does, and the trailing group keeps its order mirrored.
+- **The battery outline:** 24 by 12 pt with a 3.5 pt corner and a 1 pt line, a 2 by 4 pt cap on its end, and an inner bar inset 2 pt whose width is the level's share of the inside, never under 2 pt while the level is above 0. Outline, bar, bolt (`bolt.fill`) and text are all the night text red. It scales with the text (`@ScaledMetric`, relative to `caption`).
+- **The level shown** is the reported level as a percentage rounded to the nearest 5; a level above 0 that would round to 0 shows 5%. iOS reports the level in steps of 5% today, so the rounding only makes the rule exact for the unit tests.
+
+  | Battery | Shown | VoiceOver (string 175) |
+  | --- | --- | --- |
+  | 45%, not plugged in | 10:42 PM · 45% and the outline | "10:42 PM, battery 45 percent" |
+  | 80%, plugged in | 22:42 · 80%, the bolt and the outline | "22:42, battery 80 percent, charging" |
+  | 100%, plugged in | 100%, the bolt and the full outline: iOS reports plugged in, not whether it is still charging, and the bolt means plugged in, as in the system's bar | "…, battery 100 percent, charging" |
+  | 10% or less, not plugged in | The same red, no other color, no blinking. The Battery Low warning, where 1.0.0 shows it, is separate and unchanged | As the first row |
+  | Low Power Mode | No sign of its own: the system marks it with yellow, which Night Mode cannot show. The Battery Low warning names Low Power Mode where it shows | As the first row |
+  | Level unknown (the Simulator), or a device without a battery | The time alone; no percentage, bolt or outline, and no placeholder | "10:42 PM" |
+
+- **Time:** the locale's short time with hour and minute ("10:42 PM", "22:42"), following the person's 12- or 24-hour setting even when it differs from the locale's default, with the locale's own digits. It changes on the minute and when the system's clock, time zone or 12- or 24-hour setting changes. No seconds and no date.
+- **Where it sits.** Inside the band above the picture that the status bar leaves (the kept top inset of section 30.2), centered on that band's height, which on a phone with a Dynamic Island or a notch is the island's center line (by eye, device check 32). On such a phone (a top inset of 44 pt or more in the upright window) each part is centered in the outer third of the width on its side, clear of the island and of the screen's rounded corners. On iPad, and on a phone without an island or notch, the time is `NopeSpace.m` (16 pt) from the leading edge and the battery the same from the trailing edge. The indicator is never drawn over the picture, a warning or a control, and takes no taps.
+- **Held sideways on iPhone** the camera's interface stays upright in the window and its controls turn in place (`UprightUnit`, as in 1.0.0); the indicator does not turn and stays in the same band, as the system's bar does for this app. On iPad it is at the top of the window in every orientation and window size.
+- **Text size.** `caption` semibold with monospaced digits, following Dynamic Type up to `xxxLarge`. The band's height is the system's and does not grow, so above that size, and wherever a part would be wider than its third or taller than the band, the part is scaled down to fit and never wraps or moves into the picture; at the accessibility sizes a touch and hold shows it in the Large Content Viewer, with the words of string 175.
+- **With clean view:** unchanged; it is the one thing besides the picture, the shutter, Show Controls and warnings that clean view shows in Night Mode (panel D).
+- **With a theme (section 13):** Night Mode draws with Standard's night colors, so the indicator is the same red on black whatever theme is chosen.
+- **Under other things:** a sheet over the camera leaves the indicator showing in the band above the sheet's top edge on iPhone; the privacy cover of section 10 covers it with everything else; a full-screen cover (Pro Tools, Compare) is not the camera screen, so it shows the system's bar as in 1.0.0 and no indicator.
+- **When it appears and goes:** with Night Mode, at once, with the fade the rest of Night Mode uses and no movement; Reduce Motion needs nothing more. Turning Night Mode on from Control Center or from Q is the same.
+- **VoiceOver and the others.** One static element, first in the camera screen's order, with string 175 as its label and no value, hint or action; not a button. It is not announced when the minute changes. Voice Control shows no name for it (nothing to activate). Differentiate Without Color: charging is the bolt, the level is the number and the bar.
+- **Battery use.** The time is drawn by `TimelineView(.everyMinute)` only while the indicator is on screen; the battery comes from the reading the app already refreshes when iOS reports a change (`DeviceStatus`). Nothing polls.
 
 ## 32. Burst without a Burst Limit (issue 180)
 
