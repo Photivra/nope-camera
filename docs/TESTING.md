@@ -155,7 +155,9 @@ What `check-manual.sh` fails on:
   title, its summary or its body outside a `{ui:...}` token. A quoted string is the app's own
   reviewed text and covers only itself, so a sentence the topic types around it still needs a
   claim.
-- **The structure.** A topic in no group or in two; a screen claimed by two topics; an A to Z
+- **The structure.** A `related:` topic that is unknown or the topic itself (`related` in the
+  app's file is the topics the body links to, then those `related:` adds); a topic in no group
+  or in two; a screen claimed by two topics; an A to Z
   entry given twice, or pointing to a missing heading; an identifier of `released-ids.txt` that
   no longer exists (a removed topic is listed under `"removed"` in `manual.json` with its
   replacement); a language folder other than `en-US`, which is not built yet.

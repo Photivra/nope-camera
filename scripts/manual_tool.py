@@ -53,9 +53,9 @@ TEST_FOLDERS = ("Tests", "App")
 HEADER_KEYS = {
     "id": True, "title": True, "summary": True, "kind": True, "keywords": False, "index": True,
     "settings": False, "controls": False, "screens": False, "platforms": False, "needs": False,
-    "since": True, "gate": False, "claims": False, "tests": True,
+    "since": True, "gate": False, "claims": False, "tests": True, "related": False,
 }
-LIST_KEYS = {"keywords", "settings", "controls", "screens", "platforms", "claims", "tests"}
+LIST_KEYS = {"keywords", "settings", "controls", "screens", "platforms", "claims", "tests", "related"}
 KINDS = ("task", "reference", "concept", "problem")
 PLATFORMS = ("iphone", "ipad", "watch")
 GATE_STATES = ("pending", "shipped", "dropped")
@@ -831,6 +831,18 @@ def resolve_topic(topic, group, ctx):
     for span in iter_spans(blocks):
         if span.get("topic") and span["topic"] != topic_id and span["topic"] not in related:
             related.append(span["topic"])
+    # Related: the topics the body links to, then those the header's related: adds (the site
+    # shows at least two on each topic page, design 10.2).
+    for other in header.get("related", []):
+        if other == topic_id:
+            report.error(path, "related: names the topic itself")
+        elif other not in ctx.topic_files and other not in ctx.planned:
+            report.error(path, f"related: unknown topic {other!r}")
+        elif other not in ctx.topic_files or not ctx.topic_files[other]["included"]:
+            if ctx.release:
+                report.error(path, f"related: {other!r} is in no output")
+        elif other not in related:
+            related.append(other)
     for span in iter_spans(blocks):
         span.pop("pending-link", None)
     out = {

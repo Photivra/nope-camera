@@ -255,6 +255,12 @@ expect fail "an entry that is no SettingsID" "is no SettingsID raw value" "json_
 expect fail "an entry no topic names" "is named by no topic" "json_set manual/settings.json 'd[\"settings.fastShutter\"] = {\"title\": \"Fast Shutter\", \"place\": \"Camera\"}'"
 expect fail "an entry without its place" "needs its title and its place" "json_set manual/settings.json 'del d[\"settings.formats\"][\"place\"]'"
 
+# Related topics.
+expect pass "related: adds to the topics the body links to" "" "sub $beta 'Back to [Alpha](topic:alpha).' 'Back to Alpha.' && sub $beta 'index: Beta' \$'index: Beta\\nrelated: alpha, gamma, delta' && rebuild && python3 -I -c 'import json, sys; d = json.load(open(\"Sources/NopeUI/Resources/Manual/en.lproj/manual.json\")); sys.exit(next(t for t in d[\"topics\"] if t[\"id\"] == \"beta\")[\"related\"] != [\"alpha\"])'"
+expect fail "related: an unknown topic" "related: unknown topic 'nowhere'" "sub $beta 'index: Beta' \$'index: Beta\\nrelated: nowhere'"
+expect fail "related: the topic itself" "names the topic itself" "sub $beta 'index: Beta' \$'index: Beta\\nrelated: beta'"
+expect fail "related: a topic in no output, at the release" "related: 'delta' is in no output" "sub $beta 'index: Beta' \$'index: Beta\\nrelated: delta'" --release
+
 # The body's subset (8.2).
 expect fail "an unknown {ui:} key" "is not a key of the String Catalogs" "sub $alpha '{ui:Done}' '{ui:Gone}'"
 expect fail "a {ui:} key with plural variants" "has plural, device or phrase variants" "sub $alpha '{ui:Done}' '{ui:%lld photos}'"

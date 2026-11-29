@@ -24,7 +24,9 @@ Top level, format 1:
 
 A topic: `id`, `title`, `summary`, `kind` (`task`, `reference`, `concept`, `problem`), `group`,
 `keywords`, `settings`, `controls`, `screens`, `platforms` (all three when the source names none),
-`needs` (a property of `SettingsSearch.Availability`, or `null`), `since`, `related` (topic ids),
+`needs` (a property of `SettingsSearch.Availability`, or `null`), `since`, `related` (topic ids:
+the topics the body links to, in order, then those the header's `related:` adds; only topics in
+the output),
 `blocks` and `hash`.
 
 `blocks`, in order:
