@@ -277,6 +277,18 @@ PAGE_CASES = [
     ("help: llms help list", "llms.txt", "](https://nope.photivra.com/help/shoot-raw/index.md)", "](https://nope.photivra.com/help/shoot-raw/)", 'under "Help"'),
     ("help: llms broken link", "llms.txt", "](https://nope.photivra.com/help/shoot-raw/index.md)", "](https://nope.photivra.com/help/nowhere.md)", "not a file of this site"),
     ("help: llms-full extra", "llms-full.txt", 'title: "Shoot RAW"', 'title: "Shoot RAW"\nhash: 0', "holds a topic that isn't built"),
+    ("help: one-page text", "help/all/index.html", '<h3 id="shoot-raw">Shoot RAW</h3>', '<h3 id="shoot-raw">Shoot RAWs</h3>', "its text is not every group and topic"),
+    ("help: home list", "help/index.html", "<span>Save each photo", "<span>Saves each photo", "the topics nav doesn't list every topic"),
+    ("help: A to Z entries", "help/a-z/index.html", "<span>Settings › More › About and Licenses</span>", "<span>About</span>", "the entries are not the manual's A to Z"),
+    ("help: Related items", "help/shoot-raw/index.html", "Processed</a><span>Why", "Processed</a><span>Because", "the Related list is not"),
+    ("help: llms-full is the Markdown", "llms-full.txt", "# Shoot RAW\n", "# Shoot RAW!\n", "is not the topics' Markdown files joined"),
+    ("help: index.json keywords", "help/index.json", '"keywords": [', '"keywords": ["x", ', "keywords is not the topic's"),
+    ("help: index.json groupTitle", "help/index.json", '"groupTitle": "Start here"', '"groupTitle": "Begin"', "groupTitle is not its group's title"),
+    ("help: HowTo name", "help/shoot-raw/index.html", '{"@type":"HowTo","name":"Shoot RAW"', '{"@type":"HowTo","name":"Shoot"', "name or headline and description"),
+    ("help: TechArticle headline", "help/fast-shutter/index.html", '"headline":"Fast Shutter"', '"headline":"Fast"', "name or headline and description"),
+    ("help: breadcrumb names", "help/shoot-raw/index.html", '"name":"Choose what gets saved"', '"name":"Saving"', "the breadcrumb data"),
+    ("help: breadcrumb starts at the site", "help/index.html", '"name":"Photivra Nope Camera"', '"name":"Home"', "the breadcrumb data"),
+    ("help: duplicate id", "help/shoot-raw/index.html", '<nav class="pager"', '<p id="check">x</p><nav class="pager"', "ids used more than once: check"),
     ("help: home budget", "help/index.html", "</main>", "<p>" + os.urandom(12000).hex() + "</p></main>", "over 16384"),
     ("help: all budget", "help/all/index.html", "</main>", "<p>" + os.urandom(45000).hex() + "</p></main>", "over 71680"),
 ]
@@ -311,7 +323,24 @@ def page_cases(tree, good):
 
 
 def help_cases(tree, good):
-    """The manual's rules that need more than one replacement in one file."""
+    """The manual's rules that need more than one replacement in one file, and what the good build holds."""
+    global passed
+    topic = (good / "help/shoot-raw/index.html").read_text()
+    home = (good / "help/index.html").read_text()
+    if 'href="/help/" aria-current="true">Help' in topic and 'href="/help/" aria-current="page">Help' in home:
+        passed += 1
+    else:
+        failures.append("help: the header's Help link is aria-current=page on /help/ and true under it")
+    spec = importlib.util.spec_from_file_location("site_manual", tree / "scripts/site_manual.py")
+    site_manual = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(site_manual)
+    escapes = {"3. Three": "3\\. Three", "- dash": "\\- dash", "# hash": "\\# hash", "a*b": "a\\*b"}
+    for text, wanted in escapes.items():
+        if site_manual.md_escape(text) == wanted:
+            passed += 1
+        else:
+            failures.append(f"help: Markdown escape of {text!r} is {site_manual.md_escape(text)!r}, not {wanted!r}")
+
     def mutated(change):
         tmp = tempfile.mkdtemp()
         out = pathlib.Path(tmp) / "site"
@@ -440,6 +469,10 @@ def build_cases(base):
     tree, out = fresh("help-claims")
     edit(tree, "site/content/help.json", '"h1": {"md": "Help", "claims": ["none"]}', '"h1": {"md": "Help"}')
     expect("help: claims of the help sentences", build(tree, out), False, "no \"claims\"")
+
+    tree, out = fresh("reserved-anchor")
+    edit(tree, "manual/en-US/shoot-raw.md", "## Good to know {#notes}", "## Good to know {#related}")
+    expect("help: a heading anchor the page already uses", build(tree, out), False, "the anchor #related")
 
     # A removed topic leaves a noindex page that links its replacement.
     tree, out = fresh("removed-topic")

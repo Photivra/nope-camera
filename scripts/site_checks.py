@@ -23,6 +23,7 @@ import argparse
 import collections
 import datetime
 import gzip
+import html
 import html.parser
 import importlib.util
 import json
@@ -90,6 +91,7 @@ class Page(html.parser.HTMLParser):
         super().__init__(convert_charrefs=True)
         self.elements = []  # (tag, attrs dict, line)
         self.ids = set()
+        self.id_counts = collections.Counter()
         self.text = []
         self.scripts = []  # (attrs, content)
         self._script = None
@@ -112,6 +114,7 @@ class Page(html.parser.HTMLParser):
         self.elements.append((tag, attributes, self.getpos()[0]))
         if "id" in attributes:
             self.ids.add(attributes["id"])
+            self.id_counts[attributes["id"]] += 1
         if tag == "head":
             self._in_head = True
         elif self._in_head:
@@ -615,6 +618,9 @@ class Checks:
                 self.fail("manual", f"{address}: the meta description has {len(description)} characters; "
                                     f"{DESCRIPTION_RANGE[0]} to {DESCRIPTION_RANGE[1]}")
             self.heading_outline(address, page)
+            twice = sorted(i for i, n in page.id_counts.items() if n > 1)
+            if twice:
+                self.fail("manual", f"{address}: ids used more than once: {', '.join(twice)}")
             for tag, attrs, line in page.elements:
                 if tag == "img" and not (attrs.get("width") and attrs.get("height") and attrs.get("alt", "").strip()):
                     self.fail("manual", f"{address} line {line}: an image without width, height and alternative text")
@@ -643,6 +649,9 @@ class Checks:
                 hrefs = [a.get("href") for t, a, _ in self.pages[address][1].elements if t == "a"]
                 if sm.topic_path(new) not in hrefs:
                     self.fail("manual", f"{address}: the stub of a removed topic doesn't link its replacement {sm.topic_path(new)}")
+        self.home_list(topics)
+        self.a_to_z(topics, places, labels)
+        self.all_page(topics, places)
         self.links_in(topics)
         self.depth()
         self.index_json(topics)
@@ -699,6 +708,12 @@ class Checks:
             at = next((i for i, (a, b) in enumerate(zip(actual, expected)) if a != b), min(len(actual), len(expected)))
             self.fail("manual", f"{address}: the page's text is not the topic's text, from …{actual[max(0, at - 30):at + 30]!r} "
                                 f"(the topic has …{expected[max(0, at - 30):at + 30]!r})")
+        topics = {t["id"]: t for t in self.document["topics"]}
+        related = [(sm.topic_path(r), topics[r]["title"], topics[r]["summary"]) for r in topic["related"] if r in topics]
+        html_text = file.read_text(encoding="utf-8")
+        section = re.search(r'<h2 id="related">.*?</ul>', html_text, re.S)
+        if list_items(section.group(0) if section else "") != related:
+            self.fail("manual", f"{address}: the Related list is not the topic's related topics, each with its title and summary")
         if topic["kind"] == "task" and not page.steps:
             self.fail("manual", f"{address}: a task topic with no <ol class=\"steps\">")
 
@@ -734,6 +749,20 @@ class Checks:
 
         for item in graph:
             walk(item, 0)
+        article = next((item for item in graph if isinstance(item, dict) and item.get("@type") in ("HowTo", "TechArticle")), None)
+        if article and topic:
+            name = article.get("name") if article["@type"] == "HowTo" else article.get("headline")
+            if name != topic["title"] or article.get("description") != topic["summary"]:
+                self.fail("manual", f"{address}: the structured data's name or headline and description are not the topic's title and summary")
+        crumbs = next((item for item in graph if isinstance(item, dict) and item.get("@type") == "BreadcrumbList"), {})
+        names = [entry.get("name") for entry in crumbs.get("itemListElement", [])]
+        positions = [entry.get("position") for entry in crumbs.get("itemListElement", [])]
+        text = self.pages[address][0].read_text(encoding="utf-8")
+        visible = re.search(r'<nav aria-label="[^"]*"><ol class="crumbs">(.*?)</ol></nav>', text, re.S)
+        shown = [html.unescape(re.sub(r"<[^>]+>", "", li)) for li in re.findall(r"<li[^>]*>(.*?)</li>", visible.group(1))] if visible else \
+            [h for level, h, _ in page.headings if level == 1]
+        if names != [self.site_manual.APP_NAME] + shown or positions != list(range(1, len(names) + 1)) or len(names) < 2:
+            self.fail("manual", f"{address}: the breadcrumb data {names} is not the site's name, then the page's breadcrumbs {shown}")
         howto = next((item for item in graph if isinstance(item, dict) and item.get("@type") == "HowTo"), None)
         if howto and topic:
             steps = []
@@ -764,6 +793,51 @@ class Checks:
             page = self.pages.get(self.address(target))
             if not page or parsed.fragment not in page[1].ids:
                 self.fail("manual", f"{where}: the structured data names {url}, an anchor that isn't there")
+
+    def home_list(self, topics):
+        """/help/'s topics nav: every topic, group by group, each as its title and summary."""
+        if HELP not in self.pages:
+            return
+        text = self.pages[HELP][0].read_text(encoding="utf-8")
+        nav = re.search(r'<nav aria-label="Help topics">(.*?)</nav>', text, re.S)
+        expected = [(self.site_manual.topic_path(t), topics[t]["title"], topics[t]["summary"])
+                    for group in self.document["groups"] for t in group["topics"]]
+        if list_items(nav.group(1) if nav else "") != expected:
+            self.fail("manual", f"{HELP}: the topics nav doesn't list every topic in group order, each with its title and summary")
+
+    def a_to_z(self, topics, places, labels):
+        """/help/a-z/ lists every A to Z entry, in order (digits and symbols last), with its address and place."""
+        address = f"{HELP}a-z/"
+        if address not in self.pages:
+            return
+        sm = self.site_manual
+        see = labels["azSee"]["md"]
+        expected = []
+        for entry in sorted(self.document["index"], key=lambda e: sm.letter_of(e["entry"]) == "#"):
+            topic = topics[entry["topic"]]
+            if entry.get("see"):
+                place = see.replace("{title}", topic["title"])
+            else:
+                words = sm.setting_words(entry.get("id", ""), places) if entry.get("id", "").startswith("settings.") else None
+                place = words or topic["title"]
+            expected.append((sm.topic_path(entry["topic"], entry.get("anchor")), entry["entry"], place))
+        if list_items(self.pages[address][0].read_text(encoding="utf-8")) != expected:
+            self.fail("manual", f"{address}: the entries are not the manual's A to Z, in order, each with its address and place")
+
+    def all_page(self, topics, places):
+        """/help/all/ holds every group and every topic, in order: titles, summaries and text."""
+        address = f"{HELP}all/"
+        if address not in self.pages:
+            return
+        sm = self.site_manual
+        parts = []
+        for group in self.document["groups"]:
+            parts.append(group["title"])
+            for topic_id in group["topics"]:
+                topic = topics[topic_id]
+                parts += [topic["title"], topic["summary"], sm.site_text(self.tool, topic, places), topic["title"]]
+        if sm.normalize(self.pages[address][1].topic_text or "") != sm.normalize("\n".join(parts)):
+            self.fail("manual", f"{address}: its text is not every group and topic of the manual, in order")
 
     def links_in(self, topics):
         """Every topic page has links in from at least two other topic pages (design, 10.2)."""
@@ -818,9 +892,12 @@ class Checks:
             for key, wanted in (("url", self.site_manual.topic_path(topic["id"])), ("markdown", self.site_manual.markdown_path(topic["id"]))):
                 if entry.get(key) != base + wanted or self.resolve(wanted) is None:
                     self.fail("manual", f"help/index.json: {topic['id']}'s {key} is not {base + wanted}, a file that was built")
-            for key in ("title", "summary", "kind", "group", "hash"):
+            for key in ("title", "summary", "kind", "group", "hash", "keywords"):
                 if entry.get(key) != topic[key]:
                     self.fail("manual", f"help/index.json: {topic['id']}'s {key} is not the topic's")
+            group_title = next((g["title"] for g in self.document["groups"] if g["id"] == topic["group"]), None)
+            if entry.get("groupTitle") != group_title:
+                self.fail("manual", f"help/index.json: {topic['id']}'s groupTitle is not its group's title")
 
     def markdown(self, topics, places):
         sm = self.site_manual
@@ -885,6 +962,10 @@ class Checks:
                                 "and each topic's Markdown address")
         full = self.out / "llms-full.txt"
         text = full.read_text(encoding="utf-8") if full.exists() else ""
+        joined = "\n".join((self.out / self.site_manual.markdown_path(t).lstrip("/")).read_text(encoding="utf-8")
+                            for t in topics if (self.out / self.site_manual.markdown_path(t).lstrip("/")).exists())
+        if text != joined:
+            self.fail("manual", "llms-full.txt is not the topics' Markdown files joined, in order")
         for topic_id, topic in topics.items():
             if text.count(f"hash: {topic['hash']}\n") != 1:
                 self.fail("manual", f"llms-full.txt doesn't hold {topic_id} exactly once")
@@ -897,6 +978,12 @@ class Checks:
         for group in (self.promises, self.links, self.search, self.truth, self.size, self.manual):
             group()
         return self.failures
+
+
+def list_items(text):
+    """(address, link text, line) of each <li><a href=…>…</a><span>…</span></li> in a piece of HTML."""
+    return [(html.unescape(href), html.unescape(re.sub(r"<[^>]+>", "", name)), html.unescape(re.sub(r"<[^>]+>", "", line)))
+            for href, name, line in re.findall(r'<li[^>]*><a href="([^"]*)"[^>]*>((?:(?!</a>).)*)</a><span>((?:(?!</span>).)*)</span></li>', text, re.S)]
 
 
 def unescape(text):
