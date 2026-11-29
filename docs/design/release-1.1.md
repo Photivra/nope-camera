@@ -226,13 +226,13 @@ For the Honesty review. "H" marks a sentence that states what is or is not prote
 | 112 | The same, when the copy is too large | The Lock Screen camera can't receive these settings: together they are too large for iOS to pass on. It is still using your earlier settings. · Try Again | H |
 | 113 | VoiceOver, when a hand-off is confirmed after a notice | The Lock Screen camera has your settings. | H |
 | 114 | Settings, notice, only if the copy can't be read back (R8) | nope. sent this change to the Lock Screen camera but can't confirm that it arrived. | H |
-| 115 | Honesty, What No App Can Remove | Deleting Is Not Erasing · Deleting a photo removes the file. It does not overwrite the iPhone's storage, which can keep deleted data for a time. nope. can't erase storage. | H |
-| 116 | Honesty, What No App Can Remove | Copies Outside nope. · A copy you shared, or saved somewhere else, is held by the person, app or service that has it. nope. can't reach, change or delete it. | H |
+| 115 | Honesty, What No App Can Remove | Deleting Is Not Erasing · Deleting a photo removes the file. It does not overwrite the iPhone's storage, which can keep deleted data for a time. Photivra Nope Camera can't erase storage. | H |
+| 116 | Honesty, What No App Can Remove | Copies Outside the App · A copy you shared, or saved somewhere else, is held by the person, app or service that has it. Photivra Nope Camera can't reach, change or delete it. | H |
 | 117 | Honesty, What No App Can Remove | Backups to a Computer · A backup of this iPhone to a Mac or PC is not encrypted unless you select Encrypt local backup. Without it, anyone who can open the computer's files can read the backup. | H |
-| 118 | Honesty, What No App Can Remove | Updates to nope. · An update to nope. can read everything nope. can read, and could add a network connection this version does not have. nope. can't protect against its own updates. | H |
-| 119 | Honesty, an entry on sharing (after device check 15) | Sharing from nope. · Share in nope. sends the file as saved, or a copy without optional details, as you choose in When Sharing. The app you send it to may rename it or add its own details. | H |
-| 120 | Honesty, an entry on the Lock Screen camera (only if R8 passes) | The Lock Screen Camera's Settings · The Lock Screen camera uses a copy of your settings. nope. checks that each change arrived, and Settings tells you when one has not. | H |
-| 121 | Honesty, an entry on what the app leaves (after device check 16; each part only if its check passed) | What nope. Leaves on This iPhone · nope. keeps your settings. It adds nothing about your photos to system search or the clipboard, and removes its temporary files after each save and share. | H |
+| 118 | Honesty, What No App Can Remove | Updates to the App · An update to Photivra Nope Camera can read everything the app can read, and could add a network connection this version does not have. The app can't protect against its own updates. | H |
+| 119 | Honesty, an entry on sharing (after device check 15) | Sharing from the App · Share in Photivra Nope Camera sends the file as saved, or a copy without optional details, as you choose in When Sharing. The app you send it to may rename it or add its own details. | H |
+| 120 | Honesty, an entry on the Lock Screen camera (only if R8 passes) | The Lock Screen Camera's Settings · The Lock Screen camera uses a copy of your settings. Photivra Nope Camera checks that each change arrived, and Settings tells you when one has not. | H |
+| 121 | Honesty, an entry on what the app leaves (after device check 16; each part only if its check passed) | What the App Leaves on This iPhone · Photivra Nope Camera keeps your settings. It adds nothing about your photos to system search or the clipboard, and removes its temporary files after each save and share. | H |
 
 Notes on strings 25, 31 to 34, 51 and 101 to 121:
 
@@ -245,6 +245,7 @@ Notes on strings 25, 31 to 34, 51 and 101 to 121:
 - **Strings 111 to 114** follow R8. 114 is used only if the app cannot read the copy back.
 - **Strings 115 to 118** each wait for their claim and source (section 12). "For a time" in 115 is kept only if the source supports it.
 - **Strings 119 to 121** are written last, by group K, from what the device checks recorded; the text here is the most that can be said if every check passes.
+- **Names (2026-11-29).** Strings 115, 116 and 118 to 121 are written here by the naming rule of section 24: the full name once in each entry, "the app" after it and in the headings. "This iPhone" and "the iPhone's" are device variants (iPad), as the screen's other entries are.
 - **"Share Clean" is not used** in the interface.
 
 The other strings from 13 to 100 are for issue 83 and are in [release-1.2.md](release-1.2.md), section 9, with their numbers unchanged. Strings 122 to 151, for the issues added on 2026-11-22, are in section 23.
@@ -382,9 +383,9 @@ The limits that issue 83's design listed for the Honesty screen, and that hold w
 | --- | --- | --- | --- |
 | (exists) | The Sensor's Noise Pattern | Unchanged: the verified wording of claim 9 | Claim 9 |
 | 115 | Deleting Is Not Erasing | Deleting a photo removes the file; it does not overwrite the iPhone's storage | Apple Platform Security, on how files are deleted on flash storage; to be read and cited as a new claim |
-| 116 | Copies Outside nope. | A copy shared or saved elsewhere is held by whoever has it; the app cannot reach it | Follows from add-only access (claim on the photo library) and from the app having no network code |
+| 116 | Copies Outside the App | A copy shared or saved elsewhere is held by whoever has it; the app cannot reach it | Follows from add-only access (claim on the photo library) and from the app having no network code |
 | 117 | Backups to a Computer | A backup to a Mac or PC is not encrypted unless Encrypt local backup is selected | Apple, "About encrypted backups on your iPhone, iPad, or iPod touch" (source H13 in [release-1.2.md](release-1.2.md), 10.9) |
-| 118 | Updates to nope. | An update can read what the app can read and could add a network connection; the app cannot protect against its own updates | The hardening research's addendum on issue 83; pairs with the existing entry This Build and the Source (claim 15) |
+| 118 | Updates to the App | An update can read what the app can read and could add a network connection; the app cannot protect against its own updates | The hardening research's addendum on issue 83; pairs with the existing entry This Build and the Source (claim 15) |
 
 Rules:
 
@@ -393,6 +394,41 @@ Rules:
 - **Release 1.2.0 adds to these** for captures kept in the app (the lock, backups of the store, Advanced Data Protection, the High-Risk Checklist link); it does not rewrite them.
 - Search finds the entries by "delete", "erase", "backup", "update" and "shared".
 - Accessibility: the entries are the existing `HonestyStatement` pattern: a heading and a paragraph, one VoiceOver element each, wrapping at every text size.
+
+### 12.1 What each Honesty string waits for
+
+Group K is last and writes only what the checks have shown (plan, 5.4b). This table names, for every string marked H in sections 6, 23, 38 and 39, the result it waits for. A string ships as drafted only when that result supports it; otherwise it is cut back to what was shown, or left out. "Named before" says whether this document named the result before the audit of 2026-11-29. The rows that say "no" or "partly" were filled in by the audit from the plan's sections 4 and 7, and are confirmed by the design lead.
+
+| Strings | Built by | Waits for | Named before |
+| --- | --- | --- | --- |
+| 2, 3, 3b, 5, 6 | C (6: K's screen, C's entry) | R2 (device check 1), then device check 2. String 3 only if the ringer and volume sentence is confirmed there; otherwise 3b | Partly: "if confirmed on a device", without the check |
+| 8 to 12 | D (12 with E) | R3 (device check 3) and device check 4, with the unit tests of each save state | No |
+| 25, 51 | G | R7 (device check 13) | Yes |
+| 31, 31b, 32, 34, 105, 109 | G | The read-back test of the copy, and device check 15 | No (31 and 32 named a review, not a check) |
+| 33, 103 | G | Claim 9, word for word; device check 15 for "and possibly to the individual phone" | Yes |
+| 106 | G | The unit tests of `SessionPhotos` (the file is no longer held). No device check | No |
+| 107a, 107b | G | R9 | Yes |
+| 111 to 114, 120 | H (120: K) | R8 (device check 14) | Yes |
+| 115 to 118 | K | Each its claim and source (the table above), decision 26, and device check 18 | Yes |
+| 119 | K | Device check 15 | Yes |
+| 121 | K | Device check 16, part by part | Yes |
+| 127 | T2 | The metadata tests unchanged with each theme applied, and device check 20 | No |
+| 130 to 133 | M (132: K) | Claim 22 (what a signature covers) and the 1.0.0 explanation they restate; decision 26. No device check: the sentences claim no more than the 1.0.0 text | No |
+| 136, 139 | M | Device check 22 (App Privacy Report after both links) | No |
+| 136b | M | The support page's sentence, by the site check that compares the two | Partly |
+| 145 to 147 | L (147: K) | R11, decision 52 and device check 19 | 146 and 147 yes; 145 no |
+| 148 | O | The simulated failure test, and device check 24 | No |
+| 149, 150 | P | R3 for the margin, and device check 24 | Partly: section 21 names R3 |
+| 151 | P | Device check 23 | Yes |
+| 156, 164, 165, 166, 254 | V | Device check 29 for the results and reasons; device check 30 for the count and the summary | No |
+| 168, 250 | V (the phone's card: SE) | Device check 30 | No: 26.5 named it for the grace period only |
+| 171 | SE | The unit tests that a hidden mode still runs from Siri, Shortcuts and the watch, and device check 36 | Partly: "checked against the build" |
+| 176 | K | A new numbered claim for the App Store's totals, with Apple's page and the date read, and the site check against the policy | No claim was named |
+| 180, 182, 189 | LM (189: K) | R16 (device check 33) | Yes |
+| 190 | CP | R15 (device check 28), and only if the pause is built | Yes |
+| 255 | K | Issue 197: a unit test that an Astro frame is saved in exactly the chosen formats, and the owner's Honesty review (decision 26) | New |
+
+Strings 184 to 188 are withdrawn (section 38) and wait for nothing.
 
 ## 13. Appearance themes (issue 138)
 
@@ -519,6 +555,13 @@ Figure: [release-1.1/feedback-about.svg](release-1.1/feedback-about.svg).
 - **How mail is handled** (string 136b) is the support page's sentence, word for word, so one review covers the site and the app.
 - **Accessibility:** each row is a link with a hint that says it leaves the app ("Opens Mail.", "Opens in your browser."), and its address as the value. The footers wrap at every text size. Night Mode: red on black, like the rest of About.
 - **Rule to update:** AGENTS.md, "Prevention first", allows an `https` link opened by a tap; the mail link needs the same sentence (decision 54).
+- **States of the section** (added 2026-11-29):
+  - *As drawn (panel A):* the two rows and their footers. Neither row shows its address; the address is the row's VoiceOver value ("hello@photivra.com", "github.com/Photivra/nope-camera/issues").
+  - *Mail did not open (panel C):* "did not open" is the system's answer to the open call (`OpenURLAction`'s completion with `false`), and nothing else. The Send Feedback row stays and can be tapped again; the address appears under it as its own line of selectable text (`textSelection(.enabled)`, as on the license text), and string 141 replaces the footer's first paragraph (string 136). The second paragraph (136b) stays. The state lasts until the About screen is left, or until a later tap on the row opens Mail.
+  - *The GitHub link did not open:* nothing is shown, as for the Source Code row today.
+  - *iPad:* the draft's second line and the footer say "iPadOS" (a device variant of strings 136 and 140, not joined text). In the Settings popover the section is the same.
+- **VoiceOver, in full:** Send Feedback is a link, value the address, hint string 137. Report a Problem on GitHub is a link, value its address, hint "Opens in your browser." (the string the Privacy Policy row already uses). When Mail does not open, string 141 is announced once and focus stays on the row; the address is one element whose label is the address, with no button trait. Voice Control names are the two titles.
+- **Other settings:** at the largest text size the titles and footers wrap and nothing is cut; right to left the address and the GitHub path stay left to right; Increase Contrast and Differentiate Without Color need nothing more, because no state is shown by color.
 
 ## 15. Level: pointing straight up (issue 152)
 
@@ -544,6 +587,9 @@ Figure: [release-1.1/welcome-signing.svg](release-1.1/welcome-signing.svg).
 - **Not changed:** the short status words (Signed, Not Signed, Saved and signed.), the VoiceOver results, the watch and Siri answers, and Photo Details, which names Content Credentials and its parts already.
 - **"Since it was signed", not "since it was taken".** The issue's sentence says "since it was taken". The signature is made when the file is written, a moment after the capture, and it shows whether the file changed after that. The existing explanation already says "since it was signed"; the new strings keep that.
 - **What the word may claim:** that the signature is a cryptographic one (it is: a Content Credentials signature made with a new key for each photo). It does not say who took the photo, and "It is not proof: anyone could make a file that says the same" stays wherever it is today.
+- **The guide (found 2026-11-29).** The how-to guide of 1.0.0 has no sentence about signing (`GuideView.swift` on `int-1.1.0`), so issue 139 changes nothing in it. The rule above applies to any guide or Help text written for 1.1.0 that mentions signing.
+- **The Welcome screen at the largest text size:** statement 2 is two lines longer than today at the default size. The screen already scrolls its statements above a fixed Continue; nothing else changes, and the audit runs at the largest size on the narrowest iPhone.
+- **VoiceOver** reads each statement as one element, as today. Nothing is announced that was not before.
 
 ## 17. The viewer's Close, where Last Photo was (issue 143)
 
@@ -554,6 +600,25 @@ Figure: [release-1.1/viewer-close.svg](release-1.1/viewer-close.svg).
 - **The other actions** stay trailing. When Photo Details, Share… (section 7) and Open in Photos do not fit on one line they wrap into two lines, centered on Close; two lines are 80 pt, inside the smallest row. Close never moves for them.
 - **At accessibility text sizes** both screens use full-width rows and the rule does not apply.
 - **Tests and figures:** a UI test compares the two frames on each size and layout; the viewer figures in `screens/` are redrawn.
+
+### 17.1 A swipe down that is canceled (issue 196)
+
+No figure: the viewer returns to the place it is drawn in today.
+
+- **What exists.** `dismissDrag` in `PhotoViewer.swift` moves the viewer with `dismissOffset` and dims the black behind it by the same value. Since commit `fff3991` (in `int-1.1.0`) the drag is measured in the screen's coordinate space, so the viewer stays under the finger and the release distance is the finger's travel. The offset is set back to zero only when the drag ends. A drag that iOS cancels never ends: the gesture is turned off when a second finger starts a pinch (zooming disables it), and iOS can take the touch away (an incoming call, Control Center, the app switcher, a rotation). The viewer can then stay shifted down and dimmed until the next drag ends. A drag that starts down and turns sideways keeps its last offset until release. Not yet confirmed on a device (device check 25).
+- **The rule.** The viewer is away from its place only while a release there would close it. The offset is a pure function of the drag in progress, and of nothing else:
+  - while a drag is in progress, the photo is at fit, and the drag is more down than sideways: the offset is the drag's downward travel;
+  - in every other case it is zero: no drag, a drag that has turned sideways or upward, a zoomed photo, the scrolling arrangement, Reduce Motion.
+- **Canceled is not released.** When a drag stops without a release (a second finger, a pinch, the system taking the touch, the gesture being turned off, the scene leaving the foreground, a change of size or rotation), the viewer returns to its place, the black returns to full, and the viewer stays open. A canceled drag never closes the viewer, however far it had traveled. Only a release past a third of the page's height closes it, as today.
+- **A pinch during a drag** zooms the photo from its place at fit: the offset is zero before the zoom is drawn, so the photo does not zoom from a shifted position.
+- **A drag that turns sideways** returns the viewer at once, with the motion below. If it turns down again before release, the viewer follows again; the release decides as today (down, and past a third of the height).
+- **Motion.** The return uses `NopeMotion.panel`, the same as a short swipe returning today. With Reduce Motion the viewer never follows the finger, so there is nothing to return; a canceled drag does nothing, and a release past the distance closes with the fade, as today.
+- **What moves together.** The offset moves the whole viewer: the photo, its facts, the actions and, in Night Mode, the indicator of section 31. The dimming is worked out from the same value, so the two cannot disagree.
+- **Build.** The offset is state that belongs to the gesture and is cleared by the system when the gesture ends for any reason (`@GestureState`, with the return animation in its reset transaction), in place of the `@State` set in `onChanged`. Assumption, to be shown by the test below: that turning the gesture off with `isEnabled` clears it too. So that the rule does not depend on that, the offset is also worked out by a pure function, `PhotoViewerFacts.dismissOffset(translation:isZoomed:layout:reduceMotion:)`, which returns zero whenever the photo is zoomed, and the release rule becomes `PhotoViewerFacts.closesOnRelease(translation:predictedEnd:pageHeight:isZoomed:)`. `ACCESSIBILITY.md`, "Last Photo viewer", gains the canceled case in its input table.
+- **Accessibility.** Nothing changes for VoiceOver, Switch Control or the keyboard: they close the viewer with Close, Escape or the scrub gesture, not with the drag. No announcement is made when a drag is canceled, because nothing changed.
+- **Tests.**
+  - Unit, `PhotoViewerFacts`: the offset for a drag down, sideways, up, and down then sideways; zero while zoomed, in the scrolling arrangement and with Reduce Motion; the release rule at just under and just over a third of the height, by travel and by predicted end, and never while zoomed.
+  - UI, `PhotoViewerUITests`: (1) a drag interrupted by a pinch. A debug launch argument, `-NopeSimulatedZoomDuringDrag <points>`, sets the zoom to its limit once a drag has traveled that far, which is what a second finger does (XCTest cannot add a finger to a drag in progress). The test drags past the distance and holds; it then asserts that the viewer is still open, that the photo's value says "Zoomed in.", and that the frame of Close equals its frame before the drag within 0.5 pt. (2) A canceled drag returns the offset and the dimming to zero: with `-NopeSimulatedDragCancel <points>` the gesture is turned off at that travel without a zoom; the test asserts the same frame, that the viewer is open, and, by a pixel read of the top corner of the screenshot, that the black is back to full. (3) A drag down that turns sideways before release leaves the viewer open with the same frame. (4) The existing swipe-down tests keep passing: a release past a third closes; a short one returns; with Reduce Motion the viewer does not move. Each on an iPhone and on an iPad, where the page is tallest.
 
 ## 18. Disabled controls and contrast (issue 142)
 
@@ -598,12 +663,22 @@ No change to how Photo Details looks.
 - **The design:** where the width is regular (iPad, and the iPhone Duo's inner display if it shows the same), Photo Details is presented by the viewer itself, inside the viewer's own full-screen cover: a card of the system form sheet's size and corner radius over a dimmed viewer. The viewer behind is hidden from assistive technologies and cannot be touched. Where the width is compact (iPhone) the system sheet stays, because it has no such finding there and system elements are used wherever they work.
 - **The card behaves as the sheet did:** Done closes it; so do a tap outside it, Escape and VoiceOver's escape gesture. Focus moves to its title when it opens and returns to Photo Details in the viewer when it closes. It is modal for VoiceOver, Switch Control and the keyboard. With Reduce Motion it fades; otherwise it rises like a sheet. The privacy cover of section 10 covers it like the sheet.
 - **First step:** run the audit again on the current iPadOS releases. If the system sheet no longer leaves the viewer in the tree on any supported release, nothing is built and the exception is removed.
+- **If the card is built, its states** (added 2026-11-29):
+  - *Which presenter:* chosen when Photo Details opens, from the width class at that moment, and kept until it closes. A window that becomes compact while the card is open (Split View, Stage Manager) keeps the card, at the window's width less the screen margin (`NopeSpace.m`) on each side; a window that becomes regular while the system sheet is open keeps the sheet.
+  - *Size:* the system form sheet's width and corner radius, read from the system in the test and not typed in; the height is the content's, up to the window's height less the margin, and the content scrolls inside the card at large text sizes, as the sheet's does.
+  - *Behind it:* the viewer under a black layer at the opacity the system uses behind a form sheet (read in the same test); in Night Mode the layer is black and the card keeps Night Mode's red on black. The viewer's own controls are not hittable, and its swipe down and paging are off while the card is up.
+  - *Sideways and upright:* the same card, centered. *The keyboard:* Tab stays inside the card, with Done first.
+  - *Loading and failure:* the card shows what the sheet shows today in each case; no state is added.
+- **No string changes:** the card's title, rows and Done are the sheet's.
 
 ## 21. Small changes to words and states (issues 148, 149, 150)
 
 Figure: [release-1.1/small-changes.svg](release-1.1/small-changes.svg), panels B and C.
 
 - **Open in Photos (issue 148).** The buttons open Photos through an address Apple does not document. If iOS reports that it did not open, the viewer, or the camera for the Open Photos spot, says "Photos couldn't be opened." with the warning symbol (string 148), announced once to VoiceOver. The button stays: hiding it would leave no way to try again, and the message already says what happened.
+  - *Where (added 2026-11-29).* In the viewer the message is one line directly above the row of actions, leading-aligned with them, in the warning color with the warning symbol (panel B); it takes its own line, so no action moves. On the camera it uses the banner that carries the "Not saved" messages (`CaptureFeedback`), in the same place and style. "Did not open" is the system's answer to the open call (its completion with `false`), and nothing else.
+  - *How long.* It does not leave on a timer. It is removed when Photos next opens from either button, when the next photo is taken, and when the viewer is closed (the viewer's message) or opened (the camera's).
+  - *Accessibility.* One announcement of string 148 when it appears; after that it is a static text element read in order before the actions. With Reduce Motion it appears and leaves with a fade, otherwise as the banner does today. Night Mode: red, with the symbol. The symbol and the words carry it, not the color.
 - **Siri and Shortcuts (issue 149).** A self-timer that reaches zero while the photo cannot be taken answers that the timer finished and no photo was taken (string 149), not that it was canceled. A request that waits for a photo stops waiting after a limit and says that it cannot confirm the photo (string 150); the camera is then free for the next request. The limit is the exposure time plus a margin set from the timings of research step R3.
 - **Live Activity (issue 150).** Each update carries a stale date a little after the next expected change: the next photo of an interval series, the end of a countdown. If the app's process has ended and the date passes, the activity stops saying "Running", stops counting down, and says that it may be out of date, with the last count it knew (string 151). Opening the app ends the leftover activity, as today. How iOS draws a stale activity in each place (the Lock Screen, the Dynamic Island, the Apple Watch's Smart Stack) is a device check; the wording is used only where the app draws the text.
 
@@ -635,8 +710,8 @@ For the Honesty review, as section 6. Numbers continue from 121.
 | 128 | Sheet, footer, while Night Mode is on | Night Mode is on. The theme you choose shows when Night Mode is off. | |
 | 129 | Q, tile, VoiceOver hint | Opens Appearance. | |
 | 130 | Welcome, statement 2 | You can cryptographically sign each photo, so anyone can check that the file hasn't changed since it was signed. Signing is off until you turn it on. | H |
-| 131 | Sign Each Photo, explanation | Adds a cryptographic signature to each photo. It lets anyone check that the photo hasn't changed since it was signed. The signature names nope. and its version as the maker. It is not proof: anyone could make a file that says the same. | H |
-| 132 | Honesty, Signing Is Your Choice | Photos aren't signed unless you turn on Sign Each Photo in nope.'s settings. A cryptographically signed photo lets anyone check that it hasn't changed since it was signed. The signature names nope. and its version as the maker. It is not proof: anyone could make a file that says the same. It doesn't identify you or your device. | H |
+| 131 | Sign Each Photo, explanation | Adds a cryptographic signature to each photo. It lets anyone check that the photo hasn't changed since it was signed. The signature names Photivra Nope Camera and its version as the maker. It is not proof: anyone could make a file that says the same. | H |
+| 132 | Honesty, Signing Is Your Choice | Photos aren't signed unless you turn on Sign Each Photo in Photivra Nope Camera's settings. A cryptographically signed photo lets anyone check that it hasn't changed since it was signed. The signature names the app and its version as the maker. It is not proof: anyone could make a file that says the same. It doesn't identify you or your device. | H |
 | 133 | Store description, first sentence | Photivra Nope Camera takes photos with as little processing as the camera allows, can cryptographically sign each one, and keeps nothing that tracks you. | H |
 | 134 | About, section heading | Feedback | |
 | 135 | About, row | Send Feedback | |
@@ -661,7 +736,7 @@ For the Honesty review, as section 6. Numbers continue from 121.
 Notes:
 
 - **122 to 129.** The theme names are plain color words. "Purple and Yellow" follows decision 50.
-- **130 to 133** follow section 16. 133 changes `store/metadata/en-US/description.txt`; the promotional text ("Signing if you want it.") is short and stays.
+- **130 to 133** follow section 16. 131 and 132 are written by the naming rule of section 24 (2026-11-29), so group M builds 131 once and group K's sweep does not change it again. 133 changes `store/metadata/en-US/description.txt`; the promotional text ("Signing if you want it.") is short and stays.
 - **136, 139, 136b** are the support page's wording (`site/content/support.json`). 136b names how mail to the address is handled; it is reviewed with the site's sentence. The About screen uses the full name.
 - **140** is not shown in the app: it is the text of the draft. "iOS" or "iPadOS" comes from the system, not from joined fragments.
 - **146 and 147** say "that nope. makes" only if decision 52 is (a). With (b) they say "made by the camera from the same capture".
@@ -676,7 +751,7 @@ Evidence note for these sections: today's behavior was read from the code of the
 
 Three rules apply to every section below.
 
-- **Names (issue 183, section 35).** Settings, the guide, the Honesty screen and every document name the app "Photivra Nope Camera" on first use in a passage and "the app" after it. "nope." stays where the brand mark stands alone: the Home Screen name, the wordmark, the camera screen's own branding, and quotes of a Siri phrase or a permission prompt. The strings of section 38 are written this way. The earlier draft strings that name the app in Settings, Honesty or guide text are reworded by the same rule when they are built: strings 2, 5, 6, 34, 103, 107a, 114 to 116, 118 to 121, 127, 131, 132 and 146. Strings 106, 150 and 151 (the viewer, a Siri answer, the Live Activity) are not Settings or Honesty text; they say "the app" where that reads well, and are checked in the Honesty review.
+- **Names (issue 183, section 35).** Settings, the guide, the Honesty screen and every document name the app "Photivra Nope Camera" on first use in a passage and "the app" after it. "nope." stays where the brand mark stands alone: the Home Screen name, the wordmark, the camera screen's own branding, and quotes of a Siri phrase or a permission prompt. The strings of section 38 are written this way. The earlier draft strings that name the app in Settings, Honesty or guide text are reworded by the same rule when they are built: strings 2, 5, 6, 34, 103, 107a, 114 to 116, 118 to 121, 127, 131, 132 and 146. (Of these, 115, 116, 118 to 121, 131 and 132 were rewritten in their tables on 2026-11-29.) Strings 106, 150 and 151 (the viewer, a Siri answer, the Live Activity) are not Settings or Honesty text; they say "the app" where that reads well, and are checked in the Honesty review.
 - **Q, the quick menu.** Its tiles stay fixed and button-opened, with no editing in place, no reordering and no swipe. One section changes Q: section 33 changes the value text of the Presets tile, and needs owner sign-off before build. No other section adds, removes, moves or edits a tile; the Light Meter (section 36) is opened from Pro Tools, not from Q.
 - **Burst Limit is removed (issue 180, section 32).** No figure or string below shows it, and the figures of 1.0.0 that do (`screens/burst-count-*`, and the Burst Limit sections of [finish-1.0.md](finish-1.0.md) and [BURST.md](BURST.md)) are removed when the removal is built, so that only the current set is kept.
 
@@ -724,7 +799,7 @@ The scroll rows keep their order and their labels. The fade is decoration and is
 
 ## 26. Apple Watch: connecting, one status at a time, Start Burst (issues 170, 171, 181)
 
-Figure: [release-1.1/watch-status.html](release-1.1/watch-status.html). **Issue 171 asks for these comps to be approved by the owner before the build: decision 56.**
+Figure: [release-1.1/watch-status.html](release-1.1/watch-status.html). **Issue 171 asks for these comps to be approved by the owner before the build: decision 56. Approved 2026-11-28: (a), layout A as drawn; layout B only as the 40 mm fallback.** Section 26.7 completes the approved design, and 26.8 is the test rule of issue 198, which is fixed before the layouts of issue 171 are built.
 
 ### 26.1 What exists
 
@@ -735,10 +810,10 @@ Figure: [release-1.1/watch-status.html](release-1.1/watch-status.html). **Issue 
 - **The status line** is the current state and nothing else: connecting, can't reach, a camera problem, ready, a countdown, taking, a running burst, saving. It is `headline` weight with its symbol, in the plain color, or in amber with the warning symbol for a warning.
 - **The instruction** for a state that needs one is a second, smaller line under the main button ("Open the app on your phone."), not a second warning above it. The warning says what is wrong; the instruction says what to do.
 - **The main button** when it cannot be used is drawn as an outline with a dimmed label (at least 3:1, decision 51), not as a filled button, so that it reads as unavailable at a glance. It keeps its label, and VoiceOver reads it as dimmed with the instruction as its hint.
-- **The last result** is a small chip in the bottom bar: a symbol and the time since the photo ("Just now", "1 min", "2 min"). Teal with the seal for saved and signed; plain with an info mark for saved without a signature by choice; amber with the warning symbol for every other result. It never appears as a status line. It is removed 30 minutes after the photo and when the watch app starts again.
+- **The last result** is a small chip in the bottom bar: a symbol and the time since the photo ("Just now", "1 min", "2 min"). Teal with the seal for saved and signed; plain with an info mark for saved without a signature by choice; plain with the timer symbol for Timer canceled, as in 1.0.0 (the person's own action is not a warning); amber with the warning symbol for every other result. It never appears as a status line. It is removed 30 minutes after the photo and when the watch app starts again.
 - **A tap on the chip** opens a sheet: "Last Photo", the time since it, the result in words, and for an unsigned photo the reason the phone reported (`lastUnsignedReason`: turned off, not available, failed), with where to see more. Strings 165 and 166.
-- **Layout A (recommended).** The status line, the main button, the instruction when there is one, and a bottom bar (`ToolbarItemGroup(placement: .bottomBar)`) with Delay on the leading side (the timer symbol and its value; a tap opens the picker as today) and the chip on the trailing side. Nothing scrolls at the default text size on 40 mm to 49 mm, so no control is cut. To confirm on the 40 mm Simulator as the first step of the build: that the bottom bar holds a labeled Delay item.
-- **Layout B (the fallback, and the owner's alternative).** No bottom bar. The first screen is exactly the status line, the main button and the instruction (the column's minimum height is the screen's), and scrolling shows the last result as a dated line and then Delay. Used if the check above fails or by decision 56.
+- **Layout A (approved, decision 56).** The status line, the main button, the instruction when there is one, and a bottom bar (`ToolbarItemGroup(placement: .bottomBar)`) with Delay on the leading side (the timer symbol and its value; a tap opens the picker as today) and the chip on the trailing side. Nothing scrolls at the default text size on 40 mm to 49 mm, so no control is cut. To confirm on the 40 mm Simulator as the first step of the build: that the bottom bar holds a labeled Delay item.
+- **Layout B (the 40 mm fallback only).** No bottom bar. The first screen is exactly the status line, the main button and the instruction (the column's minimum height is the screen's), and scrolling shows the last result as a dated line and then Delay. Used only if the check above fails.
 - At the largest text sizes both layouts scroll, as today. Always On keeps the status line and the button's outline.
 
 ### 26.3 The states and their words
@@ -775,12 +850,55 @@ The watch says "the app": the watch app is the remote for Photivra Nope Camera, 
 - **While it runs** the watch shows the running count from the phone. At the end the chip carries the result, and its sheet the phone's summary ("12 photos saved · 4.9 seconds · 2.4 a second"), with whether every photo was signed.
 - **Delay.** With a watch Delay set, Start Burst starts the countdown on the phone, shown and announced as today, with Cancel Timer; then the burst runs until Stop. The instruction line says so before the tap.
 - **Link lost.** A burst started from the watch is watched by the phone: when the watch stops being reachable, the phone keeps the burst running for a grace period of 5 seconds (provisional; set by device check 30) and then ends it as Stop does. If the watch is reachable again within the period, the burst continues. The usual limits (`maximumBurstFrames`, storage) always apply, the photos already taken are saved, and the phone's own Stop always works. The burst card on the phone says why it ended (string 168).
+  - *On the watch (added 2026-11-29; panels 21 and 22).* When the watch's session reports the phone unreachable while the watch shows a burst it started, the status line is "Can't reach your phone" with the warning symbol, the main button is Stop, unavailable (the outline), and the instruction is string 250: "The burst ends on your phone if the watch stays out of reach." The sentence gives no number, so it stays true whatever length device check 30 sets. The watch keeps asking by the schedule of 26.4. When the phone answers within the grace period, the watch shows the running burst again with the phone's count. When it answers after it, the watch shows what the phone reports (Saving, then Burst ready), the chip carries the burst's result, and its sheet ends with string 168.
+  - *On the phone.* The burst card shows its usual summary for a burst ended by Stop, and string 168 as one more line under it, in the plain color with the info mark: the photos are saved, so it is not a warning. VoiceOver announces the summary and then the sentence, once. The grace period is one constant, `WatchBurstGuard.gracePeriod`, read by the guard and by its tests; no string holds its length.
 - **Protocol.** Two commands, `startBurst(delay:)` and `stopBurst`, and in `PhoneUpdate` whether the camera is in Burst, the running count and the summary. `WatchMessageCoding.version` becomes 2; a phone and a watch of different versions show "Update the app on your phone and watch", as today.
 - **VoiceOver** names the button "Start Burst" and "Stop Burst", announces the start, and announces the count at the end, not during the burst.
 
 ### 26.6 Accessibility
 
 One status element marked as updating often, as today; the chip is a button named for its result and age ("Last photo, 2 minutes ago, saved and signed"); the instruction is the button's hint and is not read twice. Amber and teal are never the only sign: each has its symbol and words. Audits run on 40 mm and 49 mm at the default and the largest text size, right to left.
+
+### 26.7 The approved design, completed (decision 56)
+
+Added 2026-11-29. Figure: panels 21 to 29 of [release-1.1/watch-status.html](release-1.1/watch-status.html). Everything here follows from the approved comps; the new words are strings 250 to 254 (section 39.4), drafts until the Honesty review.
+
+- **Sizes.** The comps are drawn at one size. The build is laid out and tested at 40 mm (162 × 197 pt), the smallest case the tests run on, at 41 mm (176 × 215 pt) and at 49 mm (205 × 251 pt). At the default text size no state of the table in 26.3 scrolls on any of them. The tallest states are those with a status of two lines or more and an instruction of two lines: Camera access is off (panel 12), Burst ready with a Delay (panel 14), Update the app on your phone and watch (three status lines at 40 mm), and the link lost during a burst (panel 21). If one of them does not fit at 40 mm, the builder does not shorten a sentence or change a size: the measurement is put to the design lead.
+- **Type and measures.** The status line is `headline` with its symbol (`StatusLineView`, which is `body` today; 26.2). The instruction is `footnote` in the secondary color, centered under the button, at most two lines at the default size on 40 mm. The main button is full width and at least 56 pt tall (`RemoteShutterView.buttonMinHeight`), with a `headline` label that may wrap. The burst's count is `title2`, bold, with monospaced digits, on its own line between the status line and Stop. The chip is `footnote`, semibold, with its symbol. The bottom bar is the system's.
+- **Every state at the largest text size** (panels 28 and 29). When the text size is an accessibility size, layout A does not use the bottom bar: Delay and the last result become full-width rows at the end of the scrolling column. The order is the same in every state: the status line, the burst's count if any, the main button, the instruction, the last result (its symbol and "Last photo", with the age and, on a second line, the result in words), then Delay with its value. Each row is a button; the last result row opens the sheet. Nothing is cut or shortened; a line wraps as often as it must. The status line and the top of the main button are on the first screen in every state.
+- **Right to left** (panel 27). The layout mirrors: the status symbol leads on the right, Delay leads on the right of the bottom bar and the chip trails on the left; the sheet's close button and the Delay list's checkmark follow the system. Symbols are not flipped, except the chevron of a row at the largest text size. Ages, counts and durations come from the system's formatters.
+- **The Last Photo sheet** (panels 10, 22, 23 and 24). From the top: the system's close button; the title, "Last Photo" (string 163) or "Last Burst" (string 253); the age, "Just now" under a minute (string 161) and "%@ ago" after it (string 163); the result with its symbol, in the chip's color; then the lines of the table. The sheet scrolls when its text is longer than the screen, with the Digital Crown as well as by touch. It is closed by its button, by the system's swipe and by VoiceOver's escape gesture, and focus returns to the chip. It is not closed by a new result: its text is replaced, and VoiceOver announces the new result as it does on the main screen.
+
+  | Result | Symbol and color | Lines after the result |
+  | --- | --- | --- |
+  | Saved and signed | Seal, teal | None |
+  | Saved, not signed; signing is off | Info mark, plain | String 166, first sentence |
+  | Saved, not signed; signing was not available | Warning, amber | String 166, second |
+  | Saved, not signed; signing failed | Warning, amber | String 166, third |
+  | Photos saved and signed (a bracket) | Seal, teal | None |
+  | Photos saved, not all signed | Warning, amber | The reason the phone reported, by string 166 |
+  | A burst, every photo signed | Seal, teal | The summary (string 165); string 168 if the lost link ended it |
+  | A burst, not every photo signed | By the reason: info mark and plain if signing is off, otherwise warning and amber | The summary; the reason by string 166; string 168 if it applies |
+  | Not saved | Warning, amber | None: the sentence says where to look |
+  | Timer canceled | Timer, plain | None |
+  | The camera was busy; No photo taken | Warning, amber | None |
+
+- **The chip after a burst** (panel 18) shows the count and the age: "12 · now", "12 · 1 min" (string 251). If that does not fit beside Delay on 40 mm, the count is dropped and the chip is the symbol and the age, as for a photo; the count is in the sheet either way. VoiceOver: string 252.
+- **A burst running** (panel 16). The status line is "Burst", the count is the phone's and changes only when the phone reports it, and Stop is a filled button with the stop symbol. The watch plays the haptics it plays for Take Photo: one on the tap that starts, one with the result. VoiceOver announces "Burst started" and, with the result, "Burst ended. 12 photos saved." (string 254); it does not read each count: the count is part of the one status element ("Burst, 12 photos"), which stays marked as updating often, as today, so a change does not interrupt.
+- **The link lost during a burst:** 26.5, and panels 21 and 22.
+- **Always On** (panels 25 and 26). The app draws no second design. With the wrist down (`isLuminanceReduced`) the same elements stay, dimmed by the system, with two changes: the main button is drawn as its outline in every state, so no large filled area stays lit; and a running burst shows "Burst" without its count, because the count is not updated while the wrist is down and a stale number would be wrong. A countdown is as in 1.0.0: the text and Cancel Timer stay, and the taps on the wrist continue (`docs/design/watch.html`, "Always On"); how often the system redraws it is device check 29. The chip's age changes once a minute, which Always On allows. Raising the wrist shows the current state at once. Nothing on this screen needs hiding for privacy: it shows no photo and no detail of one.
+- **Comps to redraw at integration:** `docs/design/watch.html` and `screens/watch-*` gain these states, and lose the 1.0.0 screens that show the result as a second status line.
+
+### 26.8 The largest text size in the watch UI tests (issue 198)
+
+Fixed first, before any layout of issue 171 is built, so that the new layouts are proven at the size they claim.
+
+- **What exists.** `testTheLargestTextSizeScrollsToEveryControl` and `testTheDelayListAtTheLargestTextSize` launch with `-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL`. In the CI run of pull request 89 their helper found every control hittable at once and never swiped, on watchOS 26 and 27.2. Either the size was not applied (an assumption: watchOS may not accept that argument, or that category), or `isHittable` is true for a control that is off the screen. The kept screenshots (`watch-largest-*`) show which.
+- **How the size is applied.** In this order, stopping at the first that the proof below accepts: (1) the launch argument with the largest category the watch's own Settings offer for that case size, read from the Simulator's Text Size screen and recorded in `docs/TESTING.md`; (2) the Simulator's own text-size setting, set by the test script before the run and restored after it; (3) a debug-only launch argument of the watch app, `-NopeSimulatedTextSize <name>`, which sets `dynamicTypeSize` on the root view, as `-NopeSimulatedPhone` sets the phone. Whichever is used is named in `docs/TESTING.md`, and is the one way every watch test applies a text size.
+- **How it is proven.** Each test that claims the largest size first asserts it: the status line's frame is taller than the same element's frame in a launch at the default size in the same test (measured, not typed in), and, in Debug builds, the root view's accessibility value names the size in use. A run in which the size was not applied fails with that message; it does not pass quietly.
+- **Reaching a control.** The helper stops trusting `isHittable` alone: a control is reached when it exists and its frame lies inside the app window's frame. The helper swipes until then, fails after ten swipes, and returns how many swipes it made. On 40 mm at the largest size the last control of the column (Delay) needs at least one swipe: the test asserts a count of one or more, so a layout that stops scrolling, or a size that stops being applied, fails. The same assertion is made for the last option of the Delay list.
+- **Which states.** At the largest size, on 40 mm and 49 mm: every state of 26.3 passes the audit on its first screen; the unreachable state, the countdown and the running burst are also scrolled to their last control and audited there; the Last Photo sheet is opened from its row and scrolled to its last line. Right to left gets the same helper.
+- **Accessibility of the fix itself:** none; no interface changes. The debug argument exists only in Debug builds.
 
 ## 27. Shooting Modes (issue 172)
 
@@ -795,13 +913,16 @@ Figure: [release-1.1/shooting-modes.html](release-1.1/shooting-modes.html).
 - **Search:** "modes", "hide", "drive", and each mode's name.
 - **VoiceOver** reads each switch with the mode's name, its description as the hint and its state; Single reads "Single, always shown". On the camera, the row's order follows the visible modes.
 - The rule that decides the row (`DriveModeVisibility.shown(hidden:current:)`) is a pure function in `NopeCore`.
+- **A mode this device does not offer** (added 2026-11-29). Bracket and Astro are offered only where the device supports them (`DriveWord.offered`). The page lists the modes this device offers, and the value counts those: "All" when none of them is hidden, otherwise "4 of 5". A stored choice for a mode the device does not offer is kept and not shown. The Lock Screen camera reads the same set from its settings copy.
+- **VoiceOver values:** the row reads "Shooting Modes, 5 of 6", then its explanation; nothing is announced when a switch changes beyond the switch's own state. Hiding the current mode from Settings switches the camera silently: the camera is not on screen, and the row says the mode when the person returns.
+- **Largest text size and right to left:** each mode's description wraps under its name and the switch stays on the first line; "Always Shown" moves under Single by the rule of section 28.
 
 ## 28. Settings rows: one alignment rule (issue 173)
 
 Figure: [release-1.1/settings-rows.html](release-1.1/settings-rows.html), panels A to C.
 
 - **A navigation row with a value** (Fast Shutter, Viewfinder Overlays, Shooting Modes and the rest): the title is at the leading edge; the value and the chevron are on the title's first baseline at the trailing edge; the explanation and any note run under the title at the row's full text width. The chevron is centered on the title's first line, not on the row.
-- **A row with a choice** (Pinch, Dim After): the choice is a menu on the trailing side (`Picker` with the menu style), its value on the title's first baseline and its mark at the same trailing edge as a chevron. The segmented pickers inside rows are replaced by it. Every section does it the same way.
+- **A row with a choice** (Pinch, Dim After): the choice is a menu on the trailing side (`Picker` with the menu style), its value on the title's first baseline and its mark at the same trailing edge as a chevron. Every section does it the same way. (Corrected 2026-11-29: in the released 1.0.0, Pinch, Dim After and Burst Limit are already menu pickers, `pickerStyle(.menu)`, whose label holds the title and the explanation; what the issue reports is where the system puts the menu's value for such a label. The choices and their words do not change: Switch Lenses and Off for Pinch, and Dim After's own list. Panel A of the figure draws them as segments, which is not what 1.0.0 shows.)
 - **Two shared edges:** every row's title and explanation start at the same leading edge, and every value's mark ends at the same trailing edge.
 - **At the largest text sizes** the value moves under the title, leading-aligned, as the system does; the chevron stays on the title's first line.
 - **Build:** one component, `SettingsValueRow`, in a new `NopeUI/SettingsRows.swift`, used by `pageRow` and by the choice rows; `PinchSettingRow` and `DimAfterSettingRow` become uses of it. The Burst Limit row is not converted: it is removed (section 32).
@@ -872,8 +993,24 @@ No figure: a setting is removed.
 - **Burst then works one way:** hold the shutter for a burst and let go to stop; a tap takes one photo. Start Burst (the button, the VoiceOver action, Voice Control, and the watch by section 26.5) starts a burst that the shutter, Stop or a hardware release ends.
 - **Removed:** the Settings row and its search entry, `NopeSettings.burstLimit`, `BurstLimit`, `BurstStart.limited` with its progress and result fields ("n of m" on the burst card and in VoiceOver).
 - **People who set a limit in 1.0.0:** the stored value is ignored and deleted at first launch. Nothing else changes for them except that a press no longer takes a fixed count. CHANGELOG, under Removed, says so and names what to use: hold, or Start Burst.
-- **The Accessibility screen's sentence** becomes: "In Burst, hold the shutter, or use Start Burst to take photos without holding." (string 173). The accessibility page of the site is updated with it (its sentences are checked against that screen).
+- **The Accessibility screen's sentence** is one string today: "Timer sets a self-timer of 3 or 10 seconds. In Burst, hold the shutter, use Start Burst, or set a Burst Limit so one press takes the series. VoiceOver says each second of the countdown." It becomes: "Timer sets a self-timer of 3 or 10 seconds. In Burst, hold the shutter, or use Start Burst to take photos without holding. VoiceOver says each second of the countdown." (string 173; only the middle sentence changes). The accessibility page of the site is updated with it (its sentences are checked against that screen).
 - **Every mention** goes: the Honesty and Localizable strings, `docs/ARCHITECTURE.md`, `docs/BUILDING-AN-INTERFACE.md`, `docs/TESTING.md`, the guide, the support page, the store text, and the design files named in section 24.
+- **What takes its place, by surface** (added 2026-11-29). Nothing new is added anywhere: each surface keeps what it has without a limit.
+
+  | Surface | With a limit in 1.0.0 | In 1.1.0 |
+  | --- | --- | --- |
+  | Burst card, before a burst | "Fast burst · 10 photos", "A press takes 10 photos. Press again to stop." | The card without a limit, as today: the speed, and Start Burst |
+  | Burst card, running and after | "3 of 10", "Press to stop", "4 of 10 photos saved" | "Photos taken: 12", and the summary "12 photos saved" with the time and the rate, as today |
+  | Shutter, VoiceOver | "Burst, fast, 10 photos."; "Double tap to take 10 photos. Double tap again to stop." | The value and the hint without a limit, as today; Start Burst stays a VoiceOver action |
+  | Accessibility screen | "…or set a Burst Limit so one press takes the series." | String 173 |
+  | Settings and its search | The Burst Limit row and its search entry | No row and no entry; no other row takes its keywords |
+  | Siri and Shortcuts | A request's own photo count (`BurstStart.counted`) | Unchanged: the count is the request's, never the setting's, and its answers do not change |
+  | Apple Watch | Take Photo took one photo in Burst, whatever the limit | Start Burst and Stop (section 26.5); the limit's case in `WatchTests` goes |
+  | Lock Screen camera | The limit, from the settings copy | Hold, or Start Burst; the key leaves the copy |
+  | Live Activity for a burst | The count taken | Unchanged |
+
+- **Strings removed** from the catalogs with their comments: the row's title, its choices and its explanation; the two shutter values and the hint with a count; the two card titles with a count and "A press takes %lld photos. Press again to stop."; "%1$lld of %2$lld"; "Press to stop"; and "%1$lld of %2$lld photos saved" in the Honesty catalog. The translator comments of the strings that stay no longer name Burst Limit.
+- **The stored value** is removed from the app's settings and from the Lock Screen camera's settings copy at the first launch of 1.1.0, before the camera starts. A preset saved in 1.0.0 can hold a limit (`SettingsPresets`): the preset still opens and applies, the limit in it is ignored, and it is not written when the preset is saved again. Nothing tells the person at launch: the change is in "What's New" and the CHANGELOG, not in an alert.
 
 ## 33. Q: the Presets tile at the same size as the others (issue 167)
 
@@ -901,6 +1038,24 @@ Figure: [release-1.1/presets-tile.html](release-1.1/presets-tile.html). **Needs 
 - **The watch** says "the app" (section 26.3).
 - Every changed string is checked at the largest text size and on the 40 mm watch; translator comments are updated; UI tests that match the text are updated with it.
 - AGENTS.md, "Name and wordmark", is brought in step: the sentence "the rest of the interface keeps "nope."" becomes "Settings, the guide and the Honesty screen use the full name too; the camera screen's branding, Siri phrases and permission prompts keep "nope."" (plan, 3.57).
+- **Which screens the rule covers** (made exact 2026-11-29, for the localization check). The rule is about sentences, not screens: a sentence that names the app says "Photivra Nope Camera" wherever it is shown, and that includes the Honesty catalog's sentences on the Welcome screen ("nope. never connects to the internet…"), in the camera's sheets (Astro Settings, Bracket Settings, Interval Settings), in the viewer and in Photo Details. "nope." stays only as the wordmark (the Welcome screen's and the camera's), under the icon, and inside a quoted Siri phrase or permission prompt. The check's allowed list is those cases and no others. This reading is for the owner to confirm (plan, section 8).
+
+### 35.1 The Astro sentence (issue 197)
+
+Part of group K's sweep. **The new wording needs the owner's Honesty review before it is built.**
+
+- **Today** (`AstroText.honesty` in `AstroControls.swift`, the Honesty catalog; shown at the head of Astro Settings): "nope. takes single RAW frames one after another and saves each one as its own photo. It doesn't stack, merge or process them: stack them in other software."
+- **What is true** (read from the code on `int-1.1.0`; issue 197 gives the lines). Astro is offered only on a lens that can capture Bayer RAW, and each frame is one exposure. Each frame is saved with the save settings unchanged, so in the formats the person chose: with RAW off, the saved file is a HEIF or JPEG copy that the app developed. "RAW frames" and "doesn't … process them" are then both false.
+- **Proposed** (string 255): "Photivra Nope Camera takes single frames one after another and saves each one as its own photo, in the formats you chose. It never stacks or merges them: stack them in other software." It is the issue's sentence with the full name, by the rule above: it is Honesty text in a sheet, not branding.
+- **Considered and not proposed:** (b) two sentences chosen by the formats, keeping "RAW frames" and "doesn't process them" while RAW is the only format: more exact in that one case, but two strings to review and translate, and "doesn't process them" is still wrong for RAW with a copy; (c) naming the capture, "each frame is one RAW exposure, saved in the formats you chose": true, but it invites the reading that the saved file is RAW.
+- **With it:**
+  - the string's translator comment becomes: "Explains the night sky (astro) helper. Must not claim more than the English: each frame is a single exposure saved on its own, in the formats the person chose (RAW, HEIF or JPEG), and frames are never combined. Do not say the frames are RAW or unprocessed. Honesty wording: a fluent human must review every translation before release.";
+  - the comment on the word "Astro", which is one key used in `AstroControls.swift`, `DriveStrip.swift` and `SettingsSearch.swift`, says "which takes a series of single frames for stacking in other software";
+  - the comment on the Live Activity's title in `App/Shared/SeriesActivity.swift` says "which takes a series of single frames";
+  - the manual topic `astro` goes back to quoting the string with `{ui:…}` ([manual-1.1.md](manual-1.1.md), section 19);
+  - the UI and unit tests that match the sentence are updated, and a unit test asserts that an Astro frame is saved in exactly the chosen formats, for RAW only, RAW with a copy, and a copy only.
+- **Not changed:** the code's own documentation that says the helper captures "single Bayer RAW frames" (`AstroHelper.swift`, `docs/ARCHITECTURE.md`) describes the capture and is true.
+- **Looked at for the same fault** (2026-11-29): the Burst, Bracket and Interval sentences, the Lock Screen camera's text, the Siri answers and the watch's strings make no claim about RAW. One other sentence does and is reported to the owner, not reworded here: the format chip's explanation on the camera, "Each photo is one frame from the sensor, saved as RAW with as little processing as this phone allows. HEIF and JPEG copies are developed from it.", is shown on any lens that captures RAW; whether it is also shown when RAW is not among the chosen formats, where "saved as RAW" would be false, is to be checked in `FormatChip.swift` before group K's sweep.
 
 ## 36. Light Meter (issue 184)
 
@@ -979,7 +1134,7 @@ For the Honesty review, as sections 6 and 23. Numbers continue from 151. Written
 | 170 | Shooting Modes, descriptions | Single: One photo for each press. · Timer: Counts down, then takes the photo. · Burst: Takes photos while you hold the shutter. · Bracket: Takes a set that differs in exposure or focus. · Interval: Takes photos at a set interval, as a series. · Astro: Long exposures for the night sky. | |
 | 171 | Shooting Modes, Single's value and the footers | Always Shown · Single is always shown, so the camera always has a mode. · A hidden mode leaves the camera's row only. Its settings are kept. Siri, Shortcuts and the watch work as before. | H |
 | 172 | Settings › Screen, row and explanation | Show Steady Hint · Shows “Hold it steady or use a tripod.” when the shutter is slow for hand-holding. | |
-| 173 | Accessibility screen, Burst | In Burst, hold the shutter, or use Start Burst to take photos without holding. | |
+| 173 | Accessibility screen, Timer and Burst (one string; the middle sentence is the change) | Timer sets a self-timer of 3 or 10 seconds. In Burst, hold the shutter, or use Start Burst to take photos without holding. VoiceOver says each second of the countdown. | |
 | 174 | Guide, page title, text and link | Hide the Controls · (the text of section 30.3) · Start in Clean View | |
 | 175 | Night Mode indicator, VoiceOver | %1$@, battery %2$lld percent · %1$@, battery %2$lld percent, charging · %@ (the time alone, when the level is unknown) | |
 | 176 | Honesty, beside Share with App Developers | The App Store gives the developer totals from Apple's own records, such as how many times the app was viewed in the store and downloaded. The app itself sends nothing. | H |
@@ -1003,6 +1158,7 @@ Notes:
 - **152 to 168** replace the watch's strings in `WatchText.swift` and the watch catalog. "the app" follows section 26.3; decision 56 approves the wording with the comps.
 - **156 and 165** show the phone's own count and summary; the watch does not count for itself.
 - **166:** the three reasons are the three the phone reports. The second says no more than the phone reported.
+- **161 to 163:** under a minute the chip and the sheet say "Just now", and VoiceOver uses string 252, because "%@ ago" has no form for it. After a burst the chip and the sheet use strings 251 and 253.
 - **171:** "Siri, Shortcuts and the watch work as before" is checked against the build before it ships.
 - **177** is used unchanged in all three places.
 - **178:** needs owner sign-off before build (decision 57).
@@ -1039,8 +1195,20 @@ No string is added for these groups yet.
 
 | # | Where | Text | H |
 | --- | --- | --- | --- |
+| 250 | Watch, instruction when the link is lost during a burst the watch started | The burst ends on your phone if the watch stays out of reach. | H |
+| 251 | Watch, the chip after a burst: the count and the age, and the age under a minute | %1$lld · %2$@ · now | |
+| 252 | Watch, the chip, VoiceOver: a photo under a minute old; a burst under a minute old; a burst | Last photo, just now, %@ · Last burst, %1$lld photos, just now, %2$@ · Last burst, %1$lld photos, %2$@ ago, %3$@ | |
+| 253 | Watch, the sheet's title after a burst | Last Burst | |
+| 254 | Watch, VoiceOver, a burst's start and end | Burst started · Burst ended. %lld photos saved. | H |
+| 255 | Astro Settings, the sentence at its head (issue 197) | Photivra Nope Camera takes single frames one after another and saves each one as its own photo, in the formats you chose. It never stacks or merges them: stack them in other software. | H |
 
-No string is added for these groups yet.
+Notes:
+
+- **250** gives no number of seconds: the grace period is provisional until device check 30 (section 26.5).
+- **251 and 252** are whole strings with placeholders, not joined fragments; the ages come from the system's formatters. "now" is used only in the burst chip, where "Just now" does not fit beside the count.
+- **254:** the count is the phone's count of saved photos, sent with the result; the watch does not count.
+- **255** replaces the 1.0.0 sentence, which says "RAW frames" (section 35.1). It needs the owner's Honesty review before it is built.
+- **No new string** was needed for groups M, O and SE: issue 196 has no words; the cards and states added to sections 14, 20 and 21 reuse strings 137, 141 and 148 and the existing "Opens in your browser."; section 32's table removes strings. String 173 was completed in place (section 38), and strings 115, 116, 118 to 121, 131 and 132 were rewritten in place by the naming rule (sections 6 and 23).
 
 ### 39.5 The manual groups MT, MA, MW, ML, MP and MS (strings 270 to 289)
 
