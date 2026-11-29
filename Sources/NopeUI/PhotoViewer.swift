@@ -1145,10 +1145,14 @@ struct PhotoViewerScreen: View {
     }
 
     /// A swipe down on a photo at fit: the viewer follows the finger and closes on release past a
-    /// third of the photo's height, otherwise it returns. With Reduce Motion it doesn't follow,
+    /// third of the page's height, otherwise it returns. With Reduce Motion it doesn't follow,
     /// and closes on release past the same distance (ACCESSIBILITY.md, "Last Photo viewer").
+    ///
+    /// The drag is measured on the screen, not in the pager: the pager moves down with the
+    /// viewer, so in its own space the drag measured only about half of the finger's travel, and
+    /// the viewer lagged behind the finger.
     private var dismissDrag: some Gesture {
-        DragGesture(minimumDistance: NopeSpace.m)
+        DragGesture(minimumDistance: NopeSpace.m, coordinateSpace: .global)
             .onChanged { value in
                 guard !reduceMotion, !zoom.isZoomed, value.translation.height > abs(value.translation.width) else { return }
                 dismissOffset = value.translation.height

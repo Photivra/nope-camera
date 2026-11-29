@@ -191,7 +191,7 @@ extension NopeAppUITests {
         // returns to fit.
         photo.doubleTap()
         XCTAssertTrue(wait(photo, "NOT (value CONTAINS 'Zoomed in.')"))
-        // Not zoomed in, a swipe down past a third of the photo's height closes the viewer.
+        // Not zoomed in, a swipe down past a third of the page's height closes the viewer.
         let start = photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
         start.press(forDuration: 0.05, thenDragTo: photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
         XCTAssertTrue(wait(photo, "exists == false"), "a swipe down didn't close the viewer")
