@@ -60,6 +60,18 @@ case_tree pass "interface draws a swatch" Sources/NopeUI/V.swift "Rectangle().fi
 case_tree pass "the tokens write colors" Sources/NopeUI/DesignTokens.swift "static var label: Color { .white }"
 case_tree pass "the theme writes colors" Sources/NopeCore/NopeTheme.swift "public static let red = NopeRGB(hex: 0xA3120F)"
 case_tree pass "a CameraColor is not a Color initializer" Sources/NopeUI/V.swift "CameraColor(NopeColor.fact)"
+case_tree fail "interface lists colors" Sources/NopeUI/V.swift "let colors: [Color] = [.black, .clear]"
+case_tree fail "interface writes a color after a case's colon" Sources/NopeUI/V.swift "        case .selected: .white"
+case_tree fail "interface starts a line with a color" Sources/NopeUI/V.swift "            .white)"
+case_tree fail "interface makes a qualified Color" Sources/NopeUI/V.swift "let c = SwiftUI.Color(white: 0.5)"
+case_tree fail "interface makes a color with .init" Sources/NopeUI/V.swift "let c: Color = .init(white: 0.5)"
+case_tree pass "interface compares a theme" Sources/NopeUI/V.swift "let isWhite = theme.identifier == .white"
+case_tree pass "interface looks up a provided theme" Sources/NopeUI/V.swift "let t = NopeTheme.provided(.red)"
+case_tree pass "interface draws a theme" Sources/NopeUI/V.swift "NopeThemeState.draw(.blue, isNightMode: false)"
+case_tree pass "interface lists themes" Sources/NopeUI/V.swift "let order: [NopeTheme] = [.standard, .hotPink, .green]"
+case_tree pass "interface annotates a theme" Sources/NopeUI/V.swift "let t: NopeTheme = .orange"
+case_tree pass "interface qualifies a theme" Sources/NopeUI/V.swift "let t = NopeTheme.white"
+case_tree pass "interface marks a line that is not a color" Sources/NopeUI/V.swift "let channel: Channel = .red // not-a-color"
 
 if [[ $failures -ne 0 ]]; then echo "$failures case(s) failed"; exit 1; fi
 echo "all architecture check tests passed"

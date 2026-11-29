@@ -45,20 +45,40 @@ done < <(find Sources/NopeCore -name '*.swift' -type f ! -name NopeClock.swift -
 # Color literals (issue #138): every color of the interface is a design token, so every screen
 # follows the theme without being edited again. In Sources/NopeUI, only DesignTokens.swift writes a
 # color; the theme's colors are in Sources/NopeCore/NopeTheme.swift. Flagged: a Color, UIColor,
-# CGColor or NSColor initializer; a named system color (Color.white, UIColor.label; Color.clear,
-# which draws nothing, is allowed); a named color written as `.white`, `.black`, `.teal` and so on
-# after `(`, `,`, `?`, `:`, `=`, `{` or `return`; `#colorLiteral`; and a NopeRGB value written by
-# hand. Comment lines, the end of a line after `//`, and the pattern of a `case` up to its colon
-# (an enum case such as a sensor channel's `.red`) are not read.
+# CGColor or NSColor initializer, also qualified (SwiftUI.Color(...)); `.init(white:)` and the other
+# color initializers written as `.init`; a named system color (Color.white, UIColor.label;
+# Color.clear, which draws nothing, is allowed); a named color written as `.white`, `.black`,
+# `.teal` and so on at the start of a line or after `(`, `[`, `,`, `?`, `:`, `=`, `{` or `return`;
+# `#colorLiteral`; and a NopeRGB value written by hand.
+#
+# Not read: comment lines and the end of a line after `//`; a line marked `// not-a-color`; the
+# pattern of a `case` up to its colon (an enum case such as a sensor channel's `.red`; what follows
+# the colon is read); a comparison (`== .white`, `!= .red`); and the theme identifiers that share a
+# color's name (`.red`, `.white`) where they are plainly themes: inside a call of a NopeTheme type
+# (`NopeTheme.provided(.red)`, `NopeThemeState.draw(.blue, ...)`), after a `: NopeTheme` annotation
+# (`let t: NopeTheme = .orange`), and in a list that also names a theme no color shares a name with
+# (`[.standard, .hotPink, .green]`). Anywhere else, qualify the identifier (NopeTheme.white,
+# NopeTheme.Identifier.red).
 named='white|black|red|gray|grey|teal|orange|yellow|green|blue|pink|purple|cyan|mint|indigo|brown'
-color_pattern="(^|[^A-Za-z0-9_.])(Color|UIColor|CGColor|NSColor)[[:space:]]*\\(|(^|[^A-Za-z0-9_])(Color|UIColor)\\.[a-z]"
-color_pattern+="|([(,?:={]|return)[[:space:]]*\\.($named)([^A-Za-z0-9_]|$)|#colorLiteral|NopeRGB[[:space:]]*\\((hex|red):"
+color_pattern="(^|[^A-Za-z0-9_])(Color|UIColor|CGColor|NSColor)[[:space:]]*\\(|(^|[^A-Za-z0-9_])(Color|UIColor)\\.[a-z]"
+color_pattern+="|[.]init[[:space:]]*\\([[:space:]]*(white|red|hue|uiColor|cgColor|nsColor|[.]sRGB|[.]displayP3|[.]linearSRGB)"
+color_pattern+="|(^|[[(,?:={]|return)[[:space:]]*\\.($named)([^A-Za-z0-9_]|$)|#colorLiteral|NopeRGB[[:space:]]*\\((hex|red):"
+theme_only='standard|hotPink|purpleAndYellow|custom'
 while IFS= read -r f; do
   [[ "$f" == Sources/NopeUI/DesignTokens.swift ]] && continue
   while IFS= read -r hit; do
-    echo "architecture: $f:${hit%%:*} writes a color; use a token of NopeColor (DesignTokens.swift)"; fail=1
-  done < <(sed -E -e 's#//.*##' -e 's/^[[:space:]]*case[[:space:]][^:]*://' -e 's/Color[.]clear//g' "$f" |
-    grep -nE -- "$color_pattern" || true)
+    echo "architecture: $f:${hit%%:*} writes a color; use a token of NopeColor (DesignTokens.swift). A theme's identifier passes when qualified (NopeTheme.white, NopeTheme.Identifier.red); a line that is not a color can be marked // not-a-color"
+    fail=1
+  done < <(sed -E \
+      -e 's#.*//[[:space:]]*not-a-color.*##' \
+      -e 's#//.*##' \
+      -e 's/^[[:space:]]*case[[:space:]][^:]*:/:/' \
+      -e 's/Color[.]clear//g' \
+      -e 's/[=!]=[[:space:]]*[.][A-Za-z_]+//g' \
+      -e 's/NopeTheme[A-Za-z.]*[[:space:]]*\([^)]*\)//g' \
+      -e 's/:[[:space:]]*NopeTheme([.]Identifier)?[?]?[[:space:]]*=[[:space:]]*[.][A-Za-z_]+//g' \
+      -e "s/\\[[^]]*[.]($theme_only)([^A-Za-z0-9_][^]]*)?\\]//g" \
+      "$f" | grep -nE -- "$color_pattern" || true)
 done < <(find Sources/NopeUI -name '*.swift' -type f 2>/dev/null | sort)
 
 if [[ $fail -ne 0 ]]; then exit 1; fi
