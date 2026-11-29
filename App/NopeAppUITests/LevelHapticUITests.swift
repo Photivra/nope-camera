@@ -124,7 +124,7 @@ extension NopeAppUITests {
         XCTAssertTrue(stop.waitForExistence(timeout: 5))
         XCTAssertTrue(levelReads(burst, "Level"))
         tapIfStillThere(stop)
-        XCTAssertFalse(stop.waitForExistence(timeout: 10))
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 10))
         XCTAssertTrue(levelReads(burst, "Level", timeout: 5))
     }
 

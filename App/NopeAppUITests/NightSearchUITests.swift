@@ -121,7 +121,7 @@ extension NopeAppUITests {
         // Clear Text empties the field and keeps the keyboard; the list returns.
         clear.tap()
         XCTAssertTrue(app.keyboards.firstMatch.exists, "the keyboard stays after Clear Text")
-        XCTAssertFalse(clear.waitForExistence(timeout: 1))
+        XCTAssertTrue(clear.waitForNonExistence(timeout: 5))
         XCTAssertFalse(app.buttons["settings.search.settings.formats"].exists, "the list returns")
         // Cancel empties the field, closes the keyboard and returns to the list.
         nightSearchField(app).typeText("formats")
@@ -131,7 +131,7 @@ extension NopeAppUITests {
         cancel.tap()
         waitForKeyboardToClose(app)
         XCTAssertFalse(app.buttons["settings.search.settings.formats"].exists)
-        XCTAssertFalse(cancel.waitForExistence(timeout: 2), "Cancel goes when the search ends")
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 5), "Cancel goes when the search ends")
         XCTAssertTrue(settingsElement(app, "settings.presets").exists)
         // Return keeps the text and the results and closes the keyboard.
         typeInNightSearch(app, "formats\n")

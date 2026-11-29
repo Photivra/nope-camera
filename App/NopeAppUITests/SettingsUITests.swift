@@ -401,7 +401,7 @@ extension NopeAppUITests {
         app.buttons["Delete"].tap()
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         confirm.tap()
-        XCTAssertFalse(app.buttons["Street"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.buttons["Street"].waitForNonExistence(timeout: 5))
     }
 
     @MainActor

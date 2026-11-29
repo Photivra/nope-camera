@@ -179,7 +179,7 @@ extension NopeAppUITests {
         let ultraWide = app.buttons["Ultra Wide"]
         XCTAssertTrue(ultraWide.waitForExistence(timeout: 5))
         ultraWide.tap()
-        XCTAssertFalse(summary.waitForExistence(timeout: 3))
+        XCTAssertTrue(summary.waitForNonExistence(timeout: 5))
         XCTAssertTrue(element(app, containing: "Fast burst").waitForExistence(timeout: 5))
     }
 

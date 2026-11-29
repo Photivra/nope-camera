@@ -140,7 +140,7 @@ extension NopeAppUITests {
         let stop = app.buttons["Stop"]
         XCTAssertTrue(stop.exists)
         stop.tap()
-        XCTAssertFalse(element(app, containing: "taken · ").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "taken · ").waitForNonExistence(timeout: 5))
         XCTAssertTrue(card.waitForExistence(timeout: 5))
     }
 

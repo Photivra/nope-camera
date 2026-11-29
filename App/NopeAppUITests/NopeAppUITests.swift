@@ -1709,7 +1709,7 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertTrue(lockPill.waitForExistence(timeout: 20))
         try audit(app)
         lockPill.tap()
-        XCTAssertFalse(lockPill.waitForExistence(timeout: 2))
+        XCTAssertTrue(lockPill.waitForNonExistence(timeout: 5))
         // The Manual Controls button, which replaced the M pill, turns manual controls off.
         manualButton.tap()
         XCTAssertTrue(app.buttons["ISO"].waitForNonExistence(timeout: 5))
@@ -2223,7 +2223,7 @@ final class NopeAppUITests: XCTestCase {
         try audit(app)
         for name in ["Close-Up", "Magnify", "Fast Shutter"] {
             app.buttons[name].tap()
-            XCTAssertFalse(app.buttons[name].waitForExistence(timeout: 2), name)
+            XCTAssertTrue(app.buttons[name].waitForNonExistence(timeout: 5), name)
         }
     }
 

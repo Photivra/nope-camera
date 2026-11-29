@@ -194,7 +194,7 @@ extension NopeAppUITests {
         try audit(app, afterScrolling: true, checksDynamicType: false)
         scrollDetailsBack(app, to: more)
         more.tap()
-        XCTAssertFalse(program.waitForExistence(timeout: 2))
+        XCTAssertTrue(program.waitForNonExistence(timeout: 5))
         let sensor = disclosureRow(app, "More Sensor Details")
         XCTAssertTrue(scrollDetails(app, to: sensor))
         sensor.tap()
@@ -368,7 +368,7 @@ extension NopeAppUITests {
         XCTAssertTrue(scrollDetails(app, to: show))
         try audit(app, afterScrolling: true, checksDynamicType: false)
         show.tap()
-        XCTAssertFalse(show.waitForExistence(timeout: 2))
+        XCTAssertTrue(show.waitForNonExistence(timeout: 5))
         XCTAssertFalse((latitude.value as? String)?.hasPrefix("Hidden") == true)
     }
 
@@ -387,7 +387,7 @@ extension NopeAppUITests {
         XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
         app.activate()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
-        XCTAssertFalse(app.descendants(matching: .any)["PhotoDetails.cover"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.descendants(matching: .any)["PhotoDetails.cover"].waitForNonExistence(timeout: 5))
         if app.navigationBars["What's in This Photo"].waitForExistence(timeout: 5) {
             XCTAssertTrue(scrollDetails(app, to: app.buttons["Show Value, Location"]))
             XCTAssertFalse(element(app, containing: "0.5°").exists)

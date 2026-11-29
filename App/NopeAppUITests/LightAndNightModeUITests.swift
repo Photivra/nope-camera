@@ -38,7 +38,7 @@ extension NopeAppUITests {
         let off = app.buttons["Turn Off Light"]
         XCTAssertTrue(off.waitForExistence(timeout: 5))
         off.tap()
-        XCTAssertFalse(halfPill.waitForExistence(timeout: 2))
+        XCTAssertTrue(halfPill.waitForNonExistence(timeout: 5))
     }
 
     @MainActor
@@ -63,7 +63,7 @@ extension NopeAppUITests {
         // The pill's action turns the flash off.
         XCTAssertTrue(flashPill.waitForExistence(timeout: 5))
         flashPill.tap()
-        XCTAssertFalse(flashPill.waitForExistence(timeout: 2))
+        XCTAssertTrue(flashPill.waitForNonExistence(timeout: 5))
         // The ultra wide has neither: Q doesn't offer them.
         closeTray(app)
         app.buttons["Ultra Wide"].tap()
@@ -85,7 +85,7 @@ extension NopeAppUITests {
         try audit(app)
         // Turning the switch off clears the warning.
         app.buttons["Light"].tap()
-        XCTAssertFalse(warning.waitForExistence(timeout: 2))
+        XCTAssertTrue(warning.waitForNonExistence(timeout: 5))
     }
 
     @MainActor

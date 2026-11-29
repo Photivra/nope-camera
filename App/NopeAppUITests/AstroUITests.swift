@@ -130,7 +130,7 @@ extension NopeAppUITests {
         XCTAssertTrue(element(app, containing: "of 300").exists)
         try audit(app)
         stop.tap()
-        XCTAssertFalse(stop.waitForExistence(timeout: 10))
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 10))
         XCTAssertTrue(element(app, containing: "Astro frames: 300").waitForExistence(timeout: 10))
     }
 
@@ -178,7 +178,7 @@ extension NopeAppUITests {
         if brighten.exists { brighten.tap() }
         try audit(app)
         stop.tap()
-        XCTAssertFalse(stop.waitForExistence(timeout: 10))
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 10))
         XCTAssertTrue(element(app, containing: "Astro frames: 300").waitForExistence(timeout: 10))
     }
 
