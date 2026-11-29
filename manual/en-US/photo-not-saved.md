@@ -27,11 +27,11 @@ A message near the top of the picture says what went wrong, with **{ui:Try Again
 - **{ui:No photos were taken: the camera wasn't ready for the bracket. Try again.}**
 - **{ui:Not saved: this version of the app can't save photos.}**
 - "Bracket stopped:" and the number of photos saved, then the reason: a frame of an exposure bracket couldn't be saved. Only **{ui:Dismiss}** is offered.
-- **{ui:Photo Not Saved}**, in the last photo's viewer: a photo taken while it was open wasn't saved. Tap it to see why.
+- **{ui:Photo Not Saved}**, in the last photo's viewer: a photo taken while it was open wasn't saved. Tap it to go back to the camera, which says why.
 
 ## If the app isn't allowed to add photos {#access}
 
-**{ui:Not saved: nope. isn't allowed to add photos. You can allow it in the Settings app.}** Tap **{ui:Open Settings}** to allow it. See [The camera asks for access](topic:camera-access).
+**{ui:Not saved: nope. isn't allowed to add photos. You can allow it in the Settings app.}** Tap **{ui:Open Settings}** to allow it.
 
 ## Good to know {#saving}
 

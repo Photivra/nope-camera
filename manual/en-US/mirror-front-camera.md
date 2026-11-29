@@ -33,5 +33,6 @@ It is {fact:mirrorFrontCamera.default} until you turn it on.
 - It changes only photos from the front camera. Photos from the other lenses are never
   mirrored.
 - The photo is mirrored by the orientation saved with it. In the RAW, the picture from the
-  sensor is not changed; a HEIF or JPEG copy's pixels are rotated to match.
+  sensor is not changed; in a HEIF or JPEG copy, the pixels themselves are turned and mirrored
+  to match.
 - To switch to the front camera, see [Switch lenses and cameras](topic:lenses).
