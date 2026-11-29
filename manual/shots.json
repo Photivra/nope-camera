@@ -16,6 +16,12 @@
       "state": "The watch app with the simulated phone's camera ready (-NopeSimulatedPhone)",
       "crop": "The whole watch screen",
       "topic": "watch-remote"
+    },
+    "camera-shutter-row": {
+      "device": "iphone",
+      "state": "The camera with default settings, before the first photo since the app opened (Open Photos in the last photo's place)",
+      "crop": "The shutter row at the bottom of the camera, full width",
+      "topic": "take-a-photo"
     }
   }
 }

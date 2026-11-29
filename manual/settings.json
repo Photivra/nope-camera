@@ -6,5 +6,69 @@
   "settings.formats": {
     "title": "Formats",
     "place": "Photos"
+  },
+  "settings.mirrorFrontCamera": {
+    "title": "Mirror Front Camera",
+    "place": "Photos"
+  },
+  "settings.showProcessedMarker": {
+    "title": "Show Processed Marker",
+    "place": "Screen"
+  },
+  "settings.honesty": {
+    "title": "Honesty",
+    "place": "More"
+  },
+  "settings.details": {
+    "title": "Details in Each Photo",
+    "place": "Privacy"
+  },
+  "settings.details.exactCameraModel": {
+    "title": "Exact Model for RAW Editors",
+    "place": "Privacy › Details in Each Photo"
+  },
+  "settings.details.lensCorrections": {
+    "title": "Lens Correction Instructions",
+    "place": "Privacy › Details in Each Photo"
+  },
+  "settings.copies": {
+    "title": "HEIF and JPEG Copies",
+    "place": "Photos"
+  },
+  "settings.copies.colorSpace": {
+    "title": "Color Space",
+    "place": "Photos › HEIF and JPEG Copies"
+  },
+  "settings.copies.copySize": {
+    "title": "Copy Size",
+    "place": "Photos › HEIF and JPEG Copies"
+  },
+  "settings.copies.heifBitDepth": {
+    "title": "HEIF Bit Depth",
+    "place": "Photos › HEIF and JPEG Copies"
+  },
+  "settings.copies.heifCompression": {
+    "title": "HEIF Compression",
+    "place": "Photos › HEIF and JPEG Copies"
+  },
+  "settings.copies.jpegCompression": {
+    "title": "JPEG Compression",
+    "place": "Photos › HEIF and JPEG Copies"
+  },
+  "settings.copies.look": {
+    "title": "Look",
+    "place": "Photos › HEIF and JPEG Copies"
+  },
+  "settings.copies.restoreDefaults": {
+    "title": "Restore Defaults",
+    "place": "Photos › HEIF and JPEG Copies"
+  },
+  "settings.formats.pairedWithRAW": {
+    "title": "Paired with RAW",
+    "place": "Photos › Formats"
+  },
+  "settings.photoSize": {
+    "title": "Photo Size",
+    "place": "Photos"
   }
 }

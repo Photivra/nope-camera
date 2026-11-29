@@ -11,5 +11,49 @@
     "text": "Off",
     "compare": "A new NopeSettings()'s Half-Press choice (issue 130, plan 3.8: default Off)",
     "gate": "half-press"
+  },
+  "mirrorFrontCamera.default": {
+    "text": "off",
+    "compare": "A new NopeSettings()'s mirrorsFrontCamera (SaveSettings.mirrorsFrontCamera, false when never set)"
+  },
+  "processedMarker.default": {
+    "text": "on",
+    "compare": "A new NopeSettings()'s showsProcessedMarker (true when never set, NopeSettings.swift)"
+  },
+  "look.default": {
+    "text": "Standard",
+    "compare": "CopiesSettingsView.title(of:) of a new NopeSettings()'s developedLook, DevelopedLook.standard (SaveSettings.init)"
+  },
+  "copies.heifCompressionDefault": {
+    "text": "System Default",
+    "compare": "CopiesSettingsView.title(of:) of DevelopedFileOptions().heifQuality, CompressionQuality.systemDefault"
+  },
+  "copies.jpegCompressionDefault": {
+    "text": "Maximum Quality",
+    "compare": "CopiesSettingsView.title(of:) of DevelopedFileOptions().jpegQuality, CompressionQuality.maximum"
+  },
+  "copies.heifBitDepthDefault": {
+    "text": "10-bit",
+    "compare": "CopiesSettingsView.title(of:) of DevelopedFileOptions().heifBitDepth, HEIFBitDepth.ten"
+  },
+  "copies.colorSpaces": {
+    "text": "Display P3 or sRGB",
+    "compare": "CopiesSettingsView.name(of:) of each OutputColorSpace.allCases, in order (displayP3, sRGB)"
+  },
+  "copies.colorSpaceDefault": {
+    "text": "Display P3",
+    "compare": "CopiesSettingsView.name(of:) of DevelopedFileOptions().colorSpace, OutputColorSpace.displayP3"
+  },
+  "pairedWithRAW.default": {
+    "text": "HEIF",
+    "compare": "FormatsSettingsView.name(of:) of a new NopeSettings()'s rawPairing.format, RAWPairing.heif"
+  },
+  "photoSize.default": {
+    "text": "the smallest size",
+    "compare": "Lens.defaultPhotoSize is the smallest of Lens.photoDimensions by pixel count, and NopeSettings.photoSize(for:) is nil (the default) for a new NopeSettings()"
+  },
+  "copies.copySizeDefault": {
+    "text": "Full Size",
+    "compare": "CopiesSettingsView.title(of:) of DevelopedFileOptions().size, OutputSize.full"
   }
 }
