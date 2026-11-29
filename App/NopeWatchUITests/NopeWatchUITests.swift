@@ -47,18 +47,34 @@ final class NopeWatchUITests: XCTestCase {
         app.descendants(matching: .any)["WatchResult"]
     }
 
+    /// Waits until an element's label matches, up to 10 seconds: the status and result change
+    /// once the phone answers, so a label read once just after the element appears can still be
+    /// the one before.
+    ///
+    /// - Parameters:
+    ///   - element: The element.
+    ///   - text: The text.
+    ///   - format: The predicate on `label`; `label == %@` by default.
+    /// - Returns: Whether the label matched in time.
+    @MainActor
+    func waitForLabel(_ element: XCUIElement, _ text: String, format: String = "label == %@") -> Bool {
+        let predicate = NSPredicate(format: format, text)
+        return XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: element)], timeout: 10)
+            == .completed
+    }
+
     @MainActor
     func testTheShutterTakesASignedPhoto() throws {
         let app = launch("ready")
         XCTAssertTrue(status(in: app).waitForExistence(timeout: 10))
-        XCTAssertEqual(status(in: app).label, "Camera ready")
+        XCTAssertTrue(waitForLabel(status(in: app), "Camera ready"), status(in: app).label)
         try audit(app)
         let shutter = app.buttons["WatchShutter"]
-        XCTAssertTrue(shutter.isEnabled)
+        XCTAssertTrue(waitUntilEnabled(shutter))
         XCTAssertEqual(shutter.label, "Take Photo")
         shutter.tap()
         XCTAssertTrue(result(in: app).waitForExistence(timeout: 10))
-        XCTAssertEqual(result(in: app).label, "Saved and signed")
+        XCTAssertTrue(waitForLabel(result(in: app), "Saved and signed"), result(in: app).label)
         try audit(app)
     }
 
@@ -67,9 +83,10 @@ final class NopeWatchUITests: XCTestCase {
         let app = launch("notSigned")
         let shutter = app.buttons["WatchShutter"]
         XCTAssertTrue(shutter.waitForExistence(timeout: 10))
+        XCTAssertTrue(waitUntilEnabled(shutter))
         shutter.tap()
         XCTAssertTrue(result(in: app).waitForExistence(timeout: 10))
-        XCTAssertEqual(result(in: app).label, "Saved, not signed")
+        XCTAssertTrue(waitForLabel(result(in: app), "Saved, not signed"), result(in: app).label)
         try audit(app)
     }
 
@@ -77,7 +94,8 @@ final class NopeWatchUITests: XCTestCase {
     func testNothingIsTakenWhenThePhonesCameraIsNotAvailable() throws {
         let app = launch("notRunning")
         XCTAssertTrue(status(in: app).waitForExistence(timeout: 10))
-        XCTAssertEqual(status(in: app).label, "Camera not available. Open nope. on your phone.")
+        XCTAssertTrue(
+            waitForLabel(status(in: app), "Camera not available. Open nope. on your phone."), status(in: app).label)
         XCTAssertFalse(app.buttons["WatchShutter"].isEnabled)
         try audit(app)
     }
@@ -86,7 +104,8 @@ final class NopeWatchUITests: XCTestCase {
     func testDeclinedCameraAccessIsExplained() throws {
         let app = launch("permissionDenied")
         XCTAssertTrue(status(in: app).waitForExistence(timeout: 10))
-        XCTAssertEqual(status(in: app).label, "Camera access is off. Turn it on in your phone's Settings app.")
+        XCTAssertTrue(
+            waitForLabel(status(in: app), "Camera access is off. Turn it on in your phone's Settings app."), status(in: app).label)
         try audit(app)
     }
 
@@ -94,7 +113,7 @@ final class NopeWatchUITests: XCTestCase {
     func testAPhoneThatCannotBeReachedIsShown() throws {
         let app = launch("unreachable")
         XCTAssertTrue(status(in: app).waitForExistence(timeout: 10))
-        XCTAssertEqual(status(in: app).label, "Can't reach your phone. Unlock it and open nope.")
+        XCTAssertTrue(waitForLabel(status(in: app), "Can't reach your phone. Unlock it and open nope."), status(in: app).label)
         XCTAssertFalse(app.buttons["WatchShutter"].isEnabled)
         try audit(app)
     }
@@ -103,7 +122,7 @@ final class NopeWatchUITests: XCTestCase {
     func testTheCountdownCanBeCancelled() throws {
         let app = launch("countdown")
         XCTAssertTrue(status(in: app).waitForExistence(timeout: 10))
-        XCTAssertEqual(status(in: app).label, "Photo in 10 seconds")
+        XCTAssertTrue(waitForLabel(status(in: app), "Photo in 10 seconds"), status(in: app).label)
         let cancel = app.buttons["WatchCancelTimer"]
         XCTAssertTrue(cancel.exists)
         try audit(app)
@@ -124,7 +143,7 @@ final class NopeWatchUITests: XCTestCase {
         try audit(app)
         threeSeconds.tap()
         XCTAssertTrue(app.buttons["WatchDelay"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["WatchDelay"].label.contains("3 seconds"))
+        XCTAssertTrue(waitForLabel(app.buttons["WatchDelay"], "3 seconds", format: "label CONTAINS %@"), app.buttons["WatchDelay"].label)
     }
 
     @MainActor
@@ -133,6 +152,7 @@ final class NopeWatchUITests: XCTestCase {
         XCTAssertTrue(status(in: app).waitForExistence(timeout: 10))
         try audit(app)
         let shutter = app.buttons["WatchShutter"]
+        XCTAssertTrue(waitUntilEnabled(shutter))
         shutter.tap()
         XCTAssertTrue(result(in: app).waitForExistence(timeout: 10))
         try audit(app)

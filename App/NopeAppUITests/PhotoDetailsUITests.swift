@@ -43,10 +43,26 @@ extension NopeAppUITests {
         return element.exists
     }
 
-    /// Scrolls the details back up until the element can be tapped, at most ten swipes.
+    /// Scrolls the details back up until the element is in view below the navigation bar, with
+    /// short, slow drags inside the list that end held, so the list doesn't coast and the sheet
+    /// isn't pulled down: full swipes down could close it. It stops when the list stops moving
+    /// (``settingsListPosition(_:)``) or the bar is gone, at most 40 drags.
     @MainActor
     func scrollDetailsBack(_ app: XCUIApplication, to element: XCUIElement) {
-        for _ in 0..<20 where !(element.exists && element.isHittable) { app.swipeDown() }
+        let list = settingsList(app)
+        let frame = settingsListFrame(app)
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        func point(_ fraction: CGFloat) -> XCUICoordinate {
+            origin.withOffset(CGVector(dx: frame.midX, dy: frame.minY + frame.height * fraction))
+        }
+        var position = settingsListPosition(list)
+        for _ in 0..<40 where !isInSettingsView(element, in: app, list: frame) {
+            guard app.navigationBars.firstMatch.exists else { return }
+            point(0.35).press(forDuration: 0.05, thenDragTo: point(0.65), withVelocity: .slow, thenHoldForDuration: 0.3)
+            let next = settingsListPosition(list)
+            if let next, next == position { return }
+            position = next
+        }
     }
 
     /// A row of the summary by its fact: `kind`, `signature`, `details` or `location`
@@ -178,7 +194,7 @@ extension NopeAppUITests {
         try audit(app, afterScrolling: true, checksDynamicType: false)
         scrollDetailsBack(app, to: more)
         more.tap()
-        XCTAssertFalse(program.waitForExistence(timeout: 2))
+        XCTAssertTrue(program.waitForNonExistence(timeout: 5))
         let sensor = disclosureRow(app, "More Sensor Details")
         XCTAssertTrue(scrollDetails(app, to: sensor))
         sensor.tap()
@@ -352,7 +368,7 @@ extension NopeAppUITests {
         XCTAssertTrue(scrollDetails(app, to: show))
         try audit(app, afterScrolling: true, checksDynamicType: false)
         show.tap()
-        XCTAssertFalse(show.waitForExistence(timeout: 2))
+        XCTAssertTrue(show.waitForNonExistence(timeout: 5))
         XCTAssertFalse((latitude.value as? String)?.hasPrefix("Hidden") == true)
     }
 
@@ -368,10 +384,11 @@ extension NopeAppUITests {
         show.tap()
         XCTAssertTrue(element(app, containing: "0.5°").waitForExistence(timeout: 5))
         XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        // The system may suspend the app at once.
+        XCTAssertTrue(app.wait(for: .runningBackgroundSuspended, timeout: 10) || app.state == .runningBackground)
         app.activate()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
-        XCTAssertFalse(app.descendants(matching: .any)["PhotoDetails.cover"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.descendants(matching: .any)["PhotoDetails.cover"].waitForNonExistence(timeout: 5))
         if app.navigationBars["What's in This Photo"].waitForExistence(timeout: 5) {
             XCTAssertTrue(scrollDetails(app, to: app.buttons["Show Value, Location"]))
             XCTAssertFalse(element(app, containing: "0.5°").exists)

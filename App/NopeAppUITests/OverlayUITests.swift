@@ -316,7 +316,7 @@ final class OverlayUITests: XCTestCase {
         let list: XCUIElement = popover.waitForExistence(timeout: 2) ? popover : app
         // Inside the popover's frame: below it, a row of the lazy list still reads as hittable.
         var swipes = 0
-        while !(row.exists && row.isHittable && list.frame.contains(row.frame)) && swipes < 40 {
+        while !(row.exists && row.isHittable && list.frame.contains(row.frame)) && swipes < 80 {
             scrollUp(list)
             swipes += 1
         }
@@ -325,11 +325,14 @@ final class OverlayUITests: XCTestCase {
     }
 
     /// Scrolls a list up by about a third of its height: a swipe can pass a row of a lazy list
-    /// in the iPad's popover, which then removes it.
+    /// in the iPad's popover, which then removes it. The drag is slow and held at its end, so the
+    /// list doesn't coast on past the row.
     @MainActor
     private func scrollUp(_ element: XCUIElement) {
         element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
-            .press(forDuration: 0.05, thenDragTo: element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)))
+            .press(
+                forDuration: 0.05, thenDragTo: element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)),
+                withVelocity: .slow, thenHoldForDuration: 0.3)
     }
 
     /// The "Grid Style" text grows at every text size, the measurement behind the audit's
@@ -383,15 +386,7 @@ final class OverlayUITests: XCTestCase {
             "-NopeSettings.overlays.showsGrid", "YES", "-NopeSettings.overlays.gridStyle", "fourByFour",
             "-NopeSettings.overlays.showsLiveReadout", "YES",
         ])
-        openSettings(app)
-        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Viewfinder Overlays'")).firstMatch
-        var swipes = 0
-        while !row.isHittable && swipes < 10 {
-            app.swipeUp()
-            swipes += 1
-        }
-        row.tap()
-        XCTAssertTrue(app.navigationBars["Viewfinder Overlays"].waitForExistence(timeout: 5))
+        openOverlaySettings(app)
         // iPad: Settings is a popover, whose section headers the audit reports as low contrast
         // against its material, an open finding (docs/TESTING.md); contrast is checked on iPhone.
         let isPad = UIDevice.current.userInterfaceIdiom == .pad

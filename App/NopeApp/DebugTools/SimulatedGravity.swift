@@ -17,8 +17,9 @@ struct SimulatedGravity: GravitySource {
     static let argument = "-NopeSimulatedGravity"
 
     /// How long the tilted reading of a sequence lasts before the level one, in seconds: long
-    /// enough for a test to read and audit the tilted state, or to open a sheet first.
-    static let levelAfterSeconds = 8.0
+    /// enough for a test to read and audit the tilted state, or to open a sheet or start a burst
+    /// first, on a slow runner too (8 seconds was not always enough).
+    static let levelAfterSeconds = 20.0
 
     /// Upright, turned about 5 degrees clockwise.
     static let tilted = GravityVector(x: 0.087, y: -0.996, z: 0)

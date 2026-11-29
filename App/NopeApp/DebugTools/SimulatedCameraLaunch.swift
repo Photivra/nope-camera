@@ -119,7 +119,7 @@ enum SimulatedCameraLaunch {
         /// As `aids`, in light too low for a handheld shutter: "Hold it steady or use a tripod".
         case dimLight
         /// As `aids`, with the wide lens stuck at its nearest focus while autofocus searches, a
-        /// reading every quarter second for three seconds: the ultra wide suggestion.
+        /// reading every quarter second for thirty seconds: the ultra wide suggestion.
         case tooClose
         /// As `aids`, the realistic close-up: autofocus searches while the wide lens sweeps in to
         /// its nearest position, then the lens rests there and the search has ended
@@ -343,7 +343,10 @@ enum SimulatedCameraLaunch {
         whiteBalance: WhiteBalance(temperature: 5200), isAdjustingFocus: true)
 
     /// The close-up sweep: searching from the middle of the range in to its nearest position in
-    /// five readings, then resting there, not searching, for three seconds.
+    /// five readings, then resting there, not searching, for thirty seconds (120 readings). The
+    /// detector needs two seconds of the rest within four seconds of the last search; the long
+    /// rest keeps enough of it when the model drops readings on a slow start. If the start
+    /// drops all five searching readings, the hint still doesn't come.
     static let closeUpSweepReadings: [ExposureReading] =
         [0.6, 0.45, 0.3, 0.15, 0.08].map { position in
             ExposureReading(
@@ -354,7 +357,7 @@ enum SimulatedCameraLaunch {
             repeating: ExposureReading(
                 iso: 100, exposureDuration: 1.0 / 120.0, exposureOffset: 0, lensPosition: 0, aperture: 1.8,
                 whiteBalance: WhiteBalance(temperature: 5200), isAdjustingFocus: false),
-            count: 12)
+            count: 120)
 
     /// The time between two simulated readings: a quarter second, the most a device sends.
     static let readingInterval = 0.25
@@ -409,8 +412,13 @@ enum SimulatedCameraLaunch {
         case .tooClose:
             return SimulatedCaptureBackend(
                 permission: .authorized, capabilities: DeviceCapabilities(lenses: aidLenses), reading: tooCloseReading,
-                // Three seconds, more than the two the close-up detector needs.
-                readingCount: 12, readingInterval: readingInterval)
+                // Thirty seconds of readings, longer than the UI tests wait for the hint, though
+                // the close-up detector needs only two. The model drops the readings that arrive
+                // before the lens is known and those taken before full auto's shutter limit
+                // applies, so on a slow start the earlier 12 readings left less than two seconds
+                // counted and the hint never came (CI on pull request #89). Once shown, the hint
+                // stays while these readings go on; Dismiss keeps it hidden until the lens changes.
+                readingCount: 120, readingInterval: readingInterval)
         case .closeUpSweep:
             return SimulatedCaptureBackend(
                 permission: .authorized, capabilities: DeviceCapabilities(lenses: aidLenses),

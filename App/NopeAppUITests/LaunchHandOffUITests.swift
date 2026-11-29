@@ -132,6 +132,8 @@ extension NopeAppUITests {
         try auditScrollingScreen(large)
         // The scenario's camera starts when the app first goes to the background.
         XCUIDevice.shared.press(.home)
+        // In the background before it comes back, so the camera's start is triggered.
+        XCTAssertTrue(large.wait(for: .runningBackgroundSuspended, timeout: 10) || large.state == .runningBackground)
         large.activate()
         XCTAssertTrue(startIndicator(large).waitForNonExistence(timeout: 10), "the indicator didn't end")
         XCTAssertTrue(large.buttons["Take Photo"].waitForExistence(timeout: 10))
@@ -226,6 +228,7 @@ extension NopeAppUITests {
         let app = launchSlowStart()
         // The scenario's camera starts when the app first goes to the background.
         XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackgroundSuspended, timeout: 10) || app.state == .runningBackground)
         app.activate()
         XCTAssertTrue(startIndicator(app).waitForNonExistence(timeout: 10), "the indicator didn't end")
         XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 10))

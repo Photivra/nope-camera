@@ -37,20 +37,22 @@ final class ShortcutUITests: XCTestCase {
 
     @MainActor
     func testARequestWithADelayCountsDownThenSaysThePhotoWasSaved() {
-        // Ten seconds, so the countdown is still running when it is checked: on the CI runner a
-        // three-second countdown had ended before the shutter's value was read.
-        let app = launch("noRAW", delaySeconds: 10)
+        // Thirty seconds, so the countdown is still running when it is checked: on the CI runner
+        // a three-second countdown had ended before the shutter's value was read, and ten
+        // seconds leave little room on a slow launch.
+        let app = launch("noRAW", delaySeconds: 30)
         // The self-timer runs as it does from the shutter, with its countdown on screen.
         XCTAssertTrue(app.buttons["Cancel Timer"].waitForExistence(timeout: 20))
         XCTAssertEqual(app.buttons["Take Photo"].value as? String, "Counting down. Press to cancel.")
         let message = result(app)
-        XCTAssertTrue(message.waitForExistence(timeout: 30))
+        XCTAssertTrue(message.waitForExistence(timeout: 50))
         XCTAssertEqual(message.label, "Photo saved and signed.")
     }
 
     @MainActor
     func testACancelledCountdownSaysNoPhotoWasTaken() {
-        let app = launch("noRAW", delaySeconds: 10)
+        // Thirty seconds, so Cancel Timer is still there when it is tapped.
+        let app = launch("noRAW", delaySeconds: 30)
         let cancel = app.buttons["Cancel Timer"]
         XCTAssertTrue(cancel.waitForExistence(timeout: 20))
         cancel.tap()
@@ -130,7 +132,7 @@ final class ShortcutUITests: XCTestCase {
         XCTAssertTrue(details.waitForExistence(timeout: 15))
         details.tap()
         let bracket = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Brightest First")).firstMatch
-        XCTAssertTrue(bracket.waitForExistence(timeout: 5))
+        XCTAssertTrue(bracket.waitForExistence(timeout: 10))
         XCTAssertTrue(bracket.label.contains("+1, 0, -1 EV") || bracket.label.contains("+1, 0, −1 EV"), bracket.label)
     }
 

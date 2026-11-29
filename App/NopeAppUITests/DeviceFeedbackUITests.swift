@@ -20,9 +20,9 @@ extension NopeAppUITests {
         app.descendants(matching: .any)["settings.honesty.closeUpFocus"]
     }
 
-    /// Waits until the camera can take a photo.
+    /// Waits until the camera can take a photo: Take Photo enabled, up to 30 seconds.
     @MainActor
-    private func waitForTheShutter(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+    func waitForTheShutter(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: app.buttons["Take Photo"])
         XCTAssertEqual(XCTWaiter().wait(for: [enabled], timeout: 30), .completed, "the camera didn't start", file: file, line: line)
     }
@@ -50,7 +50,7 @@ extension NopeAppUITests {
         XCTAssertTrue(openPhotos(app).waitForExistence(timeout: 20), "a new launch starts with Open Photos")
         openPhotos(app).tap()
         let photos = XCUIApplication(bundleIdentifier: "com.apple.mobileslideshow")
-        XCTAssertTrue(photos.wait(for: .runningForeground, timeout: 20), "Photos didn't come to the front")
+        XCTAssertTrue(photos.wait(for: .runningForeground, timeout: 30), "Photos didn't come to the front")
         photos.terminate()
     }
 
@@ -71,9 +71,14 @@ extension NopeAppUITests {
         app.buttons["Take Photo"].tap()
         XCTAssertTrue(app.buttons["Cancel Timer"].waitForExistence(timeout: 5))
         XCTAssertFalse(openPhotos(app).exists, "Open Photos during the countdown")
-        try audit(app)
         app.buttons["Cancel Timer"].tap()
         XCTAssertTrue(openPhotos(app).waitForExistence(timeout: 5))
+        // The audit runs in a second countdown that nothing after it depends on, which then
+        // ends with its photo: an audit can outlast ten seconds.
+        app.buttons["Take Photo"].tap()
+        XCTAssertTrue(app.buttons["Cancel Timer"].waitForExistence(timeout: 5))
+        try audit(app)
+        XCTAssertTrue(app.buttons["Cancel Timer"].waitForNonExistence(timeout: 20), "the second countdown didn't end")
     }
 
     /// Open Photos at the largest text size and right to left, and red in night mode.
@@ -219,12 +224,13 @@ extension NopeAppUITests {
         waitForTheShutter(app)
         viewfinder.tap()
         let lock = app.buttons["Lock Focus and Exposure"]
-        XCTAssertTrue(lock.waitForExistence(timeout: 5))
+        // A fast poll: Lock shows for three seconds.
+        XCTAssertTrue(waitUntil(timeout: .seconds(5), poll: .milliseconds(50)) { lock.exists }, "Lock didn't show")
         XCTAssertTrue(lock.waitForNonExistence(timeout: 8), "Lock didn't fade")
         // The viewfinder keeps its action, so the lock needs no timing.
         XCTAssertTrue(viewfinder.exists)
         viewfinder.tap()
-        XCTAssertTrue(lock.waitForExistence(timeout: 5), "a second tap brings Lock back")
+        XCTAssertTrue(waitUntil(timeout: .seconds(5), poll: .milliseconds(50)) { lock.exists }, "a second tap brings Lock back")
         // On the iPad Simulator the test's press and hold arrives as a tap (docs/TESTING.md,
         // issue #146).
         guard !isPad else { return }
