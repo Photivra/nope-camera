@@ -7,8 +7,8 @@ import XCTest
 /// and the file that can't be read; with accessibility audits in light, dark and Night Mode, at
 /// the default and the largest text size, and right to left.
 ///
-/// Until Help has its entry points (group ML), the Debug launch argument `-NopeOpenHelp` opens it
-/// over the camera (`SimulatedHelp`), and `-NopeHelpFile` reads a fixture in place of the file.
+/// Until Help has its entry points (group ML), the Debug launch argument `-NopeSimulatedHelp` opens it
+/// over the camera (`SimulatedHelp`), and `-NopeSimulatedHelpFile` reads a fixture in place of the file.
 extension NopeAppUITests {
     /// Launches the app with Help open.
     ///
@@ -26,7 +26,7 @@ extension NopeAppUITests {
     ) -> XCUIApplication {
         let app = launch(
             scenario,
-            extraArguments: ["-NopeOpenHelp", place] + (file.map { ["-NopeHelpFile", $0] } ?? []) + extraArguments)
+            extraArguments: ["-NopeSimulatedHelp", place] + (file.map { ["-NopeSimulatedHelpFile", $0] } ?? []) + extraArguments)
         XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 20), "Help didn't open at \(title)", line: line)
         return app
     }
@@ -70,13 +70,19 @@ extension NopeAppUITests {
         line: UInt = #line
     ) throws {
         let types = Self.auditTypes(contrast: checksContrast, dynamicType: checksDynamicType)
-        let window = app.windows.firstMatch.frame
+        // The list's frame: in the iPad sheet a row cut by the sheet's lower edge is measured at the
+        // cut, as `audit` leaves out a row cut by a popover's edge.
+        let list = app.collectionViews.firstMatch
+        let window = list.exists ? list.frame : app.windows.firstMatch.frame
         var remaining: [String]?
         for _ in 1...3 {
             settle()
             var found: [String] = []
             try app.performAccessibilityAudit(for: types) { issue in
-                guard let element = issue.element, element.label != "Section index", window.contains(element.frame),
+                // Only the section index's hit area and its letters' contrast (owner, 2026-11-30).
+                let isSectionIndexFinding =
+                    issue.element?.label == "Section index" && (issue.auditType == .hitRegion || issue.auditType == .contrast)
+                guard let element = issue.element, !isSectionIndexFinding, window.contains(element.frame),
                     !self.isApprovedAuditException(issue),
                     !(issue.auditType == .textClipped && measured.contains(element.identifier))
                 else { return true }
@@ -165,7 +171,10 @@ extension NopeAppUITests {
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "help.heading.check").firstMatch.exists)
         let step = app.descendants(matching: .any).matching(identifier: "help.step.1").firstMatch
         XCTAssertTrue(step.exists)
-        XCTAssertTrue(step.label.hasPrefix("Step 1 of 3"), "VoiceOver reads the step's number: \(step.label)")
+        // The step contains its elements; its first sentence reads the step's number.
+        let spoken = step.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Step 1 of 3, ")).firstMatch
+        XCTAssertTrue(spoken.exists, "VoiceOver reads the step's number with its text")
+        XCTAssertTrue(app.staticTexts["help.title"].firstMatch.exists, "the whole title is the first row")
         try auditHelp(app)
         // The foot's last row, Open Formats in Settings, ends the list: near the sheet's lower
         // edge on iPad, where the audit enlarges it past the edge and reports it clipped although
@@ -288,8 +297,7 @@ extension NopeAppUITests {
     func testHelpTopicOfAFeatureTheDeviceLacks() throws {
         let app = launchHelp(scenario: "denied")
         app.buttons["help.group.saving"].firstMatch.tap()
-        let row = app.buttons["help.topic.processed-marker"].firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        let row = helpElement(app, "help.topic.processed-marker")
         XCTAssertTrue(row.label.contains("Not on this"), "the row says the device lacks it: \(row.label)")
         row.tap()
         let lacks = app.descendants(matching: .any).matching(identifier: "help.topic.lacksFeature").firstMatch
@@ -305,6 +313,7 @@ extension NopeAppUITests {
         let picture = app.descendants(matching: .any).matching(identifier: "help.figure.fixture-shown").firstMatch
         XCTAssertTrue(picture.waitForExistence(timeout: 5))
         XCTAssertEqual(picture.label, "A white frame around a white bar, on black.")
+        XCTAssertEqual(picture.value as? String, "The picture that shows.", "the caption is the picture's value")
         XCTAssertLessThanOrEqual(picture.frame.width, 390.5, "at most its natural size")
         let missing = helpElement(app, "help.figure.missing.fixture-missing")
         XCTAssertTrue(missing.label.contains("A picture whose file is not in the app."))
@@ -315,6 +324,18 @@ extension NopeAppUITests {
         let open = app.descendants(matching: .any).matching(identifier: "help.figure.open").firstMatch
         XCTAssertTrue(open.waitForExistence(timeout: 5), "the picture opens over the page")
         try auditHelp(app)
+        // Zoom in, then pan: the zoomed picture is wider than the window and moves with a drag.
+        let window = app.windows.firstMatch.frame
+        let fitted = open.frame
+        open.pinch(withScale: 3, velocity: 2)
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { open.frame.width > fitted.width * 1.5 }, "the picture zooms: \(open.frame)")
+        XCTAssertGreaterThan(open.frame.width, window.width, "zoomed past the window's width")
+        let before = open.frame.minX
+        app.swipeLeft()
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { open.frame.minX < before - 10 }, "the zoomed picture pans")
+        // A double tap goes back to the full width.
+        open.doubleTap()
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { abs(open.frame.width - fitted.width) < 2 }, "back to the full width")
         app.buttons["Done"].firstMatch.tap()
         XCTAssertTrue(open.waitForNonExistence(timeout: 5))
     }
@@ -406,10 +427,11 @@ extension NopeAppUITests {
     @MainActor
     func testHelpRightToLeft() throws {
         let app = launchHelp(extraArguments: Self.rightToLeft)
-        let row = app.buttons["help.group.saving"].firstMatch
-        XCTAssertTrue(row.exists)
+        // The list mirrors: the header over the groups starts at the trailing side of the window.
+        let header = element(app, containing: "What do you want to do?")
+        XCTAssertTrue(header.waitForExistence(timeout: 5))
         let window = app.windows.firstMatch.frame
-        XCTAssertGreaterThan(row.frame.midX, window.minX, "the row is on screen")
+        XCTAssertGreaterThan(header.frame.maxX, window.midX + header.frame.width / 2 - 1, "the header is right-aligned: \(header.frame)")
         try auditHelp(app)
         let topic = launchHelp("shoot-raw", extraArguments: Self.rightToLeft, title: "Shoot RAW")
         try auditHelp(topic)
@@ -438,5 +460,16 @@ extension NopeAppUITests {
         helpElement(app, "help.aToZ").tap()
         XCTAssertTrue(app.navigationBars["A to Z"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["help.result.shoot-raw"].firstMatch.exists, "the search was kept")
+    }
+
+    @MainActor
+    func testHelpSearchIsGoneWhenNightModeChanges() throws {
+        // Night Mode turns on 12 seconds after launch, from outside Help, as Siri or Control
+        // Center do (SimulatedNightModeSwitch); the search is cleared, as Settings' is.
+        let app = launchHelp("search:raw", extraArguments: ["-NopeSimulatedNightModeSwitch", "12"])
+        XCTAssertTrue(app.buttons["help.result.shoot-raw"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(nightSearchField(app).waitForExistence(timeout: 20), "Night Mode came on")
+        XCTAssertTrue(app.buttons["help.result.shoot-raw"].firstMatch.waitForNonExistence(timeout: 5), "the search was kept")
+        XCTAssertTrue(app.buttons["help.group.saving"].firstMatch.waitForExistence(timeout: 5), "the home page's list is back")
     }
 }

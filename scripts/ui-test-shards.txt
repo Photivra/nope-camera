@@ -507,3 +507,4 @@
 5 4 NopeAppUITests/testHelpTopicOfAFeatureTheDeviceLacks 32e 34e
 2 3 NopeAppUITests/testHelpTopicOpenedAsFromAHelpButton 53e 56e
 2 1 NopeAppUITests/testHelpTopicOpensAtItsHeading 29e 24e
+6 5 NopeAppUITests/testHelpSearchIsGoneWhenNightModeChanges 39e 39e
