@@ -1,0 +1,239 @@
+#if DEBUG
+// Debug-only: the container scan of issue #135 (docs/plans/1.1.0.md, 3.12; docs/design/
+// release-1.1.md, section 11). Compiled only in the Debug configuration: Release builds contain
+// none of this code, and nothing in the interface opens it.
+
+import Foundation
+import NopeCapture
+import SwiftUI
+
+/// Lists every file the app left in its container, for the UI tests and the device check
+/// (docs/TESTING.md, "Container scan").
+///
+/// Launched with ``argument``, the app shows ``ContainerScanScreen`` instead of the camera: one
+/// row for each file the app left in its container and its App Group container, outside the
+/// settings files (``isSettings(_:)``), or the single row "Nothing left behind" when there is
+/// none; then, apart, the files the system writes for every app (``systemFile(_:at:)``). The
+/// list is read at launch, before the sweep of the temporary folders (``TemporaryFiles/sweep()``),
+/// so it shows what the last session left.
+///
+/// With ``leftoverArgument`` the launch leaves a file in each temporary folder after the sweep,
+/// as a save or share the app was closed during would, so a test can show that the scan finds it
+/// and that the next launch's sweep removes it.
+enum ContainerScan {
+    /// The launch argument that shows the scan: `-NopeContainerScan`.
+    static let argument = "-NopeContainerScan"
+
+    /// The launch argument that leaves a file in each temporary folder: `-NopeSimulatedLeftover`.
+    static let leftoverArgument = "-NopeSimulatedLeftover"
+
+    /// The single row of an empty scan.
+    static let nothingLeft = "Nothing left behind"
+
+    /// The prefix of a file found in the App Group container.
+    static let appGroupPrefix = "App Group/"
+
+    /// Whether this launch shows the scan.
+    static var isRequested: Bool {
+        ProcessInfo.processInfo.arguments.contains(argument)
+    }
+
+    /// The app's sweep at launch, with the scan read first and, with ``leftoverArgument``, a
+    /// file left in each folder afterwards.
+    ///
+    /// - Parameter files: The app's temporary folders (``TemporaryFiles/app``).
+    static func sweep(_ files: TemporaryFiles) {
+        _ = found
+        files.sweep()
+        guard ProcessInfo.processInfo.arguments.contains(leftoverArgument) else { return }
+        for folder in TemporaryFiles.Folder.allCases {
+            if let url = try? files.reserve(in: folder, pathExtension: "dng") {
+                try? Data([0]).write(to: url)
+            }
+        }
+    }
+
+    /// What the scan found: the files the app left, and the files the system keeps for every
+    /// app, which are listed apart so they stay visible.
+    struct Result: Equatable, Sendable {
+        /// Files the app left: paths inside the containers, sorted. Empty is "Nothing left
+        /// behind".
+        var leftBehind: [String] = []
+
+        /// Files the system writes and manages (``systemFile(_:at:)``), sorted, each as
+        /// "<what it is>: <path>".
+        var keptBySystem: [String] = []
+    }
+
+    /// The files found at launch, before the sweep. Empty unless ``isRequested``.
+    static let found: Result = isRequested ? scan() : Result()
+
+    /// Every file in the app's container and, if it has one, its App Group container, without
+    /// the settings files, sorted into what the app left and what the system keeps.
+    ///
+    /// - Returns: The result; App Group paths start with ``appGroupPrefix``.
+    static func scan() -> Result {
+        let home = URL.homeDirectory
+        var paths = files(in: home).map { (path: $0, url: home.appending(path: $0)) }
+        if let group = SharedSettings.groupIdentifier,
+            let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
+        {
+            paths += files(in: container).map { (path: appGroupPrefix + $0, url: container.appending(path: $0)) }
+        }
+        var result = Result()
+        for file in paths.sorted(by: { $0.path < $1.path }) where !isSettings(file.path) {
+            if let kind = systemFile(file.path, at: file.url) {
+                result.keptBySystem.append("\(kind): \(file.path)")
+            } else {
+                result.leftBehind.append(file.path)
+            }
+        }
+        return result
+    }
+
+    /// Every regular file and link inside a container, as paths relative to it.
+    ///
+    /// - Parameter container: The container's directory.
+    /// - Returns: The paths.
+    static func files(in container: URL) -> [String] {
+        let root = container.resolvingSymlinksInPath().path
+        guard let walker = FileManager.default.enumerator(
+            at: container, includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+        else { return [] }
+        var paths: [String] = []
+        for case let url as URL in walker {
+            let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+            guard values?.isRegularFile == true || values?.isSymbolicLink == true else { continue }
+            let full = url.resolvingSymlinksInPath().path
+            paths.append(full.hasPrefix(root + "/") ? String(full.dropFirst(root.count + 1)) : full)
+        }
+        return paths
+    }
+
+    /// Whether a path is one of the settings files, which the scan leaves out: the `.plist`
+    /// files in `Library/Preferences` (`UserDefaults`, the UI tests' own store included), and
+    /// the settings copy handed to the Lock Screen camera (`OpenCameraIntent`'s app context,
+    /// issue #134), which LockedCameraCapture keeps in `Library/com.apple.SecureCapture`.
+    ///
+    /// - Parameter path: The path inside the container.
+    /// - Returns: `true` to leave it out.
+    static func isSettings(_ path: String) -> Bool {
+        let path = path.hasPrefix(appGroupPrefix) ? String(path.dropFirst(appGroupPrefix.count)) : path
+        return (path.hasPrefix("Library/Preferences/") && path.hasSuffix(".plist"))
+            || path == "Library/com.apple.SecureCapture/AppIntentContext.data"
+    }
+
+    /// What a file the system writes for every app is, or `nil` for a file the app left. Each
+    /// was found by this scan in the Simulator and read (2026-11-29):
+    ///
+    /// - `Library/SplashBoard/`: the launch and app-switcher snapshots (device check 17,
+    ///   issue #136).
+    /// - `Library/Caches/<bundle>/com.apple.metal/`: Metal's cache of compiled shaders, written
+    ///   for the app's drawing; it holds no picture.
+    /// - `Library/Saved Application State/<bundle>.savedState/KnownSceneSessions/data.data`:
+    ///   UIKit's list of the app's scene sessions (an identifier, the role and the scene
+    ///   delegate's class), written without any state restoration; read, it held no screen
+    ///   state.
+    /// - `Library/Saved Application State/<bundle>.savedState/<session>/data.data` and
+    ///   `userInfo.data`: SwiftUI's restoration record of the window's scene, written though
+    ///   the app adopts no state restoration. Counted as the system's only while it holds
+    ///   nothing but the scene's identifier, the window group's type (``holdsOnlyTheSceneID(_:)``);
+    ///   anything more, such as a value a view saved, is listed as left behind.
+    /// - `SystemData/` and `.com.apple.mobile_container_manager.metadata.plist`: the system's
+    ///   records of the container.
+    ///
+    /// - Parameters:
+    ///   - path: The path inside the container.
+    ///   - url: Where the file is, to read a scene's restoration record.
+    /// - Returns: A short description, or `nil`.
+    static func systemFile(_ path: String, at url: URL) -> String? {
+        let parts = path.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+        if path.hasPrefix("Library/SplashBoard/") { return "snapshots" }
+        if path.hasPrefix("SystemData/") || path == ".com.apple.mobile_container_manager.metadata.plist" {
+            return "container records"
+        }
+        if parts.count > 4, parts[0] == "Library", parts[1] == "Caches", parts[3] == "com.apple.metal" {
+            return "shader cache"
+        }
+        if parts.count == 5, parts[0] == "Library", parts[1] == "Saved Application State",
+            parts[2].hasSuffix(".savedState"), parts[3] == "KnownSceneSessions", parts[4] == "data.data"
+        {
+            return "scene sessions"
+        }
+        if parts.count == 5, parts[0] == "Library", parts[1] == "Saved Application State",
+            parts[2].hasSuffix(".savedState"), ["data.data", "userInfo.data"].contains(parts[4]),
+            holdsOnlyTheSceneID(url)
+        {
+            return "scene restoration record, scene identifier only"
+        }
+        return nil
+    }
+
+    /// The key SwiftUI files a scene's identifier under in its restoration record.
+    static let sceneIDKey = "com.apple.SwiftUI.sceneID"
+
+    /// Whether a scene restoration record holds nothing but the scene's identifier: a property
+    /// list whose only key is ``sceneIDKey`` (`userInfo.data`), or SwiftUI's restoration
+    /// activity (`com.apple.SwiftUI.stateRestoration`) whose archived user info has that key
+    /// only (`data.data`).
+    ///
+    /// - Parameter url: The file.
+    /// - Returns: `true` when nothing else is in it.
+    static func holdsOnlyTheSceneID(_ url: URL) -> Bool {
+        guard let data = try? Data(contentsOf: url),
+            let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
+        else { return false }
+        if Set(plist.keys) == [sceneIDKey] { return plist[sceneIDKey] is String }
+        let typeKey = "CanvasRestorationUserActivityTypeKey"
+        let infoKey = "CanvasRestorationUserActivityUserInfoDataKey"
+        guard Set(plist.keys) == [typeKey, infoKey],
+            plist[typeKey] as? String == "com.apple.SwiftUI.stateRestoration",
+            let archived = plist[infoKey] as? Data,
+            let unarchiver = try? NSKeyedUnarchiver(forReadingFrom: archived)
+        else { return false }
+        // The archive's root is under SwiftUI's own key, not NSKeyedArchiver's "root".
+        let info = unarchiver.decodeObject(
+            of: [NSDictionary.self, NSString.self], forKey: "CanvasRestorationUserActivityUserInfoKey") as? [String: Any]
+        unarchiver.finishDecoding()
+        guard let info else { return false }
+        return Set(info.keys) == [sceneIDKey] && info[sceneIDKey] is String
+    }
+}
+
+/// The container scan's list. A plain list for the UI tests, not a design (docs/design/
+/// release-1.1.md, section 11). English only, with `Text(verbatim:)`, so none of it enters a
+/// String Catalog.
+struct ContainerScanScreen: View {
+    /// What the scan found.
+    let result: ContainerScan.Result
+
+    /// One row per file the app left, or "Nothing left behind"; then the files the system
+    /// keeps, each with what it is.
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    if result.leftBehind.isEmpty {
+                        Text(verbatim: ContainerScan.nothingLeft)
+                            .accessibilityIdentifier("containerScan.nothingLeft")
+                    } else {
+                        ForEach(result.leftBehind, id: \.self) { path in
+                            Text(verbatim: path)
+                                .accessibilityIdentifier("containerScan.file")
+                        }
+                    }
+                }
+                Section {
+                    ForEach(result.keptBySystem, id: \.self) { path in
+                        Text(verbatim: path)
+                            .accessibilityIdentifier("containerScan.system")
+                    }
+                } header: {
+                    Text(verbatim: "Kept by the system")
+                }
+            }
+            .navigationTitle(Text(verbatim: "Container scan"))
+        }
+    }
+}
+#endif

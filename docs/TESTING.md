@@ -3205,6 +3205,43 @@ has no camera, so these checks need a real iPhone Duo:
 
 The full release audit is in AGENTS.md, "Before any release, a full security audit must pass".
 
+### Container scan (issue #135)
+
+Photivra Nope Camera writes temporary files in two folders of its own inside its temporary
+directory, `tmp/NopeStaging` (the second file of a RAW pair while Photos adds it) and
+`tmp/NopeShare` (copies handed to the share sheet). The app and the Lock Screen camera empty both
+at launch, before the camera starts (`TemporaryFiles.sweep()`), and delete the files Photivra
+Nope Camera 1.0.0 staged in `tmp` itself. `LeftBehindTests` covers the folders, the sweep and a
+save that starts during it.
+
+The container scan is a Debug-only screen. Launched with `-NopeContainerScan`, a Debug build
+shows, instead of the camera, every file in the app's container and its App Group container,
+read at launch before the sweep: the files the last session left. It leaves out the settings
+(the `.plist` files in `Library/Preferences`, and the Lock Screen camera's settings copy in
+`Library/com.apple.SecureCapture`). An empty scan shows the single row "Nothing left behind".
+Below it, in "Kept by the system", it lists the files the system writes for every app, found by
+the scan in the Simulator and read on 2026-11-29: the launch and app-switcher snapshots
+(`Library/SplashBoard`), Metal's shader cache (`Library/Caches/<bundle>/com.apple.metal`),
+UIKit's list of scene sessions (`Library/Saved Application State/…/KnownSceneSessions`), the
+container's records, and SwiftUI's restoration record of the window's scene
+(`Library/Saved Application State/…/<session>/data.data` and `userInfo.data`), written although
+the app adopts no state restoration. That record counts as the system's only while it holds
+nothing but the scene's identifier (the window group's type name); anything more is listed as
+left behind. `-NopeSimulatedLeftover` leaves a file in each folder after the sweep, as a
+save or share the app was closed during would.
+
+`LeftoversUITests` runs the scan after saves in each format (RAW, HEIF, JPEG and both RAW pairs)
+and after a failed save, and shows that the scan finds a leftover and that the next launch's
+sweep removes it. The Simulator's save pipeline stages no file, so on a device (device check 16
+of `docs/plans/1.1.0.md`), with a Debug build: take photos in each format, including RAW pairs,
+with the screen locking during a save; close the app during a save; then launch it with
+`-NopeContainerScan` (`xcrun devicectl device process launch --device <device-id>
+--terminate-existing com.photivra.nope.dev -- -NopeContainerScan`, with your build's
+`NOPE_BUNDLE_IDENTIFIER`; the arguments follow `--`, as for the tag check) and record what it
+lists. Compare it with the downloaded container (Xcode, Devices and Simulators, Download
+Container), whose `Library/Saved Application State`, `Library/Caches` and `tmp` the scan also
+reads.
+
 ## The C2PA library and the networking check
 
 `NopeSigning` links the C2PA library built from source with every network feature off
