@@ -24,12 +24,27 @@ actor WaitLog {
     ///   - ending: The lengths that end at once.
     /// - Returns: The sleep.
     static func sleep(_ log: WaitLog, ending: Set<Double>) -> @Sendable (Double) async throws -> Void {
+        sleep(log) { ending.contains($0) }
+    }
+
+    /// An inbox sleep that records each wait in `log` and ends those `ends` says.
+    ///
+    /// - Parameters:
+    ///   - log: Where the waits are recorded.
+    ///   - ends: Whether a wait of this length ends at once.
+    /// - Returns: The sleep.
+    static func sleep(_ log: WaitLog, ends: @escaping @Sendable (Double) -> Bool) -> @Sendable (Double) async throws -> Void {
         { seconds in
             await log.record(seconds)
-            if ending.contains(seconds) { return }
+            if ends(seconds) { return }
             try await Task.sleep(for: .seconds(3600))
         }
     }
+
+    /// Whether a wait is capped by the request's whole wait (``CameraModel/shortcutTotalWaitSeconds``,
+    /// 20 s), less what the request already spent: up to a 1 s countdown and the moment the test
+    /// took to get there. No other wait in these tests is longer than 15 s.
+    static let isCappedByTheWholeWait: @Sendable (Double) -> Bool = { $0 > 17 && $0 <= 20 }
 }
 
 /// A manual backend whose exposure bracket waits until the test lets it go, for a bracket that
@@ -96,6 +111,17 @@ struct ShortcutLimitTests {
 
     // MARK: - The limits
 
+    @Test func theWholeWaitIsCappedUnderTheSystemsTimeout() {
+        // Owner decision, 2026-11-29: the app always gives its own answer before the system's
+        // timeout of about 30 seconds (31 s measured), so each wait is capped by what is left
+        // of 20 seconds.
+        #expect(CameraModel.shortcutTotalWaitSeconds == 20)
+        #expect(CameraModel.shortcutTotalWaitSeconds < 30)
+        #expect(CameraModel.cappedWaitSeconds(28, secondsLeft: 20) == 20)
+        #expect(CameraModel.cappedWaitSeconds(15, secondsLeft: 20) == 15)
+        #expect(CameraModel.cappedWaitSeconds(15, secondsLeft: -3) == 0, "nothing left: it ends at once")
+    }
+
     @Test func theLimitCoversEachPhotosExposureAndSaveAllowanceAndTheMarginOnce() {
         // Provisional values until research step R3 (design, 21.1).
         #expect(CameraModel.photoSaveAllowanceSeconds == 5)
@@ -125,7 +151,7 @@ struct ShortcutLimitTests {
     @Test func aBurstAndTheWatchsBracketWaitForEachOfTheirPhotos() async throws {
         let log = WaitLog()
         let (model, backend) = await ShortcutTests().makeBracketModel(enabled: true)
-        let inbox = ShortcutInbox(sleep: WaitLog.sleep(log, ending: []))
+        let inbox = ShortcutInbox(sleep: WaitLog.sleep(log, ends: { _ in false }))
         let server = await serve(model, inbox)
         defer { server.cancel() }
         #expect(await inbox.submit(.takePhoto(PhotoShortcut(count: 3))) == .savedSeveral(count: 3, allSigned: false))
@@ -134,9 +160,11 @@ struct ShortcutLimitTests {
         #expect(
             await inbox.submit(.takePhoto(PhotoShortcut(appliesBracketInApp: true))) == .savedSeveral(count: 3, allSigned: false))
         #expect(await backend.brackets.count == 1)
-        // Three photos of up to 1 s each, with 5 s each to save, and the margin once.
+        // Three photos of up to 1 s each, with 5 s each to save, and the margin once: 28 s,
+        // capped by the request's whole wait of 20 s.
+        #expect(CameraModel.shortcutPhotoWaitSeconds(photos: 3, exposureSeconds: model.longestPhotoExposureSeconds(bracketed: true)) == 28)
         let waits = await log.seconds
-        #expect(waits.filter { $0 == 28 }.count == 2, "\(waits)")
+        #expect(waits.filter(WaitLog.isCappedByTheWholeWait).count == 2, "\(waits)")
     }
 
     // MARK: - A wait that runs out (string 150)
@@ -191,8 +219,9 @@ struct ShortcutLimitTests {
         let model = CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: { _ in })
         await model.send(.start)
         await model.manual.record(ManualFixtures.reading)
-        // Three frames of up to 1 s, each with its save allowance, and the margin.
-        let inbox = ShortcutInbox(sleep: WaitLog.sleep(WaitLog(), ending: [28]))
+        // Three frames of up to 1 s, each with its save allowance, and the margin: 28 s, capped
+        // by the whole wait.
+        let inbox = ShortcutInbox(sleep: WaitLog.sleep(WaitLog(), ends: WaitLog.isCappedByTheWholeWait))
         let server = await serve(model, inbox)
         defer { server.cancel() }
         #expect(await inbox.submit(.takeBracket(BracketShortcut(frameCount: 3, step: 1))) == .photoNotConfirmed)
@@ -209,7 +238,7 @@ struct ShortcutLimitTests {
             if count == 1 { await release.sleep() }
             return nil
         }
-        let inbox = ShortcutInbox(sleep: WaitLog.sleep(WaitLog(), ending: [28]))
+        let inbox = ShortcutInbox(sleep: WaitLog.sleep(WaitLog(), ends: WaitLog.isCappedByTheWholeWait))
         let request = BracketShortcut(type: .focus, focusFrameCount: 3, frameCount: 3, step: 1)
         #expect(await model.perform(.takeBracket(request), inbox: inbox, settings: nil, presets: nil) == .photoNotConfirmed)
         await tick(release)
@@ -235,6 +264,24 @@ struct ShortcutLimitTests {
         server.cancel()
         await tick(release)
         #expect(await request.value == .saved(isSigned: false))
+    }
+
+    @Test func aBracketWhoseCameraBecameBusyBeforeItsTimerSaysSo() async {
+        // F5: the camera became busy while the request waited for its reading, so the timer
+        // didn't start; the answer is that the camera is busy, not a canceled timer.
+        let backend = ScriptedManualBackend(lenses: [ManualFixtures.wide])
+        let model = CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: { _ in })
+        await model.send(.start)
+        let inbox = ShortcutInbox(sleep: ShortcutTests.neverTimesOut)
+        let request = BracketShortcut(frameCount: 3, step: 1, delaySeconds: 2)
+        let task = Task { await model.perform(.takeBracket(request), inbox: inbox, settings: nil, presets: nil) }
+        await settle()
+        model.captureStatus = .capturing
+        await model.manual.record(ManualFixtures.reading)
+        #expect(await task.value == .busy)
+        #expect(!model.drive.countdown.isRunning)
+        #expect(await backend.brackets.isEmpty)
+        model.captureStatus = .idle
     }
 
     // MARK: - Refused at zero (string 149)

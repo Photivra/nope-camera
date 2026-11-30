@@ -62,7 +62,7 @@ extension CameraModel {
     }
 
     /// When the running Live Activity next expects a change, on the wall clock, for its stale
-    /// date (``LiveActivityContent/staleDate(sentAt:nextChange:leftScreenAt:)``, issue #150): the
+    /// date (``LiveActivityContent/staleDate(sentAt:nextChange:changeSeconds:leftScreenAt:)``, issue #150): the
     /// next photo of an interval series while it is still to come; otherwise the end of the photo
     /// being taken, at the longest exposure the lens offers
     /// (``longestPhotoExposureSeconds(bracketed:)``, as for a bracket's or an astro run's frames,
@@ -76,6 +76,15 @@ extension CameraModel {
     public func liveActivityNextChange(at now: Date) -> Date {
         if let start = manual.intervalProgress?.nextPhotoStart, start > clock.now() { return clock.date(of: start) }
         return now.addingTimeInterval(longestPhotoExposureSeconds(bracketed: true) + Self.photoSaveAllowanceSeconds)
+    }
+
+    /// How long from one change of the running Live Activity to the next, in seconds, for its
+    /// stale date (issue #150): an interval series' interval; otherwise one frame's longest
+    /// exposure (``longestPhotoExposureSeconds(bracketed:)``) and ``photoSaveAllowanceSeconds``,
+    /// as for the photos of a burst, an astro run or a focus bracket, taken one after another.
+    public var liveActivityChangeSeconds: Double {
+        if manual.intervalProgress != nil { return manual.interval.interval }
+        return longestPhotoExposureSeconds(bracketed: true) + Self.photoSaveAllowanceSeconds
     }
 
     /// The final content of an activity whose run has ended: how it ended, how many photos were

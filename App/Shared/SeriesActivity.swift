@@ -444,6 +444,8 @@ struct SeriesActivityLockScreenView: View {
         HStack(alignment: .center, spacing: NopeSpace.s) {
             SeriesActivityIcon(kind: content.kind)
                 .font(.title2)
+                // Its label is the title, which the combined out-of-date element reads once.
+                .accessibilityHidden(isStale)
             VStack(alignment: .leading, spacing: NopeSpace.xxs) {
                 SeriesActivityText.title(content.kind)
                     .font(.headline)
@@ -502,13 +504,21 @@ struct SeriesActivityCompactCount: View {
     /// replaces the countdown or the count, and VoiceOver reads the out-of-date lines.
     var isStale = false
 
+    /// Whether VoiceOver reads the out-of-date triangle: `true` in the compact layout, where it
+    /// stands for the activity; `false` in the expanded one, whose out-of-date lines are beside it
+    /// and already read.
+    var readsWhenStale = true
+
     /// The count, labeled with the full status line for VoiceOver.
     var body: some View {
-        if isStale {
+        if isStale, readsWhenStale {
             SeriesActivityStaleSymbol()
                 .accessibilityRepresentation {
                     SeriesActivityStaleDetails(content: content)
                 }
+        } else if isStale {
+            SeriesActivityStaleSymbol()
+                .accessibilityHidden(true)
         } else {
             current
         }

@@ -645,16 +645,23 @@ struct LiveActivityTests {
         await model.send(.manual(.stopInterval))
     }
 
-    @Test func anActivityWithoutDatesIsNotSentAgain() async {
+    @Test func anActivityWithoutDatesIsSentAgainForItsStaleDate() async {
+        // Issue #150: every shown activity has a stale date on the wall clock, so a running burst,
+        // which shows no date, is sent again after a clock change too.
         let model = await makeModel()
         let presenter = FakeLiveActivities()
-        let coordinator = makeCoordinator(presenter: presenter)
+        let clock = FakeClock()
+        let coordinator = makeCoordinator(presenter: presenter, clock: clock)
         coordinator.clockChanged(model)
         #expect(presenter.started.isEmpty, "no activity: nothing to send")
         model.drive.beginBurst()
         coordinator.apply(model)
+        let before = presenter.staleDates.last ?? nil
+        clock.moveDate(by: 3600)
         coordinator.clockChanged(model)
-        #expect(presenter.updates.isEmpty, "a burst shows no date")
+        #expect(presenter.updates.count == 1)
+        #expect(presenter.updates.last == Content(kind: .burst, phase: .running))
+        #expect(presenter.staleDates.last == before.map { $0.addingTimeInterval(3600) })
         #expect(Content(kind: .burst, phase: .running).hasDates == false)
         #expect(Content(kind: .timer, phase: .countingDown, countdownEnd: .now).hasDates)
         model.drive.endBurst(.stopped)

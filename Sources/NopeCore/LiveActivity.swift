@@ -166,8 +166,9 @@ public struct LiveActivityContent: Codable, Hashable, Sendable {
     }
 
     /// Whether the content holds a date iOS draws from: a countdown's end (``countdownEnd``) or a
-    /// timed series' time (``seriesTime``). Such content is sent again when the device's clock
-    /// changes (``LiveActivityCoordinator/clockChanged(_:)``).
+    /// timed series' time (``seriesTime``), which are worked out again when the device's clock
+    /// changes (``LiveActivityCoordinator/clockChanged(_:)``, which since issue #150 sends every
+    /// shown content again, for its stale date too).
     public var hasDates: Bool {
         countdownEnd != nil || seriesTime != nil
     }
@@ -253,9 +254,12 @@ public struct LiveActivityContent: Codable, Hashable, Sendable {
     /// run has ended. It is always after the next change the content expects
     /// (docs/design/release-1.1.md, 21.2):
     /// - counting down: the countdown's end, plus ``staleMarginSeconds``;
-    /// - running (the app is open): the next update, which is sent at most every
-    ///   ``LiveActivityCoordinator/minimumUpdateInterval``, or `nextChange` if that is later,
-    ///   plus ``staleMarginSeconds``;
+    /// - running (the app is open): one change after the next update, or `nextChange` if that is
+    ///   later, plus ``staleMarginSeconds``. A change of the counts alone is sent at most every
+    ///   ``LiveActivityCoordinator/minimumUpdateInterval``, and one that comes sooner is skipped
+    ///   and not sent again: the next update is then the one with the change after it, which
+    ///   comes `changeSeconds` later (a 30-second interval series stayed current only because of
+    ///   this);
     /// - saving: ``savingStaleSeconds`` after it was sent;
     /// - paused, a series that stops after a time: the series' end, plus ``staleMarginSeconds``;
     /// - paused otherwise, and saving paused: ``unattendedStaleSeconds`` after the app left the
@@ -265,10 +269,13 @@ public struct LiveActivityContent: Codable, Hashable, Sendable {
     ///   - sentAt: When the content is sent, on the wall clock.
     ///   - nextChange: When the running content next expects a change, such as the next photo of
     ///     an interval series (``CameraModel/liveActivityNextChange(at:)``), or `nil`.
+    ///   - changeSeconds: How long from one change of the running content to the next, in
+    ///     seconds (``CameraModel/liveActivityChangeSeconds``): an interval series' interval, or
+    ///     one frame's exposure and save.
     ///   - leftScreenAt: When the app left the screen, on the wall clock, or `nil` while it is on
     ///     screen.
     /// - Returns: The stale date, or `nil`.
-    public func staleDate(sentAt: Date, nextChange: Date?, leftScreenAt: Date?) -> Date? {
+    public func staleDate(sentAt: Date, nextChange: Date?, changeSeconds: Double, leftScreenAt: Date?) -> Date? {
         let margin = Self.staleMarginSeconds
         switch phase {
         case .finished, .stopped, .failed:
@@ -277,7 +284,8 @@ public struct LiveActivityContent: Codable, Hashable, Sendable {
             return (countdownEnd ?? sentAt).addingTimeInterval(margin)
         case .running:
             let nextUpdate = sentAt.addingTimeInterval(LiveActivityCoordinator.minimumUpdateInterval)
-            return max(nextUpdate, nextChange ?? nextUpdate).addingTimeInterval(margin)
+            let afterASkippedChange = nextUpdate.addingTimeInterval(changeSeconds)
+            return max(afterASkippedChange, nextChange ?? afterASkippedChange).addingTimeInterval(margin)
         case .saving:
             return sentAt.addingTimeInterval(Self.savingStaleSeconds)
         case .paused:
@@ -428,7 +436,7 @@ public protocol LiveActivityPresenting: AnyObject {
     /// - Parameters:
     ///   - content: What it shows.
     ///   - staleDate: When it goes out of date if no update comes (issue #150), or `nil` for
-    ///     never (``LiveActivityContent/staleDate(sentAt:nextChange:leftScreenAt:)``). The system
+    ///     never (``LiveActivityContent/staleDate(sentAt:nextChange:changeSeconds:leftScreenAt:)``). The system
     ///     then tells the views it is stale (ActivityKit, `ActivityContent.staleDate`).
     /// - Returns: Whether the system started it.
     func start(_ content: LiveActivityContent, staleDate: Date?) -> Bool

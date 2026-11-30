@@ -24,7 +24,7 @@ import Observation
 ///   says how it went; otherwise its final content stays on the Lock Screen for
 ///   ``endedActivityDuration``. Stop on the activity ends it at once (``stopSeries(_:)``).
 /// - **Out of date:** each start and update carries a stale date a little after the next change
-///   the content expects (``LiveActivityContent/staleDate(sentAt:nextChange:leftScreenAt:)``,
+///   the content expects (``LiveActivityContent/staleDate(sentAt:nextChange:changeSeconds:leftScreenAt:)``,
 ///   issue #150), so an activity left behind when iOS ends the app's process says it may be out
 ///   of date instead of a countdown or a running state. The content is sent once more when the
 ///   app leaves the screen, so a stale date counted from then reaches the system.
@@ -143,15 +143,17 @@ public final class LiveActivityCoordinator {
         }
     }
 
-    /// Sends the shown activity's content again after the device's clock changed, when it holds a
-    /// date: a countdown's end or a timed series' time. iOS draws those from absolute dates, which
-    /// are stale after the change; the content's dates are worked out again from the monotonic
-    /// clock, so the time left the activity shows is right at once (issue #125). Nothing is sent
-    /// for an activity without dates.
+    /// Sends the shown activity's content again after the device's clock changed. iOS draws a
+    /// countdown's end and a timed series' time from absolute dates, which are wrong after the
+    /// change; the content's dates are worked out again from the monotonic clock, so the time left
+    /// the activity shows is right at once (issue #125). Every shown activity also has a stale date
+    /// on the wall clock (issue #150), worked out again the same way, so it is sent whatever it
+    /// holds. Nothing is sent when no activity is shown.
     ///
     /// - Parameter model: The camera model.
     public func clockChanged(_ model: CameraModel) {
-        guard shown?.hasDates == true else { return }
+        // The shown content is never an ended run's: that activity is ended, not shown.
+        guard shown != nil else { return }
         resendsDates = true
         defer { resendsDates = false }
         apply(model)
@@ -225,7 +227,8 @@ public final class LiveActivityCoordinator {
     private func staleDate(of content: LiveActivityContent, model: CameraModel) -> Date? {
         let now = clock.date()
         return content.staleDate(
-            sentAt: now, nextChange: model.liveActivityNextChange(at: now), leftScreenAt: leftScreenAt.map(clock.date(of:)))
+            sentAt: now, nextChange: model.liveActivityNextChange(at: now), changeSeconds: model.liveActivityChangeSeconds,
+            leftScreenAt: leftScreenAt.map(clock.date(of:)))
     }
 
     /// Notes that content was just started or updated.

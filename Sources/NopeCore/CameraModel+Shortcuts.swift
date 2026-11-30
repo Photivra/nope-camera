@@ -85,12 +85,13 @@ extension CameraModel {
     ///   - inbox: The inbox, for its waits and timeouts.
     /// - Returns: How it ended.
     private func takePhoto(_ photo: PhotoShortcut, inbox: ShortcutInbox) async -> ShortcutOutcome {
+        let deadline = shortcutDeadline
         if let problem = await prepareCamera(lensKind: photo.lensKind, inbox: inbox) { return problem }
         guard canCapture, !isRunningSeries else { return .busy }
         // How many photos were planned, for an answer after a part-way failure: the burst's
         // count, or the frames of the app's bracket when it applied.
         let planned = { photo.count > 1 ? photo.count : (self.failedBracket?.total ?? 1) }
-        let waitSeconds = { self.photoWaitSeconds(for: photo) }
+        let waitSeconds = { self.secondsLeft(of: self.photoWaitSeconds(for: photo), before: deadline) }
         if photo.delaySeconds == 0 {
             guard await takeWithinLimit(waitSeconds(), inbox: inbox, { await self.takeShortcutPhotos(photo) }) else {
                 return .photoNotConfirmed
@@ -98,10 +99,14 @@ extension CameraModel {
             return outcome(of: captureStatus, planned: planned())
         }
         let shot = ShortcutShot()
-        startTimer(seconds: photo.delaySeconds) { [weak self] in await self?.takeShortcutPhotos(photo, recording: shot) }
-        if let started = timerStartedAnswer(delaySeconds: photo.delaySeconds) { return started }
+        if let answer = startShortcutTimer(
+            seconds: photo.delaySeconds, shot: { [weak self] in await self?.takeShortcutPhotos(photo, recording: shot) })
+        {
+            return answer
+        }
         return await outcomeAfterCountdown(
-            of: shot, delaySeconds: photo.delaySeconds, inbox: inbox, photoWaitSeconds: waitSeconds, planned: planned)
+            of: shot, delaySeconds: photo.delaySeconds, deadline: deadline, inbox: inbox, photoWaitSeconds: waitSeconds,
+            planned: planned)
     }
 
     /// The longest a Take Photo request waits for its photos, in seconds
@@ -142,8 +147,7 @@ extension CameraModel {
     /// to wait for the photos. The photos are then taken when the timer ends, as with the
     /// camera's own self-timer, and the camera shows their result.
     ///
-    /// Called right after ``startTimer(seconds:shot:)``, whose own check (``canCapture`` and no
-    /// countdown or burst) the caller has already passed, so the countdown runs.
+    /// Called by ``startShortcutTimer(seconds:shot:)`` once the countdown runs.
     ///
     /// - Parameter delaySeconds: The request's delay in seconds.
     /// - Returns: ``ShortcutOutcome/timerStarted(seconds:)``, or `nil`.
@@ -153,13 +157,15 @@ extension CameraModel {
 
     /// Waits for a self-timer a request started, then for its photos, and reports how it ended.
     /// Neither wait is without a limit (issue #149): the countdown's is its delay plus
-    /// ``shortcutWaitMarginSeconds``, the photos' is `photoWaitSeconds`. A wait that runs out
+    /// ``shortcutWaitMarginSeconds``, the photos' is `photoWaitSeconds`, and neither goes past the
+    /// request's `deadline`. A wait that runs out
     /// ends the request and cancels nothing: the photos are taken and saved as usual, and the
     /// camera screen shows them.
     ///
     /// - Parameters:
     ///   - shot: What the countdown's action recorded at zero.
     ///   - delaySeconds: The countdown's delay, in seconds.
+    ///   - deadline: When the request's whole wait ends (``shortcutTotalWaitSeconds``).
     ///   - inbox: The inbox, for its waits.
     ///   - photoWaitSeconds: The longest wait for the photos once the countdown ended, in
     ///     seconds, read then.
@@ -168,10 +174,10 @@ extension CameraModel {
     /// - Returns: How it ended: canceled, the camera stopped, refused at zero, a wait that ran
     ///   out, or the photos' outcome.
     private func outcomeAfterCountdown(
-        of shot: ShortcutShot, delaySeconds: Int, inbox: ShortcutInbox, photoWaitSeconds: () -> Double,
-        planned: () -> Int = { 1 }
+        of shot: ShortcutShot, delaySeconds: Int, deadline: ContinuousClock.Instant, inbox: ShortcutInbox,
+        photoWaitSeconds: () -> Double, planned: () -> Int = { 1 }
     ) async -> ShortcutOutcome {
-        let countdownSeconds = Double(delaySeconds) + Self.shortcutWaitMarginSeconds
+        let countdownSeconds = secondsLeft(of: Double(delaySeconds) + Self.shortcutWaitMarginSeconds, before: deadline)
         guard await inbox.wait(timeoutSeconds: countdownSeconds, until: { !self.drive.countdown.isRunning }) else {
             return .photoNotConfirmed
         }
@@ -221,6 +227,66 @@ extension CameraModel {
     /// to a countdown's delay, and to its photos' exposures and save allowances (issue #149).
     /// Provisional, as ``photoSaveAllowanceSeconds`` is, until research step R3.
     nonisolated static let shortcutWaitMarginSeconds: Double = 10
+
+    /// The longest a Siri, Shortcuts or Apple Watch request that takes photos waits in all, in
+    /// seconds, from when the camera screen takes it: the camera's start, the countdown and the
+    /// photos (owner decision, 2026-11-29). Each wait's own limit is capped by what is left of
+    /// it, so the request always ends with the app's own answer
+    /// (``ShortcutOutcome/photoNotConfirmed`` when it runs out) before the system ends it, and
+    /// the photos still finish and are saved.
+    ///
+    /// The system's limit: iOS gives an App Intent about 30 seconds
+    /// ([Apple: LongRunningIntent](https://developer.apple.com/documentation/appintents/longrunningintent));
+    /// measured in this project on the iOS 27.2 Simulator, Take Photo with a 40-second delay ended
+    /// with the system's timeout after 31 seconds (``PhotoShortcut/longestDelayAnsweredAfterPhoto``,
+    /// `TakePhotoIntentUITests`). Twenty seconds leaves 10 of the 30 for what comes before the
+    /// camera screen takes the request: the Assistant Access question, opening the app and a
+    /// request queued behind another. Provisional with the other values until research step R3.
+    nonisolated static let shortcutTotalWaitSeconds: Double = 20
+
+    /// When a request that takes photos and starts now stops waiting
+    /// (``shortcutTotalWaitSeconds``), on the model's monotonic clock.
+    var shortcutDeadline: ContinuousClock.Instant {
+        clock.now() + .seconds(Self.shortcutTotalWaitSeconds)
+    }
+
+    /// A wait's own limit, capped by what is left of the request's whole wait.
+    ///
+    /// - Parameters:
+    ///   - limit: The wait's own limit, in seconds.
+    ///   - deadline: When the request's whole wait ends.
+    /// - Returns: The shorter, in seconds, never less than 0.
+    func secondsLeft(of limit: Double, before deadline: ContinuousClock.Instant) -> Double {
+        Self.cappedWaitSeconds(limit, secondsLeft: (deadline - clock.now()) / .seconds(1))
+    }
+
+    /// A wait's own limit, capped by the seconds left of the request's whole wait.
+    ///
+    /// - Parameters:
+    ///   - limit: The wait's own limit, in seconds.
+    ///   - secondsLeft: What is left of the whole wait, in seconds; below 0 counts as 0.
+    /// - Returns: The shorter, in seconds.
+    nonisolated static func cappedWaitSeconds(_ limit: Double, secondsLeft: Double) -> Double {
+        min(limit, max(secondsLeft, 0))
+    }
+
+    /// Starts a request's self-timer, and gives the answer that ends the request now, if any.
+    ///
+    /// ``startTimer(seconds:shot:)`` starts nothing when a photo can't be taken or a countdown or
+    /// burst runs, which can change while a request waits (for a bracket's reading); the request
+    /// then answers that the camera is busy (``ShortcutOutcome/busy``), not a canceled timer. A
+    /// delay too long for Siri to wait is answered as the timer starts
+    /// (``timerStartedAnswer(delaySeconds:)``).
+    ///
+    /// - Parameters:
+    ///   - seconds: The delay, in seconds.
+    ///   - shot: What to take at zero.
+    /// - Returns: The answer, or `nil` when the request waits for the countdown and its photos.
+    private func startShortcutTimer(seconds: Int, shot: @escaping @MainActor () async -> Void) -> ShortcutOutcome? {
+        startTimer(seconds: seconds, shot: shot)
+        guard drive.countdown.isRunning else { return .busy }
+        return timerStartedAnswer(delaySeconds: seconds)
+    }
 
     /// The longest a request waits for its photos to be taken and saved, in seconds
     /// (docs/design/release-1.1.md, 21.1): for each planned photo its exposure and
@@ -299,8 +365,9 @@ extension CameraModel {
     ///   - inbox: The inbox, for its waits and timeouts.
     /// - Returns: How it ended.
     private func takeBracket(_ request: BracketShortcut, inbox: ShortcutInbox) async -> ShortcutOutcome {
+        let deadline = shortcutDeadline
         if let problem = await prepareCamera(lensKind: request.lensKind, inbox: inbox) { return problem }
-        if request.type == .focus { return await takeFocusBracket(request, inbox: inbox) }
+        if request.type == .focus { return await takeFocusBracket(request, deadline: deadline, inbox: inbox) }
         let bracket = request.bracket
         guard manual.canBracket(bracket) else { return .bracketUnavailable }
         guard canCapture, !isRunningSeries else { return .busy }
@@ -309,7 +376,10 @@ extension CameraModel {
         else { return .cameraUnavailable(.notRunning) }
         let planned = { self.failedBracket?.total ?? bracket.frameCount }
         let waitSeconds = {
-            Self.shortcutPhotoWaitSeconds(photos: bracket.frameCount, exposureSeconds: self.longestPhotoExposureSeconds(bracketed: true))
+            self.secondsLeft(
+                of: Self.shortcutPhotoWaitSeconds(
+                    photos: bracket.frameCount, exposureSeconds: self.longestPhotoExposureSeconds(bracketed: true)),
+                before: deadline)
         }
         if request.delaySeconds == 0 {
             guard await takeWithinLimit(waitSeconds(), inbox: inbox, { await self.capture(onceBracket: bracket) }) else {
@@ -318,10 +388,15 @@ extension CameraModel {
             return outcome(of: captureStatus, planned: planned())
         }
         let shot = ShortcutShot()
-        startTimer(seconds: request.delaySeconds) { [weak self] in await self?.captureBracket(bracket, recording: shot) }
-        if let started = timerStartedAnswer(delaySeconds: request.delaySeconds) { return started }
+        // The camera may have become busy while the request waited for a reading.
+        if let answer = startShortcutTimer(
+            seconds: request.delaySeconds, shot: { [weak self] in await self?.captureBracket(bracket, recording: shot) })
+        {
+            return answer
+        }
         return await outcomeAfterCountdown(
-            of: shot, delaySeconds: request.delaySeconds, inbox: inbox, photoWaitSeconds: waitSeconds, planned: planned)
+            of: shot, delaySeconds: request.delaySeconds, deadline: deadline, inbox: inbox, photoWaitSeconds: waitSeconds,
+            planned: planned)
     }
 
     /// Takes a request's exposure bracket at the end of its countdown, and records whether it
@@ -350,7 +425,9 @@ extension CameraModel {
     ///   - request: The request's frames, range and delay.
     ///   - inbox: The inbox, for its waits and timeouts.
     /// - Returns: How it ended.
-    private func takeFocusBracket(_ request: BracketShortcut, inbox: ShortcutInbox) async -> ShortcutOutcome {
+    private func takeFocusBracket(
+        _ request: BracketShortcut, deadline: ContinuousClock.Instant, inbox: ShortcutInbox
+    ) async -> ShortcutOutcome {
         guard canFocusBracket else { return .focusBracketUnavailable }
         guard canCapture, !isRunningSeries else { return .busy }
         guard !astro.isOn else { return .focusBracketBlockedByAstro }
@@ -358,8 +435,10 @@ extension CameraModel {
         let settings = request.focusRange == .wholeRange ? asSet.with(nearest: 0, farthest: 1) : asSet
         let runsBefore = bracketing.runCount
         let waitSeconds = {
-            Self.shortcutPhotoWaitSeconds(
-                photos: settings.frameCount, exposureSeconds: self.longestPhotoExposureSeconds(bracketed: false))
+            self.secondsLeft(
+                of: Self.shortcutPhotoWaitSeconds(
+                    photos: settings.frameCount, exposureSeconds: self.longestPhotoExposureSeconds(bracketed: false)),
+                before: deadline)
         }
         let shot = ShortcutShot()
         if request.delaySeconds == 0 {
@@ -369,10 +448,13 @@ extension CameraModel {
             // and the capture status says so.
             guard shot.began else { return outcome(of: captureStatus) }
         } else {
-            startTimer(seconds: request.delaySeconds) { [weak self] in await self?.takeFocusBracket(settings, recording: shot) }
-            if let started = timerStartedAnswer(delaySeconds: request.delaySeconds) { return started }
+            if let answer = startShortcutTimer(
+                seconds: request.delaySeconds, shot: { [weak self] in await self?.takeFocusBracket(settings, recording: shot) })
+            {
+                return answer
+            }
             let counted = await outcomeAfterCountdown(
-                of: shot, delaySeconds: request.delaySeconds, inbox: inbox, photoWaitSeconds: waitSeconds)
+                of: shot, delaySeconds: request.delaySeconds, deadline: deadline, inbox: inbox, photoWaitSeconds: waitSeconds)
             // Cancelled, not begun at zero, or a wait that ran out: the countdown's own answer.
             guard counted != .photoNotConfirmed, bracketing.runCount != runsBefore else { return counted }
         }

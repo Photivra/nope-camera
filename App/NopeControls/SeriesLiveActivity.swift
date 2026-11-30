@@ -30,7 +30,7 @@ struct SeriesLiveActivity: Widget {
                         .foregroundStyle(color)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    SeriesActivityCompactCount(content: content, isStale: isStale)
+                    SeriesActivityCompactCount(content: content, isStale: isStale, readsWhenStale: false)
                         .font(.title3)
                         .foregroundStyle(color)
                 }
