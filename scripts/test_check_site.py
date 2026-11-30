@@ -16,15 +16,15 @@ import subprocess
 import sys
 import tempfile
 
+from site_release_guard import BUILD_INPUTS
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-COPY = [
-    "scripts/build-site.py", "scripts/site_checks.py", "site/site.json", "site/content", "site/templates",
-    "site/styles", "site/assets", "docs/store/privacy-policy-draft.md", "docs/store/accessibility-label.md",
-    "docs/store/README.md", "docs/design/tokens.md", "store/metadata/en-US", "store/accessibility-status.json",
-    "Config/Base.xcconfig", "CHANGELOG.md", "README.md", "NOTICE", "Sources/NopeUI/AccessibilitySettingsView.swift",
-]
+# The files the build reads: the January 1 guard's list (scripts/site_release_guard.py).
+COPY = BUILD_INPUTS
 # The build reads every date in UTC, so the tests do too.
 TODAY = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+# The year the tests' builds are made in (UTC), for the footer's copyright years.
+BUILD_YEAR = int(TODAY[:4])
 # The test tree's first commit is dated before every "Last updated" in the repository, so the
 # staleness rules pass on the unchanged files whatever day the tests run.
 TREE_DATE = "2026-01-01T12:00:00+0000"
@@ -282,6 +282,34 @@ def build_cases(base):
     expect("last updated: one day earlier is accepted", dated_change("one-day", "2026-10-20", "2026-10-20T20:00:00-0500"), True)
     expect("last updated: two days earlier in UTC", dated_change("two-days", "2026-10-19", "2026-10-20T20:00:00-0500"), False,
            "Write \"Last updated\" 2026-10-21")
+    # Changing only a "Last updated" date isn't a change of the text it dates: a merge that moves
+    # only the date leaves the text's day where it was.
+    def date_only(name, path, written):
+        tree, out = fresh(name)
+        if path.endswith(".json"):
+            set_last_updated(tree, path, written)
+        else:
+            tree_policy_done(tree)
+            git(tree, "commit", "-q", "-am", "finish the policy", date=TREE_DATE)
+            policy = tree / path
+            policy.write_text(re.sub(r"Last updated: [0-9-]+\.", f"Last updated: {written}.", policy.read_text(), count=1))
+        git(tree, "commit", "-q", "-am", "only the date", date="2026-06-01T12:00:00+0000")
+        return build(tree, out, preview=path.endswith(".json"))
+
+    expect("last updated: a date-only commit, support", date_only("date-only-support", "site/content/support.json", "2026-01-01"), True)
+    expect("last updated: a date-only commit, accessibility",
+           date_only("date-only-accessibility", "site/content/accessibility.json", "2026-01-01"), True)
+    expect("last updated: a date-only commit, policy", date_only("date-only-policy", "docs/store/privacy-policy-draft.md", "2026-01-01"), True)
+    expect("last updated: a text commit moves the day", dated_change("text-commit", "2026-01-01", "2026-06-01T12:00:00+0000"), False,
+           "Write \"Last updated\" 2026-06-01")
+    tree, out = fresh("policy-text-commit")
+    tree_policy_done(tree)
+    git(tree, "commit", "-q", "-am", "finish the policy", date=TREE_DATE)
+    edit(tree, "docs/store/privacy-policy-draft.md", f"Last updated: {TODAY}.", "Last updated: 2026-01-01.")
+    edit(tree, "docs/store/privacy-policy-draft.md", "## Children\n", "## Children\n\nA new sentence.\n")
+    git(tree, "commit", "-q", "-am", "a policy change", date="2026-06-01T12:00:00+0000")
+    expect("last updated: a policy text commit moves the day", build(tree, out, preview=False), False, "Write \"Last updated\" 2026-06-01")
+
     tree, out = fresh("future-date")
     set_last_updated(tree, "site/content/support.json", "2099-01-01")
     expect("last updated: a future date", build(tree, out), False, "after today")
@@ -337,7 +365,7 @@ def build_cases(base):
         failures.append("a recorded pass: the page doesn't show the declared features and the pass")
 
 
-def copyright_cases(tree, good):
+def copyright_cases(tree, good, year):
     """The site's copyright years: 2026 alone in 2026, then 2026 to the build's year (issue #209)."""
     global passed
     spec = importlib.util.spec_from_file_location("build_site", tree / "scripts/build-site.py")
@@ -353,34 +381,67 @@ def copyright_cases(tree, good):
     ]
     store_file = tree / "store/metadata/en-US/copyright.txt"
     original = store_file.read_text(encoding="utf-8")
-    # The App Store line may carry its own range once a release writes one; the site's years
-    # still come from the build.
-    store_file.write_text(f"2026\u20132027 {holder}\n", encoding="utf-8")
-    cases.append(("copyright notice: the store line's range is ignored", build_site.copyright_notice(2028), f"2026\u20132028 {holder}"))
-    store_file.write_text(original, encoding="utf-8")
+    try:
+        # The App Store line may carry its own range once a release writes one; the site's years
+        # still come from the build.
+        store_file.write_text(f"2026\u20132027 {holder}\n", encoding="utf-8")
+        cases.append(("copyright notice: the store line's range is ignored", build_site.copyright_notice(2028), f"2026\u20132028 {holder}"))
+        store_file.write_text(f"{holder}\n", encoding="utf-8")
+        try:
+            build_site.copyright_notice(2027)
+            failures.append("copyright notice: a store line without a year: expected to fail, passed")
+        except build_site.BuildError as error:
+            if "isn't a year" in str(error):
+                passed += 1
+            else:
+                failures.append(f"copyright notice: a store line without a year failed with {error}")
+    finally:
+        store_file.write_text(original, encoding="utf-8")
     for name, got, want in cases:
         if got != want:
             failures.append(f"{name}: {got!r}, expected {want!r}")
         else:
             passed += 1
-    store_file.write_text(f"{holder}\n", encoding="utf-8")
-    try:
-        build_site.copyright_notice(2027)
-        failures.append("copyright notice: a store line without a year: expected to fail, passed")
-    except build_site.BuildError as error:
-        if "isn't a year" in str(error):
-            passed += 1
-        else:
-            failures.append(f"copyright notice: a store line without a year failed with {error}")
-    store_file.write_text(original, encoding="utf-8")
-    # Every page's footer carries the notice for the build's year, UTC.
-    years = build_site.copyright_years(datetime.datetime.now(datetime.timezone.utc).year)
+    # Every page's footer carries the notice for the year the build was made in, UTC.
+    years = build_site.copyright_years(year)
     for page in sorted(good.rglob("*.html")):
         if f"\u00a9 {years} {holder}." not in page.read_text(encoding="utf-8"):
             failures.append(f"copyright footer: {page.relative_to(good)} has no \u201c\u00a9 {years} {holder}.\u201d")
             break
     else:
         passed += 1
+
+
+def guard_cases(base):
+    """The January 1 guard: it passes only when the site's sources match the newest release tag."""
+    tree = make_tree(pathlib.Path(base) / "guard")
+    (tree / "docs").mkdir(exist_ok=True)
+
+    def guard(*args):
+        return run([sys.executable, "scripts/site_release_guard.py", *args], tree)
+
+    expect("guard: no release tag", guard(), False, "no release tag")
+    git(tree, "tag", "v1.0.0")
+    expect("guard: the sources match the release", guard(), True)
+    (tree / "docs/other.md").write_text("not a site source\n")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-q", "-m", "not a site source")
+    expect("guard: a change outside the site's sources", guard(), True)
+    edit(tree, "site/content/support.json", "\"md\": \"Support\"", "\"md\": \"Support \"")
+    edit(tree, "scripts/build-site.py", "import argparse", "import argparse  # changed")
+    git(tree, "commit", "-q", "-am", "a site change")
+    result = guard()
+    expect("guard: a changed site source", result, False, "differ from v1.0.0")
+    expect("guard: lists the content file", result, False, "  site/content/support.json")
+    expect("guard: lists the build script", result, False, "  scripts/build-site.py")
+    if "docs/other.md" in result.stderr:
+        failures.append("guard: listed a file that isn't a site source")
+    git(tree, "tag", "v1.1.0-beta.1")
+    expect("guard: a pre-release tag doesn't count", guard(), False, "differ from v1.0.0")
+    git(tree, "tag", "v1.0.9", "v1.0.0")
+    git(tree, "tag", "v1.0.10")
+    expect("guard: the newest release, by version", guard(), True)
+    expect("guard: an older release named", guard("--tag", "v1.0.0"), False, "differ from v1.0.0")
 
 
 def tree_policy_done(tree):
@@ -412,7 +473,8 @@ def main():
         expect("a preview build", build(tree, good), True)
         expect("the checks pass on a good build", check(tree, good), True)
         page_cases(tree, good)
-        copyright_cases(tree, good)
+        copyright_cases(tree, good, BUILD_YEAR)
+        guard_cases(base)
         build_cases(base)
     for failure in failures:
         print(f"FAIL {failure}", file=sys.stderr)

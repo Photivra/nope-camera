@@ -23,7 +23,8 @@ markers, and the listing's accessibility sentence (below).
 
 "Last updated" dates are UTC days. Each must be a real YYYY-MM-DD date, not after today (UTC),
 and not more than one day older than the newest change to the text it dates, taken from git in
-UTC. The one day covers a pull request merged on the UTC day after its date was written.
+UTC. The one day covers a pull request merged on the UTC day after its date was written. A change
+of the date alone isn't a change of the text.
 
 The App Store description may name VoiceOver, Voice Control or text sizes only once
 store/accessibility-status.json records a manual pass on an iPhone (docs/store/README.md, C11).
@@ -309,6 +310,19 @@ def policy_body(text):
     return parts[1] if len(parts) == 2 else text
 
 
+def policy_text(text):
+    """The policy's dated text: its body without the "Last updated" date itself.
+
+    Changing only that date doesn't change what the date is about, so it doesn't count as a change
+    of the text (a merge that only moves the date must not make the date stale)."""
+    return re.sub(r"(?m)^(Effective date: .+?\.) Last updated: .+?\.( App version: .+?\.)$", r"\1\2", policy_body(text))
+
+
+def page_text(text):
+    """A content file's dated text: the file without its "lastUpdated" line (as policy_text)."""
+    return re.sub(r'(?m)^[ \t]*"lastUpdated": "[^"\n]*",?[ \t]*\n', "", text)
+
+
 def policy_markers(text):
     """The items that stop publication: [brackets] that aren't links, and "draft" in any case."""
     markers = []
@@ -337,7 +351,7 @@ def build_policy(path, version, preview):
             fail(f"{path}: the policy's app version ({policy_version}) isn't the app's ({version}). "
                  'Each release changes the policy\'s "App version" and "Last updated" (docs/RELEASING.md)')
         iso_date(path, "Effective date", effective)
-        check_last_updated(path, updated, [last_change(path, policy_body)])
+        check_last_updated(path, updated, [last_change(path, policy_text)])
     blocks = markdown_blocks(body, path)
     if not blocks or blocks[0][:2] != ("h", 1):
         fail(f"{path}: the policy must start with its # title")
@@ -761,7 +775,7 @@ def page_support(support, version):
     source = "site/content/support.json"
     t = texts(support, source)
     check_readme_phrases([support["text"]["tested"]], source)
-    check_last_updated(source, support["lastUpdated"], [last_change(source)])
+    check_last_updated(source, support["lastUpdated"], [last_change(source, page_text)])
     requirements = readme_section("Requirements")
     paragraphs = [p.strip() for p in re.split(r"\n\s*\n", requirements) if p.strip()]
     intro = paragraphs[0]
@@ -831,7 +845,7 @@ def page_accessibility(page, version):
     source = "site/content/accessibility.json"
     t = texts(page, source)
     status = accessibility_status()
-    check_last_updated(source, page["lastUpdated"], [last_change(source), last_change("store/accessibility-status.json")])
+    check_last_updated(source, page["lastUpdated"], [last_change(source, page_text), last_change("store/accessibility-status.json")])
     rows = [(t["automatedLabel"], t["automatedValue"])]
     labels = {"iPhone": "By hand on an iPhone", "iPad": "By hand on an iPad", "Apple Watch": "On an Apple Watch"}
     declared_html = []

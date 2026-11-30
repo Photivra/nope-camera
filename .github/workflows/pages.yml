@@ -3,15 +3,20 @@ name: site
 # Builds, checks and publishes the public site, nope.photivra.com, from site/ to GitHub Pages
 # (docs/design/nope-site.md, section 14; docs/RELEASING.md, "The website").
 # - A release tag (vX.Y.Z, no pre-release tags) and a run by hand build, check and publish.
-#   Publishing reaches users, so each publication is the maintainer's act (AGENTS.md, rule 5).
+#   Publishing reaches users, so each publication is the maintainer's act (AGENTS.md, rule 5): a
+#   tag or a run by hand, or the January 1 run below, which is the maintainer's standing decision
+#   in issue #209.
 #   A run by hand publishes only from main or a release branch (release-* or release/*); from
 #   any other branch it fails before building. The github-pages environment's deployment rule
 #   allows the same refs (docs/RELEASING.md, setup step 4). A tag publishes only a commit on main
 #   or on its release branch (release-X.Y.Z or release/X.Y.Z).
 # - Each January 1, shortly after 00:00 UTC, a scheduled run builds main and publishes it, as a run
 #   by hand from main does, so the footer's copyright years reach the new year (issue #209) with
-#   no code change and no version bump. GitHub runs schedules on the default branch only, and may
-#   start them late when it is busy. A run by hand from main does the same at any time.
+#   no code change and no version bump. It publishes only when the site's sources on main match
+#   the latest release tag (scripts/site_release_guard.py); otherwise it fails, listing the files,
+#   and the maintainer checks them and runs the workflow by hand, which skips the guard. It runs
+#   in Photivra/nope-camera only; a fork's scheduled run does nothing. GitHub runs schedules on
+#   the default branch only, and may start them late when it is busy.
 # - A pull request that touches the site or one of its sources builds and checks with
 #   --preview and never publishes; its build is uploaded as an artifact to open locally.
 #   --preview skips only the policy's draft markers, and its version and date rules while those
@@ -36,6 +41,7 @@ on:
       - "scripts/check-site.sh"
       - "scripts/test-check-site.sh"
       - "scripts/test_check_site.py"
+      - "scripts/site_release_guard.py"
       - "docs/store/privacy-policy*.md"
       - "docs/store/accessibility-label.md"
       - "docs/store/README.md"
@@ -59,6 +65,8 @@ concurrency:
 jobs:
   build:
     name: site build and checks
+    # The January 1 run publishes this repository's site; a fork's scheduled run skips it all.
+    if: github.event_name != 'schedule' || github.repository == 'Photivra/nope-camera'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -87,9 +95,13 @@ jobs:
           echo "Publishing from $REF for the new year"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The "Last updated" checks read the history of the policy and content files.
+          # The "Last updated" checks read the history of the policy and content files, and the
+          # January 1 guard reads the release tags.
           fetch-depth: 0
           persist-credentials: false
+      - name: A scheduled run publishes only the latest release's site sources
+        if: github.event_name == 'schedule'
+        run: scripts/site_release_guard.py
       # A tag may be cut on the release branch before the release pull request is squash-merged,
       # so after the merge its commit is on release-X.Y.Z (or release/X.Y.Z), not on main.
       - name: A release tag publishes only a commit on main or its release branch
@@ -153,7 +165,7 @@ jobs:
     # run from main. Any other event or ref, including a trigger added later, never deploys.
     if: >-
       (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
-      (github.event_name == 'schedule' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'schedule' && github.ref == 'refs/heads/main' && github.repository == 'Photivra/nope-camera') ||
       (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' ||
       startsWith(github.ref, 'refs/heads/release-') || startsWith(github.ref, 'refs/heads/release/')))
     needs: build

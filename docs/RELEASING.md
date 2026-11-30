@@ -167,12 +167,15 @@ In this order (`docs/design/nope-site.md`, section 15):
 - **Each January 1:** the footer's copyright notice runs from 2026 to the year the site was built
   (UTC): "© 2026" in 2026, "© 2026–2027" from 2027. A scheduled run of the `site` workflow builds
   `main` at 00:17 UTC on January 1 and publishes it, exactly as a run by hand from `main` does; no
-  code change, version bump or approval is needed. It publishes whatever is on `main` that day, so
-  `main` must be ready to publish: its publishing build passes (`scripts/check-site.sh` without
-  `--preview`) and it holds nothing unreleased. On January 1, check that the run in Actions passed
-  and that the footer shows the new year. GitHub may start a scheduled run late on a busy day, and
-  turns off a public repository's scheduled workflows after 60 days with no activity in it; if
-  the run didn't happen or failed, fix the cause and run the workflow by hand from `main`.
+  code change, version bump or approval is needed. It publishes only when the files the site is
+  built from are the same on `main` as in the latest release tag (`scripts/site_release_guard.py`:
+  `site/`, the listing, policy and docs the pages print, the build script and the files it reads).
+  If any differ, the run fails before building and lists them: check that each is ready to
+  publish, then run the workflow by hand from `main` ("Run workflow"), which skips this guard.
+  On January 1, check that the run in Actions passed and that the footer shows the new year.
+  GitHub may start a scheduled run late on a busy day, and turns off a public repository's
+  scheduled workflows after 60 days with no activity in it; if the run didn't happen or failed,
+  fix the cause and run the workflow by hand from `main`.
 - **Once the app can be downloaded:** download Apple's black U.S. English "Download on the App
   Store" badge (SVG) from Apple's marketing resources, add it unchanged as
   `site/assets/app-store-badge.svg`, list it in `THIRD_PARTY.md` and `TRADEMARKS.md` as Apple's
@@ -214,5 +217,8 @@ merged later needs its date changed first. So the dates in `site/content/support
 `site/content/accessibility.json` (and the policy's) must be the merge day, UTC, or one day before
 it: if not, the publishing build on `main` fails, and so does every later site pull request,
 until a pull request rewrites the date. Set them to the merge day in the last push before merging.
+A change to the date alone isn't a change of the text, so a pull request that only moves a date
+doesn't make it stale; but a pull request that changes a dated text, a release pull request
+included, still needs that date set to its merge day (UTC) or the day before.
 A date after today (UTC) is refused. The error names
 the date to write.
