@@ -9,7 +9,8 @@ import Testing
 ///
 /// The intents themselves are in the app target, which has no unit-test target; their parameter
 /// types are checked by `scripts/check-security.sh` (rule 9). This test checks the types they are
-/// made of: every case of ``ShortcutRequest``, ``ShortcutOutcome`` and ``WatchResult``.
+/// made of: every case of ``ShortcutRequest``, ``ShortcutOutcome``, ``WatchResult``,
+/// ``WatchStatus`` and ``WatchCommand``, and ``PhoneUpdate`` in every status.
 ///
 /// Each enum has a mirror enum here and two exhaustive switches: a case added to the app's enum
 /// stops this file compiling until it is added to the mirror and given a sample, so a new case
@@ -28,10 +29,12 @@ struct IntentContentTests {
     /// `presetApplied.choice`. Empty for a value that holds only switches, numbers and the app's
     /// own enumerations.
     ///
-    /// Allowed: `Bool`, `Int` and `Double`; an enumeration case without a payload; `nil`; a
+    /// Allowed: `Bool`, `Int` and `Double`; an enumeration case without a payload; a
     /// preset's identifier (``PresetChoice``, the person's own saved preset, never a photo); and a
     /// preset's name (``PresetApplyResult/name``), which the person typed. Everything else is
-    /// looked inside, and a ``forbiddenTypes`` value or a string anywhere else is reported.
+    /// looked inside, and a ``forbiddenTypes`` value or a string anywhere else is reported. A
+    /// `nil` or an empty collection is reported too: it would leave what it can hold unchecked,
+    /// so every sample sets every optional value and fills every list.
     ///
     /// - Parameters:
     ///   - value: The value.
@@ -42,8 +45,8 @@ struct IntentContentTests {
         let mirror = Mirror(reflecting: value)
         if mirror.children.isEmpty {
             if value is Bool || value is Int || value is Double { return [] }
-            return mirror.displayStyle == .enum || mirror.displayStyle == .optional
-                || mirror.displayStyle == .collection ? [] : [path]
+            // A `nil` or an empty list would hide what it could hold: each sample fills them.
+            return mirror.displayStyle == .enum ? [] : [path]
         }
         return mirror.children.enumerated().flatMap { index, child -> [String] in
             // The preset's name, as the person typed it.
@@ -61,11 +64,13 @@ struct IntentContentTests {
         #expect(Self.violations(in: Optional(UUID()) as Any) == [".some"])
         #expect(Self.violations(in: [PhotoFile(format: .raw, data: Data([1]))]) == [".0"])
         #expect(Self.violations(in: (1, Float(2))) == [".1"])
-        #expect(Self.violations(in: PresetApplyResult(choice: .factoryDefaults, name: "Mine", isApplied: true, notices: [])).isEmpty)
+        #expect(Self.violations(in: PresetApplyResult(choice: .factoryDefaults, name: "Mine", isApplied: true, notices: [.lensUnavailable])).isEmpty)
         #expect(Self.violations(in: (name: "not a preset", count: 1)) == [".name"])
         #expect(Self.violations(in: PresetChoice.saved(UUID())).isEmpty)
-        #expect(Self.violations(in: [Int]()).isEmpty)
-        #expect(Self.violations(in: Optional<Int>.none as Any).isEmpty)
+        #expect(Self.violations(in: [Int]()) == [""])
+        #expect(Self.violations(in: Optional<Int>.none as Any) == [""])
+        #expect(Self.violations(in: [1, 2]).isEmpty)
+        #expect(Self.violations(in: Optional(3) as Any).isEmpty)
         #expect(Self.violations(in: (true, 2, 3.0, Lens.Kind.wide)).isEmpty)
     }
 
@@ -253,9 +258,75 @@ struct IntentContentTests {
         let result = Self.sample(of: kind)
         #expect(Self.kind(of: result) == kind)
         #expect(Self.violations(in: result).isEmpty, "\(Self.violations(in: result))")
-        // What the phone sends the watch with it holds no more than the result, the status and
-        // why photos aren't signed.
-        let update = PhoneUpdate(status: .ready, result: result, unsignedReason: .turnedOff)
-        #expect(Self.violations(in: update).isEmpty, "\(Self.violations(in: update))")
+        // What the phone sends the watch with it holds no more than the result, a status and
+        // why photos aren't signed, in every status.
+        for status in WatchStatusCase.allCases.map(Self.sample(of:)) {
+            let update = PhoneUpdate(status: status, result: result, unsignedReason: .turnedOff)
+            #expect(Self.violations(in: update).isEmpty, "\(Self.violations(in: update))")
+        }
+    }
+
+    // MARK: - WatchStatus and WatchCommand
+
+    /// The cases of ``WatchStatus``.
+    enum WatchStatusCase: CaseIterable {
+        case ready, countingDown, busy, unavailable
+    }
+
+    /// The case of a watch status. Exhaustive: a new case doesn't compile until it is added here.
+    static func kind(of status: WatchStatus) -> WatchStatusCase {
+        switch status {
+        case .ready: .ready
+        case .countingDown: .countingDown
+        case .busy: .busy
+        case .unavailable: .unavailable
+        }
+    }
+
+    /// A watch status of each case.
+    static func sample(of kind: WatchStatusCase) -> WatchStatus {
+        switch kind {
+        case .ready: .ready
+        case .countingDown: .countingDown(secondsLeft: 3)
+        case .busy: .busy
+        case .unavailable: .unavailable(.noCamera)
+        }
+    }
+
+    @Test(arguments: WatchStatusCase.allCases)
+    func aWatchStatusCarriesNoFilePathIdentifierOrCaptureDetail(_ kind: WatchStatusCase) {
+        let status = Self.sample(of: kind)
+        #expect(Self.kind(of: status) == kind)
+        #expect(Self.violations(in: status).isEmpty, "\(Self.violations(in: status))")
+    }
+
+    /// The cases of ``WatchCommand``, what the watch asks the phone.
+    enum WatchCommandCase: CaseIterable {
+        case requestStatus, takePhoto, cancelTimer
+    }
+
+    /// The case of a watch command. Exhaustive: a new case doesn't compile until it is added here.
+    static func kind(of command: WatchCommand) -> WatchCommandCase {
+        switch command {
+        case .requestStatus: .requestStatus
+        case .takePhoto: .takePhoto
+        case .cancelTimer: .cancelTimer
+        }
+    }
+
+    /// A watch command of each case.
+    static func sample(of kind: WatchCommandCase) -> WatchCommand {
+        switch kind {
+        case .requestStatus: .requestStatus
+        case .takePhoto: .takePhoto(delay: .tenSeconds)
+        case .cancelTimer: .cancelTimer
+        }
+    }
+
+    @Test(arguments: WatchCommandCase.allCases)
+    func aWatchCommandCarriesNoFilePathIdentifierOrCaptureDetail(_ kind: WatchCommandCase) {
+        let command = Self.sample(of: kind)
+        #expect(Self.kind(of: command) == kind)
+        #expect(Self.violations(in: command).isEmpty, "\(Self.violations(in: command))")
     }
 }

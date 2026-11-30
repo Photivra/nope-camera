@@ -5,15 +5,16 @@
 
 import Foundation
 import NopeCapture
+import NopeCore
 import SwiftUI
 
 /// Lists every file the app left in its container, for the UI tests and the device check
 /// (docs/TESTING.md, "Container scan").
 ///
 /// Launched with ``argument``, the app shows ``ContainerScanScreen`` instead of the camera: one
-/// row for each file the app left in its container and its App Group container, outside the
-/// settings files (``isSettings(_:)``), or the single row "Nothing left behind" when there is
-/// none; then, apart, the files the system writes for every app (``systemFile(_:at:)``). The
+/// row for each file the app left in its container and its App Group container, or the single
+/// row "Nothing left behind" when there is none; then, apart, the files the system writes for
+/// every app (``systemFile(_:at:)``) and the settings files (``settingsFile(_:at:)``). The
 /// list is read at launch, before the sweep of the temporary folders (``TemporaryFiles/sweep()``),
 /// so it shows what the last session left.
 ///
@@ -38,13 +39,15 @@ enum ContainerScan {
         ProcessInfo.processInfo.arguments.contains(argument)
     }
 
-    /// The app's sweep at launch, with the scan read first and, with ``leftoverArgument``, a
-    /// file left in each folder afterwards.
+    /// Reads the scan, before the app's sweep at launch.
+    static func beforeSweep() {
+        _ = found
+    }
+
+    /// With ``leftoverArgument``, leaves a file in each folder, after the app's sweep at launch.
     ///
     /// - Parameter files: The app's temporary folders (``TemporaryFiles/app``).
-    static func sweep(_ files: TemporaryFiles) {
-        _ = found
-        files.sweep()
+    static func afterSweep(_ files: TemporaryFiles) {
         guard ProcessInfo.processInfo.arguments.contains(leftoverArgument) else { return }
         for folder in TemporaryFiles.Folder.allCases {
             if let url = try? files.reserve(in: folder, pathExtension: "dng") {
@@ -53,8 +56,9 @@ enum ContainerScan {
         }
     }
 
-    /// What the scan found: the files the app left, and the files the system keeps for every
-    /// app, which are listed apart so they stay visible.
+    /// What the scan found: the files the app left, the settings, and the files the system
+    /// keeps for every app. Nothing is left out: the settings and the system's files are listed
+    /// apart, so they stay visible.
     struct Result: Equatable, Sendable {
         /// Files the app left: paths inside the containers, sorted. Empty is "Nothing left
         /// behind".
@@ -63,13 +67,16 @@ enum ContainerScan {
         /// Files the system writes and manages (``systemFile(_:at:)``), sorted, each as
         /// "<what it is>: <path>".
         var keptBySystem: [String] = []
+
+        /// The settings files (``settingsFile(_:at:)``), sorted, each as "<what it is>: <path>".
+        var settings: [String] = []
     }
 
     /// The files found at launch, before the sweep. Empty unless ``isRequested``.
     static let found: Result = isRequested ? scan() : Result()
 
-    /// Every file in the app's container and, if it has one, its App Group container, without
-    /// the settings files, sorted into what the app left and what the system keeps.
+    /// Every file in the app's container and, if it has one, its App Group container, sorted into
+    /// what the app left, the settings, and what the system keeps.
     ///
     /// - Returns: The result; App Group paths start with ``appGroupPrefix``.
     static func scan() -> Result {
@@ -81,8 +88,10 @@ enum ContainerScan {
             paths += files(in: container).map { (path: appGroupPrefix + $0, url: container.appending(path: $0)) }
         }
         var result = Result()
-        for file in paths.sorted(by: { $0.path < $1.path }) where !isSettings(file.path) {
-            if let kind = systemFile(file.path, at: file.url) {
+        for file in paths.sorted(by: { $0.path < $1.path }) {
+            if let kind = settingsFile(file.path, at: file.url) {
+                result.settings.append("\(kind): \(file.path)")
+            } else if let kind = systemFile(file.path, at: file.url) {
                 result.keptBySystem.append("\(kind): \(file.path)")
             } else {
                 result.leftBehind.append(file.path)
@@ -110,17 +119,41 @@ enum ContainerScan {
         return paths
     }
 
-    /// Whether a path is one of the settings files, which the scan leaves out: the `.plist`
-    /// files in `Library/Preferences` (`UserDefaults`, the UI tests' own store included), and
-    /// the settings copy handed to the Lock Screen camera (`OpenCameraIntent`'s app context,
-    /// issue #134), which LockedCameraCapture keeps in `Library/com.apple.SecureCapture`.
+    /// What a settings file is, or `nil` for any other file:
     ///
-    /// - Parameter path: The path inside the container.
-    /// - Returns: `true` to leave it out.
-    static func isSettings(_ path: String) -> Bool {
+    /// - The `.plist` files in `Library/Preferences`: the settings (`UserDefaults`), the UI
+    ///   tests' own store included.
+    /// - `Library/com.apple.SecureCapture/AppIntentContext.data`: the settings copy handed to the
+    ///   Lock Screen camera (`OpenCameraIntent`'s app context, issue #134), which
+    ///   LockedCameraCapture keeps. Counted as settings only when it decodes to a settings
+    ///   snapshot and nothing else (``holdsOnlySettings(_:)``); otherwise it is left behind.
+    ///
+    /// - Parameters:
+    ///   - path: The path inside the container; an App Group path starts with ``appGroupPrefix``.
+    ///   - url: Where the file is.
+    /// - Returns: A short description, or `nil`.
+    static func settingsFile(_ path: String, at url: URL) -> String? {
         let path = path.hasPrefix(appGroupPrefix) ? String(path.dropFirst(appGroupPrefix.count)) : path
-        return (path.hasPrefix("Library/Preferences/") && path.hasSuffix(".plist"))
-            || path == "Library/com.apple.SecureCapture/AppIntentContext.data"
+        if path.hasPrefix("Library/Preferences/") && path.hasSuffix(".plist") { return "settings" }
+        if path == "Library/com.apple.SecureCapture/AppIntentContext.data", holdsOnlySettings(url) {
+            return "settings copy for the Lock Screen camera"
+        }
+        return nil
+    }
+
+    /// Whether the Lock Screen camera's app context holds a settings snapshot and nothing else:
+    /// JSON with the one key `values`, which decodes to ``NopeSettingsSnapshot``, whose values are
+    /// a dictionary of settings keys only (`SharedSettingsStore.isSettingsKey(_:)`).
+    ///
+    /// - Parameter url: The file.
+    /// - Returns: `true` when it holds settings only.
+    static func holdsOnlySettings(_ url: URL) -> Bool {
+        guard let data = try? Data(contentsOf: url),
+            let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any], Set(json.keys) == ["values"],
+            let snapshot = try? JSONDecoder().decode(NopeSettingsSnapshot.self, from: data),
+            let values = try? PropertyListSerialization.propertyList(from: snapshot.values, format: nil) as? [String: Any]
+        else { return false }
+        return values.keys.allSatisfy(SharedSettingsStore.isSettingsKey)
     }
 
     /// What a file the system writes for every app is, or `nil` for a file the app left. Each
@@ -230,6 +263,14 @@ struct ContainerScanScreen: View {
                     }
                 } header: {
                     Text(verbatim: "Kept by the system")
+                }
+                Section {
+                    ForEach(result.settings, id: \.self) { path in
+                        Text(verbatim: path)
+                            .accessibilityIdentifier("containerScan.settings")
+                    }
+                } header: {
+                    Text(verbatim: "Settings")
                 }
             }
             .navigationTitle(Text(verbatim: "Container scan"))

@@ -3216,23 +3216,25 @@ save that starts during it.
 
 The container scan is a Debug-only screen. Launched with `-NopeContainerScan`, a Debug build
 shows, instead of the camera, every file in the app's container and its App Group container,
-read at launch before the sweep: the files the last session left. It leaves out the settings
-(the `.plist` files in `Library/Preferences`, and the Lock Screen camera's settings copy in
-`Library/com.apple.SecureCapture`). An empty scan shows the single row "Nothing left behind".
-Below it, in "Kept by the system", it lists the files the system writes for every app, found by
-the scan in the Simulator and read on 2026-11-29: the launch and app-switcher snapshots
-(`Library/SplashBoard`), Metal's shader cache (`Library/Caches/<bundle>/com.apple.metal`),
-UIKit's list of scene sessions (`Library/Saved Application State/…/KnownSceneSessions`), the
-container's records, and SwiftUI's restoration record of the window's scene
-(`Library/Saved Application State/…/<session>/data.data` and `userInfo.data`), written although
-the app adopts no state restoration. That record counts as the system's only while it holds
-nothing but the scene's identifier (the window group's type name); anything more is listed as
-left behind. `-NopeSimulatedLeftover` leaves a file in each folder after the sweep, as a
+read at launch before the sweep: the files the last session left, or the single row "Nothing
+left behind". It leaves nothing out: below, in "Kept by the system", it lists the files the
+system writes for every app, found by the scan in the Simulator and read on 2026-11-29 (the
+launch and app-switcher snapshots in `Library/SplashBoard`, Metal's shader cache in
+`Library/Caches/<bundle>/com.apple.metal`, UIKit's list of scene sessions in
+`Library/Saved Application State/…/KnownSceneSessions`, the container's records, and SwiftUI's
+restoration record of the window's scene, `Library/Saved Application State/…/<session>/data.data`
+and `userInfo.data`, written although the app adopts no state restoration); and in "Settings",
+the `.plist` files in `Library/Preferences` and the Lock Screen camera's settings copy
+(`Library/com.apple.SecureCapture/AppIntentContext.data`). A scene record counts as the system's
+only while it holds nothing but the scene's identifier, and the settings copy counts as settings
+only while it decodes to a settings snapshot with settings keys only; anything else is listed as
+left behind. SwiftUI's `restorationBehavior(.disabled)`, which would stop the scene record, is
+unavailable on iOS (iOS 27.2 SDK; macOS and visionOS only). `-NopeSimulatedLeftover` leaves a file in each folder after the sweep, as a
 save or share the app was closed during would.
 
-`LeftoversUITests` runs the scan after saves in each format (RAW, HEIF, JPEG and both RAW pairs)
-and after a failed save, and shows that the scan finds a leftover and that the next launch's
-sweep removes it. The Simulator's save pipeline stages no file, so on a device (device check 16
+`LeftoversUITests` runs the scan after a save in each format (RAW, HEIF, JPEG and both RAW
+pairs), each format's session scanned on its own, and after a failed save, and shows that the
+scan finds a leftover and that the next launch's sweep removes it. The Simulator's save pipeline stages no file, so on a device (device check 16
 of `docs/plans/1.1.0.md`), with a Debug build: take photos in each format, including RAW pairs,
 with the screen locking during a save; close the app during a save; then launch it with
 `-NopeContainerScan` (`xcrun devicectl device process launch --device <device-id>

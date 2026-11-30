@@ -101,11 +101,13 @@ struct NopeApp: App {
         Self.watchSession.activate()
         // Leave less behind (issue #135): delete what an earlier run left in the temporary
         // folders, before the camera starts. Debug builds read the container scan first
-        // (`-NopeContainerScan`).
+        // (`-NopeContainerScan`) and can leave a file afterwards (`-NopeSimulatedLeftover`).
         #if DEBUG
-        ContainerScan.sweep(.app)
-        #else
+        ContainerScan.beforeSweep()
+        #endif
         TemporaryFiles.app.sweep()
+        #if DEBUG
+        ContainerScan.afterSweep(.app)
         #endif
     }
 

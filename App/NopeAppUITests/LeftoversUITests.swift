@@ -1,9 +1,9 @@
 import XCTest
 
 /// UI tests for leaving less behind (issue #135; docs/plans/1.1.0.md, 3.12): the container scan
-/// (`-NopeContainerScan`, Debug builds only) finds nothing after saves in each format and after a
-/// failed save, and finds a file a save or share left in a temporary folder until the next
-/// launch's sweep removes it.
+/// (`-NopeContainerScan`, Debug builds only) finds nothing after a save in each format, each
+/// scanned on its own, and after a failed save, and finds a file a save or share left in a
+/// temporary folder until the next launch's sweep removes it.
 ///
 /// The scan lists the app's container as the last session left it, read at launch before the
 /// sweep, so each test ends its session and launches the scan. The simulated save pipeline
@@ -28,13 +28,16 @@ extension NopeAppUITests {
         let files = app.staticTexts.matching(identifier: "containerScan.file")
         let listed = waitUntil(timeout: .seconds(10)) { nothingLeft.exists || files.count > 0 }
         XCTAssertTrue(listed, "the scan listed nothing at all", file: file, line: line)
-        // What the system keeps for every app (the shader cache, the scene sessions' list) is
-        // listed apart; it is recorded with the test, not counted as left behind.
-        let system = app.staticTexts.matching(identifier: "containerScan.system").allElementsBoundByIndex.map(\.label)
-        let attachment = XCTAttachment(string: system.joined(separator: "\n"))
-        attachment.name = "Kept by the system"
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        // What the system keeps for every app (the shader cache, the scene records) and the
+        // settings files are listed apart; they are recorded with the test, not counted as
+        // left behind.
+        for (identifier, name) in [("containerScan.system", "Kept by the system"), ("containerScan.settings", "Settings")] {
+            let rows = app.staticTexts.matching(identifier: identifier).allElementsBoundByIndex.map(\.label)
+            let attachment = XCTAttachment(string: rows.joined(separator: "\n"))
+            attachment.name = name
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
         if nothingLeft.exists {
             XCTAssertEqual(nothingLeft.label, "Nothing left behind", file: file, line: line)
             return []
@@ -57,12 +60,13 @@ extension NopeAppUITests {
 
     @MainActor
     func testNothingIsLeftAfterSavesInEachFormat() throws {
+        // The scan follows each format's session, so a file left by one format is found.
         for formats in Self.leftoverFormatSets {
             let app = launch("manual", extraArguments: Self.detailsSettings(formats: formats, items: [], signs: false))
             takeAPhotoAndWait(app, for: "Saved")
             XCTAssertTrue(lastPhoto(app, says: "Saved"), "\(formats)")
+            XCTAssertEqual(scanTheContainer(), [], "after saving \(formats)")
         }
-        XCTAssertEqual(scanTheContainer(), [])
     }
 
     @MainActor

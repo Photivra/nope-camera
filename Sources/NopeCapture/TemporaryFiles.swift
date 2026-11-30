@@ -58,7 +58,10 @@ public final class TemporaryFiles: Sendable {
     /// gives another.
     public let root: URL
 
-    /// The paths of the reserved files, which the sweep and ``empty(_:)`` keep.
+    /// The reserved files, which the sweep and ``empty(_:)`` keep, by ``key(of:)``: the folder's
+    /// name and the file's name, never the full path. A full path can be spelled two ways: the
+    /// temporary directory is under `/private/var` on a device, and Foundation reports it as
+    /// `/var` once a file exists there, so a set of paths would miss a reserved file.
     private let reserved = OSAllocatedUnfairLock<Set<String>>(initialState: [])
 
     /// The file name extensions Photivra Nope Camera 1.0.0 gave the files it staged in the
@@ -97,20 +100,46 @@ public final class TemporaryFiles: Sendable {
             try FileManager.default.createDirectory(
                 at: self.url(of: folder), withIntermediateDirectories: true,
                 attributes: [.protectionKey: folder.protection])
-            reserved.insert(url.standardizedFileURL.path)
+            reserved.insert(Self.key(of: url))
         }
         return url
     }
 
+    /// The key of a file in one of the folders: `<folder name>/<file name>`, the same however
+    /// the path to the temporary directory is spelled.
+    ///
+    /// - Parameter url: The file.
+    /// - Returns: The key.
+    static func key(of url: URL) -> String {
+        url.deletingLastPathComponent().lastPathComponent + "/" + url.lastPathComponent
+    }
+
+    /// How many files are reserved now, for the tests.
+    var reservedCount: Int {
+        reserved.withLock { $0.count }
+    }
+
     /// Deletes a reserved file, if it is still there, and ends its reservation. A file Photos
-    /// already moved is skipped.
+    /// already moved is skipped. A file that was not reserved is deleted only when it is in one
+    /// of the folders; anything else is left alone.
     ///
     /// - Parameter url: The file, from ``reserve(in:pathExtension:)``.
     public func release(_ url: URL) {
         reserved.withLock { reserved in
-            Self.remove(url)
-            reserved.remove(url.standardizedFileURL.path)
+            if reserved.remove(Self.key(of: url)) != nil || self.isInAFolder(url) {
+                Self.remove(url)
+            }
         }
+    }
+
+    /// Whether a file is directly inside one of the folders, comparing paths with their
+    /// symbolic links resolved (`/private/var` and `/var` are the same place).
+    ///
+    /// - Parameter url: The file.
+    /// - Returns: `true` when its folder is one of ``Folder``'s.
+    func isInAFolder(_ url: URL) -> Bool {
+        let parent = url.deletingLastPathComponent().resolvingSymlinksInPath().path
+        return Folder.allCases.contains { self.url(of: $0).resolvingSymlinksInPath().path == parent }
     }
 
     /// Deletes everything in a folder except the reserved files.
@@ -118,7 +147,7 @@ public final class TemporaryFiles: Sendable {
     /// - Parameter folder: The folder, for example ``Folder/share`` when a share ends.
     public func empty(_ folder: Folder) {
         reserved.withLock { reserved in
-            for item in Self.contents(of: self.url(of: folder)) where !reserved.contains(item.standardizedFileURL.path) {
+            for item in Self.contents(of: self.url(of: folder)) where !reserved.contains(Self.key(of: item)) {
                 Self.remove(item)
             }
         }
@@ -144,14 +173,15 @@ public final class TemporaryFiles: Sendable {
         Folder.allCases.flatMap { Self.contents(of: url(of: $0)) }.sorted { $0.path < $1.path }
     }
 
-    /// Whether an item in the temporary directory is a file 1.0.0 staged there: a UUID name and
-    /// one of ``legacyStagedExtensions``.
+    /// Whether an item in the temporary directory is a file 1.0.0 staged there: a regular file
+    /// with a UUID name and one of ``legacyStagedExtensions``. A folder or a link is never one.
     ///
     /// - Parameter url: The item.
     /// - Returns: `true` for a 1.0.0 staged file.
     static func isLegacyStagedFile(_ url: URL) -> Bool {
         legacyStagedExtensions.contains(url.pathExtension)
             && UUID(uuidString: url.deletingPathExtension().lastPathComponent) != nil
+            && (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true
     }
 
     /// The items directly inside a directory, or none when it doesn't exist.

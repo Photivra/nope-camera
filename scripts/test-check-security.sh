@@ -389,5 +389,54 @@ expect pass "a mailto: address in FeedbackMessage.swift" "$d"
 d=$(new_tree); mkdir -p "$d/Sources/NopeUI"; printf 'Link("Mail", destination: URL(string: "mailto:nope@example.com")!)\n' >"$d/Sources/NopeUI/AboutScreen.swift"
 expect fail "a mailto: address anywhere else" "$d"
 
+# Review of group J (2026-11-29): the rules' gaps, each closed with its cases.
+d=$(new_tree); mkdir -p "$d/App"; printf 'struct TakePhotoIntent {\n    @Parameter(title: "Seconds")\n    var seconds = 5\n}\n' >"$d/App/P.swift"
+expect fail "an intent parameter without a type annotation" "$d"
+
+d=$(new_tree); mkdir -p "$d/App"; printf 'Image("x").itemProvider { NSItemProvider() }\n' >"$d/App/A.swift"
+expect fail "an item provider is a drag source" "$d"
+
+d=$(new_tree); mkdir -p "$d/Sources/NopeUI"; printf 'Text(license).textSelection(.enabled)\n' >"$d/Sources/NopeUI/AboutScreen.swift"
+expect pass "selectable text on About" "$d"
+
+d=$(new_tree); mkdir -p "$d/Sources/NopeUI"; printf 'Text(details).textSelection(.enabled)\n' >"$d/Sources/NopeUI/PhotoDetailsSheet.swift"
+expect fail "selectable text anywhere else" "$d"
+
+for code in 'Logger(subsystem: "a", category: "b").info("Saved \(count)")' 'os_signpost(.event, log: log, name: "Saved", "%d", count)' 'os_log("%d photos", log: log, count)' 'os_log("%{public}s", log: log, name)' 'logger.info("ok \(a, privacy: .private)"); logger.info("bad \(b)")' 'logger.info("\(join(base, path), privacy: .private)")'; do
+  d=$(new_tree); mkdir -p "$d/App"; printf '%s\n' "$code" >"$d/App/A.swift"
+  expect fail "a log call: $code" "$d"
+done
+
+d=$(new_tree); mkdir -p "$d/App"; printf 'import os\nsink.notice("Saved \\(count)")\n' >"$d/App/A.swift"
+expect fail "a log method on any receiver in a file that imports os" "$d"
+
+d=$(new_tree); mkdir -p "$d/App"; printf 'sink.notice("Saved \\(count)")\n' >"$d/App/A.swift"
+expect pass "a notice method in a file that doesn't import os isn't a log call" "$d"
+
+d=$(new_tree); mkdir -p "$d/App"; printf 'os_log("%%{private}@ of %%{sensitive}d, 100%%%%", log: log, name, count)\n' >"$d/App/A.swift"
+expect pass "os_log with private and sensitive specifiers" "$d"
+
+for code in 'Swift.fatalError("Unexpected \(value)")' 'fatalError(message)' 'precondition(ok, reason)' 'assertionFailure(describe(error))'; do
+  d=$(new_tree); mkdir -p "$d/Sources/NopeCore"; printf '%s\n' "$code" >"$d/Sources/NopeCore/A.swift"
+  expect fail "a crash message: $code" "$d"
+done
+
+d=$(new_tree); mkdir -p "$d/Sources/NopeCore"; printf 'fatalError()\nSwift.fatalError("Not reached")\nassert(ok, "A frame, with a comma")\nprecondition(a == b)\n' >"$d/Sources/NopeCore/A.swift"
+expect pass "crash messages that are absent or plain literals" "$d"
+
+d=$(new_tree); mkdir -p "$d/Sources/NopeCore"; printf 'let data = try! JSONEncoder().encode(envelope)\n' >"$d/Sources/NopeCore/WatchMessages.swift"
+expect pass "an allowed try!" "$d"
+
+d=$(new_tree); mkdir -p "$d/Sources/NopeCore"; printf 'let data = try! JSONEncoder().encode(envelope)\n' >"$d/Sources/NopeCore/Other.swift"
+expect fail "the same try! in another file" "$d"
+
+d=$(new_tree); mkdir -p "$d/Sources/NopeCore"; printf 'let data = try! Data(contentsOf: url)\n' >"$d/Sources/NopeCore/WatchMessages.swift"
+expect fail "another try! in an allowed file" "$d"
+
+for code in 'Text("\(count) photos"); Text("Failed: \(error)")' 'Text(String(describing: value))' 'Toggle("Saved to \(url.path)", isOn: $on)' 'Section("\(saveError)") {}' 'NavigationLink("\(fileName)") {}' 'LabeledContent("Asset", value: "\(asset.localIdentifier)")'; do
+  d=$(new_tree); mkdir -p "$d/Sources/NopeUI"; printf '%s\n' "$code" >"$d/Sources/NopeUI/A.swift"
+  expect fail "an interface string: $code" "$d"
+done
+
 if [[ $failures -ne 0 ]]; then echo "$failures case(s) failed"; exit 1; fi
 echo "all security check tests passed"

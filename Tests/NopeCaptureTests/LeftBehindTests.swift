@@ -164,27 +164,79 @@ struct LeftBehindTests {
         ]
         for name in others { try Self.write(root.appending(path: name)) }
         try FileManager.default.createDirectory(at: root.appending(path: "\(UUID().uuidString).dng.d"), withIntermediateDirectories: true)
+        // A folder with a 1.0.0 file's name is not a file 1.0.0 staged.
+        try FileManager.default.createDirectory(at: root.appending(path: "\(UUID().uuidString).dng"), withIntermediateDirectories: true)
 
         files.sweep()
 
         #expect(files.leftovers().isEmpty)
         for url in legacy { #expect(!Self.exists(url)) }
         let remaining = try Self.names(in: root)
-        #expect(remaining.count == others.count + 3)
+        #expect(remaining.count == others.count + 4)
         for name in others { #expect(remaining.contains(name)) }
         #expect(remaining.contains("NopeStaging"))
         #expect(remaining.contains("NopeShare"))
     }
 
-    @Test func only100sStagedFileNamesCountAsLegacy() {
+    @Test func only100sStagedFilesCountAsLegacy() throws {
+        let root = try Self.root()
+        defer { try? FileManager.default.removeItem(at: root) }
         let uuid = UUID().uuidString
         #expect(TemporaryFiles.legacyStagedExtensions == ["dng", "heic", "jpg"])
-        #expect(TemporaryFiles.isLegacyStagedFile(URL(fileURLWithPath: "/tmp/\(uuid).dng")))
-        #expect(TemporaryFiles.isLegacyStagedFile(URL(fileURLWithPath: "/tmp/\(uuid).heic")))
-        #expect(TemporaryFiles.isLegacyStagedFile(URL(fileURLWithPath: "/tmp/\(uuid).jpg")))
-        #expect(!TemporaryFiles.isLegacyStagedFile(URL(fileURLWithPath: "/tmp/\(uuid).png")))
-        #expect(!TemporaryFiles.isLegacyStagedFile(URL(fileURLWithPath: "/tmp/\(uuid)")))
-        #expect(!TemporaryFiles.isLegacyStagedFile(URL(fileURLWithPath: "/tmp/IMG_0001.dng")))
+        for name in ["\(uuid).dng", "\(uuid).heic", "\(uuid).jpg", "\(uuid).png", uuid, "IMG_0001.dng"] {
+            try Self.write(root.appending(path: name))
+        }
+        #expect(TemporaryFiles.isLegacyStagedFile(root.appending(path: "\(uuid).dng")))
+        #expect(TemporaryFiles.isLegacyStagedFile(root.appending(path: "\(uuid).heic")))
+        #expect(TemporaryFiles.isLegacyStagedFile(root.appending(path: "\(uuid).jpg")))
+        #expect(!TemporaryFiles.isLegacyStagedFile(root.appending(path: "\(uuid).png")))
+        #expect(!TemporaryFiles.isLegacyStagedFile(root.appending(path: uuid)))
+        #expect(!TemporaryFiles.isLegacyStagedFile(root.appending(path: "IMG_0001.dng")))
+        // Only a regular file: not a folder or a link with such a name, and not a missing file.
+        let folder = root.appending(path: "\(UUID().uuidString).dng")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        #expect(!TemporaryFiles.isLegacyStagedFile(folder))
+        let link = root.appending(path: "\(UUID().uuidString).heic")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: root.appending(path: "\(uuid).dng"))
+        #expect(!TemporaryFiles.isLegacyStagedFile(link))
+        #expect(!TemporaryFiles.isLegacyStagedFile(root.appending(path: "\(UUID().uuidString).jpg")))
+    }
+
+    /// The temporary directory is under `/private/var` on a device, and Foundation reports a file
+    /// there as `/var/...` once it exists: a reserved file is kept however its path is spelled.
+    @Test func aReservedFileIsKeptWhenTheRootIsSpelledThroughPrivate() throws {
+        let root = URL(fileURLWithPath: "/private/tmp/LeftBehindTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let files = TemporaryFiles(root: root)
+        let url = try files.reserve(in: .staging, pathExtension: "dng")
+        try Self.write(url)
+        files.sweep()
+        files.empty(.staging)
+        #expect(Self.exists(url), "a reserved file was swept")
+        // Released through the other spelling of its path, it is deleted.
+        let other = URL(fileURLWithPath: String(url.path.dropFirst("/private".count)))
+        #expect(other.path.hasPrefix("/tmp/"))
+        files.release(other)
+        #expect(!Self.exists(url))
+        #expect(files.reservedCount == 0)
+    }
+
+    /// Releasing a file that was never reserved deletes it only inside one of the folders.
+    @Test func releasingAFileThatWasntReservedLeavesFilesOutsideTheFoldersAlone() throws {
+        let root = try Self.root()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let files = TemporaryFiles(root: root)
+        let outside = root.appending(path: "keep.dng")
+        try Self.write(outside)
+        files.release(outside)
+        #expect(Self.exists(outside))
+        _ = try files.reserve(in: .share, pathExtension: "dng")
+        let inside = files.url(of: .share).appending(path: "stray.dng")
+        try Self.write(inside)
+        files.release(inside)
+        #expect(!Self.exists(inside))
+        #expect(files.reservedCount == 1)
     }
 
     /// A save that starts while the sweep runs keeps its file: reserved files are never swept,
@@ -243,8 +295,8 @@ struct LeftBehindTests {
         #expect(throws: (any Error).self) { try staging.stage(PhotoFile(format: .heif, data: Data([1]))) }
     }
 
-    /// A write that fails after the name was reserved (here, a folder is already at that place)
-    /// leaves nothing reserved, so the next sweep can delete what is there.
+    /// A write that fails after the name was reserved (here, the folder is read-only) ends that
+    /// file's reservation: only the reservation made before it is left.
     @Test func aFailedWriteEndsTheReservation() throws {
         let root = try Self.root()
         defer { try? FileManager.default.removeItem(at: root) }
@@ -256,6 +308,7 @@ struct LeftBehindTests {
         defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: staging.directory.path) }
         #expect(throws: (any Error).self) { try staging.stage(PhotoFile(format: .heif, data: Data([1]))) }
         try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: staging.directory.path)
+        #expect(files.reservedCount == 1)
         #expect(files.leftovers().isEmpty)
     }
 
