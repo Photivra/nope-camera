@@ -33,8 +33,8 @@ Debug launch argument opens it, for the UI tests.
 - **`Sources/NopeUI/Resources/Manual/en.lproj/manual.json`** (new): the output of
   `scripts/build-manual.py`. SwiftPM's `.process("Resources")` already takes it (it lands in
   `NopeKit_NopeUI.bundle/en.lproj/manual.json`): **no line in `Package.swift`**.
-- **`App/NopeApp/DebugTools/SimulatedHelp.swift`** (new): `-NopeOpenHelp <place>` and
-  `-NopeHelpFile <fixture>` (docs/TESTING.md, "Help in the app").
+- **`App/NopeApp/DebugTools/SimulatedHelp.swift`** (new): `-NopeSimulatedHelp <place>` and
+  `-NopeSimulatedHelpFile <fixture>` (docs/TESTING.md, "Help in the app").
 - **`App/NopeApp/NopeApp.swift`**: one line in the Debug block (its own commit; see hand-offs).
 - **`scripts/manual_tool.py`**: the skip for a missing app file is removed; the namespaces
   `camera` (CameraPointer.all), `drive` (DriveWord), `intent` (structs that are an AppIntent),
@@ -49,18 +49,19 @@ Debug launch argument opens it, for the UI tests.
 
 ## Choices where the design left a detail open, or where it couldn't be built as drawn
 
-1. **Headings are rows, not section headers** (20.1 says section headers). As headers, a topic
+1. **Headings are rows, not section headers** (20.1 said section headers). As headers, a topic
    couldn't open at a heading (`ScrollViewReader` doesn't scroll a list to a header), and the
-   audit reported "Dynamic Type partially unsupported" on them. Each heading is now the first row
-   of its section, in the headline style, a header for VoiceOver. **For the design lead.**
-2. **Inline navigation titles** for groups and topics (20.1 says the group's title is large). The
-   large title is drawn by the system outside Night Mode's red: the night pixel test found white
-   in it. Settings' pages are inline for the same reason. A long title truncates in the bar, as on
-   Settings pages; the full title is in the list row that opened it. **For the design lead.**
-3. **The A to Z's section index is the system's** (`sectionIndexLabel`), as 20.1 says. The audit
-   reports its 15-point hit area and its letters' contrast; `ManualUITests` leaves out findings on
-   the element "Section index" only. In Night Mode its letters measured red (no non-red pixel).
-   **Question for the design lead:** keep the system index (as Contacts), or leave it out?
+   audit reported "Dynamic Type partially unsupported" on them. Each heading is the first row of
+   its section, in the headline style, a header for VoiceOver. **Accepted by the owner
+   (2026-11-30); design 9 and 20.1 are updated at integration.**
+2. **Titles:** inline in the navigation bar, and the whole title drawn as the first row of each
+   topic and group page (headline, header trait, wrapping), so nothing is cut (**owner,
+   2026-11-30**). The large title is drawn by the system outside Night Mode's red: the night pixel
+   test found white in it; Settings' pages are inline for the same reason.
+3. **The A to Z's section index is the system's** (`sectionIndexLabel`), left out at
+   accessibility text sizes (**owner, 2026-11-30**). The audit reports its 15-point hit area and
+   its letters' contrast; `ManualUITests` sets aside only those two finding types on the element
+   "Section index". In Night Mode its letters measured red (no non-red pixel).
 4. **Links inside a sentence** are `AttributedString` links with an address of the view's own
    (`nope-help:topic/<id>#<anchor>`, `nope-help:setting/<id>`), handled by the topic's
    `openURL` action in place. No URL scheme is registered (no `CFBundleURLTypes`) and nothing
@@ -83,13 +84,36 @@ Debug launch argument opens it, for the UI tests.
     and "No results". Announced 0.5 s after the last change, once for each search.
 11. **Done** is on Help's first page, as on Settings' first page; a page pushed above it (All Help
     Topics) has Back. The full-screen picture's Done has a 44-point target.
-12. **Unit test for the coverage of 14:** `ManualCoverageTests.awaitingTopics` and
-    `awaitingScreens` list what the committed manual doesn't name yet, because the namespaces are
-    new (48 identifiers, below). An item that becomes covered fails until it is removed, and a
-    new setting or control that is in neither list fails, so the list only shrinks.
-13. **Pro Tools rows** have no namespace: their rows have no stable identifiers in code (only
-    `exposure-mode`), and `ProToolsSheet.swift` isn't MA's. The checked list of interface names
-    with no catalog key ("Q", "AE/AF", "0.5×"), section 19's second tooling item, is not built.
+12. **The coverage test's awaiting lists** (`ManualCoverageTests.awaitingTopics`,
+    `awaitingScreens`) hold what the committed manual doesn't name yet. An item that becomes
+    covered fails until it is removed, and a new identifier in neither list fails. **Owner,
+    2026-11-30:** allowed now, empty before the release: `scripts/check-manual.sh --release`
+    fails while either list holds an identifier (`check_awaiting` in `scripts/manual_tool.py`,
+    with its case in `scripts/test-check-manual.sh`). **The rule** (docs/TESTING.md, "Help in the
+    app"): a group whose merge adds a setting, control, drive mode, Q tile, action, warning or
+    screen adds its identifier to the awaiting list in that merge; group MW removes it when a
+    topic names it. The merge of `int-1.1.0` (C, #128) added `settings.shutterSound` and
+    `settings.honesty.shutterSound`.
+13. **Pro Tools rows:** the namespace `proTools.<row>` reads each row's accessibility identifier
+    `"proTools.<row>"` in `ProToolsSheet.swift` (scripts and coverage test); no row has one yet
+    (hand-off to integration). **Names the code draws:** `{code:Name}` (`CODE_NAMES` in
+    `scripts/manual_tool.py`) for "Q" (`LensRow.swift`) and "AE/AF" (`FocusAids.swift`); a renamed
+    one fails the check. Lens labels ("0.5×") are worked out for each device and stay bold words.
+14. **The app's file is format 2** (review #3): it leaves out what the reader never reads (each
+    topic's `hash`, `kind`, `platforms`, `since`; empty lists; an absent need), writes a span of
+    plain words as a string and a one-span paragraph as `text`. The site builds from the full
+    parse (`load_manual`), and `--site` compares the site with that parse, so the drift check is
+    unchanged. `manual/FORMAT.md` is updated.
+15. **Review fixes (2026-11-30):** the page opens at its heading once (#1); the full-screen picture
+    is laid out at the fitted width times the zoom, so it pans to every edge, with a zoom-and-pan
+    UI test (#2); the caption is the picture's accessibility value, also for the missing picture
+    (#5); a step contains its elements and its first sentence reads "Step n of m, …" (#6); an A to
+    Z entry `= camera.<id>` shows that control's place (#8); a topic ranks at its best place that
+    holds any word (#9); each topic's search texts are worked out once when the file is decoded,
+    and a keystroke searches once (#10); the A to Z's no-result state has no second A to Z (#14);
+    `ManualRowLabel` leaves out a `nil` line (#15); the right-to-left test checks the header's
+    side (#16); a Night Mode change clears a search (new test). The search time limit of 50 ms is
+    a device check; the Simulator test allows 250 ms (#11).
 
 ## Strings
 
@@ -100,7 +124,7 @@ of the app. It works without a connection. It describes version %@.", R9 "Relate
 "Help: Related"), R10 "Open %@ in Settings", R11 "This iPhone doesn't have this feature." (iPad
 variation), R12 "Not on this iPhone" (iPad variation), R13 "See %@", R14 "Help Topics", R15
 "%lld results" (plural) and "No results" (key "Help search: No results"), R16 "No Results for
-“%@”", R17 "Check the spelling, or look in the A to Z.", R18 "Step %1$lld of %2$lld", R19 "All
+“%@”", R17 "Check the spelling, or look in the A to Z.", R18 "Step %1$lld of %2$lld" and, for VoiceOver, R18 with the step's text (key "Help step: %1$@, %2$@", default "%1$@, %2$@"), R19 "All
 Help Topics", R20 "Help Couldn't Be Opened", R21 "Update the app, or read the same topics at
 nope.photivra.com/help.", R22 "Shows the picture larger.". Existing strings used as they are:
 "Done", "Search", "In Settings", "How to Use nope.", "Opens the guide.". R8 is an H string for
@@ -108,45 +132,44 @@ the Honesty review (claim C4).
 
 ## Size
 
-The bundled file is **190,013 bytes** (186 KB) for the 64 topics in the output today, within the
-250 KB text budget; at about 2.9 KB a topic, 80 topics would be about 237 KB, close to the
-budget (MT's estimate was 2.5 KB a topic). No pictures yet. Code: not measured.
+The bundled file is **168,156 bytes** (164 KB) for the 64 topics in the output today (format 1
+was 190,013 bytes), within the 250 KB text budget; at about 2.6 KB a topic, 80 topics would be
+about **210 KB**. No budget was raised. No pictures yet. Code: not measured.
 
 ## Tests
 
 Run on this Mac, iOS 27.2 Simulator, Xcode 27.2, Simulator slot 3 (`n110 slot3 iPhone`,
-`n110 slot3 iPad`), with up to four other groups' runs on the Mac at the same time.
+`n110 slot3 iPad`), with other groups' runs on the Mac at the same time. Final tree: after the
+merge of `int-1.1.0` at `57ef8cc` and the review fixes of 2026-11-30.
 
 - `build-for-testing`, scheme `NopeApp` (app, extensions, watch app, UI test bundles): passes.
 - Unit tests, scheme `NopeKit-Package`, with coverage and the atomic counters, on `n110 slot3
-  iPhone`: 1,683 tests pass on the first run of the final tree (285, 56, 35, 1,178 and 129), the new
-  ones included (`ManualTests`, `ManualSearchTests` in NopeCoreTests; `ManualCoverageTests`,
-  `ManualFactsTests` (62 facts), `ManualSettingsPlacesTests`, `ManualViewsTests` in NopeUITests).
-  The 13,000-word search test is under its 50 ms limit on the Simulator; the oldest supported
-  iPhone is not measured (a device check, 20.9).
-- `scripts/check-coverage.sh`: 100% of lines and regions (NopeCore 9,358/9,358 lines,
-  4,990/4,990 regions; NopeCapture, NopeDevelop and NopeSigning unchanged at 100%).
+  iPhone`: 1,874 tests pass on the first run (337, 56, 35, 1,294 and 152), the new ones included
+  (`ManualTests`, `ManualSearchTests` in NopeCoreTests; `ManualCoverageTests`, `ManualFactsTests`
+  (62 facts), `ManualSettingsPlacesTests`, `ManualViewsTests` in NopeUITests).
+- `scripts/check-coverage.sh`: 100% of lines and regions (NopeCore 9,809/9,809 lines,
+  5,215/5,215 regions; NopeCapture, NopeDevelop and NopeSigning at 100%).
 - `scripts/check-architecture.sh`, `check-security.sh`, `check-manual.sh`,
-  `check-localization.sh`, `ui-test-shards.sh check`, `test-check-manual.sh` (164 cases): pass.
-- `scripts/check-docs.sh`: no warning in the new files and every new symbol documented; it
-  fails on `int-1.1.0` already, on three warnings in `DesignTokens.swift` (`NopeMarkColors`,
-  group T1's), and `docs/api/` is regenerated at integration (plan 5.6).
-- `ManualUITests` (19 tests), `scripts/run-ui-test-shard.sh --only`, no retry:
-  - `n110 slot3 iPhone` (iPhone 18 Pro, iOS 27.2): 19 passed in the last full run; the two tests
-    changed after it (the foot's audit, the measured row) passed again.
-  - `n110 slot3 iPad` (iPad Air 11-inch (M4), iOS 27.2): 18 of 19 passed in the last full run;
-    the 19th, `testHelpTaskTopicHasStepsRelatedAndOpenInSettings`, failed there on "Text clipped"
-    for Open Formats in Settings at the sheet's lower edge (the same finding in three runs). The
-    test now sets that one finding aside, and `testHelpAtTheLargestTextSize` measures the row
-    instead (taller than 70 points and wholly on screen at the largest size); both passed on iPad
-    and on iPhone after the change.
-  - The 19 tests are in `scripts/ui-test-shards.txt` with twice their local times, marked "e", in
-    the shards with the least time on each device; `ui-test-shards.sh check` passes.
-
-The UI test failures found on the way were fixed in the code or the test (no rerun to pass):
-headings as rows (opening at a heading, Dynamic Type), inline titles (Night Mode), the step and
-note rows' layout (text clipped), the full-screen picture's Done target, the test's own scrolling
-of lazy rows, and the A to Z's section index (left out of the audit, item 3).
+  `check-localization.sh`, `ui-test-shards.sh check`, `test-check-manual.sh` (171 cases): pass.
+  `check-manual.sh --release` fails, as it must: pending gates, planned topics, and now the
+  awaiting lists.
+- `scripts/check-docs.sh`: no warning in the new files (checked before the review round); it fails
+  on `int-1.1.0` already (`NopeMarkColors` in `DesignTokens.swift`), and `docs/api/` is
+  regenerated at integration. `scripts/check-site.sh` fails on `int-1.1.0` already, on the
+  privacy policy draft's "Last updated" date (not MA's); the site builds from `load_manual`.
+- `ManualUITests` (20 tests), `scripts/run-ui-test-shard.sh --only`, no retry:
+  - `n110 slot3 iPhone` (iPhone 18 Pro, iOS 27.2): 20 of 20 passed in the full run; the six tests
+    the last test fix touched passed again after it.
+  - `n110 slot3 iPad` (iPad Air 11-inch (M4), iOS 27.2): 17 of 20 in the full run. Fixed: the A to
+    Z's audit measured a row cut by the sheet's lower edge (now leaves out rows not wholly in the
+    list, as `audit` does for a popover), and the device-lacks test didn't scroll to its row below
+    the group's new title row. The six affected tests then passed on iPad and on iPhone.
+  - `testHelpTaskTopicHasStepsRelatedAndOpenInSettings` sets aside one finding, "Text clipped" on
+    Open Formats in Settings at the iPad sheet's lower edge (three runs in a row);
+    `testHelpAtTheLargestTextSize` measures that row instead (taller than 70 points and wholly on
+    screen at the largest size).
+  - New: the zoom-and-pan check in the pictures test, and `testHelpSearchIsGoneWhenNightModeChanges`.
+  - The 20 tests are in `scripts/ui-test-shards.txt` with twice their local times, marked "e".
 
 ## Hand-offs
 
@@ -177,6 +200,23 @@ of lazy rows, and the A to Z's section index (left out of the audit, item 3).
   `screen.cameraAccess` (camera-access), `screen.comparison` (compare), `screen.everyTag`
   (whats-in-this-photo), `screen.warning` (warnings). The summary's lower limit of 70 passes for
   all 67 files today.
+- **Group ML, from the review (#12, #13):** the guide opened from Help's home page gets no
+  lenses (`guideSheet(isPresented:lenses: [])`): pass Settings' lenses when Help is in Settings.
+  `ReaderStart` and `ManualReader` are public only for the Debug tool in the app target; once the
+  entry points exist, make them internal or Debug-only (or keep `ManualReader` as the Debug
+  reader).
+- **Integration (Pro Tools):** give each Pro Tools row a stable accessibility identifier
+  `"proTools.<row>"` in `ProToolsSheet.swift` (for example `proTools.exposureMode`,
+  `proTools.metering`, `proTools.exposureLock`, `proTools.focusLock`, `proTools.liveAids`), add them
+  to `awaitingTopics` until MW names them, and replace the existing `"exposure-mode"` only with
+  the UI tests that use it.
+- **Group MW:** 51 uses of "nope." as the app's name in the manual's prose become "Photivra Nope
+  Camera" (owner rule: documentation and the manual say the full name); interface text quoted
+  with `{ui:...}` keeps "nope.". Write "Q" and "AE/AF" as `{code:Q}` and `{code:AE/AF}` where a
+  topic names them. Also `settings.shutterSound` and `settings.honesty.shutterSound` (C) for the
+  `shutter-sound` topic.
+- **Group MS:** R21 names nope.photivra.com/help, so `/help/` must be live when 1.1.0 ships. The
+  app's file is format 2; the site keeps building from `load_manual`, which still has every field.
 - **Group G (#132) and H (#134), or integration:** add `HelpScreen.shareStep`, `shareSummary`
   and `lockScreenNotice` with their screens (and to `awaitingScreens` until MW claims them).
 - **Group MP:** verify that a bundled HEIC draws through `ManualImageProvider.bundled`
@@ -187,8 +227,4 @@ of lazy rows, and the A to Z's section index (left out of the audit, item 3).
 
 ## Questions for the owner or the design lead
 
-1. (Design lead) Headings as rows and inline titles (choices 1 and 2): accept, or another way?
-2. (Design lead) The A to Z's system section index: its 15-point target and letter contrast
-   fail the audit (left out by the test). Keep it, as Contacts does, or leave it out?
-3. (Design lead) `ManualCoverageTests`' awaiting lists (choice 12): acceptable until MW names the
-   new identifiers?
+Answered by the owner on 2026-11-30 (choices 1, 2, 3 and 12). None open.
