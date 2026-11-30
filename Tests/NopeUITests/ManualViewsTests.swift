@@ -82,7 +82,7 @@ struct ManualViewsTests {
         let entries = try Manual.decode(
             from: Data(
                 """
-                {"format":1,"language":"en","groups":[],"helpMap":{},"topics":[],"index":[
+                {"format":2,"language":"en","groups":[],"helpMap":{},"topics":[],"index":[
                 {"entry":"4 × 4","topic":"a"},{"entry":"Alpha","topic":"a"},{"entry":"éclair","topic":"a"},
                 {"entry":"Echo","topic":"a"},{"entry":"alpha two","topic":"a"},{"entry":"","topic":"a"}]}
                 """.utf8)
@@ -96,6 +96,9 @@ struct ManualViewsTests {
         #expect(ManualIndexView.cameraPlace(of: "q.grid") == .inQ)
         #expect(ManualIndexView.cameraPlace(of: "drive.burst") == .aboveShutter)
         #expect(ManualIndexView.cameraPlace(of: "watch.delay") == nil)
+        #expect(ManualIndexView.cameraPlace(of: "camera.manualControls") == .besideLenses)
+        #expect(ManualIndexView.cameraPlace(of: "camera.burst") == .aboveShutter)
+        #expect(ManualIndexView.cameraPlace(of: "camera.unknown") == nil)
     }
 
     @Test func anEntrySaysWhereItsThingIs() throws {

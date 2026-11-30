@@ -243,7 +243,9 @@ struct ManualHomeView: View {
                 Section {
                     ForEach(groups) { group in
                         NavigationLink(value: ManualPage.group(group.id)) {
-                            ManualRowLabel(title: Text(verbatim: group.title), lines: [Text(verbatim: group.subtitle)])
+                            ManualRowLabel(
+                                title: Text(verbatim: group.title),
+                                lines: [group.subtitle.isEmpty ? nil : Text(verbatim: group.subtitle)])
                         }
                         .accessibilityIdentifier("help.group.\(group.id)")
                     }
@@ -321,7 +323,7 @@ struct ManualTopicRow: View {
         NavigationLink(value: ManualPage.topic(topic.id, anchor: nil)) {
             ManualRowLabel(
                 title: Text(verbatim: topic.title),
-                lines: [Text(verbatim: topic.summary)] + (availability.lacks(topic) ? [Text(ManualText.notOnThisDevice)] : []))
+                lines: [Text(verbatim: topic.summary), availability.lacks(topic) ? Text(ManualText.notOnThisDevice) : nil])
         }
         .accessibilityIdentifier("help.topic.\(topic.id.rawValue)")
     }
@@ -333,7 +335,7 @@ struct ManualRowLabel: View {
     /// The first line.
     let title: Text
 
-    /// The lines under it; an empty line is left out.
+    /// The lines under it.
     let lines: [Text]
 
     /// Whether to draw a chevron, for a button row that opens something as a link row does.
@@ -343,11 +345,12 @@ struct ManualRowLabel: View {
     ///
     /// - Parameters:
     ///   - title: The first line.
-    ///   - lines: The lines under it.
+    ///   - lines: The lines under it; a `nil` line (an empty subtitle, a line that doesn't apply)
+    ///     is left out.
     ///   - showsChevron: Whether to draw a chevron.
-    init(title: Text, lines: [Text], showsChevron: Bool = false) {
+    init(title: Text, lines: [Text?], showsChevron: Bool = false) {
         self.title = title
-        self.lines = lines
+        self.lines = lines.compactMap { $0 }
         self.showsChevron = showsChevron
     }
 
@@ -376,7 +379,7 @@ struct ManualRowLabel: View {
     }
 }
 
-/// Where ``ManualReader`` opens Help, read from the Debug launch argument `-NopeOpenHelp`.
+/// Where ``ManualReader`` opens Help, read from the Debug launch argument `-NopeSimulatedHelp`.
 public struct ReaderStart: Hashable, Sendable {
     /// Where Help opens.
     enum Place: Hashable, Sendable {
@@ -414,7 +417,7 @@ public struct ReaderStart: Hashable, Sendable {
 }
 
 /// Help as a sheet of its own, in its own navigation stack, with Done: how the Debug launch
-/// argument `-NopeOpenHelp` shows it over the camera until group ML adds Help's entry points
+/// argument `-NopeSimulatedHelp` shows it over the camera until group ML adds Help's entry points
 /// (`docs/design/manual-1.1.md`, 20.8; `docs/TESTING.md`, "The manual").
 ///
 /// It draws what Help draws inside Settings: the system's light or dark appearance, Night Mode's

@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Help's A to Z (`docs/design/manual-1.1.md`, 3.4 and 20.1): every feature, control, setting
 /// and term, with the search field at its top and a section for each first letter, with the
-/// system's section index on the trailing edge. Each entry says where its thing is; a tap opens
+/// system's section index on the trailing edge (left out at accessibility text sizes). Each entry says where its thing is; a tap opens
 /// the topic that covers it, at the entry's heading.
 struct ManualIndexView: View {
     /// The manual.
@@ -17,6 +17,9 @@ struct ManualIndexView: View {
 
     /// Whether Night Mode is on, which clears the search.
     @Environment(\.isNightMode) private var isNightMode
+
+    /// The text size: the section index is left out at accessibility sizes (owner, 2026-11-30).
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// The section of entries that start with a digit or a symbol, listed last.
     static let otherSection = "#"
@@ -34,7 +37,7 @@ struct ManualIndexView: View {
             if ManualSearch.words(of: searchText).isEmpty {
                 list
             } else {
-                ManualSearchResults(manual: manual, query: searchText)
+                ManualSearchResults(manual: manual, query: searchText, offersAToZ: false)
             }
         }
         .navigationTitle(Text(ManualText.aToZ))
@@ -59,7 +62,7 @@ struct ManualIndexView: View {
             }
         }
         .listStyle(.insetGrouped)
-        .listSectionIndexVisibility(.visible)
+        .listSectionIndexVisibility(dynamicTypeSize.isAccessibilitySize ? .hidden : .visible)
     }
 
     /// An entry: its words, and under them where it is.
@@ -70,7 +73,7 @@ struct ManualIndexView: View {
         return NavigationLink(value: ManualPage.topic(entry.topic, anchor: entry.anchor)) {
             ManualRowLabel(
                 title: Text(verbatim: entry.entry),
-                lines: [Text(verbatim: place(of: entry))] + (lacks ? [Text(ManualText.notOnThisDevice)] : []))
+                lines: [Text(verbatim: place(of: entry)), lacks ? Text(ManualText.notOnThisDevice) : nil])
         }
     }
 
@@ -89,11 +92,17 @@ struct ManualIndexView: View {
         return title
     }
 
-    /// Where a camera control is: a Q tile is in Q, a drive mode above the shutter.
+    /// Where a camera control is: a camera control Settings search points to is where it says
+    /// (`CameraPointer.all`), a Q tile is in Q, a drive mode above the shutter.
     ///
-    /// - Parameter id: The entry's identifier, such as `q.grid` or `drive.burst`.
+    /// - Parameter id: The entry's identifier, such as `camera.manualControls`, `q.grid` or
+    ///   `drive.burst`.
     /// - Returns: The place, or `nil` for another kind of identifier.
     static func cameraPlace(of id: String) -> CameraPointer.Place? {
+        if id.hasPrefix("camera.") {
+            let pointer = id.dropFirst("camera.".count)
+            return CameraPointer.all.first { $0.id == pointer }?.place
+        }
         if id.hasPrefix("q.") { return .inQ }
         if id.hasPrefix("drive.") { return .aboveShutter }
         return nil

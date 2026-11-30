@@ -5,8 +5,9 @@ import SwiftUI
 /// at most its natural size (one point for each two pixels of the 780-pixel file), centered, on
 /// black, with small rounded corners, and its caption under it.
 ///
-/// It is one VoiceOver element: the alternative text, the image trait and the hint "Shows the
-/// picture larger."; the caption isn't read twice. A tap opens it over the page, where it can be
+/// It is one VoiceOver element: the alternative text as its label, the caption as its value, the
+/// image trait and the hint "Shows the picture larger."; the caption's own text is hidden, so it
+/// isn't read twice. A tap opens it over the page, where it can be
 /// zoomed. A picture that can't be shown draws its alternative text in a dashed outline in its
 /// place, keeps its caption, and doesn't open. Pictures show the interface as captured, so they
 /// are never mirrored, and they are excluded from Smart Invert, as photos are.
@@ -44,6 +45,7 @@ struct ManualFigure: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text(verbatim: figure.alt))
+                .accessibilityValue(Text(verbatim: figure.caption))
                 .accessibilityAddTraits(.isImage)
                 .accessibilityHint(Text(ManualText.showsPictureLarger))
                 .accessibilityIdentifier("help.figure.\(figure.shot)")
@@ -77,6 +79,7 @@ struct ManualFigure: View {
                 .foregroundStyle(CameraStyle.secondaryText)
         }
         .accessibilityElement(children: .combine)
+        .accessibilityValue(Text(verbatim: figure.caption))
         .accessibilityAddTraits(.isImage)
         .accessibilityIdentifier("help.figure.missing.\(figure.shot)")
     }
@@ -169,10 +172,21 @@ struct ManualPictureViewer: View {
                 .accessibilityShowsLargeContentViewer()
                 .padding(.horizontal, NopeSpace.m)
             }
-            ScrollView([.horizontal, .vertical]) {
-                ManualPicture(image: image)
-                    .scaleEffect(scale)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // The picture is laid out at the full width times the zoom, so the scroll view's
+            // content is the zoomed picture and a zoomed picture pans to its every edge; at 1× it
+            // is centered. Its file's own pixel size doesn't matter: it is scaled to fit.
+            GeometryReader { proxy in
+                ScrollView([.horizontal, .vertical]) {
+                    ManualPicture(image: image)
+                        .frame(width: proxy.size.width * scale)
+                        .accessibilityElement()
+                        .accessibilityLabel(Text(verbatim: figure.alt))
+                        .accessibilityValue(Text(verbatim: figure.caption))
+                        .accessibilityAddTraits(.isImage)
+                        .accessibilityIdentifier("help.figure.open")
+                        .frame(minWidth: proxy.size.width, minHeight: proxy.size.height)
+                }
+                .scrollIndicators(.hidden)
             }
             .gesture(
                 MagnifyGesture()
@@ -182,16 +196,14 @@ struct ManualPictureViewer: View {
                 scale = scale > Self.zoom.lowerBound ? Self.zoom.lowerBound : Self.doubleTapZoom
                 startScale = scale
             }
-            .accessibilityElement()
-            .accessibilityLabel(Text(verbatim: figure.alt))
-            .accessibilityAddTraits(.isImage)
-            .accessibilityIdentifier("help.figure.open")
             Text(verbatim: figure.caption)
                 .font(.footnote)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, NopeSpace.m)
                 .padding(.bottom, NopeSpace.m)
+                // The picture's value already says it.
+                .accessibilityHidden(true)
         }
         .foregroundStyle(NopeColor.label)
         .background(NopeColor.nightBackground)

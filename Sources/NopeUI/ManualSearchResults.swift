@@ -15,6 +15,10 @@ struct ManualSearchResults: View {
     /// The search text.
     let query: String
 
+    /// Whether the no-result state offers the A to Z: not on the A to Z itself, which would push
+    /// a second A to Z above it.
+    let offersAToZ: Bool
+
     /// What this device offers.
     @Environment(\.manualAvailability) private var availability
 
@@ -43,15 +47,19 @@ struct ManualSearchResults: View {
     /// - Parameters:
     ///   - manual: The manual.
     ///   - query: The search text.
-    init(manual: Manual, query: String) {
+    ///   - offersAToZ: Whether the no-result state offers the A to Z; `false` on the A to Z.
+    init(manual: Manual, query: String, offersAToZ: Bool = true) {
         self.manual = manual
         self.query = query
+        self.offersAToZ = offersAToZ
     }
 
     /// The results, or the empty state.
     var body: some View {
+        // One search for each change of the text: the list and the announcement use these.
         let topics = topics
         let settings = settings
+        let count = topics.count + settings.count
         NopeForm {
             if topics.isEmpty && settings.isEmpty {
                 noResults
@@ -81,7 +89,6 @@ struct ManualSearchResults: View {
         .task(id: query) {
             // Once for each result set, after typing stops: a new keystroke cancels the wait.
             do { try await Task.sleep(for: Self.announcementDelay) } catch { return }
-            let count = topics.count + settings.count
             let words = count == 0 ? String(localized: ManualText.noResults) : String(localized: ManualText.results(count))
             AccessibilityNotification.Announcement(words).post()
         }
@@ -101,10 +108,12 @@ struct ManualSearchResults: View {
             .accessibilityIdentifier("help.noResults")
         }
         Section {
-            NavigationLink(value: ManualPage.index) {
-                Text(ManualText.aToZ)
+            if offersAToZ {
+                NavigationLink(value: ManualPage.index) {
+                    Text(ManualText.aToZ)
+                }
+                .accessibilityIdentifier("help.noResults.aToZ")
             }
-            .accessibilityIdentifier("help.noResults.aToZ")
             if let getHelp = manual.topic(Self.getHelp) {
                 NavigationLink(value: ManualPage.topic(getHelp.id, anchor: nil)) {
                     Text(verbatim: getHelp.title)
@@ -120,13 +129,15 @@ struct ManualSearchResults: View {
     /// - Parameter result: The result.
     private func topicRow(_ result: ManualSearch.Result) -> some View {
         let topic = manual.topic(result.topic)
-        let group = topic.flatMap { manual.group($0.group) }?.title ?? ""
+        let group = topic.flatMap { manual.group($0.group) }?.title
         let words = ManualSearch.words(of: query)
         return NavigationLink(value: ManualPage.topic(result.topic, anchor: result.anchor)) {
             ManualRowLabel(
                 title: Text(Self.marked(topic?.title ?? "", words: words)),
-                lines: [Text(verbatim: group), Text(Self.marked(result.line, words: words))]
-                    + (result.lacksFeature ? [Text(ManualText.notOnThisDevice)] : []))
+                lines: [
+                    group.map { Text(verbatim: $0) }, Text(Self.marked(result.line, words: words)),
+                    result.lacksFeature ? Text(ManualText.notOnThisDevice) : nil,
+                ])
         }
         .accessibilityIdentifier("help.result.\(result.topic.rawValue)")
     }

@@ -140,6 +140,19 @@ enum ManualText {
             comment: "VoiceOver, before the text of a numbered step in a Help topic: the step's number and how many steps there are.")
     }
 
+    /// R18 with the step's first sentence: what VoiceOver reads for a step, such as "Step 2 of 5,
+    /// Tap the format.".
+    ///
+    /// - Parameters:
+    ///   - step: R18, such as "Step 2 of 5".
+    ///   - text: The step's first sentence.
+    /// - Returns: The words.
+    static func spokenStep(_ step: String, _ text: String) -> LocalizedStringResource {
+        LocalizedStringResource(
+            "Help step: %1$@, %2$@", defaultValue: "\(step), \(text)", bundle: bundle,
+            comment: "VoiceOver, a numbered step in a Help topic: the first placeholder says which step (Step 2 of 5), the second is the step's text.")
+    }
+
     /// R19, "All Help Topics": the last row of a topic opened from "?" or Learn More.
     static let allHelpTopics = LocalizedStringResource(
         "All Help Topics", bundle: bundle,

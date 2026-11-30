@@ -4,7 +4,8 @@ import SwiftUI
 /// A topic of Help (`docs/design/manual-1.1.md`, sections 9 and 20.1): one layout for the four
 /// kinds, drawn as a Settings page with the design tokens, so Night Mode and the themes apply.
 ///
-/// - The title is the navigation title; the summary is the first row, in the secondary color.
+/// - The title is the inline navigation title and, whole, the first row; the summary comes
+///   next, in the secondary color.
 ///   For a feature this device lacks, the row "This iPhone doesn't have this feature." comes
 ///   first, and the topic stays readable.
 /// - Each heading starts a section, as its first row in the headline style; paragraphs, notes, steps, bullets and pictures are rows,
@@ -38,6 +39,10 @@ struct ManualTopicView: View {
     /// A page a link in the text opened.
     @State private var linked: ManualPage?
 
+    /// Whether the page has opened at its heading, so it does that once, not each time it shows
+    /// again (coming back from a page above it keeps the place the person scrolled to).
+    @State private var openedAtAnchor = false
+
     /// The scroll identity of a heading's row: not the anchor itself, which identifies its
     /// section among the sections.
     ///
@@ -70,6 +75,8 @@ struct ManualTopicView: View {
         ScrollViewReader { proxy in
             NopeForm {
                 Section {
+                    // The whole title: the bar's inline title can be cut short (owner, 2026-11-30).
+                    ManualTitleRow(title: topic.title)
                     if availability.lacks(topic) {
                         ManualSymbolRow(systemImage: "info.circle") {
                             Text(ManualText.deviceLacksFeature)
@@ -102,7 +109,8 @@ struct ManualTopicView: View {
                 foot
             }
             .task {
-                guard let anchor else { return }
+                guard let anchor, !openedAtAnchor else { return }
+                openedAtAnchor = true
                 // Once the push has laid the list out: a row the list hasn't made yet can't be
                 // scrolled to before then.
                 try? await Task.sleep(for: Self.scrollDelay)
@@ -288,14 +296,19 @@ struct ManualBlockView: View {
     /// Follows a link in the text.
     let open: (ManualLink) -> Void
 
+    /// What VoiceOver reads before a paragraph's words, such as "Step 2 of 5", or `nil`.
+    let spokenPrefix: LocalizedStringResource?
+
     /// Creates the view.
     ///
     /// - Parameters:
     ///   - block: The block.
     ///   - open: Follows a link in the text.
-    init(block: Manual.Block, open: @escaping (ManualLink) -> Void) {
+    ///   - spokenPrefix: What VoiceOver reads before a paragraph's words, or `nil`.
+    init(block: Manual.Block, open: @escaping (ManualLink) -> Void, spokenPrefix: LocalizedStringResource? = nil) {
         self.block = block
         self.open = open
+        self.spokenPrefix = spokenPrefix
     }
 
     /// The block's rows.
@@ -306,7 +319,7 @@ struct ManualBlockView: View {
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
         case .paragraph(let spans):
-            ManualSentence(spans: spans, open: open)
+            ManualSentence(spans: spans, open: open, spokenPrefix: spokenPrefix)
         case .note(let spans):
             ManualSymbolRow(systemImage: "info.circle") {
                 ManualSentence(spans: spans, open: open)
@@ -363,7 +376,8 @@ struct ManualSymbolRow<Words: View>: View {
 }
 
 /// A numbered step: its number in a circle beside its text, or above it at accessibility text
-/// sizes; VoiceOver reads "Step 2 of 5" and the text as one element.
+/// sizes. VoiceOver reads "Step 2 of 5" with the step's first sentence; a picture and the links
+/// in the step stay elements of their own.
 struct ManualStep: View {
     /// The step's number, from 1.
     let number: Int
@@ -409,15 +423,18 @@ struct ManualStep: View {
                 .font(.body.monospacedDigit().weight(.semibold))
                 .frame(minWidth: numberSize, minHeight: numberSize)
                 .overlay { Circle().stroke(lineWidth: NopeSize.outline) }
-                .accessibilityLabel(Text(ManualText.step(number, of: count)))
+                // Read with the step's text instead.
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: NopeSpace.xs) {
-                ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
-                    ManualBlockView(block: block, open: open)
+                ForEach(Array(blocks.enumerated()), id: \.offset) { offset, block in
+                    ManualBlockView(
+                        block: block, open: open, spokenPrefix: offset == 0 ? ManualText.step(number, of: count) : nil)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .accessibilityElement(children: .combine)
+        // The step's text, its pictures and its links stay elements of their own.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("help.step.\(number)")
     }
 }
@@ -432,14 +449,19 @@ struct ManualSentence: View {
     /// Follows a link.
     let open: (ManualLink) -> Void
 
+    /// What VoiceOver reads before the words, such as "Step 2 of 5", or `nil`.
+    let spokenPrefix: LocalizedStringResource?
+
     /// Creates the view.
     ///
     /// - Parameters:
     ///   - spans: The sentence.
     ///   - open: Follows a link.
-    init(spans: [Manual.Span], open: @escaping (ManualLink) -> Void) {
+    ///   - spokenPrefix: What VoiceOver reads before the words, or `nil`.
+    init(spans: [Manual.Span], open: @escaping (ManualLink) -> Void, spokenPrefix: LocalizedStringResource? = nil) {
         self.spans = spans
         self.open = open
+        self.spokenPrefix = spokenPrefix
     }
 
     /// The text.
@@ -447,6 +469,7 @@ struct ManualSentence: View {
         Text(Self.attributed(spans))
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .modifier(ManualSpokenPrefix(prefix: spokenPrefix, words: Manual.Span.text(of: spans)))
             .accessibilityActions {
                 ForEach(Array(spans.enumerated()), id: \.offset) { _, span in
                     if let link = ManualLink.of(span) {
@@ -470,5 +493,61 @@ struct ManualSentence: View {
             }
             text += part
         }
+    }
+}
+
+/// Puts words before a text's VoiceOver label, such as "Step 2 of 5", and leaves a text without
+/// them as it is.
+struct ManualSpokenPrefix: ViewModifier {
+    /// The words before, or `nil`.
+    let prefix: LocalizedStringResource?
+
+    /// The text's own words.
+    let words: String
+
+    /// Creates the modifier.
+    ///
+    /// - Parameters:
+    ///   - prefix: The words before, or `nil`.
+    ///   - words: The text's own words.
+    init(prefix: LocalizedStringResource?, words: String) {
+        self.prefix = prefix
+        self.words = words
+    }
+
+    /// The text, with the label when there is a prefix.
+    ///
+    /// - Parameter content: The text.
+    func body(content: Content) -> some View {
+        if let prefix {
+            content.accessibilityLabel(Text(ManualText.spokenStep(String(localized: prefix), words)))
+        } else {
+            content
+        }
+    }
+}
+
+/// The whole title of a topic or group as the first row of its page, in the headline style, a
+/// header for VoiceOver, wrapping at every text size: the navigation bar's inline title can be cut
+/// short (owner decision, 2026-11-30).
+struct ManualTitleRow: View {
+    /// The title.
+    let title: String
+
+    /// Creates the row.
+    ///
+    /// - Parameter title: The title.
+    init(title: String) {
+        self.title = title
+    }
+
+    /// The title.
+    var body: some View {
+        Text(verbatim: title)
+            .font(.headline)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("help.title")
     }
 }

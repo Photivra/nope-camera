@@ -9,20 +9,20 @@ import NopeUI
 import SwiftUI
 import UIKit
 
-/// Reads `-NopeOpenHelp <place>` and `-NopeHelpFile <fixture>` from the launch arguments
+/// Reads `-NopeSimulatedHelp <place>` and `-NopeSimulatedHelpFile <fixture>` from the launch arguments
 /// (docs/TESTING.md, "The manual"):
 ///
-/// - `-NopeOpenHelp` shows Help in a sheet over the camera when the app opens: `home`, `a-z`,
+/// - `-NopeSimulatedHelp` shows Help in a sheet over the camera when the app opens: `home`, `a-z`,
 ///   `search:<text>`, a topic id, `<topic id>#<anchor>`, or `link:<topic id>` (a topic opened as
 ///   a "?" on a page opens it, with All Help Topics at its foot).
-/// - `-NopeHelpFile` reads a fixture in place of the bundled file: `unreadable` (bytes that
+/// - `-NopeSimulatedHelpFile` reads a fixture in place of the bundled file: `unreadable` (bytes that
 ///   aren't a manual), or `pictures` (one topic with a picture that shows and one that can't).
 struct SimulatedHelp: ViewModifier {
     /// The launch argument that opens Help.
-    static let openArgument = "-NopeOpenHelp"
+    static let openArgument = "-NopeSimulatedHelp"
 
     /// The launch argument that chooses a fixture file.
-    static let fileArgument = "-NopeHelpFile"
+    static let fileArgument = "-NopeSimulatedHelpFile"
 
     /// The person's settings.
     let settings: NopeSettings
@@ -97,14 +97,8 @@ struct SimulatedHelp: ViewModifier {
         }
     }
 
-    /// The `pictures` fixture: format 1, one group, one task topic with steps, one picture that
+    /// The `pictures` fixture: format 2, one group, one task topic with steps, one picture that
     /// shows and one whose file is missing.
-    static let picturesManual = """
-        {"format":1,"language":"en",
-        "groups":[{"id":"start-here","title":"Start here","subtitle":"","topics":["pictures"]}],
-        "index":[{"entry":"Pictures","topic":"pictures"}],
-        "helpMap":{},
-        "topics":[{"id":"pictures","title":"Pictures in Help","summary":"A topic with a picture that shows and a picture whose file is missing, for the tests.","kind":"task","group":"start-here","keywords":[],"settings":[],"controls":[],"screens":[],"platforms":["iphone","ipad"],"needs":null,"since":"1.1.0","related":[],"blocks":[{"type":"steps","items":[{"blocks":[{"type":"paragraph","spans":[{"text":"Look at the picture."}]},{"type":"figure","shot":"fixture-shown","image":"fixture-shown.heic","alt":"A white frame around a white bar, on black.","caption":"The picture that shows."}]}]},{"type":"heading","text":"Missing","anchor":"missing"},{"type":"figure","shot":"fixture-missing","image":"fixture-missing.heic","alt":"A picture whose file is not in the app.","caption":"The picture that can't be shown."}],"hash":""}]}
-        """
+    static let picturesManual = "{\"format\":2,\"language\":\"en\",\"groups\":[{\"id\":\"start-here\",\"title\":\"Start here\",\"subtitle\":\"\",\"topics\":[\"pictures\"]}],\"index\":[{\"entry\":\"Pictures\",\"topic\":\"pictures\"}],\"helpMap\":{},\"topics\":[{\"id\":\"pictures\",\"title\":\"Pictures in Help\",\"summary\":\"A topic with a picture that shows and a picture whose file is missing, for the tests.\",\"kind\":\"task\",\"group\":\"start-here\",\"keywords\":[],\"settings\":[],\"controls\":[],\"screens\":[],\"platforms\":[\"iphone\",\"ipad\"],\"needs\":null,\"since\":\"1.1.0\",\"related\":[],\"blocks\":[{\"type\":\"steps\",\"items\":[{\"blocks\":[{\"type\":\"paragraph\",\"spans\":[{\"text\":\"Look at the picture.\"}]},{\"type\":\"figure\",\"shot\":\"fixture-shown\",\"image\":\"fixture-shown.heic\",\"alt\":\"A white frame around a white bar, on black.\",\"caption\":\"The picture that shows.\"}]}]},{\"type\":\"heading\",\"text\":\"Missing\",\"anchor\":\"missing\"},{\"type\":\"figure\",\"shot\":\"fixture-missing\",\"image\":\"fixture-missing.heic\",\"alt\":\"A picture whose file is not in the app.\",\"caption\":\"The picture that can't be shown.\"}],\"hash\":\"\"}]}"
 }
 #endif
