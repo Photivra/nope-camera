@@ -129,6 +129,12 @@ struct LevelUpTests {
 /// from one level to another never taps by itself (docs/design/release-1.1.md, section 15;
 /// docs/design/level-haptic.md).
 struct LevelUpTapTests {
+    /// Applies one state at `seconds` after `LevelTapRuleTests.start`, held back or not;
+    /// whether it tapped.
+    static func tap(_ rule: inout LevelTapRule, _ state: LevelState, at seconds: Double, isHeldBack: Bool) -> Bool {
+        rule.update(state, at: LevelTapRuleTests.at(seconds), isHeldBack: isHeldBack)
+    }
+
     @Test func becomingLevelPointingUpTapsOnce() {
         var rule = LevelTapRule()
         var tracker = LevelTracker()
@@ -151,12 +157,11 @@ struct LevelUpTapTests {
     @Test func aHeldBackEntryPointingUpIsDropped() {
         var rule = LevelTapRule()
         var tracker = LevelTracker()
-        let time = LevelTapRuleTests.at
-        #expect(!rule.update(tracker.update(LevelUpTests.pointingUp(5)), at: time(0), isHeldBack: true))
-        #expect(!rule.update(tracker.update(LevelUpTests.pointingUp(0)), at: time(1), isHeldBack: true), "held back: no tap")
-        #expect(!rule.update(tracker.update(LevelUpTests.pointingUp(0.2)), at: time(2), isHeldBack: false), "still level after: no tap")
-        #expect(!rule.update(tracker.update(LevelUpTests.pointingUp(4)), at: time(3), isHeldBack: false))
-        #expect(rule.update(tracker.update(LevelUpTests.pointingUp(0)), at: time(4), isHeldBack: false))
+        #expect(!Self.tap(&rule, tracker.update(LevelUpTests.pointingUp(5)), at: 0, isHeldBack: true))
+        #expect(!Self.tap(&rule, tracker.update(LevelUpTests.pointingUp(0)), at: 1, isHeldBack: true), "held back: no tap")
+        #expect(!Self.tap(&rule, tracker.update(LevelUpTests.pointingUp(0.2)), at: 2, isHeldBack: false), "still level after: no tap")
+        #expect(!Self.tap(&rule, tracker.update(LevelUpTests.pointingUp(4)), at: 3, isHeldBack: false))
+        #expect(Self.tap(&rule, tracker.update(LevelUpTests.pointingUp(0)), at: 4, isHeldBack: false))
     }
 
     @Test func turningFromUprightToStraightUpTapsOnlyAtStraightUp() {
