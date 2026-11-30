@@ -22,8 +22,8 @@ import subprocess
 import sys
 import unicodedata
 
-# Where the app's copy goes (design, 8.4). Group MA adds the folder with the reader; until it
-# exists, the byte comparison of the committed file is skipped (outside --release).
+# Where the app's copy goes (design, 8.4). The committed file is compared byte for byte; a missing
+# one fails.
 APP_DIR = "Sources/NopeUI/Resources/Manual"
 APP_IMAGES = APP_DIR + "/images"
 
@@ -61,7 +61,7 @@ PLATFORMS = ("iphone", "ipad", "watch")
 GATE_STATES = ("pending", "shipped", "dropped")
 
 # Limits (design, 3.3, 10.3 and 13). KB and MB are 1024 and 1024 × 1024 bytes.
-SUMMARY_MAX = 150
+SUMMARY_MIN, SUMMARY_MAX = 70, 150
 TOPIC_WORDS_MAX = 250
 TASK_STEPS_MAX = 9
 ALT_MIN, ALT_MAX = 20, 250
@@ -84,7 +84,15 @@ HEADING_RE = re.compile(r"^## (.+?) \{#([^}]*)\}$")
 STEP_RE = re.compile(r"^(\d+)\. (.*)$")
 FIGURE_RE = re.compile(r"^!\[([^\]]*)\]\(shot:([a-z0-9-]+)\)$")
 GATE_OPEN_RE = re.compile(r"^::: gate ([a-z0-9-]+)$")
-TOKEN_RE = re.compile(r"\{(ui|fact):([^{}]*)\}|\[([^\[\]]*)\]\(([^()]*)\)")
+TOKEN_RE = re.compile(r"\{(ui|fact|code):([^{}]*)\}|\[([^\[\]]*)\]\(([^()]*)\)")
+
+# Interface names the code draws as fixed text, with no String Catalog key (design, section 19):
+# `{code:Name}` writes the name and checks that the code still draws it, so a renamed one fails
+# the build as a renamed {ui:...} string does. Each name: the file and the text that draws it.
+CODE_NAMES = {
+    "Q": ("Sources/NopeUI/LensRow.swift", 'Text(verbatim: "Q")'),
+    "AE/AF": ("Sources/NopeUI/FocusAids.swift", 'Text(verbatim: "AE/AF")'),
+}
 STRONG_RE = re.compile(r"\*\*(.+?)\*\*")
 FENCE_INSIDE = "a ::: gate fence goes on a line of its own, outside steps, bullets and notes"
 LAZY = "a line that goes on a bullet is indented by two spaces, one that goes on a step by three, and a note's starts with >; otherwise leave a blank line"
@@ -185,7 +193,15 @@ def code_needle(identifier):
         return f'"Watch{name[:1].upper()}{name[1:]}"'
     if namespace == "sheet":
         return f"{name[:1].upper()}{name[1:]}Sheet"
-    return identifier
+    if namespace == "intent":
+        return f"{name[:1].upper()}{name[1:]}Intent"
+    if namespace == "camera":
+        return f'id: "{name}"'
+    if namespace == "drive":
+        return f"case {name}"
+    if namespace == "warning":
+        return f"func {name}("
+    return f'"{identifier}"'
 
 
 def read_text(root, path):
@@ -201,11 +217,23 @@ def read_text(root, path):
 # namespace is added here and in docs/TESTING.md, "The manual".
 NOPEUI_FOLDER = "Sources/NopeUI"
 WATCH_FOLDER = "App/NopeWatch"
+APP_FOLDER = "App"
+DRIVE_SOURCE = "Sources/NopeUI/DriveStrip.swift"
+WARNINGS_SOURCE = "Sources/NopeUI/CameraWarnings.swift"
+SCREENS_SOURCE = "Sources/NopeCore/ManualTopicID.swift"
+PRO_TOOLS_SOURCE = "Sources/NopeUI/ProToolsSheet.swift"
+COVERAGE_TESTS = "Tests/NopeUITests/ManualCoverageTests.swift"
 NAMESPACES = {
     "settings": f"a SettingsID raw value ({SETTINGS_SOURCE})",
     "q": f"q.<id>, the id of a QuickControlItem(id: ...) made in {NOPEUI_FOLDER}",
     "sheet": f"sheet.<name>, a view named <Name>Sheet in {NOPEUI_FOLDER}",
     "watch": f"watch.<name>, a watch accessibility identifier Watch<Name> in {WATCH_FOLDER}",
+    "camera": f"camera.<id>, the id of a CameraPointer, a camera control Settings search points to ({SETTINGS_SOURCE})",
+    "drive": f"drive.<case>, a case of DriveWord, the drive strip's modes ({DRIVE_SOURCE})",
+    "intent": f"intent.<name>, a Siri and Shortcuts action: a struct <Name>Intent that is an AppIntent in {APP_FOLDER}",
+    "warning": f"warning.<builder>, a warning chip's builder in CameraWarnings.builders ({WARNINGS_SOURCE})",
+    "screen": f"a HelpScreen raw value, such as screen.comparison ({SCREENS_SOURCE})",
+    "proTools": f"proTools.<row>, a Pro Tools row's accessibility identifier \"proTools.<row>\" ({PRO_TOOLS_SOURCE})",
 }
 
 
@@ -231,6 +259,23 @@ def load_identifiers(root, settings_ids):
     for source in swift_sources(root, WATCH_FOLDER):
         ids.update("watch." + lower_camel(name)
                    for name in re.findall(r'(?:accessibilityIdentifier\(|identifier: )"Watch([A-Z][A-Za-z0-9]*)"', source))
+    # Only the actions people run from Siri and Shortcuts: structs that are an AppIntent, not the
+    # controls' and Live Activity's intents.
+    for source in swift_sources(root, APP_FOLDER):
+        ids.update("intent." + lower_camel(name)
+                   for name in re.findall(r"\bstruct ([A-Z][A-Za-z0-9]*)Intent\s*:\s*AppIntent\b", source))
+    settings = read_text(root, SETTINGS_SOURCE)
+    pointers = re.search(r"static let all: \[CameraPointer\]", settings)
+    if pointers:
+        ids.update("camera." + name for name in re.findall(r'CameraPointer\(\s*id: "([A-Za-z0-9]+)"', settings[pointers.end():]))
+    drive = re.search(r"\benum DriveWord\b[^{]*\{(.*?)\n\}", read_text(root, DRIVE_SOURCE), re.S)
+    if drive:
+        ids.update("drive." + name for name in re.findall(r"^    case (\w+)$", drive.group(1), re.M))
+    builders = re.search(r"static let builders\b[^=]*= \[(.*?)\]", read_text(root, WARNINGS_SOURCE), re.S)
+    if builders:
+        ids.update("warning." + name for name in re.findall(r"\b(\w+),", builders.group(1)))
+    ids.update(re.findall(r'^\s*case \w+ = "(screen\.[A-Za-z0-9]+)"', read_text(root, SCREENS_SOURCE), re.M))
+    ids.update(re.findall(r'accessibilityIdentifier\("(proTools\.[A-Za-z0-9]+)"\)', read_text(root, PRO_TOOLS_SOURCE)))
     return ids
 
 
@@ -620,6 +665,16 @@ def parse_tokens(segment, is_strong, where, ctx, strict, problems, spans):
             if is_strong:
                 span["strong"] = True
             spans.append(span)
+        elif kind == "code":
+            drawn = CODE_NAMES.get(key)
+            if drawn is None:
+                problems.append(f"{{code:{key}}} is not a name of CODE_NAMES in scripts/manual_tool.py")
+            elif strict and drawn[1] not in read_text(ctx.root, drawn[0]):
+                problems.append(f"{{code:{key}}}: {drawn[0]} no longer draws {drawn[1]}")
+            span = {"text": key}
+            if is_strong:
+                span["strong"] = True
+            spans.append(span)
         elif kind == "fact":
             fact = ctx.facts.get(key)
             ctx.used_facts.add(key)
@@ -766,8 +821,9 @@ def resolve_topic(topic, group, ctx):
         for entry in header.get("tests", []):
             check_test_entry(entry, path, ctx)
     summary = header.get("summary", "")
-    if len(summary) > SUMMARY_MAX:
-        report.error(path, f"the summary has {len(summary)} characters; at most {SUMMARY_MAX}")
+    if summary and not SUMMARY_MIN <= len(summary) <= SUMMARY_MAX:
+        report.error(path, f"the summary has {len(summary)} characters; it has {SUMMARY_MIN} to {SUMMARY_MAX}, "
+                           "as the site's description does")
     if summary and (not summary.endswith(".") or SENTENCE_BREAK_RE.search(summary)):
         report.error(path, "the summary is one sentence, ending with a period")
     for field in ("title", "summary"):
@@ -1117,7 +1173,7 @@ def build_document(root, language, ctx):
     ctx.removed = dict(removed) if isinstance(removed, dict) else {}
 
     return {
-        "format": 1,
+        "format": APP_FORMAT,
         "language": LANGUAGES[language],
         "groups": [group for group in (
             {"id": g.get("id"), "title": g.get("title"), "subtitle": g.get("subtitle", ""),
@@ -1299,11 +1355,48 @@ def compact(value):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
 
 
+# The app's file format (manual/FORMAT.md, "The app's file"). Format 2 leaves out what the reader
+# never reads, to stay within the text budget (design, 13): each topic's hash, kind, platforms
+# and since (the site's pages, built from the same parse, keep them), empty lists and a null
+# need; a span that is only words is a plain string, and a paragraph of one such span is its
+# `text`.
+APP_FORMAT = 2
+APP_OMITTED_KEYS = ("hash", "kind", "platforms", "since")
+
+
+def app_span(span):
+    return span["text"] if set(span) == {"text"} else span
+
+
+def app_block(block):
+    if block["type"] == "paragraph" and len(block["spans"]) == 1 and set(block["spans"][0]) == {"text"}:
+        return {"type": "paragraph", "text": block["spans"][0]["text"]}
+    out = dict(block)
+    if "spans" in out:
+        out["spans"] = [app_span(span) for span in out["spans"]]
+    if "items" in out:
+        out["items"] = [
+            {**item, **({"spans": [app_span(s) for s in item["spans"]]} if "spans" in item else {}),
+             **({"blocks": [app_block(b) for b in item["blocks"]]} if "blocks" in item else {})}
+            for item in out["items"]]
+    return out
+
+
+def app_topic(topic):
+    """A topic as the app's file writes it: the reader's fields only (APP_OMITTED_KEYS)."""
+    out = {}
+    for key, value in topic.items():
+        if key in APP_OMITTED_KEYS or value is None or value == []:
+            continue
+        out[key] = [app_block(block) for block in value] if key == "blocks" else value
+    return out
+
+
 def serialize(document):
     """The app's file: compact JSON, with each topic on a line of its own so a diff shows which
-    topics changed (manual/FORMAT.md, "The app's file")."""
+    topics changed (manual/FORMAT.md, "The app's file"), each topic as `app_topic` writes it."""
     head = [f"{compact(key)}:{compact(value)}" for key, value in document.items() if key != "topics"]
-    topics = ",\n".join(compact(topic) for topic in document["topics"])
+    topics = ",\n".join(compact(app_topic(topic)) for topic in document["topics"])
     return "{" + ",\n".join(head) + ',\n"topics":[\n' + topics + "\n]}\n"
 
 
@@ -1348,8 +1441,22 @@ def command_build(args):
     return 0
 
 
+def check_awaiting(root, report):
+    """A release has no topic still awaited: the coverage test's awaiting lists are empty
+    (docs/TESTING.md, "Help in the app"). Group MW empties them as it names each identifier."""
+    source = read_text(root, COVERAGE_TESTS)
+    for name in ("awaitingTopics", "awaitingScreens"):
+        match = re.search(r"static let " + name + r"\b[^=]*=\s*\[(.*?)\]", source, re.S)
+        waiting = re.findall(r'"([^"]+)"', re.sub(r"//[^\n]*", "", match.group(1))) if match else []
+        if waiting:
+            report.error(COVERAGE_TESTS, f"{name} still lists {len(waiting)} identifier(s) no topic covers: "
+                                         f"{', '.join(waiting[:5])}{'…' if len(waiting) > 5 else ''}")
+
+
 def command_check(args):
     documents, report, contexts = load_manual(args.root, release=args.release)
+    if args.release:
+        check_awaiting(args.root, report)
     app_dir = os.path.join(args.root, APP_DIR)
     for language, document in documents.items():
         text = serialize(document)
@@ -1357,18 +1464,15 @@ def command_check(args):
         if size > TEXT_BYTES_MAX:
             report.error(app_file(language), f"{size} bytes; the text is at most {TEXT_BYTES_MAX} for each language")
         path = os.path.join(args.root, app_file(language))
-        if os.path.isdir(app_dir) or args.release:
-            # Bytes, not text: a file with other line ends is not the file the build writes.
-            committed = None
-            if os.path.exists(path):
-                with open(path, "rb") as handle:
-                    committed = handle.read()
-            if committed is None:
-                report.error(app_file(language), "missing: run scripts/build-manual.py")
-            elif committed != text.encode("utf-8"):
-                report.error(app_file(language), "is not what manual/ builds: run scripts/build-manual.py")
-        else:
-            report.note(APP_DIR, "not in the repository yet (group MA adds it), so the committed file isn't compared")
+        # Bytes, not text: a file with other line ends is not the file the build writes.
+        committed = None
+        if os.path.exists(path):
+            with open(path, "rb") as handle:
+                committed = handle.read()
+        if committed is None:
+            report.error(app_file(language), "missing: run scripts/build-manual.py")
+        elif committed != text.encode("utf-8"):
+            report.error(app_file(language), "is not what manual/ builds: run scripts/build-manual.py")
         if args.site:
             check_site(args.site, document, report)
     built = {f"{LANGUAGES[language]}.lproj" for language in documents}

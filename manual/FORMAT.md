@@ -46,37 +46,40 @@ the check refuses.
 changed: one line for each top-level key, then `"topics"` with one topic on each line. It must stay
 within 250 KB for each language; the check fails over it.
 
-Top level, format 1:
+Top level, format 2:
 
 | Key | Holds |
 | --- | --- |
-| `format` | `1` |
+| `format` | `2` |
 | `language` | The catalog language, `en` |
 | `groups` | Each group with at least one topic in the output, in order: `id`, `title`, `subtitle` (may be empty), `topics` (ids in order) |
 | `index` | The A to Z, sorted ignoring case and diacritics: `entry`, `topic`, and when present `anchor` (open the topic at that heading), `see: true` (a word the app doesn't use, shown as "see") and `id` (the identifier the entry names) |
 | `helpMap` | Screen identifier to the topic its "?" or Learn More opens |
 | `topics` | The topics in the output, in group order |
 
-A topic: `id`, `title`, `summary`, `kind` (`task`, `reference`, `concept`, `problem`), `group`,
-`keywords`, `settings`, `controls`, `screens`, `platforms` (all three when the source names none),
-`needs` (a property of `SettingsSearch.Availability`, or `null`), `since`, `related` (topic ids:
-the topics the body links to, in order, then those the header's `related:` adds; only topics in
-the output),
-`blocks` and `hash`.
+A topic: `id`, `title`, `summary`, `group`, `keywords`, `settings`, `controls`, `screens`,
+`needs` (a property of `SettingsSearch.Availability`), `related` (topic ids: the topics the body
+links to, in order, then those the header's `related:` adds; only topics in the output) and
+`blocks`. Format 2 holds only what the reader reads, to stay within the text budget: a list that
+is empty and a need that is absent are left out (the reader takes them as empty and none), and
+the topic's `kind`, `platforms`, `since` and `hash` are not in the file. They are in the parse
+`load_manual` returns, which the site builds from (`kind` for the structured data, `hash` for
+`meta name="manual-hash"`), and `--site` compares the site with that parse.
 
 `blocks`, in order:
 
 | `type` | Fields |
 | --- | --- |
 | `heading` | `text`, `anchor` |
-| `paragraph` | `spans` |
+| `paragraph` | `spans`, or `text` when the paragraph is one span of plain words |
 | `note` | `spans` (the first span is the bold label, such as "Good to know.") |
 | `steps` | `items`: each item has `blocks`, a paragraph first, then paragraphs and figures |
 | `bullets` | `items`: each item has `spans` |
 | `figure` | `shot`, `image` (the file in `images/`), `alt`, `caption` |
 
 A span is `{"text": …}` with, when they apply, `"strong": true`, `"topic"` and `"anchor"` (a link
-to a topic in the output), or `"setting"` (a `SettingsID` raw value: a button that opens it). A
+to a topic in the output), or `"setting"` (a `SettingsID` raw value: a button that opens it); a
+span of plain words alone is written as its text, a JSON string. A
 link to a topic or heading that is in no output is written as plain text.
 
 **Search text.** The file holds no separate search text. The reader derives each topic's text from
@@ -89,7 +92,8 @@ other reader agree:
   with a line break;
 - the topic's text is its blocks' texts joined with a line break.
 
-**The hash** is the SHA-256, in lowercase hexadecimal, of the topic without its `hash` key,
+**The hash** (in the parse, not the app's file) is the SHA-256, in lowercase hexadecimal, of the
+topic without its `hash` key,
 written as JSON with sorted keys, no spaces and no ASCII escaping (`topic_hash`). The site
 carries it in each topic page's `meta name="manual-hash"`.
 
@@ -117,7 +121,7 @@ The site (group MS) builds from the same parse as the app. `scripts/site_manual.
 the import path) and calls `load_manual(root)`, which returns `(documents, report, contexts)`,
 each keyed by the source language (`en-US`):
 
-- `documents[language]`: the app's document above, the topics the site builds pages for;
+- `documents[language]`: the app's document above with every field (also those format 2 leaves out of the app's file), the topics the site builds pages for;
 - `report.errors`: the build stops if there are any;
 - `contexts[language].removed`: each removed topic's id and its replacement (`"removed"` in
   `manual.json`), for the stub page left at a released address;
