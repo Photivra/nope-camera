@@ -345,6 +345,19 @@ public enum ShortcutOutcome: Equatable, Sendable {
     /// The countdown was cancelled on the device, so no photo was taken. Say so.
     case cancelled
 
+    /// The self-timer reached zero, but the photo couldn't be taken then: a photo was still
+    /// being taken or saved, or the compare view was open (issue #149). No photo was taken. Say
+    /// that the timer finished and no photo was taken; not that it was canceled.
+    case timerFinishedWithoutPhoto
+
+    /// The request stopped waiting for its photos at its limit
+    /// (``CameraModel/shortcutPhotoWaitSeconds(photos:exposureSeconds:)``), before they were
+    /// taken and saved (issue #149). Nothing was canceled: the photos may still be saved, and the
+    /// camera screen shows them as usual. Say that the photo couldn't be confirmed in time, and
+    /// that the app shows whether it was saved; claim nothing about the photo. No photo counts as
+    /// saved.
+    case photoNotConfirmed
+
     /// The self-timer started, with a delay over ``PhotoShortcut/longestDelayAnsweredAfterPhoto``,
     /// so the request is answered now and the photos are taken when it ends, as with the
     /// camera's own self-timer; the app shows their result (issue #126). `seconds` is the delay.

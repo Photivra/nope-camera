@@ -226,6 +226,11 @@ public final class SettingsPresets {
     /// can't be read.
     var beforeLastApply: SettingsPreset?
 
+    /// Whether the last apply changed Shutter Sound, so ``undo(camera:location:)`` puts it back:
+    /// only Factory Defaults does (docs/plans/1.1.0.md, decision 5). After a saved preset, undo
+    /// keeps Shutter Sound as it is now, as the apply did.
+    private var undoRestoresShutterSound = false
+
     /// The "Manual controls" option (``NopeSettings/showsManualControls``) the last apply or
     /// undo set up on the camera itself, until ``handlesManualControlsChange(to:)`` reports it.
     private var manualControlsSetUp: Bool?
@@ -311,6 +316,10 @@ public final class SettingsPresets {
 
     /// Applies a preset: every setting, then the camera's state.
     ///
+    /// Shutter Sound is never stored in a preset and never changed by a saved one, so applying a
+    /// preset never makes the phone start or stop making a sound; Factory Defaults turns it off
+    /// (docs/plans/1.1.0.md, decision 5).
+    ///
     /// Assistant Access is never stored in a preset and never changed by one; Factory Defaults
     /// applied in the app (`keepsPrivacySettings` false) returns it to its defaults, off and
     /// Every Action, and removes the tip's counter (``AssistantSession/tipCounter``). Applied through an assistant (`keepsPrivacySettings` true), the Privacy
@@ -351,14 +360,16 @@ public final class SettingsPresets {
         let before = try? SettingsPreset(
             name: "", settings: settings.makeSnapshot(), camera: camera?.cameraSetup ?? .factory)
         let keepsAssistantAccess = keepsPrivacySettings || choice != .factoryDefaults
+        let keepsShutterSound = choice != .factoryDefaults
         guard
             let notices = await replaceSettings(
                 with: preset, camera: camera, location: location, keepsPrivacySettings: keepsPrivacySettings,
-                keepsAssistantAccess: keepsAssistantAccess)
+                keepsAssistantAccess: keepsAssistantAccess, keepsShutterSound: keepsShutterSound)
         else {
             return finish(PresetApplyResult(choice: choice, name: name, isApplied: false, notices: [.unreadable]))
         }
         beforeLastApply = before
+        undoRestoresShutterSound = !keepsShutterSound
         return finish(
             PresetApplyResult(
                 choice: choice, name: name, isApplied: true, notices: notices, keptPrivacySettings: keepsPrivacySettings))
@@ -378,10 +389,12 @@ public final class SettingsPresets {
     public func undo(camera: CameraModel?, location: LocationTagging?) async -> Bool {
         guard let before = beforeLastApply, camera?.isBusyForPresets != true, !isApplying else { return false }
         beforeLastApply = nil
-        // Undo never changes Assistant Access: it changes on its own page only.
+        // Undo never changes Assistant Access: it changes on its own page only. Shutter Sound comes
+        // back only from Factory Defaults, the one apply that changed it.
         guard
             await replaceSettings(
-                with: before, camera: camera, location: location, keepsPrivacySettings: false, keepsAssistantAccess: true)
+                with: before, camera: camera, location: location, keepsPrivacySettings: false, keepsAssistantAccess: true,
+                keepsShutterSound: !undoRestoresShutterSound)
                 != nil
         else { return false }
         lastResult = nil
@@ -417,20 +430,23 @@ public final class SettingsPresets {
     ///   - location: Location tagging, or `nil`.
     ///   - keepsPrivacySettings: Whether the Privacy settings stay as they are.
     ///   - keepsAssistantAccess: Whether Assistant Access stays as it is.
+    ///   - keepsShutterSound: Whether Shutter Sound stays as it is.
     /// - Returns: The notices, or `nil` when the preset's settings can't be read and nothing
     ///   changed.
     @discardableResult
     private func replaceSettings(
         with preset: SettingsPreset, camera: CameraModel?, location: LocationTagging?, keepsPrivacySettings: Bool,
-        keepsAssistantAccess: Bool
+        keepsAssistantAccess: Bool, keepsShutterSound: Bool
     ) async -> [PresetNotice]? {
         isApplying = true
         defer { isApplying = false }
         let metadata = settings.metadata
         let assistant = (isOn: settings.assistantAccess, ask: settings.assistantAsk)
+        let shutterSound = settings.shutterSound
         guard settings.apply(preset.settings) else { return nil }
         settings.restore(
-            metadata: keepsPrivacySettings ? metadata : nil, assistant: keepsAssistantAccess ? assistant : nil)
+            metadata: keepsPrivacySettings ? metadata : nil, assistant: keepsAssistantAccess ? assistant : nil,
+            shutterSound: keepsShutterSound ? shutterSound : nil)
         // Factory Defaults in the app also removes the Assistant Access tip's counter, the one
         // counter the app stores (docs/SECURITY_AUDIT.md, "Local data"); an interface tells its
         // ``AssistantSession`` (``AssistantSession/reloadTipCounter()``).

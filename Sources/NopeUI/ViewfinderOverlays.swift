@@ -266,12 +266,15 @@ struct PeakingShape: Shape {
     }
 }
 
-/// The level (issue #40): a horizon bar that stays on the real horizon and turns solid and
-/// thicker when the device is level, or, when the device points straight down, a top-down level
-/// whose inner circle fills when level.
+/// The level (issues #40 and #152): a horizon bar that stays on the real horizon and turns solid
+/// and thicker when the device is level, or, when the device points straight down or straight
+/// up, a two-axis level whose inner circle fills when level. The up level is the top-down
+/// level's figure; its angles are measured so the circle moves the way the tilt looks on the
+/// screen from below (`LevelState.pointingUp`).
 ///
 /// A tap (``NopeHaptic/levelReached``) marks the moment it becomes level, and VoiceOver says
-/// "Level" (or "Pointing straight down, level") at the same moment, at low priority. When they
+/// "Level" (or "Pointing straight down, level", or "Pointing straight up, level") at the same
+/// moment, at low priority. When they
 /// play is decided by `LevelTapRule` in `NopeCore`; this view only plays them. VoiceOver also
 /// reads the state on request, as the element's value; the tilt isn't announced as it changes,
 /// and nothing is announced on leaving level.
@@ -314,8 +317,8 @@ struct LevelOverlay: View {
                 switch state {
                 case .horizon(let rotation, _, let isLevel):
                     horizon(length: min(proxy.size.width, proxy.size.height) * Self.barShare, rotation: rotation, isLevel: isLevel)
-                case .flat(let pitch, let roll, let isLevel):
-                    flat(pitch: pitch, roll: roll, isLevel: isLevel)
+                case .flat(let pitch, let roll, let isLevel), .pointingUp(let pitch, let roll, let isLevel):
+                    twoAxis(pitch: pitch, roll: roll, isLevel: isLevel)
                 case nil:
                     EmptyView()
                 }
@@ -366,13 +369,15 @@ struct LevelOverlay: View {
             .overlay(Rectangle().stroke(NopeColor.pictureGuideEdge.opacity(0.6), lineWidth: 1))
     }
 
-    /// The top-down level: a fixed ring, and an inner circle that moves toward the raised side.
+    /// The top-down and the up level: a fixed ring, and an inner circle that moves toward the
+    /// side tipped toward the person (the raised side pointing down; the lowered side, toward
+    /// the person below, pointing up).
     ///
     /// - Parameters:
-    ///   - pitch: How far the top edge is raised, in degrees.
-    ///   - roll: How far the right edge is raised, in degrees.
+    ///   - pitch: How far the top edge is tipped toward the person, in degrees.
+    ///   - roll: How far the right edge is tipped toward the person, in degrees.
     ///   - isLevel: Whether the device is level.
-    private func flat(pitch: Double, roll: Double, isLevel: Bool) -> some View {
+    private func twoAxis(pitch: Double, roll: Double, isLevel: Bool) -> some View {
         let offset = CGSize(
             width: max(min(CGFloat(roll) * Self.pointsPerDegree, Self.maximumOffset), -Self.maximumOffset),
             height: max(min(CGFloat(-pitch) * Self.pointsPerDegree, Self.maximumOffset), -Self.maximumOffset))
@@ -414,23 +419,40 @@ enum LevelText {
                 return Text("Pointing straight down, level", bundle: .module, comment: "VoiceOver value of the top-down level when the device points straight down and is level.")
             }
             return Text("Pointing down, not level", bundle: .module, comment: "VoiceOver value of the top-down level when the device points down but is tilted.")
+        case .pointingUp(_, _, let isLevel):
+            if isLevel {
+                return Text("Pointing straight up, level", bundle: .module, comment: "VoiceOver value of the up level when the device points straight up, at a ceiling or the sky, and is level. Also announced at the moment it becomes level.")
+            }
+            return Text("Pointing up, not level", bundle: .module, comment: "VoiceOver value of the up level when the device points up, at a ceiling or the sky, but is tilted.")
         }
     }
 
-    /// Says "Level", or "Pointing straight down, level" for the top-down level, to VoiceOver as
-    /// the level becomes level. Queued at low priority, so it never interrupts a capture result,
-    /// a countdown second or a warning.
+    /// Says "Level", or "Pointing straight down, level" for the top-down level, or "Pointing
+    /// straight up, level" for the up level, to VoiceOver as the level becomes level. Queued at
+    /// low priority, so it never interrupts a capture result, a countdown second or a warning.
     ///
     /// - Parameter state: The level state that was just reached.
     static func announceReached(_ state: LevelState) {
+        AccessibilityNotification.Announcement(announcement(for: state)).post()
+    }
+
+    /// The words said as the level becomes level, the same as the level's value at that moment,
+    /// at low priority.
+    ///
+    /// - Parameter state: The level state that was just reached.
+    /// - Returns: The announcement.
+    static func announcement(for state: LevelState) -> AttributedString {
         var announcement: AttributedString
-        if case .flat = state {
+        switch state {
+        case .flat:
             announcement = AttributedString(localized: "Pointing straight down, level", bundle: .module, comment: "VoiceOver value of the top-down level when the device points straight down and is level.")
-        } else {
+        case .pointingUp:
+            announcement = AttributedString(localized: "Pointing straight up, level", bundle: .module, comment: "VoiceOver value of the up level when the device points straight up, at a ceiling or the sky, and is level. Also announced at the moment it becomes level.")
+        case .horizon:
             announcement = AttributedString(localized: "Level", bundle: .module, comment: "Name of the horizon level shown over the viewfinder, and of its switch.")
         }
         announcement.accessibilitySpeechAnnouncementPriority = .low
-        AccessibilityNotification.Announcement(announcement).post()
+        return announcement
     }
 
     /// An angle in whole degrees, such as "3°".

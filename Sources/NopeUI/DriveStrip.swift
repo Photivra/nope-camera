@@ -149,7 +149,10 @@ enum DriveWord: CaseIterable, Identifiable, Hashable, Sendable {
 /// - While a countdown, burst, interval series or astro run is going, the other words are
 ///   disabled.
 /// - It never truncates a word: the words get less padding, then scroll sideways, keeping the
-///   selected word in view.
+///   selected word in view. Neighboring words are always ``NopeSpace/xs`` (8 points) apart, in
+///   the fitted and the scrolling row, sideways and on iPad; the gap is never reduced to make
+///   the row fit (docs/design/release-1.1.md, 25.2). A scrolling row fades toward an edge that
+///   hides words (``SwiftUI/View/edgeFade(axis:)``).
 ///
 /// A selection haptic confirms each change, and VoiceOver announces the new mode.
 struct DriveStrip: View {
@@ -255,7 +258,9 @@ struct DriveStrip: View {
                 .padding(.horizontal, NopeSpace.xxs)
                 .nopeBackground(.backing, in: Capsule())
         case .symbols:
-            HStack(spacing: NopeSpace.xxs) {
+            // 8 points between the symbols' shapes, as between the words (design, 25.2); a
+            // symbol's capsule can be narrower than its 44-point target, so this is the least gap.
+            HStack(spacing: NopeSpace.xs) {
                 ForEach(words) { word in control(for: word, padding: NopeSpace.xs) }
             }
         case .rows:
@@ -267,7 +272,8 @@ struct DriveStrip: View {
     }
 
     /// The words at their roomiest padding that fits, then tighter, then scrolling sideways
-    /// with the selected word kept in view.
+    /// with the selected word kept in view, centered, so it is clear of the edge fade (design,
+    /// 25.2: its filled capsule is never drawn half faded).
     private var fittedWords: some View {
         ViewThatFits(in: .horizontal) {
             wordRow(padding: NopeSpace.s)
@@ -277,17 +283,19 @@ struct DriveStrip: View {
                     wordRow(padding: NopeSpace.xs)
                 }
                 .scrollIndicators(.hidden)
+                .edgeFade(axis: .horizontal)
+                .accessibilityIdentifier("driveStripScroll")
                 .onAppear { proxy.scrollTo(selected, anchor: .center) }
                 .onChange(of: selected) { _, word in proxy.scrollTo(word, anchor: .center) }
             }
         }
     }
 
-    /// The words in one row.
+    /// The words in one row, ``NopeSpace/xs`` apart.
     ///
     /// - Parameter padding: The space on each side of a word, inside its capsule.
     private func wordRow(padding: CGFloat) -> some View {
-        HStack(spacing: 0) {
+        HStack(spacing: NopeSpace.xs) {
             ForEach(words) { word in
                 control(for: word, padding: padding)
                     .id(word)

@@ -1,3 +1,4 @@
+import CoreGraphics
 import XCTest
 
 /// UI tests for the room around the camera's controls (docs/design/tokens.md, "Spacing";
@@ -496,6 +497,305 @@ extension NopeAppUITests {
             try audit(app)
         }
         XCUIDevice.shared.orientation = .portrait
+    }
+
+    // MARK: - Camera rows: gaps, tile insets and the edge fade (issue #169)
+
+    /// `NopeSpace.xs`: the least gap between the visible shapes of two drive words.
+    private static let driveWordGap: CGFloat = 8
+
+    /// `NopeSpace.xxs`: the least inset of a readout's text from its tile's sides.
+    private static let readoutTextInset: CGFloat = 4
+
+    /// `NopeSize.edgeFade`: how far the edge fade reaches into a scrolling row.
+    private static let edgeFade: CGFloat = 16
+
+    /// One pixel, in points: the most a measured gap or inset may fall short by (the frames and
+    /// the screenshot are in whole pixels).
+    ///
+    /// - Parameter app: The app on screen, whose screenshot gives the pixels per point.
+    @MainActor
+    private func onePixel(_ app: XCUIApplication) -> CGFloat {
+        guard let image = app.screenshot().image.cgImage, app.frame.width > 0 else { return 1 }
+        return app.frame.width / CGFloat(image.width)
+    }
+
+    /// The drive words, in the strip's order.
+    private static let driveWords = ["Single", "Timer", "Burst", "Bracket", "Interval", "Astro"]
+
+    /// The manual readouts, in the row's order.
+    private static let readouts = ["Exposure Compensation", "ISO", "Shutter", "Aperture", "Focus", "White Balance"]
+
+    /// Reduce Transparency, simulated: the system setting has no launch argument
+    /// (`EdgeFadeRule.simulatesReduceTransparency`, Debug builds only).
+    private static let reduceTransparency = ["-NopeSimulatedReduceTransparency", "YES"]
+
+    /// Launches the camera in Astro, which turns the Manual bar on with the lens's highest ISO,
+    /// "ISO 12,096" on the simulated wide lens: the five-digit value of the design (25.2).
+    @MainActor
+    private func launchInAstro(_ arguments: [String]) -> XCUIApplication {
+        let app = launch("manual", extraArguments: arguments)
+        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
+        driveStripWord(app, "Astro").tap()
+        let selected = app.buttons.matching(NSPredicate(format: "label == %@ AND selected == YES", "Astro")).firstMatch
+        XCTAssertTrue(selected.waitForExistence(timeout: 5), "Astro is selected")
+        XCTAssertTrue(element(app, containing: "Astro frames").waitForExistence(timeout: 10))
+        settle()
+        return app
+    }
+
+    /// The drive strip's words that are drawn, each by its lowest button with the name (the
+    /// status line may name the mode too), with its frame.
+    @MainActor
+    private func driveWordFrames(_ app: XCUIApplication) -> [(name: String, frame: CGRect)] {
+        Self.driveWords.compactMap { name in
+            let matches = app.buttons.matching(NSPredicate(format: "label == %@", name)).allElementsBoundByIndex
+            guard let lowest = matches.filter({ !$0.frame.isEmpty }).max(by: { $0.frame.minY < $1.frame.minY }) else { return nil }
+            return (name, lowest.frame)
+        }
+    }
+
+    /// Fails when two neighboring drive words are closer than 8 points: side by side in the
+    /// strip, or one above the other in the scrolling layout's rows. A word's frame is its target,
+    /// at least its visible capsule, so the shapes are at least as far apart as the frames.
+    @MainActor
+    private func assertDriveWordGaps(_ app: XCUIApplication, _ context: String, file: StaticString = #filePath, line: UInt = #line) {
+        let words = driveWordFrames(app)
+        let pixel = onePixel(app)
+        XCTAssertGreaterThanOrEqual(words.count, 5, "\(context): the drive words aren't shown", file: file, line: line)
+        let sideBySide = words.count > 1 && abs(words[0].frame.midY - words[1].frame.midY) < 1
+        let ordered = words.sorted { sideBySide ? $0.frame.minX < $1.frame.minX : $0.frame.minY < $1.frame.minY }
+        for (first, second) in zip(ordered, ordered.dropFirst()) {
+            let gap = sideBySide ? second.frame.minX - first.frame.maxX : second.frame.minY - first.frame.maxY
+            XCTAssertGreaterThanOrEqual(
+                gap, Self.driveWordGap - pixel,
+                "\(context): \(first.name) \(first.frame) and \(second.name) \(second.frame) are \(gap) points apart", file: file, line: line)
+        }
+    }
+
+    /// The screenshot's pixels of a rectangle of the app, as 8-bit sRGB (four bytes a pixel),
+    /// with the image's scale; attached to the test.
+    @MainActor
+    private func pixels(_ app: XCUIApplication, in frame: CGRect, _ name: String) -> (bytes: [UInt8], width: Int, height: Int, scale: CGFloat)? {
+        let appFrame = app.frame
+        guard !frame.isEmpty, appFrame.width > 0, let whole = app.screenshot().image.cgImage else { return nil }
+        let scale = CGFloat(whole.width) / appFrame.width
+        let cut = CGRect(
+            x: (frame.minX - appFrame.minX) * scale, y: (frame.minY - appFrame.minY) * scale, width: frame.width * scale,
+            height: frame.height * scale
+        ).integral
+        guard let image = whole.cropping(to: cut), let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        let attachment = XCTAttachment(image: UIImage(cgImage: image))
+        attachment.name = "\(name) at \(frame)"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        let width = image.width, height = image.height
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { return false }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        return drawn ? (bytes, width, height, scale) : nil
+    }
+
+    /// The brightest channel of a pixel: white text and Night Mode's red text both read high.
+    private static func brightness(_ bytes: [UInt8], _ offset: Int) -> UInt8 {
+        max(bytes[offset], bytes[offset + 1], bytes[offset + 2])
+    }
+
+    /// Fails when a readout's text is closer than 4 points to its tile's sides. The text is found
+    /// in a screenshot of the tile as its brightest pixels (the label's white, or red in Night
+    /// Mode), away from the tile's outline; the ink of the letters is inside the text's frame.
+    @MainActor
+    private func assertReadoutTextInsets(_ app: XCUIApplication, _ context: String, file: StaticString = #filePath, line: UInt = #line) {
+        var measured = 0
+        for name in Self.readouts {
+            let tile = app.buttons[name].firstMatch
+            guard tile.exists, !tile.frame.isEmpty, app.windows.firstMatch.frame.contains(tile.frame) else { continue }
+            let frame = tile.frame
+            guard let shot = pixels(app, in: frame, "\(context): \(name)") else {
+                XCTFail("\(context): no screenshot of \(name)", file: file, line: line)
+                continue
+            }
+            // Skip the outline (1 point, at each side) and the rounded corners (12 points,
+            // `NopeRadius.small`, at the top and bottom, where the outline curves inward); the
+            // value's line is in the band between them.
+            let edge = Int((2 * shot.scale).rounded(.up)), band = Int((12 * shot.scale).rounded(.up))
+            var columns = [Int]()
+            for x in edge..<max(shot.width - edge, edge) {
+                for y in band..<max(shot.height - band, band) where Self.brightness(shot.bytes, (y * shot.width + x) * 4) > 190 {
+                    columns.append(x)
+                    break
+                }
+            }
+            guard let first = columns.min(), let last = columns.max() else {
+                XCTFail("\(context): no text found in \(name) \(frame)", file: file, line: line)
+                continue
+            }
+            measured += 1
+            let leading = CGFloat(first) / shot.scale, trailing = CGFloat(shot.width - 1 - last) / shot.scale
+            XCTContext.runActivity(named: "\(context): \(name) text \(leading) and \(trailing) points from the sides of \(frame)") { _ in }
+            XCTAssertGreaterThanOrEqual(min(leading, trailing), Self.readoutTextInset - 1 / shot.scale, "\(context): \(name)'s text is \(min(leading, trailing)) points from its tile's side", file: file, line: line)
+        }
+        XCTAssertGreaterThanOrEqual(measured, 4, "\(context): the readouts aren't shown", file: file, line: line)
+    }
+
+    /// Issue #169 (design, 25.2): in Astro with the Manual bar open and ISO 12,096, no two drive
+    /// words are closer than 8 points and no readout's text is closer than 4 points to its tile's
+    /// sides, at the default and the largest text size, in Night Mode and right to left, on
+    /// iPhone and iPad; the ISO readout still reads its whole value; audits pass.
+    @MainActor
+    func testCameraRowsKeepTheirGapsAndInsets() throws {
+        let cases: [(name: String, arguments: [String])] = [
+            ("default", []), ("largest text", Self.largestTextSize), ("night mode", ["-NopeSettings.isNightModeOn", "YES"]),
+            ("right to left", Self.rightToLeft),
+        ]
+        for testCase in cases {
+            let app = launchInAstro(testCase.arguments)
+            let context = testCase.name
+            assertDriveWordGaps(app, context)
+            let iso = app.buttons["ISO"].firstMatch
+            if testCase.arguments == Self.largestTextSize {
+                // The list of the scrolling layout replaces the readouts: the value is whole.
+                XCTAssertTrue(element(app, containing: "12,096").exists, "\(context): the ISO value isn't whole")
+                try auditScrollingScreen(app)
+            } else {
+                XCTAssertTrue(iso.waitForExistence(timeout: 5), "\(context): no ISO readout")
+                XCTAssertEqual(iso.value as? String, "Manual, 12,096", "\(context): VoiceOver reads the whole value")
+                assertReadoutTextInsets(app, context)
+                try audit(app)
+            }
+            app.terminate()
+        }
+    }
+
+    /// The drive strip's scrolling row on iPhone (design, 25.2): it fades toward the edge that
+    /// hides words, and with Reduce Transparency the cut word is at full strength there; a word
+    /// under the fade is hittable, and choosing it scrolls it clear of the fade; the row scrolls
+    /// to its last word, and the fade moves to the other edge. Left to right and right to left.
+    /// On iPad the strip fits, so it neither scrolls nor fades.
+    @MainActor
+    func testDriveStripFadesTowardHiddenWords() throws {
+        if isPad {
+            // The iPad's strip fits its capsule with every word, so it doesn't scroll and has no
+            // fade (design, 25.2: a row that fits has none).
+            let app = launch("manual")
+            XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
+            settle()
+            XCTAssertEqual(driveWordFrames(app).count, Self.driveWords.count, "every word is offered")
+            XCTAssertFalse(app.scrollViews["driveStripScroll"].exists, "the iPad's drive strip scrolls")
+            return
+        }
+        for (direction, arguments) in [("left to right", [String]()), ("right to left", Self.rightToLeft)] {
+            let isRightToLeft = !arguments.isEmpty
+            // The edge that hides words at the start: trailing, which is the left right to left.
+            let faded = try fadedEdgeStrength(arguments, isRightToLeft: isRightToLeft, "\(direction), faded")
+            let plain = try fadedEdgeStrength(arguments + Self.reduceTransparency, isRightToLeft: isRightToLeft, "\(direction), Reduce Transparency")
+            XCTAssertGreaterThan(plain.strongest, 190, "\(direction): with Reduce Transparency the cut word isn't at full strength")
+            XCTAssertLessThan(faded.total, plain.total * 0.75, "\(direction): the edge that hides words doesn't fade")
+            XCTAssertGreaterThan(faded.oppositeStrongest, 190, "\(direction): the edge with nothing beyond it fades")
+            try selectingAWordUnderTheFadeScrollsItClear(arguments, isRightToLeft: isRightToLeft, direction)
+        }
+    }
+
+    /// The drive words' light in the 16 points of the scrolling row at the edge that hides words
+    /// at the start, where the fade is: its brightest pixel and the sum of every pixel's brightest
+    /// channel; and the brightest pixel in the outer 4 points of the opposite edge. After a launch
+    /// with the arguments. Fails unless a word is cut by that edge.
+    @MainActor
+    private func fadedEdgeStrength(_ arguments: [String], isRightToLeft: Bool, _ context: String) throws -> (strongest: UInt8, total: Double, oppositeStrongest: UInt8) {
+        let app = launch("manual", extraArguments: arguments)
+        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
+        let row = app.scrollViews["driveStripScroll"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "\(context): the drive strip doesn't scroll on this iPhone")
+        settle()
+        let frame = row.frame
+        let hidingEdge = isRightToLeft ? frame.minX : frame.maxX
+        let cut = driveWordFrames(app).first { underTheFade($0.frame, row: frame, isRightToLeft: isRightToLeft) }
+        XCTAssertNotNil(cut, "\(context): no word is under the fade at \(hidingEdge)")
+        // The word's capsule is unfilled; its letters are in the middle band of the row.
+        let middle = frame.insetBy(dx: 0, dy: frame.height * 0.3)
+        func light(in band: CGRect, _ name: String) -> (strongest: UInt8, total: Double) {
+            guard let shot = pixels(app, in: band, "\(context): \(name)") else { return (0, 0) }
+            let values = stride(from: 0, to: shot.bytes.count, by: 4).map { Self.brightness(shot.bytes, $0) }
+            return (values.max() ?? 0, values.reduce(0) { $0 + Double($1) })
+        }
+        let fade = CGRect(x: isRightToLeft ? frame.minX : frame.maxX - Self.edgeFade, y: middle.minY, width: Self.edgeFade, height: middle.height)
+        let opposite = CGRect(x: isRightToLeft ? frame.maxX - 4 : frame.minX, y: middle.minY, width: 4, height: middle.height)
+        // At the start the selected word, Single, is at the opposite edge; its filled capsule
+        // reaches it.
+        let hiding = light(in: fade, "hiding edge")
+        let result = (hiding.strongest, hiding.total, light(in: opposite, "opposite edge").strongest)
+        app.terminate()
+        return result
+    }
+
+    /// Whether a word reaches into the fade at the edge that hides words at the start (the
+    /// trailing 16 points of the row), with more than 4 points of it in the row. The edge can
+    /// fall in the 8-point gap between two words, so the word need not be cut by it.
+    private func underTheFade(_ word: CGRect, row: CGRect, isRightToLeft: Bool) -> Bool {
+        isRightToLeft
+            ? word.minX < row.minX + Self.edgeFade && word.maxX > row.minX + 4
+            : word.maxX > row.maxX - Self.edgeFade && word.minX < row.maxX - 4
+    }
+
+    /// Taps the word under the fade at the edge that hides words, and checks that it is selected and
+    /// scrolled clear of the fade; then scrolls to the last word, which is wholly in view.
+    @MainActor
+    private func selectingAWordUnderTheFadeScrollsItClear(_ arguments: [String], isRightToLeft: Bool, _ context: String) throws {
+        let app = launch("manual", extraArguments: arguments)
+        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
+        let row = app.scrollViews["driveStripScroll"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        settle()
+        let frame = row.frame
+        let hidingEdge = isRightToLeft ? frame.minX : frame.maxX
+        guard let cut = driveWordFrames(app).first(where: { underTheFade($0.frame, row: frame, isRightToLeft: isRightToLeft) }) else {
+            XCTFail("\(context): no word is under the fade at \(hidingEdge)")
+            return
+        }
+        let word = app.buttons.matching(NSPredicate(format: "label == %@", cut.name)).allElementsBoundByIndex
+            .max { $0.frame.minY < $1.frame.minY }
+        let target = try XCTUnwrap(word)
+        XCTAssertTrue(target.isHittable, "\(context): \(cut.name) under the fade isn't hittable")
+        // A person taps the part of the word that shows, under the fade: the middle of the part
+        // of its frame inside the row.
+        let shown = cut.frame.intersection(frame)
+        XCTAssertGreaterThan(shown.width, 4, "\(context): too little of \(cut.name) shows")
+        target.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: shown.midX - cut.frame.minX, dy: shown.midY - cut.frame.minY))
+            .tap()
+        let selected = app.buttons.matching(NSPredicate(format: "label == %@ AND selected == YES", cut.name)).firstMatch
+        XCTAssertTrue(selected.waitForExistence(timeout: 5), "\(context): \(cut.name) isn't selected")
+        settle()
+        // Clear of the fade: 16 points inside an edge, or at an edge with nothing beyond it (the
+        // row's first or last word scrolled to that end), where there is no fade.
+        let words = driveWordFrames(app)
+        let chosen = words.first { $0.name == cut.name }?.frame ?? .null
+        let rowStart = words.map(\.frame.minX).min() ?? 0, rowEnd = words.map(\.frame.maxX).max() ?? 0
+        let clearOfLeft = chosen.minX >= frame.minX + Self.edgeFade - Self.rounding
+            || (abs(chosen.minX - rowStart) < Self.rounding && rowStart >= frame.minX - Self.rounding)
+        let clearOfRight = chosen.maxX <= frame.maxX - Self.edgeFade + Self.rounding
+            || (abs(chosen.maxX - rowEnd) < Self.rounding && rowEnd <= frame.maxX + Self.rounding)
+        XCTAssertTrue(clearOfLeft && clearOfRight, "\(context): \(cut.name) \(chosen) isn't scrolled clear of the fade in \(frame)")
+        // A bracket, interval or burst word may open nothing; back to Single, then to the end.
+        driveStripWord(app, "Single").tap()
+        settle()
+        for _ in 0..<4 {
+            if isRightToLeft { row.swipeRight() } else { row.swipeLeft() }
+        }
+        settle()
+        let last = driveWordFrames(app).last?.frame ?? .null
+        XCTAssertTrue(
+            last.minX >= frame.minX - Self.rounding && last.maxX <= frame.maxX + Self.rounding,
+            "\(context): the row doesn't scroll to its last word: \(last) in \(frame)")
+        XCTAssertTrue(driveStripWord(app, "Astro").isHittable, "\(context): the last word isn't hittable")
+        try audit(app)
+        app.terminate()
     }
 
     /// Waits until an element is gone.

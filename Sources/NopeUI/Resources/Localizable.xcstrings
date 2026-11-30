@@ -341,6 +341,74 @@
         }
       }
     },
+    "Opens Shutter Sound in Settings." : {
+      "comment" : "VoiceOver hint of the Shutter Sound row on the Accessibility page: choosing it shows the Shutter Sound switch in Settings › Camera (issue #128). Shutter Sound and Settings are names in the app; use their translations.",
+      "extractionState" : "manual"
+    },
+    "Search keywords: Shutter Sound" : {
+      "comment" : "Settings search keywords for the Shutter Sound switch, separated by commas. Not shown on screen: list the words people in your language would type to make photos silent or to hear the shutter (issue #128).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sound, shutter, silent, quiet, mute, click, noise"
+          }
+        }
+      }
+    },
+    "Search keywords: The Shutter Sound" : {
+      "comment" : "Settings search keywords for the Honesty entry The Shutter Sound, separated by commas. Not shown on screen: list the words people in your language would type to find why the camera sometimes makes a sound (issue #128).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sound, silent, shutter, mute, country, region"
+          }
+        }
+      }
+    },
+    "Shutter Sound" : {
+      "comment" : "Switch in Settings › Camera, its Voice Control name, and the row on the Accessibility page that opens it: whether iOS plays its shutter sound for each photo (issue #128).",
+      "extractionState" : "manual"
+    },
+    "Shutter Sound: Always On" : {
+      "comment" : "Value of the Shutter Sound row in Settings › Camera and of its row on the Accessibility page, on a device where iOS doesn't allow the shutter sound to be turned off (issue #128).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always On"
+          }
+        }
+      }
+    },
+    "Shutter Sound: Off" : {
+      "comment" : "Value of the Shutter Sound row on the Accessibility page: the app asks iOS to take photos silently (issue #128).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
+    "Shutter Sound: On" : {
+      "comment" : "Value of the Shutter Sound row on the Accessibility page: iOS plays its shutter sound for each photo (issue #128).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On"
+          }
+        }
+      }
+    },
     "Where the lens allows, exposure and white balance are held at the first frame, so the frames match." : {
       "comment" : "Footer in Bracket Settings for a focus bracket.",
       "extractionState" : "manual"

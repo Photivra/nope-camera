@@ -15,15 +15,18 @@ enum PhotoSettingsFactory {
     /// Every photo uses the plan's prioritization (`.speed`), the plan's flash mode (off unless
     /// the person chose the flash, issue #38), and content-aware distortion correction and
     /// constant color off. No location is supplied, so no GPS
-    /// metadata is written by the app.
+    /// metadata is written by the app. The shutter sound is suppressed as
+    /// ``suppressesShutterSound(_:supported:)`` decides.
     ///
     /// - Parameters:
     ///   - plan: What to capture.
     ///   - maxPhotoDimensions: The photo output's `maxPhotoDimensions`, or `nil` to keep the
     ///     default.
+    ///   - shutterSoundSuppressionSupported: The photo output's
+    ///     `isShutterSoundSuppressionSupported`. Defaults to `false`, which never suppresses.
     /// - Returns: New settings.
     static func makeSettings(
-        for plan: PhotoSettingsPlan, maxPhotoDimensions: PhotoDimensions?
+        for plan: PhotoSettingsPlan, maxPhotoDimensions: PhotoDimensions?, shutterSoundSuppressionSupported: Bool = false
     ) -> AVCapturePhotoSettings {
         let settings: AVCapturePhotoSettings
         if let raw = plan.rawPixelFormat {
@@ -40,6 +43,8 @@ enum PhotoSettingsFactory {
         settings.flashMode = plan.switches.flashMode
         settings.isAutoContentAwareDistortionCorrectionEnabled = plan.switches.contentAwareDistortionCorrection
         settings.isConstantColorEnabled = plan.switches.constantColor
+        settings.isShutterSoundSuppressionEnabled = suppressesShutterSound(
+            plan, supported: shutterSoundSuppressionSupported)
         if let maxPhotoDimensions {
             settings.maxPhotoDimensions = CMVideoDimensions(
                 width: Int32(maxPhotoDimensions.width), height: Int32(maxPhotoDimensions.height))
@@ -47,18 +52,41 @@ enum PhotoSettingsFactory {
         return settings
     }
 
+    /// Whether a photo's settings suppress the shutter sound (Shutter Sound, issue #128): only
+    /// when the plan asks for silence and the photo output supports it.
+    ///
+    /// Never where it isn't supported: `AVCapturePhotoOutput.h` says the output "throws an
+    /// NSInvalidArgumentException in `-capturePhotoWithSettings:`" if
+    /// `isShutterSoundSuppressionEnabled` is set while `shutterSoundSuppressionSupported` is
+    /// `NO`, which it is "in jurisdictions where shutter sound production cannot be disabled".
+    /// The app ships no sound of its own and never changes the volume: when this is `false`, the
+    /// system plays its own sound by its own rules.
+    ///
+    /// - Parameters:
+    ///   - plan: The photo's plan (``PhotoSettingsPlan/silent``).
+    ///   - supported: The photo output's `isShutterSoundSuppressionSupported`.
+    /// - Returns: The value for `isShutterSoundSuppressionEnabled`.
+    static func suppressesShutterSound(_ plan: PhotoSettingsPlan, supported: Bool) -> Bool {
+        plan.silent && supported
+    }
+
     /// Creates settings for a manual exposure bracket: the same format as ``makeSettings(for:maxPhotoDimensions:)``,
     /// with one `AVCaptureManualExposureBracketedStillImageSettings` per frame. Each frame is
     /// delivered as its own photo; nothing is merged. Lens stabilization during the bracket
     /// stays at its default, off (`AVCapturePhotoBracketSettings.isLensStabilizationEnabled`).
+    /// The shutter sound is suppressed for every frame as for a single photo
+    /// (``suppressesShutterSound(_:supported:)``).
     ///
     /// - Parameters:
     ///   - plan: What each frame captures.
     ///   - frames: Each frame's ISO and exposure duration, at least one.
     ///   - maxPhotoDimensions: The photo output's `maxPhotoDimensions`, or `nil`.
+    ///   - shutterSoundSuppressionSupported: The photo output's
+    ///     `isShutterSoundSuppressionSupported`. Defaults to `false`, which never suppresses.
     /// - Returns: New bracket settings.
     static func makeBracketSettings(
-        for plan: PhotoSettingsPlan, frames: [BracketFrame], maxPhotoDimensions: PhotoDimensions?
+        for plan: PhotoSettingsPlan, frames: [BracketFrame], maxPhotoDimensions: PhotoDimensions?,
+        shutterSoundSuppressionSupported: Bool = false
     ) -> AVCapturePhotoBracketSettings {
         let bracketed = frames.map { frame in
             AVCaptureManualExposureBracketedStillImageSettings.manualExposureSettings(
@@ -79,6 +107,8 @@ enum PhotoSettingsFactory {
         settings.photoQualityPrioritization = plan.switches.qualityPrioritization
         settings.isAutoContentAwareDistortionCorrectionEnabled = plan.switches.contentAwareDistortionCorrection
         settings.isConstantColorEnabled = plan.switches.constantColor
+        settings.isShutterSoundSuppressionEnabled = suppressesShutterSound(
+            plan, supported: shutterSoundSuppressionSupported)
         if let maxPhotoDimensions {
             settings.maxPhotoDimensions = CMVideoDimensions(
                 width: Int32(maxPhotoDimensions.width), height: Int32(maxPhotoDimensions.height))

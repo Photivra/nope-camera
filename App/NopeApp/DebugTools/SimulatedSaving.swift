@@ -249,12 +249,24 @@ struct SimulatedPhotoLibrary: PhotoLibrary {
     /// The adds so far.
     private let adds = AddCount()
 
+    /// The launch argument that holds each add open for a number of seconds, so the UI tests
+    /// can see and audit a photo that is still saving (issue #129): `-NopeSimulatedSaveSeconds 15`.
+    static let saveSecondsArgument = "-NopeSimulatedSaveSeconds"
+
+    /// The seconds of ``saveSecondsArgument``, or 0 without it.
+    static var heldSaveSeconds: Double {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: saveSecondsArgument), index + 1 < arguments.count else { return 0 }
+        return Double(arguments[index + 1]) ?? 0
+    }
+
     /// Does nothing, or throws `CaptureError.photosAccessDenied`, or `saveFailed` past
-    /// ``successfulAdds``.
+    /// ``successfulAdds``. Each add takes ``addSeconds``, or ``heldSaveSeconds`` when longer.
     func add(_ assets: [PhotoLibraryAsset]) async throws(CaptureError) {
         guard allowsAdding else { throw .photosAccessDenied }
         if let successfulAdds, adds.next() > successfulAdds { throw .saveFailed }
-        if addSeconds > 0 { try? await Task.sleep(for: .seconds(addSeconds)) }
+        let seconds = max(addSeconds, Self.heldSaveSeconds)
+        if seconds > 0 { try? await Task.sleep(for: .seconds(seconds)) }
     }
 }
 

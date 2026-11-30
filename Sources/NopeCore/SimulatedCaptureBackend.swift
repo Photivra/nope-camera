@@ -7,7 +7,9 @@ import Foundation
 /// ``ManualCaptureBackend`` it accepts every control without changing anything, reports its
 /// ``reading`` (``placeholderReading`` by default) when readings are turned on, and returns one
 /// placeholder per bracket frame. As a ``LightCaptureBackend`` it reports the torch on at the level asked for, or
-/// ``TorchStatus/unavailable`` when created with `torchAvailable: false`.
+/// ``TorchStatus/unavailable`` when created with `torchAvailable: false`. Like a camera, it sends
+/// ``CaptureEvent/exposureStarted`` for each photo it takes, and returns each photo with a small
+/// preview (``placeholderPreview``) unless created with `deliversPreview: false`.
 ///
 /// ```swift
 /// let backend = SimulatedCaptureBackend(
@@ -20,6 +22,12 @@ import Foundation
 public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend {
     /// The bytes of every simulated photo. They are not an image file.
     public static let placeholderPhotoData = Data("nope. simulated photo".utf8)
+
+    /// The preview returned with every simulated photo while ``deliversPreview`` is on: 4 × 3
+    /// pixels of one warm orange, so it can't be taken for the simulated saved thumbnail's
+    /// gray-blue.
+    public static let placeholderPreview = PhotoThumbnail(
+        width: 4, height: 3, rgba: Data(Array(repeating: [UInt8]([200, 120, 40, 255]), count: 12).joined()))
 
     /// The size reported for a simulated photo when the lens lists no photo sizes: 12 MP, 4:3.
     public static let placeholderDimensions = PhotoDimensions(width: 4032, height: 3024)
@@ -57,6 +65,11 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
 
     /// The error ``captureComparison(_:)`` throws, or `nil` to succeed.
     public let comparisonError: CaptureError?
+
+    /// Whether each photo comes with ``placeholderPreview``, as a camera's does when the app
+    /// asks for one; `false` simulates a camera that delivers none, for the neutral Saving tile
+    /// (issue #129).
+    public let deliversPreview: Bool
 
     /// The event stream. It carries ``eventsAfterStart`` and anything sent with ``emit(_:)``.
     public let events: AsyncStream<CaptureEvent>
@@ -128,6 +141,7 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
     ///   - captureSeconds: How long taking a photo takes, in seconds. Defaults to 0.
     ///   - focusShortfall: How far short of each focus position the simulated lens stops, from 0;
     ///     0 by default.
+    ///   - deliversPreview: Whether each photo comes with a preview. Defaults to `true`.
     public init(
         permission: CameraPermission,
         permissionAfterRequest: CameraPermission? = nil,
@@ -142,8 +156,10 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
         torchAvailable: Bool = true,
         comparisonError: CaptureError? = nil,
         captureSeconds: Double = 0,
-        focusShortfall: Double = 0
+        focusShortfall: Double = 0,
+        deliversPreview: Bool = true
     ) {
+        self.deliversPreview = deliversPreview
         self.focusShortfall = focusShortfall
         self.comparisonError = comparisonError
         self.captureSeconds = captureSeconds
@@ -218,14 +234,17 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
             RAWClipping.Channel(color: .blue, photosites: 3_000_000, highlights: 12_000, shadows: 3_000),
         ]))
 
-    /// Returns a placeholder photo for the request, or throws ``captureError``.
+    /// Returns a placeholder photo for the request, or throws ``captureError``. A photo that is
+    /// taken first sends ``CaptureEvent/exposureStarted``, as the camera's "will capture" moment.
     ///
     /// - Parameter request: The lens and format of the photo.
     /// - Returns: ``placeholderPhotoData`` labeled with the request's format and lens, the
     ///   lens's largest photo size (or ``placeholderDimensions``), 1/60 s and ISO 100; for Bayer
-    ///   RAW, ``placeholderPhotoData`` is also the reference RAW image data.
+    ///   RAW, ``placeholderPhotoData`` is also the reference RAW image data. It carries
+    ///   ``placeholderPreview`` while ``deliversPreview`` is on.
     /// - Throws: ``captureError``.
     public func capturePhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto {
+        if captureError == nil { continuation.yield(.exposureStarted) }
         if captureSeconds > 0 { try? await Task.sleep(for: .seconds(captureSeconds)) }
         if let captureError { throw captureError }
         return CapturedPhoto(
@@ -236,7 +255,8 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
             exposureDuration: 1.0 / 60.0,
             iso: 100,
             rawImageData: request.format.isBayerRAW ? Self.placeholderPhotoData : nil,
-            rawClipping: request.format.isBayerRAW ? Self.placeholderClipping : nil
+            rawClipping: request.format.isBayerRAW ? Self.placeholderClipping : nil,
+            preview: deliversPreview ? Self.placeholderPreview : nil
         )
     }
 
@@ -272,7 +292,9 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
 
     /// Returns one placeholder photo per frame, in the order asked for, with the frame's ISO and
     /// duration, or throws ``captureError``. The order is the bracket's order
-    /// (``BracketSettings/order``), so the UI tests can check it.
+    /// (``BracketSettings/order``), so the UI tests can check it. Each frame sends
+    /// ``CaptureEvent/exposureStarted`` and carries ``placeholderPreview`` while
+    /// ``deliversPreview`` is on.
     ///
     /// - Parameters:
     ///   - request: The lens and format of the photos.
@@ -283,6 +305,7 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
         -> [CapturedPhoto]
     {
         if let captureError { throw captureError }
+        for _ in frames { continuation.yield(.exposureStarted) }
         return frames.map { frame in
             CapturedPhoto(
                 data: Self.placeholderPhotoData,
@@ -292,7 +315,8 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
                 exposureDuration: frame.exposureDuration,
                 iso: frame.iso,
                 rawImageData: request.format.isBayerRAW ? Self.placeholderPhotoData : nil,
-                rawClipping: request.format.isBayerRAW ? Self.placeholderClipping : nil
+                rawClipping: request.format.isBayerRAW ? Self.placeholderClipping : nil,
+                preview: deliversPreview ? Self.placeholderPreview : nil
             )
         }
     }
