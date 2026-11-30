@@ -62,9 +62,9 @@ No setting, no flag, no Q tile.
 | 197 | `App/Shared/Honesty.xcstrings` | %lld of %lld frames taken when last updated | same |
 | 198 | `App/Shared/Honesty.xcstrings` | %lld of %lld photos saved when last updated | same |
 | 199 | `App/Shared/Honesty.xcstrings` | No photo saved when last updated | same |
-| new, unnumbered | `App/Shared/Localizable.xcstrings` | Warning (the VoiceOver name of the out-of-date triangle; the design's 21.2 says VoiceOver reads "Warning") | `SeriesActivityText.warningSymbol` |
+| 256 | `App/Shared/Localizable.xcstrings` | Warning (the VoiceOver name of the out-of-date triangle; the design's 21.2 says VoiceOver reads "Warning"). Numbered after the design's last, 255, for the Honesty review | `SeriesActivityText.warningSymbol` |
 
-String 194 (the watch) is V's. All of 149 to 151 and 195 to 199 are H strings for the Honesty review (decision 26); 151's wording was approved on 2026-11-29 (decision 67).
+String 194 (the watch) is V's. All of 149 to 151, 195 to 199 and 256 are read in the Honesty review; 149 to 151 and 195 to 199 are H strings for the Honesty review (decision 26); 151's wording was approved on 2026-11-29 (decision 67).
 
 ## Hand-offs
 
@@ -91,6 +91,21 @@ String 194 (the watch) is V's. All of 149 to 151 and 195 to 199 are H strings fo
 - `manual/en-US/live-activity.md`, "Good to know": a line that when the app is no longer running to update it, the activity says it may be out of date, shows the last count it knew and has no Stop; opening the app shows what happened. Its `tests:` could add `LiveActivityStaleTests`.
 - `manual/en-US/siri-and-shortcuts.md`, "Good to know": a line that a request waits a limited time for its photo; when the photo takes longer, Siri says so and the camera screen shows whether it was saved. And that a self-timer that ends while the camera can't take the photo says no photo was taken. Its `tests:` could add `ShortcutLimitTests`.
 - `manual/en-US/self-timer.md` and `buttons.md`: no change (the hardware button fix restores the documented behavior).
+
+## The design review (2026-11-29) and the owner's decision
+
+Verdict: approve after F1 and F2. Fixed on this branch:
+
+- **Owner decision: a ceiling under the system's timeout.** Each Siri, Shortcuts or watch request that takes photos waits at most `CameraModel.shortcutTotalWaitSeconds`, 20 s, from when the camera screen takes it (the camera's start, the countdown and the photos). Each wait's own limit (the formula above) is capped by what is left of it (`cappedWaitSeconds(_:secondsLeft:)`), so people always hear the app's own answer, string 150 when it runs out; the photos still finish and are saved. How the system's limit is known: Apple's documentation says an App Intent that runs in the background gets about 30 seconds ([LongRunningIntent](https://developer.apple.com/documentation/appintents/longrunningintent), the source already cited at `PhotoShortcut.longestDelayAnsweredAfterPhoto`), and this project measured it on the iOS 27.2 Simulator: Take Photo with a 40-second delay ended with the system's timeout after 31 seconds (`TakePhotoIntentUITests`, 2026-11-21). Twenty seconds leaves 10 of the 30 for what happens before the camera screen takes the request (the Assistant Access question, opening the app, a request queued behind another). R3 still tunes the values.
+- **F1:** the running stale date is `max(nextUpdate + changeSeconds, nextChange) + margin`, where `changeSeconds` (`CameraModel.liveActivityChangeSeconds`) is the series' interval, or one frame's longest exposure and save allowance. A change of the counts within the 30 s minimum interval is skipped and not sent again, so a 30 s interval series could go stale while running; `aThirtySecondSeriesWithASkippedUpdateStaysCurrent` covers it.
+- **F2:** the activity's symbol is hidden from VoiceOver out of date, so the title is read once; the UI test asserts the first card's whole label.
+- **F3:** a clock change sends every shown activity again (its stale date is on the wall clock), not only one with dates; tested with a running burst (`anActivityWithoutDatesIsSentAgainForItsStaleDate`, which replaces `anActivityWithoutDatesIsNotSentAgain`).
+- **F4:** the expanded Dynamic Island's trailing triangle is hidden from VoiceOver (`readsWhenStale: false`); the compact one keeps the full label. Not reachable from the gallery; to confirm in device check 23.
+- **F5:** when the self-timer doesn't start (the camera became busy while a bracket request waited for its reading), the request answers `busy` (`startShortcutTimer`); tested.
+- The out-of-date view has no progress bar: `testOutOfDateLiveActivityLayoutsPassAccessibilityAudits` finds the bar in a current card's pixels and none in three out-of-date cards (the bars are hidden from VoiceOver, so they are found by their pixels).
+- **Owner decision (2026-11-30):** the Dynamic Island's out-of-date triangles, compact and expanded, stay white (red in Night Mode), as built, not the warning color; to be checked again in device check 23. No code change.
+- **Runs after the review's fixes (2026-11-30, slot 4):** unit tests with coverage, 1,673 tests pass, `check-coverage.sh` 100% (one run before showed `LensCatalog.swift` 51/52 regions, untouched here, and took an hour on a test whose wait predicate didn't match the capped wait; the predicate was fixed, and the run after was 100% in 14 s). `check-architecture.sh`, `check-security.sh`, `check-manual.sh`, `check-localization.sh`, `ui-test-shards.sh check`: pass. UI tests once each with `--only`: the 12 `ShortcutUITests` and 6 Live Activity and system-surface tests pass on "n110 slot4 iPhone" and "n110 slot4 iPad" (the out-of-date test, with the exact label and the progress-bar check, 327 s and 264 s); `NopeAppIntentsUITests` (signed Simulator build) 6 of 6 on both. The hardware-shutter viewer tests were not run again (no change since their pass).
+- **F6** stays V's: the `.notSaved` placeholder for `photoNotConfirmed` on the watch must be replaced before the release (item 2 of V's list).
 
 ## Question for the design lead
 
