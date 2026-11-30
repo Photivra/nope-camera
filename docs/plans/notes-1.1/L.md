@@ -116,6 +116,14 @@ Made in the first sitting with the phone, on a build of the integrated branch fr
 4. Decided (decision 3 above): the burst rate may drop by less than a tenth.
 5. Decided (decision 4 above).
 
+## Results after the review (2026-11-30, on `int-1.1.0` at `57ef8cc` merged in)
+
+- `build-for-testing`, scheme `NopeApp`: passes on the slot's iPhone 18 Pro and iPad Air 11-inch (M4) Simulators (iOS 27.2).
+- Unit tests with coverage: **1,865 tests pass** (runs of 317, 58, 50, 1,288 and 152). `scripts/check-coverage.sh`: **100% of lines and regions** (NopeCore 9,645/9,645 lines and 5,103/5,103 regions; NopeDevelop 469/469 and 271/271; NopeCapture 1,050/1,050 and 477/477; NopeSigning 413/413 and 220/220).
+  - One failure found and fixed: the writer's fuzz test (F8's new tag check) found a damaged file whose value overlapped IFD0's entries (`overlappingData`, above). It was not rerun to pass.
+- UI tests, `scripts/run-ui-test-shard.sh --only`, each once with retry off: 45 tests on each device. They are the six preview tests, all of `PhotoDetailsUITests`, `testLastPhotoDetailsListWhatWasSaved`, and every test of `PrivacyCoverUITests` (I), `CaptureStatusUITests` (D) and `ShutterSoundUITests` (C). iPhone: 44 passed and 1 skipped (`testDetailsOnIPad`). iPad: 45 passed. They ran on `9a3cb97`; the one change since (`146d5af`) is in the byte-level writer and its unit tests, which the simulated save of the UI tests doesn't use.
+- `check-architecture.sh`, `check-security.sh`, `check-manual.sh`, `check-localization.sh` and `ui-test-shards.sh check` (489 tests) pass. `check-repo.sh` fails only on `llms.txt` not listing the notes files.
+
 ## Results (2026-11-29 and 30, iOS 27.2 Simulator, Xcode 27.2, the Mac's Simulator slots)
 
 - `xcodebuild build-for-testing`, scheme `NopeApp`: passes on iPhone 18 Pro and iPad Air 11-inch (M4).
