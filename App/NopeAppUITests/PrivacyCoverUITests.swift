@@ -4,8 +4,9 @@ import notify
 /// UI tests for the privacy cover (issue #136; docs/design/release-1.1.md, section 10): while the
 /// scene isn't active, the camera, the Last Photo viewer, Photo Details and the compare view are
 /// covered by the app's black with the launch mark, in normal and in Night Mode, behind an open
-/// Settings sheet too and in the Lock Screen camera; nothing under the cover takes a tap, and the
-/// cover leaves the screen as it was when the scene is active again.
+/// Settings sheet too and in the Lock Screen camera; first run, which shows no photo, is not;
+/// nothing under the cover takes a tap, and the cover leaves the screen as it was when the scene
+/// is active again.
 ///
 /// While the scene really isn't active XCTest can't query the app or capture what it draws, so
 /// the tests launch with `-NopeSimulatedSceneInactive` and post `notify` names that draw and
@@ -34,18 +35,35 @@ extension NopeAppUITests {
     /// draws it over the app.
     private static let coverHomeIndicator: CGFloat = 20
 
-    /// Draws the cover, as the scene going inactive does, and waits until it is drawn.
+    /// Draws the cover, as the scene going inactive does, and waits until the screen shows it.
+    ///
+    /// - Parameter drawn: Whether the screen shows the cover, read from a screenshot.
     @MainActor
-    private func makeSceneInactive(_ app: XCUIApplication) {
+    private func makeSceneInactive(file: StaticString = #filePath, line: UInt = #line, until drawn: () -> Bool) {
         notify_post(Self.sceneInactive)
-        settle()
+        XCTAssertTrue(waitUntil(timeout: .seconds(10), poll: .milliseconds(300), drawn), "the cover wasn't drawn", file: file, line: line)
     }
 
     /// Removes the cover, as the scene becoming active again does, and waits until it is gone.
+    ///
+    /// - Parameter removed: Whether the screen is back, such as a control that is hittable again.
     @MainActor
-    private func makeSceneActive(_ app: XCUIApplication) {
+    private func makeSceneActive(file: StaticString = #filePath, line: UInt = #line, until removed: () -> Bool) {
         notify_post(Self.sceneActive)
-        settle()
+        XCTAssertTrue(waitUntil(timeout: .seconds(10), poll: .milliseconds(300), removed), "the cover didn't go", file: file, line: line)
+    }
+
+    /// Whether the mark is drawn in one of the squares and the picture shows nowhere.
+    @MainActor
+    private func showsCover(_ app: XCUIApplication, marks: [CGRect], ignoring excluded: [CGRect] = []) -> Bool {
+        guard let reading = readCover(app, marks: marks, ignoring: excluded) else { return false }
+        return reading.mark > 0 && reading.yellow == 0
+    }
+
+    /// Whether the simulated yellow picture shows somewhere on the screen.
+    @MainActor
+    private func showsPicture(_ app: XCUIApplication, ignoring excluded: [CGRect] = []) -> Bool {
+        (readCover(app, marks: [], ignoring: excluded)?.yellow ?? 0) > 0
     }
 
     /// The square the launch mark is drawn in, centered on a point, with a margin for
@@ -140,8 +158,8 @@ extension NopeAppUITests {
     }
 
     /// The camera with a photo in the Last Photo spot: covered, no tap reaches the shutter or the
-    /// thumbnail, and when the scene is active again the cover is gone, the picture is back and
-    /// the controls are where they were.
+    /// thumbnail, and when the scene is active again the cover is gone, the picture is back, the
+    /// controls are where they were, and the viewer holds the one photo taken before the cover.
     @MainActor
     func testPrivacyCoverHidesTheCameraAndTheLastPhoto() throws {
         let app = launch("manual", extraArguments: Self.coverArguments)
@@ -150,27 +168,34 @@ extension NopeAppUITests {
         let thumbnail = app.buttons["Last Photo"]
         let shutterFrame = shutter.frame
         let thumbnailFrame = thumbnail.frame
-        let label = thumbnail.label
-        XCTAssertGreaterThan(readCover(app, marks: [])?.yellow ?? 0, 0, "the picture isn't on screen before the cover")
+        XCTAssertTrue(showsPicture(app), "the picture isn't on screen before the cover")
+        let mark = [Self.markSquare(centeredOn: windowCenter(app))]
 
-        makeSceneInactive(app)
-        assertCovered(app, marks: [Self.markSquare(centeredOn: windowCenter(app))])
+        makeSceneInactive { showsCover(app, marks: mark) }
+        assertCovered(app, marks: mark)
         // The elements keep their place under the cover (VoiceOver focus stays on them), but no
-        // tap reaches them: no photo is taken, and the viewer doesn't open.
+        // tap reaches them: the viewer doesn't open, and no second photo is taken (checked in the
+        // viewer below).
         XCTAssertTrue(shutter.exists)
         tapThrough(shutter)
         tapThrough(thumbnail)
-        settle()
-        XCTAssertFalse(app.descendants(matching: .any)["ViewerPhoto"].exists, "a tap reached Last Photo under the cover")
-        XCTAssertEqual(thumbnail.label, label, "a tap reached the shutter under the cover")
-        assertCovered(app, marks: [Self.markSquare(centeredOn: windowCenter(app))])
+        XCTAssertFalse(
+            app.descendants(matching: .any)["ViewerPhoto"].waitForExistence(timeout: 3), "a tap reached Last Photo under the cover")
+        assertCovered(app, marks: mark)
 
-        makeSceneActive(app)
-        XCTAssertGreaterThan(readCover(app, marks: [])?.yellow ?? 0, 0, "the picture didn't come back")
-        XCTAssertTrue(shutter.isHittable)
+        makeSceneActive { shutter.isHittable && showsPicture(app) }
         XCTAssertTrue(thumbnail.isHittable)
         XCTAssertEqual(shutter.frame, shutterFrame)
         XCTAssertEqual(thumbnail.frame, thumbnailFrame)
+        // A photo taken by the tap on the shutter would be the session's second; it would be
+        // saving or saved by now, and the viewer would count it.
+        thumbnail.tap()
+        let photo = app.descendants(matching: .any)["ViewerPhoto"]
+        XCTAssertTrue(photo.waitForExistence(timeout: 10))
+        // One photo is labeled "Photo"; with two it would be "Photo 2 of 2".
+        XCTAssertEqual(photo.label, "Photo", "a tap reached the shutter under the cover")
+        let second = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != 'Photo'"), object: photo)
+        XCTAssertEqual(XCTWaiter().wait(for: [second], timeout: 3), .timedOut, "a second photo arrived")
     }
 
     /// Night Mode, with Red Viewfinder off so the yellow picture would show: the cover is black
@@ -179,14 +204,18 @@ extension NopeAppUITests {
     func testPrivacyCoverInNightModeIsOnlyBlackAndRed() throws {
         let app = launch("manual", extraArguments: Self.coverArguments + Self.nightModeOn)
         takeCoverPhoto(app)
-        makeSceneInactive(app)
-        assertCovered(app, marks: [Self.markSquare(centeredOn: windowCenter(app))], isNightMode: true)
-        makeSceneActive(app)
-        XCTAssertGreaterThan(readCover(app, marks: [])?.yellow ?? 0, 0, "the picture didn't come back")
+        let mark = [Self.markSquare(centeredOn: windowCenter(app))]
+        makeSceneInactive { showsCover(app, marks: mark) }
+        assertCovered(app, marks: mark, isNightMode: true)
+        makeSceneActive { showsPicture(app) }
     }
 
     /// Settings open over the camera: Settings itself isn't covered, but the camera behind it
     /// is, so no pixel of the picture shows around the sheet or the popover.
+    ///
+    /// The real check is on iPad, where the camera shows around the Settings popover. On iPhone
+    /// the sheet leaves little or none of the camera on screen, so there the test shows only that
+    /// Settings stays usable and nothing of the picture shows.
     @MainActor
     func testPrivacyCoverHidesTheCameraBehindSettings() throws {
         let app = launch("manual", extraArguments: Self.coverArguments)
@@ -198,16 +227,19 @@ extension NopeAppUITests {
         let settings = bar.frame.union(settingsListFrame(app)).insetBy(dx: -12, dy: -12)
         if isPad {
             // The camera shows around the popover before the cover.
-            XCTAssertGreaterThan(readCover(app, marks: [], ignoring: [settings])?.yellow ?? 0, 0)
+            XCTAssertTrue(showsPicture(app, ignoring: [settings]))
+            makeSceneInactive { !showsPicture(app, ignoring: [settings]) }
+        } else {
+            notify_post(Self.sceneInactive)
+            settle()
         }
-        makeSceneInactive(app)
-        XCTAssertEqual(readCover(app, marks: [], ignoring: [settings])?.yellow, 0, "the camera shows behind Settings")
+        XCTAssertFalse(showsPicture(app, ignoring: [settings]), "the camera shows behind Settings")
         // Settings shows no photo and stays uncovered.
         XCTAssertTrue(bar.isHittable)
-        makeSceneActive(app)
+        makeSceneActive { isPad ? showsPicture(app, ignoring: [settings]) : bar.isHittable }
         app.buttons["Done"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 10))
-        XCTAssertGreaterThan(readCover(app, marks: [])?.yellow ?? 0, 0, "the picture didn't come back")
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { showsPicture(app) }, "the picture didn't come back")
     }
 
     /// The Last Photo viewer, in normal and in Night Mode: covered, and its controls take no
@@ -221,15 +253,14 @@ extension NopeAppUITests {
             let photo = app.descendants(matching: .any)["ViewerPhoto"]
             XCTAssertTrue(photo.waitForExistence(timeout: 10))
             settle()
-            makeSceneInactive(app)
-            assertCovered(app, marks: [Self.markSquare(centeredOn: windowCenter(app))], isNightMode: !arguments.isEmpty)
+            let mark = [Self.markSquare(centeredOn: windowCenter(app))]
+            makeSceneInactive { showsCover(app, marks: mark) }
+            assertCovered(app, marks: mark, isNightMode: !arguments.isEmpty)
             let close = app.buttons["Close"]
             XCTAssertTrue(close.exists)
             tapThrough(close)
-            settle()
-            XCTAssertTrue(photo.exists, "a tap reached Close under the cover")
-            makeSceneActive(app)
-            XCTAssertTrue(close.isHittable)
+            XCTAssertFalse(photo.waitForNonExistence(timeout: 3), "a tap reached Close under the cover")
+            makeSceneActive { close.isHittable }
             close.tap()
             XCTAssertTrue(photo.waitForNonExistence(timeout: 10))
             app.terminate()
@@ -247,53 +278,76 @@ extension NopeAppUITests {
             XCTAssertTrue(details.waitForExistence(timeout: 5))
             settle()
             let sheet = details.frame
-            makeSceneInactive(app)
             let marks = [
                 Self.markSquare(centeredOn: windowCenter(app)), Self.markSquare(centeredOn: CGPoint(x: sheet.midX, y: sheet.midY)),
             ]
+            makeSceneInactive { showsCover(app, marks: marks) }
             assertCovered(app, marks: marks, isNightMode: !arguments.isEmpty)
             let done = app.navigationBars["What's in This Photo"].buttons["Done"]
             XCTAssertTrue(done.exists)
             tapThrough(done)
-            settle()
-            XCTAssertTrue(details.exists, "a tap reached Done under the cover")
-            makeSceneActive(app)
-            XCTAssertTrue(done.isHittable)
+            XCTAssertFalse(details.waitForNonExistence(timeout: 3), "a tap reached Done under the cover")
+            makeSceneActive { done.isHittable }
             app.terminate()
         }
     }
 
-    /// The compare view: both pictures are covered, and Done takes no tap.
+    /// The compare view, in normal and in Night Mode: both pictures are covered, and Done takes
+    /// no tap.
     @MainActor
     func testPrivacyCoverHidesTheComparison() throws {
-        let app = launch("manual", extraArguments: Self.coverArguments)
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
-        quickControl(app, "Compare")
-        closeTray(app)
-        app.buttons["Take Photo"].tap()
-        let picture = app.descendants(matching: .any)["ComparisonPicture"]
-        XCTAssertTrue(picture.waitForExistence(timeout: 20))
-        settle()
-        makeSceneInactive(app)
-        assertCovered(app, marks: [Self.markSquare(centeredOn: windowCenter(app))])
-        let done = app.navigationBars.buttons["Done"].firstMatch
-        XCTAssertTrue(done.exists)
-        tapThrough(done)
-        settle()
-        XCTAssertTrue(picture.exists, "a tap reached Done under the cover")
-        makeSceneActive(app)
-        XCTAssertTrue(done.isHittable)
+        for arguments in [[], Self.nightModeOn] {
+            let app = launch("manual", extraArguments: Self.coverArguments + arguments)
+            XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
+            quickControl(app, "Compare")
+            closeTray(app)
+            app.buttons["Take Photo"].tap()
+            let picture = app.descendants(matching: .any)["ComparisonPicture"]
+            XCTAssertTrue(picture.waitForExistence(timeout: 20))
+            settle()
+            let mark = [Self.markSquare(centeredOn: windowCenter(app))]
+            makeSceneInactive { showsCover(app, marks: mark) }
+            assertCovered(app, marks: mark, isNightMode: !arguments.isEmpty)
+            let done = app.navigationBars.buttons["Done"].firstMatch
+            XCTAssertTrue(done.exists)
+            tapThrough(done)
+            XCTAssertFalse(picture.waitForNonExistence(timeout: 3), "a tap reached Done under the cover")
+            makeSceneActive { done.isHittable }
+            app.terminate()
+        }
     }
 
-    /// The Lock Screen camera shows the same camera screen, so it gets the same cover.
+    /// The Lock Screen camera shows the same camera screen, so it gets the same cover, in normal
+    /// and in Night Mode.
     @MainActor
     func testPrivacyCoverHidesTheLockScreenCamera() throws {
-        let app = launch("manual", extraArguments: Self.coverArguments + ["-NopeSimulatedLockScreenCamera"])
-        takeCoverPhoto(app)
-        makeSceneInactive(app)
-        assertCovered(app, marks: [Self.markSquare(centeredOn: windowCenter(app))])
-        makeSceneActive(app)
-        XCTAssertGreaterThan(readCover(app, marks: [])?.yellow ?? 0, 0, "the picture didn't come back")
+        for arguments in [[], Self.nightModeOn] {
+            let app = launch("manual", extraArguments: Self.coverArguments + ["-NopeSimulatedLockScreenCamera"] + arguments)
+            takeCoverPhoto(app)
+            let mark = [Self.markSquare(centeredOn: windowCenter(app))]
+            makeSceneInactive { showsCover(app, marks: mark) }
+            assertCovered(app, marks: mark, isNightMode: !arguments.isEmpty)
+            makeSceneActive { showsPicture(app) }
+            app.terminate()
+        }
+    }
+
+    /// First run shows no photo, so it isn't covered (owner decision on the review of #136): its
+    /// Continue button still takes a tap with the scene simulated inactive.
+    @MainActor
+    func testPrivacyCoverLeavesFirstRunUncovered() throws {
+        let app = launch("allow", extraArguments: Self.coverArguments)
+        let next = app.buttons["Continue"]
+        XCTAssertTrue(next.waitForExistence(timeout: 10))
+        notify_post(Self.sceneInactive)
+        settle()
+        XCTAssertTrue(next.isHittable, "first run is covered")
+        next.tap()
+        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 10))
+        // The camera is ready now, and the simulated inactive scene covers it.
+        let mark = [Self.markSquare(centeredOn: windowCenter(app))]
+        XCTAssertTrue(waitUntil(timeout: .seconds(10)) { showsCover(app, marks: mark) }, "the ready camera isn't covered")
+        makeSceneActive { showsPicture(app) }
     }
 }
 
