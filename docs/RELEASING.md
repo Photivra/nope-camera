@@ -172,8 +172,10 @@ In this order (`docs/design/nope-site.md`, section 15):
   deployment to `github-pages`, read from the GitHub API), builds it and `main` with the same
   build date, and compares the two builds. If they differ in anything but the copyright years and
   the commit each was built from, the run fails before publishing and lists the pages and files
-  that differ; it also fails, saying why, if no successful deployment is found or the live
-  commit doesn't build. Then check that `main` is ready to publish and run the workflow by hand
+  that differ. The copyright years must also be right: exactly the build year's in `main`'s
+  build, and the same or an earlier form in the live site's. It also fails, saying why, if no
+  successful deployment is found, the live commit doesn't build, or the site's tools
+  (`site/package.json`, `site/package-lock.json`, `site/.nvmrc`) changed since the live site. Then check that `main` is ready to publish and run the workflow by hand
   from `main` ("Run workflow"), which skips this guard. So after merging a change that alters
   the pages, either publish it by hand or expect January 1 to stop. To try the guard locally:
   `scripts/site_release_guard.py --commit <live commit> --date 2027-01-01`.

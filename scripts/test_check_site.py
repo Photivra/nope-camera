@@ -7,6 +7,7 @@ in for the Tailwind CLI. Standard library only.
 """
 import contextlib
 import datetime
+import http.client
 import importlib.util
 import io
 import json
@@ -19,11 +20,17 @@ import sys
 import tempfile
 import urllib.error
 
-from site_release_guard import BUILD_INPUTS
-
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-# The files the build reads: the January 1 guard's list (scripts/site_release_guard.py).
-COPY = BUILD_INPUTS
+# The files the build reads, the site's checks and January 1 guard, and the pinned tools' files.
+COPY = [
+    "scripts/build-site.py", "scripts/site_checks.py", "scripts/site_release_guard.py",
+    "site/site.json", "site/content", "site/templates", "site/styles", "site/assets",
+    "site/package.json", "site/package-lock.json", "site/.nvmrc",
+    "docs/store/privacy-policy-draft.md", "docs/store/accessibility-label.md", "docs/store/README.md",
+    "docs/design/tokens.md", "store/metadata/en-US", "store/accessibility-status.json",
+    "Config/Base.xcconfig", "CHANGELOG.md", "README.md", "NOTICE",
+    "Sources/NopeUI/AccessibilitySettingsView.swift",
+]
 # The build reads every date in UTC, so the tests do too.
 TODAY = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
 # The year the tests' builds are made in (UTC), for the footer's copyright years.
@@ -474,7 +481,9 @@ def guard_cases(base):
     expect("guard: no successful deployment", guard(fake_api([(2, head())], {2: ["failure", "in_progress"]})), False,
            "no successful deployment to github-pages")
     expect("guard: an unexpected API answer", guard(lambda path: {"message": "Not Found"}), False, "isn't a list")
-    expect("guard: a deployment without a commit", guard(lambda path: [{"id": 1}]), False, "without an id and a commit")
+    expect("guard: a deployment without a commit", guard(lambda path: [{"id": 1}]), False, "without an id and a commit SHA")
+    expect("guard: a deployment with a commit that isn't a SHA", guard(lambda path: [{"id": 1, "sha": "main"}]), False,
+           "without an id and a commit SHA")
 
     def api_error(path):
         raise guard_module.GuardError(f"the GitHub API request for {path} failed: HTTP Error 502")
@@ -513,6 +522,7 @@ def guard_cases(base):
         ("guard API: a transient error, then an answer", [http_error(503), b"[1]"], [1], 2, 1),
         ("guard API: a network error twice", [urllib.error.URLError("down"), urllib.error.URLError("down")], "failed", 2, 1),
         ("guard API: a client error isn't retried", [http_error(401)], "failed", 1, 0),
+        ("guard API: a broken HTTP answer, then an answer", [http.client.BadStatusLine("x"), b"[2]"], [2], 2, 1),
         ("guard API: an answer that isn't JSON", [b"<html>"], "isn't JSON", 1, 0),
     ]
     for name, answers, want, want_calls, want_pauses in api_cases:
@@ -526,33 +536,75 @@ def guard_cases(base):
         else:
             failures.append(f"{name}: {got!r} after {len(calls)} calls and {len(pauses)} pauses")
 
-    # Comparing the builds. The live site's build script starts the years at 2025, so its footer
-    # differs from main's in the years alone (as a site built before issue #209 does).
-    live = commit_edit("scripts/build-site.py", "FIRST_COPYRIGHT_YEAR = 2026", "FIRST_COPYRIGHT_YEAR = 2025", "the live site")
-    commit_edit("scripts/build-site.py", "FIRST_COPYRIGHT_YEAR = 2025", "FIRST_COPYRIGHT_YEAR = 2026", "new years")
-    deployments = fake_api([(3, "0" * 40), (2, live), (1, "1" * 40)], {3: ["failure"], 2: ["success"], 1: ["inactive", "success"]})
-    expect("guard: only the copyright years and the commit differ", guard(deployments), True)
-    (tree / "docs").mkdir(exist_ok=True)
-    (tree / "docs/other.md").write_text("not part of the site\n")
-    git(tree, "add", "-A")
-    git(tree, "commit", "-q", "-m", "not part of the site")
-    expect("guard: a change that doesn't reach the site", guard(deployments), True)
-    commit_edit("site/content/support.json", "\"md\": \"Support\"", "\"md\": \"Help\"", "a page change")
-    result = guard(deployments)
-    expect("guard: a changed page", result, False, f"differs from the live site ({live[:7]})")
-    expect("guard: lists the page", result, False, "  support/index.html (changed)")
-    if "index.html (changed)" in result.stderr.replace("support/index.html", ""):
-        failures.append(f"guard: listed a page that didn't change:\n{result.stderr}")
+    # Comparing the builds. Each case commits the live site's state and main's state on two
+    # branches from the same start, and compares them with --commit.
+    git(tree, "branch", "guard-start")
+    next_year = f"{max(BUILD_YEAR, 2026) + 1}-01-01"
 
-    # The overrides and the live commit's checkout.
-    git(tree, "tag", "v-live", live)
-    expect("guard: --commit with a tag", guard(argv=["--commit", "v-live"]), False, "  support/index.html (changed)")
-    expect("guard: --commit HEAD", guard(argv=["--commit", "HEAD"]), True)
-    # A live commit whose site doesn't build (its support.json isn't valid JSON), then put back.
-    broken = commit_edit("site/content/support.json", "\"lastUpdated\": ", "\"lastUpdated\":: ", "a broken build")
-    git(tree, "revert", "--no-edit", "HEAD")
-    expect("guard: a live commit that doesn't build", guard(argv=["--commit", broken]), False, "doesn't build")
+    def text_edit(path, old, new):
+        return lambda: edit(tree, path, old, new)
+
+    def bytes_edit(path):
+        return lambda: (tree / path).write_bytes((tree / path).read_bytes() + b"\0")
+
+    def pair(name, live_edits, head_edits, argv=()):
+        for branch, edits in (("guard-live", live_edits), ("guard-head", head_edits)):
+            git(tree, "checkout", "-q", "-B", branch, "guard-start")
+            for change in edits:
+                change()
+            git(tree, "commit", "-q", "--allow-empty", "-am", f"{name}: {branch}")
+        return guard(argv=["--commit", "guard-live", *argv])
+
+    pre_209 = text_edit("scripts/build-site.py", "copyright_notice(utc_today().year)", "copyright_notice(2026)")
+    support_h1 = "\"h1\": {\"md\": \"Support\""
+    support_title = lambda text: text_edit("site/content/support.json", support_h1, f"\"h1\": {{\"md\": \"{text}\"")
+    cases = [
+        ("guard: only the commit differs", [], [], (), True, None),
+        ("guard: only the copyright years and the commit differ", [pre_209], [], ("--date", next_year), True, None),
+        ("guard: a change that doesn't reach the site", [], [text_edit("README.md", "## ", "## \n\n## ")], (), True, None),
+        ("guard: a changed page", [], [support_title("Help")], (), False, "  support/index.html (changed)"),
+        ("guard: a changed binary file", [], [bytes_edit("site/assets/favicon.ico")], (), False, "  favicon.ico (changed)"),
+        ("guard: a file only in main's build", [], [bytes_edit("site/assets/apple-touch-icon.png")], (), False, "(only in main's build)"),
+        ("guard: a file only in the live site", [], [bytes_edit("site/assets/apple-touch-icon.png")], (), False, "(only in the live site)"),
+        ("guard: a changed date that isn't a copyright year", [],
+         [lambda: set_last_updated(tree, "site/content/support.json", "2026-01-01")], (), False, "  support/index.html (changed)"),
+        ("guard: a short hex string that isn't a commit", [support_title("Support 1234567")], [support_title("Support abcdef0")], (),
+         False, "  support/index.html (changed)"),
+        ("guard: wrong copyright years in main's build",
+         [], [text_edit("scripts/build-site.py", "FIRST_COPYRIGHT_YEAR = 2026", "FIRST_COPYRIGHT_YEAR = 2025")], (), False,
+         "main's build has"),
+        ("guard: copyright years from the future in the live site",
+         [text_edit("scripts/build-site.py", "copyright_notice(utc_today().year)", "copyright_notice(2099)")], [], (), False,
+         "the live site has"),
+        ("guard: a changed third-party copyright line", [support_title("Support \u00a9 2019 Example")],
+         [support_title("Support \u00a9 2020 Example")], (), False, "main's build has"),
+        ("guard: the site tools changed", [], [text_edit("site/.nvmrc", "\n", "\n\n")], (), False, "the site tools changed"),
+        ("guard: --date with a build script that can't take it",
+         [lambda: (tree / "scripts/build-site.py").write_text((tree / "scripts/build-site.py").read_text().replace("utc_today", "today_utc"))],
+         [], ("--date", TODAY), False, "no utc_today"),
+        ("guard: a build script without utc_today, without --date",
+         [lambda: (tree / "scripts/build-site.py").write_text((tree / "scripts/build-site.py").read_text().replace("utc_today", "today_utc"))],
+         [], (), True, None),
+        ("guard: a live commit that doesn't build", [text_edit("site/content/support.json", "\"lastUpdated\": ", "\"lastUpdated\":: ")], [],
+         (), False, "doesn't build"),
+    ]
+    for name, live_edits, head_edits, argv, ok, needle in cases:
+        result = pair(name, live_edits, head_edits, argv)
+        expect(name, result, ok, needle)
+        if name == "guard: a changed page" and "index.html (changed)" in result.stderr.replace("support/index.html", ""):
+            failures.append(f"guard: listed a page that didn't change:\n{result.stderr}")
+    git(tree, "checkout", "-q", "guard-start")
+
+    # The live site found through the API, past a newer failed deployment.
+    live = head()
+    deployments = fake_api([(3, "0" * 40), (2, live), (1, "1" * 40)], {3: ["failure"], 2: ["success"], 1: ["inactive", "success"]})
+    expect("guard: the live site from the API", guard(deployments), True)
+    commit_edit("site/content/support.json", support_h1, "\"h1\": {\"md\": \"Help\"", "a page change")
+    expect("guard: the live site from the API, a changed page", guard(deployments), False, f"differs from the live site ({live[:7]})")
     expect("guard: a commit that can't be found", guard(argv=["--commit", "f" * 40]), False, "couldn't be fetched")
+    without_tools = load(tree)
+    without_tools.ROOT = pathlib.Path(base)
+    expect("guard: no site tools", guard(argv=["--commit", "HEAD"], module=without_tools), False, "run npm ci")
 
     # A live commit this clone doesn't have is fetched from origin by its SHA.
     clone = pathlib.Path(base) / "guard-clone"
@@ -567,6 +619,8 @@ def guard_cases(base):
     expect("guard: fetches the live commit by SHA", guard(argv=["--commit", missing], module=load(clone)), True)
     if run(["git", "cat-file", "-e", f"{missing}^{{commit}}"], clone).returncode != 0:
         failures.append("guard: the live commit wasn't fetched from origin")
+    git(tree, "branch", "only-in-origin", missing)
+    expect("guard: fetches a branch by name, then FETCH_HEAD", guard(argv=["--commit", "only-in-origin"], module=load(clone)), True)
 
 
 def tree_policy_done(tree):

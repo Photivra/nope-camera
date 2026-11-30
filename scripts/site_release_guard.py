@@ -10,13 +10,17 @@ from HEAD, and from the live site's commit, the newest deployment to github-page
 "success", read from the GitHub API with the workflow's token (GITHUB_TOKEN and
 GITHUB_REPOSITORY; the job needs `deployments: read`). The two builds must be identical except
 for the copyright years ("© 2026", "© 2026–2027") and the commit each was built from. Any other
-difference stops the run and lists the pages and files; so does a live site that can't be found
-or built. The maintainer then checks and runs the workflow by hand, which doesn't run this guard.
---commit compares with that commit (a SHA, tag or branch) instead of asking GitHub. Needs git and
+difference stops the run and lists the pages and files, and so does a copyright year that isn't
+the build year's ("© 2026" to the build year) in main's build, or an earlier form of it in the
+live site's. A live site that can't be found or built, or site tools (site/package.json, its lock
+file, site/.nvmrc) changed since the live site, stop it too. The maintainer then checks and runs
+the workflow by hand, which doesn't run this guard. --commit compares with that commit (a SHA,
+tag or branch) instead of asking GitHub. Neither build sees GITHUB_TOKEN. Needs git and
 site/node_modules (the pinned Tailwind CLI), as scripts/build-site.py does.
 """
 import argparse
 import datetime
+import http.client
 import json
 import os
 import pathlib
@@ -32,17 +36,12 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 API = "https://api.github.com"
 ENVIRONMENT = "github-pages"
 RETRY_SECONDS = 10
-
-# The files the site is built from: what scripts/build-site.py reads, the check it runs with,
-# and this guard. scripts/test_check_site.py copies them into its test trees.
-BUILD_INPUTS = [
-    "scripts/build-site.py", "scripts/site_checks.py", "scripts/site_release_guard.py",
-    "site/site.json", "site/content", "site/templates", "site/styles", "site/assets",
-    "docs/store/privacy-policy-draft.md", "docs/store/accessibility-label.md", "docs/store/README.md",
-    "docs/design/tokens.md", "store/metadata/en-US", "store/accessibility-status.json",
-    "Config/Base.xcconfig", "CHANGELOG.md", "README.md", "NOTICE",
-    "Sources/NopeUI/AccessibilitySettingsView.swift",
-]
+SHA = re.compile(r"[0-9a-f]{40}")
+# The first copyright year, as FIRST_COPYRIGHT_YEAR in scripts/build-site.py. Kept here on its own
+# so the guard checks the build rather than trusting the build's own rule.
+FIRST_YEAR = 2026
+# The site's pinned tools. The live checkout builds with this checkout's, so they must be the same.
+SITE_TOOLS = ["site/package.json", "site/package-lock.json", "site/.nvmrc"]
 
 # Builds one checkout's site with its own scripts/build-site.py, as a publishing build, with the
 # build date fixed, so both builds share one date whatever their build script's age.
@@ -52,14 +51,17 @@ spec = importlib.util.spec_from_file_location("build_site", "scripts/build-site.
 build_site = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(build_site)
 day = datetime.date.fromisoformat(sys.argv[2])
-build_site.utc_today = lambda: day
+if hasattr(build_site, "utc_today"):
+    build_site.utc_today = lambda: day
+elif sys.argv[3] == "fixed":
+    sys.exit("build-site: this build script has no utc_today, so --date can't set its build date")
 try:
     build_site.build(pathlib.Path(sys.argv[1]), False)
 except build_site.BuildError as error:
     sys.exit(f"build-site: {error}")
 """
 TEXT_SUFFIXES = {".html", ".xml", ".txt", ".css", ".json", ".webmanifest", ".svg", ".js"}
-COPYRIGHT_YEARS = re.compile("© [0-9]{4}(?:–[0-9]{4})?")
+COPYRIGHT_YEARS = re.compile("© ([0-9]{4})(?:–([0-9]{4}))?")
 
 
 class GuardError(Exception):
@@ -75,10 +77,11 @@ def git(*args, cwd=ROOT):
 
 
 def transient(error):
-    """A network failure or a server-side HTTP error (429, 5xx), worth one more try."""
+    """A network failure, a broken HTTP answer or a server-side HTTP error (429, 5xx), worth one
+    more try."""
     if isinstance(error, urllib.error.HTTPError):
         return error.code == 429 or error.code >= 500
-    return isinstance(error, OSError)
+    return isinstance(error, (OSError, http.client.HTTPException))
 
 
 def github_fetch(path, opener=urllib.request.urlopen, sleep=time.sleep):
@@ -97,7 +100,7 @@ def github_fetch(path, opener=urllib.request.urlopen, sleep=time.sleep):
                 return json.load(response)
         except ValueError as error:
             raise GuardError(f"the GitHub API's answer for {path} isn't JSON ({error})") from error
-        except OSError as error:
+        except (OSError, http.client.HTTPException) as error:
             if attempt == 1 and transient(error):
                 sleep(RETRY_SECONDS)
                 continue
@@ -114,8 +117,8 @@ def live_commit(repository, fetch):
         raise GuardError("the GitHub API's list of deployments isn't a list")
     for deployment in deployments:
         if not isinstance(deployment, dict) or not isinstance(deployment.get("id"), int) \
-                or not isinstance(deployment.get("sha"), str):
-            raise GuardError("the GitHub API returned a deployment without an id and a commit")
+                or not isinstance(deployment.get("sha"), str) or not SHA.fullmatch(deployment["sha"]):
+            raise GuardError("the GitHub API returned a deployment without an id and a commit SHA")
         statuses = fetch(f"/repos/{repository}/deployments/{deployment['id']}/statuses?per_page=1")
         if not isinstance(statuses, list) or (statuses and not isinstance(statuses[0], dict)):
             raise GuardError(f"the GitHub API's statuses of deployment {deployment['id']} aren't a list")
@@ -128,9 +131,8 @@ def resolve(commit):
     """The full SHA of `commit`, fetched from origin if this clone doesn't have it (the live
     commit may be on a release branch deleted after its merge)."""
     found = git("rev-parse", "--verify", "--quiet", f"{commit}^{{commit}}")
-    if found.returncode != 0:
-        git("fetch", "--quiet", "--no-tags", "origin", commit)
-        found = git("rev-parse", "--verify", "--quiet", f"{commit}^{{commit}}")
+    if found.returncode != 0 and git("fetch", "--quiet", "--no-tags", "origin", commit).returncode == 0:
+        found = git("rev-parse", "--verify", "--quiet", "FETCH_HEAD^{commit}")
     if found.returncode != 0:
         raise GuardError(f"the commit {commit} isn't in this clone and couldn't be fetched from origin")
     return found.stdout.strip()
@@ -140,62 +142,98 @@ def resolve(commit):
 # The two builds
 
 
-def build(checkout, out, day, label):
-    """Builds `checkout`'s site into `out` with its own build script, dated `day`."""
-    result = subprocess.run([sys.executable, "-c", BUILD_WITH_DATE, str(out), day.isoformat()],
-                            cwd=checkout, capture_output=True, text=True)
+def build(checkout, out, day, fixed, label):
+    """Builds `checkout`'s site into `out` with its own build script, dated `day`. `fixed`: the
+    date was given (--date), so a build script that can't take it fails. The build never sees the
+    workflow's token."""
+    env = {key: value for key, value in os.environ.items() if key != "GITHUB_TOKEN"}
+    result = subprocess.run([sys.executable, "-c", BUILD_WITH_DATE, str(out), day.isoformat(),
+                             "fixed" if fixed else "today"], cwd=checkout, capture_output=True, text=True, env=env)
     if result.returncode != 0:
         lines = (result.stderr or result.stdout).strip().splitlines()
         raise GuardError(f"the site at {label} doesn't build: {lines[-1] if lines else 'no output'}")
 
 
+def expected_years(year):
+    """The copyright years a site built in `year` must show: "2026", or "2026–2027" and on."""
+    return str(FIRST_YEAR) if year <= FIRST_YEAR else f"{FIRST_YEAR}\u2013{year}"
+
+
+def year_problems(path, text, day, live):
+    """Copyright years that aren't right for a build on `day`: main's build must show exactly the
+    build year's; the live site's, the same or an earlier form (a site built in an earlier year)."""
+    problems = []
+    for match in COPYRIGHT_YEARS.finditer(text):
+        first, last = int(match.group(1)), int(match.group(2) or match.group(1))
+        if live:
+            ok = first == FIRST_YEAR and (match.group(2) is None or FIRST_YEAR < last <= day.year)
+        else:
+            ok = match.group(0) == f"\u00a9 {expected_years(day.year)}"
+        if not ok:
+            which = "the live site has" if live else "main's build has"
+            problems.append((path, f"{which} \u201c{match.group(0)}\u201d, not \u201c\u00a9 {expected_years(day.year)}\u201d"
+                             + (" or an earlier form" if live else "")))
+    return problems
+
+
 def normalized(path, commits):
-    """A built file's bytes, with the copyright years and the commit it was built from replaced
-    by placeholders in text files."""
+    """A built file's bytes, with the copyright years and the commit it was built from (in full
+    and as the 7-character short form) replaced by placeholders in text files."""
     data = path.read_bytes()
     if path.suffix not in TEXT_SUFFIXES:
         return data
     text = data.decode("utf-8")
     for sha in commits:
         text = text.replace(sha, "{commit}").replace(sha[:7], "{commit}")
-    return COPYRIGHT_YEARS.sub("© {years}", text).encode("utf-8")
+    return COPYRIGHT_YEARS.sub("\u00a9 {years}", text).encode("utf-8")
 
 
-def differences(live_out, head_out, commits):
+def differences(live_out, head_out, commits, day):
     """The built files that differ between the two builds, beyond the copyright years and the
-    commit stamp: (path, what) pairs, sorted."""
+    commit stamp, and any copyright years that are wrong: (path, what) pairs, sorted."""
     def files(out):
         return {str(p.relative_to(out)) for p in out.rglob("*") if p.is_file()}
 
     live_files, head_files = files(live_out), files(head_out)
     found = [(path, "only in main's build") for path in head_files - live_files]
     found += [(path, "only in the live site") for path in live_files - head_files]
+    for out, live in ((head_out, False), (live_out, True)):
+        for path in sorted(head_files if not live else live_files):
+            if pathlib.Path(path).suffix in TEXT_SUFFIXES:
+                found += year_problems(path, (out / path).read_text(encoding="utf-8"), day, live)
     for path in live_files & head_files:
         if normalized(live_out / path, commits) != normalized(head_out / path, commits):
             found.append((path, "changed"))
     return sorted(found)
 
 
-def compare(base, day):
+def compare(base, day, fixed):
     """Builds HEAD and `base` with the build date `day`; returns their differences."""
+    if not (ROOT / "site/node_modules/.bin/tailwindcss").exists():
+        raise GuardError("site/node_modules is missing: run npm ci --ignore-scripts in site/ first")
     live_sha = resolve(base)
     head_sha = git("rev-parse", "HEAD").stdout.strip()
+    tools = git("diff", "--quiet", live_sha, "HEAD", "--", *SITE_TOOLS)
+    if tools.returncode != 0:
+        raise GuardError(f"the site tools changed since the live site ({live_sha[:7]}): "
+                         f"{', '.join(SITE_TOOLS)} must be the same to compare the builds")
     with tempfile.TemporaryDirectory() as tmp:
         tmp = pathlib.Path(tmp)
         live = tmp / "live"
-        added = git("worktree", "add", "--quiet", "--detach", str(live), live_sha)
-        if added.returncode != 0:
-            raise GuardError(f"couldn't check out {live_sha[:7]}: {added.stderr.strip()}")
         try:
-            # The live checkout builds with this checkout's pinned tools.
-            tools = live / "site/node_modules"
-            if not os.path.lexists(tools):
-                tools.symlink_to(ROOT / "site/node_modules")
-            build(live, tmp / "live-out", day, f"the compared commit ({live_sha[:7]})")
-            build(ROOT, tmp / "head-out", day, f"this commit ({head_sha[:7]})")
-            return differences(tmp / "live-out", tmp / "head-out", [live_sha, head_sha])
+            added = git("worktree", "add", "--quiet", "--detach", str(live), live_sha)
+            if added.returncode != 0:
+                raise GuardError(f"couldn't check out {live_sha[:7]}: {added.stderr.strip()}")
+            # The live checkout builds with this checkout's pinned tools (the same, checked above).
+            linked = live / "site/node_modules"
+            if not os.path.lexists(linked):
+                linked.symlink_to(ROOT / "site/node_modules")
+            build(live, tmp / "live-out", day, fixed, f"the compared commit ({live_sha[:7]})")
+            build(ROOT, tmp / "head-out", day, fixed, f"this commit ({head_sha[:7]})")
+            return differences(tmp / "live-out", tmp / "head-out", [live_sha, head_sha], day)
         finally:
             git("worktree", "remove", "--force", str(live))
+            git("worktree", "prune")
 
 
 def main(argv=None, fetch=github_fetch):
@@ -216,7 +254,7 @@ def main(argv=None, fetch=github_fetch):
                 raise GuardError(f"no successful deployment to {ENVIRONMENT} was found, so there is no "
                                  "live site to compare with")
             label = f"the live site ({base[:7]})"
-        found = compare(base, day)
+        found = compare(base, day, bool(args.date))
     except (GuardError, ValueError) as error:
         print(f"site release guard: {error}. Check main and run the site workflow by hand from main "
               "(docs/RELEASING.md, \"Each January 1\").", file=sys.stderr)
