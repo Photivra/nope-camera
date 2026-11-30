@@ -46,6 +46,13 @@ write("Sources/NopeUI/SettingsSearch.swift", '''enum SettingsID: String {
     case formats = "settings.formats"
     case fastShutter = "settings.fastShutter"
 }
+struct CameraPointer {
+    static let other = CameraPointer(id: "other")
+    static let all: [CameraPointer] = {
+        [CameraPointer(
+            id: "selfTimer", place: .aboveShutter)]
+    }()
+}
 enum SettingsSearch {
     struct Availability: Equatable {
         var offersPinch = false
@@ -55,6 +62,11 @@ enum SettingsSearch {
 write("Sources/NopeUI/QuickControls.swift", 'static func grid() -> QuickControlItem {\n    QuickControlItem(\n        id: "grid", title: Text("Grid"))\n}\n')
 write("Sources/NopeUI/OverlaySettingsView.swift", 'return QuickControlItem(\n    id: "level", title: Text("Level"))\nreturn StatePill(id: "pill", label: Text("Pill"))\n')
 write("Sources/NopeUI/FormatChip.swift", "struct FormatDetailsSheet: View {}\n")
+write("Sources/NopeUI/DriveStrip.swift", "enum DriveWord: CaseIterable {\n    case single\n    case burst\n}\n")
+write("Sources/NopeUI/CameraWarnings.swift", "static let builders: [Builder] = [\n    signing,\n    storage,\n]\n")
+write("Sources/NopeCore/ManualTopicID.swift", 'public enum HelpScreen: String {\n    case comparison = "screen.comparison"\n}\n')
+write("App/NopeApp/Intents/TakePhotoIntent.swift", "struct TakePhotoIntent: AppIntent {}\n")
+write("App/Shared/SeriesActivity.swift", "struct StopSeriesIntent: LiveActivityIntent {}\n")
 write("App/NopeWatch/RemoteShutterView.swift", 'Button {}.accessibilityIdentifier("WatchShutter")\n')
 write("docs/store/README.md", "| C1 | A claim | Status | Proof | Where |\n")
 write("scripts/check-fixture.sh", "#!/usr/bin/env bash\n")
@@ -84,7 +96,7 @@ write("manual/shots/manifest.json", json.dumps({"appVersion": "1.1.0", "shots": 
 write("manual/en-US/alpha.md", '''---
 id: alpha
 title: Alpha task
-summary: Do the alpha task in three steps, with one picture.
+summary: Do the alpha task in three steps, with one picture, from the camera screen.
 kind: task
 keywords: alpha, first
 index: Alpha = q.grid; First (see); Steps, of alpha > #how
@@ -118,7 +130,7 @@ A short opening paragraph that says what the task is for.
 write("manual/en-US/beta.md", '''---
 id: beta
 title: Beta reference
-summary: What beta does, where it is, and what it changes.
+summary: What beta does, where it is, what it changes, and what it leaves as it was.
 kind: reference
 index: Beta
 claims: C1
@@ -136,7 +148,7 @@ Nothing is tracked here, says claim C1.
 write("manual/en-US/gamma.md", '''---
 id: gamma
 title: Gamma behind a gate
-summary: A topic that waits for its research step.
+summary: A topic that waits for its research step before it is in the app or on the site.
 kind: reference
 index: Gamma
 settings: settings.notYet
@@ -207,7 +219,7 @@ expect pass "a group with no topic in the output is left out of the app's file" 
   "json_set manual/manual.json 'd[\"groups\"].append({\"id\": \"later\", \"title\": \"Later\", \"topics\": [\"epsilon\"]})' && rebuild && ! grep -q '\"later\"' Sources/NopeUI/Resources/Manual/en.lproj/manual.json"
 expect pass "a link to a heading in a pending part is plain text" "" \
   "sub $beta \$'- {ui:Nothing in the file can track you.}\\n' \$'- {ui:Nothing in the file can track you.}\\n\\n::: gate part\\n## Later {#later}\\n\\nLater text.\\n:::\\n' && sub $alpha '(topic:beta#more)' '(topic:beta#later)' && rebuild && ! grep -q '\"anchor\":\"later\"' Sources/NopeUI/Resources/Manual/en.lproj/manual.json"
-expect pass "no app folder yet: the comparison is skipped" "not in the repository yet" "rm -rf Sources/NopeUI/Resources/Manual manual/shots/manifest.json"
+expect fail "no app folder: the committed file is missing" "missing: run scripts/build-manual.py" "rm -rf Sources/NopeUI/Resources/Manual manual/shots/manifest.json"
 expect pass "a removed topic that shipped is listed with its replacement" "" \
   "printf 'old-topic\n' >>manual/released-ids.txt && json_set manual/manual.json 'd[\"removed\"] = {\"old-topic\": \"beta\"}'"
 expect pass "load_manual gives the site the removed topics and the settings' places" "" \
@@ -234,8 +246,10 @@ expect fail "a required header key is missing" "the header has no tests" "sub $b
 expect fail "a key given twice" "is given twice" "sub $beta 'index: Beta' \$'index: Beta\\nindex: Other'"
 expect fail "the id is not the file's name" "is not the file's name" "sub $beta 'id: beta' 'id: bet'"
 expect fail "an unknown kind" "kind is one of" "sub $beta 'kind: reference' 'kind: tutorial'"
-expect fail "a summary over 150 characters" "characters; at most 150" "sub $beta 'and what it changes.' 'and what it changes, and then a great deal more that nobody needs to read in a one-line summary of a reference topic, which should stay short.'"
-expect fail "a summary of two sentences" "one sentence" "sub $beta 'and what it changes.' 'and what it changes. Then more.'"
+expect fail "a summary over 150 characters" "characters; it has 70 to 150" "sub $beta 'what it leaves as it was.' 'what it leaves as it was, and then a great deal more that nobody needs to read in a one-line summary.'"
+expect fail "a summary under 70 characters" "the summary has 25 characters; it has 70 to 150" "sub $beta 'summary: What beta does, where it is, what it changes, and what it leaves as it was.' 'summary: What beta does, in short.'"
+expect pass "a summary of exactly 70 characters" "" "sub $beta 'summary: What beta does, where it is, what it changes, and what it leaves as it was.' 'summary: What beta does, where it is, and what it changes in each of the shots.' && rebuild"
+expect fail "a summary of two sentences" "one sentence" "sub $beta 'what it leaves as it was.' 'what it leaves as it was. Then more.'"
 expect fail "a malformed since" "since is a version" "sub $beta 'since: 1.0.0' 'since: soon'"
 expect fail "an unknown platform" "unknown platform" "sub $beta 'index: Beta' \$'index: Beta\\nplatforms: phone'"
 expect fail "an unknown setting in the header" "unknown setting 'settings.nothing'" "sub $alpha 'settings: settings.formats' 'settings: settings.nothing'"
@@ -252,7 +266,14 @@ expect fail "an empty item in a list" "has an empty item" "sub $alpha 'keywords:
 
 # Identifiers and their namespaces.
 expect pass "an A to Z entry carries its identifier into the app's file" "" "grep -q '{\"entry\":\"Alpha\",\"topic\":\"alpha\",\"id\":\"q.grid\"}' Sources/NopeUI/Resources/Manual/en.lproj/manual.json"
-expect fail "an identifier in no namespace" "is in no namespace" "sub $alpha 'controls: q.grid' 'controls: drive.burst'"
+expect fail "an identifier in no namespace" "is in no namespace" "sub $alpha 'controls: q.grid' 'controls: zoom.burst'"
+expect pass "a drive mode, a camera control, a Siri action, a warning chip and a Help screen" "" "sub $alpha 'controls: q.grid' 'controls: q.grid, drive.burst, camera.selfTimer, intent.takePhoto, warning.storage' && sub $alpha 'screens: settings.formats' 'screens: settings.formats, screen.comparison' && rebuild"
+expect fail "an unknown drive mode" "unknown identifier 'drive.astro'" "sub $alpha 'controls: q.grid' 'controls: drive.astro'"
+expect fail "an unknown camera control" "unknown identifier 'camera.zoom'" "sub $alpha 'controls: q.grid' 'controls: camera.zoom'"
+expect fail "a camera control that is not a pointer of CameraPointer.all" "unknown identifier 'camera.other'" "sub $alpha 'controls: q.grid' 'controls: camera.other'"
+expect fail "an intent that is not an AppIntent" "unknown identifier 'intent.stopSeries'" "sub $alpha 'controls: q.grid' 'controls: intent.stopSeries'"
+expect fail "a warning chip that is not a builder" "unknown identifier 'warning.heat'" "sub $alpha 'controls: q.grid' 'controls: warning.heat'"
+expect fail "an unknown Help screen" "unknown identifier 'screen.share'" "sub $alpha 'screens: settings.formats' 'screens: settings.formats, screen.share'"
 expect fail "an unknown Q tile" "unknown identifier 'q.zoom'" "sub $alpha 'controls: q.grid' 'controls: q.zoom'"
 expect pass "a Q tile made outside QuickControls.swift" "" "sub $alpha 'controls: q.grid' 'controls: q.grid, q.level' && rebuild"
 expect fail "an id that is not a QuickControlItem's" "unknown identifier 'q.pill'" "sub $alpha 'controls: q.grid' 'controls: q.pill'"

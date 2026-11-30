@@ -22,8 +22,8 @@ import subprocess
 import sys
 import unicodedata
 
-# Where the app's copy goes (design, 8.4). Group MA adds the folder with the reader; until it
-# exists, the byte comparison of the committed file is skipped (outside --release).
+# Where the app's copy goes (design, 8.4). The committed file is compared byte for byte; a missing
+# one fails.
 APP_DIR = "Sources/NopeUI/Resources/Manual"
 APP_IMAGES = APP_DIR + "/images"
 
@@ -61,7 +61,7 @@ PLATFORMS = ("iphone", "ipad", "watch")
 GATE_STATES = ("pending", "shipped", "dropped")
 
 # Limits (design, 3.3, 10.3 and 13). KB and MB are 1024 and 1024 × 1024 bytes.
-SUMMARY_MAX = 150
+SUMMARY_MIN, SUMMARY_MAX = 70, 150
 TOPIC_WORDS_MAX = 250
 TASK_STEPS_MAX = 9
 ALT_MIN, ALT_MAX = 20, 250
@@ -185,7 +185,15 @@ def code_needle(identifier):
         return f'"Watch{name[:1].upper()}{name[1:]}"'
     if namespace == "sheet":
         return f"{name[:1].upper()}{name[1:]}Sheet"
-    return identifier
+    if namespace == "intent":
+        return f"{name[:1].upper()}{name[1:]}Intent"
+    if namespace == "camera":
+        return f'id: "{name}"'
+    if namespace == "drive":
+        return f"case {name}"
+    if namespace == "warning":
+        return f"func {name}("
+    return f'"{identifier}"'
 
 
 def read_text(root, path):
@@ -201,11 +209,20 @@ def read_text(root, path):
 # namespace is added here and in docs/TESTING.md, "The manual".
 NOPEUI_FOLDER = "Sources/NopeUI"
 WATCH_FOLDER = "App/NopeWatch"
+APP_FOLDER = "App"
+DRIVE_SOURCE = "Sources/NopeUI/DriveStrip.swift"
+WARNINGS_SOURCE = "Sources/NopeUI/CameraWarnings.swift"
+SCREENS_SOURCE = "Sources/NopeCore/ManualTopicID.swift"
 NAMESPACES = {
     "settings": f"a SettingsID raw value ({SETTINGS_SOURCE})",
     "q": f"q.<id>, the id of a QuickControlItem(id: ...) made in {NOPEUI_FOLDER}",
     "sheet": f"sheet.<name>, a view named <Name>Sheet in {NOPEUI_FOLDER}",
     "watch": f"watch.<name>, a watch accessibility identifier Watch<Name> in {WATCH_FOLDER}",
+    "camera": f"camera.<id>, the id of a CameraPointer, a camera control Settings search points to ({SETTINGS_SOURCE})",
+    "drive": f"drive.<case>, a case of DriveWord, the drive strip's modes ({DRIVE_SOURCE})",
+    "intent": f"intent.<name>, a Siri and Shortcuts action: a struct <Name>Intent that is an AppIntent in {APP_FOLDER}",
+    "warning": f"warning.<builder>, a warning chip's builder in CameraWarnings.builders ({WARNINGS_SOURCE})",
+    "screen": f"a HelpScreen raw value, such as screen.comparison ({SCREENS_SOURCE})",
 }
 
 
@@ -231,6 +248,22 @@ def load_identifiers(root, settings_ids):
     for source in swift_sources(root, WATCH_FOLDER):
         ids.update("watch." + lower_camel(name)
                    for name in re.findall(r'(?:accessibilityIdentifier\(|identifier: )"Watch([A-Z][A-Za-z0-9]*)"', source))
+    # Only the actions people run from Siri and Shortcuts: structs that are an AppIntent, not the
+    # controls' and Live Activity's intents.
+    for source in swift_sources(root, APP_FOLDER):
+        ids.update("intent." + lower_camel(name)
+                   for name in re.findall(r"\bstruct ([A-Z][A-Za-z0-9]*)Intent\s*:\s*AppIntent\b", source))
+    settings = read_text(root, SETTINGS_SOURCE)
+    pointers = re.search(r"static let all: \[CameraPointer\]", settings)
+    if pointers:
+        ids.update("camera." + name for name in re.findall(r'CameraPointer\(\s*id: "([A-Za-z0-9]+)"', settings[pointers.end():]))
+    drive = re.search(r"\benum DriveWord\b[^{]*\{(.*?)\n\}", read_text(root, DRIVE_SOURCE), re.S)
+    if drive:
+        ids.update("drive." + name for name in re.findall(r"^    case (\w+)$", drive.group(1), re.M))
+    builders = re.search(r"static let builders\b[^=]*= \[(.*?)\]", read_text(root, WARNINGS_SOURCE), re.S)
+    if builders:
+        ids.update("warning." + name for name in re.findall(r"\b(\w+),", builders.group(1)))
+    ids.update(re.findall(r'^\s*case \w+ = "(screen\.[A-Za-z0-9]+)"', read_text(root, SCREENS_SOURCE), re.M))
     return ids
 
 
@@ -766,8 +799,9 @@ def resolve_topic(topic, group, ctx):
         for entry in header.get("tests", []):
             check_test_entry(entry, path, ctx)
     summary = header.get("summary", "")
-    if len(summary) > SUMMARY_MAX:
-        report.error(path, f"the summary has {len(summary)} characters; at most {SUMMARY_MAX}")
+    if summary and not SUMMARY_MIN <= len(summary) <= SUMMARY_MAX:
+        report.error(path, f"the summary has {len(summary)} characters; it has {SUMMARY_MIN} to {SUMMARY_MAX}, "
+                           "as the site's description does")
     if summary and (not summary.endswith(".") or SENTENCE_BREAK_RE.search(summary)):
         report.error(path, "the summary is one sentence, ending with a period")
     for field in ("title", "summary"):
@@ -1357,18 +1391,15 @@ def command_check(args):
         if size > TEXT_BYTES_MAX:
             report.error(app_file(language), f"{size} bytes; the text is at most {TEXT_BYTES_MAX} for each language")
         path = os.path.join(args.root, app_file(language))
-        if os.path.isdir(app_dir) or args.release:
-            # Bytes, not text: a file with other line ends is not the file the build writes.
-            committed = None
-            if os.path.exists(path):
-                with open(path, "rb") as handle:
-                    committed = handle.read()
-            if committed is None:
-                report.error(app_file(language), "missing: run scripts/build-manual.py")
-            elif committed != text.encode("utf-8"):
-                report.error(app_file(language), "is not what manual/ builds: run scripts/build-manual.py")
-        else:
-            report.note(APP_DIR, "not in the repository yet (group MA adds it), so the committed file isn't compared")
+        # Bytes, not text: a file with other line ends is not the file the build writes.
+        committed = None
+        if os.path.exists(path):
+            with open(path, "rb") as handle:
+                committed = handle.read()
+        if committed is None:
+            report.error(app_file(language), "missing: run scripts/build-manual.py")
+        elif committed != text.encode("utf-8"):
+            report.error(app_file(language), "is not what manual/ builds: run scripts/build-manual.py")
         if args.site:
             check_site(args.site, document, report)
     built = {f"{LANGUAGES[language]}.lproj" for language in documents}
