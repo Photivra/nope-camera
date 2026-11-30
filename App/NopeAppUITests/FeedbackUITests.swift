@@ -3,7 +3,7 @@ import XCTest
 /// UI tests for About's Feedback section (issue #144; `docs/design/release-1.1.md`, section 14):
 /// Send Feedback and Report a Problem on GitHub, between Source Code and App Store, each a link
 /// with its address as its value and its footer; the state when the mail link did not open, with
-/// the address as selectable text; and audits at the default and largest text sizes, right to
+/// the address as selectable text, which stays until About is closed; and audits at the default and largest text sizes, right to
 /// left and in Night Mode, on iPhone and in the iPad's Settings popover.
 ///
 /// The Simulator has no mail app, so every test that taps Send Feedback sets the system's answer
@@ -107,8 +107,10 @@ extension NopeAppUITests {
         tapSendFeedback(app)
         let address = app.descendants(matching: .any).matching(identifier: Self.feedbackAddress).firstMatch
         XCTAssertTrue(address.waitForExistence(timeout: 5))
-        // One element: the address as its label, text, not a button.
-        XCTAssertEqual(address.label, Self.feedbackAddressText)
+        // One element, text, not a button: "Email address", with the address as its value, as
+        // the source code row reads.
+        XCTAssertEqual(address.label, "Email address")
+        XCTAssertEqual(address.value as? String, Self.feedbackAddressText)
         XCTAssertEqual(address.elementType, .staticText, "\(address.elementType.rawValue)")
         // The footer is below the address: the row after it is scrolled into view, so the
         // footer is laid out and the whole address is above the screen's bottom edge.
@@ -163,6 +165,29 @@ extension NopeAppUITests {
         XCTAssertTrue(element(app, containing: sendFeedbackFooter).exists)
     }
 
+    /// The address stays while About is open: opening a page from About and coming back keeps it
+    /// (the owner, 2026-11-29: it goes only when About is closed).
+    @MainActor
+    func testTheAddressStaysAfterAPageOpenedFromAbout() throws {
+        let app = openAbout(Self.mailFails)
+        tapSendFeedback(app)
+        let address = app.descendants(matching: .any).matching(identifier: Self.feedbackAddress).firstMatch
+        XCTAssertTrue(address.waitForExistence(timeout: 5))
+        // The license page, and back.
+        let license = settingsElement(app, "settings.about.license")
+        XCTAssertTrue(license.exists)
+        license.tap()
+        let about = app.navigationBars["About and Licenses"]
+        waitUntil(timeout: .seconds(5)) { !about.exists }
+        XCTAssertFalse(about.exists, "the license page didn't open")
+        app.navigationBars.firstMatch.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(about.waitForExistence(timeout: 5))
+        XCTAssertTrue(settingsElement(app, Self.feedbackAddress).exists, "the address went when a page opened from About")
+        settingsElement(app, Self.reportProblemRow)
+        XCTAssertTrue(element(app, containing: Self.mailDidNotOpen).exists)
+        XCTAssertFalse(element(app, containing: sendFeedbackFooter).exists)
+    }
+
     @MainActor
     func testFeedbackAtTheLargestTextSize() throws {
         let app = openAbout(Self.mailFails + Self.largestTextSize)
@@ -199,8 +224,8 @@ extension NopeAppUITests {
         tapSendFeedback(app)
         let address = app.descendants(matching: .any).matching(identifier: Self.feedbackAddress).firstMatch
         XCTAssertTrue(address.waitForExistence(timeout: 5))
-        // The address reads left to right, as written.
-        XCTAssertEqual(address.label, Self.feedbackAddressText)
+        // The value is the address as written, character for character, right to left too.
+        XCTAssertEqual(address.value as? String, Self.feedbackAddressText)
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
     }
 

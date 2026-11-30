@@ -228,10 +228,13 @@ struct AboutScreen: View {
             .accessibilityRemoveTraits(.isButton)
             .accessibilityIdentifier(Self.sendFeedbackID)
             if mailDidNotOpen {
-                // One element whose label is the address, with no button trait; touch and hold
-                // selects it, so the system's own menu copies it (no clipboard code).
+                // One element, "Email address" with the address as its value, as the source code
+                // row reads, and no button trait; touch and hold selects it, so the system's own
+                // menu copies it (no clipboard code).
                 Text(verbatim: FeedbackMessage.address)
                     .textSelection(.enabled)
+                    .accessibilityLabel(Text("Email address", bundle: .module, comment: "VoiceOver name of the project's email address, shown on the About screen when the mail link did not open; the address itself is read as its value."))
+                    .accessibilityValue(Text(verbatim: FeedbackMessage.address))
                     .accessibilityIdentifier(Self.feedbackAddressID)
             }
         } header: {
@@ -246,7 +249,7 @@ struct AboutScreen: View {
                     Text(
                         "Opens Mail with a message to hello@photivra.com. It starts with the app's version and your iOS version; you can edit or delete them. Photivra Nope Camera sends nothing itself.",
                         tableName: "Honesty", bundle: .module,
-                        comment: "Footer under Send Feedback on the About screen. Has an iPad variant that says \"iPadOS\" in place of \"iOS\". Keep the address, Mail, iOS and \"Photivra Nope Camera\" unchanged. Must not claim more than the English: the app itself sends nothing. Honesty wording: a fluent human must review every translation before release.")
+                        comment: "Footer under Send Feedback on the About screen. On iPad the English says \"iPadOS\" in place of \"iOS\"; translate each variant. Keep the address, Mail, iOS, iPadOS and \"Photivra Nope Camera\" unchanged. Must not claim more than the English: the app itself sends nothing. Honesty wording: a fluent human must review every translation before release.")
                 }
                 Text(
                     "If you write, your message and your email address are forwarded to us by Cloudflare Email Routing and stored by our email provider. We use them only to answer you. We delete messages after 1 year, and sooner if you ask.",
@@ -324,7 +327,7 @@ struct AboutScreen: View {
                 comment: "First line of the mail draft that Send Feedback opens: the app's version, then its build number in parentheses, such as \"Photivra Nope Camera 1.1.0 (57)\". Keep \"Photivra Nope Camera\" unchanged."),
             systemLine: String(
                 localized: "iOS \(systemVersion)", bundle: .module,
-                comment: "Second line of the mail draft that Send Feedback opens: the system's version, such as \"iOS 27.2\". Has an iPad variant, \"iPadOS %@\". Keep iOS and iPadOS unchanged."))
+                comment: "Second line of the mail draft that Send Feedback opens: the system's version, such as \"iOS 27.2\". On iPad the English says iPadOS. Keep iOS and iPadOS unchanged."))
     }
 
     /// The App Store section: the Rate or Review link, last on the screen, drawn like the

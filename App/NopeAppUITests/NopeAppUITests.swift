@@ -930,13 +930,6 @@ final class NopeAppUITests: XCTestCase {
             return [.textClipped, .dynamicType].contains(issue.auditType)
                 && (element.identifier == "settings.assistantAccess.switch" || element.label.contains("Lets Siri, Shortcuts"))
         }
-        // About's Feedback section after the mail link did not open (#144): the design makes the
-        // shown address one element whose label is the address itself
-        // (docs/design/release-1.1.md, section 14), which the iPad audit reports as "Label not
-        // human-readable". Only that finding on that element; listed in docs/plans/notes-1.1/M.md.
-        if element.identifier == "settings.about.feedbackAddress" {
-            return issue.auditType == .sufficientElementDescription && element.label == "hello@photivra.com"
-        }
         return false
     }
 

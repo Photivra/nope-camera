@@ -6,8 +6,7 @@ import Testing
 @testable import NopeUI
 
 /// About's Feedback section (issue #144; `docs/design/release-1.1.md`, section 14): the draft
-/// Send Feedback builds from the app's version and the system's version, the issues link, and
-/// that the screen draws with the section.
+/// Send Feedback builds from the app's version and the system's version, and the issues link.
 @MainActor
 struct FeedbackDraftTests {
     @Test func theDraftHasTheSubjectAndTheTwoLines() {
@@ -49,12 +48,5 @@ struct FeedbackDraftTests {
         #expect(
             String(localized: AboutScreen.mailDidNotOpenSentence)
                 == "Mail didn't open. You can write to this address from any mail app. Touch and hold the address to copy it.")
-    }
-
-    @Test func theScreenDrawsWithTheSection() {
-        let host = UIHostingController(rootView: NavigationStack { AboutScreen() })
-        host.view.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
-        host.view.layoutIfNeeded()
-        #expect(host.view.bounds.width == 402)
     }
 }
