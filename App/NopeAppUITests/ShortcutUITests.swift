@@ -61,6 +61,32 @@ final class ShortcutUITests: XCTestCase {
         XCTAssertEqual(message.label, "The timer was canceled. No photo was taken.")
     }
 
+    /// Issue #149: a photo that isn't taken and saved within the request's limit (15 seconds
+    /// here; the `slowCapture` scenario's photo takes 25) ends the wait with an answer that
+    /// claims nothing, the camera goes on with the photo, and the next request is answered by
+    /// the camera itself, not "still doing an earlier request".
+    @MainActor
+    func testAPhotoNotConfirmedInTimeSaysSoAndFreesTheNextRequest() {
+        let app = launch("slowCapture", request: "0,0")
+        let message = result(app)
+        XCTAssertTrue(message.waitForExistence(timeout: 40))
+        XCTAssertEqual(message.label, "nope. is already taking a photo.", "the second request, after the first one's wait ran out")
+        // The first photo is still saved, as the camera screen shows.
+        XCTAssertTrue(app.buttons["Last Photo"].waitForExistence(timeout: 30))
+    }
+
+    /// Issue #149: the first answer, alone.
+    @MainActor
+    func testAPhotoNotConfirmedInTimeClaimsNothing() {
+        let start = Date.now
+        let app = launch("slowCapture", delaySeconds: 0)
+        let message = result(app)
+        XCTAssertTrue(message.waitForExistence(timeout: 40))
+        XCTAssertEqual(
+            message.label, "nope. didn't finish taking the photo in time. Open nope. to see whether it was saved.")
+        XCTAssertLessThan(Date.now.timeIntervalSince(start), 35, "the wait ended at its limit, before the photo")
+    }
+
     @MainActor
     func testARequestWithoutCameraAccessSaysWhy() {
         let app = launch("denied", delaySeconds: 0)
