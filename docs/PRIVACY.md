@@ -692,6 +692,7 @@ for all 8,192 switch combinations in every format.
 | Maker notes | EXIF `MakerNote` | same |
 | Your name and copyright | `Artist`, `Copyright`, only when entered | same, plus HEIF XMP `dc:creator`, `dc:rights` with the same values |
 | Content Credentials (signed files only) | IFD0 tag `0xCD41` | JPEG `APP11`; HEIF top-level `uuid` box (C2PA 2.1, appendix A) |
+| Locked: the preview for file browsers (issue #131) | IFD0 `SubIFDs`, pointing to one preview directory that holds only `NewSubfileType` (1, a preview), `ImageWidth`, `ImageLength` (longest side at most 1024), `BitsPerSample` (8, 8, 8), `Compression` (7, JPEG), `PhotometricInterpretation` (6, YCbCr), `StripOffsets`, `SamplesPerPixel` (3), `RowsPerStrip`, `StripByteCounts`, `PlanarConfiguration` (1) and `PreviewColorSpace` (2, sRGB). A DNG without a preview is allowed too (see below) | — |
 
 **Four TIFF fields every DNG carries (issue #65).** On an iPhone 16 Pro Max with iOS 27.2.1,
 `AVCapturePhoto.fileDataRepresentation(with:)` returns no file at all for a Bayer RAW photo unless
@@ -717,6 +718,22 @@ image's structure segments; no XMP segment, comments, other `APPn` segments or d
 end of the image. A HEIF may hold only the image (`hvc1` items, or a `grid` of them), its `Exif`
 item, the XMP item when an XMP property above is on, and the image's layout properties; no
 thumbnails (`thmb`) or auxiliary images (`auxl`, such as depth or gain maps).
+
+**The DNG's preview for file browsers (issue #131).** Every DNG the app saves holds one small
+JPEG picture, so Finder, Files and other browsers can show a thumbnail. The app makes it from the
+same RAW data (`DNGPreviewWriter`, `NopeDevelop`) and adds it before the file is read back and
+signed, so a signature covers it. It is extra data: the RAW image data in IFD0 is the camera's,
+byte for byte, which the read-back checks with and without the preview. The preview holds no
+details of its own. Its directory holds only the tags above, with those values
+(`DNGPreviewRules`), and its JPEG may hold only `APP0` (JFIF), `APP1` (EXIF) with just the EXIF
+pointer and the picture's own `ColorSpace`, `PixelXDimension` and `PixelYDimension`, `APP2` (ICC
+profile), the empty IPTC record in `APP13`, and the image's structure segments: no date, device,
+exposure, location or XMP. It is at most 1024 pixels on its longest side and 300,000 bytes. A HEIF
+or JPEG with a preview, a DNG with a second embedded picture, or a preview that breaks any of these
+rules fails the read-back. The preview is optional data, not an optional detail: when it can't be
+made, or the file with it fails the read-back, the DNG is saved as the camera wrote it, without a
+preview, and the photo is saved; when signing fails only with the preview, the DNG is saved signed
+without it.
 
 **ImageIO's own keys.** When the read-back opens a file with ImageIO, it also accepts the keys
 ImageIO derives from the image rather than from a tag in the file
