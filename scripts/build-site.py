@@ -107,6 +107,32 @@ def release_date(version):
     return datetime.date.fromisoformat(match.group(1))
 
 
+# The year of the site's first publication: the first year of its copyright notice.
+FIRST_COPYRIGHT_YEAR = 2026
+
+
+def copyright_years(year):
+    """The notice's years: the first year alone, or the first year to `year` with an en dash.
+
+    `year` is the build's year (UTC), so the site's notice moves on each January 1 when the site
+    is rebuilt (issue #209): 2026 gives "2026", 2027 gives "2026–2027"."""
+    if year <= FIRST_COPYRIGHT_YEAR:
+        return str(FIRST_COPYRIGHT_YEAR)
+    return f"{FIRST_COPYRIGHT_YEAR}\u2013{year}"
+
+
+def copyright_notice(year):
+    """The site's copyright text, after "©": the years up to `year`, then the holder.
+
+    The holder comes from store/metadata/en-US/copyright.txt; its year (or range) is the App
+    Store's, which changes only with an app release, so the site writes its own years."""
+    line = read("store/metadata/en-US/copyright.txt").strip()
+    match = re.fullmatch(r"[0-9]{4}(?:\u2013[0-9]{4})? (.+)", line)
+    if not match:
+        fail(f"store/metadata/en-US/copyright.txt: {line!r} isn't a year (or a range) and a holder")
+    return f"{copyright_years(year)} {match.group(1)}"
+
+
 def commit():
     try:
         sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
@@ -490,7 +516,7 @@ def build(out, preview):
     version = app_version()
     released = release_date(version)
     sha = commit()
-    copyright_line = read("store/metadata/en-US/copyright.txt").strip()
+    copyright_line = copyright_notice(utc_today().year)
     available = bool(config.get("available")) and bool(config.get("appStoreId"))
     badge_path = SITE / config["badge"]
     if config.get("available") and not config.get("appStoreId"):

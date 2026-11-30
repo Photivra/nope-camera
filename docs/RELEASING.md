@@ -118,7 +118,8 @@ In this order (`docs/design/nope-site.md`, section 15):
 4. **Repository settings, Environments, `github-pages`, deployment branches and tags:** "Selected
    branches and tags", with the rules `v*` (tag), `main`, `release-*` and `release/*` (branches).
    The workflow allows the same refs: a run by hand from any other branch fails before it builds,
-   and the deploy job runs only for a release tag or a run by hand from one of those branches.
+   and the deploy job runs only for a release tag, a run by hand from one of those branches, or
+   the January 1 run from `main`.
    A release tag publishes only when its commit is on `main` or on its release branch
    (`release-X.Y.Z` or `release/X.Y.Z` for the tag `vX.Y.Z`). Also add a repository ruleset
    (Rules, Rulesets, branch ruleset for `release-*` and `release/*`, "Restrict creations") so only
@@ -163,6 +164,15 @@ In this order (`docs/design/nope-site.md`, section 15):
   Nutrition Labels are declared.
 - **Each release:** pushing the tag `vX.Y.Z` rebuilds and republishes the site. Pre-release tags
   don't publish.
+- **Each January 1:** the footer's copyright notice runs from 2026 to the year the site was built
+  (UTC): "© 2026" in 2026, "© 2026–2027" from 2027. A scheduled run of the `site` workflow builds
+  `main` at 00:17 UTC on January 1 and publishes it, exactly as a run by hand from `main` does; no
+  code change, version bump or approval is needed. It publishes whatever is on `main` that day, so
+  `main` must be ready to publish: its publishing build passes (`scripts/check-site.sh` without
+  `--preview`) and it holds nothing unreleased. On January 1, check that the run in Actions passed
+  and that the footer shows the new year. GitHub may start a scheduled run late on a busy day, and
+  turns off a public repository's scheduled workflows after 60 days with no activity in it; if
+  the run didn't happen or failed, fix the cause and run the workflow by hand from `main`.
 - **Once the app can be downloaded:** download Apple's black U.S. English "Download on the App
   Store" badge (SVG) from Apple's marketing resources, add it unchanged as
   `site/assets/app-store-badge.svg`, list it in `THIRD_PARTY.md` and `TRADEMARKS.md` as Apple's

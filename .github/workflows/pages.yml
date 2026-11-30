@@ -8,6 +8,10 @@ name: site
 #   any other branch it fails before building. The github-pages environment's deployment rule
 #   allows the same refs (docs/RELEASING.md, setup step 4). A tag publishes only a commit on main
 #   or on its release branch (release-X.Y.Z or release/X.Y.Z).
+# - Each January 1, shortly after 00:00 UTC, a scheduled run builds main and publishes it, as a run
+#   by hand from main does, so the footer's copyright years reach the new year (issue #209) with
+#   no code change and no version bump. GitHub runs schedules on the default branch only, and may
+#   start them late when it is busy. A run by hand from main does the same at any time.
 # - A pull request that touches the site or one of its sources builds and checks with
 #   --preview and never publishes; its build is uploaded as an artifact to open locally.
 #   --preview skips only the policy's draft markers, and its version and date rules while those
@@ -20,6 +24,10 @@ on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]
   workflow_dispatch:
+  schedule:
+    # 00:17 UTC on January 1: the new year's copyright years (issue #209). Off the hour, when
+    # GitHub's scheduled runs are busiest.
+    - cron: "17 0 1 1 *"
   pull_request:
     paths:
       - "site/**"
@@ -67,6 +75,16 @@ jobs:
             refs/heads/main|refs/heads/release-*|refs/heads/release/*) echo "Publishing from $REF" ;;
             *) echo "::error::A run by hand publishes only from main or a release branch (release-* or release/*), not from $REF."; exit 1 ;;
           esac
+      - name: A scheduled run publishes only from main
+        if: github.event_name == 'schedule'
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          if [ "$REF" != "refs/heads/main" ]; then
+            echo "::error::A scheduled run publishes only from main, not from $REF."
+            exit 1
+          fi
+          echo "Publishing from $REF for the new year"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The "Last updated" checks read the history of the policy and content files.
@@ -131,10 +149,11 @@ jobs:
 
   deploy:
     name: site deploy
-    # An allowlist: a release tag, or a run by hand from main or a release branch. Any other event
-    # or ref, including a trigger added later, never deploys.
+    # An allowlist: a release tag, a run by hand from main or a release branch, or the January 1
+    # run from main. Any other event or ref, including a trigger added later, never deploys.
     if: >-
       (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
+      (github.event_name == 'schedule' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' ||
       startsWith(github.ref, 'refs/heads/release-') || startsWith(github.ref, 'refs/heads/release/')))
     needs: build

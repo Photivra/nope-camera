@@ -6,6 +6,7 @@ fresh git repository, so the "Last updated" rules can be tested), with site/node
 in for the Tailwind CLI. Standard library only.
 """
 import datetime
+import importlib.util
 import json
 import os
 import pathlib
@@ -336,6 +337,52 @@ def build_cases(base):
         failures.append("a recorded pass: the page doesn't show the declared features and the pass")
 
 
+def copyright_cases(tree, good):
+    """The site's copyright years: 2026 alone in 2026, then 2026 to the build's year (issue #209)."""
+    global passed
+    spec = importlib.util.spec_from_file_location("build_site", tree / "scripts/build-site.py")
+    build_site = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(build_site)
+    holder = (tree / "store/metadata/en-US/copyright.txt").read_text(encoding="utf-8").strip().split(" ", 1)[1]
+    cases = [
+        ("copyright years: 2026", build_site.copyright_years(2026), "2026"),
+        ("copyright years: 2027", build_site.copyright_years(2027), "2026\u20132027"),
+        ("copyright years: 2031", build_site.copyright_years(2031), "2026\u20132031"),
+        ("copyright notice: 2026", build_site.copyright_notice(2026), f"2026 {holder}"),
+        ("copyright notice: 2027", build_site.copyright_notice(2027), f"2026\u20132027 {holder}"),
+    ]
+    store_file = tree / "store/metadata/en-US/copyright.txt"
+    original = store_file.read_text(encoding="utf-8")
+    # The App Store line may carry its own range once a release writes one; the site's years
+    # still come from the build.
+    store_file.write_text(f"2026\u20132027 {holder}\n", encoding="utf-8")
+    cases.append(("copyright notice: the store line's range is ignored", build_site.copyright_notice(2028), f"2026\u20132028 {holder}"))
+    store_file.write_text(original, encoding="utf-8")
+    for name, got, want in cases:
+        if got != want:
+            failures.append(f"{name}: {got!r}, expected {want!r}")
+        else:
+            passed += 1
+    store_file.write_text(f"{holder}\n", encoding="utf-8")
+    try:
+        build_site.copyright_notice(2027)
+        failures.append("copyright notice: a store line without a year: expected to fail, passed")
+    except build_site.BuildError as error:
+        if "isn't a year" in str(error):
+            passed += 1
+        else:
+            failures.append(f"copyright notice: a store line without a year failed with {error}")
+    store_file.write_text(original, encoding="utf-8")
+    # Every page's footer carries the notice for the build's year, UTC.
+    years = build_site.copyright_years(datetime.datetime.now(datetime.timezone.utc).year)
+    for page in sorted(good.rglob("*.html")):
+        if f"\u00a9 {years} {holder}." not in page.read_text(encoding="utf-8"):
+            failures.append(f"copyright footer: {page.relative_to(good)} has no \u201c\u00a9 {years} {holder}.\u201d")
+            break
+    else:
+        passed += 1
+
+
 def tree_policy_done(tree):
     """Dates the finished policy today, so a publishing build reaches the later rules."""
     policy = tree / "docs/store/privacy-policy-draft.md"
@@ -365,6 +412,7 @@ def main():
         expect("a preview build", build(tree, good), True)
         expect("the checks pass on a good build", check(tree, good), True)
         page_cases(tree, good)
+        copyright_cases(tree, good)
         build_cases(base)
     for failure in failures:
         print(f"FAIL {failure}", file=sys.stderr)
