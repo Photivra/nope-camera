@@ -258,6 +258,12 @@ struct CameraReadyView: View {
         model.drive.isBusy || model.astro.isRunning || model.manual.intervalProgress != nil || model.bracketing.isRunning
     }
 
+    /// Whether a burst, focus bracket or astro run is taking its frames: they have no preview,
+    /// so the Last Photo spot shows the neutral Saving tile for as long as they run.
+    private var runsFrames: Bool {
+        model.drive.burstProgress != nil || model.astro.isRunning || model.bracketing.isRunning
+    }
+
     /// Whether a countdown or series runs or is paused, so leaving for Photos would interrupt
     /// it and Open Photos isn't offered (docs/design/device-feedback-1.0.md, decision 4).
     private var isSeriesUnderWay: Bool {
@@ -380,6 +386,11 @@ struct CameraReadyView: View {
         // Keep Screen On is used only while no sheet is over the camera (SeriesScreen).
         .preference(key: CameraCoveredPreference.self, value: presentsOwnSheet)
         .task { await recordCaptureResults() }
+        .task(id: model.pendingPhoto?.number) { await announceSlowSave() }
+        // A failed photo goes with its message, whichever way the message closes (decision 9).
+        .onChange(of: bannerError == nil) { _, isClosed in
+            if isClosed { model.dropNotSavedPhoto() }
+        }
         .onChange(of: model.selectedLensID, initial: true) { _, id in
             openControl = nil
             showsExposureDial = false
@@ -888,11 +899,16 @@ struct CameraReadyView: View {
             ThumbnailSlot(
                 photos: sessionPhotos,
                 image: sessionPhotos?.last?.thumbnail.flatMap(Image.photo),
-                isBusy: model.captureStatus == .capturing || model.captureStatus == .saving,
+                // Unchanged from the press until the camera returns the photo (design 3.2).
+                isBusy: LastPhotoSpot.showsSaving(model.captureStatus, runsFrames: runsFrames),
                 openViewer: { Task { await model.send(.setViewerOpen(true)) } },
                 openPhoto: openPhotosApp.map { open in { open() } },
                 showDetails: { showsPhotoDetails = true },
-                isSeriesRunning: isSeriesUnderWay
+                isSeriesRunning: isSeriesUnderWay,
+                // The photo not saved yet, or not saved: dimmed, and never a button (issue #129).
+                pending: model.pendingPhoto,
+                showsFailure: bannerError != nil,
+                isCapturing: model.captureStatus == .capturing && !runsFrames
             )
             .accessibilityFocused($isLastPhotoFocused)
             .uprightUnit()
@@ -1169,6 +1185,9 @@ struct CameraReadyView: View {
             // Focus peaking is drawn on the picture itself, so the magnifier enlarges it too.
             .overlay { FocusPeakingLayer(model: model) }
             .focusMagnified(model)
+            // The capture's mark: the camera's own exposure start dims the picture only (#129).
+            // Inside the viewfinder's one element, so assistive technologies never meet it.
+            .overlay { PictureDimming(count: model.exposureDimmings) }
             // Reported outside the enlargement, so CameraScreen gets the picture's own frame and
             // enlarges the viewfinder the same way (FocusMagnifier).
             .background { Color.clear.anchorPreference(key: ViewfinderFrame.self, value: .bounds) { ViewfinderAnchors(frame: $0) } }
@@ -1337,6 +1356,21 @@ struct CameraReadyView: View {
             last = status
             record(status)
         }
+    }
+
+    /// Says "Photo taken. Saving." once, at low priority, when the photo the camera returned is
+    /// still saving a second later (decision 11; release-1.1.md, 3.3), so a slow save isn't
+    /// silent. A quicker save gets only its result, as in 1.0.0. Run for each pending photo.
+    private func announceSlowSave() async {
+        guard let pending = model.pendingPhoto, pending.phase == .saving else { return }
+        let start = ContinuousClock.now
+        try? await Task.sleep(for: PendingPhoto.savingAnnouncementDelay)
+        guard !Task.isCancelled, let current = model.pendingPhoto, current.number == pending.number,
+            current.announcesSaving(after: .now - start)
+        else { return }
+        var announcement = AttributedString(PendingPhotoTile.savingAnnouncement(for: current))
+        announcement.accessibilitySpeechAnnouncementPriority = .low
+        AccessibilityNotification.Announcement(announcement).post()
     }
 
     /// Records a capture result: a good save updates the thumbnail quietly, with a light haptic

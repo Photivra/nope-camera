@@ -1835,6 +1835,22 @@
     "Takes photos for %@, starting one every %@." : {
       "comment" : "Under the rows of Interval Shooting, for a series that stops after a time: how long it runs and how its photos are spaced. Each photo starts one interval after the last one started. Both placeholders are durations formatted by the system, such as \"1 hour, 30 minutes\" and \"10 seconds\". Must not claim more than the English. Draft for the Honesty review.",
       "extractionState" : "manual"
+    },
+    "Last photo, saving" : {
+      "comment" : "VoiceOver name of the small picture beside the shutter while the photo just taken is still being checked and added to the photo library. It can't be opened yet. Honesty wording: never says the photo is saved (issue #129, design string 8).",
+      "extractionState" : "manual"
+    },
+    "Last photo, not saved" : {
+      "comment" : "VoiceOver name of the small picture beside the shutter after the photo just taken could not be saved; the message above the picture says why. It can't be opened. Honesty wording (issue #129, design string 11).",
+      "extractionState" : "manual"
+    },
+    "Photo taken. Saving." : {
+      "comment" : "VoiceOver announcement when a photo was taken and is still being checked and added to the photo library a second later. The result is announced after it. Honesty wording: says only that the photo was taken, never that it is saved (issue #129, design string 9).",
+      "extractionState" : "manual"
+    },
+    "Photos taken. Saving." : {
+      "comment" : "VoiceOver announcement when an exposure bracket's photos were taken and are still being checked and added to the photo library a second later. The result is announced after it. Honesty wording: says only that the photos were taken, never that they are saved (issue #129).",
+      "extractionState" : "manual"
     }
   },
   "version" : "1.0"
