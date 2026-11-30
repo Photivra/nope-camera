@@ -107,7 +107,7 @@ extension WatchResult {
         case .saved(let isSigned): !isSigned
         case .savedSeveral(let allSigned): !allSigned
         case .savedBurst(let summary): !summary.allSigned
-        case .notSaved, .notConfirmed, .cancelled, .busy, .notTaken, .notUnderstood: false
+        case .notSaved, .notConfirmed, .notInBurst, .cancelled, .busy, .notTaken, .notUnderstood: false
         }
     }
 
@@ -151,13 +151,14 @@ extension WatchResult {
     }
 
     /// The result of asking for a burst while the camera can't start one, or `nil` when it can
-    /// (issue #181). A camera that is no longer in Burst answers with the existing "busy": the
-    /// request is refused and nothing changed.
+    /// (issue #181). A camera that is no longer in Burst answers ``notInBurst`` ("No photo
+    /// taken.", the owner's decision of 2026-11-30); one that is busy answers "busy".
     ///
     /// - Parameter status: The camera's status when the request arrived, or when its delay ended.
     init?(refusingBurst status: WatchStatus) {
         switch status {
         case .burstReady: return nil
+        case .ready: self = .notInBurst
         case .unavailable(let problem): self = .notTaken(problem)
         default: self = .busy
         }

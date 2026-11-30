@@ -28,6 +28,29 @@ struct RemoteShutterView: View {
     /// Whether the Delay list is shown.
     @State private var isChoosingDelay = false
 
+    /// Whether the screen is as narrow as the 40 mm watch's, measured from the column.
+    @State private var isSmallestWatch = false
+
+    #if DEBUG
+    /// Debug builds only: whether the chip's words are cut short.
+    @State private var isChipCut = false
+    #endif
+
+    #if DEBUG
+    /// Debug builds only: how the column fits the screen, for the UI tests.
+    @State private var columnFit: ColumnFit?
+    #endif
+
+    /// The widest screen, in points, that counts as the smallest watch: the 40 mm is 162 points
+    /// wide and the 41 mm 176 (docs/design/release-1.1.md, 26.7).
+    static let smallestWatchWidth: CGFloat = 170
+
+    /// The gap of the column in the compact fit: 4 points, where 8 are the default.
+    static let compactGap = NopeSpace.xxs
+
+    /// The unusable main button's height in the compact fit: 44 points, the smallest target.
+    static let compactButtonHeight = NopeSize.minTarget
+
     /// The smallest height of the main button: 56 points, the tile minimum
     /// (docs/design/watch.html: "at least 56 pt tall and full width"). A label that wraps, in a
     /// long language or at a large text size, makes the button taller.
@@ -38,7 +61,7 @@ struct RemoteShutterView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: NopeSpace.xs) {
+                VStack(spacing: isCompact ? Self.compactGap : NopeSpace.xs) {
                     statusElement
                     mainButton
                     if let instruction {
@@ -56,8 +79,16 @@ struct RemoteShutterView: View {
                     }
                 }
             }
+            .onScrollGeometryChange(for: ColumnFit.self) { geometry in
+                ColumnFit(geometry)
+            } action: { _, fit in
+                isSmallestWatch = CGFloat(fit.width) <= Self.smallestWatchWidth
+                #if DEBUG
+                columnFit = fit
+                #endif
+            }
             #if DEBUG
-            .modifier(TextSizeProof())
+            .modifier(TextSizeProof(columnFit: columnFit))
             #endif
             .toolbar {
                 if !isAccessibilitySize {
@@ -86,14 +117,28 @@ struct RemoteShutterView: View {
             switch new {
             case .countingDown(let seconds): announce(WatchText.countdown(seconds))
             case .countingDownToBurst(let seconds): announce(WatchText.burstCountdown(seconds))
+            // Once, when the watch's burst begins: from Burst ready or its countdown, not when the
+            // burst shows again after the link came back.
             case .burstRunning where remote.isAwaitingBurst:
-                if case .burstRunning = old {} else { announce(WatchText.burstStarted) }
+                switch old {
+                case .burstReady, .countingDownToBurst: announce(WatchText.burstStarted)
+                default: break
+                }
             default: break
             }
         }
         .onChange(of: remote.lastResult) { _, new in
             if let new { announce(WatchText.announcement(for: new)) }
         }
+    }
+
+    /// The compact fit on the smallest watch (the owner, 2026-11-30): for a state whose main
+    /// button can't be used and that has an instruction (a two-line warning with a two-line
+    /// instruction), at the default text sizes, the column's gaps are 4 points and the button 44
+    /// points tall, so the state fits above the bottom bar; if it still doesn't, the rest
+    /// scrolls.
+    private var isCompact: Bool {
+        isSmallestWatch && !isAccessibilitySize && instruction != nil && !remote.isMainActionEnabled
     }
 
     /// Whether the text size is an accessibility size, where the bottom bar's items become rows.
@@ -151,7 +196,8 @@ struct RemoteShutterView: View {
                 Image(systemName: WatchText.symbol(for: action))
             }
         }
-        .buttonStyle(MainButtonStyle(isOutlineOnly: isLuminanceReduced))
+        .buttonStyle(MainButtonStyle(
+            isOutlineOnly: isLuminanceReduced, minHeight: isCompact ? Self.compactButtonHeight : Self.buttonMinHeight))
         .disabled(!remote.isMainActionEnabled)
         .accessibilityLabel(Text(verbatim: WatchText.spokenLabel(for: action)))
         .accessibilityInputLabels([Text(verbatim: WatchText.label(for: action)), Text(verbatim: WatchText.spokenLabel(for: action))])
@@ -197,10 +243,8 @@ struct RemoteShutterView: View {
                     .accessibilityHidden(true)
             }
         }
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: WatchText.delay))
         .accessibilityValue(Text(verbatim: WatchText.name(of: remote.delay)))
-        .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("WatchDelay")
     }
 
@@ -240,11 +284,18 @@ struct RemoteShutterView: View {
                     if let burst = presentation.burst {
                         // The count beside the age, or the age alone where it doesn't fit (26.7).
                         ViewThatFits(in: .horizontal) {
-                            Text(verbatim: WatchText.burstChip(count: burst.saved, age: age))
-                            Text(verbatim: WatchText.age(age))
+                            ChipText(WatchText.burstChip(count: burst.saved, age: age))
+                            ChipText(WatchText.age(age))
+                        }
+                    } else if age == .justNow {
+                        // "Just now", or "now" where it doesn't fit beside Delay (the owner,
+                        // 2026-11-30); VoiceOver still says "just now".
+                        ViewThatFits(in: .horizontal) {
+                            ChipText(WatchText.age(age))
+                            ChipText(WatchText.nowAlone)
                         }
                     } else {
-                        Text(verbatim: WatchText.age(age))
+                        ChipText(WatchText.age(age))
                     }
                 }
                 .font(.footnote.weight(.semibold))
@@ -252,6 +303,11 @@ struct RemoteShutterView: View {
             }
             .accessibilityLabel(Text(verbatim: WatchText.spokenLastResult(result, burst: presentation.burst, age: age)))
             .accessibilityIdentifier("WatchResult")
+            #if DEBUG
+            // Debug builds only: whether the chip's words are cut short, for the UI tests.
+            .onPreferenceChange(ChipCutKey.self) { isChipCut = $0 }
+            .accessibilityValue(Text(verbatim: isChipCut ? "cut" : "whole"))
+            #endif
         }
     }
 
@@ -278,9 +334,7 @@ struct RemoteShutterView: View {
                         .accessibilityHidden(true)
                 }
             }
-            .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: WatchText.spokenLastResult(result, burst: presentation.burst, age: age)))
-            .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("WatchResult")
         }
     }
@@ -322,6 +376,9 @@ struct MainButtonStyle: ButtonStyle {
     /// Whether to draw only the outline: Always On, with the wrist down.
     let isOutlineOnly: Bool
 
+    /// The button's smallest height, in points.
+    let minHeight: CGFloat
+
     /// Whether the button can be used.
     @Environment(\.isEnabled) private var isEnabled
 
@@ -331,8 +388,7 @@ struct MainButtonStyle: ButtonStyle {
     /// The dashes of an unavailable button's outline, in points: drawn and skipped.
     static let unavailableDash: [CGFloat] = [4, 3]
 
-    /// The label, full width, at least ``RemoteShutterView/buttonMinHeight`` tall, on its fill or
-    /// in its outline.
+    /// The label, full width, at least ``minHeight`` tall, on its fill or in its outline.
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)
@@ -340,7 +396,7 @@ struct MainButtonStyle: ButtonStyle {
             // Dimmed, at least 3:1 on black (decision 51): the secondary label measures about 9:1.
             .foregroundStyle(isEnabled ? NopeColor.label : NopeColor.labelSecondary)
             .padding(.horizontal, NopeSpace.s)
-            .frame(maxWidth: .infinity, minHeight: RemoteShutterView.buttonMinHeight)
+            .frame(maxWidth: .infinity, minHeight: minHeight)
             .background {
                 if isEnabled, !isOutlineOnly {
                     Capsule().fill(NopeColor.controlFill)
@@ -393,14 +449,124 @@ struct StatusLineView: View {
 /// tests can prove that a launch at the largest size really used it (issue #198;
 /// docs/design/release-1.1.md, 26.8).
 struct TextSizeProof: ViewModifier {
+    /// How the column fits the screen, or `nil` before it is measured.
+    let columnFit: ColumnFit?
+
     /// The text size in use.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    /// The content, with the size as the value of an identified element.
+    /// The content, with the size, and whether the column fits, as the value of an identified
+    /// element: "accessibility5, fits, content …" or "large, scrolls, content …".
     func body(content: Content) -> some View {
         content
             .accessibilityIdentifier("WatchScreen")
-            .accessibilityValue(Text(verbatim: String(describing: dynamicTypeSize)))
+            .accessibilityValue(Text(verbatim: "\(sizeName), \(fitDescription)"))
+    }
+
+    /// The text size's name, as `DynamicTypeSize` names its cases: "large", "accessibility5".
+    private var sizeName: String {
+        switch dynamicTypeSize {
+        case .xSmall: "xSmall"
+        case .small: "small"
+        case .medium: "medium"
+        case .large: "large"
+        case .xLarge: "xLarge"
+        case .xxLarge: "xxLarge"
+        case .xxxLarge: "xxxLarge"
+        case .accessibility1: "accessibility1"
+        case .accessibility2: "accessibility2"
+        case .accessibility3: "accessibility3"
+        case .accessibility4: "accessibility4"
+        case .accessibility5: "accessibility5"
+        @unknown default: "unknown"
+        }
+    }
+
+    /// "fits" or "scrolls", with the measures: "fits, content 84 in 124".
+    private var fitDescription: String {
+        guard let fit = columnFit else { return "not measured" }
+        let measures = "content \(fit.contentHeight) in \(fit.visibleHeight)"
+        return "\(fit.fits ? "fits" : "scrolls"), \(measures)"
+    }
+}
+#endif
+
+/// Whether the column fits its scroll view: its content no taller than the space between the
+/// bars. Measures are rounded to whole points, so a change of a fraction doesn't redraw the view.
+struct ColumnFit: Equatable {
+    /// The scroll view's width, in whole points.
+    let width: Int
+
+    /// The content's height, in whole points.
+    let contentHeight: Int
+
+    /// The height the content is seen in, between the bars, in whole points.
+    let visibleHeight: Int
+
+    /// Whether the content fits without scrolling.
+    var fits: Bool {
+        contentHeight <= visibleHeight
+    }
+
+    /// The fit of a scroll view's geometry.
+    ///
+    /// - Parameter geometry: The scroll geometry.
+    init(_ geometry: ScrollGeometry) {
+        width = Int(geometry.containerSize.width.rounded())
+        // On watchOS the container is already the area between the bars: the 40 mm watch
+        // measured a container of 124 points with insets of 32 and 40 in its 197-point window.
+        visibleHeight = Int(geometry.containerSize.height.rounded())
+        contentHeight = Int(geometry.contentSize.height.rounded())
+    }
+}
+
+/// The chip's words, on one line. In Debug builds it reports whether its words are cut short
+/// (``ChipCutKey``), so the UI tests can check the chip (issue #171).
+struct ChipText: View {
+    /// The words.
+    let text: String
+
+    #if DEBUG
+    /// The width the words need on one line.
+    @State private var neededWidth: CGFloat = 0
+
+    /// The width they were given.
+    @State private var givenWidth: CGFloat = 0
+    #endif
+
+    /// The words, on one line.
+    ///
+    /// - Parameter text: The words.
+    init(_ text: String) {
+        self.text = text
+    }
+
+    /// The words.
+    var body: some View {
+        Text(verbatim: text)
+            .lineLimit(1)
+            #if DEBUG
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { givenWidth = $0 }
+            .background {
+                Text(verbatim: text)
+                    .fixedSize()
+                    .hidden()
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { neededWidth = $0 }
+            }
+            .preference(key: ChipCutKey.self, value: neededWidth > givenWidth + 0.5)
+            #endif
+    }
+}
+
+#if DEBUG
+/// Debug builds only: whether the chip's words are cut short.
+struct ChipCutKey: PreferenceKey {
+    /// Not cut.
+    static let defaultValue = false
+
+    /// Cut when any part is cut.
+    static func reduce(value: inout Bool, nextValue: () -> Bool) {
+        value = value || nextValue()
     }
 }
 #endif

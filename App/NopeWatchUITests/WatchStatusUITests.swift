@@ -52,6 +52,12 @@ extension NopeWatchUITests {
         XCTAssertEqual(button.label, state.label, state.scenario)
         XCTAssertEqual(button.isEnabled, state.isEnabled, state.scenario)
         let window = app.windows.firstMatch.frame
+        // At the default text size the column fits above the bottom bar (26.7; with the compact
+        // fit on 40 mm, the owner's decision of 2026-11-30), measured by the app in Debug builds.
+        XCTAssertTrue(columnFits(in: app), "\(state.scenario): the column scrolls at \(window.size): \(String(describing: app.descendants(matching: .any)["WatchScreen"].value))")
+        if lastResult(in: app).exists {
+            XCTAssertEqual(lastResult(in: app).value as? String, "whole", "\(state.scenario): the chip's words are cut short")
+        }
         for element in [status(in: app), button, app.buttons["WatchDelay"]] {
             XCTAssertTrue(isInside(element.frame, window), "\(state.scenario): \(element) is cut by the edge of \(window): \(element.frame)")
         }
@@ -185,6 +191,7 @@ extension NopeWatchUITests {
         for state in Self.statesAtLaunch {
             let app = launch(state.scenario, extraArguments: Self.largestTextSize)
             XCTAssertTrue(waitForLabel(status(in: app), state.status), "\(state.scenario): \(status(in: app).label)")
+            XCTAssertEqual(textSize(in: app), Self.largestTextSizeName, "\(state.scenario): the largest text size was not applied")
             let window = app.windows.firstMatch.frame
             XCTAssertTrue(isInside(status(in: app).frame, window), state.scenario)
             XCTAssertLessThan(app.buttons[state.button].frame.minY, window.maxY, "\(state.scenario): the button starts on the first screen")

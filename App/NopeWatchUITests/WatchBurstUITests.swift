@@ -114,6 +114,12 @@ extension NopeWatchUITests {
         XCTAssertTrue(stopButton(in: app).waitForExistence(timeout: 10))
         XCTAssertEqual(stopButton(in: app).label, "Stop Burst")
         XCTAssertFalse(stopButton(in: app).isEnabled)
+        // On 40 mm, with the compact fit, this state is still 13 points taller than the space
+        // between the bars (137 in 124, measured 2026-11-30), so the rest scrolls (the owner,
+        // 2026-11-30). On the larger watches it fits.
+        if app.windows.firstMatch.frame.height > Self.smallestWatchHeight {
+            XCTAssertTrue(columnFits(in: app), "the link lost during a burst fits")
+        }
         attachScreenshot(of: app, named: "watch-burst-out-of-reach")
         try audit(app)
     }

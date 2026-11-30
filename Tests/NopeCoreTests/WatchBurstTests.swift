@@ -133,7 +133,8 @@ struct WatchBurstTests {
             #expect(WatchResult(refusingBurst: status) == .busy)
         }
         #expect(WatchResult(refusingBurst: .burstReady) == nil)
-        #expect(WatchResult(refusingBurst: .ready) == .busy, "no longer in Burst")
+        #expect(WatchResult(refusingBurst: .ready) == .notInBurst, "no longer in Burst")
+        #expect(!WatchResult.notInBurst.includesUnsignedPhotos)
         #expect(WatchResult(refusingBurst: .countingDown(secondsLeft: 3)) == .busy)
         #expect(WatchResult(refusingBurst: .busy) == .busy)
         #expect(WatchResult(refusingBurst: .unavailable(.notRunning)) == .notTaken(.notRunning))
@@ -220,7 +221,7 @@ struct WatchBurstTests {
         let (model, _) = await makeModel(clock: clock)
         await model.send(.drive(.setMode(.single)))
         let server = WatchCommandServer(model: model, inbox: ShortcutInbox(), link: FakeWatchLink())
-        #expect(update(await server.reply(to: command(.startBurst(delay: .none)))) == PhoneUpdate(status: .ready, result: .busy))
+        #expect(update(await server.reply(to: command(.startBurst(delay: .none)))) == PhoneUpdate(status: .ready, result: .notInBurst))
         let stopped = CameraModel(backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: CameraModelTests.saver())
         await stopped.send(.drive(.setMode(.burst)))
         let stoppedServer = WatchCommandServer(model: stopped, inbox: ShortcutInbox(), link: FakeWatchLink())
@@ -275,6 +276,41 @@ struct WatchBurstTests {
         #expect(link.sent.last == PhoneUpdate(status: .burstReady, result: .cancelled))
         #expect(probe.reached == 0)
         #expect(!server.isCountingDownToBurst)
+    }
+
+    /// A burst that doesn't begin never reports the photos of an earlier press (review F1).
+    @Test func aBurstThatDoesNotBeginReportsNoEarlierPhotos() async {
+        let clock = FakeClock()
+        let (model, probe) = await makeModel(clock: clock)
+        let earlier = SavedPhoto(formats: [.raw], isProcessedFallback: false, signature: .signed, metadata: [:])
+        model.lastPressPhotos = [earlier, earlier]
+        let link = FakeWatchLink()
+        let server = WatchCommandServer(model: model, inbox: ShortcutInbox(), link: link)
+        // A held press has asked for a burst that hasn't begun: Start Burst would be ignored.
+        model.drive.prepareBurst(start: .held)
+        _ = await server.reply(to: command(.startBurst(delay: .none)))
+        await waitUntil { !link.sent.isEmpty }
+        #expect(link.sent.last?.result == .busy)
+        #expect(probe.reached == 0)
+        model.drive.abandonPreparedBurst()
+        #expect(model.drive.lastBurst == nil)
+        // A burst that begins reports only its own photos.
+        let gate = CaptureGate()
+        let (fresh, freshProbe) = await makeModel(clock: clock, gate: gate, heldCapture: 2)
+        fresh.lastPressPhotos = [earlier, earlier, earlier]
+        let freshLink = FakeWatchLink()
+        let freshServer = WatchCommandServer(model: fresh, inbox: ShortcutInbox(), link: freshLink)
+        _ = await freshServer.reply(to: command(.startBurst(delay: .none)))
+        await waitUntil { freshProbe.reached == 2 }
+        _ = await freshServer.reply(to: command(.stopBurst))
+        await gate.open()
+        await waitUntil { !freshLink.sent.isEmpty }
+        guard case .savedBurst(let summary) = freshLink.sent.last?.result else {
+            Issue.record("a burst result")
+            return
+        }
+        #expect(summary.saved == 2)
+        #expect(!summary.allSigned, "its own unsigned photos, not the earlier signed ones")
     }
 
     @Test func aCameraThatStopsDuringTheDelayTakesNoBurst() async {
@@ -535,6 +571,19 @@ struct WatchBurstTests {
         #expect(remote.lastResult == .savedBurst(summary))
         #expect(!remote.isAwaitingBurst)
         // A lost link with no burst of the watch's is the plain warning.
+        link.reply = { _ in WatchMessageCoding.encode(PhoneUpdate(status: .burstReady)) }
+        await remote.startBurst()
+        remote.receive(WatchMessageCoding.encode(PhoneUpdate(status: .burstRunning(count: 2))))
+        await remote.reachabilityChanged(isReachable: false)
+        #expect(remote.isAwaitingBurst)
+        // Back with a status that shows no burst and no result (review F2): no longer awaited.
+        link.reply = { _ in WatchMessageCoding.encode(PhoneUpdate(status: .burstSaving(count: 2))) }
+        await remote.reachabilityChanged(isReachable: true)
+        #expect(remote.isAwaitingBurst, "still under way")
+        link.reply = { _ in WatchMessageCoding.encode(PhoneUpdate(status: .burstReady)) }
+        await remote.refresh()
+        #expect(!remote.isAwaitingBurst)
+        #expect(remote.display == .burstReady && remote.canStartBurst)
         await remote.reachabilityChanged(isReachable: false)
         #expect(remote.display == .phoneNotReachable)
     }

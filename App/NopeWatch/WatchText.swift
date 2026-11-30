@@ -256,8 +256,8 @@ enum WatchText {
             String(localized: "Timer canceled. No photo taken.", comment: "Watch result: the self-timer was canceled, so no photo was taken.")
         case .busy:
             String(localized: "The camera was busy. No photo taken.", comment: "Watch result: the phone was already taking a photo, counting down or in a burst, or was no longer in Burst, so nothing was taken.")
-        case .notTaken:
-            String(localized: "No photo taken.", comment: "Watch result: nothing was taken because the phone's camera wasn't available; the status line says why.")
+        case .notTaken, .notInBurst:
+            String(localized: "No photo taken.", comment: "Watch result: nothing was taken because the phone's camera wasn't available, or was no longer in Burst when a burst was asked for; the status line says how the camera is now.")
         case .notUnderstood:
             status(for: .otherVersion).text
         }
@@ -308,10 +308,16 @@ enum WatchText {
     static func burstChip(count: Int, age: WatchRemote.ResultAge) -> String {
         let shortAge =
             switch age {
-            case .justNow: String(localized: "now", comment: "Watch, the chip after a burst: the age under a minute, after the count, as in \"12 · now\".")
+            case .justNow: nowAlone
             case .minutes: self.age(age)
             }
         return String(localized: "\(count) · \(shortAge)", comment: "Watch, the chip after a burst: the number of photos saved and the age, such as \"12 · 1 min\" or \"12 · now\".")
+    }
+
+    /// "now": the chip's age under a minute where "Just now" doesn't fit, alone or after a
+    /// burst's count (string 251).
+    static var nowAlone: String {
+        String(localized: "now", comment: "Watch, the chip: the age under a minute where \"Just now\" doesn't fit, alone or after a burst's count, as in \"12 · now\".")
     }
 
     /// The age in words for VoiceOver and the sheet, such as "2 minutes".

@@ -395,6 +395,10 @@ public final class WatchRemote {
         isOtherVersion = false
         status = update.status
         if let result = update.result { finish(with: result, unsignedReason: update.unsignedReason) }
+        // A burst of the watch's whose result was lost (it came while the watch was out of
+        // reach and the phone's app restarted): once the phone shows no burst and nothing is
+        // awaited, it is no longer the watch's burst.
+        if isAwaitingBurst, !isAwaitingResult, !update.status.isBurstUnderWay { isAwaitingBurst = false }
     }
 
     /// Ends the wait for a result.
@@ -502,10 +506,20 @@ public struct WatchResultPresentation: Equatable, Sendable {
             mark = .timer
             lines = []
             burst = nil
-        case .notSaved, .notConfirmed, .busy, .notTaken, .notUnderstood:
+        case .notSaved, .notConfirmed, .notInBurst, .busy, .notTaken, .notUnderstood:
             mark = .warning
             lines = []
             burst = nil
+        }
+    }
+}
+
+extension WatchStatus {
+    /// Whether a burst is counting down, running or saving.
+    var isBurstUnderWay: Bool {
+        switch self {
+        case .countingDownToBurst, .burstRunning, .burstSaving: true
+        case .ready, .burstReady, .countingDown, .busy, .unavailable: false
         }
     }
 }

@@ -122,6 +122,10 @@ public enum WatchResult: Equatable, Codable, Sendable {
     /// it was saved or that it wasn't.
     case notConfirmed
 
+    /// A burst was asked for, but the phone's camera is no longer in Burst: nothing was started.
+    /// Say no photo was taken (string 164); the status line shows the camera ready.
+    case notInBurst
+
     /// The countdown was cancelled, on the watch or on the phone. Say no photo was taken.
     case cancelled
 

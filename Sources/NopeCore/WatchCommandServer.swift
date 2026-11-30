@@ -233,6 +233,12 @@ public final class WatchCommandServer {
         }
         // The camera may have changed during the countdown: the same refusals as at the start.
         if let refusal = WatchResult(refusingBurst: status) { return (refusal, nil) }
+        // A shutter press that has asked for a held burst which hasn't begun: Start Burst would
+        // be ignored, so it is refused here.
+        if model.drive.isBurstPrepared { return (.busy, nil) }
+        // A burst that doesn't begin must not report the photos of an earlier press: its result
+        // is read from these, which a burst that begins fills.
+        model.lastPressPhotos = []
         burstGuard.begin(model: model, isWatchReachable: link.isWatchReachable)
         await model.send(.drive(.startBurst))
         let endedByLostLink = burstGuard.end(model.drive.lastBurst)

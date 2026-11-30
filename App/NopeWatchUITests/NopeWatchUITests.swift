@@ -53,11 +53,31 @@ final class NopeWatchUITests: XCTestCase {
         XCTAssertTrue(waitForLabel(status(in: app), words), status(in: app).label)
         let screen = app.descendants(matching: .any)["WatchScreen"]
         XCTAssertTrue(screen.waitForExistence(timeout: 10))
-        XCTAssertEqual(screen.value as? String, Self.largestTextSizeName, "the largest text size was not applied")
+        XCTAssertEqual(textSize(in: app), Self.largestTextSizeName, "the largest text size was not applied")
         XCTAssertGreaterThan(
             status(in: app).frame.height, defaultHeight,
             "the largest text size was not applied: the status line is \(status(in: app).frame.height) points tall, \(defaultHeight) at the default size")
         return app
+    }
+
+    /// The text size the app reports in Debug builds (the first part of the `WatchScreen`
+    /// element's value), or `nil`.
+    @MainActor
+    func textSize(in app: XCUIApplication) -> String? {
+        let screen = app.descendants(matching: .any)["WatchScreen"]
+        guard screen.waitForExistence(timeout: 10), let value = screen.value as? String else { return nil }
+        return value.components(separatedBy: ", ").first
+    }
+
+    /// Whether the app reports, in Debug builds, that its column fits the screen without
+    /// scrolling (the second part of the `WatchScreen` element's value).
+    @MainActor
+    func columnFits(in app: XCUIApplication) -> Bool {
+        let screen = app.descendants(matching: .any)["WatchScreen"]
+        guard screen.waitForExistence(timeout: 10), let value = screen.value as? String else { return false }
+        let parts = value.components(separatedBy: ", ")
+        if parts.count > 1, parts[1] != "fits" { XCTContext.runActivity(named: "column: \(value)") { _ in } }
+        return parts.count > 1 && parts[1] == "fits"
     }
 
     /// Runs every accessibility audit and fails with each issue's element, so a failure says

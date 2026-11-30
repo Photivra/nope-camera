@@ -132,7 +132,7 @@ struct IntentContentTests {
         case intervalBlockedByAstro, intervalNotShorterThanTime, intervalStopped, noIntervalRunning, focusRangeSet
         case focusRangeUnavailable, photoSizeSet, noPhotoSizeChoice, bracketUnavailable, focusBracketUnavailable
         case focusBracketStopped, focusBracketBlockedByAstro, savedSome, cameraUnavailable, presetApplied
-        case presetUnavailable
+        case presetUnavailable, timerFinishedWithoutPhoto, photoNotConfirmed
     }
 
     /// The case of an outcome. Exhaustive: a new case doesn't compile until it is added here.
@@ -169,6 +169,8 @@ struct IntentContentTests {
         case .cameraUnavailable: .cameraUnavailable
         case .presetApplied: .presetApplied
         case .presetUnavailable: .presetUnavailable
+        case .timerFinishedWithoutPhoto: .timerFinishedWithoutPhoto
+        case .photoNotConfirmed: .photoNotConfirmed
         }
     }
 
@@ -210,6 +212,8 @@ struct IntentContentTests {
                     choice: .saved(UUID()), name: "Night walk", isApplied: false,
                     notices: [.locationNotAllowed, .lensUnavailable], keptPrivacySettings: true))
         case .presetUnavailable: .presetUnavailable
+        case .timerFinishedWithoutPhoto: .timerFinishedWithoutPhoto
+        case .photoNotConfirmed: .photoNotConfirmed
         }
     }
 
@@ -224,7 +228,7 @@ struct IntentContentTests {
 
     /// The cases of ``WatchResult``.
     enum WatchCase: CaseIterable {
-        case saved, savedSeveral, notSaved, cancelled, busy, notTaken, notUnderstood
+        case saved, savedSeveral, savedBurst, notSaved, notConfirmed, notInBurst, cancelled, busy, notTaken, notUnderstood
     }
 
     /// The case of a watch result. Exhaustive: a new case doesn't compile until it is added here.
@@ -232,7 +236,10 @@ struct IntentContentTests {
         switch result {
         case .saved: .saved
         case .savedSeveral: .savedSeveral
+        case .savedBurst: .savedBurst
         case .notSaved: .notSaved
+        case .notConfirmed: .notConfirmed
+        case .notInBurst: .notInBurst
         case .cancelled: .cancelled
         case .busy: .busy
         case .notTaken: .notTaken
@@ -245,7 +252,10 @@ struct IntentContentTests {
         switch kind {
         case .saved: .saved(isSigned: false)
         case .savedSeveral: .savedSeveral(allSigned: true)
+        case .savedBurst: .savedBurst(WatchBurstSummary(saved: 12, allSigned: false, seconds: 4.9, rate: 2.4, endedByLostLink: true))
         case .notSaved: .notSaved
+        case .notConfirmed: .notConfirmed
+        case .notInBurst: .notInBurst
         case .cancelled: .cancelled
         case .busy: .busy
         case .notTaken: .notTaken(.permissionDenied)
@@ -270,14 +280,18 @@ struct IntentContentTests {
 
     /// The cases of ``WatchStatus``.
     enum WatchStatusCase: CaseIterable {
-        case ready, countingDown, busy, unavailable
+        case ready, burstReady, countingDown, countingDownToBurst, burstRunning, burstSaving, busy, unavailable
     }
 
     /// The case of a watch status. Exhaustive: a new case doesn't compile until it is added here.
     static func kind(of status: WatchStatus) -> WatchStatusCase {
         switch status {
         case .ready: .ready
+        case .burstReady: .burstReady
         case .countingDown: .countingDown
+        case .countingDownToBurst: .countingDownToBurst
+        case .burstRunning: .burstRunning
+        case .burstSaving: .burstSaving
         case .busy: .busy
         case .unavailable: .unavailable
         }
@@ -287,7 +301,11 @@ struct IntentContentTests {
     static func sample(of kind: WatchStatusCase) -> WatchStatus {
         switch kind {
         case .ready: .ready
+        case .burstReady: .burstReady
         case .countingDown: .countingDown(secondsLeft: 3)
+        case .countingDownToBurst: .countingDownToBurst(secondsLeft: 7)
+        case .burstRunning: .burstRunning(count: 12)
+        case .burstSaving: .burstSaving(count: 12)
         case .busy: .busy
         case .unavailable: .unavailable(.noCamera)
         }
@@ -302,7 +320,7 @@ struct IntentContentTests {
 
     /// The cases of ``WatchCommand``, what the watch asks the phone.
     enum WatchCommandCase: CaseIterable {
-        case requestStatus, takePhoto, cancelTimer
+        case requestStatus, takePhoto, cancelTimer, startBurst, stopBurst
     }
 
     /// The case of a watch command. Exhaustive: a new case doesn't compile until it is added here.
@@ -311,6 +329,8 @@ struct IntentContentTests {
         case .requestStatus: .requestStatus
         case .takePhoto: .takePhoto
         case .cancelTimer: .cancelTimer
+        case .startBurst: .startBurst
+        case .stopBurst: .stopBurst
         }
     }
 
@@ -320,6 +340,8 @@ struct IntentContentTests {
         case .requestStatus: .requestStatus
         case .takePhoto: .takePhoto(delay: .tenSeconds)
         case .cancelTimer: .cancelTimer
+        case .startBurst: .startBurst(delay: .threeSeconds)
+        case .stopBurst: .stopBurst
         }
     }
 

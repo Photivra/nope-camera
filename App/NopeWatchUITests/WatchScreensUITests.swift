@@ -52,6 +52,8 @@ extension NopeWatchUITests {
     @MainActor
     func expectResult(_ expected: String, in app: XCUIApplication, figure name: String) throws {
         expectLastPhoto(expected, in: app)
+        // The chip's words are whole, not cut short (the owner's decision of 2026-11-30).
+        XCTAssertEqual(lastResult(in: app).value as? String, "whole", "the chip's words are cut short")
         attachScreenshot(of: app, named: name)
         try audit(app)
     }
@@ -83,6 +85,8 @@ extension NopeWatchUITests {
     @discardableResult
     func scroll(to element: XCUIElement, in app: XCUIApplication) -> Int {
         let window = app.windows.firstMatch.frame
+        // The element may appear only after the phone answers: wait before counting scrolls.
+        _ = element.waitForExistence(timeout: 10)
         var swipes = 0
         while !isReached(element, in: window) && swipes < Self.mostSwipes {
             drag(toward: element, in: app, window: window)

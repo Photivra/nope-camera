@@ -988,6 +988,13 @@ line is taller and the app reports `accessibility5` (in Debug builds the screen'
 value names the text size in use; identifier `WatchScreen`). A run in which the size isn't
 applied fails with that message instead of passing.
 
+Debug builds of the watch app differ from Release in what accessibility reports, for these tests
+only: the `WatchScreen` element's value is the text size and whether the column fits without
+scrolling ("large, fits"), and the last result's chip has the value "whole" or "cut" (whether
+its words are cut short). VoiceOver reads these values in a Debug build; a Release build has
+neither. The state tests assert at the default text size, on each watch, that the column fits
+and the chip's words are whole.
+
 `scroll(to:in:)` counts a control as reached only when it exists and its frame lies inside the
 app's window; `isHittable` alone isn't trusted, because in the CI run of pull request 89 it was
 true for controls the screen didn't show, and the helper never swiped. It scrolls with the Digital Crown by about what is left of the control (a swipe can fling past a

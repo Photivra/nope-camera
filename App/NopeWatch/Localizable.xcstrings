@@ -115,7 +115,7 @@
       "comment" : "Watch warning: the phone has no camera the app can use."
     },
     "No photo taken." : {
-      "comment" : "Watch result: nothing was taken because the phone's camera wasn't available; the status line says why."
+      "comment" : "Watch result: nothing was taken because the phone's camera wasn't available, or was no longer in Burst when a burst was asked for; the status line says how the camera is now."
     },
     "Not saved. Your phone shows why." : {
       "comment" : "Watch result: the photo wasn't saved; the reason is on the phone's screen."
@@ -216,7 +216,7 @@
       "comment" : "Watch instruction under \"No camera to use\"."
     },
     "now" : {
-      "comment" : "Watch, the chip after a burst: the age under a minute, after the count, as in \"12 · now\"."
+      "comment" : "Watch, the chip: the age under a minute where \"Just now\" doesn't fit, alone or after a burst's count, as in \"12 · now\"."
     }
   },
   "version" : "1.0"
