@@ -188,15 +188,12 @@ public enum DNGPreviewRules {
     public static let samplesPerPixel = 3
     /// `BitsPerSample`: 8 for each of the three samples.
     public static let bitsPerSample = [8, 8, 8]
-    /// `PreviewColorSpace` 2: sRGB (DNG 1.7, `PreviewColorSpace`), the picture's color space.
-    public static let previewColorSpace = 2.0
     /// `PlanarConfiguration` 1: the samples of a pixel stored together (TIFF 6.0, section 8).
     public static let planarConfiguration = 1.0
 
     /// The values the preview directory's numeric tags must have, where the verifier checks
     /// them beyond ``MetadataInventory/EmbeddedPreview``'s fields.
     public static let tagValues: [MetadataAllowlist.TagID: [Double]] = [
-        MetadataAllowlist.TagID(.subImage, 0xC71A): [previewColorSpace],
         MetadataAllowlist.TagID(.subImage, 0x011C): [planarConfiguration],
     ]
 

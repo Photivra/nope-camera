@@ -259,6 +259,8 @@ extension DNGPreviewLayout {
             self.bytes = bytes
             guard Self.u16(bytes, 2, bigEndian: bigEndian) == 42 else { throw .unreadable }
             firstDirectory = Self.u32(bytes, 4, bigEndian: bigEndian)
+            // A file with no IFD0 has no RAW to take a preview.
+            guard firstDirectory != 0 else { throw .unreadable }
         }
 
         /// Walks every directory reachable from the header.
@@ -418,7 +420,7 @@ extension DNGPreviewLayout {
         ///   - height: The preview's height.
         /// - Returns: The directory's bytes.
         func previewDirectory(at start: Int, jpegLength: Int, width: Int, height: Int) -> [UInt8] {
-            let entryCount = 12
+            let entryCount = 11
             let bitsOffset = start + 2 + entryCount * entrySize + 4
             // BitsPerSample's three SHORTs, padded to a word boundary; the JPEG follows.
             let jpegOffset = bitsOffset + 6 + 2
@@ -434,7 +436,6 @@ extension DNGPreviewLayout {
                 entry(tag: 0x0116, type: longType, count: 1, value: height),  // RowsPerStrip: one strip
                 entry(tag: 0x0117, type: longType, count: 1, value: jpegLength),  // StripByteCounts
                 entry(tag: 0x011C, type: shortType, count: 1, value: Int(DNGPreviewRules.planarConfiguration)),
-                entry(tag: 0xC71A, type: longType, count: 1, value: Int(DNGPreviewRules.previewColorSpace)),
             ]
             var directory = short(entryCount) + entries.flatMap { $0 } + long(0)
             for bits in DNGPreviewRules.bitsPerSample { directory += short(bits) }

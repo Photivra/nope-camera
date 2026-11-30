@@ -188,7 +188,6 @@ enum CleanFiles {
             (0x00FE, .long([1])), (0x0100, .long([width])), (0x0101, .long([height])), (0x0102, .short([8, 8, 8])),
             (0x0103, .short([7])), (0x0106, .short([6])), (0x0111, .blobs([jpeg])), (0x0115, .short([3])),
             (0x0116, .long([height])), (0x0117, .long([UInt32(jpeg.count)])), (0x011C, .short([1])),
-            (0xC71A, .long([2])),
         ]
         for (tag, value) in replacing {
             entries.removeAll { $0.0 == tag }

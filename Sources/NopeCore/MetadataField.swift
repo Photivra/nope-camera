@@ -213,8 +213,8 @@ extension MetadataField {
 
     /// The DNG's preview for file browsers (issue #131): the `SubIFDs` pointer (`0x014A`) in IFD0,
     /// and the preview's own directory, which holds only what a JPEG picture needs to open: its
-    /// kind, size, sample layout, compression and color space (TIFF 6.0, sections 3 and 8; TIFF
-    /// Technical Note 2; DNG 1.7, chapter 4 and `PreviewColorSpace`). No date, device, location
+    /// kind, size, sample layout and compression (TIFF 6.0, sections 3 and 8; TIFF Technical
+    /// Note 2; DNG 1.7, chapter 4). No date, device, location
     /// or other detail. A DNG may lack all of them, because a file whose preview can't be made
     /// or fails the read-back is saved without one; ``MetadataVerifier`` checks the values.
     /// They are listed after every other field, so a lookup by tag number alone finds IFD0's
@@ -232,7 +232,6 @@ extension MetadataField {
         locked("RowsPerStrip (preview)", .subImage, 0x0116, [], .imageStructure, rawOnly),
         locked("StripByteCounts (preview)", .subImage, 0x0117, [], .imageStructure, rawOnly),
         locked("PlanarConfiguration (preview)", .subImage, 0x011C, [], .imageStructure, rawOnly),
-        locked("PreviewColorSpace", .subImage, 0xC71A, [], .colorCalibration, rawOnly),
     ]
 
     /// The locked image structure fields.

@@ -172,7 +172,7 @@ struct DNGPreviewLayoutTests {
         // Every tag the file had is there with the same value; the new ones are the preview's.
         let added = after.inventory.tags.filter { !before.inventory.tags.contains($0) }
         #expect(Set(added.map { "\($0.directory.rawValue) \($0.tag)" }) == Set(["primary 330"] + [
-            0x00FE, 0x0100, 0x0101, 0x0102, 0x0103, 0x0106, 0x0111, 0x0115, 0x0116, 0x0117, 0x011C, 0xC71A,
+            0x00FE, 0x0100, 0x0101, 0x0102, 0x0103, 0x0106, 0x0111, 0x0115, 0x0116, 0x0117, 0x011C,
         ].map { "subImage \($0)" }))
         #expect(before.inventory.tags.allSatisfy(after.inventory.tags.contains))
         let preview = try #require(after.inventory.previews.first)
@@ -181,7 +181,7 @@ struct DNGPreviewLayoutTests {
         #expect(preview.width == 1024 && preview.height == 768 && preview.byteCount == jpeg.count)
         // The JPEG is the file's last bytes, and the preview's directory is on a word boundary.
         #expect(Array(result.suffix(jpeg.count)) == jpeg)
-        #expect((result.count - jpeg.count - 2 - 12 * 12 - 4 - 8) % 2 == 0)
+        #expect((result.count - jpeg.count - 2 - 11 * 12 - 4 - 8) % 2 == 0)
         // The file passes the read-back: its tags are exactly the allowlist's.
         let violations = MetadataVerifier.violations(
             in: MetadataReadBack(file: after, imageIOKeys: []), allowlist: MetadataPlan().allowlist(for: .raw, signed: false),
@@ -198,6 +198,7 @@ struct DNGPreviewLayoutTests {
         #expect(Self.insert(Data(Array("XX*\0\u{8}\0\0\0".utf8))) == .failure(.unreadable))
         #expect(Self.insert(Data([0x49, 0x49, 43, 0, 8, 0, 0, 0])) == .failure(.unreadable))
         #expect(Self.insert(Data([0x49, 0x49, 42, 0, 200, 0, 0, 0])) == .failure(.unreadable))
+        #expect(Self.insert(Data([0x49, 0x49, 42, 0, 0, 0, 0, 0])) == .failure(.unreadable))
         #expect(Self.insert(Data([0x49, 0x49, 42, 0, 8, 0, 0, 0, 5, 0])) == .failure(.unreadable))
         #expect(Self.insert(Data(bytes.prefix(60))) == .failure(.unreadable))
         #expect(Self.insert(dng, jpeg: []) == .failure(.emptyPreview))

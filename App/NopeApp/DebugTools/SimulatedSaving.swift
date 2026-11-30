@@ -97,7 +97,6 @@ extension SimulatedReadBack {
         }
         + [
             MetadataInventory.Tag(directory: .subImage, tag: 0x011C, values: [DNGPreviewRules.planarConfiguration]),
-            MetadataInventory.Tag(directory: .subImage, tag: 0xC71A, values: [DNGPreviewRules.previewColorSpace]),
         ]
 }
 

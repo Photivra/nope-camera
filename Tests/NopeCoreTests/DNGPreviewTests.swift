@@ -124,8 +124,8 @@ struct DNGPreviewReadBackTests {
         #expect(xmp.contains(.unexpectedPreview("a JPEG block jpeg:APP1:XMP")))
         let oriented = Self.dng(previewReplacing: [(0x0112, .short([6]))])
         #expect(Self.violations(oriented) == [.unexpectedTag(MetadataAllowlist.TagID(.subImage, 0x0112))])
-        let colorSpace = Self.dng(previewReplacing: [(0xC71A, .long([1]))])
-        #expect(Self.violations(colorSpace) == [.unexpectedValue(MetadataAllowlist.TagID(.subImage, 0xC71A))])
+        let colorSpace = Self.dng(previewReplacing: [(0xC71A, .long([2]))])
+        #expect(Self.violations(colorSpace) == [.unexpectedTag(MetadataAllowlist.TagID(.subImage, 0xC71A))])
         let planar = Self.dng(previewReplacing: [(0x011C, .short([2]))])
         #expect(Self.violations(planar) == [.unexpectedValue(MetadataAllowlist.TagID(.subImage, 0x011C))])
     }
@@ -186,7 +186,7 @@ struct DNGPreviewReadBackTests {
         for _ in 0..<3000 {
             var bytes = seed
             for _ in 0..<Int.random(in: 1...6, using: &generator) {
-                let position = Int.random(in: max(0, previewStart)..<bytes.count, using: &generator)
+                let position = Int.random(in: min(max(0, previewStart), bytes.count - 1)..<bytes.count, using: &generator)
                 switch Int.random(in: 0..<3, using: &generator) {
                 case 0: bytes[position] = UInt8.random(in: 0...255, using: &generator)
                 case 1: bytes.removeSubrange(position...)
