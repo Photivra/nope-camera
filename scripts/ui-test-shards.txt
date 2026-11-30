@@ -457,3 +457,6 @@
 4 4 ShortcutUITests/testApplyPresetSaysWhatChangedAndCanBeUndone 19 16
 5 1 ShortcutUITests/testSwitchingLensesDuringASeriesSaysTheLensDidNotChange 18e 16e
 2 4 ShortcutUITests/testSwitchingLensesSaysWhichCamera 13 12
+4 4 NopeAppUITests/testNothingIsLeftAfterAFailedSave 50e 36e
+4 4 NopeAppUITests/testNothingIsLeftAfterSavesInEachFormat 170e 166e
+4 4 NopeAppUITests/testTheScanFindsALeftoverAndTheNextLaunchSweepsIt 40e 42e

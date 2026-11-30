@@ -6,6 +6,9 @@
 # - Assistant entry points (issue #82): listed, gated, no indexing, links or schemas.
 # - Debug tools: every Swift file in a DebugTools folder is one #if DEBUG block, and every
 #   "-Nope…" launch argument is at least 16 bytes.
+# - Leave less behind (issue #135): intent parameter types, user activities and search, scene
+#   state, the pasteboard and drag sources, log values, crash messages, on-screen error text,
+#   and mailto: links.
 # Run from the repository root. Optional first argument: a directory to check instead.
 set -euo pipefail
 
@@ -185,6 +188,237 @@ while IFS= read -r f; do
     fi
   done < <(grep -noE '"-Nope[^"\\]*"' "$f" || true)
 done < <(files)
+
+# 9-16. Leave less behind (issue #135; docs/plans/1.1.0.md, 3.12), and mail links (issue #144).
+#    App code is every file of files() outside Tools/ (host tools, which are not shipped). A
+#    comment line is not read. Each rule greps all the files at once, so the script stays fast.
+app_list=$(files | grep -vE '^Tools/' | while IFS= read -r f; do [[ -f "$f" ]] && echo "$f"; done || true)
+app_swift=$(grep -E '\.swift$' <<<"$app_list" || true)
+
+# The lines of the files that match an extended regex, as "<file>:<line>:<text>", comment lines
+# left out.
+matches() { # matches <regex> <file list>
+  [[ -n "$2" ]] || return 0
+  tr '\n' '\0' <<<"$2" | xargs -0 grep -HnE -- "$1" 2>/dev/null | grep -vE '^[^:]+:[0-9]+:[[:space:]]*//' || true
+}
+
+# The files of a list with a line that matches an extended regex.
+matching_files() { # matching_files <regex> <file list>
+  [[ -n "$2" ]] || return 0
+  tr '\n' '\0' <<<"$2" | xargs -0 grep -lE -- "$1" 2>/dev/null || true
+}
+
+# The calls in Swift files whose start matches an extended regex: one line per call,
+# "<file>\t<line>\t<the call's text from the match to its closing parenthesis, on one line>".
+# Every match on a line is read, and a call may run over several lines. Parentheses are counted
+# as written, so a string literal with an unpaired parenthesis ends a call early or late; the
+# app's strings have none. Comment lines are skipped.
+calls() { # calls <regex> <file list>
+  local found; found=$(matching_files "$1" "$2")
+  [[ -n "$found" ]] || return 0
+  tr '\n' '\0' <<<"$found" | CALL_RE="$1" xargs -0 awk '
+    function call_text(i, start,   s, out, n, k, c, j) {
+      s = substr(lines[i], start); out = ""; n = 0
+      for (k = i; k <= count; k++) {
+        if (k > i) s = " " lines[k]
+        for (j = 1; j <= length(s); j++) {
+          c = substr(s, j, 1); out = out c
+          if (c == "(") n++
+          else if (c == ")") { n--; if (n == 0) return out }
+        }
+      }
+      return out
+    }
+    function process(   i, s, offset, m, last, j) {
+      for (i = 1; i <= count; i++) {
+        s = lines[i]; offset = 0
+        while (match(s, ENVIRON["CALL_RE"])) {
+          # The call is the match up to its last "(", then that parenthesis to its close, so
+          # `Logger(...).info(...)` is read to the end of `info`.
+          m = substr(s, RSTART, RLENGTH); last = 0
+          for (j = 1; j <= length(m); j++) if (substr(m, j, 1) == "(") last = j
+          print name "\t" i "\t" substr(m, 1, last - 1) call_text(i, offset + RSTART + last - 1)
+          offset += RSTART + RLENGTH - 1; s = substr(s, RSTART + RLENGTH)
+        }
+      }
+    }
+    FNR == 1 && NR > 1 { process() }
+    FNR == 1 { count = 0; name = FILENAME }
+    { count++; lines[count] = ($0 ~ /^[[:space:]]*\/\//) ? "" : $0 }
+    END { if (count > 0) process() }
+  '
+}
+
+# The expressions interpolated (`\(...)`) in the text of each call: one line per expression,
+# "<file>\t<line>\t<expression>".
+interpolations() { # reads calls() output on stdin
+  awk -F '\t' '{
+    s = $3
+    while ((i = index(s, "\\(")) > 0) {
+      s = substr(s, i + 2); n = 1; expr = ""
+      for (j = 1; j <= length(s) && n > 0; j++) { c = substr(s, j, 1); if (c == "(") n++; else if (c == ")") n--; if (n > 0) expr = expr c }
+      print $1 "\t" $2 "\t" expr; s = substr(s, j)
+    }
+  }'
+}
+
+# Names that point at a file, a path or an identifier, in an interpolated expression.
+revealing='[Pp]ath|[Uu][Rr][Ll]|[Ff]ile[Nn]ame|[Ii]dentifier|[Uu][Uu][Ii][Dd]'
+
+# 9. Intent parameters: every `@Parameter` has a type on a short list: Int, Double, Bool, an
+#    entity listed in security/assistant-entry-points.txt (a preset, shown by its name), or one
+#    of the app's own `AppEnum` enumerations, written as a type annotation (a parameter whose
+#    type is only inferred fails). No string, file, URL, date or measurement can be asked for,
+#    so nothing about a photo can be handed to an action or kept in its history.
+entities=$(awk '$2 == "entity" { print $1 }' <<<"$entry_list")
+app_enums=$(matches 'enum[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*:[^{]*\bAppEnum\b' "$app_swift" |
+  sed -E 's/^[^:]+:[0-9]+:.*enum[[:space:]]+([A-Za-z_][A-Za-z0-9_]*).*/\1/')
+allowed_parameter_types=$(printf '%s\n' Int Double Bool $entities $app_enums)
+while IFS=$'\t' read -r f line type; do
+  [[ -z "$f" ]] && continue
+  grep -qxF "$type" <<<"$allowed_parameter_types" && continue
+  report "intent parameter of type '$type' in $f:$line; allowed: Int, Double, Bool, a listed entity or an AppEnum of the app"
+done < <(found=$(matching_files '@Parameter' "$app_swift"); [[ -z "$found" ]] || tr '\n' '\0' <<<"$found" | xargs -0 awk '
+  FNR == 1 { waiting = 0 }
+  /^[[:space:]]*\/\// { next }
+  /@Parameter/ { waiting = FNR }
+  waiting && /(^|[[:space:]])var[[:space:]]+[A-Za-z_][A-Za-z0-9_]*/ {
+    t = $0
+    if (t !~ /(^|[[:space:]])var[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*:/) { print FILENAME "\t" waiting "\t(no type annotation)"; waiting = 0; next }
+    sub(/.*(^|[[:space:]])var[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*:[[:space:]]*/, "", t)
+    sub(/[[:space:]]*(=|\{).*$/, "", t); sub(/[[:space:]]+$/, "", t); sub(/\?$/, "", t)
+    print FILENAME "\t" waiting "\t" t; waiting = 0
+  }')
+
+# 10. System search, Siri suggestions and Handoff: no user activity type in an Info.plist or the
+#     project's build settings, and no activity, search-eligibility or continuation API. Rule 6
+#     already bans NSUserActivity, CoreSpotlight, CSSearchableItem, IndexedEntity and donations.
+settings_files=$({ grep -E '\.plist$' <<<"$app_list"; { git ls-files 2>/dev/null || find . -type f | sed 's|^\./||'; } |
+  grep -E '\.(pbxproj|xcconfig)$'; } | grep -vE '^Tools/' | sort -u || true)
+while IFS= read -r h; do if [[ -n "$h" ]]; then report "user activity types (Handoff, search) in $h"; fi; done < <(matches 'NSUserActivityTypes' "$settings_files")
+activity_banned='isEligibleForSearch|isEligibleForHandoff|isEligibleForPrediction|isEligibleForPublicIndexing|\.userActivity\(|onContinueUserActivity|continueUserActivity|CSSearchableIndex|CSSearchableItemAttributeSet|contentAttributeSet|handlesExternalEvents|associateAppEntity'
+while IFS= read -r h; do if [[ -n "$h" ]]; then report "a user activity or search indexing in $h"; fi; done < <(matches "$activity_banned" "$app_swift")
+
+# 11. Saved scene state: no scene storage and no state restoration, so the system keeps no copy
+#     of what was on screen between launches.
+restoration_banned='SceneStorage|stateRestorationActivity|restorationIdentifier|restorationClass|encodeRestorableState|decodeRestorableState|shouldSaveSecureApplicationState|shouldRestoreSecureApplicationState|shouldSaveApplicationState|shouldRestoreApplicationState|restoreUserActivityState|UIStateRestoring|UIViewControllerRestoration'
+while IFS= read -r h; do if [[ -n "$h" ]]; then report "saved scene state in $h"; fi; done < <(matches "$restoration_banned" "$app_swift")
+
+# 12. Clipboard and drag: pasteboard APIs only in the one wrapper, which sets every item to this
+#     device only and to expire (UIPasteboard.OptionsKey.localOnly, .expirationDate); none exists
+#     in 1.1.0 (decision 4, 2026-11-18). No drag source anywhere: a drag carries its data on a
+#     pasteboard. Naming the share sheet's Copy action to exclude it (`.copyToPasteboard`) is
+#     allowed. Selectable text, whose Copy the system offers, only on About (the license texts,
+#     which hold no photo data).
+pasteboard_wrapper=App/NopeApp/LocalPasteboard.swift
+pasteboard_banned='UIPasteboard|NSPasteboard|PasteButton|UIPasteControl|\.copyable\(|\.cuttable\(|\.pasteDestination\(|\.onCopyCommand\(|\.onCutCommand\(|\.onPasteCommand\('
+drag_banned='\.onDrag\b|\.draggable\b|\.itemProvider[[:space:]]*(\{|\()|UIDragInteraction|itemsForBeginning|UIDragItem|NSDraggingSource'
+if grep -qxF "$pasteboard_wrapper" <<<"$app_swift"; then
+  grep -q 'localOnly' "$pasteboard_wrapper" && grep -q 'expirationDate' "$pasteboard_wrapper" ||
+    report "$pasteboard_wrapper must set every pasteboard item to this device only (localOnly) and to expire (expirationDate)"
+fi
+while IFS= read -r h; do
+  if [[ -n "$h" && "${h%%:*}" != "$pasteboard_wrapper" ]]; then report "pasteboard API outside $pasteboard_wrapper in $h"; fi
+done < <(matches "$pasteboard_banned" "$app_swift")
+while IFS= read -r h; do if [[ -n "$h" ]]; then report "a drag source in $h"; fi; done < <(matches "$drag_banned" "$app_swift")
+selectable_text_file=Sources/NopeUI/AboutScreen.swift
+while IFS= read -r h; do
+  if [[ -n "$h" && "${h%%:*}" != "$selectable_text_file" ]]; then report "selectable text (the system's Copy) outside $selectable_text_file in $h"; fi
+done < <(matches '\.textSelection\([[:space:]]*\.enabled[[:space:]]*\)' "$app_swift")
+
+# 13. Logs: every interpolated value in a log call is marked private, none is marked public, and
+#     no interpolated expression names a path, a file name or an identifier. An os_log or
+#     os_signpost format specifier is `%{private}` or `%{sensitive}`. Log calls are: a log method
+#     (trace, debug, info, notice, warning, error, critical, fault, log) on a receiver named
+#     `…log` or `…logger` or on `Logger(...)` itself; any of those method names, on any receiver,
+#     in a file that imports os or OSLog; os_log and os_signpost; and OSSignposter's intervals
+#     and events.
+log_levels='(trace|debug|info|notice|warning|error|critical|fault|log)\('
+log_call="([A-Za-z_][A-Za-z0-9_]*\\.)*[A-Za-z_]*[Ll]og(ger)?\\.$log_levels|Logger\\([^)]*\\)\\.$log_levels|(^|[^A-Za-z0-9_])os_(log|signpost)\\(|\\.(beginInterval|endInterval|emitEvent|beginAnimationInterval)\\("
+os_files=$(matching_files '^[[:space:]]*(@[A-Za-z_]+[[:space:]]+)*import[[:space:]]+(os|OSLog)([[:space:]]|$)' "$app_swift")
+log_calls=$({ calls "$log_call" "$app_swift"; calls "\\.$log_levels" "$os_files"; } | sort -u)
+while IFS=$'\t' read -r f line call; do
+  [[ -z "$f" ]] && continue
+  if grep -qE 'privacy:[[:space:]]*\.public|%\{public\}' <<<"$call"; then report "a log value marked public in $f:$line"; fi
+  if [[ "$call" =~ os_(log|signpost)\( ]]; then
+    while IFS= read -r spec; do
+      [[ -z "$spec" ]] && continue
+      [[ "$spec" =~ ^%\{(private|sensitive) ]] || report "an os_log format specifier that isn't %{private} in $f:$line: $spec"
+    done < <(sed 's/%%//g' <<<"$call" | grep -oE '%(\{[^}]*\})?[-+ #0-9.]*(hh|h|ll|l|q|z|t|j|L)?[@dDiuUxXoOfeEgGcCsSpaAF]' || true)
+  fi
+done <<<"$log_calls"
+while IFS=$'\t' read -r f line expr; do
+  [[ -z "$f" ]] && continue
+  if ! grep -qE 'privacy:[[:space:]]*\.(private|sensitive)' <<<"$expr"; then report "a log value not marked private in $f:$line: \\($expr)"; fi
+  value=$(sed -E 's/,[[:space:]]*privacy:[[:space:]]*\.[A-Za-z]+(\([^)]*\))?//' <<<"$expr")
+  if grep -qE "$revealing" <<<"$value"; then report "a log value that names a path, a file or an identifier in $f:$line: \\($expr)"; fi
+done < <(interpolations <<<"$log_calls")
+
+# 14. Crash and assertion messages: fatalError, preconditionFailure and assertionFailure take no
+#     message or a plain string literal, and precondition and assert a condition and at most a
+#     literal: no interpolation, no error text, no variable, so a crash report holds no photo
+#     detail, path or identifier. `Swift.fatalError(...)` counts too. `try!`, whose crash message
+#     is the error's description, only where listed below, with why it can't fail.
+crash_call='(^|[^A-Za-z0-9_.])(Swift\.)?(fatalError|precondition|preconditionFailure|assert|assertionFailure)\('
+while IFS=$'\t' read -r f line problem; do
+  [[ -n "$f" ]] && report "a crash or assertion message that isn't a plain literal in $f:$line: $problem"
+done < <(calls "$crash_call" "$app_swift" | awk -F '\t' '
+  function trim(s) { sub(/^[[:space:]]+/, "", s); sub(/[[:space:]]+$/, "", s); return s }
+  {
+    text = $3; open = index(text, "("); name = substr(text, 1, open - 1)
+    sub(/^.*[^A-Za-z]/, "", name)
+    inner = substr(text, open + 1, length(text) - open - 1)
+    n = 0; depth = 0; quoted = 0; arg = ""
+    for (i = 1; i <= length(inner); i++) {
+      c = substr(inner, i, 1)
+      if (quoted) { arg = arg c; if (c == "\\") { i++; arg = arg substr(inner, i, 1) } else if (c == "\"") quoted = 0; continue }
+      if (c == "\"") { quoted = 1; arg = arg c; continue }
+      if (c == "(" || c == "[" || c == "{") depth++
+      if (c == ")" || c == "]" || c == "}") depth--
+      if (c == "," && depth == 0) { args[++n] = trim(arg); arg = ""; continue }
+      arg = arg c
+    }
+    if (trim(arg) != "") args[++n] = trim(arg)
+    k = (name == "precondition" || name == "assert") ? 2 : 1
+    message = (n >= k && args[k] !~ /^(file|line):/) ? args[k] : ""
+    if (message != "" && message !~ /^"([^"\\]|\\[^(])*"$/) print $1 "\t" $2 "\t" message
+    delete args
+  }')
+# Each `try!` allowed, as "<file>|<the code after try!>": encoding values that can't fail.
+allowed_try='Sources/NopeCore/SettingsPresets.swift|try! PropertyListSerialization.data(fromPropertyList: [String: Any](), format: .binary, options: 0)
+Sources/NopeCore/WatchMessages.swift|try! JSONEncoder().encode(envelope)
+Sources/NopeSigning/ContentCredentialsManifest.swift|try! encoder.encode(self)'
+while IFS= read -r h; do
+  [[ -z "$h" ]] && continue
+  file=${h%%:*}; text=${h#*:*:}; ok=0
+  while IFS='|' read -r allowed_file allowed_code; do
+    [[ "$file" == "$allowed_file" && "$text" == *"$allowed_code"* ]] && ok=1
+  done <<<"$allowed_try"
+  if [[ $ok -eq 0 ]]; then report "try! outside its allowlist in $h; handle the error, or list why it can't fail"; fi
+done < <(matches 'try!' "$app_swift")
+
+# 15. On-screen errors: the interface shows fixed sentences from the catalogs. In the app's own
+#     code (not the vendored C2PA library, whose error text the app never shows) outside the Debug
+#     tools, no system error text (localizedDescription and its kin, String(describing:) and
+#     String(reflecting:)) is read, and no interface string interpolates an error, a path, a file
+#     name or an identifier.
+interface_swift=$(grep -vE '(^Vendor/|/DebugTools/)' <<<"$app_swift" || true)
+while IFS= read -r h; do
+  if [[ -n "$h" ]]; then report "system error text in $h; show a fixed sentence from the catalog"; fi
+done < <(matches 'localized(Description|FailureReason|RecoverySuggestion)\b|String\((describing|reflecting):' "$interface_swift")
+ui_string_call='(^|[^A-Za-z0-9_])(Text|Label|Button|LocalizedStringResource|LocalizedStringKey|IntentDialog|Section|LabeledContent|TextField|Toggle|Picker|Menu|Link|NavigationLink)\(|String\(localized:|\.(navigationTitle|accessibilityLabel|accessibilityValue|accessibilityHint|alert|confirmationDialog|help)\('
+while IFS=$'\t' read -r f line expr; do
+  if [[ -n "$f" ]] && grep -qE "$revealing|[Ee]rror" <<<"$expr"; then
+    report "an interface string that shows an error, a path or an identifier in $f:$line: \\($expr)"
+  fi
+done < <(calls "$ui_string_call" "$interface_swift" | interpolations)
+
+# 16. Mail links (issue #144): a `mailto:` address only in the one value that builds Send
+#     Feedback's draft.
+mail_builder=Sources/NopeCore/FeedbackMessage.swift
+while IFS= read -r h; do
+  if [[ -n "$h" && "${h%%:*}" != "$mail_builder" ]]; then report "a mailto: address outside $mail_builder in $h"; fi
+done < <(matches 'mailto:' "$app_list")
 
 if [[ $fail -ne 0 ]]; then exit 1; fi
 echo "security checks passed"
