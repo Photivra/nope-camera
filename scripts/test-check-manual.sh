@@ -62,6 +62,9 @@ enum SettingsSearch {
 write("Sources/NopeUI/QuickControls.swift", 'static func grid() -> QuickControlItem {\n    QuickControlItem(\n        id: "grid", title: Text("Grid"))\n}\n')
 write("Sources/NopeUI/OverlaySettingsView.swift", 'return QuickControlItem(\n    id: "level", title: Text("Level"))\nreturn StatePill(id: "pill", label: Text("Pill"))\n')
 write("Sources/NopeUI/FormatChip.swift", "struct FormatDetailsSheet: View {}\n")
+write("Sources/NopeUI/LensRow.swift", 'Text(verbatim: "Q")\n')
+write("Sources/NopeUI/ProToolsSheet.swift", '.accessibilityIdentifier("proTools.metering")\n')
+write("Tests/NopeUITests/ManualCoverageTests.swift", 'static let awaitingTopics: Set<String> = [\n    // None.\n]\nstatic let awaitingScreens: Set<String> = []\n')
 write("Sources/NopeUI/DriveStrip.swift", "enum DriveWord: CaseIterable {\n    case single\n    case burst\n}\n")
 write("Sources/NopeUI/CameraWarnings.swift", "static let builders: [Builder] = [\n    signing,\n    storage,\n]\n")
 write("Sources/NopeCore/ManualTopicID.swift", 'public enum HelpScreen: String {\n    case comparison = "screen.comparison"\n}\n')
@@ -273,6 +276,12 @@ expect fail "an unknown camera control" "unknown identifier 'camera.zoom'" "sub 
 expect fail "a camera control that is not a pointer of CameraPointer.all" "unknown identifier 'camera.other'" "sub $alpha 'controls: q.grid' 'controls: camera.other'"
 expect fail "an intent that is not an AppIntent" "unknown identifier 'intent.stopSeries'" "sub $alpha 'controls: q.grid' 'controls: intent.stopSeries'"
 expect fail "a warning chip that is not a builder" "unknown identifier 'warning.heat'" "sub $alpha 'controls: q.grid' 'controls: warning.heat'"
+expect pass "a Pro Tools row" "" "sub $alpha 'controls: q.grid' 'controls: q.grid, proTools.metering' && rebuild"
+expect fail "an unknown Pro Tools row" "unknown identifier 'proTools.locks'" "sub $alpha 'controls: q.grid' 'controls: proTools.locks'"
+expect pass "a name the code draws, {code:Q}" "" "sub $beta 'The default.' 'The default, in {code:Q}.' && rebuild && grep -q 'in Q\.' Sources/NopeUI/Resources/Manual/en.lproj/manual.json"
+expect fail "an unknown code name" "is not a name of CODE_NAMES" "sub $beta 'The default.' 'The default, in {code:Zoom}.'"
+expect fail "a code name the code no longer draws" "no longer draws" "sub $beta 'The default.' 'The default, in {code:Q}.' && echo 'Text(\"Quick\")' >Sources/NopeUI/LensRow.swift"
+expect fail "the release check while a topic is awaited" "awaitingTopics still lists 1 identifier" "sub Tests/NopeUITests/ManualCoverageTests.swift '// None.' '\"settings.formats\",'" --release
 expect fail "an unknown Help screen" "unknown identifier 'screen.share'" "sub $alpha 'screens: settings.formats' 'screens: settings.formats, screen.share'"
 expect fail "an unknown Q tile" "unknown identifier 'q.zoom'" "sub $alpha 'controls: q.grid' 'controls: q.zoom'"
 expect pass "a Q tile made outside QuickControls.swift" "" "sub $alpha 'controls: q.grid' 'controls: q.grid, q.level' && rebuild"
@@ -403,7 +412,9 @@ expect fail "a language folder that isn't built yet" "only en-US is built in 1.1
 site_page() { # site_page DIR TOPIC HASH
   mkdir -p "$1/help/$2"; printf '<meta name="manual-hash" content="%s">\n' "$3" >"$1/help/$2/index.html"
 }
-hash_of() { python3 -I -c 'import json, sys; d = json.load(open("Sources/NopeUI/Resources/Manual/en.lproj/manual.json")); print(next(t["hash"] for t in d["topics"] if t["id"] == sys.argv[1]))' "$1"; }
+# A topic's hash, from the same parse the site builds from (the app's file, format 2, leaves it out).
+hash_of() { python3 -I -c 'import importlib.util, sys; spec = importlib.util.spec_from_file_location("m", sys.argv[2]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); documents, _, _ = m.load_manual("."); print(next(t["hash"] for t in documents["en-US"]["topics"] if t["id"] == sys.argv[1]))' "$1" "$scripts/manual_tool.py"; }
+expect pass "the app's file leaves out what the reader doesn't read" "" "python3 -I -c 'import json, sys; d = json.load(open(\"Sources/NopeUI/Resources/Manual/en.lproj/manual.json\")); sys.exit(d[\"format\"] != 2 or any(k in t for t in d[\"topics\"] for k in (\"hash\", \"kind\", \"platforms\", \"since\")))'"
 expect pass "a site whose pages match the app's file" "" "site_page site alpha \$(hash_of alpha) && site_page site beta \$(hash_of beta)" --site "$work/case$((count + 1))/site"
 expect fail "a site page with another text hash" "its text hash is not the app's" "site_page site alpha \$(hash_of beta) && site_page site beta \$(hash_of beta)" --site "$work/case$((count + 1))/site"
 expect fail "a topic with no site page" "no page with a manual-hash" "site_page site alpha \$(hash_of alpha)" --site "$work/case$((count + 1))/site"

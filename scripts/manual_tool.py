@@ -84,7 +84,15 @@ HEADING_RE = re.compile(r"^## (.+?) \{#([^}]*)\}$")
 STEP_RE = re.compile(r"^(\d+)\. (.*)$")
 FIGURE_RE = re.compile(r"^!\[([^\]]*)\]\(shot:([a-z0-9-]+)\)$")
 GATE_OPEN_RE = re.compile(r"^::: gate ([a-z0-9-]+)$")
-TOKEN_RE = re.compile(r"\{(ui|fact):([^{}]*)\}|\[([^\[\]]*)\]\(([^()]*)\)")
+TOKEN_RE = re.compile(r"\{(ui|fact|code):([^{}]*)\}|\[([^\[\]]*)\]\(([^()]*)\)")
+
+# Interface names the code draws as fixed text, with no String Catalog key (design, section 19):
+# `{code:Name}` writes the name and checks that the code still draws it, so a renamed one fails
+# the build as a renamed {ui:...} string does. Each name: the file and the text that draws it.
+CODE_NAMES = {
+    "Q": ("Sources/NopeUI/LensRow.swift", 'Text(verbatim: "Q")'),
+    "AE/AF": ("Sources/NopeUI/FocusAids.swift", 'Text(verbatim: "AE/AF")'),
+}
 STRONG_RE = re.compile(r"\*\*(.+?)\*\*")
 FENCE_INSIDE = "a ::: gate fence goes on a line of its own, outside steps, bullets and notes"
 LAZY = "a line that goes on a bullet is indented by two spaces, one that goes on a step by three, and a note's starts with >; otherwise leave a blank line"
@@ -213,6 +221,8 @@ APP_FOLDER = "App"
 DRIVE_SOURCE = "Sources/NopeUI/DriveStrip.swift"
 WARNINGS_SOURCE = "Sources/NopeUI/CameraWarnings.swift"
 SCREENS_SOURCE = "Sources/NopeCore/ManualTopicID.swift"
+PRO_TOOLS_SOURCE = "Sources/NopeUI/ProToolsSheet.swift"
+COVERAGE_TESTS = "Tests/NopeUITests/ManualCoverageTests.swift"
 NAMESPACES = {
     "settings": f"a SettingsID raw value ({SETTINGS_SOURCE})",
     "q": f"q.<id>, the id of a QuickControlItem(id: ...) made in {NOPEUI_FOLDER}",
@@ -223,6 +233,7 @@ NAMESPACES = {
     "intent": f"intent.<name>, a Siri and Shortcuts action: a struct <Name>Intent that is an AppIntent in {APP_FOLDER}",
     "warning": f"warning.<builder>, a warning chip's builder in CameraWarnings.builders ({WARNINGS_SOURCE})",
     "screen": f"a HelpScreen raw value, such as screen.comparison ({SCREENS_SOURCE})",
+    "proTools": f"proTools.<row>, a Pro Tools row's accessibility identifier \"proTools.<row>\" ({PRO_TOOLS_SOURCE})",
 }
 
 
@@ -264,6 +275,7 @@ def load_identifiers(root, settings_ids):
     if builders:
         ids.update("warning." + name for name in re.findall(r"\b(\w+),", builders.group(1)))
     ids.update(re.findall(r'^\s*case \w+ = "(screen\.[A-Za-z0-9]+)"', read_text(root, SCREENS_SOURCE), re.M))
+    ids.update(re.findall(r'accessibilityIdentifier\("(proTools\.[A-Za-z0-9]+)"\)', read_text(root, PRO_TOOLS_SOURCE)))
     return ids
 
 
@@ -650,6 +662,16 @@ def parse_tokens(segment, is_strong, where, ctx, strict, problems, spans):
             value = resolve_ui(key, ctx, strict, problems)
             plain_value = value if value is not None else key
             span = {"text": plain_value}
+            if is_strong:
+                span["strong"] = True
+            spans.append(span)
+        elif kind == "code":
+            drawn = CODE_NAMES.get(key)
+            if drawn is None:
+                problems.append(f"{{code:{key}}} is not a name of CODE_NAMES in scripts/manual_tool.py")
+            elif strict and drawn[1] not in read_text(ctx.root, drawn[0]):
+                problems.append(f"{{code:{key}}}: {drawn[0]} no longer draws {drawn[1]}")
+            span = {"text": key}
             if is_strong:
                 span["strong"] = True
             spans.append(span)
@@ -1151,7 +1173,7 @@ def build_document(root, language, ctx):
     ctx.removed = dict(removed) if isinstance(removed, dict) else {}
 
     return {
-        "format": 1,
+        "format": APP_FORMAT,
         "language": LANGUAGES[language],
         "groups": [group for group in (
             {"id": g.get("id"), "title": g.get("title"), "subtitle": g.get("subtitle", ""),
@@ -1333,11 +1355,48 @@ def compact(value):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
 
 
+# The app's file format (manual/FORMAT.md, "The app's file"). Format 2 leaves out what the reader
+# never reads, to stay within the text budget (design, 13): each topic's hash, kind, platforms
+# and since (the site's pages, built from the same parse, keep them), empty lists and a null
+# need; a span that is only words is a plain string, and a paragraph of one such span is its
+# `text`.
+APP_FORMAT = 2
+APP_OMITTED_KEYS = ("hash", "kind", "platforms", "since")
+
+
+def app_span(span):
+    return span["text"] if set(span) == {"text"} else span
+
+
+def app_block(block):
+    if block["type"] == "paragraph" and len(block["spans"]) == 1 and set(block["spans"][0]) == {"text"}:
+        return {"type": "paragraph", "text": block["spans"][0]["text"]}
+    out = dict(block)
+    if "spans" in out:
+        out["spans"] = [app_span(span) for span in out["spans"]]
+    if "items" in out:
+        out["items"] = [
+            {**item, **({"spans": [app_span(s) for s in item["spans"]]} if "spans" in item else {}),
+             **({"blocks": [app_block(b) for b in item["blocks"]]} if "blocks" in item else {})}
+            for item in out["items"]]
+    return out
+
+
+def app_topic(topic):
+    """A topic as the app's file writes it: the reader's fields only (APP_OMITTED_KEYS)."""
+    out = {}
+    for key, value in topic.items():
+        if key in APP_OMITTED_KEYS or value is None or value == []:
+            continue
+        out[key] = [app_block(block) for block in value] if key == "blocks" else value
+    return out
+
+
 def serialize(document):
     """The app's file: compact JSON, with each topic on a line of its own so a diff shows which
-    topics changed (manual/FORMAT.md, "The app's file")."""
+    topics changed (manual/FORMAT.md, "The app's file"), each topic as `app_topic` writes it."""
     head = [f"{compact(key)}:{compact(value)}" for key, value in document.items() if key != "topics"]
-    topics = ",\n".join(compact(topic) for topic in document["topics"])
+    topics = ",\n".join(compact(app_topic(topic)) for topic in document["topics"])
     return "{" + ",\n".join(head) + ',\n"topics":[\n' + topics + "\n]}\n"
 
 
@@ -1382,8 +1441,22 @@ def command_build(args):
     return 0
 
 
+def check_awaiting(root, report):
+    """A release has no topic still awaited: the coverage test's awaiting lists are empty
+    (docs/TESTING.md, "Help in the app"). Group MW empties them as it names each identifier."""
+    source = read_text(root, COVERAGE_TESTS)
+    for name in ("awaitingTopics", "awaitingScreens"):
+        match = re.search(r"static let " + name + r"\b[^=]*=\s*\[(.*?)\]", source, re.S)
+        waiting = re.findall(r'"([^"]+)"', re.sub(r"//[^\n]*", "", match.group(1))) if match else []
+        if waiting:
+            report.error(COVERAGE_TESTS, f"{name} still lists {len(waiting)} identifier(s) no topic covers: "
+                                         f"{', '.join(waiting[:5])}{'…' if len(waiting) > 5 else ''}")
+
+
 def command_check(args):
     documents, report, contexts = load_manual(args.root, release=args.release)
+    if args.release:
+        check_awaiting(args.root, report)
     app_dir = os.path.join(args.root, APP_DIR)
     for language, document in documents.items():
         text = serialize(document)

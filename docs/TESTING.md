@@ -184,8 +184,16 @@ a topic covers. Each identifier is in one namespace, read from the code that the
 | `warning` | `warning.` and the builder of a warning chip, such as `warning.storage` | `CameraWarnings.builders` in `Sources/NopeUI/CameraWarnings.swift` |
 | `screen` | A screen that is neither a Settings page nor a sheet, such as `screen.comparison` | the cases of `HelpScreen` in `Sources/NopeCore/ManualTopicID.swift` |
 
-Pro Tools rows have no namespace yet: they have no stable identifiers in the code. A new namespace
-is added to `NAMESPACES` in `scripts/manual_tool.py`, to this table and to `ManualCoverageTests`.
+| `proTools` | `proTools.` and a Pro Tools row's accessibility identifier `"proTools.<row>"` | `Sources/NopeUI/ProToolsSheet.swift` (no row has one yet: they come with integration) |
+
+A new namespace is added to `NAMESPACES` in `scripts/manual_tool.py`, to this table and to
+`ManualCoverageTests`.
+
+**Names the code draws.** An interface name drawn as fixed text with no String Catalog key ("Q",
+"AE/AF") is written `{code:Name}`: `CODE_NAMES` in `scripts/manual_tool.py` gives the file and
+the text that draws it, and the check fails when the code no longer draws it, as for a renamed
+`{ui:...}` string. A lens label such as "0.5×" is worked out by the code for each device and
+isn't one of these; a topic writes it in bold.
 
 What `check-manual.sh` fails on:
 
@@ -263,13 +271,19 @@ nothing (`docs/design/manual-1.1.md`, sections 9 and 20). Its tests:
 - `Tests/NopeCoreTests/ManualSearchTests.swift`: the words, the every-word-then-any-word rule,
   the order of title, entry or keyword, heading and text matches, the line under a result and its
   cut at 120 characters, where a result opens, the topics a device lacks last, and a search of a
-  13,000-word manual in less than 50 ms on the Simulator.
+  13,000-word manual within 250 ms on the Simulator, a check that the scan isn't grossly slow.
+  The design's limit, 50 ms on the oldest supported iPhone, is a device check: open Help on that
+  iPhone in Airplane Mode and type a search; each result list follows the keystroke at once.
 - `Tests/NopeUITests/ManualCoverageTests.swift`: every setting Settings search lists, every
   camera control it points to, every drive mode, Q tile, Siri and Shortcuts action, warning chip
   and watch status is named by exactly one topic and has an A to Z entry; every identifier a topic
   names still exists; every Settings page, sheet the camera presents and Help screen has a topic
-  in the help map. `awaitingTopics` lists what the manual doesn't name yet; an item that is
-  covered fails until it is removed, so the list only shrinks.
+  in the help map. `awaitingTopics` and `awaitingScreens` list what the manual doesn't name yet;
+  an item that is covered fails until it is removed, so the lists only shrink. **The rule:** a
+  group whose merge adds a setting, control, drive mode, Q tile, action, warning or screen adds its
+  identifier to the awaiting list in the same merge; group MW removes it when a topic names it.
+  `scripts/check-manual.sh --release` fails while either list holds an identifier, so the release
+  ships with every one covered.
 - `Tests/NopeUITests/ManualFactsTests.swift`: one case for each fact of `manual/facts.json`,
   comparing its text with the value in the code (14.3); a fact with no case, or a case with no
   fact, fails; a fact behind a pending gate is skipped until the gate ships.
@@ -288,8 +302,8 @@ open it (`App/NopeApp/DebugTools/SimulatedHelp.swift`):
 
 | Argument | What it does |
 | --- | --- |
-| `-NopeOpenHelp <place>` | Shows Help in a sheet over the camera when the app opens: `home`, `a-z`, `search:<text>`, a topic id, `<topic id>#<anchor>` (the topic pushed above the home page, at that heading), or `link:<topic id>` (the topic at the root, as a "?" opens it, with All Help Topics at its foot) |
-| `-NopeHelpFile <fixture>` | Reads a fixture in place of the bundled file: `unreadable` (bytes that aren't a manual: "Help Couldn't Be Opened"), or `pictures` (one topic, "Pictures in Help", with a picture that shows, drawn by the Debug tool, and one whose file is missing) |
+| `-NopeSimulatedHelp <place>` | Shows Help in a sheet over the camera when the app opens: `home`, `a-z`, `search:<text>`, a topic id, `<topic id>#<anchor>` (the topic pushed above the home page, at that heading), or `link:<topic id>` (the topic at the root, as a "?" opens it, with All Help Topics at its foot) |
+| `-NopeSimulatedHelpFile <fixture>` | Reads a fixture in place of the bundled file: `unreadable` (bytes that aren't a manual: "Help Couldn't Be Opened"), or `pictures` (one topic, "Pictures in Help", with a picture that shows, drawn by the Debug tool, and one whose file is missing) |
 
 ## Unit tests and coverage
 
