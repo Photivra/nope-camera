@@ -309,6 +309,9 @@ extension DNGPreviewLayout {
                 }
             }
             for case let (tag, lengthTag?) in dataOffsetTags {
+                // Offsets without their lengths, or lengths without their offsets, leave where the
+                // data is in doubt (a reader may pair strip offsets with tile lengths).
+                guard (dataOffsets[tag] == nil) == (lengths[lengthTag] == nil) else { throw .unreadable }
                 guard let starts = dataOffsets[tag], let counts = lengths[lengthTag] else { continue }
                 guard starts.count == counts.count, zip(starts, counts).allSatisfy({ $0 + $1 <= bytes.count })
                 else { throw .unreadable }
