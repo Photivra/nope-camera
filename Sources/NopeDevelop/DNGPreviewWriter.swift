@@ -175,8 +175,10 @@ enum DNGPreviewLayout {
         /// IFD0 already has a Content Credentials store: a preview added now would break the
         /// signature, which must cover it.
         case alreadySigned
-        /// A value or image data starts before the insertion point and ends after it.
-        case dataCrossesInsertionPoint
+        /// Two directories, values or pieces of image data share bytes, so a change to one would
+        /// change the other: a value that crosses the insertion point always shares bytes with
+        /// IFD0's own entries.
+        case overlappingData
         /// An offset stored as SHORT, the directory's entry count, or the grown file wouldn't
         /// fit its field.
         case tooLarge
@@ -287,6 +289,10 @@ extension DNGPreviewLayout {
         ///   has `SubIFDs` or a store.
         mutating func walk() throws(Failure) {
             try walkChain(from: firstDirectory, isMain: true)
+            // No two of them may share bytes (TIFF 6.0 gives each its own place): otherwise the
+            // entry's 12 bytes, a moved offset or the new entry count would change another one.
+            let all = (ranges + directories).filter { !$0.isEmpty }.sorted { $0.lowerBound < $1.lowerBound }
+            guard zip(all, all.dropFirst()).allSatisfy({ $0.upperBound <= $1.lowerBound }) else { throw .overlappingData }
         }
 
         /// Walks a directory and the directories chained after it.
@@ -316,11 +322,7 @@ extension DNGPreviewLayout {
             let count = u16(start)
             let nextField = start + 2 + count * entrySize
             guard nextField + 4 <= bytes.count else { throw .unreadable }
-            // A directory that overlaps another would be changed twice, or moved half-way.
-            let range = start..<nextField + 4
-            guard directories.allSatisfy({ !$0.overlaps(range) }) else { throw .unreadable }
-            directories.append(range)
-            if !isFirst { ranges.append(range) }
+            directories.append(start..<nextField + 4)
             var dataOffsets: [Int: [Int]] = [:]
             var lengths: [Int: [Int]] = [:]
             for index in 0..<count {
@@ -408,12 +410,9 @@ extension DNGPreviewLayout {
         ///   - height: Its height in pixels.
         ///   - maximumFileSize: The largest file allowed.
         /// - Returns: The file with the entry, the preview's directory and the JPEG.
-        /// - Throws: ``Failure`` if data crosses the insertion point or a field overflows.
+        /// - Throws: ``Failure`` if a field overflows.
         func inserting(preview: [UInt8], width: Int, height: Int, maximumFileSize: Int) throws(Failure) -> [UInt8] {
             let point = insertionPoint
-            guard ranges.allSatisfy({ !($0.lowerBound < point && $0.upperBound > point) }) else {
-                throw .dataCrossesInsertionPoint
-            }
             guard u16(firstDirectory) < Int(UInt16.max) else { throw .tooLarge }
             var file = bytes
             for offset in offsets where offset.value >= point {

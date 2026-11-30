@@ -251,8 +251,8 @@ struct DNGPreviewLayoutTests {
         #expect(Self.insert(Data(offsetsTwice)) == .failure(.unreadable))
     }
 
-    /// A directory that overlaps another, or offsets of free space without their lengths, are
-    /// refused.
+    /// Directories or values that share bytes, or offsets of free space without their lengths,
+    /// are refused.
     @Test func overlapsAndUnpairedFreeSpaceAreRefused() {
         // The EXIF pointer leads into IFD0's own entries.
         var intoIFD0 = [UInt8](PreviewTestDNG.make())
@@ -267,7 +267,12 @@ struct DNGPreviewLayoutTests {
         chain += PreviewTestDNG.u32(start + 6, false)
         let count = Int(chain[8]) | Int(chain[9]) << 8
         chain.replaceSubrange(10 + count * 12..<14 + count * 12, with: PreviewTestDNG.u32(start, false))
-        #expect(Self.insert(Data(chain)) == .failure(.unreadable))
+        #expect(Self.insert(Data(chain)) == .failure(.overlappingData))
+        // Two values that share their bytes.
+        var shared = [UInt8](PreviewTestDNG.make(extra: [Field(tag: 0x0110, type: 1, count: 16, bytes: Array(repeating: 1, count: 16))]))
+        let matrix = Self.entryPosition(of: 0xC621, in: shared), model = Self.entryPosition(of: 0x0110, in: shared)
+        shared.replaceSubrange(model + 8..<model + 12, with: Array(shared[matrix + 8..<matrix + 12]))
+        #expect(Self.insert(Data(shared)) == .failure(.overlappingData))
         let unpaired = PreviewTestDNG.make(extra: [PreviewTestDNG.short(0x0120, [8], false)])
         #expect(Self.insert(unpaired) == .failure(.unreadable))
     }
@@ -285,7 +290,8 @@ struct DNGPreviewLayoutTests {
         #expect(Self.insert(Data(chain)) == .failure(.unreadable))
     }
 
-    /// Data that starts before the new entry and ends after it can't be moved safely.
+    /// Data that starts before the new entry and ends after it shares bytes with IFD0's entries,
+    /// so it can't be moved safely.
     @Test func dataAcrossTheInsertionPointIsRefused() {
         var bytes = [UInt8](PreviewTestDNG.make(extra: [Field(tag: 0x0110, type: 1, count: 16, bytes: Array(repeating: 1, count: 16))]))
         let model = Self.entryPosition(of: 0x0110, in: bytes)
@@ -293,7 +299,7 @@ struct DNGPreviewLayoutTests {
         // make the value start just before it and run past it.
         #expect(model == 10 + 6 * 12)
         bytes.replaceSubrange(model + 8..<model + 12, with: PreviewTestDNG.u32(10 + 12 * 12 - 4, false))
-        #expect(Self.insert(Data(bytes)) == .failure(.dataCrossesInsertionPoint))
+        #expect(Self.insert(Data(bytes)) == .failure(.overlappingData))
     }
 
     @Test func fieldsThatWouldOverflowAreRefused() throws {
