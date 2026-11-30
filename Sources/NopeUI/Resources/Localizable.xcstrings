@@ -341,6 +341,10 @@
         }
       }
     },
+    "Making the Preview" : {
+      "comment" : "Timing in the photo details: making the small preview picture inside the RAW file that file browsers show, and placing it in the file.",
+      "extractionState" : "manual"
+    },
     "Opens Shutter Sound in Settings." : {
       "comment" : "VoiceOver hint of the Shutter Sound row on the Accessibility page: choosing it shows the Shutter Sound switch in Settings › Camera (issue #128). Shutter Sound and Settings are names in the app; use their translations.",
       "extractionState" : "manual"

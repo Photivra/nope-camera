@@ -338,14 +338,42 @@ struct TIFFReader {
         let inBounds = offsets.count == counts.count && zip(offsets, counts).allSatisfy { $0 + $1 <= bytes.count }
         let compression = values(Tag.compression).first
         var jpeg: MetadataInventory?
+        var thumbnail = 0
         if compression == Self.jpegCompression, inBounds, offsets.count == 1 {
-            jpeg = JPEGReader.read(Array(bytes[offsets[0]..<offsets[0] + counts[0]]))
+            let stream = Array(bytes[offsets[0]..<offsets[0] + counts[0]])
+            jpeg = JPEGReader.read(stream)
+            thumbnail = Self.jfifThumbnailPixels(in: stream)
         }
         return MetadataInventory.EmbeddedPreview(
             newSubFileType: values(Tag.newSubFileType).first, width: values(Tag.imageWidth).first,
             height: values(Tag.imageLength).first, bitsPerSample: values(Tag.bitsPerSample), compression: compression,
             photometricInterpretation: values(Tag.photometricInterpretation).first,
-            samplesPerPixel: values(Tag.samplesPerPixel).first, byteCount: inBounds ? counts.reduce(0, +) : 0, jpeg: jpeg)
+            samplesPerPixel: values(Tag.samplesPerPixel).first, byteCount: inBounds ? counts.reduce(0, +) : 0, jpeg: jpeg,
+            jfifThumbnailPixels: thumbnail)
+    }
+
+    /// The pixels of the thumbnail a JPEG's JFIF segment holds: `Xthumbnail` × `Ythumbnail`, the
+    /// 13th and 14th bytes after the `JFIF\0` identifier's start (JFIF 1.02, "JFIF APP0 marker
+    /// segment"). Every `APP0` segment before the start of scan is read, with each length
+    /// bounds-checked; 0 when there is none or it is too short to say.
+    ///
+    /// - Parameter jpeg: The JPEG stream.
+    /// - Returns: The thumbnail's pixels.
+    static func jfifThumbnailPixels(in jpeg: [UInt8]) -> Int {
+        var position = 2
+        var pixels = 0
+        while position + 4 <= jpeg.count, jpeg[position] == 0xFF, jpeg[position + 1] != 0xDA {
+            let length = Int(jpeg[position + 2]) << 8 | Int(jpeg[position + 3])
+            let payload = position + 4
+            if jpeg[position + 1] == 0xE0, length >= 16, payload + 14 <= jpeg.count,
+                jpeg[payload..<payload + 5].elementsEqual(JPEGReader.jfifIdentifier)
+            {
+                pixels += Int(jpeg[payload + 12]) * Int(jpeg[payload + 13])
+            }
+            guard length >= 2 else { break }
+            position += 2 + length
+        }
+        return pixels
     }
 
     /// Records a problem.

@@ -110,6 +110,9 @@ public struct MetadataInventory: Equatable, Sendable {
         /// ``JPEGReader``, or `nil` when the directory isn't JPEG-compressed, has more than one
         /// strip, or its strip lies outside the file.
         public let jpeg: MetadataInventory?
+        /// The pixels of a thumbnail inside the JPEG's JFIF segment (its `Xthumbnail` ×
+        /// `Ythumbnail`, JFIF 1.02): 0 when it holds none, as the system encoder writes it.
+        public let jfifThumbnailPixels: Int
 
         /// Creates a preview record.
         ///
@@ -123,9 +126,11 @@ public struct MetadataInventory: Equatable, Sendable {
         ///   - samplesPerPixel: `SamplesPerPixel`, or `nil`.
         ///   - byteCount: The image data's size in bytes.
         ///   - jpeg: The JPEG's inventory, or `nil`.
+        ///   - jfifThumbnailPixels: The pixels of a JFIF thumbnail in the JPEG. Defaults to 0.
         public init(
             newSubFileType: Int?, width: Int?, height: Int?, bitsPerSample: [Int], compression: Int?,
-            photometricInterpretation: Int?, samplesPerPixel: Int?, byteCount: Int, jpeg: MetadataInventory?
+            photometricInterpretation: Int?, samplesPerPixel: Int?, byteCount: Int, jpeg: MetadataInventory?,
+            jfifThumbnailPixels: Int = 0
         ) {
             self.newSubFileType = newSubFileType
             self.width = width
@@ -136,6 +141,7 @@ public struct MetadataInventory: Equatable, Sendable {
             self.samplesPerPixel = samplesPerPixel
             self.byteCount = byteCount
             self.jpeg = jpeg
+            self.jfifThumbnailPixels = jfifThumbnailPixels
         }
 
         /// The longest side, in pixels, or `nil` without both sides.

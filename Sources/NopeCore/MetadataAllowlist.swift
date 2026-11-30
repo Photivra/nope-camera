@@ -230,12 +230,34 @@ public enum DNGPreviewRules {
         if !hasAllowedSize(preview) { problems.append("its size is missing or too large") }
         if preview.byteCount == 0 || preview.byteCount > maximumByteCount { problems.append("its data is missing or too large") }
         guard let jpeg = preview.jpeg else { return problems + ["its JPEG can't be read"] }
+        if preview.jfifThumbnailPixels > 0 { problems.append("a thumbnail inside its JPEG") }
         problems += jpeg.problems
         problems += jpeg.blocks.filter { !jpegBlocks.contains($0) }.map { "a JPEG block \($0)" }
         problems += jpeg.tags.map { MetadataAllowlist.TagID($0.directory, $0.tag) }.filter { !jpegTags.contains($0) }
             .map { "a JPEG tag \($0)" }
         problems += jpeg.xmpProperties.map { "a JPEG XMP property \($0.name)" }
+        problems += exifProblems(in: jpeg, of: preview)
         return problems
+    }
+
+    /// The values the preview's JPEG states about itself in its EXIF segment that don't match
+    /// the picture: a `ColorSpace` other than sRGB (1), or pixel dimensions other than the
+    /// directory's. A tag left out is not a problem.
+    ///
+    /// - Parameters:
+    ///   - jpeg: The JPEG's inventory.
+    ///   - preview: The preview.
+    /// - Returns: One reason per value that differs.
+    static func exifProblems(in jpeg: MetadataInventory, of preview: MetadataInventory.EmbeddedPreview) -> [String] {
+        let expected: [(UInt16, Double?)] = [
+            (0xA001, 1), (0xA002, preview.width.map(Double.init)), (0xA003, preview.height.map(Double.init)),
+        ]
+        return expected.compactMap { tag, value in
+            guard let found = jpeg.tags.first(where: { $0.directory == .exif && $0.tag == tag }),
+                found.values != [value].compactMap({ $0 })
+            else { return nil }
+            return "a JPEG value exif \(String(format: "0x%04X", tag)) that doesn't match the picture"
+        }
     }
 
     /// Whether a preview has both sides, each at least 1 pixel, and its longest side at most

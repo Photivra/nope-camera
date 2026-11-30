@@ -34,15 +34,23 @@ import NopeCore
 /// (`DNGPreviewRules`); the read-back rejects anything else, and the file is then saved without
 /// the preview (AGENTS.md, "Fail closed"). Nothing is written to disk or cached.
 public struct DNGPreviewWriter: DNGPreviewing {
-    /// The JPEG qualities tried in turn (`kCGImageDestinationLossyCompressionQuality`, 0 to 1),
-    /// until one fits the size budget. Assumptions for a picture shown at thumbnail size, to be
-    /// checked with the sizes they give in device check 19.
-    static let qualities = [0.8, 0.6]
+    /// The JPEG qualities tried in turn at each size (`kCGImageDestinationLossyCompressionQuality`,
+    /// 0 to 1), until one fits the size budget. Provisional values for a picture shown at
+    /// thumbnail size (the owner, 2026-11-30), until device check 19 records the sizes they give.
+    static let qualities = [0.8, 0.6, 0.4]
+
+    /// The longest sides tried in turn, in pixels: the design's 1024, then 768 when no quality
+    /// fits the budget at 1024 (the owner, 2026-11-30; provisional until device check 19).
+    static let longestSides = [DNGPreviewRules.longestSide, 768]
 
     /// Decodes a DNG to the preview's picture, at most a given number of pixels on its longest
     /// side, or `nil` when it can't. Tests pass a fake: ImageIO doesn't decode a hand-built DNG
     /// in the Simulator.
     let picture: @Sendable (Data, Int) -> CGImage?
+
+    /// The most the preview's JPEG may take, in bytes: `DNGPreviewRules.maximumByteCount`; tests
+    /// pass a smaller one.
+    let maximumByteCount: Int
 
     /// Creates the app's writer, which decodes with ImageIO.
     public init() {
@@ -51,24 +59,33 @@ public struct DNGPreviewWriter: DNGPreviewing {
 
     /// Creates a writer with another decoder.
     ///
-    /// - Parameter picture: Decodes a DNG's bytes to a picture of at most the given longest side.
-    init(picture: @escaping @Sendable (Data, Int) -> CGImage?) {
+    /// - Parameters:
+    ///   - picture: Decodes a DNG's bytes to a picture of at most the given longest side.
+    ///   - maximumByteCount: The JPEG's budget, in bytes.
+    init(
+        picture: @escaping @Sendable (Data, Int) -> CGImage?,
+        maximumByteCount: Int = DNGPreviewRules.maximumByteCount
+    ) {
         self.picture = picture
+        self.maximumByteCount = maximumByteCount
     }
 
-    /// The DNG with its preview.
+    /// The DNG with its preview: at the first of ``longestSides`` whose picture fits the budget at
+    /// one of ``qualities``.
     ///
     /// - Parameter dng: The DNG as the camera wrote it.
     /// - Returns: The same file with the preview added, or `nil` for a HEIF or JPEG, when the RAW
-    ///   can't be decoded, the JPEG doesn't fit the budget, or the file can't take the preview
-    ///   safely (``DNGPreviewLayout/Failure``).
+    ///   can't be decoded, the JPEG doesn't fit the budget at any size and quality, or the file
+    ///   can't take the preview safely (``DNGPreviewLayout/Failure``).
     public func addingPreview(to dng: PhotoFile) -> PhotoFile? {
-        guard dng.format == .raw, let image = picture(dng.data, DNGPreviewRules.longestSide),
-            max(image.width, image.height) <= DNGPreviewRules.longestSide,
-            let jpeg = Self.encoded(image),
+        guard dng.format == .raw else { return nil }
+        for side in Self.longestSides {
+            guard let image = picture(dng.data, side), max(image.width, image.height) <= side else { return nil }
+            guard let jpeg = Self.encoded(image, maximumByteCount: maximumByteCount) else { continue }
             let data = try? DNGPreviewLayout.insert(jpeg: jpeg, width: image.width, height: image.height, into: dng.data)
-        else { return nil }
-        return PhotoFile(format: .raw, data: data)
+            return data.map { PhotoFile(format: .raw, data: $0) }
+        }
+        return nil
     }
 
     /// The picture as a JPEG within the size budget, at the first of ``qualities`` that fits, or
@@ -187,10 +204,9 @@ enum DNGPreviewLayout {
     /// interoperability directories (TIFF 6.0 supplements, EXIF 3.0).
     static let directoryPointerTags: Set<Int> = [0x014A, 0x8769, 0x8825, 0xA005]
     /// Offsets of image data, with the tag that holds each one's length: StripOffsets with
-    /// StripByteCounts, TileOffsets with TileByteCounts, and JPEGInterchangeFormat with its
-    /// length (TIFF 6.0, sections 3, 15 and 22). FreeOffsets (`0x0120`) has no length here but
-    /// is moved too.
-    static let dataOffsetTags: [Int: Int?] = [0x0111: 0x0117, 0x0144: 0x0145, 0x0201: 0x0202, 0x0120: nil]
+    /// StripByteCounts, TileOffsets with TileByteCounts, FreeOffsets with FreeByteCounts and
+    /// JPEGInterchangeFormat with its length (TIFF 6.0, sections 3, 15 and 22).
+    static let dataOffsetTags: [Int: Int] = [0x0111: 0x0117, 0x0144: 0x0145, 0x0120: 0x0121, 0x0201: 0x0202]
     /// Bytes per value of each TIFF field type (TIFF 6.0, section 2; type 13, IFD, from
     /// TIFF Technical Note 1).
     static let typeSizes: [Int: Int] = [
@@ -244,6 +260,8 @@ extension DNGPreviewLayout {
         private(set) var ranges: [Range<Int>] = []
         /// Directories already read, against loops.
         private var visited: Set<Int> = []
+        /// The byte range of each directory read: its count, entries and next-directory field.
+        private var directories: [Range<Int>] = []
 
         /// Reads the header.
         ///
@@ -298,6 +316,11 @@ extension DNGPreviewLayout {
             let count = u16(start)
             let nextField = start + 2 + count * entrySize
             guard nextField + 4 <= bytes.count else { throw .unreadable }
+            // A directory that overlaps another would be changed twice, or moved half-way.
+            let range = start..<nextField + 4
+            guard directories.allSatisfy({ !$0.overlaps(range) }) else { throw .unreadable }
+            directories.append(range)
+            if !isFirst { ranges.append(range) }
             var dataOffsets: [Int: [Int]] = [:]
             var lengths: [Int: [Int]] = [:]
             for index in 0..<count {
@@ -310,7 +333,7 @@ extension DNGPreviewLayout {
                     guard lengths.updateValue(entry.values, forKey: tag) == nil else { throw .unreadable }
                 }
             }
-            for case let (tag, lengthTag?) in dataOffsetTags {
+            for (tag, lengthTag) in dataOffsetTags {
                 // Offsets without their lengths, or lengths without their offsets, leave where the
                 // data is in doubt (a reader may pair strip offsets with tile lengths).
                 guard (dataOffsets[tag] == nil) == (lengths[lengthTag] == nil) else { throw .unreadable }

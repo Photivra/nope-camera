@@ -244,13 +244,16 @@ public struct PhotoSaver: Sendable {
     ///   - plan: The metadata plan.
     ///   - rawImageData: The RAW image data the camera returned, which the file with the preview
     ///     must still hold byte for byte.
-    ///   - timings: The timings, which get the read-back's time.
+    ///   - timings: The timings, which get the preview's time (made or not) and the read-back's.
     /// - Returns: The file with the preview and its read-back, or `nil`.
     private func previewed(
         _ file: PhotoFile, plan: MetadataPlan, rawImageData: Data?, timings: inout SaveTimings
     ) -> PhotoDetails.CheckedFile? {
-        guard file.format == .raw, let writer = developer as? any DNGPreviewing,
-            let withPreview = writer.addingPreview(to: file),
+        guard file.format == .raw, let writer = developer as? any DNGPreviewing else { return nil }
+        let start = now()
+        let made = writer.addingPreview(to: file)
+        timings.add(now() - start, to: \.preview)
+        guard let withPreview = made,
             let readBack = try? check(withPreview, signed: false, plan: plan, rawImageData: rawImageData, timings: &timings)
         else { return nil }
         return PhotoDetails.CheckedFile(file: withPreview, readBack: readBack)
