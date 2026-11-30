@@ -168,10 +168,13 @@ In this order (`docs/design/nope-site.md`, section 15):
   (UTC): "© 2026" in 2026, "© 2026–2027" from 2027. A scheduled run of the `site` workflow builds
   `main` at 00:17 UTC on January 1 and publishes it, exactly as a run by hand from `main` does; no
   code change, version bump or approval is needed. It publishes only when the files the site is
-  built from are the same on `main` as in the latest release tag (`scripts/site_release_guard.py`:
-  `site/`, the listing, policy and docs the pages print, the build script and the files it reads).
-  If any differ, the run fails before building and lists them: check that each is ready to
-  publish, then run the workflow by hand from `main` ("Run workflow"), which skips this guard.
+  built from are the same on `main` as in the live site: the commit of the last successful
+  deployment to `github-pages`, read from the GitHub API (`scripts/site_release_guard.py`; the
+  files are `site/`, the listing, policy and docs the pages print, the build script and the files
+  it reads). If any differ, the run fails before building and lists them; if no successful
+  deployment is found, it fails and says so. Then check that `main` is ready to publish and run
+  the workflow by hand from `main` ("Run workflow"), which skips this guard. So after merging a
+  site change that isn't published yet, either publish it by hand or expect January 1 to stop.
   On January 1, check that the run in Actions passed and that the footer shows the new year.
   GitHub may start a scheduled run late on a busy day, and turns off a public repository's
   scheduled workflows after 60 days with no activity in it; if the run didn't happen or failed,

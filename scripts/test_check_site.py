@@ -5,8 +5,10 @@ Run by scripts/test-check-site.sh. Works in a temporary copy of the files the bu
 fresh git repository, so the "Last updated" rules can be tested), with site/node_modules linked
 in for the Tailwind CLI. Standard library only.
 """
+import contextlib
 import datetime
 import importlib.util
+import io
 import json
 import os
 import pathlib
@@ -413,35 +415,72 @@ def copyright_cases(tree, good, year):
 
 
 def guard_cases(base):
-    """The January 1 guard: it passes only when the site's sources match the newest release tag."""
+    """The January 1 guard: it passes only when the site's sources match the live site's commit,
+    the newest deployment to github-pages whose status is "success" (faked here, no network)."""
+    global passed
     tree = make_tree(pathlib.Path(base) / "guard")
+
+    def head():
+        return run(["git", "rev-parse", "HEAD"], tree).stdout.strip()
+
+    spec = importlib.util.spec_from_file_location("site_release_guard_tree", tree / "scripts/site_release_guard.py")
+    guard_module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(guard_module)
+
+    def fake_api(deployments, statuses):
+        def fetch(path):
+            if "/statuses" in path:
+                deployment_id = int(re.search(r"/deployments/([0-9]+)/statuses", path).group(1))
+                return [{"state": state} for state in statuses.get(deployment_id, [])]
+            return [{"id": number, "sha": sha} for number, sha in deployments]
+        return fetch
+
+    def guard(fetch, argv=()):
+        stdout, stderr = io.StringIO(), io.StringIO()
+        saved = os.environ.get("GITHUB_REPOSITORY")
+        os.environ["GITHUB_REPOSITORY"] = "Photivra/nope-camera"
+        try:
+            with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+                code = guard_module.main(list(argv), fetch=fetch)
+        finally:
+            if saved is None:
+                os.environ.pop("GITHUB_REPOSITORY", None)
+            else:
+                os.environ["GITHUB_REPOSITORY"] = saved
+        return subprocess.CompletedProcess([], code, stdout.getvalue(), stderr.getvalue())
+
+    live = head()
+    expect("guard: no deployment found", guard(fake_api([], {})), False, "no successful deployment to github-pages")
+    expect("guard: no successful deployment", guard(fake_api([(2, live)], {2: ["failure", "in_progress"]})), False,
+           "no successful deployment to github-pages")
+    # Newest first: a failed deployment of another commit, then the live one.
+    deployments = fake_api([(3, "0" * 40), (2, live), (1, "1" * 40)], {3: ["failure"], 2: ["success"], 1: ["inactive", "success"]})
+    expect("guard: the sources match the live site", guard(deployments), True)
     (tree / "docs").mkdir(exist_ok=True)
-
-    def guard(*args):
-        return run([sys.executable, "scripts/site_release_guard.py", *args], tree)
-
-    expect("guard: no release tag", guard(), False, "no release tag")
-    git(tree, "tag", "v1.0.0")
-    expect("guard: the sources match the release", guard(), True)
     (tree / "docs/other.md").write_text("not a site source\n")
     git(tree, "add", "-A")
     git(tree, "commit", "-q", "-m", "not a site source")
-    expect("guard: a change outside the site's sources", guard(), True)
+    expect("guard: a change outside the site's sources", guard(deployments), True)
     edit(tree, "site/content/support.json", "\"md\": \"Support\"", "\"md\": \"Support \"")
     edit(tree, "scripts/build-site.py", "import argparse", "import argparse  # changed")
     git(tree, "commit", "-q", "-am", "a site change")
-    result = guard()
-    expect("guard: a changed site source", result, False, "differ from v1.0.0")
+    result = guard(deployments)
+    expect("guard: a changed site source", result, False, f"differ from the live site ({live[:7]})")
     expect("guard: lists the content file", result, False, "  site/content/support.json")
     expect("guard: lists the build script", result, False, "  scripts/build-site.py")
     if "docs/other.md" in result.stderr:
         failures.append("guard: listed a file that isn't a site source")
-    git(tree, "tag", "v1.1.0-beta.1")
-    expect("guard: a pre-release tag doesn't count", guard(), False, "differ from v1.0.0")
-    git(tree, "tag", "v1.0.9", "v1.0.0")
-    git(tree, "tag", "v1.0.10")
-    expect("guard: the newest release, by version", guard(), True)
-    expect("guard: an older release named", guard("--tag", "v1.0.0"), False, "differ from v1.0.0")
+    if guard_module.live_commit("Photivra/nope-camera", deployments) == live:
+        passed += 1
+    else:
+        failures.append("guard: the live commit isn't the newest successful deployment")
+    # The overrides, from the command line as a test or local check runs them.
+    command = [sys.executable, "scripts/site_release_guard.py"]
+    expect("guard: --commit, the same sources", run(command + ["--commit", head()], tree), True)
+    expect("guard: --commit, changed sources", run(command + ["--commit", live], tree), False, "  site/content/support.json")
+    git(tree, "tag", "v1.0.0", live)
+    expect("guard: --tag", run(command + ["--tag", "v1.0.0"], tree), False, "differ from v1.0.0")
+    expect("guard: a commit that can't be found", run(command + ["--commit", "f" * 40], tree), False, "couldn't be fetched")
 
 
 def tree_policy_done(tree):
