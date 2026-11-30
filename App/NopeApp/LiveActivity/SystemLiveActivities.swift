@@ -7,6 +7,11 @@ import UIKit
 /// Updates are local only: the activity is requested with no push type, so no push token exists
 /// and nothing is sent anywhere (AGENTS.md, "No network"). The decisions are in
 /// `LiveActivityCoordinator`, which is fully tested; this adapter only calls the system.
+///
+/// Each request and update carries the coordinator's stale date (issue #150): if the app's process
+/// has ended and the date passes, the system marks the content stale and the views draw the
+/// out-of-date state (`App/Shared/SeriesActivity.swift`). The final content of an ended activity
+/// has none.
 @MainActor
 final class SystemLiveActivities: LiveActivityPresenting {
     /// The type of the app's one Live Activity.
@@ -36,12 +41,14 @@ final class SystemLiveActivities: LiveActivityPresenting {
 
     /// Starts the activity.
     ///
-    /// - Parameter content: What it shows.
+    /// - Parameters:
+    ///   - content: What it shows.
+    ///   - staleDate: When it goes out of date if no update comes, or `nil`.
     /// - Returns: Whether the system started it.
-    func start(_ content: LiveActivityContent) -> Bool {
+    func start(_ content: LiveActivityContent, staleDate: Date?) -> Bool {
         do {
             let activity = try SeriesActivity.request(
-                attributes: SeriesActivityAttributes(), content: ActivityContent(state: content, staleDate: nil),
+                attributes: SeriesActivityAttributes(), content: ActivityContent(state: content, staleDate: staleDate),
                 pushType: nil)
             activityID = activity.id
             return true
@@ -52,10 +59,12 @@ final class SystemLiveActivities: LiveActivityPresenting {
 
     /// Changes what the activity shows.
     ///
-    /// - Parameter content: What it shows now.
-    func update(_ content: LiveActivityContent) {
+    /// - Parameters:
+    ///   - content: What it shows now.
+    ///   - staleDate: When it goes out of date if no update comes, or `nil`.
+    func update(_ content: LiveActivityContent, staleDate: Date?) {
         guard let activityID else { return }
-        send { await Self.update(activityID, to: content) }
+        send { await Self.update(activityID, to: content, staleDate: staleDate) }
     }
 
     /// Ends the activity.
@@ -89,9 +98,10 @@ final class SystemLiveActivities: LiveActivityPresenting {
     /// - Parameters:
     ///   - id: The activity's identifier.
     ///   - content: What it shows now.
-    private nonisolated static func update(_ id: String, to content: LiveActivityContent) async {
+    ///   - staleDate: When it goes out of date if no update comes, or `nil`.
+    private nonisolated static func update(_ id: String, to content: LiveActivityContent, staleDate: Date?) async {
         guard let activity = SeriesActivity.activities.first(where: { $0.id == id }) else { return }
-        await activity.update(ActivityContent(state: content, staleDate: nil))
+        await activity.update(ActivityContent(state: content, staleDate: staleDate))
     }
 
     /// Ends an activity.

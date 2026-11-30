@@ -131,6 +131,11 @@ enum SimulatedCameraLaunch {
         /// Access already allowed; the comparison shot's second photo, with the phone's
         /// processing, always fails (issue #55).
         case comparisonFails
+        /// Access already allowed; each photo takes 25 seconds to take, longer than a Siri or
+        /// Shortcuts request waits for it (issue #149: its limit is 15 seconds for one photo
+        /// with these lenses, which report no exposure range), so the request says it couldn't
+        /// confirm the photo while the camera goes on taking and saving it.
+        case slowCapture
         /// Access already allowed; the camera stays starting until the app first goes to the
         /// background (``HeldStartBackend``), so the UI tests see the first start's indicator
         /// for as long as they need (docs/design/LAUNCH-SCREEN.md, 6.3). No picture.
@@ -394,6 +399,8 @@ enum SimulatedCameraLaunch {
             return SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities)
         case .burst:
             return SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, captureSeconds: 0.4)
+        case .slowCapture:
+            return SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, captureSeconds: 25)
         case .manual, .astro, .manualFirstSaveOnly:
             return SimulatedCaptureBackend(
                 permission: .authorized, capabilities: DeviceCapabilities(lenses: manualLenses))

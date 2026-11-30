@@ -53,6 +53,157 @@ extension NopeAppUITests {
         try auditLiveActivityGallery(night, checksDynamicType: false)
     }
 
+    /// Issue #150: each state that can go out of date, drawn a second time in the gallery as the
+    /// system draws it after its stale date: "May be out of date" with the warning triangle, the
+    /// last count and where to look, with no Stop, read by VoiceOver as one element. Audited in
+    /// the gallery's four variants.
+    @MainActor
+    private func checkOutOfDateLayouts(_ app: XCUIApplication, checksDynamicType: Bool = true) throws {
+        let stale = app.descendants(matching: .any).matching(identifier: "staleActivity")
+        let first = stale.firstMatch
+        var swipes = 0
+        while !(first.exists && first.isHittable) && swipes < 40 {
+            app.swipeUp()
+            swipes += 1
+        }
+        XCTAssertTrue(first.exists, "the gallery shows the out-of-date layouts")
+        // The first out-of-date card is the self-timer's countdown, read once and in order: the
+        // title (the symbol is hidden, its label being the title), the warning, the last count and
+        // the last sentence; no countdown.
+        XCTAssertEqual(
+            first.label,
+            "Self-Timer, Warning, May be out of date, No photo saved when last updated, Open nope. to check. Photos already saved are in Photos.")
+        try audit(app, afterScrolling: true, checksDynamicType: checksDynamicType)
+        // Every card that can go out of date, each once more, and none with Stop.
+        let lines = [
+            "12 of 120 photos taken when last updated", "42 of 120 photos taken when last updated",
+            "108 photos taken when last updated",
+            "4 of 20 frames taken when last updated", "6 of 20 frames taken when last updated",
+            "7 of 12 photos saved when last updated", "6 of 9 photos saved when last updated",
+        ]
+        for line in lines {
+            let card = stale.matching(NSPredicate(format: "label CONTAINS %@", line)).firstMatch
+            swipes = 0
+            while !(card.exists && card.isHittable) && swipes < 40 {
+                app.swipeUp()
+                swipes += 1
+            }
+            XCTAssertTrue(card.exists, line)
+            let stops = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Stop")).allElementsBoundByIndex
+            XCTAssertFalse(stops.contains { $0.frame.intersects(card.frame) }, "no Stop out of date: \(line)")
+        }
+        XCTAssertEqual(stale.count, 11, "every state but the ended ones")
+        try audit(app, afterScrolling: true, checksDynamicType: checksDynamicType)
+    }
+
+    /// Whether a screenshot of an element shows a progress bar: a pixel row with one color, not
+    /// the background's, across at least two fifths of the element's width. Text never makes
+    /// such a run; the bar's track does. The bars are hidden from VoiceOver, so they are found by
+    /// their pixels.
+    ///
+    /// - Parameters:
+    ///   - app: The app on screen.
+    ///   - element: The element.
+    /// - Returns: Whether a bar is drawn in its frame.
+    @MainActor
+    private func showsAProgressBar(_ app: XCUIApplication, _ element: XCUIElement) throws -> Bool {
+        let frame = element.frame
+        let whole = try XCTUnwrap(app.screenshot().image.cgImage)
+        let scale = CGFloat(whole.width) / app.frame.width
+        let cut = CGRect(
+            x: (frame.minX - app.frame.minX) * scale, y: (frame.minY - app.frame.minY) * scale,
+            width: frame.width * scale, height: frame.height * scale
+        ).integral
+        let image = try XCTUnwrap(whole.cropping(to: cut))
+        let attachment = XCTAttachment(image: UIImage(cgImage: image))
+        attachment.name = "progress check: \(element.label)"
+        add(attachment)
+        let width = image.width, height = image.height
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
+        let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { return false }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        XCTAssertTrue(drawn)
+        func pixel(_ x: Int, _ y: Int) -> (Int, Int, Int) {
+            let index = (y * width + x) * 4
+            return (Int(bytes[index]), Int(bytes[index + 1]), Int(bytes[index + 2]))
+        }
+        func near(_ first: (Int, Int, Int), _ second: (Int, Int, Int), _ tolerance: Int) -> Bool {
+            abs(first.0 - second.0) <= tolerance && abs(first.1 - second.1) <= tolerance && abs(first.2 - second.2) <= tolerance
+        }
+        let background = pixel(1, 1)
+        let longest = width * 2 / 5
+        for y in 0..<height {
+            var run = 0
+            var color = pixel(0, y)
+            for x in 0..<width {
+                let here = pixel(x, y)
+                if near(here, color, 6), !near(here, background, 12) {
+                    run += 1
+                    if run >= longest { return true }
+                } else {
+                    run = 0
+                    color = here
+                }
+            }
+        }
+        return false
+    }
+
+    /// No progress bar out of date (design, 21.2): the current interval series card shows one,
+    /// which the check finds; none of the out-of-date cards does.
+    @MainActor
+    private func checkNoProgressBarOutOfDate(_ app: XCUIApplication) throws {
+        let running = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "12 of 120 photos taken")).allElementsBoundByIndex
+            .max { $0.frame.height < $1.frame.height }
+        let current = try XCTUnwrap(running, "the running series' status lines")
+        var swipes = 0
+        while !current.isHittable && swipes < 10 {
+            app.swipeUp()
+            swipes += 1
+        }
+        XCTAssertTrue(try showsAProgressBar(app, current), "the check finds the current card's bar")
+        let stale = app.descendants(matching: .any).matching(identifier: "staleActivity")
+        for line in ["12 of 120 photos taken when last updated", "4 of 20 frames taken when last updated", "7 of 12 photos saved when last updated"] {
+            let card = stale.matching(NSPredicate(format: "label CONTAINS %@", line)).firstMatch
+            swipes = 0
+            while !(card.exists && card.isHittable) && swipes < 40 {
+                app.swipeUp()
+                swipes += 1
+            }
+            XCTAssertFalse(try showsAProgressBar(app, card), "no progress bar out of date: \(line)")
+        }
+    }
+
+    @MainActor
+    func testOutOfDateLiveActivityLayoutsPassAccessibilityAudits() throws {
+        let app = launchLiveActivityGallery()
+        XCTAssertTrue(element(app, containing: "Photo in").waitForExistence(timeout: 15))
+        try checkNoProgressBarOutOfDate(app)
+        app.terminate()
+        let fresh = launchLiveActivityGallery()
+        try checkOutOfDateLayouts(fresh)
+        fresh.terminate()
+
+        let large = launchLiveActivityGallery(Self.largestTextSize)
+        try checkOutOfDateLayouts(large)
+        large.terminate()
+
+        let rightToLeft = launchLiveActivityGallery(Self.rightToLeft)
+        try checkOutOfDateLayouts(rightToLeft, checksDynamicType: false)
+        rightToLeft.terminate()
+
+        let night = launchLiveActivityGallery(["-NopeLiveActivityGallery.night", "YES"])
+        try checkOutOfDateLayouts(night, checksDynamicType: false)
+    }
+
     @MainActor
     func testLiveActivitySwitchIsOffByDefaultAndTurnsOn() throws {
         let app = launch("photosDenied")

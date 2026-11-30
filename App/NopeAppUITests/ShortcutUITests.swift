@@ -37,28 +37,56 @@ final class ShortcutUITests: XCTestCase {
 
     @MainActor
     func testARequestWithADelayCountsDownThenSaysThePhotoWasSaved() {
-        // Thirty seconds, so the countdown is still running when it is checked: on the CI runner
-        // a three-second countdown had ended before the shutter's value was read, and ten
-        // seconds leave little room on a slow launch.
-        let app = launch("noRAW", delaySeconds: 30)
+        // Ten seconds, so the countdown is still running when it is checked (on the CI runner a
+        // three-second countdown had ended before the shutter's value was read), and no longer:
+        // a longer delay is answered when the timer starts, not after the photo (issue #126,
+        // `PhotoShortcut.longestDelayAnsweredAfterPhoto`).
+        let app = launch("noRAW", delaySeconds: 10)
         // The self-timer runs as it does from the shutter, with its countdown on screen.
         XCTAssertTrue(app.buttons["Cancel Timer"].waitForExistence(timeout: 20))
         XCTAssertEqual(app.buttons["Take Photo"].value as? String, "Counting down. Press to cancel.")
         let message = result(app)
-        XCTAssertTrue(message.waitForExistence(timeout: 50))
+        XCTAssertTrue(message.waitForExistence(timeout: 30))
         XCTAssertEqual(message.label, "Photo saved and signed.")
     }
 
     @MainActor
     func testACancelledCountdownSaysNoPhotoWasTaken() {
-        // Thirty seconds, so Cancel Timer is still there when it is tapped.
-        let app = launch("noRAW", delaySeconds: 30)
+        // Ten seconds, so Cancel Timer is still there when it is tapped; a longer delay would be
+        // answered when the timer starts (issue #126).
+        let app = launch("noRAW", delaySeconds: 10)
         let cancel = app.buttons["Cancel Timer"]
         XCTAssertTrue(cancel.waitForExistence(timeout: 20))
         cancel.tap()
         let message = result(app)
         XCTAssertTrue(message.waitForExistence(timeout: 10))
         XCTAssertEqual(message.label, "The timer was canceled. No photo was taken.")
+    }
+
+    /// Issue #149: a photo that isn't taken and saved within the request's limit (15 seconds
+    /// here; the `slowCapture` scenario's photo takes 25) ends the wait with an answer that
+    /// claims nothing, the camera goes on with the photo, and the next request is answered by
+    /// the camera itself, not "still doing an earlier request".
+    @MainActor
+    func testAPhotoNotConfirmedInTimeSaysSoAndFreesTheNextRequest() {
+        let app = launch("slowCapture", request: "0,0")
+        let message = result(app)
+        XCTAssertTrue(message.waitForExistence(timeout: 40))
+        XCTAssertEqual(message.label, "nope. is already taking a photo.", "the second request, after the first one's wait ran out")
+        // The first photo is still saved, as the camera screen shows.
+        XCTAssertTrue(app.buttons["Last Photo"].waitForExistence(timeout: 30))
+    }
+
+    /// Issue #149: the first answer, alone.
+    @MainActor
+    func testAPhotoNotConfirmedInTimeClaimsNothing() {
+        let start = Date.now
+        let app = launch("slowCapture", delaySeconds: 0)
+        let message = result(app)
+        XCTAssertTrue(message.waitForExistence(timeout: 40))
+        XCTAssertEqual(
+            message.label, "nope. didn't finish taking the photo in time. Open nope. to see whether it was saved.")
+        XCTAssertLessThan(Date.now.timeIntervalSince(start), 35, "the wait ended at its limit, before the photo")
     }
 
     @MainActor

@@ -289,6 +289,7 @@
 6 3 NopeAppUITests/testOpenPhotosAtTheLargestTextSizeRightToLeftAndInNightMode 78e 79e
 6 1 NopeAppUITests/testOpenPhotosBeforeTheFirstPhoto 52e 55e
 5 4 NopeAppUITests/testOpenPhotosIsNotOfferedWhereItCantBeUsed 62e 64e
+4 4 NopeAppUITests/testOutOfDateLiveActivityLayoutsPassAccessibilityAudits 654e 528e
 4 5 NopeAppUITests/testPairedWithRAWAppearsOnlyWithAllThreeFormats 43 37
 4 4 NopeAppUITests/testPairedWithRAWAtTheLargestTextSize 33 32
 2 1 NopeAppUITests/testPermissionCaptureAndFallbackPassAccessibilityAudits 57 49
@@ -475,6 +476,8 @@
 4 5 ShortcutUITests/testACancelledCountdownSaysNoPhotoWasTaken 12 17
 3 3 ShortcutUITests/testACountTakesABurstThenSaysThePhotosWereSaved 16 12
 3 4 ShortcutUITests/testAFocusBracketIsTakenOnce 28e 18e
+2 2 ShortcutUITests/testAPhotoNotConfirmedInTimeClaimsNothing 42e 40e
+5 3 ShortcutUITests/testAPhotoNotConfirmedInTimeSaysSoAndFreesTheNextRequest 64e 63e
 5 4 ShortcutUITests/testARequestWithADelayCountsDownThenSaysThePhotoWasSaved 21 25
 1 1 ShortcutUITests/testARequestWithoutCameraAccessSaysWhy 10 11
 4 4 ShortcutUITests/testApplyPresetSaysWhatChangedAndCanBeUndone 19 16

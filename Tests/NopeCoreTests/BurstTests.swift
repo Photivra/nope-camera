@@ -529,7 +529,8 @@ struct BurstTests {
         _ = holds.press(5, from: .hardware)
         holds.releaseAll()
         #expect(!holds.isAnyHeld)
-        #expect(holds.release(5, from: .hardware) == .current, "the late release is still its press's")
+        // The late release of a press the app ended is dropped (issue #154).
+        #expect(holds.release(5, from: .hardware) == .stale, "the press was canceled")
         #expect(holds.press(6, from: .hardware) == .new(number: 6, isReleased: false))
     }
 
