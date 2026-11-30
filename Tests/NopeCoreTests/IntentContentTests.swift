@@ -132,7 +132,7 @@ struct IntentContentTests {
         case intervalBlockedByAstro, intervalNotShorterThanTime, intervalStopped, noIntervalRunning, focusRangeSet
         case focusRangeUnavailable, photoSizeSet, noPhotoSizeChoice, bracketUnavailable, focusBracketUnavailable
         case focusBracketStopped, focusBracketBlockedByAstro, savedSome, cameraUnavailable, presetApplied
-        case presetUnavailable
+        case presetUnavailable, timerFinishedWithoutPhoto, photoNotConfirmed
     }
 
     /// The case of an outcome. Exhaustive: a new case doesn't compile until it is added here.
@@ -169,6 +169,8 @@ struct IntentContentTests {
         case .cameraUnavailable: .cameraUnavailable
         case .presetApplied: .presetApplied
         case .presetUnavailable: .presetUnavailable
+        case .timerFinishedWithoutPhoto: .timerFinishedWithoutPhoto
+        case .photoNotConfirmed: .photoNotConfirmed
         }
     }
 
@@ -210,6 +212,8 @@ struct IntentContentTests {
                     choice: .saved(UUID()), name: "Night walk", isApplied: false,
                     notices: [.locationNotAllowed, .lensUnavailable], keptPrivacySettings: true))
         case .presetUnavailable: .presetUnavailable
+        case .timerFinishedWithoutPhoto: .timerFinishedWithoutPhoto
+        case .photoNotConfirmed: .photoNotConfirmed
         }
     }
 
