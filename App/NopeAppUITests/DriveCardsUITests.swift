@@ -11,7 +11,9 @@ extension NopeAppUITests {
     private func driveCardsWord(_ app: XCUIApplication, _ name: String) -> XCUIElement {
         let matches = app.buttons.matching(NSPredicate(format: "label == %@", name))
         let lowest = matches.allElementsBoundByIndex.enumerated().max { $0.element.frame.minY < $1.element.frame.minY }
-        return matches.element(boundBy: lowest?.offset ?? 0)
+        // Scrolled wholly into the strip's sideways row, which scrolls on a 402-point iPhone
+        // (issue #169).
+        return scrolledIntoTheStrip(app, matches.element(boundBy: lowest?.offset ?? 0))
     }
 
     /// The mode card on screen.

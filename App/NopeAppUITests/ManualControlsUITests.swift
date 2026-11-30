@@ -110,7 +110,11 @@ extension NopeAppUITests {
     @MainActor
     private func auditApertureDial(_ app: XCUIApplication) throws {
         try app.performCompleteAccessibilityAudit { issue in
-            issue.auditType == .sufficientElementDescription && (issue.currentElement?.label.hasPrefix("f/") ?? false)
+            // Clipped text with no element, as `audit` skips it: since issue #169 the drive
+            // strip's row scrolls on a 402-point iPhone, and its last word is cut by the row's
+            // edge, under the fade, by design (release-1.1.md, 25.2).
+            if issue.element == nil && issue.auditType == .textClipped { return true }
+            return issue.auditType == .sufficientElementDescription && (issue.currentElement?.label.hasPrefix("f/") ?? false)
         }
     }
 

@@ -2348,7 +2348,8 @@ final class NopeAppUITests: XCTestCase {
     /// The word, after the strip's sideways row is scrolled until the word is wholly in it; the
     /// word itself when the row doesn't scroll.
     @MainActor
-    private func scrolledIntoTheStrip(_ app: XCUIApplication, _ word: XCUIElement) -> XCUIElement {
+    func scrolledIntoTheStrip(_ app: XCUIApplication, _ word: XCUIElement) -> XCUIElement {
+        guard word.waitForExistence(timeout: 20) else { return word }
         let row = app.scrollViews["driveStripScroll"]
         guard row.exists else { return word }
         var swipes = 0
