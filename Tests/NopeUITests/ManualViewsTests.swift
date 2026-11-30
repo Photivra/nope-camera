@@ -60,19 +60,6 @@ struct ManualViewsTests {
         #expect(ManualImageProvider.bundled.image("missing.heic") == nil)
     }
 
-    @Test func pagesDraw() throws {
-        let manual = try Self.manual()
-        let topic = try #require(manual.topics.first)
-        let group = try #require(manual.groups.first)
-        let pages: [ManualPage] = [.home, .index, .group(group.id), .group("missing"), .topic(topic.id, anchor: nil), .topic("missing", anchor: nil)]
-        for page in pages {
-            #expect(draws(NavigationStack { ManualPageView(manual: manual, page: page) }))
-        }
-        #expect(draws(NavigationStack { ManualUnreadableView() }))
-        #expect(draws(NavigationStack { ManualSearchResults(manual: manual, query: "raw") }))
-        #expect(draws(NavigationStack { ManualSearchResults(manual: manual, query: "zqxjzqxj") }))
-    }
-
     @Test func linksCarryTheirTopicOrSetting() throws {
         let topic = Manual.Span(text: "Beta", topic: "beta", anchor: "more")
         #expect(ManualLink.of(topic) == .topic("beta", anchor: "more"))

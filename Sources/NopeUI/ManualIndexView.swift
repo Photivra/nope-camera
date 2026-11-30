@@ -41,7 +41,6 @@ struct ManualIndexView: View {
         .navigationBarTitleDisplayMode(.inline)
         .modifier(ManualSearchField(text: $searchText))
         .onChange(of: isNightMode) { _, _ in searchText = "" }
-        .accessibilityIdentifier("help.index")
     }
 
     /// The sections.

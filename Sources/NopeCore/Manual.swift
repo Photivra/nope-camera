@@ -11,9 +11,8 @@ import Foundation
 ///
 /// ```swift
 /// let manual = try Manual.decode(from: data)
-/// for group in manual.groups {
-///     print(group.title, group.topics.compactMap { manual.topic($0)?.title })
-/// }
+/// let firstGroup = manual.groups[0]
+/// let titles = firstGroup.topics.compactMap { manual.topic($0)?.title }
 /// ```
 public struct Manual: Decodable, Equatable, Sendable {
     /// The only format of the file this version reads (`manual/FORMAT.md`).

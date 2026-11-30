@@ -78,7 +78,6 @@ struct ManualSearchResults: View {
                 }
             }
         }
-        .accessibilityIdentifier("help.results")
         .task(id: query) {
             // Once for each result set, after typing stops: a new keystroke cancels the wait.
             do { try await Task.sleep(for: Self.announcementDelay) } catch { return }

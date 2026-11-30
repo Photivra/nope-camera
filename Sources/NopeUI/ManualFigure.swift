@@ -65,14 +65,10 @@ struct ManualFigure: View {
 
     /// The alternative text in a dashed outline with the `photo` symbol, in the picture's place.
     private var missing: some View {
-        Label {
+        ManualSymbolRow(systemImage: "photo") {
             Text(verbatim: figure.alt)
-        } icon: {
-            Image(systemName: "photo")
-                .accessibilityHidden(true)
         }
         .foregroundStyle(CameraStyle.secondaryText)
-        .fixedSize(horizontal: false, vertical: true)
         .padding(NopeSpace.s)
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay {
@@ -156,8 +152,22 @@ struct ManualPictureViewer: View {
         VStack(spacing: NopeSpace.m) {
             HStack {
                 Spacer()
-                DoneButton { dismiss() }
-                    .padding(NopeSpace.m)
+                // The system checkmark of a sheet's Done, with a full-size target: outside a
+                // navigation bar the symbol alone is too small to tap.
+                Button {
+                    dismiss()
+                } label: {
+                    Label {
+                        Text("Done", bundle: .module, comment: "Button that closes a sheet, such as Settings or Pro Tools.")
+                    } icon: {
+                        Image(systemName: "checkmark")
+                    }
+                    .labelStyle(.iconOnly)
+                    .frame(minWidth: NopeSize.minTarget, minHeight: NopeSize.minTarget)
+                    .contentShape(.rect)
+                }
+                .accessibilityShowsLargeContentViewer()
+                .padding(.horizontal, NopeSpace.m)
             }
             ScrollView([.horizontal, .vertical]) {
                 ManualPicture(image: image)

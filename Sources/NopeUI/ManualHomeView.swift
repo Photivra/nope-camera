@@ -223,7 +223,6 @@ struct ManualHomeView: View {
         .modifier(ManualSearchField(text: $searchText))
         .onChange(of: isNightMode) { _, _ in searchText = "" }
         .guideSheet(isPresented: $showsGuide, lenses: [])
-        .accessibilityIdentifier("help.home")
     }
 
     /// Start here, the groups, the A to Z and the foot.
@@ -239,16 +238,19 @@ struct ManualHomeView: View {
                         .accessibilityAddTraits(.isHeader)
                 }
             }
-            Section {
-                ForEach(manual.groups.filter { $0.id != Self.startHere }) { group in
-                    NavigationLink(value: ManualPage.group(group.id)) {
-                        ManualRowLabel(title: Text(verbatim: group.title), lines: [Text(verbatim: group.subtitle)])
+            let groups = manual.groups.filter { $0.id != Self.startHere }
+            if !groups.isEmpty {
+                Section {
+                    ForEach(groups) { group in
+                        NavigationLink(value: ManualPage.group(group.id)) {
+                            ManualRowLabel(title: Text(verbatim: group.title), lines: [Text(verbatim: group.subtitle)])
+                        }
+                        .accessibilityIdentifier("help.group.\(group.id)")
                     }
-                    .accessibilityIdentifier("help.group.\(group.id)")
+                } header: {
+                    Text(ManualText.whatDoYouWantToDo)
+                        .accessibilityAddTraits(.isHeader)
                 }
-            } header: {
-                Text(ManualText.whatDoYouWantToDo)
-                    .accessibilityAddTraits(.isHeader)
             }
             Section {
                 NavigationLink(value: ManualPage.index) {

@@ -14,8 +14,8 @@ import Testing
 /// `CameraPointer.all`, `DriveWord`, `SettingsPage`, `HelpScreen`), and otherwise the same
 /// declarations `scripts/manual_tool.py` reads (docs/TESTING.md, "The manual", the namespaces).
 ///
-/// ``awaitingTopics`` lists what the manual doesn't name yet, because its namespace is new with
-/// the reader: group MW adds each to a topic's header and A to Z, then removes it here. The test
+/// ``awaitingTopics`` and ``awaitingScreens`` list what the manual doesn't name yet, mostly
+/// because their namespaces are new with the reader: group MW adds each to a topic's header and A to Z, then removes it here. The test
 /// fails on an item that is covered, so the list can only shrink, and on any new setting or
 /// control that is in neither.
 @MainActor
@@ -42,7 +42,11 @@ struct ManualCoverageTests {
         "warning.battery", "warning.lightUnavailable", "warning.location", "warning.signing", "warning.storage",
         // Named by a topic, with no A to Z entry that carries the identifier.
         "q.fastShutter", "watch.result", "watch.status",
-        // Help screens no topic claims yet.
+    ]
+
+    /// The Help screens no topic claims yet in its `screens:` (the namespace is new with the
+    /// reader). Group MW claims each, then removes it here.
+    static let awaitingScreens: Set<String> = [
         "screen.cameraAccess", "screen.comparison", "screen.everyTag", "screen.warning",
     ]
 
@@ -153,7 +157,7 @@ struct ManualCoverageTests {
             guard let id = entry.id, !id.hasPrefix("sheet."), !id.hasPrefix("screen.") else { continue }
             #expect(known.contains(id), "the A to Z entry \(entry.entry) names \(id), which the code no longer has")
         }
-        for awaiting in Self.awaitingTopics where !awaiting.hasPrefix("screen.") {
+        for awaiting in Self.awaitingTopics {
             #expect(known.contains(awaiting), "awaitingTopics lists \(awaiting), which the code doesn't have")
         }
     }
@@ -166,8 +170,8 @@ struct ManualCoverageTests {
             + HelpScreen.allCases.map(\.rawValue)
         for screen in screens.sorted() where !Self.screensWithoutATopic.contains(screen) {
             let hasTopic = manual.topic(forScreen: screen) != nil
-            if Self.awaitingTopics.contains(screen) {
-                #expect(!hasTopic, "\(screen) has a topic now: remove it from awaitingTopics")
+            if Self.awaitingScreens.contains(screen) {
+                #expect(!hasTopic, "\(screen) has a topic now: remove it from awaitingScreens")
             } else {
                 #expect(hasTopic, "the screen \(screen) has no topic in the help map")
             }

@@ -2,7 +2,7 @@ import NopeCore
 import SwiftUI
 
 /// A task group's page in Help (`docs/design/manual-1.1.md`, 3.2 and 20.1): the group's title
-/// as the navigation title, its second line under it in the secondary color, then one row for
+/// as the (inline) navigation title, its second line under it in the secondary color, then one row for
 /// each topic in the group's order, with its summary, and "Not on this iPhone" for a feature
 /// this device lacks.
 struct ManualGroupView: View {
@@ -36,7 +36,8 @@ struct ManualGroupView: View {
             }
         }
         .navigationTitle(Text(verbatim: group.title))
-        .navigationBarTitleDisplayMode(.large)
-        .accessibilityIdentifier("help.group")
+        // Inline, as on every Settings page: the large title is drawn by the system outside the
+        // views Night Mode's red reaches.
+        .navigationBarTitleDisplayMode(.inline)
     }
 }

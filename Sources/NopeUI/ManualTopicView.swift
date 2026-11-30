@@ -7,7 +7,7 @@ import SwiftUI
 /// - The title is the navigation title; the summary is the first row, in the secondary color.
 ///   For a feature this device lacks, the row "This iPhone doesn't have this feature." comes
 ///   first, and the topic stays readable.
-/// - Each heading is a section header; paragraphs, notes, steps, bullets and pictures are rows,
+/// - Each heading starts a section, as its first row in the headline style; paragraphs, notes, steps, bullets and pictures are rows,
 ///   in the file's order (``ManualBlockView``).
 /// - At the foot: Related, then a button for each setting the topic documents that Settings
 ///   shows on this device (at most three), then, for a topic opened from a "?" or Learn More,
@@ -38,6 +38,18 @@ struct ManualTopicView: View {
     /// A page a link in the text opened.
     @State private var linked: ManualPage?
 
+    /// The scroll identity of a heading's row: not the anchor itself, which identifies its
+    /// section among the sections.
+    ///
+    /// - Parameter anchor: The heading's anchor.
+    /// - Returns: The row's identity.
+    static func rowID(of anchor: String) -> String {
+        "heading:\(anchor)"
+    }
+
+    /// How long after the page appears it scrolls to its heading: the push's length.
+    static let scrollDelay = Duration.milliseconds(350)
+
     /// The most setting buttons at a topic's foot (20.1).
     static let maximumSettingButtons = 3
 
@@ -59,11 +71,8 @@ struct ManualTopicView: View {
             NopeForm {
                 Section {
                     if availability.lacks(topic) {
-                        Label {
+                        ManualSymbolRow(systemImage: "info.circle") {
                             Text(ManualText.deviceLacksFeature)
-                        } icon: {
-                            Image(systemName: "info.circle")
-                                .accessibilityHidden(true)
                         }
                         .accessibilityIdentifier("help.topic.lacksFeature")
                     }
@@ -76,27 +85,34 @@ struct ManualTopicView: View {
                 }
                 ForEach(Self.sections(of: topic.blocks).sections, id: \.anchor) { section in
                     Section {
+                        // The heading is the section's first row, not its header, so the page can
+                        // open at it (a list scrolls to a row) and it grows with the text as the
+                        // rows do.
+                        Text(verbatim: section.heading)
+                            .font(.headline)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityAddTraits(.isHeader)
+                            .accessibilityIdentifier("help.heading.\(section.anchor)")
+                            .id(Self.rowID(of: section.anchor))
                         ForEach(Array(section.blocks.enumerated()), id: \.offset) { _, block in
                             ManualBlockView(block: block, open: open)
                         }
-                    } header: {
-                        Text(verbatim: section.heading)
-                            .textCase(nil)
-                            .accessibilityAddTraits(.isHeader)
-                            .accessibilityIdentifier("help.heading.\(section.anchor)")
                     }
-                    .id(section.anchor)
                 }
                 foot
             }
-            .onAppear {
+            .task {
                 guard let anchor else { return }
-                // After the push lays the list out.
-                Task { @MainActor in proxy.scrollTo(anchor, anchor: .top) }
+                // Once the push has laid the list out: a row the list hasn't made yet can't be
+                // scrolled to before then.
+                try? await Task.sleep(for: Self.scrollDelay)
+                proxy.scrollTo(Self.rowID(of: anchor), anchor: .top)
             }
         }
         .navigationTitle(Text(verbatim: topic.title))
-        .navigationBarTitleDisplayMode(.large)
+        // Inline, as on every Settings page: the large title is drawn by the system outside the
+        // views Night Mode's red reaches.
+        .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $linked) { page in
             ManualPageView(manual: manual, page: page)
         }
@@ -106,7 +122,6 @@ struct ManualTopicView: View {
             return .handled
         })
         .tint(isNightMode ? AnyShapeStyle(NopeColor.nightInk) : NopeColor.primaryStyle)
-        .accessibilityIdentifier("help.topic")
     }
 
     /// Related, the setting buttons and All Help Topics.
@@ -117,6 +132,7 @@ struct ManualTopicView: View {
                 ForEach(related, id: \.id) { other in
                     NavigationLink(value: ManualPage.topic(other.id, anchor: nil)) {
                         Text(verbatim: other.title)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .accessibilityIdentifier("help.related.\(other.id.rawValue)")
                 }
@@ -133,6 +149,7 @@ struct ManualTopicView: View {
                         openSettingsAt(id)
                     } label: {
                         Text(ManualText.openInSettings(String(localized: SettingsText.title(of: id))))
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .accessibilityIdentifier("help.openSetting.\(id.rawValue)")
                 }
@@ -142,6 +159,7 @@ struct ManualTopicView: View {
             Section {
                 NavigationLink(value: ManualPage.home) {
                     Text(ManualText.allHelpTopics)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .accessibilityIdentifier("help.allTopics")
             }
@@ -262,8 +280,7 @@ enum ManualLink: Equatable {
 
 /// One block of a topic's body, as rows (20.1): a paragraph is a row; a note a row with the
 /// `info.circle` symbol; steps a row for each step, with its number in a circle; bullets a row
-/// for each; a picture a picture row (``ManualFigure``). Headings are drawn by
-/// ``ManualTopicView`` as section headers.
+/// for each; a picture a picture row (``ManualFigure``). A heading is a row in the headline style.
 struct ManualBlockView: View {
     /// The block.
     let block: Manual.Block
@@ -291,11 +308,8 @@ struct ManualBlockView: View {
         case .paragraph(let spans):
             ManualSentence(spans: spans, open: open)
         case .note(let spans):
-            Label {
+            ManualSymbolRow(systemImage: "info.circle") {
                 ManualSentence(spans: spans, open: open)
-            } icon: {
-                Image(systemName: "info.circle")
-                    .accessibilityHidden(true)
             }
         case .steps(let items):
             ForEach(Array(items.enumerated()), id: \.offset) { offset, blocks in
@@ -312,6 +326,39 @@ struct ManualBlockView: View {
         case .figure(let figure):
             ManualFigure(figure: figure)
         }
+    }
+}
+
+/// A row of words with a symbol before them, aligned on the first line: a note, and the row
+/// that says the device lacks a feature. The words wrap at every text size; the symbol is
+/// decoration, hidden from VoiceOver.
+struct ManualSymbolRow<Words: View>: View {
+    /// The SF Symbol's name.
+    let systemImage: String
+
+    /// The words.
+    let words: Words
+
+    /// Creates the row.
+    ///
+    /// - Parameters:
+    ///   - systemImage: The SF Symbol's name.
+    ///   - words: The words.
+    init(systemImage: String, @ViewBuilder words: () -> Words) {
+        self.systemImage = systemImage
+        self.words = words()
+    }
+
+    /// The symbol and the words.
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: NopeSpace.s) {
+            Image(systemName: systemImage)
+                .accessibilityHidden(true)
+            words
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
