@@ -186,6 +186,10 @@ enum NopeSize {
     /// (docs/design/design-system.html). Not in tokens.md.
     static let warningOutline: CGFloat = 1.5
 
+    /// 1.5 points: the ring of a quiet icon button, Show Controls in clean view
+    /// (``NopeControlProminence/quiet``; release-1.1.md, 1.2).
+    static let quietOutline: CGFloat = 1.5
+
     /// Every size token whose name is a row of docs/design/tokens.md, with its value, in the order
     /// of the table, for the tests and the gallery. The values named only in the table's notes
     /// (``shutterRing``, ``shutterDisc``, ``capsuleLarge``, ``lensItemMinWidth``) and those not in
@@ -198,6 +202,7 @@ enum NopeSize {
             ("statusRow", statusRow), ("lensRow", lensRow), ("driveRow", driveRow),
             ("shutterRowMin", shutterRowMin), ("column", column), ("scrollingPicture", scrollingPicture),
             ("panelMaxWidth", panelMaxWidth), ("focusSquare", focusSquare), ("startMark", startMark),
+            ("quietOutline", quietOutline),
         ]
     }
 
@@ -327,8 +332,22 @@ enum NopeColor {
     ///   - color: The palette's color for another theme.
     /// - Returns: The color to draw.
     private static func themed(_ standard: Color, _ color: KeyPath<NopeThemePalette, NopeRGB>) -> Color {
-        let drawn = Self.drawn
-        return drawn.theme.isStandard ? standard : Color(drawn.palette[keyPath: color])
+        themed(standard, color, drawing: Self.drawn)
+    }
+
+    /// A themed token for a given drawn theme: `standard` with Standard, otherwise the palette's
+    /// color. The tokens pass the theme drawn now; a test passes a store of its own.
+    ///
+    /// - Parameters:
+    ///   - standard: The 1.0.0 value, drawn with Standard.
+    ///   - color: The palette's color for another theme.
+    ///   - drawn: The theme drawn and its palette.
+    /// - Returns: The color to draw.
+    private static func themed(
+        _ standard: Color, _ color: KeyPath<NopeThemePalette, NopeRGB>,
+        drawing drawn: (theme: NopeTheme, palette: NopeThemePalette)
+    ) -> Color {
+        drawn.theme.isStandard ? standard : Color(drawn.palette[keyPath: color])
     }
 
     /// Themed. System teal (`#40C8E0` in the dark appearance, 10.6:1 on black): verified facts
@@ -352,6 +371,23 @@ enum NopeColor {
     /// Themed. An 83% gray (`#D4D4D4`, 14.1:1 on black): unselected drive words and tile names.
     /// The mockups draw it as `#D1D1D6`.
     static var stripIdle: Color { themed(Color(white: 0.83), \.stripIdle) }
+
+    /// Themed. A 46% gray (`#767676`, 4.62:1 on black): the ring and the symbol of a quiet icon
+    /// button, Show Controls in clean view (``NopeControlProminence/quiet``; release-1.1.md,
+    /// 1.2). It is the darkest common gray that keeps 4.5:1 on black, so a screenshot still
+    /// measures above the 3:1 a symbol needs (WCAG 2.2, 1.4.11) after anti-aliasing. In another
+    /// theme, the theme's secondary text, which the palette holds at 4.5:1 or more on its
+    /// background.
+    static var quietControl: Color { quietControl(drawing: Self.drawn) }
+
+    /// ``quietControl`` for a given drawn theme: `#767676` with Standard, the palette's secondary
+    /// text otherwise.
+    ///
+    /// - Parameter drawn: The theme drawn and its palette.
+    /// - Returns: The color to draw.
+    static func quietControl(drawing drawn: (theme: NopeTheme, palette: NopeThemePalette)) -> Color {
+        themed(Color(white: 0x76 / 255), \.labelSecondary, drawing: drawn)
+    }
 
     /// Themed. Black: the label on ``selectedFill``.
     static var selectedLabel: Color { themed(.black, \.selectedLabel) }
@@ -590,6 +626,7 @@ enum NopeColor {
             ("launchBackground", launchBackground), ("mark", mark), ("markPeriod", markPeriod),
             ("background", background), ("panel", panel), ("primaryActionFill", primaryActionFill),
             ("primaryActionLabel", primaryActionLabel), ("labelSecondaryLight", labelSecondaryLight),
+            ("quietControl", quietControl),
         ]
     }
 

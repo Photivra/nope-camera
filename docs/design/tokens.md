@@ -54,6 +54,7 @@ Replacing 0.3.0 literals: 8 → 12, 10 → 12, 12 → 12, 20 → 24. System shee
 | `panelMaxWidth` | 372 | Q panel width in the column layout and sideways |
 | `focusSquare` | 60 | Focus square (unchanged) |
 | `startMark` | 96 | The launch screen's mark and the same mark in the app's first frames ([LAUNCH-SCREEN.md](LAUNCH-SCREEN.md)) |
+| `quietOutline` | 1.5 | The ring of a quiet icon button: Show Controls in clean view ([release-1.1.md](release-1.1.md), section 1) |
 
 **Space between the camera's rows (issue 116, [finish-1.0.md](finish-1.0.md) section 1).** In the stacked layout the picture keeps its size and place. The spare height (the window inside the safe area less the status line, the whole 4:3 picture, the lens row, the drive strip and `shutterRowMin`) is shared: the gap between the lens row and the drive strip takes the first 2 pt, then a third of the rest, rounded down, at most 24 (`NopeSpace.l`); the shutter row takes the rest, with the shutter centered. Two rows' targets are always at least `targetGap` apart: where there is less than 2 pt of spare height (where the rows overlay the picture), the lens controls move up by what is missing inside the rows, 4 pt below their top edge, and the rows keep their height; a shutter row too short to center the shutter with 8 pt above it moves its contents down (4 pt at 88). In the column layout Q and Last Photo are `NopeSpace.m` (16) from the shutter when the window is at least 600 pt tall, `NopeSpace.xs` (8) otherwise. `CameraLayout.rowGap(spareHeight:)`, `lensRowLift(rowGap:)`, `shutterRowTopPadding(shutterRowHeight:)` and `columnShutterGap(columnHeight:)` hold the rule.
 
@@ -100,6 +101,7 @@ Forms, sheets, menus and alerts use the system styles unchanged.
 | `primaryActionFill` | `Color(uiColor: .label)` | `#FFFFFF` dark, `#000000` light | F | The prominent button on the screens that follow the system's setting |
 | `primaryActionLabel` | `Color(uiColor: .systemBackground)` | `#000000` dark, `#FFFFFF` light | B | The words on that button |
 | `labelSecondaryLight` | `Color(red: 0x6D / 255, green: 0x6D / 255, blue: 0x72 / 255)` | `#6D6D72` | Secondary text | Secondary text in the light appearance (5.2:1 on white) |
+| `quietControl` | `Color(white: 0x76 / 255)` | `#767676` | Secondary text | The ring and symbol of a quiet icon button, Show Controls in clean view (4.62:1 on black) |
 
 Rules: one meaning for each color; never color alone; no yellow as a status color; brand color reaches system controls only through `tint`. Night mode keeps the existing `NightModeStyle` (everything multiplied by pure red); `night` and `nightOutline` are for the custom-drawn parts. Night mode is not affected by any theme: while it is on, the tokens are Standard's.
 
@@ -177,7 +179,7 @@ All through `sensoryFeedback`. Existing: shutter `.impact`; saved `.impact(weigh
 | Type | Swift | Notes |
 | --- | --- | --- |
 | Primary | `ShutterButton` (kept) | Ring and disc; stop square while a series runs; the timer delay as a number on the disc |
-| Icon | `NopeIconButtonStyle(size:)` | 44 pt circle; 52 pt for Q; Open Photos in the Last Photo spot is the thumbnail's rounded square (`cornerRadius: NopeRadius.small`), and About Close-Up Focus on the close-up hint takes the tile fill (`idleFill: .tile`) |
+| Icon | `NopeIconButtonStyle(size:)` | 44 pt circle; 52 pt for Q; Open Photos in the Last Photo spot is the thumbnail's rounded square (`cornerRadius: NopeRadius.small`), and About Close-Up Focus on the close-up hint takes the tile fill (`idleFill: .tile`); Show Controls in clean view is quiet (`prominence: .quiet`, below) |
 | Capsule | `NopeCapsuleStyle(isSelected:role:size:)` | Replaces `SelectableCapsuleStyle`; `role: .destructive` gives the red label |
 | Tile | `NopeTileStyle(isOn:)` | Q tiles and manual readouts |
 | Pill | `NopePillStyle(isSelected:)` | Replaces `pillShape()` |
@@ -187,3 +189,14 @@ All through `sensoryFeedback`. Existing: shutter `.impact`; saved `.impact(weigh
 A control that has nothing to do because its result is already in place is shown selected (the selected trait, and a check mark or the selected fill), at full contrast; dimming is kept for a control that can't be used now, and is never the only sign. Use the Whole Range in Bracket Settings, Reset on the exposure dial and Auto on a manual dial follow it ([device-feedback-1.0.md](device-feedback-1.0.md), decision 7).
 
 States for every custom type: normal, pressed, selected, disabled (opacity 0.4), night mode (on filled red with black label; off outlined in `nightOutline`), Increase Contrast (outline added to every unselected control), Button Shapes (already shapes; no change), and the largest text sizes (the label wraps or the Large Content Viewer shows it).
+
+**Quiet icon button (issue 120, [release-1.1.md](release-1.1.md) section 1).** `NopeIconButtonStyle(prominence: .quiet)`, used only by Show Controls in clean view, where its spot is always on the solid row or column. `NopeControlAppearance.resolve(prominence: .quiet)` gives its four states; pressed is the shared press effect on each.
+
+| State | Fill | Ring (`quietOutline`, 1.5 pt) and symbol | On black |
+| --- | --- | --- | --- |
+| Normal | none | `quietControl` (`#767676`; the secondary text in a theme) | 4.62:1 |
+| Increase Contrast | `controlFill` | symbol `label`, the standard 1 pt outline in `labelSecondary` (the standard look) | 12.63:1 on its fill; outline 9.68:1 on black |
+| Night mode | none | `nightOutlineUnderMultiply` (`#CC0000` under the multiply) | 3.57:1 |
+| Night mode with Increase Contrast | none | `label` (`#FF0000` under the multiply) | 5.25:1 |
+
+A symbol and its ring are held to 3:1 (WCAG 2.2, 1.4.11). The normal gray keeps 4.5:1, so the measured value in a screenshot stays above 3:1 after anti-aliasing. In a theme other than Standard the ring and symbol are the palette's secondary text, at least 4.5:1 on the theme's background (4.54:1 at the least, in Red); night mode draws with Standard in every theme.

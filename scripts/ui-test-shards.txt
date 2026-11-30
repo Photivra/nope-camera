@@ -364,6 +364,9 @@
 5 5 NopeAppUITests/testSettingsSearchFindsRateOrReview 84e 84e
 4 2 NopeAppUITests/testSettingsSearchNoResults 38e 38e
 4 5 NopeAppUITests/testSettingsSearchPointsToCamera 44e 45e
+4 4 NopeAppUITests/testShowControlsIsQuietAndReadableInCleanView 40e 40e
+5 2 NopeAppUITests/testShowControlsIsQuietAndRedInNightMode 40e 40e
+1 1 NopeAppUITests/testShowControlsWithIncreaseContrastIsFullStrength 36e 36e
 6 2 NopeAppUITests/testShowProcessedMarkerSwitch 121e 121e
 6 3 NopeAppUITests/testSignedFileThatFailsTheCheckSavesUnsignedAndSaysSo 31 24
 6 1 NopeAppUITests/testSigningFailureSavesUnsignedAndSaysSo 23 19
