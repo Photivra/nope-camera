@@ -502,7 +502,7 @@ public struct WatchResultPresentation: Equatable, Sendable {
             mark = .timer
             lines = []
             burst = nil
-        case .notSaved, .busy, .notTaken, .notUnderstood:
+        case .notSaved, .notConfirmed, .busy, .notTaken, .notUnderstood:
             mark = .warning
             lines = []
             burst = nil

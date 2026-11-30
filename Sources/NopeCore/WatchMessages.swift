@@ -117,6 +117,11 @@ public enum WatchResult: Equatable, Codable, Sendable {
     /// the phone shows why.
     case notSaved
 
+    /// The phone stopped waiting for the photo before it was taken and saved (issue #149): it
+    /// may still be saved. Say the photo can't be confirmed and to check the phone. Never says
+    /// it was saved or that it wasn't.
+    case notConfirmed
+
     /// The countdown was cancelled, on the watch or on the phone. Say no photo was taken.
     case cancelled
 

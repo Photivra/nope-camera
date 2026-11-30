@@ -92,6 +92,7 @@ struct WatchTests {
         PhoneUpdate(status: .ready, result: .savedSeveral(allSigned: false), unsignedReason: .failed),
         PhoneUpdate(status: .ready, result: .cancelled),
         PhoneUpdate(status: .ready, result: .notUnderstood),
+        PhoneUpdate(status: .ready, result: .notConfirmed),
     ])
     func updatesRoundTrip(update: PhoneUpdate) throws {
         #expect(try WatchMessageCoding.decodeUpdate(WatchMessageCoding.encode(update)) == update)
@@ -127,6 +128,7 @@ struct WatchTests {
         #expect(WatchResult.savedSeveral(allSigned: false).includesUnsignedPhotos)
         #expect(!WatchResult.saved(isSigned: true).includesUnsignedPhotos)
         #expect(!WatchResult.cancelled.includesUnsignedPhotos)
+        #expect(!WatchResult.notConfirmed.includesUnsignedPhotos)
     }
 
     @Test func delaysAreTheSelfTimersOrNone() {
@@ -631,7 +633,7 @@ struct WatchTests {
             Presentation(.savedBurst(unsigned), unsignedReason: .failed)
                 == .expected(.warning, [.summary(unsigned), .unsignedReason(.failed), .lostLink], burst: unsigned))
         #expect(Presentation(.cancelled, unsignedReason: nil) == .expected(.timer), "the person's own action is not a warning")
-        for result in [WatchResult.notSaved, .busy, .notTaken(.notRunning), .notUnderstood] {
+        for result in [WatchResult.notSaved, .notConfirmed, .busy, .notTaken(.notRunning), .notUnderstood] {
             #expect(Presentation(result, unsignedReason: nil) == .expected(.warning))
         }
     }

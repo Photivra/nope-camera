@@ -107,7 +107,7 @@ extension WatchResult {
         case .saved(let isSigned): !isSigned
         case .savedSeveral(let allSigned): !allSigned
         case .savedBurst(let summary): !summary.allSigned
-        case .notSaved, .cancelled, .busy, .notTaken, .notUnderstood: false
+        case .notSaved, .notConfirmed, .cancelled, .busy, .notTaken, .notUnderstood: false
         }
     }
 
