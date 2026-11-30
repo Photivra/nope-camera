@@ -20,7 +20,10 @@ public enum ShutterSource: CaseIterable, Hashable, Sendable {
 /// - a release of an earlier press than the latest is old, and is dropped: it can't end the hold
 ///   of the press that came after it;
 /// - a release that arrives before its press is kept, so the press counts as already released
-///   when it arrives, and no hold is left behind.
+///   when it arrives, and no hold is left behind;
+/// - the release of a press the app ended itself (``releaseAll()`` or ``cancel(_:)``) is dropped
+///   when it arrives late: the press was canceled, so its release must not act as a press of the
+///   shutter (issue #154). A release with no press since the cancel is dropped too.
 ///
 /// A caller that doesn't number its presses passes `nil`: its press is the next number, and its
 /// release ends its latest press.
@@ -36,13 +39,15 @@ struct ShutterHolds: Equatable {
 
     /// What a release is, once its number is checked.
     enum Release: Equatable {
-        /// It ends the latest press of its source (also when that press already ended).
+        /// It ends the latest press of its source (also when that press already ended by its own
+        /// release).
         case current
 
         /// It arrived before its press, which will count as released.
         case early
 
-        /// The release of an earlier press than the latest, dropped.
+        /// The release of an earlier press than the latest, or of a press the app canceled,
+        /// dropped.
         case stale
     }
 
@@ -51,6 +56,10 @@ struct ShutterHolds: Equatable {
 
     /// The number of the latest press of each source that has ended, or none.
     private var latestRelease: [ShutterSource: Int] = [:]
+
+    /// The number of the latest press of each source that the app ended while it was down
+    /// (``releaseAll()``, ``cancel(_:)``), or none. Its late release is dropped (issue #154).
+    private var latestCanceled: [ShutterSource: Int] = [:]
 
     /// Creates the holds with no press yet from any source.
     init() {}
@@ -86,20 +95,38 @@ struct ShutterHolds: Equatable {
     /// - Parameters:
     ///   - number: The number of the press it ends, or `nil` for the latest press.
     ///   - source: The shutter.
-    /// - Returns: Whether it ends the latest press, comes before its press, or is old.
+    /// - Returns: Whether it ends the latest press, comes before its press, or is old: an earlier
+    ///   press than the latest, or the latest when the app canceled it (issue #154).
     mutating func release(_ number: Int?, from source: ShutterSource) -> Release {
         let latest = latestPress[source, default: 0]
         let number = number ?? latest
         guard number >= latest else { return .stale }
+        // The press was canceled while it was down: its release, however late, is not a press of
+        // the shutter. Without this a hardware press that closed the viewer could take a photo
+        // when its release came after the app gave the buttons back or became inactive.
+        if number == latest, latestCanceled[source, default: 0] >= number { return .stale }
         latestRelease[source] = max(latestRelease[source, default: 0], number)
         return number == latest ? .current : .early
     }
 
+    /// Ends the press of one source that is down, as if it were canceled, and drops its release
+    /// when it arrives (issue #154). Nothing changes when no press of the source is down.
+    ///
+    /// - Parameter source: The shutter.
+    /// - Returns: Whether a press was down and is now ended.
+    mutating func cancel(_ source: ShutterSource) -> Bool {
+        guard isHeld(source) else { return false }
+        let latest = latestPress[source, default: 0]
+        latestRelease[source] = latest
+        latestCanceled[source] = latest
+        return true
+    }
+
     /// Ends every press that is down, as if each came up: the app left the active state
-    /// (issue #101).
+    /// (issue #101). The release of each press it ends is dropped when it arrives (issue #154).
     mutating func releaseAll() {
         for source in ShutterSource.allCases {
-            latestRelease[source] = max(latestRelease[source, default: 0], latestPress[source, default: 0])
+            _ = cancel(source)
         }
     }
 }

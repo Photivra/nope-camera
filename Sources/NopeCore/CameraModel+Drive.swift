@@ -192,7 +192,8 @@ extension CameraModel {
     /// photo being taken (issue #101). Call it when the app leaves the active state: a press that
     /// is down then may never report coming up. Sending ``CameraIntent/setInForeground(_:)`` with
     /// `false` does it too. A burst that needs no holding is not stopped by it. A hardware press
-    /// that closed the Last Photo viewer ends too, so the next press takes a photo.
+    /// that closed the Last Photo viewer ends too, so the next press takes a photo. The release of
+    /// a press it ended is dropped if it still arrives, so it takes no photo (issue #154).
     public func cancelShutterHolds() {
         drive.holds.releaseAll()
         hardwarePressClosedViewer = false
@@ -203,9 +204,10 @@ extension CameraModel {
     /// critical heat, the compare view opening): AVKit may then send no end or cancel for the
     /// press, and a hold left behind would let the next on-screen burst run on after the finger
     /// lifts (final review of 1.0.0, S6). A held burst stops after the photo being taken; a burst
-    /// that needs no holding, and an on-screen press, are not affected.
+    /// that needs no holding, and an on-screen press, are not affected. If the press's release
+    /// still arrives later, it is dropped and takes no photo (issue #154).
     public func hardwareButtonsTurnedOff() {
-        if drive.holds.isHeld(.hardware) { _ = handleShutter(.cancelled, from: .hardware, press: nil) }
+        if drive.holds.cancel(.hardware) { _ = shutterCameUp(.cancelled, from: .hardware) }
         hardwarePressClosedViewer = false
     }
 
