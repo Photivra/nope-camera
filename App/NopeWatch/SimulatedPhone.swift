@@ -9,7 +9,8 @@ import NopeCore
 ///
 /// Launch with `-NopeSimulatedPhone <scenario>`; the scenarios are the cases of ``Scenario``. The
 /// replies are encoded with ``WatchMessageCoding``, so the watch decodes them as it does the
-/// real phone's.
+/// real phone's. The scenarios that lose the link during a burst tell the model of each change
+/// in reachability, as WatchConnectivity does (``remote``).
 @MainActor
 final class SimulatedPhone: PhoneLink {
     /// The launch argument: `-NopeSimulatedPhone`.
@@ -36,6 +37,9 @@ final class SimulatedPhone: PhoneLink {
         case severalNotSignedByChoice
         /// The camera is ready; the photo isn't saved.
         case notSaved
+        /// The camera is ready; the phone stops waiting for the photo before it is saved (issue
+        /// #149).
+        case notConfirmed
         /// The camera is ready; the phone is already busy, so nothing is taken.
         case busy
         /// The camera is ready; the phone then takes the photo and doesn't answer with a
@@ -59,7 +63,36 @@ final class SimulatedPhone: PhoneLink {
         case unreachable
         /// The phone's self-timer runs with 10 seconds left; Cancel Timer stops it.
         case countdown
+        /// The phone's reply to every message is of another protocol version.
+        case differentVersions
+        /// The phone is in Burst (issue #181): Start Burst runs a burst of 12 photos, with a
+        /// delay after a countdown, and Stop ends it, all signed; Cancel Timer cancels the
+        /// countdown.
+        case burst
+        /// As ``burst``; the burst's photos aren't all signed: signing failed for some.
+        case burstNotAllSigned
+        /// As ``burst``; the burst's photos aren't signed because signing is off.
+        case burstNotSignedByChoice
+        /// As ``burst``; Stop leaves the phone saving the burst's photos.
+        case burstSaving
+        /// As ``burst``; a second after the burst starts, the phone is out of reach and stays so.
+        case burstOutOfReach
+        /// As ``burstOutOfReach``, and the phone is in reach again two seconds later, within the
+        /// grace period: the burst still runs, now at 20 photos.
+        case burstBackInReach
+        /// As ``burstOutOfReach``, and the phone is in reach again two seconds later, after the
+        /// grace period: the phone ended the burst, and says why.
+        case burstEndedByLostLink
     }
+
+    /// The model, told of each change in reachability in the scenarios that lose the link.
+    weak var remote: WatchRemote?
+
+    /// Whether the phone is out of reach now, in the scenarios that lose the link.
+    private var isOutOfReach = false
+
+    /// Whether a burst runs, in the burst scenarios.
+    private var isBurstRunning = false
 
     /// The scenario of this launch.
     let scenario: Scenario
@@ -87,9 +120,10 @@ final class SimulatedPhone: PhoneLink {
         return SimulatedPhone(scenario: scenario)
     }
 
-    /// Reachable unless the scenario is ``Scenario/unreachable``.
+    /// Reachable unless the scenario is ``Scenario/unreachable``, or a burst scenario lost the
+    /// link.
     var isPhoneReachable: Bool {
-        scenario != .unreachable
+        scenario != .unreachable && !isOutOfReach
     }
 
     /// Answers a command as the scenario says.
@@ -106,7 +140,84 @@ final class SimulatedPhone: PhoneLink {
         if scenario == .otherVersion, command != .requestStatus {
             return Data(Self.unreadableReply.utf8)
         }
+        if scenario == .differentVersions { return Data(Self.unreadableReply.utf8) }
+        if Self.burstScenarios.contains(scenario) { return WatchMessageCoding.encode(burstReply(to: command)) }
         return WatchMessageCoding.encode(reply(to: command))
+    }
+
+    /// The scenarios in which the phone is in Burst.
+    private static let burstScenarios: Set<Scenario> = [
+        .burst, .burstNotAllSigned, .burstNotSignedByChoice, .burstSaving, .burstOutOfReach, .burstBackInReach,
+        .burstEndedByLostLink,
+    ]
+
+    /// The count the phone reports while the simulated burst runs, and saves when it stops.
+    private static let burstCount = 12
+
+    /// The count after the phone is in reach again, in ``Scenario/burstBackInReach``.
+    private static let laterBurstCount = 20
+
+    /// The reply to a command in Burst.
+    ///
+    /// - Parameter command: The command.
+    /// - Returns: The update.
+    private func burstReply(to command: WatchCommand) -> PhoneUpdate {
+        switch command {
+        case .startBurst(let delay) where delay != .none:
+            return PhoneUpdate(status: .countingDownToBurst(secondsLeft: delay.seconds))
+        case .startBurst:
+            isBurstRunning = true
+            loseTheLinkIfTheScenarioDoes()
+            return PhoneUpdate(status: .burstRunning(count: Self.burstCount))
+        case .cancelTimer:
+            return PhoneUpdate(status: .burstReady, result: .cancelled)
+        case .stopBurst:
+            isBurstRunning = false
+            if scenario == .burstSaving { return PhoneUpdate(status: .burstSaving(count: Self.burstCount)) }
+            return burstResult(endedByLostLink: false)
+        case .requestStatus where isBurstRunning && scenario == .burstBackInReach:
+            return PhoneUpdate(status: .burstRunning(count: Self.laterBurstCount))
+        case .requestStatus where isBurstRunning && scenario == .burstEndedByLostLink:
+            isBurstRunning = false
+            return burstResult(endedByLostLink: true)
+        case .requestStatus where isBurstRunning:
+            return PhoneUpdate(status: .burstRunning(count: Self.burstCount))
+        case .requestStatus, .takePhoto:
+            return PhoneUpdate(status: .burstReady)
+        }
+    }
+
+    /// The result of the simulated burst: 12 photos over 4.9 seconds, 2.2 a second.
+    ///
+    /// - Parameter endedByLostLink: Whether the phone ended it because the watch was out of reach.
+    /// - Returns: The update with the result.
+    private func burstResult(endedByLostLink: Bool) -> PhoneUpdate {
+        let allSigned = scenario != .burstNotAllSigned && scenario != .burstNotSignedByChoice
+        let summary = WatchBurstSummary(
+            saved: Self.burstCount, allSigned: allSigned, seconds: 4.9, rate: 2.2, endedByLostLink: endedByLostLink)
+        let reason: SignatureStatus.UnsignedReason? =
+            switch scenario {
+            case .burstNotAllSigned: .failed
+            case .burstNotSignedByChoice: .turnedOff
+            default: nil
+            }
+        return PhoneUpdate(status: .burstReady, result: .savedBurst(summary), unsignedReason: reason)
+    }
+
+    /// In the scenarios that lose the link: a second after the burst starts the phone is out of
+    /// reach, and in two of them in reach again two seconds later. The model is told of each
+    /// change, as WatchConnectivity tells it.
+    private func loseTheLinkIfTheScenarioDoes() {
+        guard [.burstOutOfReach, .burstBackInReach, .burstEndedByLostLink].contains(scenario) else { return }
+        Task {
+            try? await Task.sleep(for: .seconds(1))
+            isOutOfReach = true
+            await remote?.reachabilityChanged(isReachable: false)
+            guard scenario != .burstOutOfReach else { return }
+            try? await Task.sleep(for: .seconds(2))
+            isOutOfReach = false
+            await remote?.reachabilityChanged(isReachable: true)
+        }
     }
 
     /// Longer than any UI test, in seconds: the time the ``Scenario/connecting`` phone takes to
@@ -152,6 +263,7 @@ final class SimulatedPhone: PhoneLink {
         case .severalNotSignedByChoice:
             PhoneUpdate(status: .ready, result: .savedSeveral(allSigned: false), unsignedReason: .turnedOff)
         case .notSaved: PhoneUpdate(status: .ready, result: .notSaved)
+        case .notConfirmed: PhoneUpdate(status: .ready, result: .notConfirmed)
         case .busy: PhoneUpdate(status: .ready, result: .busy)
         case .taking: PhoneUpdate(status: .busy)
         case .becomesUnavailable: PhoneUpdate(status: .unavailable(.notRunning), result: .notTaken(.notRunning))

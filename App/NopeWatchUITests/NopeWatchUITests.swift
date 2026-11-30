@@ -4,8 +4,13 @@ import XCTest
 /// for every state. The phone is simulated (`-NopeSimulatedPhone <scenario>`, Debug builds only),
 /// because a UI test can't drive a paired iPhone.
 final class NopeWatchUITests: XCTestCase {
-    /// The largest accessibility text size.
+    /// The launch arguments for the largest text size. How a watch test sets a text size, and why
+    /// this way, is in docs/TESTING.md, "The watch tests at the largest text size" (issue #198).
     static let largestTextSize = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+
+    /// The text size the app reports, in Debug builds, when the largest size is applied
+    /// (`DynamicTypeSize.accessibility5`).
+    static let largestTextSizeName = "accessibility5"
 
     override func setUp() {
         continueAfterFailure = false
@@ -25,6 +30,36 @@ final class NopeWatchUITests: XCTestCase {
         return app
     }
 
+    /// Launches the watch app at the largest text size, and first proves that the size is
+    /// applied (docs/design/release-1.1.md, 26.8): the status line is taller than in a launch at
+    /// the default size made just before, measured, and the app reports the largest size. A
+    /// launch in which the size wasn't applied fails here, rather than passing quietly.
+    ///
+    /// - Parameters:
+    ///   - scenario: The simulated phone's scenario.
+    ///   - status: The status line's words once the phone has answered.
+    ///   - extraArguments: More launch arguments.
+    /// - Returns: The running app, at the largest text size.
+    @MainActor
+    func launchAtTheLargestTextSize(_ scenario: String, status words: String, extraArguments: [String] = []) -> XCUIApplication {
+        let standard = launch(scenario, extraArguments: extraArguments)
+        XCTAssertTrue(status(in: standard).waitForExistence(timeout: 10))
+        XCTAssertTrue(waitForLabel(status(in: standard), words), status(in: standard).label)
+        let defaultHeight = status(in: standard).frame.height
+        standard.terminate()
+
+        let app = launch(scenario, extraArguments: extraArguments + Self.largestTextSize)
+        XCTAssertTrue(status(in: app).waitForExistence(timeout: 10))
+        XCTAssertTrue(waitForLabel(status(in: app), words), status(in: app).label)
+        let screen = app.descendants(matching: .any)["WatchScreen"]
+        XCTAssertTrue(screen.waitForExistence(timeout: 10))
+        XCTAssertEqual(screen.value as? String, Self.largestTextSizeName, "the largest text size was not applied")
+        XCTAssertGreaterThan(
+            status(in: app).frame.height, defaultHeight,
+            "the largest text size was not applied: the status line is \(status(in: app).frame.height) points tall, \(defaultHeight) at the default size")
+        return app
+    }
+
     /// Runs every accessibility audit and fails with each issue's element, so a failure says
     /// what to fix.
     @MainActor
@@ -41,10 +76,16 @@ final class NopeWatchUITests: XCTestCase {
         app.descendants(matching: .any)["WatchStatus"]
     }
 
-    /// The result line.
+    /// The last result: the chip in the bottom bar, or its row at the largest text sizes.
     @MainActor
-    func result(in app: XCUIApplication) -> XCUIElement {
-        app.descendants(matching: .any)["WatchResult"]
+    func lastResult(in app: XCUIApplication) -> XCUIElement {
+        app.buttons["WatchResult"]
+    }
+
+    /// The main button: Take Photo or Start Burst.
+    @MainActor
+    func shutter(in app: XCUIApplication) -> XCUIElement {
+        app.buttons["WatchShutter"]
     }
 
     /// Waits until an element's label matches, up to 10 seconds: the status and result change
@@ -63,30 +104,40 @@ final class NopeWatchUITests: XCTestCase {
             == .completed
     }
 
+    /// Waits until the last result shows a photo's result under a minute old, and checks its
+    /// VoiceOver name: "Last photo, just now, Saved and signed" (strings 252 and 164).
+    ///
+    /// - Parameters:
+    ///   - words: The result's words.
+    ///   - app: The running app.
+    @MainActor
+    func expectLastPhoto(_ words: String, in app: XCUIApplication) {
+        XCTAssertTrue(lastResult(in: app).waitForExistence(timeout: 10))
+        XCTAssertTrue(waitForLabel(lastResult(in: app), "Last photo, just now, \(words)"), lastResult(in: app).label)
+    }
+
     @MainActor
     func testTheShutterTakesASignedPhoto() throws {
         let app = launch("ready")
         XCTAssertTrue(status(in: app).waitForExistence(timeout: 10))
         XCTAssertTrue(waitForLabel(status(in: app), "Camera ready"), status(in: app).label)
         try audit(app)
-        let shutter = app.buttons["WatchShutter"]
-        XCTAssertTrue(waitUntilEnabled(shutter))
-        XCTAssertEqual(shutter.label, "Take Photo")
-        shutter.tap()
-        XCTAssertTrue(result(in: app).waitForExistence(timeout: 10))
-        XCTAssertTrue(waitForLabel(result(in: app), "Saved and signed"), result(in: app).label)
+        XCTAssertTrue(waitUntilEnabled(shutter(in: app)))
+        XCTAssertEqual(shutter(in: app).label, "Take Photo")
+        shutter(in: app).tap()
+        expectLastPhoto("Saved and signed", in: app)
+        // One status at a time: the result is the chip, never a second status line.
+        XCTAssertEqual(status(in: app).label, "Camera ready")
         try audit(app)
     }
 
     @MainActor
     func testAnUnsignedPhotoIsAWarning() throws {
         let app = launch("notSigned")
-        let shutter = app.buttons["WatchShutter"]
-        XCTAssertTrue(shutter.waitForExistence(timeout: 10))
-        XCTAssertTrue(waitUntilEnabled(shutter))
-        shutter.tap()
-        XCTAssertTrue(result(in: app).waitForExistence(timeout: 10))
-        XCTAssertTrue(waitForLabel(result(in: app), "Saved, not signed"), result(in: app).label)
+        XCTAssertTrue(shutter(in: app).waitForExistence(timeout: 10))
+        XCTAssertTrue(waitUntilEnabled(shutter(in: app)))
+        shutter(in: app).tap()
+        expectLastPhoto("Saved, not signed", in: app)
         try audit(app)
     }
 
@@ -94,9 +145,8 @@ final class NopeWatchUITests: XCTestCase {
     func testNothingIsTakenWhenThePhonesCameraIsNotAvailable() throws {
         let app = launch("notRunning")
         XCTAssertTrue(status(in: app).waitForExistence(timeout: 10))
-        XCTAssertTrue(
-            waitForLabel(status(in: app), "Camera not available. Open nope. on your phone."), status(in: app).label)
-        XCTAssertFalse(app.buttons["WatchShutter"].isEnabled)
+        XCTAssertTrue(waitForLabel(status(in: app), "Camera not available"), status(in: app).label)
+        XCTAssertFalse(shutter(in: app).isEnabled)
         try audit(app)
     }
 
@@ -104,8 +154,7 @@ final class NopeWatchUITests: XCTestCase {
     func testDeclinedCameraAccessIsExplained() throws {
         let app = launch("permissionDenied")
         XCTAssertTrue(status(in: app).waitForExistence(timeout: 10))
-        XCTAssertTrue(
-            waitForLabel(status(in: app), "Camera access is off. Turn it on in your phone's Settings app."), status(in: app).label)
+        XCTAssertTrue(waitForLabel(status(in: app), "Camera access is off"), status(in: app).label)
         try audit(app)
     }
 
@@ -113,8 +162,8 @@ final class NopeWatchUITests: XCTestCase {
     func testAPhoneThatCannotBeReachedIsShown() throws {
         let app = launch("unreachable")
         XCTAssertTrue(status(in: app).waitForExistence(timeout: 10))
-        XCTAssertTrue(waitForLabel(status(in: app), "Can't reach your phone. Unlock it and open nope."), status(in: app).label)
-        XCTAssertFalse(app.buttons["WatchShutter"].isEnabled)
+        XCTAssertTrue(waitForLabel(status(in: app), "Can't reach your phone"), status(in: app).label)
+        XCTAssertFalse(shutter(in: app).isEnabled)
         try audit(app)
     }
 
@@ -127,9 +176,8 @@ final class NopeWatchUITests: XCTestCase {
         XCTAssertTrue(cancel.exists)
         try audit(app)
         cancel.tap()
-        XCTAssertTrue(result(in: app).waitForExistence(timeout: 10))
-        XCTAssertEqual(result(in: app).label, "Timer canceled. No photo taken.")
-        XCTAssertTrue(app.buttons["WatchShutter"].waitForExistence(timeout: 10))
+        expectLastPhoto("Timer canceled. No photo taken.", in: app)
+        XCTAssertTrue(shutter(in: app).waitForExistence(timeout: 10))
     }
 
     @MainActor
@@ -137,24 +185,27 @@ final class NopeWatchUITests: XCTestCase {
         let app = launch("ready")
         let delay = app.buttons["WatchDelay"]
         XCTAssertTrue(delay.waitForExistence(timeout: 10))
+        XCTAssertEqual(delay.label, "Delay")
+        XCTAssertEqual(delay.value as? String, "Off")
         delay.tap()
         let threeSeconds = app.buttons["3 seconds"]
         XCTAssertTrue(threeSeconds.waitForExistence(timeout: 10))
         try audit(app)
         threeSeconds.tap()
         XCTAssertTrue(app.buttons["WatchDelay"].waitForExistence(timeout: 10))
-        XCTAssertTrue(waitForLabel(app.buttons["WatchDelay"], "3 seconds", format: "label CONTAINS %@"), app.buttons["WatchDelay"].label)
+        let chosen = NSPredicate(format: "value == %@", "3 seconds")
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: chosen, object: app.buttons["WatchDelay"])], timeout: 10),
+            .completed, String(describing: app.buttons["WatchDelay"].value))
     }
 
     @MainActor
     func testTheLargestTextSizePassesTheAudit() throws {
-        let app = launch("ready", extraArguments: Self.largestTextSize)
-        XCTAssertTrue(status(in: app).waitForExistence(timeout: 10))
+        let app = launchAtTheLargestTextSize("ready", status: "Camera ready")
         try audit(app)
-        let shutter = app.buttons["WatchShutter"]
-        XCTAssertTrue(waitUntilEnabled(shutter))
-        shutter.tap()
-        XCTAssertTrue(result(in: app).waitForExistence(timeout: 10))
+        XCTAssertTrue(waitUntilEnabled(shutter(in: app)))
+        shutter(in: app).tap()
+        XCTAssertTrue(lastResult(in: app).waitForExistence(timeout: 10))
         try audit(app)
     }
 }

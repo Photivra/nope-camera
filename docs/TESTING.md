@@ -972,6 +972,32 @@ Run them on the smallest iPhone (iPhone SE, 3rd generation: the rows overlay the
 the drive strip the targets touch, and within the lens group they are 4 points apart
 (`NopeSpace.xxs`), as the design specifies; the 8-point rule is between rows.
 
+### The watch tests at the largest text size (issue #198)
+
+Every watch UI test that claims the largest text size sets it with one launch argument,
+`-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL`
+(`NopeWatchUITests.largestTextSize`), the first of the three ways in
+`docs/design/release-1.1.md`, 26.8. On 2026-11-29 it was applied on the watchOS 27.2 Simulator
+(Apple Watch SE 3, 40 mm): the app reported `accessibility5`, the largest size, and the status
+line was taller than at the default size. The Simulator's own setting and a debug argument of the
+app are not used.
+
+Each such test first proves the size (`launchAtTheLargestTextSize`): it launches at the default
+size, measures the status line, launches again at the largest size, and fails unless the status
+line is taller and the app reports `accessibility5` (in Debug builds the screen's accessibility
+value names the text size in use; identifier `WatchScreen`). A run in which the size isn't
+applied fails with that message instead of passing.
+
+`scroll(to:in:)` counts a control as reached only when it exists and its frame lies inside the
+app's window; `isHittable` alone isn't trusted, because in the CI run of pull request 89 it was
+true for controls the screen didn't show, and the helper never swiped. It scrolls with the Digital Crown by about what is left of the control (a swipe can fling past a
+row taller than half the screen), with a slow swipe where the crown doesn't move the view, fails
+after ten tries, and returns its count. `testTheLargestTextSizeScrollsToEveryControl`,
+`testTheDelayListAtTheLargestTextSize` and `testARunningBurstAtTheLargestTextSize` assert on the
+40 mm watch at least one scroll to the last control (Delay, or the last option of the Delay list),
+so a layout that stops scrolling, or a size that stops being applied, fails. On 49 mm the last
+control can fit on the first screen, so the count isn't asserted there.
+
 ## Documentation
 
 ```sh
