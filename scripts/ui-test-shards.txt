@@ -154,6 +154,10 @@
 1 2 NopeAppUITests/testFastShutterPageWithManualControlsOn 238e 238e
 6 4 NopeAppUITests/testFastShutterRowSaysWhereItIsUsed 310e 310e
 1 3 NopeAppUITests/testFastShutterSettingPassesAudits 86 83
+4 4 NopeAppUITests/testFeedbackAtTheLargestTextSize 414e 306e
+1 1 NopeAppUITests/testFeedbackInNightModeIsAllRed 122e 114e
+5 2 NopeAppUITests/testFeedbackRightToLeft 128e 104e
+3 2 NopeAppUITests/testFeedbackSectionHasBothLinksBetweenSourceCodeAndAppStore 102e 102e
 4 3 NopeAppUITests/testFileOptionsChangeAndRestore 83e 93e
 1 5 NopeAppUITests/testFirstRunAtTheLargestTextSizeAndRightToLeft 39 42
 2 1 NopeAppUITests/testFirstRunDarkAndLight 42e 42e
@@ -386,6 +390,7 @@
 2 2 NopeAppUITests/testTapToFocusLocksWithTheButtonAndUnlocksWithThePill 34 32
 4 4 NopeAppUITests/testTappingTheLastPhotoOpensTheViewer 33 42
 5 1 NopeAppUITests/testTheAccessibilityPageExplainsTheFade 78e 73e
+1 3 NopeAppUITests/testTheAddressGoesWhenAboutIsClosed 80e 88e
 1 4 NopeAppUITests/testTheCardInNightModeAndAtTheLargestTextSize 42e 44e
 2 2 NopeAppUITests/testTheCloseUpHintAtTheLargestTextSize 44e 23e
 2 5 NopeAppUITests/testTheCloseUpSwitchIsDisabledDuringTheCountdown 54e 50e
@@ -425,6 +430,7 @@
 4 2 NopeAppUITests/testViewfinderStillReplacesTheSimulatedPicture 42e 42e
 2 5 NopeAppUITests/testWarningChips 98e 100e
 4 4 NopeAppUITests/testWarningsAtTheLargestTextSizeAndRightToLeft 30 36
+2 3 NopeAppUITests/testWhenMailDoesNotOpenTheAddressShowsUntilALaterTapOpensIt 126e 114e
 1 5 NopeAppUITests/testWithNeverAnActionRunsWithoutAsking 58e 42e
 1 5 OverlayUITests/testFlatLevelSaysItPointsDown 13 11
 4 4 OverlayUITests/testGridAndLevelFromTheQuickControls 52 49

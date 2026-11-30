@@ -21,6 +21,17 @@ extension EnvironmentValues {
 /// request and has no web view (AGENTS.md, "Prevention first"). App Review Guideline 5.1.1(i)
 /// asks for the privacy policy to be reachable within the app.
 ///
+/// The Feedback section (issue #144; `docs/design/release-1.1.md`, section 14), between Source
+/// Code and App Store, has two rows. Send Feedback hands the system one mail link to the project's
+/// address (``FeedbackMessage``) when the person taps it: the mail app opens a draft with a subject
+/// and two lines, the app's version and the system's version, which the person can edit or
+/// delete. The app sends nothing itself and links no mail framework. If the system reports that
+/// the link did not open (no mail app, or none set up to take it), the address appears under the
+/// row as selectable text, with one sentence, until About is closed or a later tap opens the mail
+/// app; copying is the system's own text selection, with no clipboard code (AGENTS.md,
+/// "Prevention first"). Report a Problem on GitHub is a plain `https` link to the project's
+/// issues, like the source code address.
+///
 /// The last section, App Store, has one link, Rate or Review, that hands the App Store's
 /// write-review address to the system, which opens the App Store. It is a plain link the person
 /// taps: the app never asks for a rating, uses no StoreKit review request, and stores nothing
@@ -79,6 +90,16 @@ struct AboutScreen: View {
     /// The privacy policy address as a URL, opened by the system browser when tapped.
     static let privacyPolicyURL = URL(string: privacyPolicyAddress)!
 
+    /// The address of the project's issues on GitHub, which Report a Problem on GitHub opens.
+    static let issuesAddress = "https://github.com/Photivra/nope-camera/issues"
+
+    /// The issues address as a URL, opened by the system browser when tapped.
+    static let issuesURL = URL(string: issuesAddress)!
+
+    /// The issues address as Report a Problem on GitHub's VoiceOver value: without the scheme,
+    /// as the design gives it (`docs/design/release-1.1.md`, section 14).
+    static let issuesValue = "github.com/Photivra/nope-camera/issues"
+
     /// The notice Adobe's DNG specification patent license requires, quoted exactly
     /// (AGENTS.md, "Third-party licenses").
     static let dngNotice = "This product includes DNG technology under license by Adobe."
@@ -86,6 +107,15 @@ struct AboutScreen: View {
     /// The device's lenses, for the how-to-use guide its How to Use nope. row opens, or none when
     /// not known.
     let lenses: [Lens]
+
+    /// Hands a link to the system; Send Feedback learns from its completion whether the mail app
+    /// opened.
+    @Environment(\.openURL) private var openURL
+
+    /// Whether the system reported that the last tap on Send Feedback did not open the mail app.
+    /// It shows the address and string 141 until About is closed (the view and its state go) or a
+    /// later tap opens the mail app.
+    @State private var mailDidNotOpen = false
 
     /// Creates the About screen.
     ///
@@ -169,12 +199,132 @@ struct AboutScreen: View {
                     "Opens in your browser. Photivra Nope Camera itself makes no network connections.", bundle: .module,
                     comment: "Footer under the source code link on the About screen. Keep \"Photivra Nope Camera\" unchanged.")
             }
+            feedbackSection
+            reportProblemSection
             if let rateURL = Self.rateURL(appStoreID: currentAppStoreID) {
                 rateSection(rateURL)
             }
         }
         .navigationTitle(Text(SettingsText.about))
         .modifier(SettingsScrollTarget(navigation: navigation, page: .about))
+    }
+
+    /// The Feedback section's first part: Send Feedback, the address when the mail app did not
+    /// open, and the footer that says what the draft holds and how mail to the address is
+    /// handled (strings 134 to 137, 136b and 141).
+    ///
+    /// The row is a button, so its tap can learn whether the link opened, drawn and read as a
+    /// link like the others on About: tinted text, the link trait instead of the button trait,
+    /// the address as its value and "Opens Mail." as its hint. On iPad the footer's first
+    /// paragraph says "iPadOS", a device variant in the catalog, not joined text.
+    private var feedbackSection: some View {
+        Section {
+            Button(action: sendFeedback) {
+                Text("Send Feedback", bundle: .module, comment: "Row on the About screen that opens the mail app with a message to the project's address. The app sends nothing itself.")
+            }
+            .accessibilityHint(Text("Opens Mail.", bundle: .module, comment: "VoiceOver hint of the Send Feedback row on the About screen: tapping it leaves the app for the mail app. Mail is the name of Apple's mail app; use its name in the language's iOS."))
+            .accessibilityValue(Text(verbatim: FeedbackMessage.address))
+            .accessibilityAddTraits(.isLink)
+            .accessibilityRemoveTraits(.isButton)
+            .accessibilityIdentifier(Self.sendFeedbackID)
+            if mailDidNotOpen {
+                // One element whose label is the address, with no button trait; touch and hold
+                // selects it, so the system's own menu copies it (no clipboard code).
+                Text(verbatim: FeedbackMessage.address)
+                    .textSelection(.enabled)
+                    .accessibilityIdentifier(Self.feedbackAddressID)
+            }
+        } header: {
+            // Its own key: "Feedback" is also the Accessibility page's header for haptics and
+            // spoken feedback, a different meaning for translators.
+            Text(String(localized: "About section: Feedback", defaultValue: "Feedback", bundle: .module, comment: "Section header on the About screen above Send Feedback and Report a Problem on GitHub: comments and problem reports from the person to the project, not haptic feedback."))
+        } footer: {
+            VStack(alignment: .leading, spacing: NopeSpace.xs) {
+                if mailDidNotOpen {
+                    Text(Self.mailDidNotOpenSentence)
+                } else {
+                    Text(
+                        "Opens Mail with a message to hello@photivra.com. It starts with the app's version and your iOS version; you can edit or delete them. Photivra Nope Camera sends nothing itself.",
+                        tableName: "Honesty", bundle: .module,
+                        comment: "Footer under Send Feedback on the About screen. Has an iPad variant that says \"iPadOS\" in place of \"iOS\". Keep the address, Mail, iOS and \"Photivra Nope Camera\" unchanged. Must not claim more than the English: the app itself sends nothing. Honesty wording: a fluent human must review every translation before release.")
+                }
+                Text(
+                    "If you write, your message and your email address are forwarded to us by Cloudflare Email Routing and stored by our email provider. We use them only to answer you. We delete messages after 1 year, and sooner if you ask.",
+                    tableName: "Honesty", bundle: .module,
+                    comment: "Second paragraph of the footer under Send Feedback on the About screen: the support page's sentence, word for word, so one review covers both. Keep Cloudflare Email Routing unchanged. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.")
+            }
+        }
+    }
+
+    /// The Feedback section's second part: Report a Problem on GitHub, a plain `https` link like
+    /// the source code address, and its footer (strings 138 and 139). Its hint is the Privacy
+    /// Policy row's "Opens in your browser.".
+    private var reportProblemSection: some View {
+        Section {
+            Link(destination: Self.issuesURL) {
+                Text("Report a Problem on GitHub", bundle: .module, comment: "Row on the About screen that opens the project's issues on GitHub in the browser. GitHub is a product name; keep it unchanged.")
+            }
+            .accessibilityHint(Text("Opens in your browser.", tableName: "Honesty", bundle: .module, comment: "Footer under the Privacy Policy row on the About screen, and the row's VoiceOver hint: the policy opens in the browser, not in the app. Draft for the Honesty review."))
+            .accessibilityValue(Text(verbatim: Self.issuesValue))
+            .accessibilityAddTraits(.isLink)
+            .accessibilityRemoveTraits(.isButton)
+            .accessibilityIdentifier(Self.reportProblemID)
+        } footer: {
+            Text(
+                "Opens in your browser. Issues are public and need a free GitHub account. Don't include personal information, and attach a photo only if you're willing to make it public: a photo can carry its location and other details.",
+                tableName: "Honesty", bundle: .module,
+                comment: "Footer under Report a Problem on GitHub on the About screen: the support page's note. GitHub is a product name; keep it unchanged. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.")
+        }
+    }
+
+    /// Send Feedback's accessibility identifier.
+    static let sendFeedbackID = "settings.about.sendFeedback"
+
+    /// The identifier of the address shown when the mail app did not open.
+    static let feedbackAddressID = "settings.about.feedbackAddress"
+
+    /// Report a Problem on GitHub's accessibility identifier.
+    static let reportProblemID = "settings.about.reportProblem"
+
+    /// String 141: the sentence in place of the footer's first paragraph, and announced once,
+    /// when the system reports that the mail link did not open.
+    static let mailDidNotOpenSentence = LocalizedStringResource(
+        "Mail didn't open. You can write to this address from any mail app. Touch and hold the address to copy it.", bundle: SettingsText.bundle,
+        comment: "Shown on the About screen in place of the Send Feedback footer's first paragraph, and announced by VoiceOver, when iOS reports that the mail link did not open. The address is shown above it as selectable text. Mail is the name of Apple's mail app.")
+
+    /// Hands the draft to the system. If the system reports that it did not open, the address
+    /// and string 141 appear and VoiceOver announces the sentence once, with focus left on the
+    /// row; when a later tap opens the mail app, they go.
+    private func sendFeedback() {
+        openURL(Self.feedbackMessage().url) { opened in
+            mailDidNotOpen = !opened
+            if !opened {
+                AccessibilityNotification.Announcement(String(localized: Self.mailDidNotOpenSentence)).post()
+            }
+        }
+    }
+
+    /// The draft for this app on this system: the subject and the two lines, localized (string
+    /// 140), joined into one mail link by ``FeedbackMessage``.
+    ///
+    /// - Parameters:
+    ///   - info: The app's Info.plist values; the main bundle's by default.
+    ///   - system: The system's version; this device's by default.
+    /// - Returns: The draft.
+    static func feedbackMessage(
+        info: [String: Any] = Bundle.main.infoDictionary ?? [:],
+        system: OperatingSystemVersion = ProcessInfo.processInfo.operatingSystemVersion
+    ) -> FeedbackMessage {
+        let app = FeedbackMessage.appVersion(from: info)
+        let systemVersion = FeedbackMessage.systemVersion(system)
+        return FeedbackMessage(
+            subject: String(localized: "Photivra Nope Camera feedback", bundle: .module, comment: "Subject of the mail draft that Send Feedback on the About screen opens. Keep \"Photivra Nope Camera\" unchanged."),
+            appLine: String(
+                localized: "Photivra Nope Camera \(app.version) (\(app.build))", bundle: .module,
+                comment: "First line of the mail draft that Send Feedback opens: the app's version, then its build number in parentheses, such as \"Photivra Nope Camera 1.1.0 (57)\". Keep \"Photivra Nope Camera\" unchanged."),
+            systemLine: String(
+                localized: "iOS \(systemVersion)", bundle: .module,
+                comment: "Second line of the mail draft that Send Feedback opens: the system's version, such as \"iOS 27.2\". Has an iPad variant, \"iPadOS %@\". Keep iOS and iPadOS unchanged."))
     }
 
     /// The App Store section: the Rate or Review link, last on the screen, drawn like the

@@ -930,6 +930,13 @@ final class NopeAppUITests: XCTestCase {
             return [.textClipped, .dynamicType].contains(issue.auditType)
                 && (element.identifier == "settings.assistantAccess.switch" || element.label.contains("Lets Siri, Shortcuts"))
         }
+        // About's Feedback section after the mail link did not open (#144): the design makes the
+        // shown address one element whose label is the address itself
+        // (docs/design/release-1.1.md, section 14), which the iPad audit reports as "Label not
+        // human-readable". Only that finding on that element; listed in docs/plans/notes-1.1/M.md.
+        if element.identifier == "settings.about.feedbackAddress" {
+            return issue.auditType == .sufficientElementDescription && element.label == "hello@photivra.com"
+        }
         return false
     }
 
@@ -1601,7 +1608,7 @@ final class NopeAppUITests: XCTestCase {
         let app = launch("allow")
         XCTAssertTrue(app.staticTexts[deviceText("Photos with as little processing as this phone allows.", iPad: "Photos with as little processing as this iPad allows.")].waitForExistence(timeout: 10))
         XCTAssertTrue(
-            app.staticTexts["You can sign each photo, so changes can be detected. Signing is off until you turn it on."].exists)
+            element(app, labeled: "You can cryptographically sign each photo, so anyone can check that the file hasn't changed since it was signed. Signing is off until you turn it on.").exists)
         XCTAssertTrue(app.staticTexts["nope. never connects to the internet and collects nothing about you."].exists)
         XCTAssertTrue(element(app, containing: "Photos access is asked the first time you save").exists)
         try audit(app)
