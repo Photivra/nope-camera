@@ -1,5 +1,5 @@
 import Foundation
-import NopeCore
+@testable import NopeCore
 import SwiftUI
 import Testing
 
@@ -349,6 +349,61 @@ struct DesignTokensTests {
         #expect(Self.contrast(NopeColor.nightOutline, .black) >= 3)
         #expect(Self.contrast(NopeColor.night, .black) >= 4.5)
     }
+
+    // MARK: - The quiet Show Controls button (issue #120)
+
+    /// The quiet tokens' values (release-1.1.md, 1.3): `#767676` with Standard, and a 1.5 pt ring.
+    @Test func quietTokensMatchTheDesign() {
+        #expect(Self.hex(NopeColor.quietControl) == "#767676FF")
+        #expect(Self.hex(NopeColor.quietControl, scheme: .light) == "#767676FF")
+        #expect(NopeSize.quietOutline == 1.5)
+        #expect(NopeSize.quietOutline > NopeSize.outline)
+    }
+
+    /// Each quiet color, worked out on black with the WCAG 2.2 formula: at least 3:1 for a symbol
+    /// and its ring (1.4.11), and the normal gray at least 4.5:1, so a screenshot keeps a margin
+    /// above 3:1 after anti-aliasing. The night colors are drawn under the multiply by pure red.
+    @Test func quietColorsMeetContrastOnBlack() {
+        let red = NopeColor.night
+        let normal = Self.contrast(NopeColor.quietControl, .black)
+        #expect(normal >= 4.5)
+        #expect((normal * 100).rounded() / 100 == 4.62)
+        let night = Self.contrast(NopeColor.nightOutlineUnderMultiply, .black, multiply: red)
+        #expect(night >= 3)
+        #expect((night * 100).rounded() / 100 == 3.57)
+        let nightIncreased = Self.contrast(NopeColor.label, .black, multiply: red)
+        #expect(nightIncreased >= 3)
+        #expect((nightIncreased * 100).rounded() / 100 == 5.25)
+        // Quieter than the standard look's white symbol, which is 21:1.
+        #expect(normal < Self.contrast(NopeColor.label, .black))
+    }
+
+    /// In every provided theme the quiet color is the palette's secondary text, which is at least
+    /// 4.5:1 on the theme's background (release-1.1.md, 1.2, "In a theme"), so the 3:1 floor
+    /// holds with the same margin. Measured on screen by group T2, once a theme can be chosen.
+    /// The token itself follows a theme: drawn through a store of its own (so the other tests
+    /// keep drawing Standard), `quietControl` is the palette's secondary text in every provided
+    /// theme other than Standard, `#767676` with Standard, and Standard again in Night Mode.
+    @MainActor
+    @Test func quietControlReadsTheThemesSecondaryText() {
+        let store = NopeThemeState.Store()
+        #expect(Self.hex(NopeColor.quietControl(drawing: store.drawn)) == "#767676FF")
+        for theme in NopeTheme.provided where !theme.isStandard {
+            store.draw(theme, isNightMode: false)
+            let palette = theme.palette
+            #expect(NopeColor.quietControl(drawing: store.drawn) == NopeColor.swatch(palette.labelSecondary), "\(theme)")
+            #expect(Self.hex(NopeColor.quietControl(drawing: store.drawn)) == palette.labelSecondary.description + "FF")
+        }
+        store.draw(.red, isNightMode: true)
+        #expect(Self.hex(NopeColor.quietControl(drawing: store.drawn)) == "#767676FF")
+        #expect(NopeThemeState.drawn.theme == .standard)
+    }
+
+    @Test(arguments: NopeTheme.provided)
+    func quietColorHoldsInEveryTheme(theme: NopeTheme) {
+        let palette = theme.palette
+        #expect(palette.labelSecondary.contrast(with: palette.background) >= 4.5, "\(theme)")
+    }
 }
 
 /// The states of the custom button types, resolved from the tokens.
@@ -399,6 +454,78 @@ struct NopeControlAppearanceTests {
         #expect(appearance.label == NopeColor.label)
         #expect(appearance.secondaryLabel == NopeColor.label)
         #expect(appearance.outline == NopeColor.nightOutlineUnderMultiply)
+        #expect(appearance.outlineWidth == NopeSize.outline)
+    }
+
+    /// The standard look's outline is 1 point unless a width is given.
+    @Test func theOutlineIsOnePointByDefault() {
+        let appearance = NopeControlAppearance(fill: .none, label: .white, secondaryLabel: .white, outline: .white)
+        #expect(appearance.outlineWidth == NopeSize.outline)
+        let increased = NopeControlAppearance.resolve(isSelected: false, idleFill: .control, isNightMode: false, increaseContrast: true)
+        #expect(increased.outlineWidth == NopeSize.outline)
+    }
+
+    /// The quiet look (issue #120; release-1.1.md, 1.2): no fill, and a 1.5 pt ring and the symbol
+    /// in one dim color.
+    @Test func quietIsARingAndSymbolInTheQuietGray() {
+        let appearance = NopeControlAppearance.resolve(
+            isSelected: false, idleFill: .control, prominence: .quiet, isNightMode: false, increaseContrast: false)
+        #expect(appearance.fill == .none)
+        #expect(appearance.label == NopeColor.quietControl)
+        #expect(appearance.secondaryLabel == NopeColor.quietControl)
+        #expect(appearance.outline == NopeColor.quietControl)
+        #expect(appearance.outlineWidth == NopeSize.quietOutline)
+    }
+
+    /// With Increase Contrast the quiet button is the standard look: the control fill, the white
+    /// symbol and the 1 pt outline.
+    @Test func quietWithIncreaseContrastIsTheStandardLook() {
+        let quiet = NopeControlAppearance.resolve(
+            isSelected: false, idleFill: .control, prominence: .quiet, isNightMode: false, increaseContrast: true)
+        let standard = NopeControlAppearance.resolve(isSelected: false, idleFill: .control, isNightMode: false, increaseContrast: true)
+        #expect(quiet == standard)
+        #expect(quiet.fill == .color(NopeColor.controlFill))
+        #expect(quiet.label == NopeColor.label)
+        #expect(quiet.outline == NopeColor.labelSecondary)
+        #expect(quiet.outlineWidth == NopeSize.outline)
+        #expect(NopeControlAppearance.quiet(isNightMode: false, increaseContrast: true) == nil)
+    }
+
+    /// In night mode the fill is dropped and the ring and the eye are the night outline's red
+    /// (`#CC0000` under the multiply); with Increase Contrast too, the full night red.
+    @Test(arguments: [false, true])
+    func quietInNightModeIsRedWithNoFill(increaseContrast: Bool) {
+        let appearance = NopeControlAppearance.resolve(
+            isSelected: false, idleFill: .control, prominence: .quiet, isNightMode: true, increaseContrast: increaseContrast)
+        let color = increaseContrast ? NopeColor.label : NopeColor.nightOutlineUnderMultiply
+        #expect(appearance.fill == .none)
+        #expect(appearance.label == color)
+        #expect(appearance.secondaryLabel == color)
+        #expect(appearance.outline == color)
+        #expect(appearance.outlineWidth == NopeSize.quietOutline)
+    }
+
+    /// Selected wins over prominence, as for every control (Show Controls is never selected).
+    @Test(arguments: [false, true], [false, true])
+    func selectedIgnoresProminence(isNightMode: Bool, increaseContrast: Bool) {
+        let quiet = NopeControlAppearance.resolve(
+            isSelected: true, idleFill: .control, prominence: .quiet, isNightMode: isNightMode, increaseContrast: increaseContrast)
+        let standard = NopeControlAppearance.resolve(
+            isSelected: true, idleFill: .control, isNightMode: isNightMode, increaseContrast: increaseContrast)
+        #expect(quiet == standard)
+    }
+
+    /// No other button changes: the default prominence is standard, the 1.0.0 look in every state.
+    @Test(arguments: [NopeIdleFill.control, .tile, .backing, .none], [false, true])
+    func standardProminenceIsTheDefault(idleFill: NopeIdleFill, isNightMode: Bool) {
+        for increaseContrast in [false, true] {
+            let explicit = NopeControlAppearance.resolve(
+                isSelected: false, idleFill: idleFill, prominence: .standard, isNightMode: isNightMode,
+                increaseContrast: increaseContrast)
+            let implicit = NopeControlAppearance.resolve(
+                isSelected: false, idleFill: idleFill, isNightMode: isNightMode, increaseContrast: increaseContrast)
+            #expect(explicit == implicit)
+        }
     }
 }
 
@@ -408,6 +535,8 @@ struct NopeButtonStylesTests {
     @Test func stylesHaveTheDesignDefaults() {
         #expect(NopeIconButtonStyle().size == NopeSize.iconButton)
         #expect(!NopeIconButtonStyle().isSelected)
+        #expect(NopeIconButtonStyle().prominence == .standard)
+        #expect(NopeIconButtonStyle(size: NopeSize.thumbnail, prominence: .quiet).prominence == .quiet)
         let capsule = NopeCapsuleStyle()
         #expect(capsule.size == NopeSize.capsule)
         #expect(!capsule.isSelected)
@@ -431,5 +560,17 @@ struct NopeButtonStylesTests {
     @Test func galleryCanBeCreated() {
         _ = NopeButtonGallery()
         _ = NopeButtonGallery(isNightMode: true).body
+        _ = QuietIncreasedContrastSample(isNightMode: false).body
+        _ = QuietIncreasedContrastSample(isNightMode: true).body
+    }
+
+    /// Show Controls can be drawn and turns clean view off (its quiet look is measured on screen
+    /// by `CleanViewContrastUITests`).
+    @Test func showControlsCanBeDrawnAndActs() {
+        var opened = false
+        let button = ShowControlsButton { opened = true }
+        _ = button.body
+        button.action()
+        #expect(opened)
     }
 }

@@ -6,7 +6,8 @@ import SwiftUI
 /// is asked the first time a photo is saved. It follows the system's light or dark appearance.
 ///
 /// The statements are honesty claims, so they live in `Honesty.xcstrings`; the second says that
-/// signing is the person's choice and off until they turn it on (issue #80). At large text sizes
+/// photos can be cryptographically signed, and that signing is the person's choice and off until
+/// they turn it on (issues #80 and #139; `docs/design/release-1.1.md`, section 16). At large text sizes
 /// the text scrolls and Continue stays pinned below it, full width, so nothing is clipped.
 struct FirstRunView: View {
     /// Asks for camera access.
@@ -39,9 +40,9 @@ struct FirstRunView: View {
                                 comment: "First-run statement 1 of 3. Must not claim more than the English: as little processing as the phone allows, never zero."))
                         statement(
                             Text(
-                                "You can sign each photo, so changes can be detected. Signing is off until you turn it on.",
+                                "You can cryptographically sign each photo, so anyone can check that the file hasn't changed since it was signed. Signing is off until you turn it on.",
                                 tableName: "Honesty", bundle: .module,
-                                comment: "First-run statement 2 of 3: signing is the person's choice and off by default. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent human must review every translation before release."))
+                                comment: "First-run statement 2 of 3: signing is the person's choice and off by default. \"Cryptographically\" is said here, at the first mention of signing on the screen. Must not claim more than the English: the signature shows whether the file changed after it was signed, not who took the photo. Honesty wording: a fluent human must review every translation before release."))
                         statement(
                             Text(
                                 "nope. never connects to the internet and collects nothing about you.", tableName: "Honesty", bundle: .module,

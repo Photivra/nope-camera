@@ -23,6 +23,12 @@ import SwiftUI
 /// the extension closes. It shows no button that would open another app.
 @main
 struct NopeCaptureExtension: LockedCameraCaptureExtension {
+    /// Empties the extension's temporary folders before the camera starts (issue #135): what an
+    /// earlier run left, for example when the Lock Screen camera closed during a save.
+    init() {
+        TemporaryFiles.app.sweep()
+    }
+
     /// The extension's one scene: the camera screen.
     var body: some LockedCameraCaptureExtensionScene {
         LockedCameraCaptureUIScene { _ in

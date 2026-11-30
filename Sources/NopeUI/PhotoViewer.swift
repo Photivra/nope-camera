@@ -710,9 +710,6 @@ struct PhotoViewerScreen: View {
     /// Closes the viewer.
     let close: () -> Void
 
-    /// Whether the app is the active app; the contents are hidden otherwise.
-    @Environment(\.scenePhase) private var scenePhase
-
     /// The text size: accessibility sizes use full-width rows.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -854,12 +851,9 @@ struct PhotoViewerScreen: View {
         .accessibilityAddTraits(.isModal)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .background { keyCommands }
-        .overlay {
-            // Privacy: no photo in the app switcher's snapshot (AGENTS.md, "Photos never linger").
-            if scenePhase != .active {
-                NopeColor.privacyCover.ignoresSafeArea().accessibilityHidden(true)
-            }
-        }
+        // Privacy: no photo in the app switcher's snapshot while the scene isn't active (AGENTS.md,
+        // "Photos never linger"; issue #136).
+        .privacyCover(.viewer, isNightMode: isNightMode)
         .accessibilityAction(.escape, closeAnimated)
         .onAppear {
             isPhotoFocused = true

@@ -164,7 +164,9 @@ Without Color Alone, Sufficient Contrast and Reduced Motion.
   announced.
 - **Touch targets** are at least 44 × 44 points. The shutter is larger and reachable one-handed
   in both orientations.
-- **Hearing.** No information is conveyed by sound alone. The shutter sound follows the system.
+- **Hearing.** No information is conveyed by sound alone. The shutter sound is the system's own.
+  The app asks for silence unless the person turns Shutter Sound on, and never where the system
+  requires the sound.
 - **Cognitive.** Plain language, a predictable layout, one primary action per screen, and no
   surprise modes. Manual controls stay hidden unless turned on.
 - **Testing is part of full coverage.**

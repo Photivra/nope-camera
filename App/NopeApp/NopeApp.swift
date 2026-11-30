@@ -87,6 +87,7 @@ struct NopeApp: App {
     /// (App Intents, `AppDependencyManager`).
     /// Activates the link to the Apple Watch app (WatchConnectivity), so a watch command that
     /// launches the app is delivered.
+    /// Empties the app's temporary folders (``TemporaryFiles/sweep()``), before the camera starts.
     init() {
         let settings = Self.sharedSettings
         let shortcuts = Self.shortcuts
@@ -98,6 +99,16 @@ struct NopeApp: App {
         AppDependencyManager.shared.add(dependency: assistantGate)
         _ = Self.settingsSync
         Self.watchSession.activate()
+        // Leave less behind (issue #135): delete what an earlier run left in the temporary
+        // folders, before the camera starts. Debug builds read the container scan first
+        // (`-NopeContainerScan`) and can leave a file afterwards (`-NopeSimulatedLeftover`).
+        #if DEBUG
+        ContainerScan.beforeSweep()
+        #endif
+        TemporaryFiles.app.sweep()
+        #if DEBUG
+        ContainerScan.afterSweep(.app)
+        #endif
     }
 
     /// The app's single window, showing the camera screen. iPad multiple windows are off for 1.0.0
@@ -124,6 +135,10 @@ struct NopeApp: App {
             case .none where LiveActivityGallery.isRequested:
                 // UI tests only: the Live Activity layouts (`-NopeLiveActivityGallery`).
                 LiveActivityGallery()
+            case .none where ContainerScan.isRequested:
+                // UI tests and device checks only: the files the last session left in the
+                // container (`-NopeContainerScan`, issue #135).
+                ContainerScanScreen(result: ContainerScan.found)
             case .none where ProcessInfo.processInfo.arguments.contains("-NopeButtonGallery"):
                 // UI tests only: every custom button type and state (`-NopeButtonGallery`).
                 NopeButtonGallery(isNightMode: UserDefaults.standard.bool(forKey: "NopeButtonGallery.night"))
@@ -267,6 +282,9 @@ struct NopeApp: App {
         .environment(\.lensPinchLabelSeconds, SimulatedPinch.labelSeconds)
         // UI tests only: `-NopeSimulatedAppStoreID <digits>` shows the Rate or Review row on About.
         .modifier(SimulatedAppStore.Override())
+        // UI tests only: `-NopeSimulatedSceneInactive` draws the privacy cover on the test's
+        // request, as if the scene weren't active (issue #136).
+        .modifier(SimulatedSceneInactive.Override())
         #endif
         // The battery and Low Power Mode warnings follow the system's change notifications;
         // nothing polls (AGENTS.md, "Battery").

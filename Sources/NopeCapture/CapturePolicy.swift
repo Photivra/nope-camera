@@ -137,6 +137,11 @@ struct PhotoSettingsPlan: Equatable, Sendable {
     /// a camera (``CapturePolicy/photoSettings(for:)``). The hardware takes a photo only with
     /// that camera attached (``CapturePolicy/camera(_:matches:)``).
     let deviceID: String?
+    /// Whether the photo asks the system not to play its shutter sound (`CaptureRequest.silent`,
+    /// issue #128). Not a processing switch: it changes nothing in the file.
+    /// ``PhotoSettingsFactory`` sets `isShutterSoundSuppressionEnabled` from it only where the
+    /// photo output reports `isShutterSoundSuppressionSupported`.
+    let silent: Bool
 
     /// Creates a photo plan.
     ///
@@ -145,14 +150,17 @@ struct PhotoSettingsPlan: Equatable, Sendable {
     ///   - processedFormat: The processed format, or `nil`.
     ///   - switches: The processing switches.
     ///   - deviceID: The camera's `uniqueID`, or `nil` for a plan not yet tied to a camera.
+    ///   - silent: Whether the photo asks for silence. Defaults to `true`, as
+    ///     `CaptureRequest.silent` does.
     init(
         rawPixelFormat: UInt32?, processedFormat: ProcessedFallback?, switches: ProcessingSwitches,
-        deviceID: String? = nil
+        deviceID: String? = nil, silent: Bool = true
     ) {
         self.rawPixelFormat = rawPixelFormat
         self.processedFormat = processedFormat
         self.switches = switches
         self.deviceID = deviceID
+        self.silent = silent
     }
 
     /// The same plan, made for one camera.
@@ -161,7 +169,18 @@ struct PhotoSettingsPlan: Equatable, Sendable {
     /// - Returns: The plan with ``deviceID`` set.
     func forCamera(_ deviceID: String) -> PhotoSettingsPlan {
         PhotoSettingsPlan(
-            rawPixelFormat: rawPixelFormat, processedFormat: processedFormat, switches: switches, deviceID: deviceID)
+            rawPixelFormat: rawPixelFormat, processedFormat: processedFormat, switches: switches, deviceID: deviceID,
+            silent: silent)
+    }
+
+    /// The same plan, asking for silence or not.
+    ///
+    /// - Parameter silent: Whether the photo asks for silence (`CaptureRequest.silent`).
+    /// - Returns: The plan with ``silent`` set.
+    func askingForSilence(_ silent: Bool) -> PhotoSettingsPlan {
+        PhotoSettingsPlan(
+            rawPixelFormat: rawPixelFormat, processedFormat: processedFormat, switches: switches, deviceID: deviceID,
+            silent: silent)
     }
 }
 
@@ -202,7 +221,8 @@ enum CapturePolicy {
     static func photoSettings(_ plan: PhotoSettingsPlan, flashMode: FlashMode) -> PhotoSettingsPlan {
         PhotoSettingsPlan(
             rawPixelFormat: plan.rawPixelFormat, processedFormat: plan.processedFormat,
-            switches: plan.switches.withFlashMode(flashMode.captureFlashMode), deviceID: plan.deviceID)
+            switches: plan.switches.withFlashMode(flashMode.captureFlashMode), deviceID: plan.deviceID,
+            silent: plan.silent)
     }
 
     /// Whether the attached camera is the one a photo was planned for, so the hardware may take
