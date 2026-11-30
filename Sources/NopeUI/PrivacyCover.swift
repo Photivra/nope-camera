@@ -98,6 +98,10 @@ struct PrivacyCoverModifier: ViewModifier {
                     PrivacyCover(isNightMode: isNightMode)
                 }
             }
+            // No animation when the cover comes or goes, whatever animation is running around
+            // it: a fade would show the screen through the cover in the system's snapshot, and
+            // would leave the photo visible for a moment as the app leaves (release-1.1.md, 10.2
+            // and 10.3).
             .transaction(value: phase) { transaction in
                 transaction.animation = nil
                 transaction.disablesAnimations = true

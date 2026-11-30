@@ -16,6 +16,7 @@ import Foundation
 /// ```swift
 /// PrivacyCoverRule.showsCover(on: .camera, phase: .inactive)  // true
 /// PrivacyCoverRule.showsCover(on: .settings, phase: .inactive)  // false
+/// PrivacyCoverRule.showsCover(on: PrivacyCoverRule.screen(for: .needsPermission), phase: .inactive)  // false
 /// ```
 public enum PrivacyCoverRule {
     /// A screen of the app, as far as the cover is concerned.
@@ -43,6 +44,24 @@ public enum PrivacyCoverRule {
         /// Help). Never covered: their notices and values are not photo content, and the camera
         /// behind them is covered by the camera screen's cover.
         case settings
+
+        /// The camera screen's pages that show no picture: first run, camera access declined and
+        /// no camera. Never covered (owner decision on the review of #136): they hold no photo,
+        /// and they follow the system's appearance, not the camera's black.
+        case cameraAccess
+    }
+
+    /// Which screen the camera screen is in a camera state: ``Screen/camera`` while the camera
+    /// starts or is ready, the states drawn in the camera's appearance; ``Screen/cameraAccess`` on
+    /// first run, with camera access declined and with no camera.
+    ///
+    /// - Parameter state: The camera's state.
+    /// - Returns: The screen, for ``showsCover(on:phase:)``.
+    public static func screen(for state: CameraState) -> Screen {
+        switch state {
+        case .starting, .ready: .camera
+        case .needsPermission, .permissionDenied, .unavailable: .cameraAccess
+        }
     }
 
     /// The scene's state, as the interface reads it from the system.
@@ -65,7 +84,7 @@ public enum PrivacyCoverRule {
     ///   - phase: The scene's state.
     /// - Returns: `true` while the scene is not active on a screen that can show a photo, the
     ///   live picture or a photo's details; `false` while it is active, and always for
-    ///   ``Screen/settings``.
+    ///   ``Screen/settings`` and ``Screen/cameraAccess``.
     public static func showsCover(on screen: Screen, phase: ScenePhase) -> Bool {
         guard showsPhotoContent(screen) else { return false }
         return phase != .active
@@ -74,11 +93,11 @@ public enum PrivacyCoverRule {
     /// Whether a screen can show a photo, the live picture or a photo's details.
     ///
     /// - Parameter screen: The screen.
-    /// - Returns: `false` only for ``Screen/settings``.
+    /// - Returns: `false` for ``Screen/settings`` and ``Screen/cameraAccess``.
     public static func showsPhotoContent(_ screen: Screen) -> Bool {
         switch screen {
         case .camera, .viewer, .photoDetails, .comparison, .share, .lightMeter: true
-        case .settings: false
+        case .settings, .cameraAccess: false
         }
     }
 }
