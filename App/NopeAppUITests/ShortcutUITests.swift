@@ -37,22 +37,24 @@ final class ShortcutUITests: XCTestCase {
 
     @MainActor
     func testARequestWithADelayCountsDownThenSaysThePhotoWasSaved() {
-        // Thirty seconds, so the countdown is still running when it is checked: on the CI runner
-        // a three-second countdown had ended before the shutter's value was read, and ten
-        // seconds leave little room on a slow launch.
-        let app = launch("noRAW", delaySeconds: 30)
+        // Ten seconds, so the countdown is still running when it is checked (on the CI runner a
+        // three-second countdown had ended before the shutter's value was read), and no longer:
+        // a longer delay is answered when the timer starts, not after the photo (issue #126,
+        // `PhotoShortcut.longestDelayAnsweredAfterPhoto`).
+        let app = launch("noRAW", delaySeconds: 10)
         // The self-timer runs as it does from the shutter, with its countdown on screen.
         XCTAssertTrue(app.buttons["Cancel Timer"].waitForExistence(timeout: 20))
         XCTAssertEqual(app.buttons["Take Photo"].value as? String, "Counting down. Press to cancel.")
         let message = result(app)
-        XCTAssertTrue(message.waitForExistence(timeout: 50))
+        XCTAssertTrue(message.waitForExistence(timeout: 30))
         XCTAssertEqual(message.label, "Photo saved and signed.")
     }
 
     @MainActor
     func testACancelledCountdownSaysNoPhotoWasTaken() {
-        // Thirty seconds, so Cancel Timer is still there when it is tapped.
-        let app = launch("noRAW", delaySeconds: 30)
+        // Ten seconds, so Cancel Timer is still there when it is tapped; a longer delay would be
+        // answered when the timer starts (issue #126).
+        let app = launch("noRAW", delaySeconds: 10)
         let cancel = app.buttons["Cancel Timer"]
         XCTAssertTrue(cancel.waitForExistence(timeout: 20))
         cancel.tap()
