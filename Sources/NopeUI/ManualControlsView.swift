@@ -67,9 +67,13 @@ struct ManualReadoutRow: View {
 /// ``NopeSize/minTarget``, filling the width offered. The readouts share the width equally; a
 /// readout whose value needs more than its share (its ideal width plus ``NopeSpace/xxs``) gets
 /// what it needs and the others share the rest equally, as the design's flexible row does
-/// (docs/design/screens/drive-astro: "ISO 3200" beside "1 s"). Only when the readouts' needs
-/// don't fit together do they take two rows of four equal cells: the first four readouts, then
-/// the rest and More.
+/// (docs/design/screens/drive-astro: "ISO 3200" beside "1 s"). A readout's ideal width keeps its
+/// value 8 points from the tile's sides; where the row has less room, the readouts give up first
+/// that inset, gradually and together at equal widths (down to 4 points), then a readout draws
+/// its value scaled to 85% or with its unit moved up
+/// (``ReadoutValueLayout``; docs/design/release-1.1.md, 25.2). Only when even the narrowest forms
+/// don't fit together do the readouts take two rows of four equal cells: the first four
+/// readouts, then the rest and More.
 ///
 /// A long value on its own, such as the highest ISO that Astro sets ("ISO 12,096"), so keeps the
 /// one row on a 402-point iPhone: two rows pushed the Astro card up to a third of the picture,
@@ -125,11 +129,20 @@ struct ReadoutRowLayout: Layout {
 
     /// The arrangement for some ideal sizes in a width.
     ///
+    /// One row is tried with each readout's ideal width first (its value with 8 points on each
+    /// side, docs/design/release-1.1.md, 25.2); then, if `minimums` are given, with every value
+    /// whole at the largest common inset from 8 down to 4 points that equal shares hold (or at 4,
+    /// the longest value growing past its share); then with each readout's narrowest form (the value
+    /// scaled to 85%, or its unit moved up, at 4 points: ``ReadoutValueLayout``). Only when none
+    /// of these fit do the readouts take two rows.
+    ///
     /// - Parameters:
     ///   - ideals: The views' ideal sizes; the last is More.
+    ///   - minimums: The readouts' narrowest sizes, in the same order (More's is not used), or
+    ///     `nil` to try the ideal widths only.
     ///   - width: The width offered, or `nil` for the ideal width.
     ///   - spacing: The space between views, in points.
-    static func arrangement(ideals: [CGSize], width: CGFloat?, spacing: CGFloat) -> Arrangement {
+    static func arrangement(ideals: [CGSize], minimums: [CGSize]? = nil, width: CGFloat?, spacing: CGFloat) -> Arrangement {
         let readoutCount = max(ideals.count - 1, 0)
         let needs = ideals.dropLast().map { $0.width + NopeSpace.xxs }
         let widest = needs.max() ?? NopeSpace.xxs
@@ -137,18 +150,74 @@ struct ReadoutRowLayout: Layout {
         let fixedWidth = NopeSize.minTarget + spacing * CGFloat(readoutCount)
         let oneRowWidth = widest * CGFloat(readoutCount) + fixedWidth
         let available = width.flatMap { $0.isFinite ? $0 : nil } ?? oneRowWidth
-        if needs.reduce(0, +) + fixedWidth <= available {
-            let (share, widths) = sharedWidths(needs: needs, total: available - fixedWidth)
+        let total = available - fixedWidth
+        for tier in tiers(needs: needs, ideals: ideals, minimums: minimums, total: total) where tier.reduce(0, +) <= total {
+            let (share, widths) = sharedWidths(needs: tier, total: total)
             return Arrangement(
                 isOneRow: true, cellWidth: share, cellWidths: widths, rowHeight: rowHeight,
                 size: CGSize(width: available, height: rowHeight))
         }
+        let narrowest = minimums.map { Array($0.prefix(readoutCount)).map(\.width).max() ?? 0 } ?? widest
         let columns = CGFloat(cellsPerRow)
-        let cell = max((available - spacing * (columns - 1)) / columns, widest)
+        let cell = max((available - spacing * (columns - 1)) / columns, narrowest)
         let totalWidth = cell * columns + spacing * (columns - 1)
         return Arrangement(
             isOneRow: false, cellWidth: cell, rowHeight: rowHeight,
             size: CGSize(width: totalWidth, height: rowHeight * 2 + spacing))
+    }
+
+    /// The readouts' needs to try for one row, roomiest first: the ideal widths with a margin;
+    /// then, with `minimums`, every value whole in equal shares at the largest common inset from 8
+    /// down to 4 points that an equal share holds (the insets give way gradually and the widths
+    /// stay equal: design 25.2, BUILD-SPEC.md 3.4), or, where no equal share holds a value at 4
+    /// points, every value whole at 4 points, the longest growing past the share as the flexible
+    /// row allows; then each readout's narrowest form.
+    ///
+    /// - Parameters:
+    ///   - needs: The ideal widths with their margin, in points.
+    ///   - ideals: The views' ideal sizes, with ``ReadoutValueLayout/preferredInset`` on each side;
+    ///     the last is More.
+    ///   - minimums: The readouts' narrowest sizes, or `nil`.
+    ///   - total: The width the readouts share, in points.
+    /// - Returns: The needs of each try.
+    static func tiers(needs: [CGFloat], ideals: [CGSize], minimums: [CGSize]?, total: CGFloat) -> [[CGFloat]] {
+        guard let minimums, minimums.count >= needs.count else { return [needs] }
+        let narrowest = needs.indices.map { minimums[$0].width }
+        let whole = { (inset: CGFloat) in wholeValues(ideals: ideals, narrowest: narrowest, inset: inset) }
+        let share = total / CGFloat(max(needs.count, 1))
+        return [needs, whole(largestInset(share: share, needs: whole)), narrowest]
+    }
+
+    /// Each readout's width with its value whole and `inset` points on each side, and at least its
+    /// narrowest width.
+    ///
+    /// - Parameters:
+    ///   - ideals: The views' ideal sizes, with ``ReadoutValueLayout/preferredInset`` on each side.
+    ///   - narrowest: The readouts' narrowest widths, in points.
+    ///   - inset: The inset, in points, from 4 to 8.
+    static func wholeValues(ideals: [CGSize], narrowest: [CGFloat], inset: CGFloat) -> [CGFloat] {
+        let given = 2 * (ReadoutValueLayout.preferredInset - inset)
+        return narrowest.indices.map { max(ideals[$0].width - given, narrowest[$0]) }
+    }
+
+    /// The largest inset from ``ReadoutValueLayout/preferredInset`` down to
+    /// ``ReadoutValueLayout/minimumInset`` at which every need fits `share`, to a hundredth of a
+    /// point; the smallest inset when none does.
+    ///
+    /// - Parameters:
+    ///   - share: An equal share of the row, in points.
+    ///   - needs: The readouts' needs at an inset.
+    static func largestInset(share: CGFloat, needs: (CGFloat) -> [CGFloat]) -> CGFloat {
+        func fits(_ inset: CGFloat) -> Bool { (needs(inset).max() ?? 0) <= share }
+        var low = ReadoutValueLayout.minimumInset, high = ReadoutValueLayout.preferredInset
+        if fits(high) { return high }
+        guard fits(low) else { return low }
+        // The needs grow with the inset, so the largest that fits is found by halving.
+        while high - low > 0.01 {
+            let middle = (low + high) / 2
+            if fits(middle) { low = middle } else { high = middle }
+        }
+        return low
     }
 
     /// The readouts' widths in one row: an equal share of the total, except that a readout that
@@ -184,7 +253,19 @@ struct ReadoutRowLayout: Layout {
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         guard !subviews.isEmpty else { return .zero }
         let ideals = subviews.map { $0.sizeThatFits(.unspecified) }
-        return Self.arrangement(ideals: ideals, width: proposal.width, spacing: spacing).size
+        return Self.arrangement(ideals: ideals, minimums: Self.minimums(subviews), width: proposal.width, spacing: spacing).size
+    }
+
+    /// The views' narrowest sizes: the narrowest width a readout reports
+    /// (``ReadoutNarrowestWidth``, its narrowest form, ``ReadoutValueLayout``) and at least what it
+    /// answers when offered no width (``NopeSize/minTarget``).
+    ///
+    /// - Parameter subviews: The readouts, then More.
+    static func minimums(_ subviews: Subviews) -> [CGSize] {
+        subviews.map { subview in
+            let offeredNone = subview.sizeThatFits(ProposedViewSize(width: 0, height: nil))
+            return CGSize(width: max(subview[ReadoutNarrowestWidth.self], offeredNone.width), height: offeredNone.height)
+        }
     }
 
     /// Places the readouts and More.
@@ -197,7 +278,7 @@ struct ReadoutRowLayout: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         guard !subviews.isEmpty else { return }
         let ideals = subviews.map { $0.sizeThatFits(.unspecified) }
-        let arrangement = Self.arrangement(ideals: ideals, width: bounds.width, spacing: spacing)
+        let arrangement = Self.arrangement(ideals: ideals, minimums: Self.minimums(subviews), width: bounds.width, spacing: spacing)
         var oneRowX = bounds.minX
         for (index, subview) in subviews.enumerated() {
             let isMore = index == subviews.count - 1
@@ -335,7 +416,7 @@ struct ControlReadout: View {
     /// The button.
     var body: some View {
         Button(action: toggle) {
-            ReadoutLabel(isManual: isManual, value: visibleValue)
+            ReadoutLabel(isManual: isManual, value: visibleValue, unitAndNumber: unitAndNumber)
         }
         .buttonStyle(NopeTileStyle(isOn: isOpen, minHeight: NopeSize.readout, alignment: .center))
         .accessibilityElement(children: .ignore)
@@ -363,12 +444,21 @@ struct ControlReadout: View {
         .accessibilityShowsLargeContentViewer {
             Text(verbatim: visibleValue)
         }
+        // The row reads how narrow the tile can be with its value whole (ReadoutRowLayout).
+        .modifier(ReportsNarrowestWidth(value: ReadoutValue(isManual: isManual, value: visibleValue, unitAndNumber: unitAndNumber)))
     }
 
     /// The readout's text: the value, with "ISO" before an ISO value, which is a bare number.
     private var visibleValue: String {
         let value = SlotValue.text(for: control, in: manual)
         return control == .iso ? "ISO " + value : value
+    }
+
+    /// For ISO, which is a bare number: "ISO" and the number, so the unit can move up beside the
+    /// mode letter in a narrow tile; `nil` for the other controls.
+    private var unitAndNumber: (unit: String, number: String)? {
+        guard control == .iso else { return nil }
+        return (ControlText.name(.iso), SlotValue.text(for: control, in: manual))
     }
 
     /// "Switch to Auto" or "Switch to Manual".
@@ -389,38 +479,31 @@ struct ReadoutLabel: View {
     /// The value, such as "ISO 400" or "1/60".
     let value: String
 
-    /// The color of the "A", set by the tile style for its state.
-    @Environment(\.nopeSecondaryLabel) private var secondaryLabel
+    /// The unit word and the number of an ISO value ("ISO" and "12,096"), which can move up
+    /// beside the mode letter, or `nil`.
+    let unitAndNumber: (unit: String, number: String)?
 
     /// Creates the content.
     ///
     /// - Parameters:
     ///   - isManual: Whether the control is set manually.
     ///   - value: The value.
-    init(isManual: Bool, value: String) {
+    ///   - unitAndNumber: The unit word and the number, or `nil` for a value without a unit word.
+    init(isManual: Bool, value: String, unitAndNumber: (unit: String, number: String)? = nil) {
         self.isManual = isManual
         self.value = value
+        self.unitAndNumber = unitAndNumber
     }
 
-    /// The letter over the value. Neither is truncated or broken inside a number: the row
-    /// becomes two rows instead.
+    /// The letter over the value, in the form that fits the tile (``ReadoutValueLayout``): the
+    /// text keeps 8 points from the tile's sides where the row has room and never less than 4,
+    /// and is scaled to 85% at most or has its unit moved up rather than being cut.
     var body: some View {
-        VStack(spacing: NopeSpace.xxs) {
-            if isManual {
-                ManualBadge()
-            } else {
-                Text(verbatim: "A")
-                    .font(NopeFont.readoutMode)
-                    .foregroundStyle(secondaryLabel)
-            }
-            Text(verbatim: value)
-                .font(NopeFont.tileName)
-        }
-        .fixedSize()
-        // Six readouts and More fit across a 402-point picture only with less side padding than
-        // a Q tile's (docs/design/screens/camera-manual): the label takes back the tile's
-        // padding, and the row keeps a margin around the widest value (ReadoutRowLayout).
-        .padding(.horizontal, -NopeSpace.xs)
+        ReadoutValue(isManual: isManual, value: value, unitAndNumber: unitAndNumber)
+            // The tile style pads its content by 8 points on each side; the layout keeps the
+            // text's own inset from the tile's sides (8, and never less than 4) instead, so the
+            // style's padding is taken back here.
+            .padding(.horizontal, -NopeSpace.xs)
     }
 }
 
