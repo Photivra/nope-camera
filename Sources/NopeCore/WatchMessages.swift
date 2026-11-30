@@ -16,8 +16,18 @@ public enum WatchCommand: Equatable, Codable, Sendable {
     /// Takes one photo with the phone's current settings, after the delay.
     case takePhoto(delay: WatchDelay)
 
-    /// Stops a running self-timer countdown, so no photo is taken.
+    /// Stops a running self-timer countdown, so no photo or burst is taken.
     case cancelTimer
+
+    /// Starts a burst on the phone, as its own Start Burst does (``DriveIntent/startBurst``):
+    /// after the delay, counted down by the phone's self-timer, photos are taken until
+    /// ``stopBurst``, the phone's Stop or shutter, or a limit ends it (issue #181). Answered only
+    /// while the phone's camera is in Burst (``WatchStatus/burstReady``).
+    case startBurst(delay: WatchDelay)
+
+    /// Stops the running burst after the photo being taken, as the phone's Stop does. Every photo
+    /// already taken is saved.
+    case stopBurst
 }
 
 /// The delays the watch offers before the photo: none, or the self-timer's 3 and 10 seconds
@@ -43,10 +53,26 @@ public enum WatchStatus: Equatable, Codable, Sendable {
     /// The camera is running and a photo can be taken. Show the shutter enabled.
     case ready
 
+    /// The camera is running in Burst and a burst can be started (issue #181). Show Start Burst
+    /// enabled.
+    case burstReady
+
     /// The self-timer runs. Show and announce the seconds left, and offer to cancel.
     case countingDown(secondsLeft: Int)
 
-    /// A photo, burst or series is being taken or saved. Keep the shutter disabled.
+    /// The self-timer runs before a burst the watch started (issue #181). Show and announce the
+    /// seconds left, and offer to cancel.
+    case countingDownToBurst(secondsLeft: Int)
+
+    /// A burst runs, with the photos the phone has taken so far. Offer Stop. The count is the
+    /// phone's; the watch doesn't count.
+    case burstRunning(count: Int)
+
+    /// A burst has stopped taking photos and its last ones are being saved, with the photos it
+    /// took. Keep Start Burst disabled.
+    case burstSaving(count: Int)
+
+    /// A photo or series is being taken or saved. Keep the shutter disabled.
     case busy
 
     /// The camera can't take a photo now. Say why, from the problem.
@@ -82,6 +108,11 @@ public enum WatchResult: Equatable, Codable, Sendable {
     /// Say "Photos saved and signed", or that not all of them are signed.
     case savedSeveral(allSigned: Bool)
 
+    /// A burst the watch started saved two photos or more (issue #181). Say "Photos saved and
+    /// signed", or that not all of them are signed, and show the phone's summary. A burst that
+    /// saved one photo is ``saved(isSigned:)``.
+    case savedBurst(WatchBurstSummary)
+
     /// The photo was taken but not saved, or couldn't be taken. Say that it wasn't saved and that
     /// the phone shows why.
     case notSaved
@@ -100,6 +131,43 @@ public enum WatchResult: Equatable, Codable, Sendable {
     case notUnderstood
 }
 
+/// The phone's summary of a burst the watch started (issue #181): what its burst card shows, and
+/// whether every photo is signed. Only counts and times, never image data or metadata.
+public struct WatchBurstSummary: Equatable, Codable, Sendable {
+    /// The photos saved, each its own photo.
+    public let saved: Int
+
+    /// Whether every photo saved is signed.
+    public let allSigned: Bool
+
+    /// The time from the first photo to the last, in seconds.
+    public let seconds: Double
+
+    /// The photos a second over the whole burst (``BurstResult/rate``), or `nil` under three
+    /// photos.
+    public let rate: Double?
+
+    /// Whether the phone ended the burst because the watch stayed out of reach for
+    /// ``WatchBurstGuard/gracePeriod`` (string 168).
+    public let endedByLostLink: Bool
+
+    /// Creates a summary.
+    ///
+    /// - Parameters:
+    ///   - saved: The photos saved.
+    ///   - allSigned: Whether every photo saved is signed.
+    ///   - seconds: The time from the first photo to the last, in seconds.
+    ///   - rate: The photos a second, or `nil`.
+    ///   - endedByLostLink: Whether the lost link ended the burst.
+    public init(saved: Int, allSigned: Bool, seconds: Double, rate: Double?, endedByLostLink: Bool = false) {
+        self.saved = saved
+        self.allSigned = allSigned
+        self.seconds = seconds
+        self.rate = rate
+        self.endedByLostLink = endedByLostLink
+    }
+}
+
 /// What the phone sends the watch: the camera's status, and the result of the watch's last photo
 /// request when there is one.
 ///
@@ -113,8 +181,9 @@ public struct PhoneUpdate: Equatable, Codable, Sendable {
     public let result: WatchResult?
 
     /// Why the result's photos aren't all signed, when ``result`` is
-    /// ``WatchResult/saved(isSigned:)`` with `false` or ``WatchResult/savedSeveral(allSigned:)``
-    /// with `false`; otherwise `nil`. It is also `nil` from a phone app that doesn't send it.
+    /// ``WatchResult/saved(isSigned:)`` with `false`, ``WatchResult/savedSeveral(allSigned:)``
+    /// with `false` or ``WatchResult/savedBurst(_:)`` whose photos aren't all signed; otherwise
+    /// `nil`. It is also `nil` from a phone app that doesn't send it.
     ///
     /// Signing is the person's choice and off by default (issue #80), so an interface shows
     /// ``SignatureStatus/UnsignedReason/turnedOff`` as plain status, and any other reason as a
@@ -146,8 +215,9 @@ public struct PhoneUpdate: Equatable, Codable, Sendable {
 /// ``WatchResult/notUnderstood`` instead of guessing.
 public enum WatchMessageCoding {
     /// The protocol version both apps must share. Increase it when a message changes in a way an
-    /// older app can't read.
-    public static let version = 1
+    /// older app can't read. Version 2 adds Start Burst and Stop, and the burst's statuses and
+    /// summary (issue #181); a phone and a watch of versions 1 and 2 say to update both apps.
+    public static let version = 2
 
     /// Encodes a command from the watch.
     ///
@@ -204,8 +274,9 @@ public enum WatchMessageCoding {
     /// - Parameter envelope: The envelope.
     /// - Returns: The JSON bytes.
     private static func encode<Body: Codable>(_ envelope: Envelope<Body>) -> Data {
-        // The message types hold only enums, integers and Booleans, which JSONEncoder always
-        // encodes, so this can't fail.
+        // The message types hold only enums, integers, Booleans and finite numbers, which
+        // JSONEncoder always encodes, so this can't fail. A burst's seconds and rate come from
+        // durations of photos taken, so they are finite.
         try! JSONEncoder().encode(envelope)
     }
 
