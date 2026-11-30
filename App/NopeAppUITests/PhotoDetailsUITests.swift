@@ -44,25 +44,45 @@ extension NopeAppUITests {
     }
 
     /// Scrolls the details back up until the element is in view below the navigation bar, with
-    /// short, slow drags inside the list that end held, so the list doesn't coast and the sheet
-    /// isn't pulled down: full swipes down could close it. It stops when the list stops moving
-    /// (``settingsListPosition(_:)``) or the bar is gone, at most 40 drags.
+    /// short, slow drags inside the list that end held, so the list doesn't coast far and the
+    /// sheet isn't pulled down: full swipes down could close it. At most 40 drags.
+    ///
+    /// The element is checked only once the screen is still: a list can keep moving after a held
+    /// drag is released, and a row seen in view during the drag was gone by the next line of the
+    /// test (`testDetailsGroupsInOrder` on iPhone, int-1.1.0). It stops when a drag no longer
+    /// changes the screen (the list is at its top), as ``scrollSheet(_:to:)`` does, not when the
+    /// list's first row reads the same: Photo Details' rows have no identifiers.
     @MainActor
     func scrollDetailsBack(_ app: XCUIApplication, to element: XCUIElement) {
-        let list = settingsList(app)
         let frame = settingsListFrame(app)
         let origin = app.coordinate(withNormalizedOffset: .zero)
         func point(_ fraction: CGFloat) -> XCUICoordinate {
             origin.withOffset(CGVector(dx: frame.midX, dy: frame.minY + frame.height * fraction))
         }
-        var position = settingsListPosition(list)
-        for _ in 0..<40 where !isInSettingsView(element, in: app, list: frame) {
+        var last = stillScreen()
+        for _ in 0..<40 {
+            if isInSettingsView(element, in: app, list: frame) { return }
             guard app.navigationBars.firstMatch.exists else { return }
             point(0.35).press(forDuration: 0.05, thenDragTo: point(0.65), withVelocity: .slow, thenHoldForDuration: 0.3)
-            let next = settingsListPosition(list)
-            if let next, next == position { return }
-            position = next
+            let now = stillScreen()
+            if now == last { return }
+            last = now
         }
+    }
+
+    /// The screen once two screenshots 0.3 seconds apart are the same, or after 3 seconds.
+    ///
+    /// - Returns: The last screenshot, as PNG data.
+    @MainActor
+    private func stillScreen() -> Data {
+        var last = XCUIScreen.main.screenshot().pngRepresentation
+        Thread.sleep(forTimeInterval: 0.3)
+        waitUntil(timeout: .seconds(3), poll: .milliseconds(300)) {
+            let now = XCUIScreen.main.screenshot().pngRepresentation
+            defer { last = now }
+            return now == last
+        }
+        return last
     }
 
     /// A row of the summary by its fact: `kind`, `signature`, `details` or `location`
@@ -173,11 +193,13 @@ extension NopeAppUITests {
         // Files: the RAW, the HEIF and how they were added to Photos. The simulated read-back
         // reports no bit depth for a copy, so its color space and quality aren't listed here;
         // the unit tests cover them.
-        let pairing = element(app, containing: "One photo: the RAW with its HEIF")
-        scrollDetailsBack(app, to: pairing)
-        XCTAssertTrue(pairing.exists)
-        XCTAssertTrue(element(app, containing: "12-bit · lossless").exists)
+        // Back to the group's first row, the RAW: the rows under it (the HEIF, then how they were
+        // added to Photos) are in view with it, and a row above the view isn't in the list.
+        let raw = element(app, containing: "12-bit · lossless")
+        scrollDetailsBack(app, to: raw)
+        XCTAssertTrue(raw.exists)
         XCTAssertTrue(element(app, containing: "HEIF, ").exists)
+        XCTAssertTrue(element(app, containing: "One photo: the RAW with its HEIF").exists)
         try audit(app, afterScrolling: true, checksDynamicType: false)
     }
 

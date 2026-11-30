@@ -225,6 +225,14 @@ public struct CameraScreen<Viewfinder: View>: View {
         // The screen stays awake and dimmed during a series and for Keep Screen On; a countdown
         // or burst stops here.
         .seriesScreen(model, settings: settings, showsSettings: showsSettings)
+        // Privacy: while the scene isn't active, the app switcher's snapshot shows the cover, not
+        // the picture, the Last Photo spot or anything over them (issue #136). Last, so it is
+        // above everything the camera draws, the series screen's dimming included; the camera
+        // behind Settings and the camera's other sheets is covered here too. The Lock Screen
+        // camera shows this screen, so it gets the same cover. Only in the camera's own states
+        // (starting and ready): first run, camera access declined and no camera show no photo
+        // and are not covered.
+        .privacyCover(PrivacyCoverRule.screen(for: model.state), isNightMode: settings.isNightModeOn)
     }
 
     /// Whether the viewfinder is drawn in night mode's red: night mode with Red Viewfinder on.

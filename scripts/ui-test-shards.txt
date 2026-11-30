@@ -304,6 +304,14 @@
 2 4 NopeAppUITests/testPresetsInRightToLeftLayout 62 53
 2 2 NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete 147 162
 3 5 NopeAppUITests/testPressingADisabledLensDuringTheCountdownChangesNothing 62e 62e
+4 4 NopeAppUITests/testPrivacyCoverHidesPhotoDetails 142e 108e
+1 1 NopeAppUITests/testPrivacyCoverHidesTheCameraAndTheLastPhoto 44e 39e
+1 1 NopeAppUITests/testPrivacyCoverHidesTheCameraBehindSettings 80e 46e
+2 3 NopeAppUITests/testPrivacyCoverHidesTheComparison 79e 96e
+2 2 NopeAppUITests/testPrivacyCoverHidesTheLockScreenCamera 36e 44e
+5 2 NopeAppUITests/testPrivacyCoverHidesTheViewer 114e 94e
+3 4 NopeAppUITests/testPrivacyCoverInNightModeIsOnlyBlackAndRed 37e 31e
+5 1 NopeAppUITests/testPrivacyCoverLeavesFirstRunUncovered 25e 29e
 4 3 NopeAppUITests/testPrivacyPolicyIsAnHTTPSLink 54e 60e
 1 5 NopeAppUITests/testProToolsGrowsWithTheLargestTextSize 65 74
 6 2 NopeAppUITests/testProToolsHasNoBracketing 49 57

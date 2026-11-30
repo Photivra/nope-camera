@@ -267,6 +267,9 @@ struct NopeApp: App {
         .environment(\.lensPinchLabelSeconds, SimulatedPinch.labelSeconds)
         // UI tests only: `-NopeSimulatedAppStoreID <digits>` shows the Rate or Review row on About.
         .modifier(SimulatedAppStore.Override())
+        // UI tests only: `-NopeSimulatedSceneInactive` draws the privacy cover on the test's
+        // request, as if the scene weren't active (issue #136).
+        .modifier(SimulatedSceneInactive.Override())
         #endif
         // The battery and Low Power Mode warnings follow the system's change notifications;
         // nothing polls (AGENTS.md, "Battery").
