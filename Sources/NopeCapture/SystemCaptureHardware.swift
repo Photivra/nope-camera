@@ -140,6 +140,18 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         }
     }
 
+    /// Whether the photo output lets the app take a photo without the shutter sound
+    /// (`AVCapturePhotoOutput.isShutterSoundSuppressionSupported`, issue #128), read on `queue`.
+    /// Apple's header says it "returns NO in jurisdictions where shutter sound production cannot
+    /// be disabled"; it doesn't say whether the output must be in a session first, so call it
+    /// after ``discoverCameras()``, which attaches the output. `NopeCore` publishes it as
+    /// `DeviceCapabilities.allowsSilentCapture`.
+    ///
+    /// - Returns: The output's answer.
+    func shutterSoundSuppressionSupported() async -> Bool {
+        await perform { self.photoOutput.isShutterSoundSuppressionSupported }
+    }
+
     /// Configures, starts and prepares the session for one camera.
     func configure(_ configuration: SessionConfiguration) async throws(CaptureError) {
         let result: Result<Void, CaptureError> = await withCheckedContinuation { continuation in
@@ -247,7 +259,8 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
                     return
                 }
                 let settings = PhotoSettingsFactory.makeBracketSettings(
-                    for: plan, frames: frames, maxPhotoDimensions: self.appliedMaxDimensions)
+                    for: plan, frames: frames, maxPhotoDimensions: self.appliedMaxDimensions,
+                    shutterSoundSuppressionSupported: self.photoOutput.isShutterSoundSuppressionSupported)
                 self.startCapture(settings, device: device, plan: plan, metadata: metadata) {
                     continuation.resume(returning: $0)
                 }
@@ -900,6 +913,7 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             }
             if first { done() }
         }
+        // Preparing takes no photo, so it never asks for silence: only a capture does.
         let settings = PhotoSettingsFactory.makeSettings(for: plan, maxPhotoDimensions: appliedMaxDimensions)
         photoOutput.setPreparedPhotoSettingsArray([settings]) { [logger] prepared, _ in
             if !prepared { logger.error("Capture: photo settings were not prepared") }
@@ -925,7 +939,9 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             completion(.failure(.notRunning))
             return
         }
-        let settings = PhotoSettingsFactory.makeSettings(for: plan, maxPhotoDimensions: appliedMaxDimensions)
+        let settings = PhotoSettingsFactory.makeSettings(
+            for: plan, maxPhotoDimensions: appliedMaxDimensions,
+            shutterSoundSuppressionSupported: photoOutput.isShutterSoundSuppressionSupported)
         startCapture(settings, device: device, plan: plan, metadata: metadata) { result in
             completion(result.flatMap { photos in photos.first.map { .success($0) } ?? .failure(.captureFailed) })
         }
@@ -1203,7 +1219,9 @@ extension SystemCaptureHardware: ComparisonHardware {
                     return
                 }
                 self.setMaximumQualityPrioritization(plan.switches.qualityPrioritization)
-                let settings = PhotoSettingsFactory.makeSettings(for: plan, maxPhotoDimensions: self.appliedMaxDimensions)
+                let settings = PhotoSettingsFactory.makeSettings(
+                    for: plan, maxPhotoDimensions: self.appliedMaxDimensions,
+                    shutterSoundSuppressionSupported: self.photoOutput.isShutterSoundSuppressionSupported)
                 let id = settings.uniqueID
                 let delegate = ComparisonCaptureDelegate { result in
                     self.queue.async {

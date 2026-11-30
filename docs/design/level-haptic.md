@@ -96,7 +96,7 @@ New, except where marked. A tap that is held back is dropped, never played later
 | Q open | The tap stays | The picture is still visible, and Level is switched there. The first-reading rule means switching Level on gives no tap |
 | Magnify, Night Mode, Red Viewfinder | The tap stays | They change what is drawn, not the event |
 
-The app has no silent or discreet mode, so there is nothing else to follow. The shutter sound follows the system; the haptics follow the system haptics setting (section 5).
+The app has no silent or discreet mode, so there is nothing else to follow. The shutter sound is the system's, asked to be silent unless Shutter Sound is on (issue #128); the level's tap is not a sound and doesn't follow that setting. The haptics follow the system haptics setting (section 5).
 
 After a held-back period ends (the exposure finishes, the sheet closes), the next tap needs a new entry: if the device is already level, nothing plays.
 

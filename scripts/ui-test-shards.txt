@@ -305,6 +305,7 @@
 3 4 NopeAppUITests/testPinchSideways 60e 74e
 1 2 NopeAppUITests/testPinchWithMagnifyOnKeepsMagnify 45e 54e
 3 1 NopeAppUITests/testPresetsAtTheLargestTextSize 88e 47
+2 2 NopeAppUITests/testPresetsDontChangeShutterSoundAndFactoryDefaultsTurnsItOff 96e 108e
 2 5 NopeAppUITests/testPresetsFromTheTrayInNightMode 46 38
 2 4 NopeAppUITests/testPresetsInRightToLeftLayout 62 53
 2 2 NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete 147 162
@@ -375,12 +376,19 @@
 5 5 NopeAppUITests/testSettingsSearchFindsLevelByTap 38e 40e
 3 3 NopeAppUITests/testSettingsSearchFindsLocationByKeyword 41e 41e
 5 5 NopeAppUITests/testSettingsSearchFindsRateOrReview 84e 84e
+1 3 NopeAppUITests/testSettingsSearchFindsShutterSoundAndItsHonestyEntry 111e 129e
 4 2 NopeAppUITests/testSettingsSearchNoResults 38e 38e
 4 5 NopeAppUITests/testSettingsSearchPointsToCamera 44e 45e
 4 4 NopeAppUITests/testShowControlsIsQuietAndReadableInCleanView 40e 40e
 5 2 NopeAppUITests/testShowControlsIsQuietAndRedInNightMode 40e 40e
 1 1 NopeAppUITests/testShowControlsWithIncreaseContrastIsFullStrength 36e 36e
 6 2 NopeAppUITests/testShowProcessedMarkerSwitch 121e 121e
+4 4 NopeAppUITests/testShutterSoundAccessibilityRowInNightModeAndAtTheLargestTextSize 375e 344e
+5 2 NopeAppUITests/testShutterSoundAccessibilityRowShowsTheValueAndOpensTheSwitch 182e 178e
+3 1 NopeAppUITests/testShutterSoundHonestyEntryIsLastInWhatIOSMayStillDo 119e 97e
+1 1 NopeAppUITests/testShutterSoundRowAtTheLargestTextSizeAndRightToLeft 127e 111e
+5 1 NopeAppUITests/testShutterSoundRowInNightMode 63e 52e
+2 3 NopeAppUITests/testShutterSoundRowIsOffByDefaultAndExplainsEachState 120e 115e
 6 3 NopeAppUITests/testSignedFileThatFailsTheCheckSavesUnsignedAndSaysSo 31 24
 6 1 NopeAppUITests/testSigningFailureSavesUnsignedAndSaysSo 23 19
 2 3 NopeAppUITests/testSigningOffIsStatedAfterEachPhotoWithoutAWarning 37 38

@@ -35,7 +35,7 @@ Verified means read in the code or in Apple's documentation. Everything else is 
 | Taking time and saving time, separately | Not measured | Needed for decision 4. `SavedPhoto` already carries the capture duration; the saving time needs a signpost |
 | Live picture between frames | Assumption | The preview layer is its own output and keeps running during a photo request. Record whether it stutters at each RAW photo |
 | Focus and exposure between frames | Assumption | In full auto the device stays in continuous autofocus and auto exposure, so each frame can differ. With AE/AF lock or manual values the device holds them. Record whether exposure visibly lags over a burst |
-| Shutter sound | System behavior | Played by the system for each photo; it follows the system setting and the region. The app adds none and cannot silence it |
+| Shutter sound | System behavior, with Shutter Sound (1.1.0) | With Shutter Sound off, the default, each photo asks the system for silence, which the system grants only where it allows it; with it on, the system plays its sound for each photo (decision 6 of docs/plans/1.1.0.md). The app adds no sound of its own. Not yet confirmed on a device (device checks 1 and 2 of that plan) |
 | Haptic taps during capture | Assumption | The app takes photos without an audio session, so taps should play. Check on a device |
 | Memory for waiting frames | Not measured | The estimate is 2 bytes a pixel (`PhotoSizeEstimate`, an upper bound): about 24 MB at 12 MP and 97 MB at 48 MP for each waiting frame |
 | Time to finish saving after leaving the app | Verified in part | The app asks for background time to finish saving (`SystemLiveActivities`, "Finish saving photos"). With more frames waiting this must be checked again |
@@ -82,7 +82,7 @@ Today each photo is saved while the next is taken, so one photo waits at most. D
 ### 3.5 Picture, focus and exposure
 
 - The picture stays live. No blackout is drawn and the screen does not blink for each photo: several flashes a second over most of the screen would break the flashing limit of WCAG 2.2 (2.3.1) and the rule that nothing blinks.
-- Each photo is marked three ways: the count on the card, a light tap, and the system's shutter sound. None of the three is the only signal.
+- Each photo is marked by the count on the card and a light tap, and by the system's shutter sound when Shutter Sound is on or the system requires it. No one of them is the only signal.
 - Focus and exposure are whatever is set. In full auto they keep adjusting between photos. With AE/AF lock, or with values set in Manual Controls, every photo uses them. No setting is added.
 
 ### 3.6 Limits and what stops a burst
@@ -133,7 +133,7 @@ VoiceOver:
 
 - The shutter keeps the name Take Photo. Its value in Burst: "Burst, fast." or "Burst, slow.", and the hint "Double tap for one photo. Double tap and hold for a burst." It has the action Start Burst while idle.
 - While a burst runs, the value is today's "Taking a burst. Press to stop."
-- Announcements: "Burst started." when a burst starts with Start Burst (existing sentence). None at the start of a held burst: the shutter sound and the tap for each photo carry it, and speech would lag behind the photos. At the end, the existing save sentence is spoken once for the burst ("12 photos saved and signed." or its unsigned forms). A burst that stopped by itself speaks its sentence first.
+- Announcements: "Burst started." when a burst starts with Start Burst (existing sentence). None at the start of a held burst: the tap for each photo carries it (with the shutter sound, when Shutter Sound is on), and speech would lag behind the photos. At the end, the existing save sentence is spoken once for the burst ("12 photos saved and signed." or its unsigned forms). A burst that stopped by itself speaks its sentence first.
 - The card is one element while running, updated politely: "Photos taken: 12. 2.6 a second. Waiting to save: 3 of 8." The marks are hidden from VoiceOver; the words carry the count.
 - The drive strip's Burst word: label Burst, value the speed, selected trait, and no hint beyond the menu's own, as the selected Timer has none.
 - Order: status, pills, picture, card (text, then its button), Manual Controls, lenses, Switch Camera, drive strip, Last Photo, shutter, Q. Start Burst is reached just before the lens row, and the shutter's action reaches it without moving.
@@ -150,7 +150,7 @@ Switch Control and scanning: Start Burst and Stop Burst are ordinary buttons in 
 | A photo was not saved | The error haptic, as today | `NopeHaptic.notSaved` |
 | Speed chosen | Selection | `NopeHaptic.driveModeChanged` |
 
-The shutter sound is the system's. The app plays no sound. No information is carried by sound or by a tap alone: the count is on the card and the result is spoken.
+The shutter sound is the system's. The app plays no sound; with Shutter Sound off, the default, it asks the system for silence where the system allows it (issue #128). No information is carried by sound or by a tap alone: the count is on the card and the result is spoken.
 
 ### 4.4 Text size, direction, orientation, night mode
 
@@ -298,7 +298,7 @@ Add to `docs/TESTING.md` and record the results there:
 - "Burst rate": for each lens, at each Photo Size, for RAW, RAW + HEIF, RAW + HEIF + JPEG and HEIF, with signing on and off: frames a second at Fast over 20 photos, and the taking time and the saving time of one photo. These settle decision 4 and whether Slow at 2 a second is below Fast on every lens (if it is not, Slow is hidden on that lens or its figure is lowered; decision 3).
 - Hold the shutter, the volume buttons and the Camera Control: the first photo on press, the stop within one photo of release, a tap gives one photo.
 - The picture between photos: live, or the stutter seen. Focus and exposure following a moving subject in full auto; held with AE/AF lock.
-- The per-photo tap is felt; the shutter sound follows the system.
+- The per-photo tap is felt; with Shutter Sound off no sound plays where the system allows silence, and with it on the system's sound plays for each photo.
 - Memory over three bursts of 50 at 12 MP and at 48 MP (Instruments, Allocations): flat, and under the budget of part E.
 - Leave the app during a burst with photos waiting: all are saved, and the Live Activity counts them.
 - VoiceOver: double tap, double tap and hold, the Start Burst action. Voice Control and Switch Control: start and stop with no hold.

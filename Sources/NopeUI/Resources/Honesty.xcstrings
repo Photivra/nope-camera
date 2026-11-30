@@ -694,6 +694,10 @@
       "comment" : "In the photo details, why a metadata item isn't in the files: the person's switch for it is off.",
       "extractionState" : "manual"
     },
+    "Off: Photivra Nope Camera asks iOS to take photos silently. iOS still plays the sound where it is required." : {
+      "comment" : "Explains the Shutter Sound switch while it is off (issue #128). Photivra Nope Camera is the app's full name; keep it unchanged. Must not claim more than the English: the app asks iOS for silence, and iOS still plays it wherever it is required. Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
     "Off: the file doesn't name the app that made it." : {
       "comment" : "What turning off the app name costs. Honesty wording: a fluent human must review every translation before release. Says what the file holds; Photos keeps its own record of which app added a photo. Draft for the Honesty review.",
       "extractionState" : "manual"
@@ -763,12 +767,46 @@
       "comment" : "Sentence under No Preview in the Last Photo viewer of the camera opened from the Lock Screen, which makes no previews. Lock Screen is the system's name for it; Photos is the system photo library app. Keep \"nope.\" unchanged, lowercase with its period. Honesty wording: must not claim more than the English. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
+    "On this iPhone, iOS always plays the shutter sound. The app can't turn it off." : {
+      "comment" : "Under Always On in the Shutter Sound row, on a device where iOS doesn't allow the shutter sound to be turned off (issue #128). Name no country or region. Must not claim more than the English. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "On this iPad, iOS always plays the shutter sound. The app can't turn it off."
+                }
+              },
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "On this iPhone, iOS always plays the shutter sound. The app can't turn it off."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "On this device, iOS always plays the shutter sound. The app can't turn it off."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "On, but there was nothing to write" : {
       "comment" : "In the photo details, why a metadata item isn't in the files although its switch is on: the camera gave no value for it, such as no location or no lens corrections.",
       "extractionState" : "manual"
     },
     "On: each photo keeps only what it needs to open. Off: choose each item below." : {
       "comment" : "Explains the master switch. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.",
+      "extractionState" : "manual"
+    },
+    "On: iOS plays its shutter sound for each photo." : {
+      "comment" : "Explains the Shutter Sound switch while it is on (issue #128). The sound is iOS's own; the app plays none. Don't add anything about the ringer or the volume. Must not claim more than the English. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "One overall tone curve, so the photo looks normal." : {
@@ -1210,6 +1248,14 @@
     },
     "The Sensor's Noise Pattern" : {
       "comment" : "Honesty heading: the camera sensor's unique noise fingerprint. Honesty wording: a fluent human must review every translation before release.",
+      "extractionState" : "manual"
+    },
+    "The Shutter Sound" : {
+      "comment" : "Honesty heading, last in What iOS May Still Do: who decides whether a photo makes the shutter sound (issue #128). Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "The shutter sound belongs to iOS. Photivra Nope Camera asks for silence unless you turn on Shutter Sound, but in some countries and regions iOS always plays it." : {
+      "comment" : "Honesty statement under The Shutter Sound (issue #128). Photivra Nope Camera is the app's full name; keep it unchanged. Shutter Sound is the name of the app's switch; use its translation. Name no country or region. Must not claim more than the English: the app asks; iOS decides. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "The signature couldn't be made" : {
