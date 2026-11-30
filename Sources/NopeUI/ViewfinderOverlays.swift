@@ -370,12 +370,12 @@ struct LevelOverlay: View {
     }
 
     /// The top-down and the up level: a fixed ring, and an inner circle that moves toward the
-    /// raised side, which is the side nearer the person (for the up level, the side tipped
-    /// toward the person below).
+    /// side tipped toward the person (the raised side pointing down; the lowered side, toward
+    /// the person below, pointing up).
     ///
     /// - Parameters:
-    ///   - pitch: How far the top edge is raised (toward the person), in degrees.
-    ///   - roll: How far the right edge is raised (toward the person), in degrees.
+    ///   - pitch: How far the top edge is tipped toward the person, in degrees.
+    ///   - roll: How far the right edge is tipped toward the person, in degrees.
     ///   - isLevel: Whether the device is level.
     private func twoAxis(pitch: Double, roll: Double, isLevel: Bool) -> some View {
         let offset = CGSize(

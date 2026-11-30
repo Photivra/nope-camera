@@ -112,6 +112,30 @@ struct LevelUpTests {
         #expect(try #require(Self.upAngles(both)).isLevel == false)
     }
 
+    @Test func theEdgesAreExactToATenthOfADegree() {
+        var tracker = LevelTracker()
+        let outside = tracker.update(Self.pointingUp(25.1))
+        #expect(Self.upAngles(outside) == nil, "25.1 degrees from straight up: not started")
+        let inside = tracker.update(Self.pointingUp(24.9))
+        #expect(Self.upAngles(inside) != nil, "24.9 degrees: started")
+        let held = tracker.update(Self.pointingUp(34.9, tipping: .right))
+        #expect(Self.upAngles(held) != nil, "34.9 degrees: still shown")
+        let gone = tracker.update(Self.pointingUp(35.1, tipping: .right))
+        #expect(Self.upAngles(gone) == nil, "35.1 degrees: ended")
+    }
+
+    @Test func theTopDownHysteresisDoesNotHoldTheUpLevel() {
+        // Showing the top-down level, a reading 30 degrees from straight up is the horizon
+        // level: each two-axis level holds only itself.
+        var tracker = LevelTracker()
+        _ = tracker.update(GravityVector(x: 0, y: 0, z: -1))
+        let next = tracker.update(Self.pointingUp(30))
+        guard case .horizon = next else {
+            Issue.record("expected the horizon level, got \(next)")
+            return
+        }
+    }
+
     @Test func theTopDownLevelIsUnchangedBesideIt() {
         // Straight down is still the top-down level, and the two two-axis levels never meet:
         // leaving one passes through the horizon level.

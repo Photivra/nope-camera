@@ -30,6 +30,9 @@ extension NopeAppUITests {
         settle()
         let tilted = LevelUpScreen()
         attachScreen(tilted, "pointing up, tilted")
+        // Still tilted when the screenshot was taken, so a late screenshot fails naming the
+        // real cause instead of the figure.
+        XCTAssertTrue(levelReads(app, "Pointing up, not level", timeout: 0), "the screenshot was taken after the level became level")
         // The top edge is tipped toward the person: the inner circle sits above the middle, so
         // its outline crosses the points 15 pt up and 12 pt to either side, and not the same
         // points below the middle.

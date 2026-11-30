@@ -199,7 +199,8 @@ public struct LevelTracker: Sendable {
 ///
 /// - One tap each time the level goes from not level to level. None while it stays level, and
 ///   none on leaving it. Changing between the horizon, the top-down and the up level while level
-///   throughout is not a new entry, so moving from one level to another never taps by itself
+///   throughout is not a new entry. A change of level is never an entry by itself: a tap needs
+///   a reading that is not level followed by one that is, whichever level each belongs to
 ///   (issue #152). The up level taps by the same rules and hold-backs as the top-down level.
 /// - No tap for the first reading after the level appears, even if it is already level: the tap
 ///   marks a change the person made, not the level being switched on.
