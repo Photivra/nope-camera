@@ -23,7 +23,8 @@ markers, and the listing's accessibility sentence (below).
 
 "Last updated" dates are UTC days. Each must be a real YYYY-MM-DD date, not after today (UTC),
 and not more than one day older than the newest change to the text it dates, taken from git in
-UTC. The one day covers a pull request merged on the UTC day after its date was written.
+UTC. The one day covers a pull request merged on the UTC day after its date was written. A change
+of the date alone isn't a change of the text.
 
 The App Store description may name VoiceOver, Voice Control or text sizes only once
 store/accessibility-status.json records a manual pass on an iPhone (docs/store/README.md, C11).
@@ -105,6 +106,32 @@ def release_date(version):
     if not match:
         fail(f"CHANGELOG.md: no dated entry for {version} (the sitemap and security.txt need its date)")
     return datetime.date.fromisoformat(match.group(1))
+
+
+# The year of the site's first publication: the first year of its copyright notice.
+FIRST_COPYRIGHT_YEAR = 2026
+
+
+def copyright_years(year):
+    """The notice's years: the first year alone, or the first year to `year` with an en dash.
+
+    `year` is the build's year (UTC), so the site's notice moves on each January 1 when the site
+    is rebuilt (issue #209): 2026 gives "2026", 2027 gives "2026–2027"."""
+    if year <= FIRST_COPYRIGHT_YEAR:
+        return str(FIRST_COPYRIGHT_YEAR)
+    return f"{FIRST_COPYRIGHT_YEAR}\u2013{year}"
+
+
+def copyright_notice(year):
+    """The site's copyright text, after "©": the years up to `year`, then the holder.
+
+    The holder comes from store/metadata/en-US/copyright.txt; its year (or range) is the App
+    Store's, which changes only with an app release, so the site writes its own years."""
+    line = read("store/metadata/en-US/copyright.txt").strip()
+    match = re.fullmatch(r"[0-9]{4}(?:\u2013[0-9]{4})? (.+)", line)
+    if not match:
+        fail(f"store/metadata/en-US/copyright.txt: {line!r} isn't a year (or a range) and a holder")
+    return f"{copyright_years(year)} {match.group(1)}"
 
 
 def commit():
@@ -283,6 +310,19 @@ def policy_body(text):
     return parts[1] if len(parts) == 2 else text
 
 
+def policy_text(text):
+    """The policy's dated text: its body without the "Last updated" date itself.
+
+    Changing only that date doesn't change what the date is about, so it doesn't count as a change
+    of the text (a merge that only moves the date must not make the date stale)."""
+    return re.sub(r"(?m)^(Effective date: .+?\.) Last updated: .+?\.( App version: .+?\.)$", r"\1\2", policy_body(text))
+
+
+def page_text(text):
+    """A content file's dated text: the file without its "lastUpdated" line (as policy_text)."""
+    return re.sub(r'(?m)^[ \t]*"lastUpdated": "[^"\n]*",?[ \t]*\n', "", text)
+
+
 def policy_markers(text):
     """The items that stop publication: [brackets] that aren't links, and "draft" in any case."""
     markers = []
@@ -311,7 +351,7 @@ def build_policy(path, version, preview):
             fail(f"{path}: the policy's app version ({policy_version}) isn't the app's ({version}). "
                  'Each release changes the policy\'s "App version" and "Last updated" (docs/RELEASING.md)')
         iso_date(path, "Effective date", effective)
-        check_last_updated(path, updated, [last_change(path, policy_body)])
+        check_last_updated(path, updated, [last_change(path, policy_text)])
     blocks = markdown_blocks(body, path)
     if not blocks or blocks[0][:2] != ("h", 1):
         fail(f"{path}: the policy must start with its # title")
@@ -490,7 +530,7 @@ def build(out, preview):
     version = app_version()
     released = release_date(version)
     sha = commit()
-    copyright_line = read("store/metadata/en-US/copyright.txt").strip()
+    copyright_line = copyright_notice(utc_today().year)
     available = bool(config.get("available")) and bool(config.get("appStoreId"))
     badge_path = SITE / config["badge"]
     if config.get("available") and not config.get("appStoreId"):
@@ -735,7 +775,7 @@ def page_support(support, version):
     source = "site/content/support.json"
     t = texts(support, source)
     check_readme_phrases([support["text"]["tested"]], source)
-    check_last_updated(source, support["lastUpdated"], [last_change(source)])
+    check_last_updated(source, support["lastUpdated"], [last_change(source, page_text)])
     requirements = readme_section("Requirements")
     paragraphs = [p.strip() for p in re.split(r"\n\s*\n", requirements) if p.strip()]
     intro = paragraphs[0]
@@ -805,7 +845,7 @@ def page_accessibility(page, version):
     source = "site/content/accessibility.json"
     t = texts(page, source)
     status = accessibility_status()
-    check_last_updated(source, page["lastUpdated"], [last_change(source), last_change("store/accessibility-status.json")])
+    check_last_updated(source, page["lastUpdated"], [last_change(source, page_text), last_change("store/accessibility-status.json")])
     rows = [(t["automatedLabel"], t["automatedValue"])]
     labels = {"iPhone": "By hand on an iPhone", "iPad": "By hand on an iPad", "Apple Watch": "On an Apple Watch"}
     declared_html = []
