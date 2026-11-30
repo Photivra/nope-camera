@@ -510,6 +510,16 @@ extension NopeAppUITests {
     /// `NopeSize.edgeFade`: how far the edge fade reaches into a scrolling row.
     private static let edgeFade: CGFloat = 16
 
+    /// One pixel, in points: the most a measured gap or inset may fall short by (the frames and
+    /// the screenshot are in whole pixels).
+    ///
+    /// - Parameter app: The app on screen, whose screenshot gives the pixels per point.
+    @MainActor
+    private func onePixel(_ app: XCUIApplication) -> CGFloat {
+        guard let image = app.screenshot().image.cgImage, app.frame.width > 0 else { return 1 }
+        return app.frame.width / CGFloat(image.width)
+    }
+
     /// The drive words, in the strip's order.
     private static let driveWords = ["Single", "Timer", "Burst", "Bracket", "Interval", "Astro"]
 
@@ -551,13 +561,14 @@ extension NopeAppUITests {
     @MainActor
     private func assertDriveWordGaps(_ app: XCUIApplication, _ context: String, file: StaticString = #filePath, line: UInt = #line) {
         let words = driveWordFrames(app)
+        let pixel = onePixel(app)
         XCTAssertGreaterThanOrEqual(words.count, 5, "\(context): the drive words aren't shown", file: file, line: line)
         let sideBySide = words.count > 1 && abs(words[0].frame.midY - words[1].frame.midY) < 1
         let ordered = words.sorted { sideBySide ? $0.frame.minX < $1.frame.minX : $0.frame.minY < $1.frame.minY }
         for (first, second) in zip(ordered, ordered.dropFirst()) {
             let gap = sideBySide ? second.frame.minX - first.frame.maxX : second.frame.minY - first.frame.maxY
             XCTAssertGreaterThanOrEqual(
-                gap, Self.driveWordGap - Self.rounding,
+                gap, Self.driveWordGap - pixel,
                 "\(context): \(first.name) \(first.frame) and \(second.name) \(second.frame) are \(gap) points apart", file: file, line: line)
         }
     }
@@ -628,7 +639,7 @@ extension NopeAppUITests {
             measured += 1
             let leading = CGFloat(first) / shot.scale, trailing = CGFloat(shot.width - 1 - last) / shot.scale
             XCTContext.runActivity(named: "\(context): \(name) text \(leading) and \(trailing) points from the sides of \(frame)") { _ in }
-            XCTAssertGreaterThanOrEqual(min(leading, trailing), Self.readoutTextInset - Self.rounding, "\(context): \(name)'s text is \(min(leading, trailing)) points from its tile's side", file: file, line: line)
+            XCTAssertGreaterThanOrEqual(min(leading, trailing), Self.readoutTextInset - 1 / shot.scale, "\(context): \(name)'s text is \(min(leading, trailing)) points from its tile's side", file: file, line: line)
         }
         XCTAssertGreaterThanOrEqual(measured, 4, "\(context): the readouts aren't shown", file: file, line: line)
     }
@@ -685,17 +696,18 @@ extension NopeAppUITests {
             let faded = try fadedEdgeStrength(arguments, isRightToLeft: isRightToLeft, "\(direction), faded")
             let plain = try fadedEdgeStrength(arguments + Self.reduceTransparency, isRightToLeft: isRightToLeft, "\(direction), Reduce Transparency")
             XCTAssertGreaterThan(plain.strongest, 190, "\(direction): with Reduce Transparency the cut word isn't at full strength")
-            XCTAssertLessThan(Double(faded.strongest), Double(plain.strongest) * 0.6, "\(direction): the edge that hides words doesn't fade")
+            XCTAssertLessThan(faded.total, plain.total * 0.75, "\(direction): the edge that hides words doesn't fade")
             XCTAssertGreaterThan(faded.oppositeStrongest, 190, "\(direction): the edge with nothing beyond it fades")
             try selectingAWordUnderTheFadeScrollsItClear(arguments, isRightToLeft: isRightToLeft, direction)
         }
     }
 
-    /// The brightest pixel of the drive words in the outer 4 points of the scrolling row at the
-    /// edge that hides words at the start, and at the opposite edge, after a launch with the
-    /// arguments. Fails unless a word is cut by that edge.
+    /// The drive words' light in the 16 points of the scrolling row at the edge that hides words
+    /// at the start, where the fade is: its brightest pixel and the sum of every pixel's brightest
+    /// channel; and the brightest pixel in the outer 4 points of the opposite edge. After a launch
+    /// with the arguments. Fails unless a word is cut by that edge.
     @MainActor
-    private func fadedEdgeStrength(_ arguments: [String], isRightToLeft: Bool, _ context: String) throws -> (strongest: UInt8, oppositeStrongest: UInt8) {
+    private func fadedEdgeStrength(_ arguments: [String], isRightToLeft: Bool, _ context: String) throws -> (strongest: UInt8, total: Double, oppositeStrongest: UInt8) {
         let app = launch("manual", extraArguments: arguments)
         XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
         let row = app.scrollViews["driveStripScroll"]
@@ -703,24 +715,35 @@ extension NopeAppUITests {
         settle()
         let frame = row.frame
         let hidingEdge = isRightToLeft ? frame.minX : frame.maxX
-        let cut = driveWordFrames(app).first { $0.frame.minX < hidingEdge - 4 && $0.frame.maxX > hidingEdge }
-        XCTAssertNotNil(cut, "\(context): no word is cut by the edge at \(hidingEdge)")
+        let cut = driveWordFrames(app).first { underTheFade($0.frame, row: frame, isRightToLeft: isRightToLeft) }
+        XCTAssertNotNil(cut, "\(context): no word is under the fade at \(hidingEdge)")
         // The word's capsule is unfilled; its letters are in the middle band of the row.
         let middle = frame.insetBy(dx: 0, dy: frame.height * 0.3)
-        func strongest(in band: CGRect, _ name: String) -> UInt8 {
-            guard let shot = pixels(app, in: band, "\(context): \(name)") else { return 0 }
-            return stride(from: 0, to: shot.bytes.count, by: 4).map { Self.brightness(shot.bytes, $0) }.max() ?? 0
+        func light(in band: CGRect, _ name: String) -> (strongest: UInt8, total: Double) {
+            guard let shot = pixels(app, in: band, "\(context): \(name)") else { return (0, 0) }
+            let values = stride(from: 0, to: shot.bytes.count, by: 4).map { Self.brightness(shot.bytes, $0) }
+            return (values.max() ?? 0, values.reduce(0) { $0 + Double($1) })
         }
-        let outer = CGRect(x: isRightToLeft ? frame.minX : frame.maxX - 4, y: middle.minY, width: 4, height: middle.height)
+        let fade = CGRect(x: isRightToLeft ? frame.minX : frame.maxX - Self.edgeFade, y: middle.minY, width: Self.edgeFade, height: middle.height)
         let opposite = CGRect(x: isRightToLeft ? frame.maxX - 4 : frame.minX, y: middle.minY, width: 4, height: middle.height)
         // At the start the selected word, Single, is at the opposite edge; its filled capsule
         // reaches it.
-        let result = (strongest(in: outer, "hiding edge"), strongest(in: opposite, "opposite edge"))
+        let hiding = light(in: fade, "hiding edge")
+        let result = (hiding.strongest, hiding.total, light(in: opposite, "opposite edge").strongest)
         app.terminate()
         return result
     }
 
-    /// Taps the word cut by the edge that hides words, and checks that it is selected and
+    /// Whether a word reaches into the fade at the edge that hides words at the start (the
+    /// trailing 16 points of the row), with more than 4 points of it in the row. The edge can
+    /// fall in the 8-point gap between two words, so the word need not be cut by it.
+    private func underTheFade(_ word: CGRect, row: CGRect, isRightToLeft: Bool) -> Bool {
+        isRightToLeft
+            ? word.minX < row.minX + Self.edgeFade && word.maxX > row.minX + 4
+            : word.maxX > row.maxX - Self.edgeFade && word.minX < row.maxX - 4
+    }
+
+    /// Taps the word under the fade at the edge that hides words, and checks that it is selected and
     /// scrolled clear of the fade; then scrolls to the last word, which is wholly in view.
     @MainActor
     private func selectingAWordUnderTheFadeScrollsItClear(_ arguments: [String], isRightToLeft: Bool, _ context: String) throws {
@@ -731,8 +754,8 @@ extension NopeAppUITests {
         settle()
         let frame = row.frame
         let hidingEdge = isRightToLeft ? frame.minX : frame.maxX
-        guard let cut = driveWordFrames(app).first(where: { $0.frame.minX < hidingEdge - 4 && $0.frame.maxX > hidingEdge }) else {
-            XCTFail("\(context): no word is cut by the edge")
+        guard let cut = driveWordFrames(app).first(where: { underTheFade($0.frame, row: frame, isRightToLeft: isRightToLeft) }) else {
+            XCTFail("\(context): no word is under the fade at \(hidingEdge)")
             return
         }
         let word = app.buttons.matching(NSPredicate(format: "label == %@", cut.name)).allElementsBoundByIndex

@@ -5,7 +5,8 @@ import SwiftUI
 /// ``minimumInset`` (4 points), and a value that does not fit is handled in this order:
 ///
 /// 1. ``Form/full``: the mode letter over the whole value, such as "ISO 800";
-/// 2. ``Form/scaled``: the same, scaled down to ``minimumScale`` (85%) at most;
+/// 2. ``Form/scaled``: the same, scaled down to ``minimumScale`` (85%) at most (chosen only where
+///    it fits at ``scaledWidthFactor``, so it is never cut);
 /// 3. ``Form/unitBesideMode``: the unit word moves up beside the mode letter ("M ISO" over
 ///    "12,096"), so the number is whole. Only a value with a unit word (ISO) has this form.
 ///
@@ -15,8 +16,9 @@ import SwiftUI
 ///
 /// Its first subview is the full form, whose value text scales down when offered less than its
 /// width (`minimumScaleFactor(minimumScale)`); the optional second is the unit-beside-mode form.
-/// Offered no width (0), it answers its narrowest form with the smallest inset, so the readout
-/// row knows how far a readout can shrink (`ReadoutRowLayout`).
+/// Offered no width (0), it answers its narrowest form with the smallest inset, which the readout
+/// measures and reports to the row (``ReportsNarrowestWidth``) so that the row knows how far a
+/// readout can shrink (`ReadoutRowLayout`).
 struct ReadoutValueLayout: Layout {
     /// 8 points: the inset the design gives the text from each side of its tile
     /// (`NopeSpace.xs`).
@@ -25,8 +27,16 @@ struct ReadoutValueLayout: Layout {
     /// 4 points: the smallest inset of the text from a side of its tile (`NopeSpace.xxs`).
     static let minimumInset = NopeSpace.xxs
 
-    /// 85%: the most a value is scaled down before its unit moves up (design, 25.2).
+    /// 85%: the most a value is scaled down before its unit moves up (design, 25.2). The value's
+    /// text gets it as its `minimumScaleFactor`.
     static let minimumScale: CGFloat = 0.85
+
+    /// 88%: how narrow the scaled value is taken to be when choosing a form. Text scaled to 85% is
+    /// not 85% as wide: the system font's tracking grows as its size shrinks, so it measured
+    /// about 86.5% to 87% wide in review (the design review of group S, 2026-11-30). A form is
+    /// chosen only where the text fits at 88%, so the text never has to go below 85% and is
+    /// never cut with "…"; `EdgeFadeTests` draws it at every width to check.
+    static let scaledWidthFactor: CGFloat = 0.88
 
     /// How a value is drawn in its tile.
     enum Form: Equatable, Sendable {
@@ -53,7 +63,7 @@ struct ReadoutValueLayout: Layout {
     static func form(fullWidth: CGFloat, unitBesideModeWidth: CGFloat?, tileWidth: CGFloat) -> Form {
         let room = tileWidth - 2 * minimumInset
         if fullWidth <= room { return .full }
-        if fullWidth * minimumScale <= room { return .scaled }
+        if fullWidth * scaledWidthFactor <= room { return .scaled }
         guard let unitBesideModeWidth, unitBesideModeWidth <= room else { return .scaled }
         return .unitBesideMode
     }
@@ -74,7 +84,7 @@ struct ReadoutValueLayout: Layout {
     ///   - unitBesideModeWidth: The width of the unit-beside-mode form, in points, or `nil`.
     /// - Returns: The width, in points.
     static func minimumWidth(fullWidth: CGFloat, unitBesideModeWidth: CGFloat?) -> CGFloat {
-        let scaled = fullWidth * minimumScale
+        let scaled = fullWidth * scaledWidthFactor
         return min(scaled, unitBesideModeWidth ?? scaled) + 2 * minimumInset
     }
 
@@ -219,5 +229,75 @@ struct ReadoutModeLetter: View {
                 .font(NopeFont.readoutMode)
                 .foregroundStyle(secondaryLabel)
         }
+    }
+}
+
+/// The narrowest width a readout's tile can take with its value whole: its narrowest form with
+/// ``ReadoutValueLayout/minimumInset`` on each side. A readout sets it
+/// (``ReportsNarrowestWidth``) and ``ReadoutRowLayout`` reads it, because a tile offered less than
+/// its content answers its 44-point minimum target, not its content's width (the hit target's
+/// `frame(minWidth:)` takes the offered width, clamped to its minimum, whenever that is less than
+/// its content), so the row can't learn the narrowest width by offering none.
+struct ReadoutNarrowestWidth: LayoutValueKey {
+    /// No width known yet: the row then offers the tile no width and uses its answer.
+    static let defaultValue: CGFloat = 0
+}
+
+/// Measures a readout's value at its narrowest, in a hidden copy behind the readout, and sets
+/// ``ReadoutNarrowestWidth`` on the readout.
+struct ReportsNarrowestWidth: ViewModifier {
+    /// The readout's value, as the readout draws it.
+    let value: ReadoutValue
+
+    /// The narrowest width measured, in points; 0 before the first measurement.
+    @State private var narrowest: CGFloat = 0
+
+    /// Creates the modifier.
+    ///
+    /// - Parameter value: The readout's value, as the readout draws it.
+    init(value: ReadoutValue) {
+        self.value = value
+    }
+
+    /// The readout, with its narrowest width.
+    ///
+    /// - Parameter content: The readout.
+    func body(content: Content) -> some View {
+        content
+            .background {
+                NarrowestWidthProbe { value }
+                    .hidden()
+                    .accessibilityHidden(true)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { narrowest = $0 }
+            }
+            .layoutValue(key: ReadoutNarrowestWidth.self, value: narrowest)
+    }
+}
+
+/// Lays its one subview out at the width it answers when offered none: for a
+/// ``ReadoutValueLayout``, its narrowest form.
+struct NarrowestWidthProbe: Layout {
+    /// Creates the probe. It holds no state.
+    init() {}
+
+    /// The subview's size when offered no width.
+    ///
+    /// - Parameters:
+    ///   - proposal: The offered size; its width is ignored.
+    ///   - subviews: The one subview.
+    ///   - cache: Unused.
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        subviews.first?.sizeThatFits(ProposedViewSize(width: 0, height: proposal.height)) ?? .zero
+    }
+
+    /// Places the subview at that size.
+    ///
+    /// - Parameters:
+    ///   - bounds: The probe's rectangle.
+    ///   - proposal: The offered size.
+    ///   - subviews: The one subview.
+    ///   - cache: Unused.
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(width: 0, height: proposal.height))
     }
 }
