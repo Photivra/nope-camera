@@ -91,6 +91,61 @@ panel B (both on `plan-1.1.0`); the theme tokens of `docs/plans/notes-1.1/T1.md`
   the `docs/plans/notes-1.1/` files, this one included.
 - `scripts/ui-test-shards.sh check`: passes (445 tests).
 
+## Review round (Fable: merge; owner decisions on the review)
+
+- **Decision (a), the cover only on photo screens:** the rule gained `Screen.cameraAccess` and
+  `PrivacyCoverRule.screen(for: CameraState)`: the camera screen is `camera` while the camera
+  starts or is ready (the states drawn in `ScreenAppearance.camera`) and `cameraAccess` on first
+  run, camera access declined and no camera, which are never covered. `CameraScreen` passes
+  `screen(for: model.state)`. Unit tests: each camera state in `PrivacyCoverTests`, and
+  `PrivacyCoverModifierTests` (new, `Tests/NopeUITests`) checks the rule agrees with
+  `ScreenAppearance.of` for every state. New UI test `testPrivacyCoverLeavesFirstRunUncovered`:
+  first run's Continue still takes a tap with the scene simulated inactive, and the ready camera
+  after it is covered.
+- **Decisions (b), (c), (d):** as built: the Photo Details mark centered in the sheet, the cover
+  black under Smart Invert, the Debug line in `NopeApp.swift`.
+- **Review fixes:**
+  - The camera test now proves no photo is taken through the cover: after the scene is active
+    again it opens the viewer, whose photo reads "Photo" (one photo; two would read "Photo 2 of
+    2"), and stays so for 3 seconds.
+  - `PrivacyCoverModifierTests.eachScenePhaseMapsToTheRulesPhase` covers `phase(of:)`.
+  - Night Mode variants for Compare and the Lock Screen camera.
+  - `makeSceneInactive` and `makeSceneActive` take no app parameter and wait (up to 10 s, every
+    0.3 s) until the screen shows the cover or is back, read from screenshots or hittability,
+    instead of a fixed 3 s.
+  - A comment on `.transaction(value: phase)`: why animations are off.
+  - `testPrivacyCoverHidesTheCameraBehindSettings` says its real check is on iPad.
+- **`testDetailsGroupsInOrder` on iPhone (failed on `int-1.1.0` too), fixed in
+  `PhotoDetailsUITests.swift`:**
+  - Logged run first. The list's position read differently after every drag, so the stop on "the
+    same position twice" was not what ended it. The pairing row was in view during a held drag,
+    and gone by the assertion: the list kept moving after the drag was released.
+  - `scrollDetailsBack` now waits until the screen is still before it checks the element, and
+    stops when a drag no longer changes the screen (the stop rule of `scrollSheet`), not on the
+    list's first row, since Photo Details' rows have no identifiers.
+  - With that, the next assertion failed: "12-bit · lossless" is the Files group's first row,
+    above the pairing row, and was above the view once the pairing row was reached. The test now
+    scrolls back to that first row, then checks the HEIF row and the pairing row under it.
+
+### Review round results (slot 2: `n110 slot2 iPhone` and `n110 slot2 iPad`, iOS 27.2)
+
+- `build-for-testing` NopeApp: passed on both devices.
+- Unit tests with coverage and the atomic counters: 1,632 pass (255, 56, 35, 1,157 and 129).
+  `check-coverage.sh`: 100% of lines and regions (NopeCore 9,055/9,055 lines, 4,820/4,820
+  regions).
+- UI, once per device: `PrivacyCoverUITests` (8), `PhotoDetailsUITests` (14),
+  `testFirstStartAtTheLargestTextSizeAndRightToLeft`, `testFirstStartIndicatorEndsAndStaysGone`,
+  `testFirstRunEndsTheFirstStart`, `testAstroFramesPauseWhenLeavingAndContinueOnReturn`,
+  `testFocusBracketPausesAndContinues` (27 per device).
+  - iPhone: 24 pass, 1 skipped by design (`testDetailsOnIPad`), 2 failed:
+    `testPrivacyCoverHidesTheCameraAndTheLastPhoto` (the test expected "Photo 1 of 1"; one photo
+    reads "Photo") and `testDetailsGroupsInOrder` (the row above, as described).
+  - iPad: 26 pass, 1 failed: `testPrivacyCoverHidesTheCameraAndTheLastPhoto` (the same label).
+  - After the two test fixes, both tests were run once more on each device: 2 of 2 pass on iPhone
+    and 2 of 2 on iPad. These were fixes, not reruns of an unchanged test.
+- `check-architecture.sh`, `check-security.sh`, `check-manual.sh`: pass. `check-repo.sh`: only the
+  notes files missing from `llms.txt`. `ui-test-shards.sh check`: passes (446 tests).
+
 ## Strings
 
 - **Added:** none (the plan and the design: no copy).
@@ -121,13 +176,12 @@ panel B (both on `plan-1.1.0`); the theme tokens of `docs/plans/notes-1.1/T1.md`
 - **Integration:** `docs/api/` (new `PrivacyCoverRule`, `PrivacyCover`, `PrivacyCoverModifier`,
   `simulatesInactiveScene`; removed `PhotoDetailsCover`, `ComparisonHiddenView`); `llms.txt` lists
   this file; `docs/TESTING.md`'s cover lines (2729, 2800) name "the cover" and stay true.
+- **`PhotoDetailsUITests.swift`** is edited in the review round (`scrollDetailsBack` and
+  `testDetailsGroupsInOrder`, above); no group lists it.
 - **`PhotoDetailsUITests.testDetailsHiddenInAppSwitcher`** still passes, but its
   `PhotoDetails.cover` check is now always true: the cover is hidden from assistive technologies
   and has no identifier. The new tests check the cover by screenshot. The line can be removed by
   whoever next edits that file.
-- **`testDetailsGroupsInOrder` on iPhone (for whoever owns the UI test fixes):** fails on
-  `int-1.1.0` without this group's changes (above). The test or the Photo Details scroll needs a
-  fix before the final local run; it is outside this group's files.
 - **After device check 17:** `docs/PRIVACY.md` says the viewer's and Photo Details' contents are
   hidden from the snapshot; a sentence for the camera screen (the live picture and the Last Photo
   spot) is added only once the check shows it, as the plan's acceptance row says.
@@ -140,15 +194,6 @@ device check 17, like the PRIVACY.md sentence.
 
 ## Decisions for the owner or the design lead
 
-- **The Debug hook needs one line in `NopeApp.swift`,** a file the plan gives to J in this wave.
-  The plan's 3.13 assumed an existing debug hook for the cover tests; there was none (the 1.0.0
-  test only went to the Home Screen and checked afterward). If the design lead prefers, the line
-  can move to integration instead; the UI tests need it.
-- **Photo Details' mark is centered in the sheet,** not the window: the cover is drawn inside the
-  sheet, which is all it can cover. On iPhone the viewer's own cover, with its mark at the window's
-  center, is under the sheet. Design 10.2 says "centered in the window"; this is the nearest the
-  sheet allows.
-- **Smart Invert:** the cover ignores inversion (`accessibilityIgnoresInvertColors`), so it stays
-  black like the launch screen. The design does not say; this is the reading of "black with the
-  mark under every theme".
-- Nothing else waits on a decision. The share step (G) and the theme case (T2) are hand-offs.
+Settled on the review (the owner): (a) the cover only on photo screens, built; (b) the Photo
+Details mark centered in the sheet, as built; (c) black under Smart Invert, as built; (d) the
+Debug line in `NopeApp.swift` stays. Nothing is open.
