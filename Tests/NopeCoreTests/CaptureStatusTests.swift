@@ -299,6 +299,31 @@ struct CaptureStatusTests {
         await camera.finish()
     }
 
+    @Test func closingTheMessageDropsTheNotSavedPhotoOnly() async {
+        // Nothing pending: nothing to drop.
+        let library = HeldLibrary()
+        let camera = await makeModel(library: library)
+        let model = camera.model
+        model.dropNotSavedPhoto()
+        #expect(model.pendingPhoto == nil)
+        // Saving: kept, a single photo, not a bracket.
+        let capture = Task { await model.send(.capture) }
+        await waitForActor { await library.isHeld }
+        model.dropNotSavedPhoto()
+        #expect(model.pendingPhoto?.phase == .saving)
+        #expect(model.pendingPhoto?.isBracket == false)
+        await library.release()
+        await capture.value
+        await camera.finish()
+        // Not saved: dropped once the message closes.
+        let failing = await makeModel(library: FakeLibrary(error: .saveFailed))
+        await failing.model.send(.capture)
+        #expect(failing.model.pendingPhoto?.phase == .notSaved)
+        failing.model.dropNotSavedPhoto()
+        #expect(failing.model.pendingPhoto == nil)
+        await failing.finish()
+    }
+
     @Test func aPhotoThatFailsTheMetadataCheckKeepsNoPreview() async {
         let backend = StatusBackend()
         let saver = PhotoSaver(
@@ -375,6 +400,7 @@ struct CaptureStatusTests {
         await waitForActor { await library.isHeld }
         #expect(model.pendingPhoto?.preview == StatusBackend.preview(3), "the newest of the three frames")
         #expect(model.pendingPhoto?.phase == .saving)
+        #expect(model.pendingPhoto?.isBracket == true, "a slow save is announced in the plural")
         await library.release()
         await capture.value
         guard case .savedBracket(let photos) = model.captureStatus else {

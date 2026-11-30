@@ -85,6 +85,25 @@ struct CaptureStatusSpotTests {
         #expect(PendingPhotoTile.savingAnnouncement == "Photo taken. Saving.")
     }
 
+    @Test func theSpotIsUnchangedUntilThePhotoReturns() {
+        // A single photo or a bracket being taken: nothing is saving yet.
+        #expect(!LastPhotoSpot.showsSaving(.capturing, runsFrames: false))
+        // A burst, focus bracket or astro run: the neutral tile while it runs.
+        #expect(LastPhotoSpot.showsSaving(.capturing, runsFrames: true))
+        #expect(LastPhotoSpot.showsSaving(.saving, runsFrames: false))
+        for status in [CaptureStatus.idle, .savedBracket([]), .savedBurst([]), .failed(.saveFailed)] {
+            #expect(!LastPhotoSpot.showsSaving(status, runsFrames: true))
+        }
+    }
+
+    @Test func aBracketIsAnnouncedInThePlural() {
+        let single = PendingPhoto(number: 1, preview: nil)
+        let bracket = PendingPhoto(number: 2, preview: nil, isBracket: true)
+        #expect(PendingPhotoTile.savingAnnouncement(for: single) == "Photo taken. Saving.")
+        #expect(PendingPhotoTile.savingAnnouncement(for: bracket) == "Photos taken. Saving.")
+        #expect(!PendingPhotoTile.bracketSavingAnnouncement.contains("Saved"))
+    }
+
     @Test func theDesignsValues() {
         #expect(PendingPhotoTile.previewDimming == 0.6)
         #expect(PictureDimming.darkness == 0.75)

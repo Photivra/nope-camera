@@ -61,9 +61,11 @@ public final class CameraModel {
     /// preview, and it stays ``PendingPhoto/Phase/saving`` until ``captureStatus`` says how the
     /// save ended: a confirmed save clears it; a failure leaves it ``PendingPhoto/Phase/notSaved``
     /// until the next capture starts, without its preview when the files failed the metadata
-    /// check. A press that saved some photos before it failed (a bracket stopped part-way)
-    /// clears it, so Last Photo shows the photos saved, as in 1.0.0. A burst's frames, a focus bracket's and an astro run's set none: the spot shows the
-    /// neutral Saving tile while ``captureStatus`` is busy, as the design says for a burst.
+    /// check, or until the interface has closed the failure's message
+    /// (``dropNotSavedPhoto()``). A press that saved some photos before it failed (a bracket
+    /// stopped part-way) clears it, so Last Photo shows the photos saved, as in 1.0.0. A burst's
+    /// frames, a focus bracket's and an astro run's set none: the spot shows the neutral Saving
+    /// tile while they run, as the design says for a burst.
     ///
     /// It never stands for a saved photo: ``sessionPhotos`` and ``lastPressPhotos`` hold saved
     /// photos only, and ``captureStatus`` keeps its meaning for interfaces that ignore this.
@@ -810,7 +812,7 @@ public final class CameraModel {
             return
         }
         // The newest frame the camera returned stands for the bracket until every frame is saved.
-        if let newest = photos.last { beginPending(newest) }
+        if let newest = photos.last { beginPending(newest, isBracket: true) }
         guard let saver else {
             captureStatus = .failed(.savingUnavailable)
             return
@@ -842,13 +844,24 @@ public final class CameraModel {
     /// the app is in the foreground. A photo of an interval series or an astro run isn't
     /// announced when its save is slow: series have no per-photo speech.
     ///
-    /// - Parameter photo: The photo the camera returned.
-    func beginPending(_ photo: CapturedPhoto) {
+    /// - Parameters:
+    ///   - photo: The photo the camera returned: one, or a bracket's newest frame.
+    ///   - isBracket: Whether it stands for a bracket's frames.
+    func beginPending(_ photo: CapturedPhoto, isBracket: Bool = false) {
         returnedPhotoCount += 1
         // Privacy: a preview that arrives in the background isn't kept, as for `sessionPhotos`.
         pendingPhoto = PendingPhoto(
             number: returnedPhotoCount, preview: isInForeground ? photo.preview : nil,
-            announcesSlowSave: manual.intervalProgress == nil && !astro.isRunning)
+            announcesSlowSave: manual.intervalProgress == nil && !astro.isRunning, isBracket: isBracket)
+    }
+
+    /// Drops a photo whose save failed (``PendingPhoto/Phase/notSaved``) once the interface has
+    /// closed the failure's message, by Dismiss or any other way, so nothing of it is left once
+    /// the message is gone (design release-1.1.md, 3.4; decision 9). A photo still saving is
+    /// kept. Call it when the message closes.
+    public func dropNotSavedPhoto() {
+        guard pendingPhoto?.phase == .notSaved else { return }
+        pendingPhoto = nil
     }
 
     /// Settles ``pendingPhoto`` after a change of ``captureStatus``: a new capture, a confirmed

@@ -48,14 +48,20 @@ public struct PendingPhoto: Equatable, Sendable {
     /// run, which have no per-photo speech (docs/design/BURST.md; design 3.3).
     public let announcesSlowSave: Bool
 
+    /// Whether it stands for an exposure bracket's frames (its newest one), which a slow save
+    /// announces in the plural: "Photos taken. Saving." (the owner, 2026-11-29).
+    public let isBracket: Bool
+
     /// Creates a pending photo that is saving.
     ///
     /// - Parameters:
     ///   - number: The photo's number, from 1.
     ///   - preview: The camera's preview, or `nil` for the neutral tile.
     ///   - announcesSlowSave: Whether a save longer than ``savingAnnouncementDelay`` is announced.
-    public init(number: Int, preview: PhotoThumbnail?, announcesSlowSave: Bool = true) {
+    ///   - isBracket: Whether it stands for a bracket's frames.
+    public init(number: Int, preview: PhotoThumbnail?, announcesSlowSave: Bool = true, isBracket: Bool = false) {
         self.number = number
+        self.isBracket = isBracket
         self.preview = preview
         self.announcesSlowSave = announcesSlowSave
         phase = .saving
@@ -121,14 +127,16 @@ public struct CaptureDimming: Equatable, Sendable {
         return exposure - lastDimming >= minimumSpacing
     }
 
-    /// The exposures of a run that dim the picture, by ``dims(exposureAt:lastDimming:isBurstRunning:)``
-    /// applied in order.
+    /// The exposures of a run that dim the picture: the rule of
+    /// ``dims(exposureAt:lastDimming:isBurstRunning:)`` applied in order.
     ///
     /// - Parameters:
     ///   - exposures: When each exposure started, in order.
     ///   - isBurstRunning: Whether they are a burst's.
     /// - Returns: The exposures that dim.
-    public static func dimmings(of exposures: [ContinuousClock.Instant], isBurstRunning: Bool) -> [ContinuousClock.Instant] {
+    public static func dimmings(
+        of exposures: [ContinuousClock.Instant], isBurstRunning: Bool
+    ) -> [ContinuousClock.Instant] {
         var rule = CaptureDimming()
         return exposures.filter { rule.exposureStarted(at: $0, isBurstRunning: isBurstRunning) }
     }
@@ -140,7 +148,9 @@ public struct CaptureDimming: Equatable, Sendable {
     ///   - isBurstRunning: Whether a burst is running.
     /// - Returns: Whether the picture dims for it.
     public mutating func exposureStarted(at exposure: ContinuousClock.Instant, isBurstRunning: Bool) -> Bool {
-        guard Self.dims(exposureAt: exposure, lastDimming: lastDimming, isBurstRunning: isBurstRunning) else { return false }
+        guard Self.dims(exposureAt: exposure, lastDimming: lastDimming, isBurstRunning: isBurstRunning) else {
+            return false
+        }
         lastDimming = exposure
         return true
     }

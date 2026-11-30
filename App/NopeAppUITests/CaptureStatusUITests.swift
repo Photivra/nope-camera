@@ -139,6 +139,22 @@ extension NopeAppUITests {
         XCTAssertFalse(notSaved.exists)
     }
 
+    /// Night Mode: the not-saved spot, its preview and mark, and the message are red on black.
+    @MainActor
+    func testTheNotSavedSpotInNightModeIsAllRed() throws {
+        let app = launch("firstSaveOnly", extraArguments: Self.nightModeOn)
+        waitForTheShutter(app)
+        let shutter = app.buttons["Take Photo"]
+        shutter.tap()
+        XCTAssertTrue(lastPhoto(app, says: "Saved", timeout: 20))
+        waitForTheShutter(app)
+        shutter.tap()
+        let notSaved = spot(app, "Last photo, not saved")
+        XCTAssertTrue(notSaved.waitForExistence(timeout: 15))
+        XCTAssertEqual(nonRedPixels(app, outside: app.otherElements["Viewfinder"].frame), 0)
+        try audit(app)
+    }
+
     /// Right to left: the saving spot reads and audits the same.
     @MainActor
     func testTheSavingSpotRightToLeft() throws {

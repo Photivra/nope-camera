@@ -285,6 +285,23 @@ enum LastPhotoSpot: Equatable {
     /// The last photo, which opens the Last Photo viewer.
     case lastPhoto
 
+    /// Whether the spot shows a saving state for a capture status: while a photo saves, and
+    /// while a burst, focus bracket or astro run takes its frames, which have no preview (the
+    /// neutral tile). From the press until the camera returns a photo, or a bracket's frames,
+    /// the spot is unchanged (design release-1.1.md, 3.2 and 3.4): nothing is saving yet.
+    ///
+    /// - Parameters:
+    ///   - status: The model's capture status.
+    ///   - runsFrames: Whether a burst, focus bracket or astro run is taking its frames.
+    /// - Returns: Whether the spot shows saving.
+    static func showsSaving(_ status: CaptureStatus, runsFrames: Bool) -> Bool {
+        switch status {
+        case .saving: true
+        case .capturing: runsFrames
+        case .idle, .saved, .savedBracket, .savedBurst, .failed: false
+        }
+    }
+
     /// What the spot holds.
     ///
     /// - Parameters:
@@ -305,7 +322,9 @@ enum LastPhotoSpot: Equatable {
     ) -> LastPhotoSpot {
         if isCleanView { return .nothing }
         if isBusy { return pending?.phase == .saving && pending?.preview != nil ? .savingPreview : .saving }
-        if showsFailure, let pending, pending.phase == .notSaved { return .notSaved(hasPreview: pending.preview != nil) }
+        if showsFailure, let pending, pending.phase == .notSaved {
+            return .notSaved(hasPreview: pending.preview != nil)
+        }
         if hasPhotos { return .lastPhoto }
         return !isSeriesRunning && canOpenPhotos ? .openPhotos : .nothing
     }
@@ -356,6 +375,10 @@ struct ThumbnailSlot: View {
     /// Whether the failure's message is shown now, which the not-saved state lasts for.
     let showsFailure: Bool
 
+    /// Whether the camera is taking a photo that it hasn't returned yet: the spot is unchanged,
+    /// but Open Photos waits, because leaving the app then would stop the camera mid-capture.
+    let isCapturing: Bool
+
     /// The slot's side, in points: larger than the 44-point minimum, smaller than the shutter
     /// (``NopeSize/thumbnail``).
     static var side: CGFloat { NopeSize.thumbnail }
@@ -395,11 +418,13 @@ struct ThumbnailSlot: View {
     ///   - isSeriesRunning: Whether a countdown or series runs or is paused. Defaults to `false`.
     ///   - pending: The photo that isn't saved yet, or whose save just failed. Defaults to `nil`.
     ///   - showsFailure: Whether the failure's message is shown. Defaults to `false`.
+    ///   - isCapturing: Whether a photo is being taken and not returned yet. Defaults to `false`.
     init(
         photos: [SavedPhoto]?, image: Image? = nil, isBusy: Bool, openViewer: (() -> Void)? = nil,
         openPhoto: (() -> Void)? = nil, showDetails: (() -> Void)? = nil, isSeriesRunning: Bool = false,
-        pending: PendingPhoto? = nil, showsFailure: Bool = false
+        pending: PendingPhoto? = nil, showsFailure: Bool = false, isCapturing: Bool = false
     ) {
+        self.isCapturing = isCapturing
         self.pending = pending
         self.showsFailure = showsFailure
         self.photos = photos
@@ -422,7 +447,7 @@ struct ThumbnailSlot: View {
     var body: some View {
         switch content {
         case .openPhotos:
-            if let openPhoto { OpenPhotosButton(action: openPhoto) }
+            if let openPhoto { OpenPhotosButton(action: openPhoto).disabled(isCapturing) }
         case .saving:
             PendingPhotoTile(preview: nil, isNotSaved: false)
         case .savingPreview:
@@ -545,6 +570,8 @@ struct PendingPhotoTile: View {
             Group {
                 if let preview {
                     preview.resizable().scaledToFill()
+                        // Smart Invert leaves the photo alone.
+                        .accessibilityIgnoresInvertColors()
                         .overlay { NopeColor.viewfinderPlaceholder.opacity(Self.previewDimming) }
                 } else {
                     NopeColor.controlFill
@@ -567,11 +594,12 @@ struct PendingPhotoTile: View {
                     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             } else {
                 ProgressView()
-                    .tint(NopeColor.label)
+                    // White on the dimmed photo in every theme (3.3: at least 4.5:1 there); the
+                    // theme's text color on the neutral tile's own fill.
+                    .tint(preview == nil ? NopeColor.label : NopeColor.pictureGuide)
             }
         }
         .frame(width: ThumbnailSlot.side, height: ThumbnailSlot.side)
-        .accessibilityIgnoresInvertColors()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(isNotSaved ? Self.notSavedLabel : Self.savingLabel)
         // The saving tile keeps 1.0.0's spinner identifier, which the UI tests wait on before a
@@ -591,6 +619,22 @@ struct PendingPhotoTile: View {
         Text(
             "Last photo, not saved", tableName: "Honesty", bundle: .module,
             comment: "VoiceOver name of the small picture beside the shutter after the photo just taken could not be saved; the message above the picture says why. It can't be opened. Honesty wording (issue #129, design string 11).")
+    }
+
+    /// The low-priority VoiceOver announcement when a bracket's save takes longer than a second,
+    /// the plural of ``savingAnnouncement`` (the owner, 2026-11-29).
+    static var bracketSavingAnnouncement: String {
+        String(
+            localized: "Photos taken. Saving.", table: "Honesty", bundle: .module,
+            comment: "VoiceOver announcement when an exposure bracket's photos were taken and are still being checked and added to the photo library a second later. The result is announced after it. Honesty wording: says only that the photos were taken, never that they are saved (issue #129).")
+    }
+
+    /// The announcement for a pending photo whose save is slow: the plural for a bracket.
+    ///
+    /// - Parameter pending: The pending photo.
+    /// - Returns: The announcement.
+    static func savingAnnouncement(for pending: PendingPhoto) -> String {
+        pending.isBracket ? bracketSavingAnnouncement : savingAnnouncement
     }
 
     /// The low-priority VoiceOver announcement when a save takes longer than a second (design
