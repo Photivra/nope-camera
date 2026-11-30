@@ -647,9 +647,20 @@ enum FileCheck {
         #expect(
             properties["Orientation"] as? Int == expectedOrientation(of: file, case: compatibilityCase),
             "\(label): orientation \(String(describing: properties["Orientation"]))")
-        #expect(
-            properties["Depth"] as? Int == expectedDepth(of: file, case: compatibilityCase),
-            "\(label): depth \(String(describing: properties["Depth"]))")
+        // A DNG with its preview for file browsers (issue #131): the iOS 27.2 Simulator's ImageIO
+        // reports `Depth` 8, the preview's, where macOS 27 reports the RAW's 16; it does the same
+        // for a DNG from the iPhone's own camera that holds a JPEG preview (measured 2026-11-29).
+        // The RAW's own bit depth is read from IFD0 instead, with the project's tag reader.
+        let holdsPreview = !MetadataFileReader.read(file.data, format: file.format).inventory.previews.isEmpty
+        if file.format == .raw && holdsPreview {
+            let bits = MetadataFileReader.read(file.data, format: .raw).inventory.tags
+                .first { $0.directory == .primary && $0.tag == 0x0102 }?.values
+            #expect(bits == [Double(expectedDepth(of: file, case: compatibilityCase))], "\(label): BitsPerSample \(String(describing: bits))")
+        } else {
+            #expect(
+                properties["Depth"] as? Int == expectedDepth(of: file, case: compatibilityCase),
+                "\(label): depth \(String(describing: properties["Depth"]))")
+        }
         if file.format != .raw {
             // ImageIO can't decode a hand-built DNG's pixels (docs/TESTING.md), so the image is
             // decoded for HEIF and JPEG only.
