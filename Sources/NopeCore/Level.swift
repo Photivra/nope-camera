@@ -28,7 +28,7 @@ public struct GravityVector: Equatable, Sendable {
     }
 }
 
-/// What the level shows (issue #40).
+/// What the level shows (issues #40 and #152).
 public enum LevelState: Equatable, Sendable {
     /// The device is held up, facing the scene.
     ///
@@ -47,16 +47,37 @@ public enum LevelState: Equatable, Sendable {
     /// - `isLevel`: whether both are within the level tolerance.
     case flat(pitchDegrees: Double, rollDegrees: Double, isLevel: Bool)
 
+    /// The device points straight up, at a ceiling or the sky, with the screen facing down
+    /// toward the person below: the up level (issue #152), drawn as the top-down level is.
+    ///
+    /// The angles are measured so that the figure moves the way the tilt looks on the screen
+    /// from below (docs/design/release-1.1.md, section 15): an edge tipped toward the person is
+    /// positive, as the raised edge of the top-down level is, which is the edge nearer the person
+    /// there.
+    ///
+    /// - `pitchDegrees`: how far the top edge is tipped toward the person below (positive),
+    ///   that is lowered, or away from them, in degrees.
+    /// - `rollDegrees`: how far the right edge is tipped toward the person below (positive), or
+    ///   away from them, in degrees.
+    /// - `isLevel`: whether both are within the level tolerance.
+    case pointingUp(pitchDegrees: Double, rollDegrees: Double, isLevel: Bool)
+
     /// Whether the device is level.
     public var isLevel: Bool {
         switch self {
-        case .horizon(_, _, let isLevel), .flat(_, _, let isLevel): isLevel
+        case .horizon(_, _, let isLevel), .flat(_, _, let isLevel), .pointingUp(_, _, let isLevel): isLevel
         }
     }
 }
 
 /// Turns gravity readings into what the level shows, with a little hysteresis so the level
 /// state and its haptic don't flicker at the edge of the tolerance.
+///
+/// Three levels share the range of directions (docs/design/release-1.1.md, section 15): the
+/// top-down level within ``flatEntryAngle`` of straight down, the up level within the same angle
+/// of straight up, and the horizon level between them. Each two-axis level has its own
+/// hysteresis: once shown, it stays until ``flatExitAngle``, so near 30 degrees from straight
+/// down or up the level that is showing stays.
 ///
 /// The tolerances are tool settings, chosen to match what a person can see on screen: a bar
 /// within 1 degree of the horizon looks level on a phone screen.
@@ -68,10 +89,12 @@ public struct LevelTracker: Sendable {
     /// ``levelTolerance``.
     public static let releaseTolerance = 1.5
 
-    /// The angle from straight down within which the flat (top-down) level starts, in degrees.
+    /// The angle from straight down within which the flat (top-down) level starts, in degrees;
+    /// also the angle from straight up within which the up level starts (issue #152).
     public static let flatEntryAngle = 25.0
 
-    /// The angle from straight down beyond which the flat level ends, in degrees.
+    /// The angle from straight down beyond which the flat level ends, in degrees; also the
+    /// angle from straight up beyond which the up level ends.
     public static let flatExitAngle = 35.0
 
     /// The last state, or `nil` before the first reading.
@@ -86,22 +109,41 @@ public struct LevelTracker: Sendable {
     /// - Returns: The new state.
     @discardableResult
     public mutating func update(_ gravity: GravityVector) -> LevelState {
-        let next = isFlat(gravity) ? flatState(gravity) : horizonState(gravity)
+        let next: LevelState
+        switch twoAxisDirection(gravity) {
+        case .down: next = flatState(gravity)
+        case .up: next = pointingUpState(gravity)
+        case nil: next = horizonState(gravity)
+        }
         state = next
         return next
     }
 
-    /// Whether the device points down enough for the flat level, using the wider exit angle
-    /// while the flat level is already shown.
+    /// Which way the back camera points, for the two two-axis levels.
+    private enum TwoAxisDirection {
+        /// Straight down, for the top-down level.
+        case down
+
+        /// Straight up, for the up level.
+        case up
+    }
+
+    /// Whether the device points down or up enough for a two-axis level, or `nil` for the
+    /// horizon level. Each two-axis level uses the wider exit angle while it is already shown.
     ///
     /// - Parameter gravity: The reading.
-    private func isFlat(_ gravity: GravityVector) -> Bool {
+    private func twoAxisDirection(_ gravity: GravityVector) -> TwoAxisDirection? {
         let magnitude = (gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z).squareRoot()
-        guard magnitude > 0 else { return false }
-        // The angle between gravity and the back of the device (−z): 0 when lying screen up.
+        guard magnitude > 0 else { return nil }
+        // The angle between gravity and the back of the device (−z): 0 when lying screen up,
+        // 180 when pointing straight up with the screen facing down.
         let fromDown = acos(min(max(-gravity.z / magnitude, -1), 1)) * 180 / .pi
-        if case .flat = state { return fromDown < Self.flatExitAngle }
-        return fromDown < Self.flatEntryAngle
+        let fromUp = 180 - fromDown
+        if case .flat = state, fromDown < Self.flatExitAngle { return .down }
+        if case .pointingUp = state, fromUp < Self.flatExitAngle { return .up }
+        if fromDown < Self.flatEntryAngle { return .down }
+        if fromUp < Self.flatEntryAngle { return .up }
+        return nil
     }
 
     /// The horizon level for a reading.
@@ -125,6 +167,20 @@ public struct LevelTracker: Sendable {
         return .flat(pitchDegrees: pitch, rollDegrees: roll, isLevel: isWithinTolerance(max(abs(pitch), abs(roll))))
     }
 
+    /// The up level for a reading.
+    ///
+    /// - Parameter gravity: The reading.
+    private func pointingUpState(_ gravity: GravityVector) -> LevelState {
+        // Pointing up, the screen faces down toward the person below. Tipping the top edge
+        // toward them lowers it, which tips gravity toward the top edge (+y); the right edge
+        // likewise (+x). These are the top-down level's signs mirrored, so the inner circle moves
+        // toward the edge tipped toward the person, as the tilt looks on the screen from below
+        // (docs/design/release-1.1.md, section 15). Device check 21 confirms them by eye.
+        let pitch = asin(min(max(gravity.y, -1), 1)) * 180 / .pi
+        let roll = asin(min(max(gravity.x, -1), 1)) * 180 / .pi
+        return .pointingUp(pitchDegrees: pitch, rollDegrees: roll, isLevel: isWithinTolerance(max(abs(pitch), abs(roll))))
+    }
+
     /// Whether a tilt counts as level: within ``levelTolerance``, or within ``releaseTolerance``
     /// while already level.
     ///
@@ -142,8 +198,9 @@ public struct LevelTracker: Sendable {
 /// `true`.
 ///
 /// - One tap each time the level goes from not level to level. None while it stays level, and
-///   none on leaving it. Changing between the horizon and the top-down level while level
-///   throughout is not a new entry.
+///   none on leaving it. Changing between the horizon, the top-down and the up level while level
+///   throughout is not a new entry, so moving from one level to another never taps by itself
+///   (issue #152). The up level taps by the same rules and hold-backs as the top-down level.
 /// - No tap for the first reading after the level appears, even if it is already level: the tap
 ///   marks a change the person made, not the level being switched on.
 /// - At least ``minimumInterval`` between taps. An entry sooner than that is dropped, never
