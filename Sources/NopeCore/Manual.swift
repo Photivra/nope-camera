@@ -3,7 +3,7 @@ import Foundation
 /// The user manual, Help in the app: the groups, the topics, the A to Z and the help map, decoded
 /// from the one file the app bundles (`docs/design/manual-1.1.md`, sections 8.4 and 9).
 ///
-/// `scripts/build-manual.py` writes that file from `manual/`, in format 1
+/// `scripts/build-manual.py` writes that file from `manual/`, in format 2
 /// (`manual/FORMAT.md`, "The app's file"); the interface decodes it once with
 /// ``decode(from:)`` and keeps it while the app runs. The model holds no interface: an interface
 /// draws ``Topic/blocks`` with its own views, and searches with ``ManualSearch``. Nothing here
@@ -16,7 +16,7 @@ import Foundation
 /// ```
 public struct Manual: Decodable, Equatable, Sendable {
     /// The only format of the file this version reads (`manual/FORMAT.md`).
-    public static let format = 1
+    public static let format = 2
 
     /// The catalog language the file was built for, such as `en`.
     public let language: String
@@ -39,6 +39,10 @@ public struct Manual: Decodable, Equatable, Sendable {
 
     /// Each topic's place in the order of the groups, for sorting.
     private let order: [ManualTopicID: Int]
+
+    /// Each topic's texts that search reads, in the order of ``topics``, worked out once when the
+    /// file is decoded (``ManualSearch``).
+    let searchCandidates: [[ManualSearch.Candidate]]
 
     /// A task group of the home page (`docs/design/manual-1.1.md`, section 3.2).
     public struct Group: Decodable, Equatable, Sendable, Identifiable {
@@ -69,19 +73,6 @@ public struct Manual: Decodable, Equatable, Sendable {
         }
     }
 
-    /// The kind of a topic, which decides its shape in the source (`docs/design/manual-1.1.md`,
-    /// section 3.3). The reader draws every kind with the same layout.
-    public enum Kind: String, Decodable, Sendable {
-        /// Steps to do something.
-        case task
-        /// What a setting or control does.
-        case reference
-        /// One idea, in a few paragraphs.
-        case concept
-        /// What you see, why, and what to do.
-        case problem
-    }
-
     /// One topic.
     public struct Topic: Decodable, Equatable, Sendable, Identifiable {
         /// The topic's identifier.
@@ -92,9 +83,6 @@ public struct Manual: Decodable, Equatable, Sendable {
 
         /// The one-line summary: under the title in lists and search results.
         public let summary: String
-
-        /// The topic's kind.
-        public let kind: Kind
 
         /// The identifier of the topic's group.
         public let group: String
@@ -112,15 +100,9 @@ public struct Manual: Decodable, Equatable, Sendable {
         /// The screens whose "?" or Learn More open the topic.
         public let screens: [String]
 
-        /// The devices the topic is about: `iphone`, `ipad`, `watch`.
-        public let platforms: [String]
-
         /// The device capability the feature needs (a property name of Settings search's
         /// availability, such as `offersAstro`), or `nil` when every device has it.
         public let needs: String?
-
-        /// The app version the topic first describes.
-        public let since: String
 
         /// The topics shown under Related, in order.
         public let related: [ManualTopicID]
@@ -128,45 +110,61 @@ public struct Manual: Decodable, Equatable, Sendable {
         /// The topic's body.
         public let blocks: [Block]
 
-        /// The SHA-256 of the topic's text, which the site's page carries too.
-        public let hash: String
-
         /// Creates a topic.
         ///
         /// - Parameters:
         ///   - id: The topic's identifier.
         ///   - title: Its title.
         ///   - summary: Its summary.
-        ///   - kind: Its kind.
         ///   - group: Its group's identifier.
         ///   - keywords: Its keywords.
         ///   - settings: The settings it documents.
         ///   - controls: The controls it documents.
         ///   - screens: The screens it serves.
-        ///   - platforms: The devices it is about.
         ///   - needs: The capability it needs, or `nil`.
-        ///   - since: The version it first describes.
         ///   - related: Its related topics.
         ///   - blocks: Its body.
-        ///   - hash: Its text's hash.
         public init(
-            id: ManualTopicID, title: String, summary: String, kind: Kind, group: String, keywords: [String], settings: [String], controls: [String], screens: [String], platforms: [String], needs: String?, since: String, related: [ManualTopicID], blocks: [Block], hash: String
+            id: ManualTopicID, title: String, summary: String, group: String, keywords: [String] = [],
+            settings: [String] = [], controls: [String] = [], screens: [String] = [], needs: String? = nil,
+            related: [ManualTopicID] = [], blocks: [Block]
         ) {
             self.id = id
             self.title = title
             self.summary = summary
-            self.kind = kind
             self.group = group
             self.keywords = keywords
             self.settings = settings
             self.controls = controls
             self.screens = screens
-            self.platforms = platforms
             self.needs = needs
-            self.since = since
             self.related = related
             self.blocks = blocks
-            self.hash = hash
+        }
+
+        /// The keys of a topic in the file. Format 2 leaves out an empty list and a missing need.
+        private enum CodingKeys: String, CodingKey {
+            case id, title, summary, group, keywords, settings, controls, screens, needs, related, blocks
+        }
+
+        /// Decodes a topic; a list the file leaves out is empty.
+        ///
+        /// - Parameter decoder: The decoder.
+        /// - Throws: `DecodingError` for a missing or mistyped field.
+        public init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            self.init(
+                id: try container.decode(ManualTopicID.self, forKey: .id),
+                title: try container.decode(String.self, forKey: .title),
+                summary: try container.decode(String.self, forKey: .summary),
+                group: try container.decode(String.self, forKey: .group),
+                keywords: try container.decodeIfPresent([String].self, forKey: .keywords) ?? [],
+                settings: try container.decodeIfPresent([String].self, forKey: .settings) ?? [],
+                controls: try container.decodeIfPresent([String].self, forKey: .controls) ?? [],
+                screens: try container.decodeIfPresent([String].self, forKey: .screens) ?? [],
+                needs: try container.decodeIfPresent(String.self, forKey: .needs),
+                related: try container.decodeIfPresent([ManualTopicID].self, forKey: .related) ?? [],
+                blocks: try container.decode([Block].self, forKey: .blocks))
         }
 
         /// The headings of the topic's body, in order.
@@ -236,7 +234,12 @@ public struct Manual: Decodable, Equatable, Sendable {
                     text: try container.decode(String.self, forKey: .text),
                     anchor: try container.decode(String.self, forKey: .anchor))
             case "paragraph":
-                self = .paragraph(try container.decode([Span].self, forKey: .spans))
+                // A paragraph of plain words is its `text` (format 2).
+                if let text = try container.decodeIfPresent(String.self, forKey: .text) {
+                    self = .paragraph([Span(text: text)])
+                } else {
+                    self = .paragraph(try container.decode([Span].self, forKey: .spans))
+                }
             case "note":
                 self = .note(try container.decode([Span].self, forKey: .spans))
             case "steps":
@@ -307,11 +310,16 @@ public struct Manual: Decodable, Equatable, Sendable {
             self.setting = setting
         }
 
-        /// Decodes a span; `strong` is absent when it is false.
+        /// Decodes a span: a plain string for words alone (format 2), or an object whose `strong`
+        /// is absent when it is false.
         ///
         /// - Parameter decoder: The decoder.
         /// - Throws: `DecodingError` for a missing text or a mistyped field.
         public init(from decoder: any Decoder) throws {
+            if let text = try? decoder.singleValueContainer().decode(String.self) {
+                self.init(text: text)
+                return
+            }
             let container = try decoder.container(keyedBy: CodingKeys.self)
             self.init(
                 text: try container.decode(String.self, forKey: .text),
@@ -425,6 +433,8 @@ public struct Manual: Decodable, Equatable, Sendable {
         topicsByID = Dictionary(topics.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let ordered = groups.flatMap(\.topics)
         order = Dictionary(ordered.enumerated().map { ($0.element, $0.offset) }, uniquingKeysWith: { first, _ in first })
+        let entries = Dictionary(grouping: index, by: \.topic)
+        searchCandidates = topics.map { ManualSearch.candidates(of: $0, entries: entries[$0.id] ?? []) }
     }
 
     /// Decodes the manual from the bundled file's bytes.

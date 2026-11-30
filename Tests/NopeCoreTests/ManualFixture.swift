@@ -3,7 +3,7 @@ import Foundation
 @testable import NopeCore
 
 /// Small manual files for the tests of ``Manual`` and ``ManualSearch``, in the app file's format
-/// 1 (`manual/FORMAT.md`), and the committed file itself.
+/// 2 (`manual/FORMAT.md`), and the committed file itself.
 enum ManualFixture {
     /// The repository's root, from this file's place in `Tests/NopeCoreTests/`.
     static let repositoryRoot = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -29,12 +29,12 @@ enum ManualFixture {
         _ id: String, title: String, summary: String = "A summary.", group: String = "g", keywords: [String] = [],
         needs: String? = nil, blocks: String = "[]"
     ) -> String {
-        let keywords = keywords.map { "\"\($0)\"" }.joined(separator: ",")
+        // A topic with no keywords leaves the key out, as the build writes it (format 2).
+        let keywords = keywords.isEmpty ? "" : "\"keywords\":[\(keywords.map { "\"\($0)\"" }.joined(separator: ","))],"
         let needs = needs.map { "\"\($0)\"" } ?? "null"
         return """
-            {"id":"\(id)","title":"\(title)","summary":"\(summary)","kind":"task","group":"\(group)","keywords":[\(keywords)],\
-            "settings":["settings.formats"],"controls":[],"screens":[],"platforms":["iphone"],"needs":\(needs),"since":"1.1.0",\
-            "related":[],"blocks":\(blocks),"hash":"h"}
+            {"id":"\(id)","title":"\(title)","summary":"\(summary)","group":"\(group)",\(keywords)\
+            "settings":["settings.formats"],"needs":\(needs),"blocks":\(blocks)}
             """
     }
 
@@ -48,7 +48,7 @@ enum ManualFixture {
     ///   - topics: The topics, as JSON objects.
     /// - Returns: The file's bytes.
     static func file(
-        format: Int = 1, groups: [String], index: [String] = [], helpMap: String = "{}", topics: [String]
+        format: Int = 2, groups: [String], index: [String] = [], helpMap: String = "{}", topics: [String]
     ) -> Data {
         Data(
             """
@@ -91,11 +91,11 @@ enum ManualFixture {
         [{"type":"paragraph","spans":[{"text":"Open "},{"text":"Formats","strong":true},{"text":" or see "},\
         {"text":"Beta","topic":"beta","anchor":"more"},{"text":" and "},{"text":"Settings","setting":"settings.formats"},{"text":"."}]},
         {"type":"heading","text":"How to do it","anchor":"how"},
-        {"type":"steps","items":[{"blocks":[{"type":"paragraph","spans":[{"text":"First step."}]},\
+        {"type":"steps","items":[{"blocks":[{"type":"paragraph","text":"First step."},\
         {"type":"figure","shot":"pic","image":"pic.heic","alt":"The alternative text of the picture.","caption":"The caption."}]},\
         {"blocks":[{"type":"paragraph","spans":[{"text":"Second step."}]}]}]},
         {"type":"note","spans":[{"text":"Good to know.","strong":true},{"text":" A note."}]},
-        {"type":"bullets","items":[{"spans":[{"text":"One bullet."}]},{"spans":[{"text":"Two "},{"text":"bullet","strong":true}]}]},
+        {"type":"bullets","items":[{"spans":["One bullet."]},{"spans":[{"text":"Two "},{"text":"bullet","strong":true}]}]},
         {"type":"figure","shot":"pic2","image":"pic2.heic","alt":"Another picture's alternative text.","caption":"Another caption."}]
         """
 

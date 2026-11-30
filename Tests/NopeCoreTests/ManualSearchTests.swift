@@ -194,15 +194,30 @@ struct ManualSearchTests {
         #expect(result.id == "a")
     }
 
+    @Test func aTopicRanksAtItsBestPlaceHoldingAnyWord() throws {
+        let manual = try Manual.decode(
+            from: ManualFixture.file(
+                groups: [ManualFixture.group(topics: ["a"])],
+                topics: [
+                    ManualFixture.topic(
+                        "a", title: "Heron", blocks: "[\(ManualFixture.paragraph("A heron and a stork stand in the water."))]")
+                ]))
+        // The paragraph holds both words, but the title holds one: the title is the better place.
+        let result = try #require(ManualSearch.results(for: "heron stork", in: manual).first)
+        #expect(result.match == .title)
+        #expect(result.line == "A summary.")
+    }
+
     @Test func matchesAreOrdered() {
         #expect(ManualSearch.Match.title < .entry)
         #expect(ManualSearch.Match.heading < .text)
         #expect(!(ManualSearch.Match.text < .title))
     }
 
-    /// The manual's size for 1.1.0, about 13,000 words (design, 4.3), searched in less than 50 ms,
-    /// the time the design gives for the oldest supported iPhone: measured on the Simulator, so
-    /// a check that the scan is not grossly slow, not the device measurement itself.
+    /// The manual's size for 1.1.0, about 13,000 words (design, 4.3), searched on the Simulator
+    /// within 250 ms: a check that the scan is not grossly slow. The design's limit, 50 ms on the
+    /// oldest supported iPhone, is a device check (docs/TESTING.md, "Help in the app"); the
+    /// Simulator, with coverage counters and other runs on the Mac, is not that device.
     @Test func aSearchOfAManualOf13000WordsIsQuick() throws {
         let vocabulary = ["camera", "photo", "shutter", "exposure", "focus", "lens", "setting", "picture", "screen", "night"]
         let sentence = (0..<20).map { vocabulary[$0 % vocabulary.count] + "\($0)" }.joined(separator: " ")
@@ -215,6 +230,6 @@ struct ManualSearchTests {
         _ = ManualSearch.results(for: "shutter7 focus", in: manual)
         let clock = ContinuousClock()
         let times = (0..<5).map { _ in clock.measure { _ = ManualSearch.results(for: "exposure3 nothing", in: manual) } }
-        #expect(times.sorted()[2] < .milliseconds(50))
+        #expect(times.sorted()[2] < .milliseconds(250))
     }
 }

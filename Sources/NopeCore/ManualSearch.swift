@@ -5,7 +5,8 @@ import Foundation
 ///
 /// The rule is Settings search's, so the two never disagree: the search is split into words; a
 /// topic matches when it has every word, ignoring case and diacritics; when no topic has every
-/// word, a topic with any word matches. Results are ordered by where the match is (``Match``),
+/// word, a topic with any word matches. A topic ranks at the best place that holds any of the
+/// words (``Match``). Results are ordered by that place,
 /// then by the order of the groups, and topics whose feature this device lacks come after all
 /// others. A topic is listed once, at its best match.
 ///
@@ -82,8 +83,9 @@ public enum ManualSearch {
         public var id: ManualTopicID { topic }
     }
 
-    /// A text a topic can match in, with where it is.
-    private struct Candidate {
+    /// A text a topic can match in, with where it is: worked out once for each topic when the
+    /// manual is decoded (``Manual``), so a search is one scan of these.
+    struct Candidate: Equatable, Sendable {
         /// The text.
         let text: String
         /// Where in the topic it is.
@@ -146,9 +148,8 @@ public enum ManualSearch {
     public static func results(for query: String, in manual: Manual, lacking: Set<String> = []) -> [Result] {
         let words = words(of: query)
         guard !words.isEmpty else { return [] }
-        let topics = manual.topics.map { ($0, candidates(of: $0, in: manual)) }
         for requiresAll in [true, false] {
-            let found = topics.compactMap { topic, candidates in
+            let found = zip(manual.topics, manual.searchCandidates).compactMap { topic, candidates in
                 result(for: topic, candidates: candidates, words: words, requiresAll: requiresAll, lacking: lacking)
             }
             if !found.isEmpty {
@@ -167,11 +168,11 @@ public enum ManualSearch {
     ///
     /// - Parameters:
     ///   - topic: The topic.
-    ///   - manual: The manual, for the topic's A to Z entries.
+    ///   - entries: The topic's A to Z entries.
     /// - Returns: The candidates.
-    private static func candidates(of topic: Manual.Topic, in manual: Manual) -> [Candidate] {
+    static func candidates(of topic: Manual.Topic, entries: [Manual.IndexEntry]) -> [Candidate] {
         var candidates = [Candidate(text: topic.title, match: .title, anchor: nil, showsSummary: true)]
-        candidates += manual.entries(for: topic.id).map {
+        candidates += entries.map {
             Candidate(text: $0.entry, match: .entry, anchor: $0.anchor, showsSummary: true)
         }
         candidates += topic.keywords.map { Candidate(text: $0, match: .entry, anchor: nil, showsSummary: true) }
@@ -215,13 +216,12 @@ public enum ManualSearch {
     ) -> Result? {
         let holds = { (candidate: Candidate, word: String) in range(of: word, in: candidate.text) != nil }
         let holding = candidates.filter { candidate in words.contains { holds(candidate, $0) } }
-        guard let firstHolding = holding.first else { return nil }
+        // The best place that holds any of the words: candidates are in the order of the matches,
+        // best first.
+        guard let best = holding.first else { return nil }
         if requiresAll {
             guard words.allSatisfy({ word in holding.contains { holds($0, word) } }) else { return nil }
         }
-        // The best text that holds every word; otherwise the best that holds any. Candidates are
-        // in the order of the matches, best first.
-        let best = holding.first { candidate in words.allSatisfy { holds(candidate, $0) } } ?? firstHolding
         let line: String
         if best.showsSummary {
             line = topic.summary

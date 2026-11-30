@@ -29,12 +29,9 @@ struct ManualTests {
     @Test func everyBlockTypeDecodes() throws {
         let manual = try ManualFixture.everyBlockManual
         let alpha = try #require(manual.topic("alpha"))
-        #expect(alpha.kind == .task)
         #expect(alpha.settings == ["settings.formats"])
         #expect(alpha.needs == nil)
-        #expect(alpha.platforms == ["iphone"])
-        #expect(alpha.since == "1.1.0")
-        #expect(alpha.hash == "h")
+        // Lists the file leaves out are empty (format 2).
         #expect(alpha.controls.isEmpty && alpha.screens.isEmpty && alpha.keywords.isEmpty && alpha.related.isEmpty)
         #expect(alpha.summary == "A summary.")
         let figure = Manual.Figure(
@@ -112,8 +109,8 @@ struct ManualTests {
     }
 
     @Test func anotherFormatIsRefused() {
-        #expect(throws: Manual.FileError.unsupportedFormat(2)) {
-            try Manual.decode(from: ManualFixture.file(format: 2, groups: [], topics: []))
+        #expect(throws: Manual.FileError.unsupportedFormat(1)) {
+            try Manual.decode(from: ManualFixture.file(format: 1, groups: [], topics: []))
         }
     }
 
@@ -143,10 +140,9 @@ struct ManualTests {
         let manual = try ManualFixture.everyBlockManual
         let alpha = try #require(manual.topic("alpha"))
         let made = Manual.Topic(
-            id: alpha.id, title: alpha.title, summary: alpha.summary, kind: alpha.kind, group: alpha.group,
-            keywords: alpha.keywords, settings: alpha.settings, controls: alpha.controls, screens: alpha.screens,
-            platforms: alpha.platforms, needs: alpha.needs, since: alpha.since, related: alpha.related, blocks: alpha.blocks,
-            hash: alpha.hash)
+            id: alpha.id, title: alpha.title, summary: alpha.summary, group: alpha.group, keywords: alpha.keywords,
+            settings: alpha.settings, controls: alpha.controls, screens: alpha.screens, needs: alpha.needs,
+            related: alpha.related, blocks: alpha.blocks)
         #expect(made == alpha)
         let group = try #require(manual.group("g"))
         #expect(Manual.Group(id: group.id, title: group.title, subtitle: group.subtitle, topics: group.topics) == group)
@@ -155,6 +151,6 @@ struct ManualTests {
     @Test func helpScreens() {
         #expect(HelpScreen.allCases.allSatisfy { $0.rawValue.hasPrefix("screen.") })
         #expect(HelpScreen.allCases.filter(\.opensHelpHome) == [.guideLastPage])
-        #expect(Manual.format == 1)
+        #expect(Manual.format == 2)
     }
 }
