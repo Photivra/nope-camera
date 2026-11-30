@@ -10,22 +10,23 @@ name: site
 #   any other branch it fails before building. The github-pages environment's deployment rule
 #   allows the same refs (docs/RELEASING.md, setup step 4). A tag publishes only a commit on main
 #   or on its release branch (release-X.Y.Z or release/X.Y.Z).
-# - Each January 1, shortly after 00:00 UTC, a scheduled run builds main and publishes it, as a run
-#   by hand from main does, so the footer's copyright years reach the new year (issue #209) with
-#   no code change and no version bump. It publishes only when the site's sources on main match
-#   the live site's: the commit of the last successful github-pages deployment
-#   (scripts/site_release_guard.py). Otherwise, or if no such deployment is found, it fails,
-#   listing the files, and the maintainer checks them and runs the workflow by hand, which skips
-#   the guard. It runs
-#   in Photivra/nope-camera only; a fork's scheduled run does nothing. GitHub runs schedules on
-#   the default branch only, and may start them late when it is busy.
+# - Each January 1, shortly after 00:00 UTC, a scheduled run builds main and publishes it, as a
+#   run by hand from main does, so the footer's copyright years reach the new year (issue #209)
+#   with no code change and no version bump. It publishes only what is already live with new
+#   years: scripts/site_release_guard.py builds main and the live site's commit (the newest
+#   successful github-pages deployment) with the same build date, and any difference other than
+#   the copyright years and the commit stamp stops the run and lists the pages and files. So does
+#   a live site that can't be found or built. The maintainer then checks and runs the workflow by
+#   hand, which skips the guard. It runs in Photivra/nope-camera only; a fork's scheduled run
+#   does nothing. GitHub runs schedules on the default branch only, and may start them late.
 # - A pull request that touches the site or one of its sources builds and checks with
 #   --preview and never publishes; its build is uploaded as an artifact to open locally.
 #   --preview skips only the policy's draft markers, and its version and date rules while those
 #   markers remain; every other rule, including the "Last updated" rules, runs as in a
 #   publishing build. Nothing unreleased is published anywhere.
-# Every check runs on the runner against 127.0.0.1; the only network use is installing the pinned
-# tools, and, in the January 1 run, reading the live site's commit from the GitHub API. Actions are pinned by commit SHA.
+# Every check runs on the runner against 127.0.0.1. The only network use is installing the pinned
+# tools and, in the January 1 run, reading the live site's commit from the GitHub API (and
+# fetching that commit if the clone lacks it). Actions are pinned by commit SHA.
 
 on:
   push:
@@ -100,14 +101,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The "Last updated" checks read the history of the policy and content files, and the
-          # January 1 guard compares with the live site's commit.
+          # January 1 guard builds the live site's commit.
           fetch-depth: 0
           persist-credentials: false
-      - name: A scheduled run publishes only the live site's sources, with the new year
-        if: github.event_name == 'schedule'
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: scripts/site_release_guard.py
       # A tag may be cut on the release branch before the release pull request is squash-merged,
       # so after the merge its commit is on release-X.Y.Z (or release/X.Y.Z), not on main.
       - name: A release tag publishes only a commit on main or its release branch
@@ -134,6 +130,11 @@ jobs:
       - name: Install the pinned site tools (no install scripts)
         working-directory: site
         run: npm ci --ignore-scripts
+      - name: A scheduled run publishes only the live site with new copyright years
+        if: github.event_name == 'schedule'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: scripts/site_release_guard.py
       - name: Test the site checks
         run: scripts/test-check-site.sh
       - name: Build and check the site

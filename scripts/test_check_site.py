@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.error
 
 from site_release_guard import BUILD_INPUTS
 
@@ -415,17 +416,21 @@ def copyright_cases(tree, good, year):
 
 
 def guard_cases(base):
-    """The January 1 guard: it passes only when the site's sources match the live site's commit,
-    the newest deployment to github-pages whose status is "success" (faked here, no network)."""
+    """The January 1 guard: main's built site may differ from the live site's only in the
+    copyright years and the commit stamp. The GitHub API is faked; nothing here uses the network."""
     global passed
     tree = make_tree(pathlib.Path(base) / "guard")
 
-    def head():
-        return run(["git", "rev-parse", "HEAD"], tree).stdout.strip()
+    def head(where=tree):
+        return run(["git", "rev-parse", "HEAD"], where).stdout.strip()
 
-    spec = importlib.util.spec_from_file_location("site_release_guard_tree", tree / "scripts/site_release_guard.py")
-    guard_module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(guard_module)
+    def load(where):
+        spec = importlib.util.spec_from_file_location(f"guard_{where.name}", where / "scripts/site_release_guard.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    guard_module = load(tree)
 
     def fake_api(deployments, statuses):
         def fetch(path):
@@ -435,52 +440,133 @@ def guard_cases(base):
             return [{"id": number, "sha": sha} for number, sha in deployments]
         return fetch
 
-    def guard(fetch, argv=()):
+    def guard(fetch=None, argv=(), env=None, module=None):
         stdout, stderr = io.StringIO(), io.StringIO()
-        saved = os.environ.get("GITHUB_REPOSITORY")
-        os.environ["GITHUB_REPOSITORY"] = "Photivra/nope-camera"
+        env = {"GITHUB_REPOSITORY": "Photivra/nope-camera", "GITHUB_TOKEN": None} if env is None else env
+        saved = {key: os.environ.get(key) for key in env}
+        for key, value in env.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
         try:
             with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
-                code = guard_module.main(list(argv), fetch=fetch)
+                main_function = (module or guard_module).main
+                code = main_function(list(argv), fetch=fetch) if fetch else main_function(list(argv))
         finally:
-            if saved is None:
-                os.environ.pop("GITHUB_REPOSITORY", None)
-            else:
-                os.environ["GITHUB_REPOSITORY"] = saved
+            for key, value in saved.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
         return subprocess.CompletedProcess([], code, stdout.getvalue(), stderr.getvalue())
 
-    live = head()
+    def commit_edit(path, old, new, message):
+        edit(tree, path, old, new)
+        git(tree, "commit", "-q", "-am", message)
+        return head()
+
+    # Finding the live site.
+    expect("guard: no GITHUB_REPOSITORY", guard(env={"GITHUB_REPOSITORY": None}), False, "GITHUB_REPOSITORY is not set")
+    expect("guard: no GITHUB_TOKEN", guard(env={"GITHUB_REPOSITORY": "Photivra/nope-camera", "GITHUB_TOKEN": None}), False,
+           "GITHUB_TOKEN is not set")
     expect("guard: no deployment found", guard(fake_api([], {})), False, "no successful deployment to github-pages")
-    expect("guard: no successful deployment", guard(fake_api([(2, live)], {2: ["failure", "in_progress"]})), False,
+    expect("guard: no successful deployment", guard(fake_api([(2, head())], {2: ["failure", "in_progress"]})), False,
            "no successful deployment to github-pages")
-    # Newest first: a failed deployment of another commit, then the live one.
+    expect("guard: an unexpected API answer", guard(lambda path: {"message": "Not Found"}), False, "isn't a list")
+    expect("guard: a deployment without a commit", guard(lambda path: [{"id": 1}]), False, "without an id and a commit")
+
+    def api_error(path):
+        raise guard_module.GuardError(f"the GitHub API request for {path} failed: HTTP Error 502")
+    expect("guard: an API error", guard(api_error), False, "HTTP Error 502")
+
+    # The API client: one retry after a pause on a transient error, none on a client error.
+    def opener_from(answers):
+        calls = []
+        def opener(request, timeout):
+            calls.append(request.full_url)
+            answer = answers[len(calls) - 1]
+            if isinstance(answer, Exception):
+                raise answer
+            return io.BytesIO(answer)
+        return opener, calls
+
+    def fetch_with(answers):
+        opener, calls = opener_from(answers)
+        pauses = []
+        saved = os.environ.get("GITHUB_TOKEN")
+        os.environ["GITHUB_TOKEN"] = "test-token"
+        try:
+            return guard_module.github_fetch("/x", opener=opener, sleep=pauses.append), calls, pauses
+        except guard_module.GuardError as error:
+            return error, calls, pauses
+        finally:
+            if saved is None:
+                os.environ.pop("GITHUB_TOKEN", None)
+            else:
+                os.environ["GITHUB_TOKEN"] = saved
+
+    def http_error(code):
+        return urllib.error.HTTPError("https://api.github.com/x", code, "error", {}, None)
+
+    api_cases = [
+        ("guard API: a transient error, then an answer", [http_error(503), b"[1]"], [1], 2, 1),
+        ("guard API: a network error twice", [urllib.error.URLError("down"), urllib.error.URLError("down")], "failed", 2, 1),
+        ("guard API: a client error isn't retried", [http_error(401)], "failed", 1, 0),
+        ("guard API: an answer that isn't JSON", [b"<html>"], "isn't JSON", 1, 0),
+    ]
+    for name, answers, want, want_calls, want_pauses in api_cases:
+        got, calls, pauses = fetch_with(answers)
+        if isinstance(want, str):
+            ok = isinstance(got, guard_module.GuardError) and want in str(got)
+        else:
+            ok = got == want
+        if ok and len(calls) == want_calls and len(pauses) == want_pauses:
+            passed += 1
+        else:
+            failures.append(f"{name}: {got!r} after {len(calls)} calls and {len(pauses)} pauses")
+
+    # Comparing the builds. The live site's build script starts the years at 2025, so its footer
+    # differs from main's in the years alone (as a site built before issue #209 does).
+    live = commit_edit("scripts/build-site.py", "FIRST_COPYRIGHT_YEAR = 2026", "FIRST_COPYRIGHT_YEAR = 2025", "the live site")
+    commit_edit("scripts/build-site.py", "FIRST_COPYRIGHT_YEAR = 2025", "FIRST_COPYRIGHT_YEAR = 2026", "new years")
     deployments = fake_api([(3, "0" * 40), (2, live), (1, "1" * 40)], {3: ["failure"], 2: ["success"], 1: ["inactive", "success"]})
-    expect("guard: the sources match the live site", guard(deployments), True)
+    expect("guard: only the copyright years and the commit differ", guard(deployments), True)
     (tree / "docs").mkdir(exist_ok=True)
-    (tree / "docs/other.md").write_text("not a site source\n")
+    (tree / "docs/other.md").write_text("not part of the site\n")
     git(tree, "add", "-A")
-    git(tree, "commit", "-q", "-m", "not a site source")
-    expect("guard: a change outside the site's sources", guard(deployments), True)
-    edit(tree, "site/content/support.json", "\"md\": \"Support\"", "\"md\": \"Support \"")
-    edit(tree, "scripts/build-site.py", "import argparse", "import argparse  # changed")
-    git(tree, "commit", "-q", "-am", "a site change")
+    git(tree, "commit", "-q", "-m", "not part of the site")
+    expect("guard: a change that doesn't reach the site", guard(deployments), True)
+    commit_edit("site/content/support.json", "\"md\": \"Support\"", "\"md\": \"Help\"", "a page change")
     result = guard(deployments)
-    expect("guard: a changed site source", result, False, f"differ from the live site ({live[:7]})")
-    expect("guard: lists the content file", result, False, "  site/content/support.json")
-    expect("guard: lists the build script", result, False, "  scripts/build-site.py")
-    if "docs/other.md" in result.stderr:
-        failures.append("guard: listed a file that isn't a site source")
-    if guard_module.live_commit("Photivra/nope-camera", deployments) == live:
-        passed += 1
-    else:
-        failures.append("guard: the live commit isn't the newest successful deployment")
-    # The overrides, from the command line as a test or local check runs them.
-    command = [sys.executable, "scripts/site_release_guard.py"]
-    expect("guard: --commit, the same sources", run(command + ["--commit", head()], tree), True)
-    expect("guard: --commit, changed sources", run(command + ["--commit", live], tree), False, "  site/content/support.json")
-    git(tree, "tag", "v1.0.0", live)
-    expect("guard: --tag", run(command + ["--tag", "v1.0.0"], tree), False, "differ from v1.0.0")
-    expect("guard: a commit that can't be found", run(command + ["--commit", "f" * 40], tree), False, "couldn't be fetched")
+    expect("guard: a changed page", result, False, f"differs from the live site ({live[:7]})")
+    expect("guard: lists the page", result, False, "  support/index.html (changed)")
+    if "index.html (changed)" in result.stderr.replace("support/index.html", ""):
+        failures.append(f"guard: listed a page that didn't change:\n{result.stderr}")
+
+    # The overrides and the live commit's checkout.
+    git(tree, "tag", "v-live", live)
+    expect("guard: --commit with a tag", guard(argv=["--commit", "v-live"]), False, "  support/index.html (changed)")
+    expect("guard: --commit HEAD", guard(argv=["--commit", "HEAD"]), True)
+    # A live commit whose site doesn't build (its support.json isn't valid JSON), then put back.
+    broken = commit_edit("site/content/support.json", "\"lastUpdated\": ", "\"lastUpdated\":: ", "a broken build")
+    git(tree, "revert", "--no-edit", "HEAD")
+    expect("guard: a live commit that doesn't build", guard(argv=["--commit", broken]), False, "doesn't build")
+    expect("guard: a commit that can't be found", guard(argv=["--commit", "f" * 40]), False, "couldn't be fetched")
+
+    # A live commit this clone doesn't have is fetched from origin by its SHA.
+    clone = pathlib.Path(base) / "guard-clone"
+    git(pathlib.Path(base), "clone", "-q", str(tree), str(clone))
+    # The test tree tracks its site/node_modules link, so the clone has the tools too.
+    (tree / "docs/later.md").write_text("only in origin\n")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-q", "-m", "only in origin")
+    missing = head()
+    if run(["git", "cat-file", "-e", f"{missing}^{{commit}}"], clone).returncode == 0:
+        failures.append("guard: test setup, the clone already has the commit")
+    expect("guard: fetches the live commit by SHA", guard(argv=["--commit", missing], module=load(clone)), True)
+    if run(["git", "cat-file", "-e", f"{missing}^{{commit}}"], clone).returncode != 0:
+        failures.append("guard: the live commit wasn't fetched from origin")
 
 
 def tree_policy_done(tree):

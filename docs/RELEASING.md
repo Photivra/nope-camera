@@ -167,14 +167,16 @@ In this order (`docs/design/nope-site.md`, section 15):
 - **Each January 1:** the footer's copyright notice runs from 2026 to the year the site was built
   (UTC): "© 2026" in 2026, "© 2026–2027" from 2027. A scheduled run of the `site` workflow builds
   `main` at 00:17 UTC on January 1 and publishes it, exactly as a run by hand from `main` does; no
-  code change, version bump or approval is needed. It publishes only when the files the site is
-  built from are the same on `main` as in the live site: the commit of the last successful
-  deployment to `github-pages`, read from the GitHub API (`scripts/site_release_guard.py`; the
-  files are `site/`, the listing, policy and docs the pages print, the build script and the files
-  it reads). If any differ, the run fails before building and lists them; if no successful
-  deployment is found, it fails and says so. Then check that `main` is ready to publish and run
-  the workflow by hand from `main` ("Run workflow"), which skips this guard. So after merging a
-  site change that isn't published yet, either publish it by hand or expect January 1 to stop.
+  code change, version bump or approval is needed. It publishes only the live site with new
+  years: `scripts/site_release_guard.py` finds the live site's commit (the newest successful
+  deployment to `github-pages`, read from the GitHub API), builds it and `main` with the same
+  build date, and compares the two builds. If they differ in anything but the copyright years and
+  the commit each was built from, the run fails before publishing and lists the pages and files
+  that differ; it also fails, saying why, if no successful deployment is found or the live
+  commit doesn't build. Then check that `main` is ready to publish and run the workflow by hand
+  from `main` ("Run workflow"), which skips this guard. So after merging a change that alters
+  the pages, either publish it by hand or expect January 1 to stop. To try the guard locally:
+  `scripts/site_release_guard.py --commit <live commit> --date 2027-01-01`.
   On January 1, check that the run in Actions passed and that the footer shows the new year.
   GitHub may start a scheduled run late on a busy day, and turns off a public repository's
   scheduled workflows after 60 days with no activity in it; if the run didn't happen or failed,
