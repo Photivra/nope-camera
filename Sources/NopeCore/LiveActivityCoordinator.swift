@@ -23,6 +23,11 @@ import Observation
 /// - **End:** when the run ends, at once if the app is in the foreground, where the camera screen
 ///   says how it went; otherwise its final content stays on the Lock Screen for
 ///   ``endedActivityDuration``. Stop on the activity ends it at once (``stopSeries(_:)``).
+/// - **Out of date:** each start and update carries a stale date a little after the next change
+///   the content expects (``LiveActivityContent/staleDate(sentAt:nextChange:leftScreenAt:)``,
+///   issue #150), so an activity left behind when iOS ends the app's process says it may be out
+///   of date instead of a countdown or a running state. The content is sent once more when the
+///   app leaves the screen, so a stale date counted from then reaches the system.
 /// - **Time to finish saving:** when the app leaves the foreground while photos are being taken or
 ///   saved (``CameraModel/isFinishingPhotos``), the coordinator asks iOS for time to finish, and
 ///   gives it back as soon as they are saved, whether or not the switch is on. If the time runs
@@ -34,7 +39,7 @@ public final class LiveActivityCoordinator {
     /// app is in the foreground and the activity isn't on screen. An assumption to be checked on a
     /// device: rare enough to cost no noticeable battery, often enough to stay roughly current if
     /// the system shows the activity.
-    public static let minimumUpdateInterval: Double = 30
+    nonisolated public static let minimumUpdateInterval: Double = 30
 
     /// How long an activity that ended while the app was out of the foreground stays on the Lock
     /// Screen, in seconds: two minutes, "a short time after saving finishes" (issue #64).
@@ -67,6 +72,14 @@ public final class LiveActivityCoordinator {
     /// Whether the content is being sent again because the device's clock changed
     /// (``clockChanged(_:)``), so an update with only its dates changed goes out at once.
     @ObservationIgnored private var resendsDates = false
+
+    /// When the app last left the screen, on the monotonic clock, or `nil` while it is in the
+    /// foreground: a paused series' stale date counts from it (issue #150).
+    @ObservationIgnored private var leftScreenAt: ContinuousClock.Instant?
+
+    /// Whether the shown content was last sent while the app was in the foreground, so it is sent
+    /// once more when the app leaves, with a stale date counted from then (issue #150).
+    @ObservationIgnored private var sentInForeground = true
 
     /// Whether the system refused to start an activity for the run that runs now, so it isn't
     /// asked again until that run ends.
@@ -176,12 +189,17 @@ public final class LiveActivityCoordinator {
     /// - Parameter model: The camera model.
     func apply(_ model: CameraModel) {
         applyBackgroundTime(model)
+        if isInForeground {
+            leftScreenAt = nil
+        } else if leftScreenAt == nil {
+            leftScreenAt = clock.now()
+        }
         var content = model.liveActivityContent(continuing: shown?.kind, isInForeground: isInForeground, now: clock.date())
         content?.isNightMode = isNightMode
         if content?.phase == .saving, backgroundTimeRanOut { content?.phase = .savingPaused }
         if content == nil { wasRefused = false }
         guard let shown else {
-            start(content)
+            start(content, model: model)
             return
         }
         guard isEnabled else {
@@ -191,26 +209,48 @@ public final class LiveActivityCoordinator {
         }
         guard let content, content.kind == shown.kind else {
             end(shown, model: model)
-            start(content)
+            start(content, model: model)
             return
         }
-        update(shown, to: content)
+        update(shown, to: content, model: model)
+    }
+
+    /// The stale date of content sent now (issue #150).
+    ///
+    /// - Parameters:
+    ///   - content: The content.
+    ///   - model: The camera model, for the next change it expects.
+    /// - Returns: The stale date, or `nil`.
+    private func staleDate(of content: LiveActivityContent, model: CameraModel) -> Date? {
+        let now = clock.date()
+        return content.staleDate(
+            sentAt: now, nextChange: model.liveActivityNextChange(at: now), leftScreenAt: leftScreenAt.map(clock.date(of:)))
+    }
+
+    /// Notes that content was just started or updated.
+    ///
+    /// - Parameter content: The content sent.
+    private func sent(_ content: LiveActivityContent) {
+        shown = content
+        lastSent = clock.now()
+        sentInForeground = isInForeground
     }
 
     /// Starts an activity for the content, if it starts one and Live Activities are on and
     /// allowed.
     ///
-    /// - Parameter content: The content for what runs now, or `nil`.
-    private func start(_ content: LiveActivityContent?) {
+    /// - Parameters:
+    ///   - content: The content for what runs now, or `nil`.
+    ///   - model: The camera model, for the stale date.
+    private func start(_ content: LiveActivityContent?, model: CameraModel) {
         guard let content, content.startsActivity, isEnabled, isActive, !wasRefused,
             presenter.areActivitiesEnabled
         else { return }
-        guard presenter.start(content) else {
+        guard presenter.start(content, staleDate: staleDate(of: content, model: model)) else {
             wasRefused = true
             return
         }
-        shown = content
-        lastSent = clock.now()
+        sent(content)
     }
 
     /// Ends the shown activity with its run's final content.
@@ -227,22 +267,24 @@ public final class LiveActivityCoordinator {
         self.shown = nil
     }
 
-    /// Updates the shown activity when its content changed enough to be worth it.
+    /// Updates the shown activity when its content changed enough to be worth it, and once when
+    /// the app leaves the screen, so the stale date counts from then (issue #150).
     ///
     /// - Parameters:
     ///   - shown: The content shown now.
     ///   - content: The new content, of the same kind.
-    private func update(_ shown: LiveActivityContent, to content: LiveActivityContent) {
+    ///   - model: The camera model, for the stale date.
+    private func update(_ shown: LiveActivityContent, to content: LiveActivityContent, model: CameraModel) {
         let changesOnlyCounts =
             content.phase == shown.phase && content.total == shown.total && content.isNightMode == shown.isNightMode
-        if changesOnlyCounts, !resendsDates {
+        let leftScreenSinceSent = !isInForeground && sentInForeground
+        if changesOnlyCounts, !resendsDates, !leftScreenSinceSent {
             guard content.taken != shown.taken || content.saved != shown.saved else { return }
             let sinceLast = clock.now() - lastSent
             guard !isInForeground || sinceLast >= .seconds(Self.minimumUpdateInterval) else { return }
         }
-        presenter.update(content)
-        self.shown = content
-        lastSent = clock.now()
+        presenter.update(content, staleDate: staleDate(of: content, model: model))
+        sent(content)
     }
 
     /// Holds time to finish saving while the app is out of the foreground with photos still being

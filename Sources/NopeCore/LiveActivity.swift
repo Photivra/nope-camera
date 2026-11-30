@@ -233,6 +233,79 @@ public struct LiveActivityContent: Codable, Hashable, Sendable {
         }
     }
 
+    /// The time added after the next expected change before the content counts as out of date,
+    /// in seconds (issue #150; docs/design/release-1.1.md, 21.2). Provisional until device check
+    /// 23 (docs/plans/1.1.0.md, section 7).
+    public static let staleMarginSeconds: Double = 30
+
+    /// How long content that says photos are being saved stays current after it was sent, in
+    /// seconds: each photo saved sends it again, and iOS gives only a short time to finish
+    /// (docs/design/release-1.1.md, 21.2).
+    public static let savingStaleSeconds: Double = 60
+
+    /// How long content that expects nothing until the app is opened stays current after the app
+    /// left the screen, in seconds: a paused series with a set number of photos, and saving
+    /// paused. Ten minutes, decided by the owner on 2026-11-29 (docs/plans/1.1.0.md, decision 66):
+    /// iOS may end the app meanwhile, and "Open nope. to continue" is then no longer true.
+    public static let unattendedStaleSeconds: Double = 600
+
+    /// When this content goes out of date, for its stale date (issue #150), or `nil` once the
+    /// run has ended. It is always after the next change the content expects
+    /// (docs/design/release-1.1.md, 21.2):
+    /// - counting down: the countdown's end, plus ``staleMarginSeconds``;
+    /// - running (the app is open): the next update, which is sent at most every
+    ///   ``LiveActivityCoordinator/minimumUpdateInterval``, or `nextChange` if that is later,
+    ///   plus ``staleMarginSeconds``;
+    /// - saving: ``savingStaleSeconds`` after it was sent;
+    /// - paused, a series that stops after a time: the series' end, plus ``staleMarginSeconds``;
+    /// - paused otherwise, and saving paused: ``unattendedStaleSeconds`` after the app left the
+    ///   screen, or after it was sent while the app is still on screen.
+    ///
+    /// - Parameters:
+    ///   - sentAt: When the content is sent, on the wall clock.
+    ///   - nextChange: When the running content next expects a change, such as the next photo of
+    ///     an interval series (``CameraModel/liveActivityNextChange(at:)``), or `nil`.
+    ///   - leftScreenAt: When the app left the screen, on the wall clock, or `nil` while it is on
+    ///     screen.
+    /// - Returns: The stale date, or `nil`.
+    public func staleDate(sentAt: Date, nextChange: Date?, leftScreenAt: Date?) -> Date? {
+        let margin = Self.staleMarginSeconds
+        switch phase {
+        case .finished, .stopped, .failed:
+            return nil
+        case .countingDown:
+            return (countdownEnd ?? sentAt).addingTimeInterval(margin)
+        case .running:
+            let nextUpdate = sentAt.addingTimeInterval(LiveActivityCoordinator.minimumUpdateInterval)
+            return max(nextUpdate, nextChange ?? nextUpdate).addingTimeInterval(margin)
+        case .saving:
+            return sentAt.addingTimeInterval(Self.savingStaleSeconds)
+        case .paused:
+            if let end = seriesTime?.upperBound { return end.addingTimeInterval(margin) }
+            return (leftScreenAt ?? sentAt).addingTimeInterval(Self.unattendedStaleSeconds)
+        case .savingPaused:
+            return (leftScreenAt ?? sentAt).addingTimeInterval(Self.unattendedStaleSeconds)
+        }
+    }
+
+    /// The last count the out-of-date activity shows (issue #150; strings 195 to 199), or `nil`
+    /// once the run has ended: the one sentence that fits what the activity last knew.
+    public var staleCountLine: LiveActivityStaleCountLine? {
+        guard !hasEnded else { return nil }
+        // A self-timer, or a start delay, that had saved nothing.
+        if kind == .timer || phase == .countingDown { return .noPhotoSaved }
+        if phase == .saving || phase == .savingPaused { return .photosSaved(saved: saved, taken: taken) }
+        switch kind {
+        case .interval:
+            guard seriesTime == nil, let total else { return .photosTaken(taken) }
+            return .photosTakenOf(taken: taken, total: total)
+        case .astro, .focusBracket, .timer:
+            return .framesTaken(taken: taken, total: total ?? taken)
+        case .burst:
+            return .photosTaken(taken)
+        }
+    }
+
     /// The line about signatures, once the run has ended with photos saved, or `nil`. A missing
     /// signature is never hidden (AGENTS.md, "Honesty").
     public var signingLine: LiveActivitySigningLine? {
@@ -297,6 +370,25 @@ public enum LiveActivityStatusLine: Equatable, Sendable {
     case failed
 }
 
+/// The last count of an out-of-date Live Activity (``LiveActivityContent/staleCountLine``, issue
+/// #150), under "May be out of date". Each case says what an interface shows; Honesty wording:
+/// it says only what the activity last knew.
+public enum LiveActivityStaleCountLine: Equatable, Sendable {
+    /// "12 of 120 photos taken when last updated": an interval series with a set number of photos
+    /// (string 195).
+    case photosTakenOf(taken: Int, total: Int)
+    /// "12 photos taken when last updated": an interval series that stops after a time, or a
+    /// burst (string 196).
+    case photosTaken(Int)
+    /// "4 of 20 frames taken when last updated": an astro run or a focus bracket (string 197).
+    case framesTaken(taken: Int, total: Int)
+    /// "4 of 7 photos saved when last updated": the activity was saving (string 198).
+    case photosSaved(saved: Int, taken: Int)
+    /// "No photo saved when last updated": a self-timer or a start delay that had saved nothing
+    /// (string 199).
+    case noPhotoSaved
+}
+
 /// The line about signatures (``LiveActivityContent/signingLine``). Honesty wording: it never
 /// implies a photo is signed when it isn't.
 public enum LiveActivitySigningLine: Equatable, Sendable, CaseIterable {
@@ -333,14 +425,20 @@ public protocol LiveActivityPresenting: AnyObject {
 
     /// Starts the activity with this content. Called only while the app is in the foreground.
     ///
-    /// - Parameter content: What it shows.
+    /// - Parameters:
+    ///   - content: What it shows.
+    ///   - staleDate: When it goes out of date if no update comes (issue #150), or `nil` for
+    ///     never (``LiveActivityContent/staleDate(sentAt:nextChange:leftScreenAt:)``). The system
+    ///     then tells the views it is stale (ActivityKit, `ActivityContent.staleDate`).
     /// - Returns: Whether the system started it.
-    func start(_ content: LiveActivityContent) -> Bool
+    func start(_ content: LiveActivityContent, staleDate: Date?) -> Bool
 
     /// Changes what the running activity shows.
     ///
-    /// - Parameter content: What it shows now.
-    func update(_ content: LiveActivityContent)
+    /// - Parameters:
+    ///   - content: What it shows now.
+    ///   - staleDate: When it goes out of date if no update comes, or `nil` for never.
+    func update(_ content: LiveActivityContent, staleDate: Date?)
 
     /// Ends the running activity, showing its final content until it is dismissed.
     ///

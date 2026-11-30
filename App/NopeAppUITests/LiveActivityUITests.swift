@@ -53,6 +53,68 @@ extension NopeAppUITests {
         try auditLiveActivityGallery(night, checksDynamicType: false)
     }
 
+    /// Issue #150: each state that can go out of date, drawn a second time in the gallery as the
+    /// system draws it after its stale date: "May be out of date" with the warning triangle, the
+    /// last count and where to look, with no Stop, read by VoiceOver as one element. Audited in
+    /// the gallery's four variants.
+    @MainActor
+    private func checkOutOfDateLayouts(_ app: XCUIApplication, checksDynamicType: Bool = true) throws {
+        let stale = app.descendants(matching: .any).matching(identifier: "staleActivity")
+        let first = stale.firstMatch
+        var swipes = 0
+        while !(first.exists && first.isHittable) && swipes < 40 {
+            app.swipeUp()
+            swipes += 1
+        }
+        XCTAssertTrue(first.exists, "the gallery shows the out-of-date layouts")
+        // The first out-of-date card is the self-timer's countdown: no countdown out of date.
+        XCTAssertTrue(first.label.contains("Self-Timer"), first.label)
+        XCTAssertTrue(first.label.contains("Warning"), first.label)
+        XCTAssertTrue(first.label.contains("May be out of date"), first.label)
+        XCTAssertTrue(first.label.contains("No photo saved when last updated"), first.label)
+        XCTAssertTrue(first.label.contains("Open nope. to check. Photos already saved are in Photos."), first.label)
+        XCTAssertFalse(first.label.contains("Photo in"), "no countdown: \(first.label)")
+        try audit(app, afterScrolling: true, checksDynamicType: checksDynamicType)
+        // Every card that can go out of date, each once more, and none with Stop.
+        let lines = [
+            "12 of 120 photos taken when last updated", "42 of 120 photos taken when last updated",
+            "108 photos taken when last updated",
+            "4 of 20 frames taken when last updated", "6 of 20 frames taken when last updated",
+            "7 of 12 photos saved when last updated", "6 of 9 photos saved when last updated",
+        ]
+        for line in lines {
+            let card = stale.matching(NSPredicate(format: "label CONTAINS %@", line)).firstMatch
+            swipes = 0
+            while !(card.exists && card.isHittable) && swipes < 40 {
+                app.swipeUp()
+                swipes += 1
+            }
+            XCTAssertTrue(card.exists, line)
+            let stops = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Stop")).allElementsBoundByIndex
+            XCTAssertFalse(stops.contains { $0.frame.intersects(card.frame) }, "no Stop out of date: \(line)")
+        }
+        XCTAssertEqual(stale.count, 11, "every state but the ended ones")
+        try audit(app, afterScrolling: true, checksDynamicType: checksDynamicType)
+    }
+
+    @MainActor
+    func testOutOfDateLiveActivityLayoutsPassAccessibilityAudits() throws {
+        let app = launchLiveActivityGallery()
+        try checkOutOfDateLayouts(app)
+        app.terminate()
+
+        let large = launchLiveActivityGallery(Self.largestTextSize)
+        try checkOutOfDateLayouts(large)
+        large.terminate()
+
+        let rightToLeft = launchLiveActivityGallery(Self.rightToLeft)
+        try checkOutOfDateLayouts(rightToLeft, checksDynamicType: false)
+        rightToLeft.terminate()
+
+        let night = launchLiveActivityGallery(["-NopeLiveActivityGallery.night", "YES"])
+        try checkOutOfDateLayouts(night, checksDynamicType: false)
+    }
+
     @MainActor
     func testLiveActivitySwitchIsOffByDefaultAndTurnsOn() throws {
         let app = launch("photosDenied")

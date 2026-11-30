@@ -61,6 +61,23 @@ extension CameraModel {
         return nil
     }
 
+    /// When the running Live Activity next expects a change, on the wall clock, for its stale
+    /// date (``LiveActivityContent/staleDate(sentAt:nextChange:leftScreenAt:)``, issue #150): the
+    /// next photo of an interval series while it is still to come; otherwise the end of the photo
+    /// being taken, at the longest exposure the lens offers
+    /// (``longestPhotoExposureSeconds(bracketed:)``, as for a bracket's or an astro run's frames,
+    /// which may reach it) and ``photoSaveAllowanceSeconds`` after `now`.
+    ///
+    /// The next photo's start is on the monotonic clock, so a change of the device's time
+    /// changes only the date it is shown as.
+    ///
+    /// - Parameter now: The wall clock's date now.
+    /// - Returns: The date.
+    public func liveActivityNextChange(at now: Date) -> Date {
+        if let start = manual.intervalProgress?.nextPhotoStart, start > clock.now() { return clock.date(of: start) }
+        return now.addingTimeInterval(longestPhotoExposureSeconds(bracketed: true) + Self.photoSaveAllowanceSeconds)
+    }
+
     /// The final content of an activity whose run has ended: how it ended, how many photos were
     /// saved and whether they are signed.
     ///

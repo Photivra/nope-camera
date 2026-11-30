@@ -11,14 +11,18 @@ final class FakeLiveActivities: LiveActivityPresenting {
     private(set) var started: [LiveActivityContent] = []
     private(set) var updates: [LiveActivityContent] = []
     private(set) var ends: [(content: LiveActivityContent, dismissal: LiveActivityDismissal)] = []
+    /// The stale date of each start and update, in order (issue #150).
+    private(set) var staleDates: [Date?] = []
 
-    func start(_ content: LiveActivityContent) -> Bool {
+    func start(_ content: LiveActivityContent, staleDate: Date?) -> Bool {
         started.append(content)
+        staleDates.append(staleDate)
         return acceptsStart
     }
 
-    func update(_ content: LiveActivityContent) {
+    func update(_ content: LiveActivityContent, staleDate: Date?) {
         updates.append(content)
+        staleDates.append(staleDate)
     }
 
     func end(_ content: LiveActivityContent, dismissal: LiveActivityDismissal) {

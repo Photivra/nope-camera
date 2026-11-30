@@ -86,6 +86,16 @@ enum SeriesActivityStyle {
     static func foreground(_ content: LiveActivityContent) -> Color {
         content.isNightMode ? nightRed : .primary
     }
+
+    /// The color of the out-of-date warning (issue #150): the warning color (``NopeColor/warning``),
+    /// or the red in night mode, which has no amber. The triangle and the words carry the
+    /// warning, never the color alone.
+    ///
+    /// - Parameter content: What the activity shows.
+    /// - Returns: The color.
+    static func warning(_ content: LiveActivityContent) -> Color {
+        content.isNightMode ? nightRed : NopeColor.warning
+    }
 }
 
 /// The symbol for what runs: SF Symbols, labeled with its name for VoiceOver.
@@ -184,6 +194,41 @@ enum SeriesActivityText {
             Text("Stopped. No photo taken.", comment: "Live Activity: the self-timer or the night sky helper's countdown was cancelled before any photo was taken.")
         case .failed:
             Text("A photo wasn't saved. Open nope. for details.", comment: "Live Activity: a photo couldn't be taken or saved; nope. says why. Keep \"nope.\" unchanged.")
+        }
+    }
+
+    /// The out-of-date label (issue #150; string 151, its first part).
+    static var staleLabel: Text {
+        Text("May be out of date", tableName: "Honesty", comment: "Live Activity, when its content is out of date because nope. may no longer be running: the label beside the warning triangle, above the last count it knew. Draft for the Honesty review. Must not claim more than the English: it says only that the activity may be out of date.")
+    }
+
+    /// The last sentence of the out-of-date activity (issue #150; string 151, its last part,
+    /// approved by the owner on 2026-11-29: docs/plans/1.1.0.md, decision 67).
+    static var staleClosing: Text {
+        Text("Open nope. to check. Photos already saved are in Photos.", tableName: "Honesty", comment: "Live Activity, the last sentence when its content is out of date: opening nope. shows what happened, and the photos saved before are already in the Photos app. Keep \"nope.\" unchanged. Draft for the Honesty review. Must not claim more than the English: it doesn't say any photo was saved.")
+    }
+
+    /// The VoiceOver name of the warning triangle.
+    static var warningSymbol: Text {
+        Text("Warning", comment: "VoiceOver name of the warning triangle on nope.'s Live Activity when its content may be out of date.")
+    }
+
+    /// The last count the out-of-date activity knew (issue #150; strings 195 to 199).
+    ///
+    /// - Parameter line: The count to show.
+    /// - Returns: The line.
+    static func staleCount(_ line: LiveActivityStaleCountLine) -> Text {
+        switch line {
+        case .photosTakenOf(let taken, let total):
+            Text("\(taken) of \(total) photos taken when last updated", tableName: "Honesty", comment: "Live Activity, out of date: the last count of interval shooting with a set number of photos. Both numbers are counts of photos. Draft for the Honesty review. Must not claim more than the English: it is the count when the activity was last updated.")
+        case .photosTaken(let taken):
+            Text("\(taken) photos taken when last updated", tableName: "Honesty", comment: "Live Activity, out of date: the last count of interval shooting that stops after a time, or of a burst. The number is a count of photos. Draft for the Honesty review. Must not claim more than the English: it is the count when the activity was last updated.")
+        case .framesTaken(let taken, let total):
+            Text("\(taken) of \(total) frames taken when last updated", tableName: "Honesty", comment: "Live Activity, out of date: the last count of the night sky helper's frames or a focus bracket. Both numbers are counts of frames. Draft for the Honesty review. Must not claim more than the English: it is the count when the activity was last updated.")
+        case .photosSaved(let saved, let taken):
+            Text("\(saved) of \(taken) photos saved when last updated", tableName: "Honesty", comment: "Live Activity, out of date: the last count while photos were being saved. The first number is the photos saved, the second the photos taken. Draft for the Honesty review. Must not claim more than the English: it is the count when the activity was last updated.")
+        case .noPhotoSaved:
+            Text("No photo saved when last updated", tableName: "Honesty", comment: "Live Activity, out of date: a self-timer, or the countdown before the night sky helper or a focus bracket, had saved no photo when the activity was last updated. Draft for the Honesty review. Must not claim more than the English.")
         }
     }
 
@@ -344,10 +389,55 @@ struct SeriesActivityDetails: View {
     }
 }
 
+/// The out-of-date lines (issue #150; docs/design/release-1.1.md, 21.2), in place of the status
+/// lines, the signing line and the progress: the warning triangle with "May be out of date", the
+/// last count the activity knew, and where to look. No countdown and no progress bar: the app
+/// may no longer be running, so nothing here moves. Read by VoiceOver as one element, in order.
+struct SeriesActivityStaleDetails: View {
+    /// What the activity showed last.
+    let content: LiveActivityContent
+
+    /// The lines.
+    var body: some View {
+        VStack(alignment: .leading, spacing: NopeSpace.xxs) {
+            HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xxs) {
+                SeriesActivityStaleSymbol()
+                SeriesActivityText.staleLabel
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .foregroundStyle(SeriesActivityStyle.warning(content))
+            .font(.subheadline)
+            if let line = content.staleCountLine {
+                SeriesActivityText.staleCount(line)
+                    .font(.subheadline)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            SeriesActivityText.staleClosing
+                .font(.footnote)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The warning triangle of the out-of-date activity, named "Warning" for VoiceOver. The symbol
+/// is the same in right-to-left layouts.
+struct SeriesActivityStaleSymbol: View {
+    /// The symbol.
+    var body: some View {
+        Image(systemName: "exclamationmark.triangle")
+            .accessibilityLabel(SeriesActivityText.warningSymbol)
+    }
+}
+
 /// The Lock Screen and banner layout.
 struct SeriesActivityLockScreenView: View {
     /// What the activity shows.
     let content: LiveActivityContent
+
+    /// Whether the system says the content is out of date (ActivityKit, `isStale`, issue #150):
+    /// the out-of-date lines replace the status, the progress and Stop.
+    var isStale = false
 
     /// The layout: symbol, title and lines, and Stop when it applies.
     var body: some View {
@@ -358,14 +448,22 @@ struct SeriesActivityLockScreenView: View {
                 SeriesActivityText.title(content.kind)
                     .font(.headline)
                     .fixedSize(horizontal: false, vertical: true)
-                SeriesActivityDetails(content: content)
+                if isStale {
+                    SeriesActivityStaleDetails(content: content)
+                } else {
+                    SeriesActivityDetails(content: content)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .layoutPriority(1)
-            if content.canStop {
+            // No Stop out of date: Stop runs in the app, which may no longer be running.
+            if content.canStop, !isStale {
                 SeriesStopButton(isNightMode: content.isNightMode, kind: content.kind)
             }
         }
+        // Out of date, the whole layout is one VoiceOver element: the title, "Warning", "May be
+        // out of date", the last count and the last sentence.
+        .combinedForVoiceOver(isStale)
         .padding(NopeSpace.m)
         .foregroundStyle(SeriesActivityStyle.foreground(content))
         .overlay {
@@ -379,13 +477,45 @@ struct SeriesActivityLockScreenView: View {
     }
 }
 
+extension View {
+    /// Makes the view one VoiceOver element that reads its children in order, when `isOn`;
+    /// otherwise leaves it as it is.
+    ///
+    /// - Parameter isOn: Whether to combine.
+    /// - Returns: The view.
+    @ViewBuilder
+    func combinedForVoiceOver(_ isOn: Bool) -> some View {
+        if isOn {
+            accessibilityElement(children: .combine)
+        } else {
+            self
+        }
+    }
+}
+
 /// The short count beside the Dynamic Island: the countdown, or the number of photos.
 struct SeriesActivityCompactCount: View {
     /// What the activity shows.
     let content: LiveActivityContent
 
+    /// Whether the system says the content is out of date (issue #150): the warning triangle
+    /// replaces the countdown or the count, and VoiceOver reads the out-of-date lines.
+    var isStale = false
+
     /// The count, labeled with the full status line for VoiceOver.
     var body: some View {
+        if isStale {
+            SeriesActivityStaleSymbol()
+                .accessibilityRepresentation {
+                    SeriesActivityStaleDetails(content: content)
+                }
+        } else {
+            current
+        }
+    }
+
+    /// The count while the content is current.
+    private var current: some View {
         Group {
             if let end = content.countdownEnd {
                 SeriesActivityText.countdown(to: end)
