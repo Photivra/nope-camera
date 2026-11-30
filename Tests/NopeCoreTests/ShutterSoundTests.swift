@@ -124,14 +124,64 @@ struct ShutterSoundTests {
         }
     }
 
-    @Test func aPresetFrom100KeepsIt() async throws {
-        // A preset saved by 1.0.0 lists no Shutter Sound: applying it keeps the current choice.
-        let settings = NopeSettings(defaults: ScratchDefaults().defaults)
-        let presets = SettingsPresets(settings: settings)
-        let preset = try presets.saveCurrent(named: "Old", camera: nil)
-        settings.setShutterSound(true)
-        #expect(await presets.apply(.saved(preset.id), camera: nil, location: nil).isApplied)
-        #expect(settings.shutterSound)
+    /// Stores presets in a store as the app writes them, and loads them as the app does.
+    ///
+    /// - Parameters:
+    ///   - presets: The presets.
+    ///   - settings: The settings whose store holds them.
+    /// - Returns: The presets object, with them saved.
+    static func storing(_ presets: [SettingsPreset], for settings: NopeSettings) throws -> SettingsPresets {
+        settings.defaults.set(
+            try JSONEncoder().encode(SettingsPresets.Library(presets: presets)), forKey: SettingsPresets.storageKey)
+        return SettingsPresets(settings: settings)
+    }
+
+    /// A preset whose snapshot holds these values, with Focus on Faces on so applying it shows.
+    ///
+    /// - Parameter extra: Values added to the snapshot.
+    /// - Returns: The preset.
+    static func preset(with extra: [String: Any]) throws -> SettingsPreset {
+        let source = NopeSettings(defaults: ScratchDefaults().defaults)
+        source.setFollowsFaces(true)
+        var values = try #require(
+            PropertyListSerialization.propertyList(from: source.makeSnapshot().values, format: nil) as? [String: Any])
+        for (key, value) in extra { values[key] = value }
+        return SettingsPreset(
+            name: "Preset",
+            settings: NopeSettingsSnapshot(
+                values: try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0)),
+            camera: .factory)
+    }
+
+    @Test func aPresetSavedBy100KeepsIt() async throws {
+        // A preset saved by 1.0.0: its snapshot has no Shutter Sound key, as that version never
+        // stored one. Applying it keeps the current choice.
+        for current in [true, false] {
+            let preset = try Self.preset(with: [:])
+            let values = try #require(
+                PropertyListSerialization.propertyList(from: preset.settings.values, format: nil) as? [String: Any])
+            #expect(values[NopeSettings.Key.shutterSound] == nil)
+            let settings = NopeSettings(defaults: ScratchDefaults().defaults)
+            settings.setShutterSound(current)
+            let presets = try Self.storing([preset], for: settings)
+            #expect(await presets.apply(.saved(preset.id), camera: nil, location: nil).isApplied)
+            #expect(settings.followsFaces, "the preset applies")
+            #expect(settings.shutterSound == current)
+        }
+    }
+
+    @Test func aPresetThatHoldsTheKeyStillDoesntChangeIt() async throws {
+        // This version never writes the key into a preset, but a preset that holds it (written
+        // some other way) still doesn't change the sound.
+        for (stored, current) in [(true, false), (false, true)] {
+            let preset = try Self.preset(with: [NopeSettings.Key.shutterSound: stored])
+            let settings = NopeSettings(defaults: ScratchDefaults().defaults)
+            settings.setShutterSound(current)
+            let presets = try Self.storing([preset], for: settings)
+            #expect(await presets.apply(.saved(preset.id), camera: nil, location: nil).isApplied)
+            #expect(settings.followsFaces, "the preset applies")
+            #expect(settings.shutterSound == current)
+        }
     }
 
     @Test(arguments: [false, true])

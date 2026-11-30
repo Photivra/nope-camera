@@ -120,9 +120,9 @@ public final class NopeSettings {
     /// which the system grants only where it allows it (``DeviceCapabilities/shutterSound(isOn:)``).
     /// On asks for nothing, so the system's own sound plays by its own rules.
     ///
-    /// It is in the Lock Screen camera's snapshot, which uses off when it has none. No preset
-    /// stores or changes it (decision 5; ``Key/presetExcludedKeys``); Factory Defaults turns it
-    /// off. No Siri or Shortcuts action changes it.
+    /// It is in the Lock Screen camera's snapshot, which uses off when it has none. No saved
+    /// preset stores or changes it (decision 5; ``Key/presetExcludedKeys``). No action turns it
+    /// on; Factory Defaults turns it off, also through Shortcuts.
     public private(set) var shutterSound: Bool
 
     /// Whether the camera shows the "Processed" marker before a photo is taken with a lens
