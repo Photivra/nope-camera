@@ -720,7 +720,7 @@ item, the XMP item when an XMP property above is on, and the image's layout prop
 thumbnails (`thmb`) or auxiliary images (`auxl`, such as depth or gain maps).
 
 **The DNG's preview for file browsers (issue #131).** Every DNG the app saves holds one small
-JPEG picture, so Finder, Files and other browsers can show a thumbnail. The app makes it from the
+JPEG picture when one can be made, so Finder, Files and other browsers can show a thumbnail. The app makes it from the
 same RAW data (`DNGPreviewWriter`, `NopeDevelop`) and adds it before the file is read back and
 signed, so a signature covers it. It is extra data: the RAW image data in IFD0 is the camera's,
 byte for byte, which the read-back checks with and without the preview. The preview holds no
@@ -728,7 +728,7 @@ details of its own. Its directory holds only the tags above, with those values
 (`DNGPreviewRules`), and its JPEG may hold only `APP0` (JFIF), `APP1` (EXIF) with just the EXIF
 pointer and the picture's own `ColorSpace`, `PixelXDimension` and `PixelYDimension`, `APP2` (ICC
 profile), the empty IPTC record in `APP13`, and the image's structure segments: no date, device,
-exposure, location or XMP. It is at most 1024 pixels on its longest side and 300,000 bytes. A HEIF
+exposure, location or XMP. It is at most 1024 pixels on its longest side (768 when 1024 doesn't fit) and 300,000 bytes. A HEIF
 or JPEG with a preview, a DNG with a second embedded picture, or a preview that breaks any of these
 rules fails the read-back. The preview is optional data, not an optional detail: when it can't be
 made, or the file with it fails the read-back, the DNG is saved as the camera wrote it, without a

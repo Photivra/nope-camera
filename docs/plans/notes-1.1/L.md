@@ -6,7 +6,7 @@ There is no research phase, no flag and no setting (plan 4.5): every DNG the app
 
 ## What was built
 
-- **Who makes it (decision 52 (a)):** the app. `NopeDevelop/DNGPreviewWriter.swift` decodes the DNG's own RAW data with ImageIO (`CGImageSourceCreateThumbnailAtIndex`, always from the RAW data, the decoding the Last Photo viewer's preview uses), at most 1024 px on the long side (the design's default, sections 19 and 40), draws it into an 8-bit sRGB bitmap and encodes it with the system JPEG encoder at quality 0.8, or 0.6 if 0.8 is over the 300,000-byte budget; over budget at both, no preview. `RAWDeveloper` conforms to the new `DNGPreviewing` protocol through the writer, so the app's and the Lock Screen camera's pipelines get previews with no change to `NopeApp.swift` or `NopeCaptureExtension.swift`. The camera's own thumbnail (52 (b)) is not used, so string 244 is not used.
+- **Who makes it (decision 52 (a)):** the app. `NopeDevelop/DNGPreviewWriter.swift` decodes the DNG's own RAW data with ImageIO (`CGImageSourceCreateThumbnailAtIndex`, always from the RAW data, the decoding the Last Photo viewer's preview uses), at most 1024 px on the long side (the design's default, sections 19 and 40), draws it into an 8-bit sRGB bitmap and encodes it with the system JPEG encoder at quality 0.8, 0.6 or 0.4, the first within the 300,000-byte budget; if none fits at 1024 px, the same three at 768 px; if none fits then either, no preview (values provisional until device check 19; the owner, 2026-11-30). The time the step takes is a new `SaveTimings.preview`, shown as "Making the Preview" in Photo Details › Timing, so device check 19 can read what it adds to a save. `RAWDeveloper` conforms to the new `DNGPreviewing` protocol through the writer, so the app's and the Lock Screen camera's pipelines get previews with no change to `NopeApp.swift` or `NopeCaptureExtension.swift`. The camera's own thumbnail (52 (b)) is not used, so string 244 is not used.
 - **Where it sits:** a directory reached through a new `SubIFDs` (`0x014A`) entry in IFD0, with `NewSubFileType` 1, `Compression` 7 (one JPEG strip), `PhotometricInterpretation` 6, 8-bit RGB and `PlanarConfiguration` 1. No `PreviewColorSpace`: in the file-compatibility matrix ImageIO reported it as a `{DNG}.PreviewColorSpace` key of the RAW itself, which the read-back rejects (found and fixed in this group's first unit run); a JPEG preview is read as sRGB without it. IFD0 stays where it is and keeps the RAW. Measured with ImageIO on macOS 27 on this Mac (2026-11-29, a 256 × 256 test DNG): ImageIO finds a preview placed in `SubIFDs`, in a directory chained after IFD0 (`Compression` 7 or 6), and returns it as the file's thumbnail; with the chained directory, ImageIO also reports that directory's `Compression` and `Orientation` as the RAW's own (`{TIFF}.Compression` 7 instead of 1), and with `SubIFDs` it does not. `SubIFDs` is also where DNG 1.7 puts previews. `qlmanage` did not finish on the test files within two minutes, so Finder and Quick Look are not measured here: device check 19.
 - **How iOS's ImageIO describes a DNG with a preview (measured in the iOS 27.2 Simulator, 2026-11-29):** it still opens it as one `com.adobe.raw-image` with the RAW's `{TIFF}` values, but its top-level `Depth` becomes 8 and `ProfileName` sRGB, the preview's, where macOS 27 reports the RAW's 16 and Display P3. For the hand-built 256 × 256 test DNG, whose RAW data ImageIO can't decode, it also reports the preview's pixel size (512 × 384 for a 512 × 384 preview). The same happens with the preview chained after IFD0, and with any of the preview directory's optional tags left out. A DNG from an iPhone's own camera that holds a JPEG preview (one file, read locally and not kept) also reads as `Depth` 8 on iOS, with its full pixel size. So the file-compatibility matrix now checks a preview DNG's bit depth from IFD0's `BitsPerSample` with the project's reader, not from ImageIO's `Depth`. Whether iOS on a device reports a camera DNG with the app's preview at its full size, and whether Photos or other apps use `Depth` or the pixel size from ImageIO, is part of device check 19.
 - **Orientation:** ImageIO applies IFD0's `Orientation` to a `SubIFDs` preview (measured as above: orientation 6 turned a 256 × 192 preview into 192 × 256), so the preview is stored in the RAW's own orientation, decoded without the orientation applied, and shows upright. A mirrored front-camera photo works the same way, through the orientation value only.
@@ -47,6 +47,8 @@ All in `Sources/NopeUI/Resources/Honesty.xcstrings`, each with its translator co
 | 146 | `The preview is a small processed picture that nope. makes from the same RAW data, so Finder and Files can show a thumbnail. The RAW data is not changed by it.` | The footer of the Files group when the RAW file holds a preview |
 | 243 | `%@, of which preview %@` | The RAW file's size with the preview's share |
 
+One more string, in `Sources/NopeUI/Resources/Localizable.xcstrings` (not a Honesty claim): `Making the Preview`, the Timing row for the preview step (added for device check 19, decision 3).
+
 Not added here: string 147 (the Honesty screen entry, group K's, below) and string 244 (the camera's own thumbnail, not built).
 
 Honesty points for the review: 146 says "so Finder and Files can show a thumbnail"; that the browsers actually use this preview is device check 19 and is not yet seen on a device. "The RAW data is not changed by it" is checked on every save by the byte-for-byte read-back.
@@ -62,32 +64,57 @@ Honesty points for the review: 146 says "so Finder and Files can show a thumbnai
   - `docs/TESTING.md`: "Metadata tests" and "File compatibility" can name the preview tests; the device check below belongs in "On-device checks".
   - `docs/ARCHITECTURE.md`, "From capture to Photos": the preview step between building the files and the read-back.
   - Comments that are no longer true, in files outside this row: `ImageIOThumbnailer` ("the app's files embed no thumbnail": a DNG now does; the thumbnailer still decodes from the RAW data, `kCGImageSourceCreateThumbnailFromImageAlways`), and `docs/PRIVACY.md`'s other sections are unchanged.
-  - `CHANGELOG.md`: every RAW file now holds a small preview so file browsers can show a thumbnail.
+  - `CHANGELOG.md`: every RAW file now holds a small preview when one can be made, so file browsers can show a thumbnail (worded by what device check 19 saw, decision 4 below).
+  - The design's example size line "24.6 MB, of which preview 0.2 MB": the system's byte-count format writes a preview of that size as "245 KB", so the line reads "24.6 MB, of which preview 245 KB"; the mockup's example should follow.
+  - The YCbCr tags (`YCbCrSubSampling`, `YCbCrPositioning`, `ReferenceBlackWhite`) are not written; whether `dng_validate` or a raw editor wants them is a question for after device check 19.
+  - The Lock Screen camera's memory limit during the preview step is measured at device check 19.
 - **Group G (wave 2, takes `PhotoSaver.swift` and the metadata files next):** the preview is image data, not an optional detail; a DNG copy without optional details keeps it (design 7 and 19). `DNGPreviewRules` and the `previews` inventory are what a copy's read-back should check too.
 
 ## Help topics affected (for MW)
 
 `manual/en-US/whats-in-this-photo.md` (the new row, the size line and the footer), `manual/en-US/open-raw-files.md` and `manual/en-US/shoot-raw.md` (a RAW file now shows a thumbnail in file browsers, once device check 19 shows it), `manual/en-US/details-in-each-photo.md` (the preview is in every RAW file and holds no details). `scripts/check-manual.sh --touched origin/int-1.1.0` reports no topic touched by this branch.
 
-## Device check 19 (takes the place of R11; plan 4.5 and 7)
+## Review fixes (Fable's review, 2026-11-30)
 
-Made in the first sitting with the phone, on a build of the integrated branch from the Mac. A RAW, a RAW pair, a burst frame, a bracket frame, a Lock Screen camera RAW and a signed RAW, taken in each of the four orientations and with the front camera mirrored:
+- F1: `everyKindOfOffsetMovesWithTheBytes` now puts SHORT FreeOffsets, JPEGInterchangeFormat and TileOffsets data after the insertion point, and checks each offset is its old value plus 12 and still points at the same bytes; the tiles, which the reader takes as the RAW data, read back the same.
+- F2: `docs/PRIVACY.md` says a DNG holds a preview "when one can be made", and gives the 768-px step.
+- F4: quality 0.4 and the 768-px size (decision 3), tested with a budget only the 768-px picture meets.
+- F5: the orientation test marks the stored top-left corner and checks where ImageIO shows it for all eight orientations.
+- F6: `SaveTimings.preview` and the "Making the Preview" Timing row.
+- F8: the writer's fuzz test also checks that every tag after the insertion was there before or is the preview's. A new byte-for-byte test, in both byte orders, removes the 12-byte entry and cuts off what was appended, then compares with the original: only IFD0's count and offset fields differ, each by exactly 12.
+- F9 and F10: the read-back rejects a JPEG preview with a JFIF thumbnail (`EmbeddedPreview.jfifThumbnailPixels`) or with EXIF `ColorSpace`, `PixelXDimension` or `PixelYDimension` that don't match the picture. The writer pairs FreeOffsets with FreeByteCounts (an unpaired one, or one whose SHORT offset would overflow, is refused) and refuses any directory that overlaps another.
+- F11: the Honesty catalog keys are in the catalog's order; the NopeCore tests are the suite `DNGPreviewTests` (`ReadBack` and `Save`); the visible "JPEG, 1024 px" and the spoken form are asserted in `Tests/NopeUITests/DNGPreviewTextTests.swift`.
 
-1. Moved to a Mac (macOS 27): Finder's icon view shows the preview as the thumbnail, Quick Look shows it, Preview and `sips` open the file, and `exiftool -a -G1 -u` lists exactly the allowlist with the preview's directory, and nothing in its JPEG beyond `DNGPreviewRules`.
-2. On the iPhone and an iPad: Files and Photos show a thumbnail; whether Photos uses the preview or decodes the RAW is recorded, not required.
-3. The file-compatibility checks (#58) on those files: `scripts/check-file-compat.sh` with `exiftool`, `dng_validate` and `c2patool` (none was installed on this Mac).
-4. The signature verifies; the preview is upright for every orientation and for the mirrored front camera.
-5. What it costs: the preview's size in bytes (within 300,000) and its long side; the time the preview step adds to a RAW save (the Timing rows don't include it), and the burst rate with it against a build without it (`docs/TESTING.md`, "Burst rate", issue #104); the Lock Screen camera's memory during the step.
+## Owner decisions (2026-11-30)
 
-**Pass:** every file opens, Finder or Quick Look shows the preview, the tag set is the allowlist's, the signature verifies, the preview is upright. **Fail** (a file that doesn't open, a tag outside the allowlist): fixed, or the preview removed from the release in code (no flag), with strings 145, 146 and 243 and the Honesty entry. If Finder ignores a `SubIFDs` preview, the placement is the open question below.
+1. **The preview ships in 1.1.0, and device check 19 is a hard release gate.** Besides the criteria below, two more are required: (a) on the device, ImageIO's `PixelWidth` and `PixelHeight` for the app's DNG equal the RAW's; (b) Photos on the iPhone and on the Mac, at 100%, shows RAW detail, not the 1024-px preview. If either fails, the preview is removed by deleting `extension RAWDeveloper: DNGPreviewing` (`DNGPreviewWriter.swift`), with the row, the strings and the Honesty entry.
+2. **If Finder ignores the `SubIFDs` preview,** there is no preview in 1.1.0 (no row, no strings), and the camera's own thumbnail (decision 52 (b)) is for 1.2.0. Check 19 has a control: the same photo saved without a preview.
+3. **Smaller steps before giving up:** quality 0.4, then 768 px (built; provisional until check 19). The added save time is measured with the new Timing row, and the burst threshold is a tenth of the burst rate (plan 4.4).
+4. **String 146 stays;** check 19 must see Finder and Files both show the preview's thumbnail against the control. Otherwise strings 146 and 147 and the sentence in `docs/PRIVACY.md` say only what was seen.
+5. **A DNG that signs only without its preview is saved signed without it:** as built.
+6. **No preview, no row:** as built.
 
-## Open questions for the owner or the design lead
+## Device check 19 (takes the place of R11; plan 4.5 and 7) — a hard release gate
 
-1. **Placement if Finder ignores `SubIFDs`:** the only other place measured is a directory chained after IFD0, which ImageIO also uses but which makes ImageIO misreport the RAW's `Compression` and `Orientation`. Moving the RAW out of IFD0 (the layout DNG converters use) would rewrite the file's structure and was not built.
-2. **ImageIO on iOS describes a DNG with a preview by the preview's `Depth` (and, for a DNG it can't decode, its size).** Measured in the Simulator only; device check 19 says whether a real DNG with the app's preview reads at its full size on iOS. If it reads at the preview's size, the preview would change how the RAW file is described to apps, which may decide its fate.
-3. **JPEG quality 0.8 then 0.6** is an assumption for a picture shown at thumbnail size; device check 19 records the sizes it gives.
-4. **Burst cost:** each burst frame now decodes its RAW once more for the preview. If device check 19 shows the burst rate drop by more than the plan accepts, the choice is the owner's (the preview stays on every DNG per the decision; the build has no switch).
-5. **String 146** names Finder and Files; until device check 19 it says what the preview is for, not what was seen.
+Made in the first sitting with the phone, on a build of the integrated branch from the Mac. A RAW, a RAW pair, a burst frame, a bracket frame, a Lock Screen camera RAW and a signed RAW, taken in each of the four orientations and with the front camera mirrored, and **a control: the same scene saved by a build without the preview.**
+
+1. Moved to a Mac (macOS 27): Finder's icon view and Quick Look show the preview as the thumbnail (and not for the control); Preview and `sips` open the file; `exiftool -a -G1 -u` lists exactly the allowlist with the preview's directory, and nothing in its JPEG beyond `DNGPreviewRules`.
+2. On the iPhone and an iPad: Files shows the preview as the thumbnail (and not for the control).
+3. **ImageIO on the device:** `PixelWidth` and `PixelHeight` of the app's DNG equal the RAW's (`DefaultCropSize`), with and without the preview. (In the Simulator a hand-built DNG reads at the preview's size, and every DNG with a preview reads `Depth` 8.)
+4. **Photos on the iPhone and the Mac at 100%:** the photo shows RAW detail, not the 1024-px preview, compared with the control.
+5. The file-compatibility checks (#58) on those files: `scripts/check-file-compat.sh` with `exiftool`, `dng_validate` and `c2patool`.
+6. The signature verifies; the preview is upright for every orientation and for the mirrored front camera.
+7. What it costs: the preview's size in bytes (within 300,000), its long side, and which quality and size it took; the time from Photo Details › Timing › Making the Preview; the burst rate with it against the control build (`docs/TESTING.md`, "Burst rate"); the Lock Screen camera's memory during the step.
+
+**Pass:** all of the above. In particular, 3 and 4 hold, Finder and Files show the preview where the control has none, the tag set is the allowlist's, the signature verifies, the preview is upright, and the burst rate drops by less than a tenth. **Fail:** fixed, or the preview removed (decision 1). If Finder ignores the `SubIFDs` preview: no preview in 1.1.0 (decision 2). If only Files or only Finder shows it: strings 146 and 147 and the `docs/PRIVACY.md` sentence say only what was seen (decision 4).
+
+## Questions that were open (all decided on 2026-11-30)
+
+1. Decided (decision 2 above): if Finder ignores `SubIFDs`, no preview in 1.1.0.
+2. Decided (decision 1 above): ImageIO's pixel size on the device and Photos at 100% are required criteria of check 19.
+3. Decided (decision 3 above): qualities 0.8, 0.6, 0.4, then 768 px, provisional until check 19.
+4. Decided (decision 3 above): the burst rate may drop by less than a tenth.
+5. Decided (decision 4 above).
 
 ## Results (2026-11-29 and 30, iOS 27.2 Simulator, Xcode 27.2, the Mac's Simulator slots)
 
