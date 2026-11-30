@@ -2328,7 +2328,9 @@ final class NopeAppUITests: XCTestCase {
 
     /// The drive strip's word of that name (docs/design/BUILD-SPEC.md, 3.5): the lowest button
     /// with the label, since the status line may show the selected mode's name too, scrolled
-    /// into view at the largest text sizes.
+    /// into view at the largest text sizes, and, where the strip's row scrolls sideways (a
+    /// 402-point iPhone, with 8 points between the words: issue #169), scrolled wholly into the
+    /// row, because a tap goes to the middle of the word's frame.
     @MainActor
     func driveStripWord(_ app: XCUIApplication, _ name: String) -> XCUIElement {
         let matches = app.buttons.matching(NSPredicate(format: "label == %@", name))
@@ -2336,11 +2338,27 @@ final class NopeAppUITests: XCTestCase {
         var swipes = 0
         while swipes < 6 {
             let lowest = matches.allElementsBoundByIndex.max { $0.frame.minY < $1.frame.minY }
-            if let lowest, lowest.isHittable { return lowest }
+            if let lowest, lowest.isHittable { return scrolledIntoTheStrip(app, lowest) }
             app.swipeUp()
             swipes += 1
         }
         return matches.firstMatch
+    }
+
+    /// The word, after the strip's sideways row is scrolled until the word is wholly in it; the
+    /// word itself when the row doesn't scroll.
+    @MainActor
+    private func scrolledIntoTheStrip(_ app: XCUIApplication, _ word: XCUIElement) -> XCUIElement {
+        let row = app.scrollViews["driveStripScroll"]
+        guard row.exists else { return word }
+        var swipes = 0
+        while swipes < 4 {
+            let frame = word.frame, visible = row.frame
+            if frame.minX >= visible.minX - 1, frame.maxX <= visible.maxX + 1 { break }
+            if frame.maxX > visible.maxX { row.swipeLeft() } else { row.swipeRight() }
+            swipes += 1
+        }
+        return word
     }
 
     /// Chooses a drive mode on the drive strip, which replaced the quick-controls tray's Drive
