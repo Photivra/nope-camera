@@ -11,6 +11,11 @@ struct ShortcutTests {
         try await Task.sleep(for: .seconds(3600))
     }
 
+    /// A sleep in which the inbox's start timeout (``ShortcutInbox/startTimeoutSeconds``) passes
+    /// at once and every other wait, such as a request's limit for its photos (issue #149), never
+    /// does.
+    static let startTimeoutPassesAtOnce = WaitLog.sleep(WaitLog(), ending: [ShortcutInbox.startTimeoutSeconds])
+
     /// A model that has started, with the fake save pipeline (no signer, so photos are unsigned).
     func makeModel(
         _ backend: ScriptedBackend = ScriptedBackend(capabilities: CameraModelTests.oneLens),
@@ -318,8 +323,8 @@ struct ShortcutTests {
         let ticker = Ticker()
         let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
         let model = await makeModel(backend, sleep: { _ in await ticker.sleep() })
-        // The timeouts pass at once: a request left waiting in the queue would end at once.
-        let inbox = ShortcutInbox(sleep: { _ in })
+        // The start timeouts pass at once: a request left waiting in the queue would end at once.
+        let inbox = ShortcutInbox(sleep: Self.startTimeoutPassesAtOnce)
         let server = Task { await model.serveShortcuts(from: inbox) }
         defer { server.cancel() }
         await waitUntil { inbox.isServed }
@@ -337,7 +342,7 @@ struct ShortcutTests {
         let ticker = Ticker()
         let backend = ScriptedBackend(capabilities: CameraModelTests.twoLenses)
         let model = await makeModel(backend, sleep: { _ in await ticker.sleep() })
-        let inbox = ShortcutInbox(sleep: { _ in })
+        let inbox = ShortcutInbox(sleep: Self.startTimeoutPassesAtOnce)
         let server = Task { await model.serveShortcuts(from: inbox) }
         defer { server.cancel() }
         await waitUntil { inbox.isServed }
@@ -386,8 +391,8 @@ struct ShortcutTests {
     @Test func aRequestTakenAtOnceDoesNotTimeOut() async {
         let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
         let model = await makeModel(backend)
-        // The timeouts pass at once, but the camera screen already waits for the request.
-        let inbox = ShortcutInbox(sleep: { _ in })
+        // The start timeouts pass at once, but the camera screen already waits for the request.
+        let inbox = ShortcutInbox(sleep: Self.startTimeoutPassesAtOnce)
         let server = Task { await model.serveShortcuts(from: inbox) }
         defer { server.cancel() }
         await settle()

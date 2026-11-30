@@ -104,7 +104,7 @@ struct ShutterHolds: Equatable {
         // The press was canceled while it was down: its release, however late, is not a press of
         // the shutter. Without this a hardware press that closed the viewer could take a photo
         // when its release came after the app gave the buttons back or became inactive.
-        if number == latest, latestCanceled[source, default: 0] >= number { return .stale }
+        if number == latest, let canceled = latestCanceled[source], canceled >= number { return .stale }
         latestRelease[source] = max(latestRelease[source, default: 0], number)
         return number == latest ? .current : .early
     }
@@ -115,8 +115,8 @@ struct ShutterHolds: Equatable {
     /// - Parameter source: The shutter.
     /// - Returns: Whether a press was down and is now ended.
     mutating func cancel(_ source: ShutterSource) -> Bool {
-        guard isHeld(source) else { return false }
-        let latest = latestPress[source, default: 0]
+        // A source that is held has a press.
+        guard isHeld(source), let latest = latestPress[source] else { return false }
         latestRelease[source] = latest
         latestCanceled[source] = latest
         return true

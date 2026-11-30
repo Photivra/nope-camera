@@ -268,8 +268,9 @@ extension CameraModel {
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 let answer = FirstAnswer(continuation)
+                // Canceled once the photos end: a canceled sleep throws, and gives no answer.
                 let timeout = Task {
-                    try? await sleep(limitSeconds)
+                    guard (try? await sleep(limitSeconds)) != nil else { return }
                     answer.give(false)
                 }
                 Task {
@@ -362,7 +363,7 @@ extension CameraModel {
         }
         let shot = ShortcutShot()
         if request.delaySeconds == 0 {
-            guard await takeWithinLimit(waitSeconds(), inbox: inbox, { await self.takeFocusBracket(settings, recording: shot) })
+            guard await takeWithinLimit(waitSeconds(), inbox: inbox, { shot.began = await self.takeFocusBracket(settings) })
             else { return .photoNotConfirmed }
             // Checked above that it can be taken, so only a missing save pipeline stops it here,
             // and the capture status says so.
@@ -378,20 +379,18 @@ extension CameraModel {
         return focusBracketOutcome
     }
 
-    /// Takes a request's focus bracket, and records whether it began.
-    ///
-    /// At the end of a countdown, the bracket begins only when a photo can be taken and the lens
-    /// can take a focus bracket; whether it began is recorded before it runs, so a request
-    /// waiting on the countdown reads it as soon as the countdown ends. It is recorded again when
-    /// the bracket returns, with what ``takeFocusBracket(_:)`` says: whether it began, or a
-    /// missing save pipeline stopped it.
+    /// Takes a request's focus bracket at the end of its countdown, and records whether it
+    /// began: only when a photo can be taken and the lens can take a focus bracket. It is
+    /// recorded before the bracket runs, so a request waiting on the countdown reads it as soon
+    /// as the countdown ends; a missing save pipeline that stops the bracket then says so in the
+    /// capture status, which the request answers.
     ///
     /// - Parameters:
     ///   - settings: The focus bracket.
     ///   - shot: Where whether it began is recorded.
     private func takeFocusBracket(_ settings: FocusBracketSettings, recording shot: ShortcutShot) async {
         shot.began = canCapture && canFocusBracket
-        shot.began = await takeFocusBracket(settings)
+        await takeFocusBracket(settings)
     }
 
     /// The outcome of the focus bracket a request just took: stopped with its count when it

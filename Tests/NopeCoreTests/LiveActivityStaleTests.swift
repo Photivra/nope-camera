@@ -203,6 +203,7 @@ struct LiveActivityStaleTests {
         coordinator.isInForeground = true
         coordinator.apply(model)
         #expect(presenter.updates.count == 1, "nothing changed on screen")
+        clock.advance(by: 1)
         coordinator.isInForeground = false
         coordinator.apply(model)
         #expect(presenter.updates.count == 2)

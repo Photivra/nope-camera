@@ -77,9 +77,10 @@ public final class LiveActivityCoordinator {
     /// foreground: a paused series' stale date counts from it (issue #150).
     @ObservationIgnored private var leftScreenAt: ContinuousClock.Instant?
 
-    /// Whether the shown content was last sent while the app was in the foreground, so it is sent
-    /// once more when the app leaves, with a stale date counted from then (issue #150).
-    @ObservationIgnored private var sentInForeground = true
+    /// When the app had left the screen as the shown content was last sent (``leftScreenAt``
+    /// then), so the content is sent once more each time the app leaves, with a stale date
+    /// counted from then (issue #150).
+    @ObservationIgnored private var sentLeftScreenAt: ContinuousClock.Instant?
 
     /// Whether the system refused to start an activity for the run that runs now, so it isn't
     /// asked again until that run ends.
@@ -233,7 +234,7 @@ public final class LiveActivityCoordinator {
     private func sent(_ content: LiveActivityContent) {
         shown = content
         lastSent = clock.now()
-        sentInForeground = isInForeground
+        sentLeftScreenAt = leftScreenAt
     }
 
     /// Starts an activity for the content, if it starts one and Live Activities are on and
@@ -277,7 +278,7 @@ public final class LiveActivityCoordinator {
     private func update(_ shown: LiveActivityContent, to content: LiveActivityContent, model: CameraModel) {
         let changesOnlyCounts =
             content.phase == shown.phase && content.total == shown.total && content.isNightMode == shown.isNightMode
-        let leftScreenSinceSent = !isInForeground && sentInForeground
+        let leftScreenSinceSent = leftScreenAt != nil && leftScreenAt != sentLeftScreenAt
         if changesOnlyCounts, !resendsDates, !leftScreenSinceSent {
             guard content.taken != shown.taken || content.saved != shown.saved else { return }
             let sinceLast = clock.now() - lastSent
