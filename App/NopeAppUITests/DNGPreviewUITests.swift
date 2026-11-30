@@ -49,8 +49,12 @@ extension NopeAppUITests {
     func testPreviewRowForARAWPairBelongsToTheRAW() throws {
         let app = launch("manual", extraArguments: Self.detailsKept)
         checkPreviewRow(app)
+        // One size line: every element that reads it (the row, and the text inside it) is on
+        // the RAW file's row.
         let sizes = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "of which preview"))
-        XCTAssertEqual(sizes.count, 1)
+        let frames = sizes.allElementsBoundByIndex.map(\.frame)
+        XCTAssertFalse(frames.isEmpty)
+        XCTAssertTrue(frames.allSatisfy { $0.intersects(frames[0]) }, "\(frames)")
         let heif = element(app, containing: "HEIF, ")
         XCTAssertTrue(heif.exists)
         XCTAssertFalse(heif.label.contains("preview"), heif.label)

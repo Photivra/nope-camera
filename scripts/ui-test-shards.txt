@@ -275,6 +275,7 @@
 5 5 NopeAppUITests/testNightSearchRightToLeft 44e 68e
 6 2 NopeAppUITests/testNoPhotoSizeRowWhenEveryLensHasRAW 18 15
 2 1 NopeAppUITests/testNoPillRepeatsManualControlsOrTheDriveStrip 56e 57e
+4 2 NopeAppUITests/testNoPreviewRowForAHEIF 42e 38e
 2 1 NopeAppUITests/testNotSignedOnlyWhenSigningFailed 51e 52e
 5 1 NopeAppUITests/testOneLongPinchCrossesThreeLenses 34e 48e
 6 5 NopeAppUITests/testOnlyTheAppForgetsThatAstroTurnedNightModeOn 300e 300e
@@ -304,6 +305,11 @@
 2 4 NopeAppUITests/testPresetsInRightToLeftLayout 62 53
 2 2 NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete 147 162
 3 5 NopeAppUITests/testPressingADisabledLensDuringTheCountdownChangesNothing 62e 62e
+2 4 NopeAppUITests/testPreviewRowAtTheLargestTextSize 84e 61e
+5 3 NopeAppUITests/testPreviewRowForARAW 102e 43e
+3 1 NopeAppUITests/testPreviewRowForARAWPairBelongsToTheRAW 52e 52e
+4 2 NopeAppUITests/testPreviewRowInNightModeIsAllRed 116e 58e
+1 4 NopeAppUITests/testPreviewRowRightToLeft 101e 44e
 4 3 NopeAppUITests/testPrivacyPolicyIsAnHTTPSLink 54e 60e
 1 5 NopeAppUITests/testProToolsGrowsWithTheLargestTextSize 65 74
 6 2 NopeAppUITests/testProToolsHasNoBracketing 49 57
