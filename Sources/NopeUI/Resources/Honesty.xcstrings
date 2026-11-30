@@ -402,11 +402,11 @@
       "comment" : "Spoken format name for the no-RAW fallback. JPEG is a file format name.",
       "extractionState" : "manual"
     },
-    "JPEG, %lld pixels" : {
-      "comment" : "VoiceOver reading of the value of the Preview for file browsers row in the photo details, such as JPEG, 1024 pixels. JPEG is a file format name. Draft wording for the Honesty review (issue #131).",
+    "Preview for file browsers, JPEG, %@ pixels" : {
+      "comment" : "VoiceOver label of the Preview for file browsers row in the photo details: the row's title, then its value with pixels in full, such as Preview for file browsers, JPEG, 1024 pixels. JPEG is a file format name. Draft wording for the Honesty review (issue #131).",
       "extractionState" : "manual"
     },
-    "JPEG, %lld px" : {
+    "JPEG, %@ px" : {
       "comment" : "In the photo details: the value of the Preview for file browsers row, its format and the pixels on its longest side, such as JPEG, 1024 px. px is the short form of pixels. JPEG is a file format name. Draft wording for the Honesty review (issue #131).",
       "extractionState" : "manual"
     },

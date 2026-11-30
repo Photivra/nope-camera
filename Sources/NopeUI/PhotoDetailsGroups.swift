@@ -414,6 +414,7 @@ struct FilesSection: View {
                     note: Self.facts(of: file))
                 if let preview = file.preview {
                     DetailRow(title: Self.previewTitle, value: Self.value(of: preview))
+                        .accessibilityLabel(Self.spokenRow(of: preview))
                         .accessibilityIdentifier("details.preview")
                 }
             }
@@ -447,15 +448,25 @@ struct FilesSection: View {
         return Text("\(size), of which preview \(share)", tableName: "Honesty", bundle: .module, comment: "In the photo details: the RAW file's size, and how much of it is the preview for file browsers, such as 24.6 MB, of which preview 0.2 MB. Both placeholders are sizes in the system's file size format. Draft wording for the Honesty review (issue #131).")
     }
 
-    /// The preview's format and longest side, such as "JPEG, 1024 px" (string 145), read by
-    /// VoiceOver with "pixels" in full.
+    /// The preview's format and longest side, such as "JPEG, 1024 px" (string 145), the number
+    /// without grouping, as the design writes it.
     ///
     /// - Parameter preview: The preview.
     /// - Returns: The text.
     static func value(of preview: PhotoDetails.Preview) -> Text {
-        let side = preview.longestSide
+        let side = preview.longestSide.formatted(.number.grouping(.never))
         return Text("JPEG, \(side) px", tableName: "Honesty", bundle: .module, comment: "In the photo details: the value of the Preview for file browsers row, its format and the pixels on its longest side, such as JPEG, 1024 px. px is the short form of pixels. JPEG is a file format name. Draft wording for the Honesty review (issue #131).")
-            .accessibilityLabel(Text("JPEG, \(side) pixels", tableName: "Honesty", bundle: .module, comment: "VoiceOver reading of the value of the Preview for file browsers row in the photo details, such as JPEG, 1024 pixels. JPEG is a file format name. Draft wording for the Honesty review (issue #131)."))
+    }
+
+    /// What VoiceOver reads for the preview's row: its title and value, with "px" said as
+    /// "pixels" (design, section 19). The visible texts are left as they are, so their size
+    /// matches what they show.
+    ///
+    /// - Parameter preview: The preview.
+    /// - Returns: The label.
+    static func spokenRow(of preview: PhotoDetails.Preview) -> Text {
+        let side = preview.longestSide.formatted(.number.grouping(.never))
+        return Text("Preview for file browsers, JPEG, \(side) pixels", tableName: "Honesty", bundle: .module, comment: "VoiceOver label of the Preview for file browsers row in the photo details: the row's title, then its value with pixels in full, such as Preview for file browsers, JPEG, 1024 pixels. JPEG is a file format name. Draft wording for the Honesty review (issue #131).")
     }
 
     /// A file's pixels, bit depth and, for a developed copy, color space and quality; for a RAW,
