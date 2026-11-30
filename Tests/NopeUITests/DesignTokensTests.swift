@@ -1,5 +1,5 @@
 import Foundation
-import NopeCore
+@testable import NopeCore
 import SwiftUI
 import Testing
 
@@ -381,6 +381,24 @@ struct DesignTokensTests {
     /// In every provided theme the quiet color is the palette's secondary text, which is at least
     /// 4.5:1 on the theme's background (release-1.1.md, 1.2, "In a theme"), so the 3:1 floor
     /// holds with the same margin. Measured on screen by group T2, once a theme can be chosen.
+    /// The token itself follows a theme: drawn through a store of its own (so the other tests
+    /// keep drawing Standard), `quietControl` is the palette's secondary text in every provided
+    /// theme other than Standard, `#767676` with Standard, and Standard again in Night Mode.
+    @MainActor
+    @Test func quietControlReadsTheThemesSecondaryText() {
+        let store = NopeThemeState.Store()
+        #expect(Self.hex(NopeColor.quietControl(drawing: store.drawn)) == "#767676FF")
+        for theme in NopeTheme.provided where !theme.isStandard {
+            store.draw(theme, isNightMode: false)
+            let palette = theme.palette
+            #expect(NopeColor.quietControl(drawing: store.drawn) == NopeColor.swatch(palette.labelSecondary), "\(theme)")
+            #expect(Self.hex(NopeColor.quietControl(drawing: store.drawn)) == palette.labelSecondary.description + "FF")
+        }
+        store.draw(.red, isNightMode: true)
+        #expect(Self.hex(NopeColor.quietControl(drawing: store.drawn)) == "#767676FF")
+        #expect(NopeThemeState.drawn.theme == .standard)
+    }
+
     @Test(arguments: NopeTheme.provided)
     func quietColorHoldsInEveryTheme(theme: NopeTheme) {
         let palette = theme.palette
@@ -497,7 +515,7 @@ struct NopeControlAppearanceTests {
         #expect(quiet == standard)
     }
 
-    /// No other button changes: the standard prominence is the 1.0.0 look in every state.
+    /// No other button changes: the default prominence is standard, the 1.0.0 look in every state.
     @Test(arguments: [NopeIdleFill.control, .tile, .backing, .none], [false, true])
     func standardProminenceIsTheDefault(idleFill: NopeIdleFill, isNightMode: Bool) {
         for increaseContrast in [false, true] {

@@ -77,7 +77,15 @@ None added. The label "Show Controls", its comment and its use as the shutter's 
 - `manual/en-US/clean-view.md`: the text names the button but not its colors, so no wording changes. Its `tests:` front matter could add `NopeAppUITests/testShowControlsIsQuietAndReadableInCleanView`, `testShowControlsIsQuietAndRedInNightMode` and `testShowControlsWithIncreaseContrastIsFullStrength`. Its figure is MP's (above).
 - No other topic describes the button's look.
 
-## Open for the owner or the design lead
+## The design lead's review (2026-11-29), and the owner's decisions
 
-- Nothing blocks. Decisions 1 and 2 were built as (a), as the design draws them.
-- The design's 1.2 table writes the Increase Contrast outline as "today's look"; the figure draws it 1.5 pt. The build keeps today's 1 pt (`NopeSize.outline`), since "today's look" is what the table and the plan's acceptance row ask. A 1.5 pt outline there would be a one-line change.
+Verdict: merge. The owner decided that Increase Contrast keeps the 1 pt outline, and that Night Mode with Increase Contrast stays as built (a 1.5 pt ring and the eye in the full red, no fill). Review items, fixed in a new commit:
+
+1. `quietControlReadsTheThemesSecondaryText` draws every provided theme through a `NopeThemeState.Store` of its own and expects `NopeColor.quietControl(drawing:)` to be the palette's secondary text (`#767676` with Standard and in Night Mode). `quietControl` now reads through `quietControl(drawing:)`, and `themed` has a `drawing:` form, so a test can pass its own store; the shared store stays Standard.
+2. The two clean-view UI tests also sample the ring at 0, 90, 180 and 270 degrees (radius 26 pt less 0.75 pt, the strongest pixel across the ring's width) and expect each at least 3:1 against the background.
+3. The gallery test asserts that the quiet sample and the Increase Contrast sample are wholly on screen after scrolling.
+4. The UI tests measure with `MeasuredContrast.ratio(ofRGBA:)` on the pixels they already drew, not a second drawing.
+5. The `standardProminenceIsTheDefault` comment reads "the default prominence is standard".
+6. tokens.md and the `quiet(isNightMode:increaseContrast:)` doc comment give the Increase Contrast row as "12.63:1 on its fill; outline 9.68:1 on black".
+
+Runs after the fixes (iOS 27.2 Simulator): `build-for-testing` NopeApp on iPhone 18 Pro passes; `DesignTokensTests`, `NopeControlAppearanceTests` and `NopeButtonStylesTests`, 38 tests, pass; the three `CleanViewContrastUITests` pass once each on iPhone 18 Pro and on iPad Air 11-inch (M4), with the ring measured at 4.62:1 and, in Night Mode, 3.57:1 on both devices. `check-architecture.sh` and `ui-test-shards.sh check` pass. `scripts/ui-test-shards.txt` is unchanged.

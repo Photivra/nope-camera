@@ -154,7 +154,7 @@ struct NopeControlAppearance: Equatable {
     /// | State | Fill | Ring and symbol | On black |
     /// | --- | --- | --- | --- |
     /// | Normal | none | ``NopeColor/quietControl`` (`#767676` with Standard) | 4.62:1 |
-    /// | Increase Contrast | the standard look (`nil`) | | 21:1 and 9.68:1 |
+    /// | Increase Contrast | the standard look (`nil`) | | 12.63:1 on its fill; outline 9.68:1 on black |
     /// | Night Mode | none | ``NopeColor/nightOutlineUnderMultiply`` (`#CC0000`) | 3.57:1 |
     /// | Night Mode with Increase Contrast | none | ``NopeColor/label`` (`#FF0000`) | 5.25:1 |
     ///

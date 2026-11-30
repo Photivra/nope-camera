@@ -195,7 +195,7 @@ States for every custom type: normal, pressed, selected, disabled (opacity 0.4),
 | State | Fill | Ring (`quietOutline`, 1.5 pt) and symbol | On black |
 | --- | --- | --- | --- |
 | Normal | none | `quietControl` (`#767676`; the secondary text in a theme) | 4.62:1 |
-| Increase Contrast | `controlFill` | symbol `label`, the standard 1 pt outline in `labelSecondary` (the standard look) | 21:1 and 9.68:1 |
+| Increase Contrast | `controlFill` | symbol `label`, the standard 1 pt outline in `labelSecondary` (the standard look) | 12.63:1 on its fill; outline 9.68:1 on black |
 | Night mode | none | `nightOutlineUnderMultiply` (`#CC0000` under the multiply) | 3.57:1 |
 | Night mode with Increase Contrast | none | `label` (`#FF0000` under the multiply) | 5.25:1 |
 

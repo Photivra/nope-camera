@@ -81,6 +81,45 @@ extension NopeAppUITests {
         return count
     }
 
+    /// The least contrast against the background at four points of the ring (0, 90, 180 and 270
+    /// degrees), each the strongest pixel within half the ring's width of its center line, 26 pt
+    /// less half of 1.5 pt from the frame's center. The strongest-pixel measurement alone can be
+    /// met by the eye, so this checks that the ring itself reaches the contrast too.
+    ///
+    /// - Parameters:
+    ///   - bytes: The frame's pixels, four bytes each.
+    ///   - width: The frame's width in pixels.
+    ///   - height: The frame's height in pixels.
+    ///   - scale: Pixels per point.
+    ///   - background: The background's color.
+    /// - Returns: The least of the four points' contrasts.
+    private func ringContrast(
+        _ bytes: [UInt8], width: Int, height: Int, scale: CGFloat, background: (red: Int, green: Int, blue: Int)
+    ) -> Double {
+        func luminance(_ red: Int, _ green: Int, _ blue: Int) -> Double {
+            MeasuredContrast.relativeLuminance(red: UInt8(red), green: UInt8(green), blue: UInt8(blue))
+        }
+        let backgroundLuminance = luminance(background.red, background.green, background.blue)
+        let center = CGPoint(x: CGFloat(width) / 2, y: CGFloat(height) / 2)
+        let radius = (26 - 0.75) * scale
+        let halfWidth = 0.75 * scale
+        var least = Double.infinity
+        for (dx, dy) in [(1.0, 0.0), (0.0, 1.0), (-1.0, 0.0), (0.0, -1.0)] {
+            var strongest = 1.0
+            for step in stride(from: -halfWidth, through: halfWidth, by: 1) {
+                let x = Int((center.x + dx * (radius + step)).rounded(.down))
+                let y = Int((center.y + dy * (radius + step)).rounded(.down))
+                guard x >= 0, x < width, y >= 0, y < height else { continue }
+                let offset = (y * width + x) * 4
+                let ratio = MeasuredContrast.ratio(
+                    luminance(Int(bytes[offset]), Int(bytes[offset + 1]), Int(bytes[offset + 2])), backgroundLuminance)
+                strongest = max(strongest, ratio)
+            }
+            least = min(least, strongest)
+        }
+        return least
+    }
+
     /// Opens clean view from Q and returns Show Controls, checked for its label, size and target.
     @MainActor
     private func showControlsInCleanView(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
@@ -110,9 +149,12 @@ extension NopeAppUITests {
         let background = try XCTUnwrap(mostCommonColor(bytes))
         XCTAssertTrue(
             max(background.red, background.green, background.blue) <= 2, "no fill: the row's black shows, not \(background)")
-        let measured = try XCTUnwrap(MeasuredContrast.ratio(of: image))
-        NSLog("Show Controls, quiet: measured %.2f:1", measured)
+        let measured = try XCTUnwrap(MeasuredContrast.ratio(ofRGBA: bytes))
+        let ring = ringContrast(
+            bytes, width: image.width, height: image.height, scale: CGFloat(image.width) / show.frame.width, background: background)
+        NSLog("Show Controls, quiet: measured %.2f:1, ring %.2f:1", measured, ring)
         XCTAssertGreaterThanOrEqual(measured, Self.quietMinimumContrast)
+        XCTAssertGreaterThanOrEqual(ring, Self.quietMinimumContrast, "the ring at 0, 90, 180 and 270 degrees")
         XCTAssertLessThan(measured, 7, "the quiet gray (4.62:1), not the standard white symbol")
         try audit(app)
         show.tap()
@@ -132,9 +174,12 @@ extension NopeAppUITests {
         let background = try XCTUnwrap(mostCommonColor(bytes))
         XCTAssertTrue(
             max(background.red, background.green, background.blue) <= 2, "no fill: black shows, not \(background)")
-        let measured = try XCTUnwrap(MeasuredContrast.ratio(of: image))
-        NSLog("Show Controls, quiet in Night Mode: measured %.2f:1", measured)
+        let measured = try XCTUnwrap(MeasuredContrast.ratio(ofRGBA: bytes))
+        let ring = ringContrast(
+            bytes, width: image.width, height: image.height, scale: CGFloat(image.width) / show.frame.width, background: background)
+        NSLog("Show Controls, quiet in Night Mode: measured %.2f:1, ring %.2f:1", measured, ring)
         XCTAssertGreaterThanOrEqual(measured, Self.quietMinimumContrast)
+        XCTAssertGreaterThanOrEqual(ring, Self.quietMinimumContrast, "the ring at 0, 90, 180 and 270 degrees")
         XCTAssertLessThan(measured, 4.5, "the outline's red (3.57:1), not the full night red (5.25:1)")
         try audit(app)
         show.tap()
@@ -159,15 +204,18 @@ extension NopeAppUITests {
                 swipes += 1
             }
             settle()
+            let window = app.windows.firstMatch.frame
+            XCTAssertTrue(window.contains(increased.frame), "the Increase Contrast sample is wholly on screen")
+            XCTAssertTrue(window.contains(quiet.frame), "the quiet sample is wholly on screen")
             XCTAssertEqual(increased.frame.width, 52, accuracy: 0.5)
 
             let quietImage = try XCTUnwrap(cutOut(app, quiet))
-            let quietMeasured = try XCTUnwrap(MeasuredContrast.ratio(of: quietImage))
+            let quietMeasured = try XCTUnwrap(MeasuredContrast.ratio(ofRGBA: try XCTUnwrap(rgba(quietImage))))
             XCTAssertGreaterThanOrEqual(quietMeasured, Self.quietMinimumContrast)
 
             let image = try XCTUnwrap(cutOut(app, increased))
             let bytes = try XCTUnwrap(rgba(image))
-            let measured = try XCTUnwrap(MeasuredContrast.ratio(of: image))
+            let measured = try XCTUnwrap(MeasuredContrast.ratio(ofRGBA: bytes))
             NSLog("Show Controls, Increase Contrast%@: measured %.2f:1 (quiet %.2f:1)", isNight ? ", night" : "", measured, quietMeasured)
             XCTAssertGreaterThan(measured, quietMeasured, "stronger than the quiet look")
             if isNight {
