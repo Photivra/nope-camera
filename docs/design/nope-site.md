@@ -100,7 +100,7 @@ Footer:
 
 > Photivra Nope Camera 1.0.0. This site was built from the public source at commit *(short commit, linked)*. It sets no cookies, runs no JavaScript and loads nothing from other sites.
 >
-> An app from Photivra *(link to photivra.com)*. © 2026 Shackelford Creative, LLC. Photivra, Nope Camera, "nope." and the app icon are trademarks of Shackelford Creative, LLC. The source code is free software under the GNU General Public License, version 3.
+> An app from Photivra *(link to photivra.com)*. © 2026 Shackelford Creative, LLC. Photivra, Nope Camera, the wordmark and the app icon are trademarks of Shackelford Creative, LLC. The source code is free software under the GNU General Public License, version 3.
 >
 > Apple, the Apple logo, iPhone, iPad and Apple Watch are trademarks of Apple Inc., registered in the U.S. and other countries and regions. App Store is a service mark of Apple Inc. This product includes DNG technology under license by Adobe.
 
