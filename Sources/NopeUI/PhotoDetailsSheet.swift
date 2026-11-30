@@ -189,6 +189,7 @@ struct PhotoDetailsSections: View {
             DisclosureGroup {
                 timing(Text("Taking the Photo", bundle: .module, comment: "Timing in the photo details: from pressing the shutter to the camera returning the photo."), details.timings.capture)
                 timing(Text("Developing", bundle: .module, comment: "Timing in the photo details: developing the HEIF and JPEG from the RAW."), details.timings.develop)
+                timing(Text("Making the Preview", bundle: .module, comment: "Timing in the photo details: making the small preview picture inside the RAW file that file browsers show, and placing it in the file."), details.timings.preview)
                 timing(Text("Signing", bundle: .module, comment: "Timing in the photo details: creating the Content Credentials signatures."), details.timings.sign)
                 timing(Text("Reading Back", bundle: .module, comment: "Timing in the photo details: reading every file back and checking its metadata."), details.timings.readBack)
                 timing(Text("Adding to Photos", bundle: .module, comment: "Timing in the photo details: adding the files to the photo library. Photos is the system photo library app."), details.timings.save)

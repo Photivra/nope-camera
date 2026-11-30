@@ -80,6 +80,77 @@ public struct MetadataInventory: Equatable, Sendable {
         }
     }
 
+    /// One picture a DNG holds in a directory reached through `SubIFDs` (`0x014A`): in the app's
+    /// DNG, the small JPEG preview that file browsers show (issue #131). ``TIFFReader`` records one
+    /// for every such directory of a DNG, whatever it holds, so ``MetadataVerifier`` can reject
+    /// anything that isn't exactly the one preview the app writes.
+    ///
+    /// Privacy: it holds the preview's structure and the inventory of the JPEG's own segments
+    /// and tags, never its pixels.
+    public struct EmbeddedPreview: Equatable, Sendable {
+        /// `NewSubFileType`: 1 for a reduced-resolution preview (DNG 1.7, chapter 4), 0 for a
+        /// full-resolution image; `nil` when the directory has none.
+        public let newSubFileType: Int?
+        /// `ImageWidth`, in pixels, or `nil`.
+        public let width: Int?
+        /// `ImageLength`, in pixels, or `nil`.
+        public let height: Int?
+        /// `BitsPerSample`, one value per sample; empty when missing.
+        public let bitsPerSample: [Int]
+        /// `Compression`: 7 for JPEG (TIFF Technical Note 2; DNG 1.7, `Compression`), or `nil`.
+        public let compression: Int?
+        /// `PhotometricInterpretation`: 6 for YCbCr, or `nil`.
+        public let photometricInterpretation: Int?
+        /// `SamplesPerPixel`, or `nil`.
+        public let samplesPerPixel: Int?
+        /// The size of the directory's image data, in bytes: its strips added up; 0 when they
+        /// can't be read.
+        public let byteCount: Int
+        /// The segments and tags of the JPEG the directory's single strip holds, read by
+        /// ``JPEGReader``, or `nil` when the directory isn't JPEG-compressed, has more than one
+        /// strip, or its strip lies outside the file.
+        public let jpeg: MetadataInventory?
+        /// The pixels of a thumbnail inside the JPEG's JFIF segment (its `Xthumbnail` ×
+        /// `Ythumbnail`, JFIF 1.02): 0 when it holds none, as the system encoder writes it.
+        public let jfifThumbnailPixels: Int
+
+        /// Creates a preview record.
+        ///
+        /// - Parameters:
+        ///   - newSubFileType: `NewSubFileType`, or `nil`.
+        ///   - width: The width in pixels, or `nil`.
+        ///   - height: The height in pixels, or `nil`.
+        ///   - bitsPerSample: `BitsPerSample`, or none.
+        ///   - compression: `Compression`, or `nil`.
+        ///   - photometricInterpretation: `PhotometricInterpretation`, or `nil`.
+        ///   - samplesPerPixel: `SamplesPerPixel`, or `nil`.
+        ///   - byteCount: The image data's size in bytes.
+        ///   - jpeg: The JPEG's inventory, or `nil`.
+        ///   - jfifThumbnailPixels: The pixels of a JFIF thumbnail in the JPEG. Defaults to 0.
+        public init(
+            newSubFileType: Int?, width: Int?, height: Int?, bitsPerSample: [Int], compression: Int?,
+            photometricInterpretation: Int?, samplesPerPixel: Int?, byteCount: Int, jpeg: MetadataInventory?,
+            jfifThumbnailPixels: Int = 0
+        ) {
+            self.newSubFileType = newSubFileType
+            self.width = width
+            self.height = height
+            self.bitsPerSample = bitsPerSample
+            self.compression = compression
+            self.photometricInterpretation = photometricInterpretation
+            self.samplesPerPixel = samplesPerPixel
+            self.byteCount = byteCount
+            self.jpeg = jpeg
+            self.jfifThumbnailPixels = jfifThumbnailPixels
+        }
+
+        /// The longest side, in pixels, or `nil` without both sides.
+        public var longestSide: Int? {
+            guard let width, let height else { return nil }
+            return max(width, height)
+        }
+    }
+
     /// Every TIFF tag, in file order.
     public var tags: [Tag]
 
@@ -93,6 +164,11 @@ public struct MetadataInventory: Equatable, Sendable {
     /// The verifier rejects a file with any problem (fail closed).
     public var problems: [String]
 
+    /// For a DNG, every picture in a directory reached through `SubIFDs`, in file order: the
+    /// app's preview for file browsers, when the file has one (issue #131). Empty for HEIF and
+    /// JPEG.
+    public var previews: [EmbeddedPreview]
+
     /// Creates an inventory.
     ///
     /// - Parameters:
@@ -100,11 +176,16 @@ public struct MetadataInventory: Equatable, Sendable {
     ///   - blocks: The container blocks.
     ///   - xmpProperties: The XMP properties.
     ///   - problems: What couldn't be read.
-    public init(tags: [Tag] = [], blocks: [String] = [], xmpProperties: [XMPProperty] = [], problems: [String] = []) {
+    ///   - previews: A DNG's embedded pictures. Defaults to none.
+    public init(
+        tags: [Tag] = [], blocks: [String] = [], xmpProperties: [XMPProperty] = [], problems: [String] = [],
+        previews: [EmbeddedPreview] = []
+    ) {
         self.tags = tags
         self.blocks = blocks
         self.xmpProperties = xmpProperties
         self.problems = problems
+        self.previews = previews
     }
 
     /// Adds everything from another inventory, such as the EXIF block inside a HEIF.
@@ -115,5 +196,6 @@ public struct MetadataInventory: Equatable, Sendable {
         blocks += other.blocks
         xmpProperties += other.xmpProperties
         problems += other.problems
+        previews += other.previews
     }
 }

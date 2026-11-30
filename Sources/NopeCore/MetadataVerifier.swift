@@ -24,6 +24,9 @@ public enum MetadataViolation: Hashable, Sendable {
     case rawImageDataChanged
     /// The DNG has no readable RAW image data, or there was no reference to compare it with.
     case rawImageDataMissing
+    /// An embedded picture that isn't the one preview a DNG may hold (``DNGPreviewRules``): a
+    /// preview in a HEIF or JPEG, a second one, or one that differs, with the reason.
+    case unexpectedPreview(String)
 }
 
 /// Compares a read-back file with its allowlist (AGENTS.md, "Fail closed").
@@ -50,6 +53,8 @@ public enum MetadataVerifier {
                 violations.append(.unexpectedTag(id))
             } else if let rule = allowlist.textRules[id], !rule.accepts(tag.text) {
                 violations.append(.unexpectedValue(id))
+            } else if let expected = DNGPreviewRules.tagValues[id], tag.values != expected {
+                violations.append(.unexpectedValue(id))
             }
         }
         let present = Set(inventory.tags.map { MetadataAllowlist.TagID($0.directory, $0.tag) })
@@ -63,6 +68,7 @@ public enum MetadataVerifier {
                 violations.append(.unexpectedXMPValue(name))
             }
         }
+        violations += previewViolations(inventory.previews, format: allowlist.format)
         violations += readBack.imageIOKeys.filter { !allowlist.allows($0) }.map(MetadataViolation.unexpectedImageIOKey)
         if allowlist.format == .raw {
             if let saved = readBack.file.rawImageData, let expectedRawImageData {
@@ -72,6 +78,22 @@ public enum MetadataVerifier {
             }
         }
         return violations
+    }
+
+    /// Every way a file's embedded pictures differ from the one preview a DNG may hold
+    /// (issue #131). The RAW itself is checked apart: its image data must be the camera's, byte
+    /// for byte, preview or not.
+    ///
+    /// - Parameters:
+    ///   - previews: The pictures the read-back found.
+    ///   - format: The file's format; only a DNG may hold a preview.
+    /// - Returns: The violations; empty with no picture, or with exactly one that follows the
+    ///   rules.
+    static func previewViolations(_ previews: [MetadataInventory.EmbeddedPreview], format: PhotoFormat) -> [MetadataViolation] {
+        guard !previews.isEmpty else { return [] }
+        guard format == .raw else { return [.unexpectedPreview("a preview in a file that may hold none")] }
+        guard previews.count == 1 else { return [.unexpectedPreview("more than one embedded picture")] }
+        return DNGPreviewRules.problems(in: previews[0]).map(MetadataViolation.unexpectedPreview)
     }
 
     /// Whether an allowed XMP property's value is allowed: a property that mirrors a tag follows

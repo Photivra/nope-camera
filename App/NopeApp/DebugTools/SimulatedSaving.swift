@@ -17,6 +17,24 @@ struct SimulatedDeveloper: PhotoDeveloping {
     }
 }
 
+/// Gives the simulated DNG its preview for file browsers, as the app's developer does for every
+/// DNG (issue #131): the placeholder bytes followed by ``previewBytes``, which
+/// ``SimulatedReadBack`` reports as the preview `DNGPreviewWriter` makes. `NopeDevelopTests` cover
+/// the real writer.
+extension SimulatedDeveloper: DNGPreviewing {
+    /// The simulated preview's data: 150,000 bytes, about what a 1024-pixel JPEG takes.
+    static let previewBytes = Data(repeating: 0, count: 150_000)
+
+    /// The simulated preview's longest side, the app's (`DNGPreviewRules.longestSide`).
+    static let previewLongestSide = DNGPreviewRules.longestSide
+
+    /// The placeholder DNG with the simulated preview appended.
+    func addingPreview(to dng: PhotoFile) -> PhotoFile? {
+        guard dng.data == SimulatedCaptureBackend.placeholderPhotoData else { return nil }
+        return PhotoFile(format: .raw, data: dng.data + Self.previewBytes)
+    }
+}
+
 /// Reports a clean file for the first-launch settings, or one with a simulated future system
 /// tag, so the UI tests can show both the saved and the rejected states.
 struct SimulatedReadBack: MetadataReading {
@@ -43,19 +61,43 @@ struct SimulatedReadBack: MetadataReading {
         if let fullTags {
             tags = fullTags.tags(for: file.format, replacing: tags)
         }
+        let previewed = SimulatedCaptureBackend.placeholderPhotoData + SimulatedDeveloper.previewBytes
+        let hasPreview = file.format == .raw && file.data == previewed
+        if hasPreview { tags += Self.previewTags }
         // A file that isn't the placeholder was changed by a breaking signer: it fails.
-        if addsUnexpectedTag || file.data != SimulatedCaptureBackend.placeholderPhotoData {
+        if addsUnexpectedTag || (file.data != SimulatedCaptureBackend.placeholderPhotoData && !hasPreview) {
             tags.append(MetadataInventory.Tag(directory: .primary, tag: Self.futureSystemTag))
         }
         return MetadataReadBack(
             file: MetadataFileReader.Result(
-                inventory: MetadataInventory(tags: tags),
+                inventory: MetadataInventory(tags: tags, previews: hasPreview ? [Self.preview] : []),
                 rawImageData: file.format == .raw ? SimulatedCaptureBackend.placeholderPhotoData : nil),
             imageIOKeys: [],
             // A HEIF or JPEG reports a 12-megapixel size, as ImageIO does, so the Last Photo
             // viewer knows its preview is smaller than the photo.
             image: file.format == .raw ? nil : Self.processedImage)
     }
+}
+
+extension SimulatedReadBack {
+    /// The preview `DNGPreviewWriter` makes, as the project's reader reports it: a 1024 × 768
+    /// JPEG with the segments the system encoder writes.
+    static let preview = MetadataInventory.EmbeddedPreview(
+        newSubFileType: DNGPreviewRules.newSubFileType, width: SimulatedDeveloper.previewLongestSide,
+        height: SimulatedDeveloper.previewLongestSide * 3 / 4, bitsPerSample: DNGPreviewRules.bitsPerSample,
+        compression: DNGPreviewRules.compression, photometricInterpretation: DNGPreviewRules.photometricInterpretation,
+        samplesPerPixel: DNGPreviewRules.samplesPerPixel, byteCount: SimulatedDeveloper.previewBytes.count,
+        jpeg: MetadataInventory(blocks: ["jpeg:APP0:JFIF", "jpeg:DQT", "jpeg:SOF", "jpeg:DHT", "jpeg:SOS", "jpeg:EOI"]))
+
+    /// The preview's tags: `SubIFDs` in IFD0 and the preview's own directory.
+    static let previewTags: [MetadataInventory.Tag] =
+        [MetadataInventory.Tag(directory: .primary, tag: 0x014A)]
+        + [0x00FE, 0x0100, 0x0101, 0x0102, 0x0103, 0x0106, 0x0111, 0x0115, 0x0116, 0x0117].map {
+            MetadataInventory.Tag(directory: .subImage, tag: $0)
+        }
+        + [
+            MetadataInventory.Tag(directory: .subImage, tag: 0x011C, values: [DNGPreviewRules.planarConfiguration]),
+        ]
 }
 
 /// The fuller tag set the UI tests of What's in This Photo use (`-NopeSimulatedFileTags full`,
