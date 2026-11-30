@@ -454,8 +454,16 @@ struct FilesSection: View {
     /// - Parameter preview: The preview.
     /// - Returns: The text.
     static func value(of preview: PhotoDetails.Preview) -> Text {
+        Text(verbatim: valueString(of: preview))
+    }
+
+    /// The words of ``value(of:)``, in the current language.
+    ///
+    /// - Parameter preview: The preview.
+    /// - Returns: The words.
+    static func valueString(of preview: PhotoDetails.Preview) -> String {
         let side = preview.longestSide.formatted(.number.grouping(.never))
-        return Text("JPEG, \(side) px", tableName: "Honesty", bundle: .module, comment: "In the photo details: the value of the Preview for file browsers row, its format and the pixels on its longest side, such as JPEG, 1024 px. px is the short form of pixels. JPEG is a file format name. Draft wording for the Honesty review (issue #131).")
+        return String(localized: "JPEG, \(side) px", table: "Honesty", bundle: .module, comment: "In the photo details: the value of the Preview for file browsers row, its format and the pixels on its longest side, such as JPEG, 1024 px. px is the short form of pixels. JPEG is a file format name. Draft wording for the Honesty review (issue #131).")
     }
 
     /// What VoiceOver reads for the preview's row: its title and value, with "px" said as
@@ -465,8 +473,16 @@ struct FilesSection: View {
     /// - Parameter preview: The preview.
     /// - Returns: The label.
     static func spokenRow(of preview: PhotoDetails.Preview) -> Text {
+        Text(verbatim: spokenRowString(of: preview))
+    }
+
+    /// The words of ``spokenRow(of:)``, in the current language.
+    ///
+    /// - Parameter preview: The preview.
+    /// - Returns: The words.
+    static func spokenRowString(of preview: PhotoDetails.Preview) -> String {
         let side = preview.longestSide.formatted(.number.grouping(.never))
-        return Text("Preview for file browsers, JPEG, \(side) pixels", tableName: "Honesty", bundle: .module, comment: "VoiceOver label of the Preview for file browsers row in the photo details: the row's title, then its value with pixels in full, such as Preview for file browsers, JPEG, 1024 pixels. JPEG is a file format name. Draft wording for the Honesty review (issue #131).")
+        return String(localized: "Preview for file browsers, JPEG, \(side) pixels", table: "Honesty", bundle: .module, comment: "VoiceOver label of the Preview for file browsers row in the photo details: the row's title, then its value with pixels in full, such as Preview for file browsers, JPEG, 1024 pixels. JPEG is a file format name. Draft wording for the Honesty review (issue #131).")
     }
 
     /// A file's pixels, bit depth and, for a developed copy, color space and quality; for a RAW,
