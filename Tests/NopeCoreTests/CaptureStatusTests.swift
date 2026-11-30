@@ -171,42 +171,71 @@ struct CaptureStatusTests {
         let start = ContinuousClock.now
         var rule = CaptureDimming()
         #expect(rule.lastDimming == nil)
-        #expect(!rule.exposureStarted(at: start, isBurstRunning: true))
+        let inABurst = rule.exposureStarted(at: start, isBurstRunning: true)
+        #expect(!inABurst)
         #expect(rule.lastDimming == nil)
-        #expect(rule.exposureStarted(at: start, isBurstRunning: false))
-        #expect(!rule.exposureStarted(at: start + .milliseconds(300), isBurstRunning: false))
+        let first = rule.exposureStarted(at: start, isBurstRunning: false)
+        let tooSoon = rule.exposureStarted(at: start + .milliseconds(300), isBurstRunning: false)
+        #expect(first)
+        #expect(!tooSoon)
         #expect(rule.lastDimming == start)
-        #expect(rule.exposureStarted(at: start + .milliseconds(600), isBurstRunning: false))
+        let later = rule.exposureStarted(at: start + .milliseconds(600), isBurstRunning: false)
+        #expect(later)
         #expect(rule.lastDimming == start + .milliseconds(600))
     }
 
     // MARK: - The pending photo's rules
 
     @Test func aSlowSaveIsAnnouncedAfterOneSecondOnly() {
-        let returned = ContinuousClock.now
-        var pending = PendingPhoto(number: 1, preview: StatusBackend.preview(1), returnedAt: returned)
+        var pending = PendingPhoto(number: 1, preview: StatusBackend.preview(1))
         #expect(PendingPhoto.savingAnnouncementDelay == .seconds(1))
         #expect(pending.phase == .saving)
         #expect(pending.announcesSlowSave)
-        #expect(pending.savingAnnouncementTime == returned + .seconds(1))
-        #expect(!pending.announcesSaving(at: returned))
-        #expect(!pending.announcesSaving(at: returned + .milliseconds(999)))
-        #expect(pending.announcesSaving(at: returned + .seconds(1)))
+        #expect(!pending.announcesSaving(after: .zero))
+        #expect(!pending.announcesSaving(after: .milliseconds(999)))
+        #expect(pending.announcesSaving(after: .seconds(1)))
         // A save that failed in the meantime isn't announced as saving.
         pending.fail(dropsPreview: false)
         #expect(pending.phase == .notSaved)
         #expect(pending.preview == StatusBackend.preview(1))
-        #expect(!pending.announcesSaving(at: returned + .seconds(2)))
+        #expect(!pending.announcesSaving(after: .seconds(2)))
         // A series' photo is never announced (BURST.md: no per-photo speech).
-        let series = PendingPhoto(number: 2, preview: nil, returnedAt: returned, announcesSlowSave: false)
-        #expect(!series.announcesSaving(at: returned + .seconds(5)))
+        let series = PendingPhoto(number: 2, preview: nil, announcesSlowSave: false)
+        #expect(!series.announcesSaving(after: .seconds(5)))
     }
 
     @Test func aMetadataFailureDropsThePreview() {
-        var pending = PendingPhoto(number: 1, preview: StatusBackend.preview(1), returnedAt: .now)
+        var pending = PendingPhoto(number: 1, preview: StatusBackend.preview(1))
         pending.fail(dropsPreview: true)
         #expect(pending.phase == .notSaved)
         #expect(pending.preview == nil)
+    }
+
+    // MARK: - The simulated camera
+
+    @Test func theSimulatedCameraSendsExposuresAndPreviewsLikeADevice() async throws {
+        let lens = ManualFixtures.wide
+        let request = CaptureRequest(lens: lens)
+        let frames = [BracketFrame(iso: 100, exposureDuration: 0.01), BracketFrame(iso: 200, exposureDuration: 0.01)]
+        let with = SimulatedCaptureBackend(permission: .authorized)
+        #expect(with.deliversPreview)
+        #expect(try await with.capturePhoto(request).preview == SimulatedCaptureBackend.placeholderPreview)
+        #expect(try await with.captureBracket(request, frames: frames).map(\.preview) == [SimulatedCaptureBackend.placeholderPreview, SimulatedCaptureBackend.placeholderPreview])
+        with.finishEvents()
+        var events: [CaptureEvent] = []
+        for await event in with.events { events.append(event) }
+        #expect(events == [.exposureStarted, .exposureStarted, .exposureStarted])
+        let without = SimulatedCaptureBackend(permission: .authorized, deliversPreview: false)
+        #expect(try await without.capturePhoto(request).preview == nil)
+        #expect(try await without.captureBracket(request, frames: frames).allSatisfy { $0.preview == nil })
+        // A photo that fails is never exposed.
+        let failing = SimulatedCaptureBackend(permission: .authorized, captureError: .captureFailed)
+        _ = try? await failing.capturePhoto(request)
+        failing.finishEvents()
+        var none: [CaptureEvent] = []
+        for await event in failing.events { none.append(event) }
+        #expect(none.isEmpty)
+        #expect(SimulatedCaptureBackend.placeholderPreview?.width == 4)
     }
 
     // MARK: - The order of events for a photo
@@ -231,7 +260,7 @@ struct CaptureStatusTests {
         await hold.open()
         await waitForActor { await library.isHeld }
         #expect(model.captureStatus == .saving)
-        #expect(model.pendingPhoto == PendingPhoto(number: 1, preview: StatusBackend.preview(1), returnedAt: clock.now))
+        #expect(model.pendingPhoto == PendingPhoto(number: 1, preview: StatusBackend.preview(1)))
         #expect(model.sessionPhotos.photos.isEmpty)
         #expect(model.lastPressPhotos.isEmpty)
         #expect(model.watchStatus == .busy)

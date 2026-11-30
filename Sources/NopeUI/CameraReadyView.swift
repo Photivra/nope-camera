@@ -1350,9 +1350,10 @@ struct CameraReadyView: View {
     /// silent. A quicker save gets only its result, as in 1.0.0. Run for each pending photo.
     private func announceSlowSave() async {
         guard let pending = model.pendingPhoto, pending.phase == .saving else { return }
-        try? await Task.sleep(until: pending.savingAnnouncementTime, clock: .continuous)
+        let start = ContinuousClock.now
+        try? await Task.sleep(for: PendingPhoto.savingAnnouncementDelay)
         guard !Task.isCancelled, let current = model.pendingPhoto, current.number == pending.number,
-            current.announcesSaving(at: model.clock.now())
+            current.announcesSaving(after: .now - start)
         else { return }
         var announcement = AttributedString(PendingPhotoTile.savingAnnouncement)
         announcement.accessibilitySpeechAnnouncementPriority = .low

@@ -846,7 +846,7 @@ public final class CameraModel {
         returnedPhotoCount += 1
         // Privacy: a preview that arrives in the background isn't kept, as for `sessionPhotos`.
         pendingPhoto = PendingPhoto(
-            number: returnedPhotoCount, preview: isInForeground ? photo.preview : nil, returnedAt: now(),
+            number: returnedPhotoCount, preview: isInForeground ? photo.preview : nil,
             announcesSlowSave: manual.intervalProgress == nil && !astro.isRunning)
     }
 

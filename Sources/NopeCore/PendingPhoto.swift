@@ -44,9 +44,6 @@ public struct PendingPhoto: Equatable, Sendable {
     /// Where the save stands.
     public internal(set) var phase: Phase
 
-    /// When the camera returned the photo, on the model's monotonic clock.
-    public let returnedAt: ContinuousClock.Instant
-
     /// Whether a slow save is announced: `false` for a photo of an interval series or an astro
     /// run, which have no per-photo speech (docs/design/BURST.md; design 3.3).
     public let announcesSlowSave: Bool
@@ -56,30 +53,26 @@ public struct PendingPhoto: Equatable, Sendable {
     /// - Parameters:
     ///   - number: The photo's number, from 1.
     ///   - preview: The camera's preview, or `nil` for the neutral tile.
-    ///   - returnedAt: When the camera returned it, on the model's monotonic clock.
     ///   - announcesSlowSave: Whether a save longer than ``savingAnnouncementDelay`` is announced.
-    public init(number: Int, preview: PhotoThumbnail?, returnedAt: ContinuousClock.Instant, announcesSlowSave: Bool = true) {
+    public init(number: Int, preview: PhotoThumbnail?, announcesSlowSave: Bool = true) {
         self.number = number
         self.preview = preview
-        self.returnedAt = returnedAt
         self.announcesSlowSave = announcesSlowSave
         phase = .saving
     }
 
-    /// When "Photo taken. Saving." is due if the photo is still saving then.
-    public var savingAnnouncementTime: ContinuousClock.Instant {
-        returnedAt + Self.savingAnnouncementDelay
-    }
-
-    /// Whether VoiceOver should be told "Photo taken. Saving." at a moment: the photo is still
-    /// saving, its series doesn't forbid per-photo speech, and at least
-    /// ``savingAnnouncementDelay`` has passed since it was returned. An interface asks once, at
-    /// ``savingAnnouncementTime``, so it is said at most once per photo.
+    /// Whether VoiceOver should be told "Photo taken. Saving." once the photo has been saving
+    /// for a time: it is still saving, its series doesn't forbid per-photo speech, and the time
+    /// is at least ``savingAnnouncementDelay``. An interface waits that long from when it first
+    /// sees the photo (its ``number``) and asks once, so it is said at most once per photo.
     ///
-    /// - Parameter instant: The moment, on the model's monotonic clock.
+    /// The model reads no clock for it, so taking a photo reads the clock exactly as in 1.0.0
+    /// and the capture timings of Photo Details are unchanged.
+    ///
+    /// - Parameter elapsed: How long the photo has been saving.
     /// - Returns: Whether to announce it.
-    public func announcesSaving(at instant: ContinuousClock.Instant) -> Bool {
-        phase == .saving && announcesSlowSave && instant >= savingAnnouncementTime
+    public func announcesSaving(after elapsed: Duration) -> Bool {
+        phase == .saving && announcesSlowSave && elapsed >= Self.savingAnnouncementDelay
     }
 
     /// Marks the save as failed.

@@ -10,8 +10,8 @@ import Testing
 /// saves, the not-saved mark exactly as long as the failure's message, and its words.
 @MainActor
 struct CaptureStatusSpotTests {
-    static let saving = PendingPhoto(number: 1, preview: SimulatedCaptureBackend.placeholderPreview, returnedAt: .now)
-    static let savingWithoutPreview = PendingPhoto(number: 1, preview: nil, returnedAt: .now)
+    static let saving = PendingPhoto(number: 1, preview: SimulatedCaptureBackend.placeholderPreview)
+    static let savingWithoutPreview = PendingPhoto(number: 1, preview: nil)
 
     static var notSaved: PendingPhoto {
         var pending = saving
