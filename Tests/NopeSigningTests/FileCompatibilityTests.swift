@@ -413,6 +413,30 @@ struct FixtureRenderer: RAWRendering {
     }
 }
 
+/// The app's developer with a preview writer whose decoder stands in for ImageIO's, which can't
+/// decode a hand-built DNG: every DNG in the matrix gets the preview for file browsers the app
+/// adds (issue #131), placed by the app's own code, so the validators check files with it.
+struct PreviewingFixtureDeveloper: PhotoDeveloping, DNGPreviewing {
+    let developer = RAWDeveloper(renderer: FixtureRenderer())
+    let writer = DNGPreviewWriter(picture: { _, side in CompatibilityRun.previewPicture(side: side) })
+
+    func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, metadata: MetadataPlan)
+        async throws(CaptureError) -> PhotoFile
+    {
+        try await developer.develop(raw, to: format, look: look, metadata: metadata)
+    }
+
+    func develop(
+        _ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, options: DevelopedFileOptions, metadata: MetadataPlan
+    ) async throws(CaptureError) -> PhotoFile {
+        try await developer.develop(raw, to: format, look: look, options: options, metadata: metadata)
+    }
+
+    func addingPreview(to dng: PhotoFile) -> PhotoFile? {
+        writer.addingPreview(to: dng)
+    }
+}
+
 /// Keeps what the pipeline adds to Photos.
 final class RecordingLibrary: PhotoLibrary, @unchecked Sendable {
     private let lock = NSLock()
@@ -424,6 +448,21 @@ final class RecordingLibrary: PhotoLibrary, @unchecked Sendable {
 /// Runs one case through the save pipeline and checks every file it saves.
 enum CompatibilityRun {
     static let appVersion = "0.2.0"
+
+    /// The preview's picture for the matrix: a plain 4:3 sRGB picture at the preview's size.
+    ///
+    /// - Parameter side: The longest side, in pixels.
+    /// - Returns: The picture, or `nil` if Core Graphics can't make it.
+    static func previewPicture(side: Int) -> CGImage? {
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+            let context = CGContext(
+                data: nil, width: side, height: side * 3 / 4, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+        else { return nil }
+        context.setFillColor(red: 0.3, green: 0.5, blue: 0.7, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: side, height: side * 3 / 4))
+        return context.makeImage()
+    }
 
     /// The fixture's size: the DNG's, and the processed fallback's by default.
     static let defaultSize = PhotoDimensions(width: Int(FixtureDNG.size), height: Int(FixtureDNG.size))
@@ -478,7 +517,7 @@ enum CompatibilityRun {
     static func check(_ compatibilityCase: CompatibilityCase) async throws {
         let library = RecordingLibrary()
         let saver = PhotoSaver(
-            developer: RAWDeveloper(renderer: FixtureRenderer()),
+            developer: PreviewingFixtureDeveloper(),
             signer: ContentCredentialsSigner(
                 keyProvider: SimulatorSoftwareKeyProvider(), generator: ClaimGenerator(version: appVersion)),
             reader: ImageIOReadBack(), library: library, appVersion: appVersion)
@@ -502,6 +541,10 @@ enum CompatibilityRun {
         }
         let signed = compatibilityCase.metadata.signsPhotos
         #expect(saved.signature == (signed ? .signed : .unsigned(.turnedOff)), "\(compatibilityCase.name)")
+        // Every DNG holds its preview; HEIF and JPEG hold none (issue #131).
+        for (format, inventory) in saved.metadata {
+            #expect(inventory.previews.count == (format == .raw ? 1 : 0), "\(compatibilityCase.name) \(format)")
+        }
 
         let files = library.files
         let expectedFormats: Set<PhotoFormat> =

@@ -150,11 +150,13 @@ enum CleanFiles {
     /// The directories of a TIFF structure holding every allowed tag of the allowlist, plus any
     /// extra tags.
     static func tiff(
-        for allowlist: MetadataAllowlist, extra: [(TIFFDirectory, UInt16)] = [], includeRawData: Bool = true
+        for allowlist: MetadataAllowlist, extra: [(TIFFDirectory, UInt16)] = [], includeRawData: Bool = true,
+        includePreview: Bool = true
     ) -> TIFFBuilder.Directory {
         var byDirectory: [TIFFDirectory: [(UInt16, TIFFBuilder.Value)]] = [:]
-        let pointers: Set<UInt16> = [0x8769, 0x8825, 0x0111, 0x0117, 0x0144, 0x0145]
-        for id in allowlist.tags where !pointers.contains(id.tag) {
+        let pointers: Set<UInt16> = [0x8769, 0x8825, 0x0111, 0x0117, 0x0144, 0x0145, 0x014A]
+        // The preview's directory is built whole below, with the values its rules require.
+        for id in allowlist.tags where !pointers.contains(id.tag) && id.directory != .subImage {
             let rule = allowlist.textRules[id]
             let value: TIFFBuilder.Value = rule == nil ? .short([1]) : .ascii(text(for: rule))
             byDirectory[id.directory, default: []].append((id.tag, value))
@@ -170,7 +172,54 @@ enum CleanFiles {
         if let gps = byDirectory[.gps] {
             primary.append((0x8825, .directories([TIFFBuilder.Directory(gps)])))
         }
+        if includePreview && allowlist.allows(MetadataAllowlist.TagID(.primary, 0x014A)) {
+            primary.append((0x014A, .directories([previewDirectory()])))
+        }
         return TIFFBuilder.Directory(primary)
+    }
+
+    /// The preview's directory as `DNGPreviewWriter` writes it (issue #131): a 1024 × 768 JPEG,
+    /// with every tag and value `DNGPreviewRules` asks for, plus any extra entries.
+    static func previewDirectory(
+        jpeg: [UInt8] = previewJPEG(), width: UInt32 = 1024, height: UInt32 = 768,
+        replacing: [(UInt16, TIFFBuilder.Value)] = []
+    ) -> TIFFBuilder.Directory {
+        var entries: [(UInt16, TIFFBuilder.Value)] = [
+            (0x00FE, .long([1])), (0x0100, .long([width])), (0x0101, .long([height])), (0x0102, .short([8, 8, 8])),
+            (0x0103, .short([7])), (0x0106, .short([6])), (0x0111, .blobs([jpeg])), (0x0115, .short([3])),
+            (0x0116, .long([height])), (0x0117, .long([UInt32(jpeg.count)])), (0x011C, .short([1])),
+            (0xC71A, .long([2])),
+        ]
+        for (tag, value) in replacing {
+            entries.removeAll { $0.0 == tag }
+            entries.append((tag, value))
+        }
+        return TIFFBuilder.Directory(entries)
+    }
+
+    /// A JPEG with the segments the system encoder writes for a picture, and in its EXIF block only
+    /// the picture's `ColorSpace` and pixel dimensions, plus any extra EXIF tags or segments.
+    static func previewJPEG(
+        extraTags: [(UInt16, TIFFBuilder.Value)] = [], extraSegments: [(UInt8, [UInt8])] = []
+    ) -> [UInt8] {
+        let exifDirectory = TIFFBuilder.Directory(
+            [(0xA001, .short([1])), (0xA002, .long([1024])), (0xA003, .long([768]))] + extraTags)
+        let exif = Array("Exif".utf8) + [0, 0]
+            + TIFFBuilder.build(TIFFBuilder.Directory([(0x8769, .directories([exifDirectory]))]), bigEndian: true)
+        var segments: [(UInt8, [UInt8])] = [
+            (0xE0, Array("JFIF".utf8) + [0, 1, 1, 0, 0, 72, 0, 72, 0, 0]),
+            (0xE1, exif),
+            (0xED, JPEGTestData.emptyIPTC),
+            (0xDB, Array(repeating: 1, count: 65)),
+            (0xC0, [8, 3, 0, 4, 0, 3, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1]),
+            (0xC4, Array(repeating: 0, count: 17)),
+        ]
+        segments += extraSegments
+        var bytes: [UInt8] = [0xFF, 0xD8]
+        for (marker, payload) in segments {
+            bytes += [0xFF, marker, UInt8((payload.count + 2) >> 8), UInt8((payload.count + 2) & 0xFF)] + payload
+        }
+        return bytes + [0xFF, 0xDA, 0, 8, 1, 1, 0, 0, 0x3F, 0] + [0x12, 0x34] + [0xFF, 0xD9]
     }
 
     /// A DNG holding exactly what the allowlist allows.
