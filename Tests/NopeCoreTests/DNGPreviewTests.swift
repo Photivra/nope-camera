@@ -7,7 +7,12 @@ import Testing
 /// verifier accepts exactly the one preview `DNGPreviewRules` describes, and the save gives every
 /// DNG its preview before the read-back and the signature, and saves the DNG without it whenever
 /// the preview fails. `NopeDevelopTests` cover the byte-level writer.
-struct DNGPreviewReadBackTests {
+/// The suite of the DNG's preview in `NopeCore` (plan 3.15, "new DNGPreviewTests").
+enum DNGPreviewTests {}
+
+extension DNGPreviewTests {
+/// What the reader and the verifier make of a DNG's preview.
+struct ReadBack {
     typealias Directory = TIFFBuilder.Directory
 
     static let allowlist = MetadataPlan().allowlist(for: .raw, signed: false)
@@ -130,6 +135,38 @@ struct DNGPreviewReadBackTests {
         #expect(Self.violations(planar) == [.unexpectedValue(MetadataAllowlist.TagID(.subImage, 0x011C))])
     }
 
+    /// The preview's JPEG holds no thumbnail of its own, and what its EXIF states about the
+    /// picture matches the picture.
+    @Test func theJPEGHoldsNoThumbnailAndStatesItsOwnSize() {
+        let thumbnail = Self.dng(jpeg: CleanFiles.previewJPEG(jfifThumbnail: (2, 3)))
+        #expect(MetadataFileReader.read(thumbnail, format: .raw).inventory.previews.first?.jfifThumbnailPixels == 6)
+        #expect(Self.violations(thumbnail) == [.unexpectedPreview("a thumbnail inside its JPEG")])
+        let wide = Self.violations(Self.dng(jpeg: CleanFiles.previewJPEG(width: 1000)))
+        #expect(wide == [.unexpectedPreview("a JPEG value exif 0xA002 that doesn't match the picture")])
+        let colors = Self.violations(Self.dng(jpeg: CleanFiles.previewJPEG(extraTags: [(0xA001, .short([0xFFFF]))])))
+        #expect(colors == [.unexpectedPreview("a JPEG value exif 0xA001 that doesn't match the picture")])
+        // A JPEG that leaves the values out states nothing wrong.
+        let bare = MetadataInventory.EmbeddedPreview(
+            newSubFileType: 1, width: 4, height: 3, bitsPerSample: [8, 8, 8], compression: 7, photometricInterpretation: 6,
+            samplesPerPixel: 3, byteCount: 4, jpeg: MetadataInventory())
+        #expect(DNGPreviewRules.problems(in: bare).isEmpty)
+    }
+
+    /// The JFIF thumbnail's size is read from every APP0 segment before the scan, bounds-checked.
+    @Test func theJFIFThumbnailIsReadSafely() {
+        func segment(_ marker: UInt8, _ payload: [UInt8]) -> [UInt8] {
+            [0xFF, marker, UInt8((payload.count + 2) >> 8), UInt8((payload.count + 2) & 0xFF)] + payload
+        }
+        let jfif = Array("JFIF".utf8) + [0, 1, 1, 0, 0, 72, 0, 72]
+        #expect(TIFFReader.jfifThumbnailPixels(in: [0xFF, 0xD8] + segment(0xE0, jfif + [4, 5]) + [0xFF, 0xDA]) == 20)
+        #expect(TIFFReader.jfifThumbnailPixels(in: [0xFF, 0xD8] + segment(0xE0, Array("JFXX".utf8) + [0] + jfif.dropFirst(5) + [4, 5])) == 0)
+        #expect(TIFFReader.jfifThumbnailPixels(in: [0xFF, 0xD8] + segment(0xE1, jfif + [4, 5])) == 0)
+        #expect(TIFFReader.jfifThumbnailPixels(in: [0xFF, 0xD8] + segment(0xE0, jfif)) == 0)
+        #expect(TIFFReader.jfifThumbnailPixels(in: [0xFF, 0xD8, 0xFF, 0xE0, 0, 40] + jfif) == 0)
+        #expect(TIFFReader.jfifThumbnailPixels(in: [0xFF, 0xD8, 0xFF, 0xE0, 0, 1, 0, 0]) == 0)
+        #expect(TIFFReader.jfifThumbnailPixels(in: [0xFF, 0xD8, 0x00, 0xE0, 0, 4, 0, 0]) == 0)
+    }
+
     @Test func aDNGHoldsAtMostOnePreview() {
         let root = CleanFiles.tiff(for: Self.allowlist, includePreview: false)
         root.entries.append((0x014A, .directories([CleanFiles.previewDirectory(), CleanFiles.previewDirectory()])))
@@ -223,6 +260,8 @@ struct DNGPreviewReadBackTests {
     }
 }
 
+}
+
 /// Makes the preview step's result from a closure, and records what it was given.
 final class PreviewLog: @unchecked Sendable {
     private let lock = NSLock()
@@ -239,7 +278,7 @@ final class PreviewLog: @unchecked Sendable {
 struct PreviewingDeveloper: PhotoDeveloping, DNGPreviewing {
     var base = FakeDeveloper()
     /// What the preview step returns for the DNG it is given.
-    var makes: @Sendable (PhotoFile) -> PhotoFile? = { _ in PhotoFile(format: .raw, data: CleanFiles.dng(for: DNGPreviewSaveTests.allowlist)) }
+    var makes: @Sendable (PhotoFile) -> PhotoFile? = { _ in PhotoFile(format: .raw, data: CleanFiles.dng(for: DNGPreviewTests.Save.allowlist)) }
     let log = PreviewLog()
 
     func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, metadata: MetadataPlan)
@@ -269,7 +308,7 @@ struct PreviewSigner: PhotoSigning {
         let hasPreview = !MetadataFileReader.read(file.data, format: file.format).inventory.previews.isEmpty
         if failsAlways || (failsWithPreview && hasPreview) { throw Failure() }
         guard file.format == .raw else { return try await FakeSigner().sign(file) }
-        let root = CleanFiles.tiff(for: DNGPreviewSaveTests.allowlist, includePreview: hasPreview)
+        let root = CleanFiles.tiff(for: DNGPreviewTests.Save.allowlist, includePreview: hasPreview)
         root.entries.append((0xCD41, .bytes(Array("c2pa".utf8))))
         return PhotoFile(format: .raw, data: Data(TIFFBuilder.build(root)))
     }
@@ -284,7 +323,9 @@ struct PreviewOnlyReader: MetadataReading {
     }
 }
 
-struct DNGPreviewSaveTests {
+extension DNGPreviewTests {
+/// The save: the preview's place in the order, and every way it falls back.
+struct Save {
     static let allowlist = MetadataPlan(appVersion: "0.2.0").allowlist(for: .raw, signed: false)
 
     /// A captured RAW whose DNG is the camera's: no preview.
@@ -328,6 +369,8 @@ struct DNGPreviewSaveTests {
         #expect(details.rawFile?.preview == PhotoDetails.Preview(longestSide: 1024, byteCount: CleanFiles.previewJPEG().count))
         #expect(details.files.first { $0.format == .heif }?.preview == nil)
         #expect(saved.metadata[.raw]?.previews.count == 1)
+        // The time the preview took is in the details, for device check 19.
+        #expect(details.timings.preview != nil)
     }
 
     @Test func aPreviewThatCantBeMadeLeavesTheDNGAsTheCameraWroteIt() async throws {
@@ -438,6 +481,7 @@ struct DNGPreviewSaveTests {
         _ = try await Self.saver(developer: developer, library: library).save(Self.rawPhoto(), settings: heifOnly)
         #expect(developer.log.recorded.isEmpty)
         #expect(await library.added.first?.first?.primary.format == .heif)
+        #expect(SaveTimings().preview == nil && SaveTimings(preview: .zero).preview == .zero)
         let fallback = CapturedPhoto(
             data: CleanFiles.jpeg(for: MetadataPlan(appVersion: "0.2.0").allowlist(for: .jpeg, signed: false)),
             format: .processedFallback(.jpeg), lensID: "front", dimensions: PhotoDimensions(width: 4, height: 3),
@@ -460,4 +504,5 @@ struct DNGPreviewSaveTests {
         #expect(added.allSatisfy { Self.hasPreview($0.first?.primary) })
         #expect(developer.log.recorded.count == 3)
     }
+}
 }

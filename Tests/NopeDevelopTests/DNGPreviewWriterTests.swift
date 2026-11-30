@@ -251,6 +251,27 @@ struct DNGPreviewLayoutTests {
         #expect(Self.insert(Data(offsetsTwice)) == .failure(.unreadable))
     }
 
+    /// A directory that overlaps another, or offsets of free space without their lengths, are
+    /// refused.
+    @Test func overlapsAndUnpairedFreeSpaceAreRefused() {
+        // The EXIF pointer leads into IFD0's own entries.
+        var intoIFD0 = [UInt8](PreviewTestDNG.make())
+        let exif = Self.entryPosition(of: 0x8769, in: intoIFD0)
+        intoIFD0.replaceSubrange(exif + 8..<exif + 12, with: PreviewTestDNG.u32(10, false))
+        #expect(Self.insert(Data(intoIFD0)) == .failure(.unreadable))
+        // A chained directory whose next directory starts inside it.
+        var chain = [UInt8](PreviewTestDNG.make())
+        let start = chain.count + chain.count % 2
+        chain += [UInt8](repeating: 0, count: start - chain.count)
+        chain += PreviewTestDNG.u16(1, false) + [0x03, 0x01, 0x03, 0x00] + [UInt8](repeating: 0, count: 8)
+        chain += PreviewTestDNG.u32(start + 6, false)
+        let count = Int(chain[8]) | Int(chain[9]) << 8
+        chain.replaceSubrange(10 + count * 12..<14 + count * 12, with: PreviewTestDNG.u32(start, false))
+        #expect(Self.insert(Data(chain)) == .failure(.unreadable))
+        let unpaired = PreviewTestDNG.make(extra: [PreviewTestDNG.short(0x0120, [8], false)])
+        #expect(Self.insert(unpaired) == .failure(.unreadable))
+    }
+
     @Test func loopsAndTooManyDirectoriesAreRefused() {
         var looped = [UInt8](PreviewTestDNG.make())
         let count = Int(looped[8]) | Int(looped[9]) << 8
@@ -279,7 +300,8 @@ struct DNGPreviewLayoutTests {
         #expect(Self.insert(PreviewTestDNG.make(), maximumFileSize: 1000) == .failure(.tooLarge))
         // A SHORT offset that would pass 65,535 once moved.
         var short: [UInt8] = Array("II".utf8) + PreviewTestDNG.u16(42, false) + PreviewTestDNG.u32(8, false)
-        short += PreviewTestDNG.directory([PreviewTestDNG.short(0x0120, [65_530], false)], at: 8, false)
+        short += PreviewTestDNG.directory(
+            [PreviewTestDNG.short(0x0120, [65_530], false), PreviewTestDNG.short(0x0121, [2], false)], at: 8, false)
         short += [UInt8](repeating: 0, count: 65_534 - short.count)
         #expect(Self.insert(Data(short)) == .failure(.tooLarge))
         // An IFD0 already holding the most entries a directory can.
@@ -290,32 +312,88 @@ struct DNGPreviewLayoutTests {
         #expect(Self.insert(Data(full)) == .failure(.tooLarge))
     }
 
-    /// SHORT offsets, FreeOffsets, tiles, a chained directory and child directories are all
-    /// moved with the bytes after the new entry, and the result reads back with the same data.
+    /// The SHORT or LONG values of an IFD0 entry of a little-endian file, inline or out of line.
+    static func values(of tag: UInt16, in bytes: [UInt8]) -> [Int] {
+        let at = entryPosition(of: tag, in: bytes)
+        let type = Int(bytes[at + 2]) | Int(bytes[at + 3]) << 8
+        let count = Int(bytes[at + 4]) | Int(bytes[at + 5]) << 8
+        let size = type == 3 ? 2 : 4
+        let start = size * count <= 4 ? at + 8 : (0..<4).reduce(0) { $0 | Int(bytes[at + 8 + $1]) << (8 * $1) }
+        return (0..<count).map { index in
+            (0..<size).reduce(0) { $0 | Int(bytes[start + index * size + $1]) << (8 * $1) }
+        }
+    }
+
+    /// SHORT FreeOffsets, JPEGInterchangeFormat and TileOffsets whose data lies after the new
+    /// entry: each moves by exactly 12 and still points at the same bytes; the tiles, which the
+    /// reader takes as the RAW data, read back the same. A chained directory and the EXIF
+    /// directory move too.
     @Test func everyKindOfOffsetMovesWithTheBytes() throws {
-        let dng = PreviewTestDNG.make(extra: [
-            PreviewTestDNG.short(0x0120, [8], false),
-            PreviewTestDNG.long(0x0201, [8], false), PreviewTestDNG.long(0x0202, [2], false),
-        ])
-        var bytes = [UInt8](dng)
+        func fields(free: Int, jpeg: Int, tiles: [Int]) -> [Field] {
+            [
+                PreviewTestDNG.short(0x0120, [free], false), PreviewTestDNG.short(0x0121, [4], false),
+                PreviewTestDNG.short(0x0144, tiles, false), PreviewTestDNG.short(0x0145, [8, 8], false),
+                PreviewTestDNG.short(0x0201, [jpeg], false), PreviewTestDNG.short(0x0202, [6], false),
+            ]
+        }
+        let length = PreviewTestDNG.make(extra: fields(free: 0, jpeg: 0, tiles: [0, 0]), side: 16).count
+        let base = length + length % 2
+        let free = base, jpeg = base + 4, tiles = [base + 10, base + 18]
+        var bytes = [UInt8](PreviewTestDNG.make(extra: fields(free: free, jpeg: jpeg, tiles: tiles), side: 16))
+        bytes += [UInt8](repeating: 0, count: base - bytes.count)
+        bytes += [1, 2, 3, 4] + [5, 6, 7, 8, 9, 10] + Array(11...26)
         // Chain a second directory after IFD0, at the end.
         let count = Int(bytes[8]) | Int(bytes[9]) << 8
         let chained = bytes.count + bytes.count % 2
         bytes += [UInt8](repeating: 0, count: chained - bytes.count)
         bytes += PreviewTestDNG.directory([PreviewTestDNG.short(0x0103, [6], false)], at: chained, false)
         bytes.replaceSubrange(10 + count * 12..<14 + count * 12, with: PreviewTestDNG.u32(chained, false))
-        let result = try Self.insert(Data(bytes)).get()
+        let result = [UInt8](try Self.insert(Data(bytes)).get())
+        for (tag, lengthTag) in [(UInt16(0x0120), UInt16(0x0121)), (0x0201, 0x0202), (0x0144, 0x0145)] {
+            let old = Self.values(of: tag, in: bytes), new = Self.values(of: tag, in: result)
+            #expect(new == old.map { $0 + 12 }, "\(tag)")
+            for (index, length) in Self.values(of: lengthTag, in: bytes).enumerated() {
+                #expect(result[new[index]..<new[index] + length] == bytes[old[index]..<old[index] + length], "\(tag)")
+            }
+        }
         let before = MetadataFileReader.read(Data(bytes), format: .raw)
-        let after = MetadataFileReader.read(result, format: .raw)
+        let after = MetadataFileReader.read(Data(result), format: .raw)
         #expect(after.inventory.problems.isEmpty)
+        #expect(before.rawImageData == Data(Array(11...26)))
         #expect(after.rawImageData == before.rawImageData)
         #expect(after.inventory.tags.contains { $0.directory == .followingImage && $0.tag == 0x0103 && $0.values == [6] })
         #expect(after.inventory.tags.contains { $0.directory == .exif && $0.tag == 0x9000 })
-        // A tiled RAW moves the same way.
-        let tiled = PreviewTestDNG.make(extra: [
-            PreviewTestDNG.long(0x0144, [8], false), PreviewTestDNG.long(0x0145, [4], false),
-        ])
-        #expect((try? Self.insert(tiled).get()) != nil)
+    }
+
+    /// Byte for byte: with the 12-byte entry taken out and the preview cut off the end, the file
+    /// is the original, except IFD0's entry count and the offset fields, each exactly 12 more.
+    @Test(arguments: [false, true])
+    func onlyTheEntryTheCountAndTheOffsetsChange(bigEndian: Bool) throws {
+        let original = [UInt8](PreviewTestDNG.make(bigEndian: bigEndian))
+        let result = [UInt8](try Self.insert(Data(original)).get())
+        let u16 = { (bytes: [UInt8], at: Int) in
+            bigEndian ? Int(bytes[at]) << 8 | Int(bytes[at + 1]) : Int(bytes[at]) | Int(bytes[at + 1]) << 8
+        }
+        let u32 = { (bytes: [UInt8], at: Int) in
+            bigEndian ? u16(bytes, at) << 16 | u16(bytes, at + 2) : u16(bytes, at) | u16(bytes, at + 2) << 16
+        }
+        let count = u16(original, 8)
+        let lower = (0..<count).filter { u16(original, 10 + $0 * 12) < 0x014A }.count
+        let point = 10 + lower * 12
+        #expect(u16(result, point) == 0x014A)
+        #expect(u16(result, 8) == count + 1)
+        let restored = Array(result[0..<point] + result[point + 12..<original.count + 12])
+        var differing = (0..<original.count).filter { restored[$0] != original[$0] && !(8..<10).contains($0) }
+        // Each run of differing bytes lies in one 4-byte field that holds its old value plus 12.
+        while let first = differing.first {
+            let field = (max(0, first - 3)...first).first { start in
+                start + 4 <= original.count && u32(restored, start) == u32(original, start) + 12
+            }
+            let start = try #require(field, "byte \(first) changed outside an offset field")
+            differing.removeAll { $0 >= start && $0 < start + 4 }
+        }
+        // Everything after the original length is the preview's directory, its values and the JPEG.
+        #expect(Array(result.suffix(Self.jpeg.count)) == Self.jpeg)
     }
 
     /// Truncated files, offsets past the end, random damage: the writer never crashes, and
@@ -347,6 +425,11 @@ struct DNGPreviewLayoutTests {
                 let after = MetadataFileReader.read(result, format: .raw)
                 if before.inventory.problems.isEmpty, let data = before.rawImageData {
                     #expect(after.rawImageData == data)
+                }
+                // Nothing but the preview is added: every tag after is one before, or the preview's.
+                if before.inventory.problems.isEmpty {
+                    let added = after.inventory.tags.filter { !before.inventory.tags.contains($0) }
+                    #expect(added.allSatisfy { $0.directory == .subImage || ($0.directory == .primary && $0.tag == 0x014A) })
                 }
             }
         }
@@ -411,23 +494,62 @@ extension ImageIOTests {
             #expect(decoded.width == 1024 && decoded.height == 768)
         }
 
+        /// A blue picture with a red square in its top-left corner, as stored.
+        static func markedImage(width: Int, height: Int) throws -> CGImage {
+            let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+            let context = try #require(
+                CGContext(
+                    data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                    bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+            context.setFillColor(red: 0, green: 0, blue: 1, alpha: 1)
+            context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+            context.setFillColor(red: 1, green: 0, blue: 0, alpha: 1)
+            // Core Graphics counts from the bottom: the top-left corner is at the largest y.
+            context.fill(CGRect(x: 0, y: height - 48, width: 48, height: 48))
+            return try #require(context.makeImage())
+        }
+
+        /// Which corner of an image is red: "top-left", "top-right", "bottom-left" or "bottom-right".
+        static func redCorner(of image: CGImage) throws -> String? {
+            let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+            let context = try #require(
+                CGContext(
+                    data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,
+                    space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+            context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            let pixels = try #require(context.data).assumingMemoryBound(to: UInt8.self)
+            // The bitmap's first row is the picture's top.
+            func isRed(_ x: Int, _ y: Int) -> Bool {
+                let at = (y * image.width + x) * 4
+                return pixels[at] > 200 && pixels[at + 2] < 60
+            }
+            let inset = 6
+            let corners = [
+                ("top-left", inset, inset), ("top-right", image.width - 1 - inset, inset),
+                ("bottom-left", inset, image.height - 1 - inset), ("bottom-right", image.width - 1 - inset, image.height - 1 - inset),
+            ]
+            let red = corners.filter { isRed($0.1, $0.2) }.map(\.0)
+            return red.count == 1 ? red[0] : nil
+        }
+
         /// The preview is stored in the RAW's own orientation, and ImageIO turns it with IFD0's
-        /// `Orientation`, so it shows upright for every orientation a photo is taken in.
-        @Test(arguments: 1...8)
-        func thePreviewShowsUprightForEveryOrientation(orientation: Int) throws {
-            let image = try PreviewTestDNG.redImage(width: 256, height: 192)
+        /// `Orientation`, so it shows upright for every orientation a photo is taken in: the
+        /// stored top-left corner lands where EXIF 3.0's `Orientation` puts the 0th row and column.
+        @Test(arguments: [
+            (1, "top-left"), (2, "top-right"), (3, "bottom-right"), (4, "bottom-left"), (5, "top-left"), (6, "top-right"),
+            (7, "bottom-right"), (8, "bottom-left"),
+        ])
+        func thePreviewShowsUprightForEveryOrientation(orientation: Int, corner: String) throws {
+            let image = try Self.markedImage(width: 256, height: 192)
+            #expect(try Self.redCorner(of: image) == "top-left")
             let dng = PhotoFile(format: .raw, data: PreviewTestDNG.make(orientation: orientation))
             let file = try #require(Self.writer(image).addingPreview(to: dng))
             let source = try #require(CGImageSourceCreateWithData(file.data as CFData, nil))
             let options: [CFString: Any] = [kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: 256]
-            guard let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
-                // Recorded, not hidden: whether this reader uses the embedded preview is device check 19.
-                Issue.record("ImageIO gave no thumbnail for orientation \(orientation)")
-                return
-            }
+            let thumbnail = try #require(CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary))
             // Orientations 5 to 8 turn the picture a quarter turn (EXIF 3.0, Orientation).
-            let turned = orientation >= 5
-            #expect((thumbnail.width < thumbnail.height) == turned, "\(orientation): \(thumbnail.width) × \(thumbnail.height)")
+            #expect((thumbnail.width < thumbnail.height) == (orientation >= 5), "\(thumbnail.width) × \(thumbnail.height)")
+            #expect(try Self.redCorner(of: thumbnail) == corner, "orientation \(orientation)")
         }
 
         @Test func noPreviewWhenItCantBeMadeOrPlaced() throws {
@@ -445,9 +567,35 @@ extension ImageIOTests {
         }
 
         /// The first quality that fits the budget is used.
+        /// Smaller steps before giving up: each quality at 1024 px, then each at 768 px.
+        @Test func aSmallerPreviewIsTriedBeforeNone() throws {
+            #expect(DNGPreviewWriter.longestSides == [1024, 768])
+            let dng = PhotoFile(format: .raw, data: PreviewTestDNG.make())
+            let noisy: @Sendable (Data, Int) -> CGImage? = { _, side in try? PreviewTestDNG.noise(side: side, seed: 11) }
+            let small = try #require(DNGPreviewWriter.encoded(try PreviewTestDNG.noise(side: 768, seed: 11), maximumByteCount: .max))
+            let large = try #require(DNGPreviewWriter.encoded(try PreviewTestDNG.noise(side: 1024, seed: 11), maximumByteCount: .max))
+            #expect(small.count < large.count)
+            // A budget the 1024-px picture misses at every quality, but the 768-px one meets.
+            let lowest = { (side: Int) throws -> Int in
+                let image = try PreviewTestDNG.noise(side: side, seed: 11)
+                var budget = Int.max
+                while let fit = DNGPreviewWriter.encoded(image, maximumByteCount: budget) { budget = fit.count - 1 }
+                return budget + 1
+            }
+            let budget = try lowest(768)
+            #expect(try lowest(1024) > budget)
+            let file = try #require(DNGPreviewWriter(picture: noisy, maximumByteCount: budget).addingPreview(to: dng))
+            let preview = try #require(MetadataFileReader.read(file.data, format: .raw).inventory.previews.first)
+            #expect(preview.longestSide == 768)
+            #expect(DNGPreviewWriter(picture: noisy, maximumByteCount: budget - 1).addingPreview(to: dng) == nil)
+            // A picture larger than the size asked for is refused at the second size too.
+            let always1024: @Sendable (Data, Int) -> CGImage? = { _, _ in try? PreviewTestDNG.noise(side: 1024, seed: 11) }
+            #expect(DNGPreviewWriter(picture: always1024, maximumByteCount: budget).addingPreview(to: dng) == nil)
+        }
+
         @Test func theFirstQualityThatFitsIsUsed() throws {
             let image = try PreviewTestDNG.noise(side: 128, seed: 3)
-            #expect(DNGPreviewWriter.qualities == [0.8, 0.6])
+            #expect(DNGPreviewWriter.qualities == [0.8, 0.6, 0.4])
             let best = try #require(DNGPreviewWriter.encoded(image, maximumByteCount: .max))
             let lower = try #require(DNGPreviewWriter.encoded(image, maximumByteCount: best.count - 1))
             #expect(lower.count < best.count)

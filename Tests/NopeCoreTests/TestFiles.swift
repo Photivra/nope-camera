@@ -199,14 +199,17 @@ enum CleanFiles {
     /// A JPEG with the segments the system encoder writes for a picture, and in its EXIF block only
     /// the picture's `ColorSpace` and pixel dimensions, plus any extra EXIF tags or segments.
     static func previewJPEG(
-        extraTags: [(UInt16, TIFFBuilder.Value)] = [], extraSegments: [(UInt8, [UInt8])] = []
+        extraTags: [(UInt16, TIFFBuilder.Value)] = [], extraSegments: [(UInt8, [UInt8])] = [],
+        jfifThumbnail: (UInt8, UInt8) = (0, 0), width: UInt32 = 1024
     ) -> [UInt8] {
-        let exifDirectory = TIFFBuilder.Directory(
-            [(0xA001, .short([1])), (0xA002, .long([1024])), (0xA003, .long([768]))] + extraTags)
+        var own: [(UInt16, TIFFBuilder.Value)] = [(0xA001, .short([1])), (0xA002, .long([width])), (0xA003, .long([768]))]
+        own.removeAll { tag in extraTags.contains { $0.0 == tag.0 } }
+        let exifDirectory = TIFFBuilder.Directory(own + extraTags)
         let exif = Array("Exif".utf8) + [0, 0]
             + TIFFBuilder.build(TIFFBuilder.Directory([(0x8769, .directories([exifDirectory]))]), bigEndian: true)
         var segments: [(UInt8, [UInt8])] = [
-            (0xE0, Array("JFIF".utf8) + [0, 1, 1, 0, 0, 72, 0, 72, 0, 0]),
+            (0xE0, Array("JFIF".utf8) + [0, 1, 1, 0, 0, 72, 0, 72, jfifThumbnail.0, jfifThumbnail.1]
+                + [UInt8](repeating: 0, count: Int(jfifThumbnail.0) * Int(jfifThumbnail.1) * 3)),
             (0xE1, exif),
             (0xED, JPEGTestData.emptyIPTC),
             (0xDB, Array(repeating: 1, count: 65)),
