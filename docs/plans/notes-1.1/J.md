@@ -69,7 +69,7 @@ None. The design gives group J no string (section 39.1: "Group J adds none (stri
 | Logs | Rule 13 over every log call (14 today, two of them in Debug tools) | A Console or sysdiagnose capture read for paths, names and identifiers |
 | Crash and assertion messages | Rule 14 (there are none today) | — |
 | On-screen errors | Rule 15 | — |
-| Saved scene state | Rule 11; the scan reads `Library/Saved Application State` | The downloaded container |
+| Saved scene state | Rule 11; the scan reads `Library/Saved Application State` and found only the system's scene records, which name the window and hold no screen state (below) | The downloaded container; the wording waits on the owner's decision below |
 | Handoff | Rules 6 and 10; no `NSUserActivityTypes` | A second device on the same account |
 
 ## Help topics affected (for MW)
