@@ -1,120 +1,342 @@
 import NopeCore
 import SwiftUI
 
-/// The watch app's only screen (issue #63): the phone camera's status, the result of the last
-/// photo, the shutter (or Cancel Timer during a countdown) and the delay.
+/// The watch app's only screen (issue #63; one status at a time, issue #171): the phone camera's
+/// status, the main button with its instruction, and a bottom bar with Delay and the last result
+/// (docs/design/release-1.1.md, 26.2, layout A).
 ///
-/// The view holds no rules: what is shown and enabled comes from ``WatchRemote``. Haptics
-/// confirm the shutter, each countdown second and the result, and VoiceOver announces the
-/// countdown and the result, so the watch works without looking at it.
+/// The view holds no rules: what is shown and enabled comes from ``WatchRemote``. Haptics confirm
+/// the main button and the result, and VoiceOver announces the countdown, a burst's start and the
+/// result, so the watch works without looking at it.
+///
+/// At an accessibility text size there is no bottom bar: the last result and Delay become
+/// full-width rows at the end of the scrolling column (26.7).
 struct RemoteShutterView: View {
     /// The watch app's model.
     @Bindable var remote: WatchRemote
 
+    /// The text size, to move the bottom bar's items into the column at accessibility sizes.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Whether the wrist is down (Always On): the main button is drawn as its outline and a
+    /// running burst shows no count, because the count isn't updated then.
+    @Environment(\.isLuminanceReduced) private var isLuminanceReduced
+
+    /// Whether the Last Photo sheet is open.
+    @State private var isShowingLastResult = false
+
+    /// Whether the Delay list is shown.
+    @State private var isChoosingDelay = false
+
+    /// Whether the screen is as narrow as the 40 mm watch's, measured from the column.
+    @State private var isSmallestWatch = false
+
+    #if DEBUG
+    /// Debug builds only: whether the chip's words are cut short.
+    @State private var isChipCut = false
+    #endif
+
+    #if DEBUG
+    /// Debug builds only: how the column fits the screen, for the UI tests.
+    @State private var columnFit: ColumnFit?
+    #endif
+
+    /// The widest screen, in points, that counts as the smallest watch: the 40 mm is 162 points
+    /// wide and the 41 mm 176 (docs/design/release-1.1.md, 26.7).
+    static let smallestWatchWidth: CGFloat = 170
+
+    /// The gap of the column in the compact fit: 4 points, where 8 are the default.
+    static let compactGap = NopeSpace.xxs
+
+    /// The unusable main button's height in the compact fit: 44 points, the smallest target.
+    static let compactButtonHeight = NopeSize.minTarget
+
+    /// The smallest height of the main button: 56 points, the tile minimum
+    /// (docs/design/watch.html: "at least 56 pt tall and full width"). A label that wraps, in a
+    /// long language or at a large text size, makes the button taller.
+    static let buttonMinHeight = NopeSize.tileMin
+
     /// The screen: a scrolling column, so every control stays reachable at the largest text
-    /// sizes.
+    /// sizes; at the default sizes nothing scrolls on 40 mm to 49 mm (26.7).
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: NopeSpace.xs) {
-                    StatusLineView(line: WatchText.message(for: remote.display), identifier: "WatchStatus")
-                        .accessibilityAddTraits(.updatesFrequently)
-                    if let result = remote.lastResult {
-                        StatusLineView(line: resultLine(result), identifier: "WatchResult")
+                VStack(spacing: isCompact ? Self.compactGap : NopeSpace.xs) {
+                    statusElement
+                    mainButton
+                    if let instruction {
+                        // The button's hint, so VoiceOver doesn't read it twice (26.6).
+                        Text(verbatim: instruction)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityHidden(true)
                     }
-                    if remote.canCancelTimer {
-                        cancelButton
-                    } else {
-                        shutterButton
+                    if isAccessibilitySize {
+                        lastResultRow
+                        delayRow
                     }
-                    delayPicker
                 }
             }
+            .onScrollGeometryChange(for: ColumnFit.self) { geometry in
+                ColumnFit(geometry)
+            } action: { _, fit in
+                isSmallestWatch = CGFloat(fit.width) <= Self.smallestWatchWidth
+                #if DEBUG
+                columnFit = fit
+                #endif
+            }
+            #if DEBUG
+            .modifier(TextSizeProof(columnFit: columnFit))
+            #endif
+            .toolbar {
+                if !isAccessibilitySize {
+                    ToolbarItemGroup(placement: .bottomBar) {
+                        delayItem
+                        Spacer()
+                        chip
+                    }
+                }
+            }
+            .navigationDestination(isPresented: $isChoosingDelay) { delayList }
+            .sheet(isPresented: $isShowingLastResult) { LastResultSheet(remote: remote) }
             // No title: the accessibility audit flags "nope." as a label that isn't
             // human-readable, and the status line already starts the screen.
         }
         .sensoryFeedback(trigger: remote.display) { _, new in
             if case .countingDown = new { return .impact(weight: .light) }
+            if case .countingDownToBurst = new { return .impact(weight: .light) }
             return nil
         }
         .sensoryFeedback(trigger: remote.lastResult) { _, new in
             guard let new else { return nil }
-            return resultLine(new).tone == .warning ? .warning : .success
+            return WatchResultPresentation(new, unsignedReason: remote.lastUnsignedReason).mark == .warning ? .warning : .success
         }
-        .onChange(of: remote.display) { _, new in
-            if case .countingDown(let seconds) = new { announce(WatchText.countdown(seconds)) }
+        .onChange(of: remote.display) { old, new in
+            switch new {
+            case .countingDown(let seconds): announce(WatchText.countdown(seconds))
+            case .countingDownToBurst(let seconds): announce(WatchText.burstCountdown(seconds))
+            // Once, when the watch's burst begins: from Burst ready or its countdown, not when the
+            // burst shows again after the link came back.
+            case .burstRunning where remote.isAwaitingBurst:
+                switch old {
+                case .burstReady, .countingDownToBurst: announce(WatchText.burstStarted)
+                default: break
+                }
+            default: break
+            }
         }
         .onChange(of: remote.lastResult) { _, new in
-            if let new { announce(resultLine(new).text) }
+            if let new { announce(WatchText.announcement(for: new)) }
         }
     }
 
-    /// The smallest height of Take Photo and Cancel Timer: 56 points, the tile minimum
-    /// (docs/design/watch.html: "at least 56 pt tall and full width"). A label that wraps, in a
-    /// long language or at a large text size, makes the button taller.
-    static let buttonMinHeight = NopeSize.tileMin
+    /// The compact fit on the smallest watch (the owner, 2026-11-30): for a state whose main
+    /// button can't be used and that has an instruction (a two-line warning with a two-line
+    /// instruction), at the default text sizes, the column's gaps are 4 points and the button 44
+    /// points tall, so the state fits above the bottom bar; if it still doesn't, the rest
+    /// scrolls.
+    private var isCompact: Bool {
+        isSmallestWatch && !isAccessibilitySize && instruction != nil && !remote.isMainActionEnabled
+    }
 
-    /// The line for a result, with the phone's reason when its photos aren't all signed.
+    /// Whether the text size is an accessibility size, where the bottom bar's items become rows.
+    private var isAccessibilitySize: Bool {
+        dynamicTypeSize.isAccessibilitySize
+    }
+
+    /// The instruction under the main button, or `nil` for a state that needs none.
+    private var instruction: String? {
+        WatchText.instruction(for: remote.display, delay: remote.delay)
+    }
+
+    // MARK: The status
+
+    /// The status line, and a running burst's count under it: one element, marked as updating
+    /// often, so a new count doesn't interrupt VoiceOver ("Burst, 12 photos").
+    private var statusElement: some View {
+        VStack(spacing: NopeSpace.xxs) {
+            StatusLineView(line: WatchText.status(for: remote.display))
+            if case .burstRunning(let count) = remote.display, !isLuminanceReduced {
+                Text(verbatim: WatchText.burstCount(count))
+                    .font(.title2.bold().monospacedDigit())
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.updatesFrequently)
+        .accessibilityIdentifier("WatchStatus")
+    }
+
+    // MARK: The main button
+
+    /// The main button, with its identifier for the UI tests and the manual: the shutter's, as in
+    /// 1.0.0, for Take Photo and Start Burst.
+    @ViewBuilder private var mainButton: some View {
+        switch remote.mainAction {
+        case .takePhoto, .startBurst: mainButton(identifier: "WatchShutter")
+        case .stopBurst: mainButton(identifier: "WatchStopBurst")
+        case .cancelTimer: mainButton(identifier: "WatchCancelTimer")
+        }
+    }
+
+    /// Take Photo, Start Burst, Stop or Cancel Timer (26.3). When it can't be used it is drawn as
+    /// an outline with a dimmed label, keeps its label, and has the instruction as its hint.
     ///
-    /// - Parameter result: How the last photo ended.
-    /// - Returns: The message.
-    private func resultLine(_ result: WatchResult) -> StatusLine {
-        WatchText.message(for: result, unsignedReason: remote.lastUnsignedReason)
-    }
-
-    /// The shutter: a large round button, enabled only while the phone's camera is ready.
-    private var shutterButton: some View {
-        Button {
-            Task { await remote.takePhoto() }
+    /// - Parameter identifier: The accessibility identifier.
+    private func mainButton(identifier: String) -> some View {
+        let action = remote.mainAction
+        return Button(role: action == .cancelTimer ? .cancel : nil) {
+            Task { await remote.performMainAction() }
         } label: {
             Label {
-                Text("Take Photo", comment: "Watch button that takes a photo with the phone's camera.")
+                Text(verbatim: WatchText.label(for: action))
             } icon: {
-                Image(systemName: "camera.circle.fill")
+                Image(systemName: WatchText.symbol(for: action))
             }
-            .font(.headline)
-            .frame(maxWidth: .infinity, minHeight: Self.buttonMinHeight)
         }
-        // The system's bordered style: white text on gray keeps WCAG contrast; teal is kept for
-        // verified facts (issue #68), and white text on a teal fill would fall below 4.5:1.
-        .buttonStyle(.bordered)
-        .disabled(!remote.canTakePhoto)
+        .buttonStyle(MainButtonStyle(
+            isOutlineOnly: isLuminanceReduced, minHeight: isCompact ? Self.compactButtonHeight : Self.buttonMinHeight))
+        .disabled(!remote.isMainActionEnabled)
+        .accessibilityLabel(Text(verbatim: WatchText.spokenLabel(for: action)))
+        .accessibilityInputLabels([Text(verbatim: WatchText.label(for: action)), Text(verbatim: WatchText.spokenLabel(for: action))])
+        .accessibilityHint(Text(verbatim: instruction ?? ""))
         .sensoryFeedback(.start, trigger: remote.isAwaitingResult) { _, isAwaiting in isAwaiting }
-        .accessibilityIdentifier("WatchShutter")
+        .accessibilityIdentifier(identifier)
     }
 
-    /// Stops the phone's countdown, so no photo is taken.
-    private var cancelButton: some View {
-        Button(role: .cancel) {
-            Task { await remote.cancelTimer() }
-        } label: {
-            Label {
-                Text("Cancel Timer", comment: "Watch button that stops the phone's self-timer countdown, so no photo is taken.")
-            } icon: {
-                Image(systemName: "xmark.circle.fill")
-            }
-            .font(.headline)
-            .frame(maxWidth: .infinity, minHeight: Self.buttonMinHeight)
-        }
-        .buttonStyle(.bordered)
-        .accessibilityIdentifier("WatchCancelTimer")
-    }
+    // MARK: Delay
 
-    /// The delay before the photo, as a pushed list (a system picker that passes the audits).
-    private var delayPicker: some View {
-        Picker(selection: $remote.delay) {
-            ForEach(WatchDelay.allCases, id: \.self) { delay in
-                Text(verbatim: WatchText.name(of: delay)).tag(delay)
-            }
+    /// Delay in the bottom bar: the timer symbol and its value; a tap opens the list.
+    private var delayItem: some View {
+        Button {
+            isChoosingDelay = true
         } label: {
             Label {
-                Text("Delay", comment: "Watch picker: how long the phone waits before taking the photo.")
+                Text(verbatim: WatchText.shortName(of: remote.delay))
             } icon: {
                 Image(systemName: "timer")
             }
+            .labelStyle(.titleAndIcon)
         }
-        .pickerStyle(.navigationLink)
+        .accessibilityLabel(Text(verbatim: WatchText.delay))
+        .accessibilityValue(Text(verbatim: WatchText.name(of: remote.delay)))
         .accessibilityIdentifier("WatchDelay")
+    }
+
+    /// Delay as a full-width row at the largest text sizes: its name, then its value.
+    private var delayRow: some View {
+        Button {
+            isChoosingDelay = true
+        } label: {
+            HStack {
+                VStack(alignment: .leading) {
+                    Label(WatchText.delay, systemImage: "timer")
+                        .font(.headline)
+                    Text(verbatim: WatchText.name(of: remote.delay))
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.forward")
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
+        }
+        .accessibilityLabel(Text(verbatim: WatchText.delay))
+        .accessibilityValue(Text(verbatim: WatchText.name(of: remote.delay)))
+        .accessibilityIdentifier("WatchDelay")
+    }
+
+    /// The delays as a pushed list with a checkmark on the chosen one; choosing one goes back.
+    private var delayList: some View {
+        List(WatchDelay.allCases, id: \.self) { delay in
+            Button {
+                remote.delay = delay
+                isChoosingDelay = false
+            } label: {
+                HStack {
+                    Text(verbatim: WatchText.name(of: delay))
+                    Spacer(minLength: 0)
+                    if delay == remote.delay {
+                        Image(systemName: "checkmark")
+                            .accessibilityHidden(true)
+                    }
+                }
+            }
+            .accessibilityAddTraits(delay == remote.delay ? .isSelected : [])
+        }
+        .navigationTitle(Text(verbatim: WatchText.delay))
+    }
+
+    // MARK: The last result
+
+    /// The last result in the bottom bar: its symbol and age, colored by its mark; a tap opens
+    /// the sheet. Gone 30 minutes after the photo (26.2).
+    private var chip: some View {
+        LastResultView(remote: remote) { result, presentation, age in
+            Button {
+                isShowingLastResult = true
+            } label: {
+                let style = WatchText.style(of: presentation.mark)
+                HStack(spacing: NopeSpace.xxs) {
+                    Image(systemName: style.symbol)
+                    if let burst = presentation.burst {
+                        // The count beside the age, or the age alone where it doesn't fit (26.7).
+                        ViewThatFits(in: .horizontal) {
+                            ChipText(WatchText.burstChip(count: burst.saved, age: age))
+                            ChipText(WatchText.age(age))
+                        }
+                    } else if age == .justNow {
+                        // "Just now", or "now" where it doesn't fit beside Delay (the owner,
+                        // 2026-11-30); VoiceOver still says "just now".
+                        ViewThatFits(in: .horizontal) {
+                            ChipText(WatchText.age(age))
+                            ChipText(WatchText.nowAlone)
+                        }
+                    } else {
+                        ChipText(WatchText.age(age))
+                    }
+                }
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(StatusLineView.color(for: style.tone))
+            }
+            .accessibilityLabel(Text(verbatim: WatchText.spokenLastResult(result, burst: presentation.burst, age: age)))
+            .accessibilityIdentifier("WatchResult")
+            #if DEBUG
+            // Debug builds only: whether the chip's words are cut short, for the UI tests.
+            .onPreferenceChange(ChipCutKey.self) { isChipCut = $0 }
+            .accessibilityValue(Text(verbatim: isChipCut ? "cut" : "whole"))
+            #endif
+        }
+    }
+
+    /// The last result as a full-width row at the largest text sizes: its symbol, "Last photo"
+    /// and the age, and the result in words on a second line.
+    private var lastResultRow: some View {
+        LastResultView(remote: remote) { result, presentation, age in
+            Button {
+                isShowingLastResult = true
+            } label: {
+                let style = WatchText.style(of: presentation.mark)
+                HStack {
+                    VStack(alignment: .leading) {
+                        Label(WatchText.lastResultRowTitle(isBurst: presentation.burst != nil), systemImage: style.symbol)
+                            .font(.headline)
+                            .foregroundStyle(StatusLineView.color(for: style.tone))
+                        Text(verbatim: WatchText.ago(age, isSpelledOut: false))
+                            .foregroundStyle(.secondary)
+                        Text(verbatim: WatchText.words(for: result))
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.forward")
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                }
+            }
+            .accessibilityLabel(Text(verbatim: WatchText.spokenLastResult(result, burst: presentation.burst, age: age)))
+            .accessibilityIdentifier("WatchResult")
+        }
     }
 
     /// Asks VoiceOver to speak a message.
@@ -125,14 +347,75 @@ struct RemoteShutterView: View {
     }
 }
 
-/// One status or result line: an SF Symbol and words, teal for a verified fact and amber for a
-/// warning. VoiceOver reads it as one element.
+/// Draws its content for the last result while it is shown: there is one, and it arrived less
+/// than 30 minutes ago. It redraws each minute from the result's arrival, so its age stays
+/// current; Always On allows a change a minute.
+struct LastResultView<Content: View>: View {
+    /// The watch app's model.
+    let remote: WatchRemote
+
+    /// The content, from the result, its presentation and its age.
+    @ViewBuilder let content: (WatchResult, WatchResultPresentation, WatchRemote.ResultAge) -> Content
+
+    /// The content while there is a result to show, otherwise nothing.
+    var body: some View {
+        if let result = remote.lastResult, let arrived = remote.lastResultTime {
+            TimelineView(.periodic(from: remote.clock.date(of: arrived), by: 60)) { _ in
+                if let age = remote.lastResultAge(at: remote.clock.now()) {
+                    content(result, WatchResultPresentation(result, unsignedReason: remote.lastUnsignedReason), age)
+                }
+            }
+        }
+    }
+}
+
+/// The main button's look: filled while it can be used, an outline with a dimmed label when it
+/// can't (26.2), and an outline in every state while the wrist is down, so no large filled area
+/// stays lit (26.7). Custom, because no system button style draws the unavailable outline.
+struct MainButtonStyle: ButtonStyle {
+    /// Whether to draw only the outline: Always On, with the wrist down.
+    let isOutlineOnly: Bool
+
+    /// The button's smallest height, in points.
+    let minHeight: CGFloat
+
+    /// Whether the button can be used.
+    @Environment(\.isEnabled) private var isEnabled
+
+    /// The outline's width, in points.
+    static let outlineWidth: CGFloat = 1.5
+
+    /// The dashes of an unavailable button's outline, in points: drawn and skipped.
+    static let unavailableDash: [CGFloat] = [4, 3]
+
+    /// The label, full width, at least ``minHeight`` tall, on its fill or in its outline.
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .multilineTextAlignment(.center)
+            // Dimmed, at least 3:1 on black (decision 51): the secondary label measures about 9:1.
+            .foregroundStyle(isEnabled ? NopeColor.label : NopeColor.labelSecondary)
+            .padding(.horizontal, NopeSpace.s)
+            .frame(maxWidth: .infinity, minHeight: minHeight)
+            .background {
+                if isEnabled, !isOutlineOnly {
+                    Capsule().fill(NopeColor.controlFill)
+                } else {
+                    Capsule().strokeBorder(
+                        NopeColor.labelSecondary,
+                        style: StrokeStyle(lineWidth: Self.outlineWidth, dash: isEnabled ? [] : Self.unavailableDash))
+                }
+            }
+            .contentShape(Capsule())
+            .opacity(configuration.isPressed ? 0.7 : 1)
+    }
+}
+
+/// One status line: an SF Symbol and words, in `headline`, amber for a warning (26.2). VoiceOver
+/// reads it as one element.
 struct StatusLineView: View {
     /// The line.
     let line: StatusLine
-
-    /// The accessibility identifier, for the UI tests.
-    let identifier: String
 
     /// The symbol and the words, wrapping at any text size.
     var body: some View {
@@ -142,20 +425,148 @@ struct StatusLineView: View {
         } icon: {
             Image(systemName: line.symbol)
         }
-        .font(.body)
-        .foregroundStyle(color)
+        .font(.headline)
+        .foregroundStyle(Self.color(for: line.tone))
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(identifier)
     }
 
     /// Teal for a verified fact, orange (amber) for a warning, the primary color otherwise. Never
     /// yellow (issue #68).
-    private var color: Color {
-        switch line.tone {
+    ///
+    /// - Parameter tone: The tone.
+    /// - Returns: The color.
+    static func color(for tone: StatusLine.Tone) -> Color {
+        switch tone {
         case .plain: .primary
         case .verified: NopeColor.fact
         case .warning: NopeColor.warning
         }
     }
 }
+
+#if DEBUG
+/// Debug builds only: names the text size in use as the screen's accessibility value, so the UI
+/// tests can prove that a launch at the largest size really used it (issue #198;
+/// docs/design/release-1.1.md, 26.8).
+struct TextSizeProof: ViewModifier {
+    /// How the column fits the screen, or `nil` before it is measured.
+    let columnFit: ColumnFit?
+
+    /// The text size in use.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// The content, with the size, and whether the column fits, as the value of an identified
+    /// element: "accessibility5, fits, content …" or "large, scrolls, content …".
+    func body(content: Content) -> some View {
+        content
+            .accessibilityIdentifier("WatchScreen")
+            .accessibilityValue(Text(verbatim: "\(sizeName), \(fitDescription)"))
+    }
+
+    /// The text size's name, as `DynamicTypeSize` names its cases: "large", "accessibility5".
+    private var sizeName: String {
+        switch dynamicTypeSize {
+        case .xSmall: "xSmall"
+        case .small: "small"
+        case .medium: "medium"
+        case .large: "large"
+        case .xLarge: "xLarge"
+        case .xxLarge: "xxLarge"
+        case .xxxLarge: "xxxLarge"
+        case .accessibility1: "accessibility1"
+        case .accessibility2: "accessibility2"
+        case .accessibility3: "accessibility3"
+        case .accessibility4: "accessibility4"
+        case .accessibility5: "accessibility5"
+        @unknown default: "unknown"
+        }
+    }
+
+    /// "fits" or "scrolls", with the measures: "fits, content 84 in 124".
+    private var fitDescription: String {
+        guard let fit = columnFit else { return "not measured" }
+        let measures = "content \(fit.contentHeight) in \(fit.visibleHeight)"
+        return "\(fit.fits ? "fits" : "scrolls"), \(measures)"
+    }
+}
+#endif
+
+/// Whether the column fits its scroll view: its content no taller than the space between the
+/// bars. Measures are rounded to whole points, so a change of a fraction doesn't redraw the view.
+struct ColumnFit: Equatable {
+    /// The scroll view's width, in whole points.
+    let width: Int
+
+    /// The content's height, in whole points.
+    let contentHeight: Int
+
+    /// The height the content is seen in, between the bars, in whole points.
+    let visibleHeight: Int
+
+    /// Whether the content fits without scrolling.
+    var fits: Bool {
+        contentHeight <= visibleHeight
+    }
+
+    /// The fit of a scroll view's geometry.
+    ///
+    /// - Parameter geometry: The scroll geometry.
+    init(_ geometry: ScrollGeometry) {
+        width = Int(geometry.containerSize.width.rounded())
+        // On watchOS the container is already the area between the bars: the 40 mm watch
+        // measured a container of 124 points with insets of 32 and 40 in its 197-point window.
+        visibleHeight = Int(geometry.containerSize.height.rounded())
+        contentHeight = Int(geometry.contentSize.height.rounded())
+    }
+}
+
+/// The chip's words, on one line. In Debug builds it reports whether its words are cut short
+/// (``ChipCutKey``), so the UI tests can check the chip (issue #171).
+struct ChipText: View {
+    /// The words.
+    let text: String
+
+    #if DEBUG
+    /// The width the words need on one line.
+    @State private var neededWidth: CGFloat = 0
+
+    /// The width they were given.
+    @State private var givenWidth: CGFloat = 0
+    #endif
+
+    /// The words, on one line.
+    ///
+    /// - Parameter text: The words.
+    init(_ text: String) {
+        self.text = text
+    }
+
+    /// The words.
+    var body: some View {
+        Text(verbatim: text)
+            .lineLimit(1)
+            #if DEBUG
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { givenWidth = $0 }
+            .background {
+                Text(verbatim: text)
+                    .fixedSize()
+                    .hidden()
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { neededWidth = $0 }
+            }
+            .preference(key: ChipCutKey.self, value: neededWidth > givenWidth + 0.5)
+            #endif
+    }
+}
+
+#if DEBUG
+/// Debug builds only: whether the chip's words are cut short.
+struct ChipCutKey: PreferenceKey {
+    /// Not cut.
+    static let defaultValue = false
+
+    /// Cut when any part is cut.
+    static func reduce(value: inout Bool, nextValue: () -> Bool) {
+        value = value || nextValue()
+    }
+}
+#endif

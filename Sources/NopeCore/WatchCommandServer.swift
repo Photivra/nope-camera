@@ -27,6 +27,11 @@ public protocol WatchLink: AnyObject {
 /// asked for only while ``CameraModel/watchStatus`` is ``WatchStatus/ready``; otherwise the
 /// watch hears why at once and nothing is taken.
 ///
+/// In Burst, Start Burst from the watch is the phone's own Start Burst
+/// (``DriveIntent/startBurst``), after a delay counted down by the camera's self-timer, and the
+/// watch's Stop is the phone's Stop (``DriveIntent/stopBurst``) (issue #181). A burst the watch
+/// started is guarded by ``burstGuard``, which ends it when the watch stays out of reach.
+///
 /// ```swift
 /// let server = WatchCommandServer(model: model, inbox: inbox, link: session)
 /// // When a message arrives: reply with the bytes this returns.
@@ -36,7 +41,10 @@ public protocol WatchLink: AnyObject {
 /// ```
 ///
 /// Battery rule (AGENTS.md, "Battery"): nothing polls. Status changes are followed with
-/// Observation, and a message is sent only while the watch app is reachable.
+/// Observation, and a message is sent only while the watch app is reachable. When the watch app
+/// becomes reachable, or the phone's session finishes activating, the app calls
+/// ``watchReachabilityChanged()`` and the current status is sent at once, so the watch doesn't
+/// wait for its next request (issue #170).
 @MainActor
 public final class WatchCommandServer {
     /// The camera.
@@ -48,6 +56,13 @@ public final class WatchCommandServer {
     /// The link to the watch app.
     let link: any WatchLink
 
+    /// Ends a burst the watch started when the watch stays out of reach.
+    public let burstGuard: WatchBurstGuard
+
+    /// Whether the self-timer runs before a burst the watch started, so its status is
+    /// ``WatchStatus/countingDownToBurst(secondsLeft:)``.
+    private(set) var isCountingDownToBurst = false
+
     /// The status last sent, so an unchanged status isn't sent again.
     private(set) var lastSentStatus: WatchStatus?
 
@@ -58,16 +73,30 @@ public final class WatchCommandServer {
     /// Why the undelivered result's photos aren't all signed (``PhoneUpdate/unsignedReason``).
     private(set) var undeliveredUnsignedReason: SignatureStatus.UnsignedReason?
 
+    /// Whether the camera screen serves the watch now: ``sendStatusChanges()`` is running.
+    public private(set) var isServing = false
+
     /// Creates a server.
     ///
     /// - Parameters:
     ///   - model: The camera.
     ///   - inbox: The app's Siri and Shortcuts inbox, which the camera screen serves.
     ///   - link: The link to the watch app.
-    public init(model: CameraModel, inbox: ShortcutInbox, link: any WatchLink) {
+    ///   - burstGuard: The guard of bursts the watch starts, which the app keeps so its burst card
+    ///     can say why a burst ended, or `nil` for one of its own on the model's clock.
+    public init(model: CameraModel, inbox: ShortcutInbox, link: any WatchLink, burstGuard: WatchBurstGuard? = nil) {
         self.model = model
         self.inbox = inbox
         self.link = link
+        self.burstGuard = burstGuard ?? WatchBurstGuard(clock: model.clock)
+    }
+
+    /// The camera's status for the watch: ``CameraModel/watchStatus``, with a countdown before a
+    /// burst the watch started told apart from one before a photo.
+    public var status: WatchStatus {
+        let status = model.watchStatus
+        guard isCountingDownToBurst, case .countingDown(let seconds) = status else { return status }
+        return .countingDownToBurst(secondsLeft: seconds)
     }
 
     /// The reply to send when no camera screen serves the watch: the app was started in the
@@ -78,7 +107,10 @@ public final class WatchCommandServer {
     ///
     /// Side effects: a ``WatchCommand/takePhoto(delay:)`` may start the self-timer, take a photo
     /// and add it to Photos, through the inbox; its result is sent to the watch when the photo
-    /// ends. A ``WatchCommand/cancelTimer`` stops a running countdown.
+    /// ends. A ``WatchCommand/startBurst(delay:)`` may start the self-timer, then takes a burst and
+    /// adds its photos to Photos; its result is sent when the burst ends. A
+    /// ``WatchCommand/cancelTimer`` stops a running countdown, and a ``WatchCommand/stopBurst``
+    /// a running burst.
     ///
     /// - Parameter message: The bytes the watch sent.
     /// - Returns: The encoded ``PhoneUpdate``: the status after the command, with a result when
@@ -92,7 +124,7 @@ public final class WatchCommandServer {
         }
         let update =
             if let result {
-                PhoneUpdate(status: model.watchStatus, result: result)
+                PhoneUpdate(status: status, result: result)
             } else {
                 takeUndeliveredUpdate()
             }
@@ -103,18 +135,31 @@ public final class WatchCommandServer {
     /// Sends the status to the watch each time it changes, while the watch app is reachable,
     /// until the calling task is cancelled. Run it while the camera screen is shown.
     public func sendStatusChanges() async {
+        isServing = true
+        defer { isServing = false }
         let waiter = ChangeWaiter()
         await withTaskCancellationHandler {
             // Nothing suspends between the check and the wait, so a cancellation always ends the
             // wait (``ChangeWaiter/expire()``).
             while !waiter.isExpired {
-                let status = model.watchStatus
+                let status = self.status
                 if status != lastSentStatus, link.isWatchReachable { send(status) }
-                await waiter.waitForChange { [model] in model.watchStatus == status }
+                await waiter.waitForChange { [weak self] in self?.status == status }
             }
         } onCancel: {
             Task { @MainActor in waiter.expire() }
         }
+    }
+
+    /// Sends the current status to the watch at once, while the camera screen serves it
+    /// (``isServing``) and the watch app is reachable, also when it is the status sent last: the
+    /// watch app may have started again since. Call it when WatchConnectivity reports a change in
+    /// reachability (`sessionReachabilityDidChange`) and when the session finishes activating
+    /// (issue #170; docs/design/release-1.1.md, 26.4).
+    public func watchReachabilityChanged() {
+        burstGuard.reachabilityChanged(isWatchReachable: link.isWatchReachable)
+        guard isServing, link.isWatchReachable else { return }
+        send(status)
     }
 
     /// Sends a status to the watch. It counts as sent at once, so a change that follows isn't
@@ -141,7 +186,7 @@ public final class WatchCommandServer {
             if model.drive.countdown.isRunning { await model.send(.drive(.cancelTimer)) }
             return nil
         case .takePhoto(let delay):
-            if let refusal = WatchResult(refusing: model.watchStatus) { return refusal }
+            if let refusal = WatchResult(refusing: status) { return refusal }
             undeliveredResult = nil
             undeliveredUnsignedReason = nil
             // The watch's shutter takes what the phone's drive strip says, so an exposure bracket on
@@ -157,7 +202,47 @@ public final class WatchCommandServer {
                 await deliver(result, unsignedReason: reason)
             }
             return nil
+        case .startBurst(let delay):
+            if let refusal = WatchResult(refusingBurst: status) { return refusal }
+            undeliveredResult = nil
+            undeliveredUnsignedReason = nil
+            Task {
+                let ending = await takeBurst(afterSeconds: delay.seconds)
+                await deliver(ending.result, unsignedReason: ending.unsignedReason)
+            }
+            return nil
+        case .stopBurst:
+            if model.drive.burstProgress != nil { await model.send(.drive(.stopBurst)) }
+            return nil
         }
+    }
+
+    /// Takes a burst for the watch, as the phone's Start Burst does, after a countdown on the
+    /// camera's self-timer when there is a delay, and guards it while it runs.
+    ///
+    /// - Parameter seconds: The delay, in seconds; 0 starts at once.
+    /// - Returns: How it ended: ``WatchResult/cancelled`` when the countdown was cancelled, a
+    ///   refusal when the camera can't start a burst when the countdown ends, otherwise the
+    ///   burst's result.
+    private func takeBurst(afterSeconds seconds: Int) async -> (result: WatchResult, unsignedReason: SignatureStatus.UnsignedReason?) {
+        if seconds > 0 {
+            isCountingDownToBurst = true
+            let reachedZero = await model.drive.countdown.run(seconds: seconds)
+            isCountingDownToBurst = false
+            guard reachedZero else { return (.cancelled, nil) }
+        }
+        // The camera may have changed during the countdown: the same refusals as at the start.
+        if let refusal = WatchResult(refusingBurst: status) { return (refusal, nil) }
+        // A shutter press that has asked for a held burst which hasn't begun: Start Burst would
+        // be ignored, so it is refused here.
+        if model.drive.isBurstPrepared { return (.busy, nil) }
+        // A burst that doesn't begin must not report the photos of an earlier press: its result
+        // is read from these, which a burst that begins fills.
+        model.lastPressPhotos = []
+        burstGuard.begin(model: model, isWatchReachable: link.isWatchReachable)
+        await model.send(.drive(.startBurst))
+        let endedByLostLink = burstGuard.end(model.drive.lastBurst)
+        return model.watchBurstResult(endedByLostLink: endedByLostLink)
     }
 
     /// Sends a photo's result to the watch, or keeps it for the next reply when the watch app
@@ -167,7 +252,7 @@ public final class WatchCommandServer {
     ///   - result: How the photo ended.
     ///   - unsignedReason: Why its photos aren't all signed, or `nil`.
     private func deliver(_ result: WatchResult, unsignedReason: SignatureStatus.UnsignedReason?) async {
-        let status = model.watchStatus
+        let status = self.status
         let message = WatchMessageCoding.encode(PhoneUpdate(status: status, result: result, unsignedReason: unsignedReason))
         if link.isWatchReachable, await link.send(message) {
             lastSentStatus = status
@@ -185,6 +270,6 @@ public final class WatchCommandServer {
             undeliveredResult = nil
             undeliveredUnsignedReason = nil
         }
-        return PhoneUpdate(status: model.watchStatus, result: undeliveredResult, unsignedReason: undeliveredUnsignedReason)
+        return PhoneUpdate(status: status, result: undeliveredResult, unsignedReason: undeliveredUnsignedReason)
     }
 }

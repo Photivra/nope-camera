@@ -24,7 +24,12 @@ public protocol PhoneLink: AnyObject {
 /// The watch takes no photos and runs no timer of its own: it sends ``WatchCommand`` values to
 /// the iPhone app, whose camera does the capture and whose self-timer counts down. The watch
 /// shows what the phone reports. An interface reads ``display``, ``lastResult`` and
-/// ``delay``, and calls ``takePhoto()``, ``cancelTimer()`` and ``refresh()``.
+/// ``delay``, shows ``mainAction`` as its main button, and calls ``performMainAction()`` (or
+/// ``takePhoto()``, ``startBurst()``, ``stopBurst()`` and ``cancelTimer()``) and ``refresh()``.
+/// In Burst the main button starts a burst on the phone and then stops it (issue #181). While it shows
+/// Connecting or that it can't reach the phone, it asks again on a schedule
+/// (``WatchRetrySchedule``) for as long as the interface runs ``keepAsking()`` and the app is
+/// active (``isActive``; issue #170).
 ///
 /// ```swift
 /// let remote = WatchRemote(link: session)
@@ -36,6 +41,18 @@ public protocol PhoneLink: AnyObject {
 @MainActor
 @Observable
 public final class WatchRemote {
+    /// The main button: what it does now.
+    public enum MainAction: Equatable, Sendable {
+        /// Take Photo.
+        case takePhoto
+        /// Start Burst, in Burst (issue #181).
+        case startBurst
+        /// Stop, while a burst runs.
+        case stopBurst
+        /// Cancel Timer, while the phone's self-timer runs.
+        case cancelTimer
+    }
+
     /// What the watch shows, from the link and the phone's status.
     public enum Display: Equatable, Sendable {
         /// The watch hasn't heard from the phone yet. Show a neutral placeholder.
@@ -45,11 +62,30 @@ public final class WatchRemote {
         /// closed or in the background. Say to unlock the phone and open the app.
         case phoneNotReachable
 
+        /// The phone can't be reached while a burst the watch started was running (issue #181):
+        /// the phone ends it if the watch stays out of reach (``WatchBurstGuard``). Say so, and
+        /// show Stop unavailable.
+        case phoneNotReachableDuringBurst
+
         /// The phone's camera is ready. Enable the shutter.
         case ready
 
+        /// The phone's camera is ready in Burst (issue #181). Enable Start Burst.
+        case burstReady
+
         /// The phone's self-timer runs, with the seconds left. Show, announce and offer cancel.
         case countingDown(secondsLeft: Int)
+
+        /// The phone's self-timer runs before a burst the watch started, with the seconds left.
+        /// Show, announce and offer cancel.
+        case countingDownToBurst(secondsLeft: Int)
+
+        /// A burst runs on the phone, with the phone's count of photos taken. Offer Stop.
+        case burstRunning(count: Int)
+
+        /// A burst stopped and its photos are being saved, with the phone's count. Keep Start
+        /// Burst disabled.
+        case burstSaving(count: Int)
 
         /// A photo was asked for and the phone is taking or saving one, or is busy with
         /// another. Keep the shutter disabled.
@@ -57,13 +93,27 @@ public final class WatchRemote {
 
         /// The phone's camera can't take a photo now. Say why.
         case unavailable(WatchCameraProblem)
+
+        /// The phone and watch apps are different versions (``WatchMessageCoding/version``), so
+        /// neither can read the other's messages. Say to update the app on both.
+        case otherVersion
+    }
+
+    /// How long ago the last result arrived, as the watch shows it beside the result (issue
+    /// #171): under a minute, or a number of whole minutes.
+    public enum ResultAge: Equatable, Sendable {
+        /// Under a minute.
+        case justNow
+
+        /// This many whole minutes, from 1 to 29.
+        case minutes(Int)
     }
 
     /// Whether the phone has been reached, and how the last attempt went.
     private enum Connection: Equatable {
-        /// Not tried yet.
+        /// Not tried yet, or the last message failed or timed out: asked again by the schedule.
         case connecting
-        /// The last message wasn't delivered.
+        /// The watch's session reports the phone unreachable.
         case notReachable
         /// The last message got a reply.
         case connected
@@ -76,16 +126,37 @@ public final class WatchRemote {
     public private(set) var status: WatchStatus?
 
     /// How the last photo the watch asked for ended, or `nil` before one ends. Cleared when the
-    /// next photo is asked for.
+    /// next photo is asked for. ``WatchResult/notUnderstood`` is never kept here: it is shown as
+    /// ``Display/otherVersion``.
     public private(set) var lastResult: WatchResult?
+
+    /// When ``lastResult`` arrived, on the clock's monotonic time, or `nil` without one.
+    public private(set) var lastResultTime: ContinuousClock.Instant?
+
+    /// How long the last result is shown after it arrived: 30 minutes (docs/design/release-1.1.md,
+    /// 26.2). It is also gone when the watch app starts again, because the model starts empty.
+    public static let resultShownFor = Duration.seconds(30 * 60)
+
+    /// Whether the last message from the phone couldn't be read, or the phone couldn't read the
+    /// watch's: the two apps are different versions. Cleared by the next message that reads.
+    public private(set) var isOtherVersion = false
 
     /// Why the photos of ``lastResult`` aren't all signed (``PhoneUpdate/unsignedReason``), or
     /// `nil` when they are, there is no result, or the phone didn't say. Show
     /// ``SignatureStatus/UnsignedReason/turnedOff`` as plain status: signing is off by choice.
     public private(set) var lastUnsignedReason: SignatureStatus.UnsignedReason?
 
-    /// Whether a photo was asked for and its result hasn't arrived yet.
+    /// Whether a photo or burst was asked for and its result hasn't arrived yet.
     public private(set) var isAwaitingResult = false
+
+    /// Whether the watch started the burst it is waiting for (issue #181): from Start Burst until
+    /// its result arrives.
+    public private(set) var isAwaitingBurst = false
+
+    /// Whether the watch app is active: in the foreground with its screen on. The interface sets
+    /// it from the scene's phase. The status is asked for again (``keepAsking()``) only while it
+    /// is `true`, so nothing runs with the screen off (AGENTS.md, "Battery").
+    public var isActive = false
 
     /// Whether the phone has been reached.
     private var connection = Connection.connecting
@@ -93,25 +164,65 @@ public final class WatchRemote {
     /// The link to the iPhone app.
     let link: any PhoneLink
 
+    /// The clock the asking waits on and results are dated by (``lastResultTime``). An interface
+    /// reads it to work out a result's age.
+    public let clock: NopeClock
+
     /// Creates a model that hasn't reached the phone yet.
     ///
-    /// - Parameter link: The link to the iPhone app.
-    public init(link: any PhoneLink) {
+    /// - Parameters:
+    ///   - link: The link to the iPhone app.
+    ///   - clock: The clock the asking again waits on (``keepAsking()``). ``NopeClock/system`` by
+    ///     default; tests pass one they move.
+    public init(link: any PhoneLink, clock: NopeClock = .system) {
         self.link = link
+        self.clock = clock
     }
 
     /// What the watch shows now.
     public var display: Display {
         switch connection {
         case .connecting: return .connecting
-        case .notReachable: return .phoneNotReachable
+        case .notReachable:
+            if isAwaitingBurst, case .burstRunning = status { return .phoneNotReachableDuringBurst }
+            return .phoneNotReachable
         case .connected: break
         }
+        if isOtherVersion { return .otherVersion }
         switch status {
         case .countingDown(let seconds): return .countingDown(secondsLeft: seconds)
+        case .countingDownToBurst(let seconds): return .countingDownToBurst(secondsLeft: seconds)
+        case .burstRunning(let count): return .burstRunning(count: count)
+        case .burstSaving(let count): return .burstSaving(count: count)
         case .busy: return .waiting
         case .unavailable(let problem): return .unavailable(problem)
+        // Start Burst was sent and the burst hasn't begun yet: Start Burst stays shown, disabled
+        // (``isMainActionEnabled``).
+        case .burstReady: return isAwaitingResult && !isAwaitingBurst ? .waiting : .burstReady
         case .ready, nil: return isAwaitingResult ? .waiting : .ready
+        }
+    }
+
+    /// What the main button does now: Cancel Timer during a countdown, Stop while a burst runs
+    /// (also unavailable while the phone is out of reach during it), Start Burst in Burst, and
+    /// otherwise Take Photo (docs/design/release-1.1.md, 26.3).
+    public var mainAction: MainAction {
+        switch display {
+        case .countingDown, .countingDownToBurst: .cancelTimer
+        case .burstRunning, .phoneNotReachableDuringBurst: .stopBurst
+        case .burstReady, .burstSaving: .startBurst
+        case .connecting, .phoneNotReachable, .ready, .waiting, .unavailable, .otherVersion: .takePhoto
+        }
+    }
+
+    /// Whether the main button can be used now. When it can't, an interface draws it as
+    /// unavailable and keeps its label.
+    public var isMainActionEnabled: Bool {
+        switch mainAction {
+        case .takePhoto: canTakePhoto
+        case .startBurst: canStartBurst
+        case .stopBurst: canStopBurst
+        case .cancelTimer: canCancelTimer
         }
     }
 
@@ -120,16 +231,67 @@ public final class WatchRemote {
         display == .ready
     }
 
+    /// Whether Start Burst is enabled: the phone's camera is ready in Burst and nothing is
+    /// awaited.
+    public var canStartBurst: Bool {
+        display == .burstReady && !isAwaitingResult
+    }
+
+    /// Whether Stop is enabled: a burst runs and the phone is reachable.
+    public var canStopBurst: Bool {
+        if case .burstRunning = display { return true }
+        return false
+    }
+
+    /// How long ago the last result arrived, or `nil` when there is none to show: no result yet,
+    /// or it arrived ``resultShownFor`` ago or longer (issue #171).
+    ///
+    /// - Parameter now: The time now, on the same clock as ``lastResultTime``.
+    /// - Returns: The age, or `nil`.
+    public func lastResultAge(at now: ContinuousClock.Instant) -> ResultAge? {
+        guard lastResult != nil, let lastResultTime else { return nil }
+        let age = now - lastResultTime
+        guard age < Self.resultShownFor else { return nil }
+        let minutes = Int(age / .seconds(60))
+        return minutes < 1 ? .justNow : .minutes(minutes)
+    }
+
     /// Whether a countdown runs that the watch can cancel.
     public var canCancelTimer: Bool {
-        if case .countingDown = display { return true }
-        return false
+        switch display {
+        case .countingDown, .countingDownToBurst: true
+        default: false
+        }
     }
 
     /// Asks the phone for its status. Call it when the watch app opens or becomes active, and
     /// when the phone becomes reachable.
     public func refresh() async {
         await send(.requestStatus)
+    }
+
+    /// Whether the status should be asked for again now: the app is active (``isActive``) and the
+    /// watch shows Connecting or that it can't reach the phone. An interface runs
+    /// ``keepAsking()`` while this is `true`, for example in a task whose identity is this value.
+    public var asksAgain: Bool {
+        isActive && (connection != .connected)
+    }
+
+    /// Asks the phone for its status again after 1, 2 and 4 seconds, then every 5 seconds
+    /// (``WatchRetrySchedule``), while ``asksAgain`` is `true` (issue #170). It returns when the
+    /// phone answers, when the app stops being active, and when the calling task is cancelled;
+    /// the next call starts the schedule from its first delay.
+    public func keepAsking() async {
+        var schedule = WatchRetrySchedule()
+        while asksAgain {
+            do {
+                try await clock.sleep(clock.now() + schedule.nextDelay())
+            } catch {
+                return
+            }
+            guard asksAgain else { return }
+            await refresh()
+        }
     }
 
     /// Asks the phone to take a photo after ``delay``. Does nothing unless ``canTakePhoto``.
@@ -144,11 +306,43 @@ public final class WatchRemote {
         await send(.takePhoto(delay: delay))
     }
 
+    /// Asks the phone to start a burst after ``delay``, as its own Start Burst does (issue
+    /// #181). Does nothing unless ``canStartBurst``.
+    ///
+    /// Side effects on the phone: its self-timer may start, and photos are taken and added to
+    /// Photos until ``stopBurst()``, the phone's own Stop or a limit ends the burst. The result
+    /// arrives in ``lastResult`` when it ends.
+    public func startBurst() async {
+        guard canStartBurst else { return }
+        lastResult = nil
+        lastUnsignedReason = nil
+        isAwaitingResult = true
+        isAwaitingBurst = true
+        await send(.startBurst(delay: delay))
+    }
+
+    /// Asks the phone to stop the running burst after the photo being taken. Does nothing
+    /// unless ``canStopBurst``.
+    public func stopBurst() async {
+        guard canStopBurst else { return }
+        await send(.stopBurst)
+    }
+
     /// Asks the phone to stop its countdown, so no photo is taken. Does nothing unless
     /// ``canCancelTimer``.
     public func cancelTimer() async {
         guard canCancelTimer else { return }
         await send(.cancelTimer)
+    }
+
+    /// Does what the main button does now (``mainAction``), when it is enabled.
+    public func performMainAction() async {
+        switch mainAction {
+        case .takePhoto: await takePhoto()
+        case .startBurst: await startBurst()
+        case .stopBurst: await stopBurst()
+        case .cancelTimer: await cancelTimer()
+        }
     }
 
     /// Applies a message the phone sent without being asked: a status change or a result.
@@ -169,7 +363,10 @@ public final class WatchRemote {
         }
     }
 
-    /// Sends a command and applies the reply.
+    /// Sends a command and applies the reply. Only the session reporting the phone unreachable
+    /// shows that it can't be reached; a message that fails or times out
+    /// (`WCError.messageReplyTimedOut`) shows Connecting, and the status is asked for again
+    /// (design, 26.4).
     ///
     /// - Parameter command: The command.
     private func send(_ command: WatchCommand) async {
@@ -177,21 +374,31 @@ public final class WatchRemote {
         do {
             apply(try await link.send(WatchMessageCoding.encode(command)))
         } catch {
-            markNotReachable()
+            endWait(showing: .connecting)
         }
     }
 
-    /// Applies an update from the phone. One this version can't read ends the wait for a result
-    /// with ``WatchResult/notUnderstood``.
+    /// Applies an update from the phone. One this version can't read, or a phone that couldn't
+    /// read the watch's message (``WatchResult/notUnderstood``), shows ``Display/otherVersion``
+    /// and ends the wait for a result.
     ///
     /// - Parameter message: The bytes received.
     private func apply(_ message: Data) {
         connection = .connected
-        guard let update = try? WatchMessageCoding.decodeUpdate(message) else {
-            return finish(with: .notUnderstood)
+        guard let update = try? WatchMessageCoding.decodeUpdate(message), update.result != .notUnderstood else {
+            // One status at a time (issue #171): different versions are the status, not a result.
+            isOtherVersion = true
+            isAwaitingResult = false
+            isAwaitingBurst = false
+            return
         }
+        isOtherVersion = false
         status = update.status
         if let result = update.result { finish(with: result, unsignedReason: update.unsignedReason) }
+        // A burst of the watch's whose result was lost (it came while the watch was out of
+        // reach and the phone's app restarted): once the phone shows no burst and nothing is
+        // awaited, it is no longer the watch's burst.
+        if isAwaitingBurst, !isAwaitingResult, !update.status.isBurstUnderWay { isAwaitingBurst = false }
     }
 
     /// Ends the wait for a result.
@@ -202,13 +409,117 @@ public final class WatchRemote {
     private func finish(with result: WatchResult, unsignedReason: SignatureStatus.UnsignedReason? = nil) {
         lastResult = result
         lastUnsignedReason = unsignedReason
+        lastResultTime = clock.now()
         isAwaitingResult = false
+        isAwaitingBurst = false
     }
 
     /// Marks the phone as unreachable. A photo already asked for may still be taken; its result
-    /// comes with the next reply once the phone is reachable again.
+    /// comes with the next reply once the phone is reachable again. A burst the watch started is
+    /// still awaited (``isAwaitingBurst``): the phone ends it if the watch stays out of reach,
+    /// and its result comes the same way.
     private func markNotReachable() {
-        connection = .notReachable
+        endWait(showing: .notReachable)
+    }
+
+    /// Ends the wait for a result without one, because the phone wasn't reached.
+    ///
+    /// - Parameter connection: What the watch shows now: Connecting or can't reach.
+    private func endWait(showing connection: Connection) {
+        self.connection = connection
         isAwaitingResult = false
+    }
+}
+
+/// How the watch presents a result (issue #171; docs/design/release-1.1.md, 26.2 and 26.7): its
+/// mark, which sets the symbol and the color, and the lines its Last Photo sheet shows after the
+/// result's words. The words themselves are the watch app's strings.
+///
+/// Signing is the person's choice and off by default (issue #80), so photos unsigned because it
+/// is off are marked as plain information, and photos that couldn't be signed as a warning. Teal
+/// is only for photos that are all signed; the color is never the only sign.
+public struct WatchResultPresentation: Equatable, Sendable {
+    /// The symbol and color of a result.
+    public enum Mark: Equatable, Sendable {
+        /// The seal, in teal: every photo is saved and signed.
+        case seal
+        /// The information mark, plain: saved without a signature because signing is off.
+        case info
+        /// The timer symbol, plain: the person canceled the timer.
+        case timer
+        /// The warning symbol, in amber: anything else.
+        case warning
+    }
+
+    /// One line of the Last Photo sheet after the result's words.
+    public enum Line: Equatable, Sendable {
+        /// The burst's summary: the photos saved, the time and the rate (string 165).
+        case summary(WatchBurstSummary)
+        /// Why the photos aren't all signed (string 166).
+        case unsignedReason(SignatureStatus.UnsignedReason)
+        /// The phone ended the burst because the watch lost its connection (string 168).
+        case lostLink
+    }
+
+    /// The result's mark.
+    public let mark: Mark
+
+    /// The sheet's lines after the result's words, in order.
+    public let lines: [Line]
+
+    /// The burst's summary when the result is a burst's, which titles the sheet "Last Burst" and
+    /// puts the count in the chip.
+    public let burst: WatchBurstSummary?
+
+    /// A presentation from its parts.
+    ///
+    /// - Parameters:
+    ///   - mark: The result's mark.
+    ///   - lines: The sheet's lines after the result's words.
+    ///   - burst: The burst's summary, or `nil`.
+    init(mark: Mark, lines: [Line], burst: WatchBurstSummary?) {
+        self.mark = mark
+        self.lines = lines
+        self.burst = burst
+    }
+
+    /// The presentation of a result.
+    ///
+    /// - Parameters:
+    ///   - result: The result.
+    ///   - unsignedReason: Why its photos aren't all signed, or `nil` when they are or the phone
+    ///     didn't say (a phone app from before the reason was sent): then it is a warning with no
+    ///     reason line.
+    public init(_ result: WatchResult, unsignedReason: SignatureStatus.UnsignedReason?) {
+        let reasonLines = unsignedReason.map { [Line.unsignedReason($0)] } ?? []
+        let unsignedMark: Mark = unsignedReason == .turnedOff ? .info : .warning
+        switch result {
+        case .saved(let isSigned), .savedSeveral(let isSigned):
+            mark = isSigned ? .seal : unsignedMark
+            lines = isSigned ? [] : reasonLines
+            burst = nil
+        case .savedBurst(let summary):
+            mark = summary.allSigned ? .seal : unsignedMark
+            lines = [.summary(summary)] + (summary.allSigned ? [] : reasonLines) + (summary.endedByLostLink ? [.lostLink] : [])
+            burst = summary
+        case .cancelled:
+            mark = .timer
+            lines = []
+            burst = nil
+        case .notSaved, .notConfirmed, .notInBurst, .busy, .notTaken, .notUnderstood:
+            mark = .warning
+            lines = []
+            burst = nil
+        }
+    }
+}
+
+extension WatchStatus {
+    /// Whether a burst is counting down, running or saving.
+    var isBurstUnderWay: Bool {
+        switch self {
+        case .countingDownToBurst, .burstRunning, .burstSaving: true
+        case .ready, .burstReady, .countingDown, .busy, .unavailable: false
+        }
     }
 }

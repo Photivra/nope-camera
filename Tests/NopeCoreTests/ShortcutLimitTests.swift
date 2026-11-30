@@ -359,8 +359,7 @@ struct ShortcutLimitTests {
 
     @Test func theWatchSaysTheCameraWasBusyForAShotRefusedAtZero() {
         #expect(WatchResult(ShortcutOutcome.timerFinishedWithoutPhoto) == .busy)
-        // Until the watch has its own result for a wait that ran out (string 194, group V).
-        #expect(WatchResult(ShortcutOutcome.photoNotConfirmed) == .notSaved)
+        #expect(WatchResult(ShortcutOutcome.photoNotConfirmed) == .notConfirmed)
     }
 
     // MARK: - How a countdown ended
