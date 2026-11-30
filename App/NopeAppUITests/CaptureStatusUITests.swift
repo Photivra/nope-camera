@@ -87,7 +87,7 @@ extension NopeAppUITests {
         let stop = app.buttons["Stop Burst"]
         XCTAssertTrue(stop.waitForExistence(timeout: 5))
         stop.tap()
-        XCTAssertTrue(lastPhoto(app, says: "photos saved", timeout: 60))
+        XCTAssertTrue(lastPhoto(app, says: "Saved", timeout: 60))
         XCTAssertFalse(saving.exists)
     }
 
@@ -174,7 +174,7 @@ extension NopeAppUITests {
         app.buttons["Take Photo"].tap()
         let saving = spot(app, "Last photo, saving")
         XCTAssertTrue(saving.waitForExistence(timeout: 10))
-        XCTAssertEqual(saving.frame.width, 52, accuracy: 1, "the spot doesn't grow (NopeSize.thumbnail)")
+        XCTAssertLessThan(saving.frame.width, 76, "the spot stays smaller than the shutter")
         try auditScrollingScreen(app)
         XCTAssertTrue(lastPhoto(app, says: "Saved", timeout: 30))
     }

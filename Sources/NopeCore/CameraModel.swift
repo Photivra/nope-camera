@@ -61,7 +61,8 @@ public final class CameraModel {
     /// preview, and it stays ``PendingPhoto/Phase/saving`` until ``captureStatus`` says how the
     /// save ended: a confirmed save clears it; a failure leaves it ``PendingPhoto/Phase/notSaved``
     /// until the next capture starts, without its preview when the files failed the metadata
-    /// check. A burst's frames, a focus bracket's and an astro run's set none: the spot shows the
+    /// check. A press that saved some photos before it failed (a bracket stopped part-way)
+    /// clears it, so Last Photo shows the photos saved, as in 1.0.0. A burst's frames, a focus bracket's and an astro run's set none: the spot shows the
     /// neutral Saving tile while ``captureStatus`` is busy, as the design says for a burst.
     ///
     /// It never stands for a saved photo: ``sessionPhotos`` and ``lastPressPhotos`` hold saved
@@ -852,13 +853,18 @@ public final class CameraModel {
 
     /// Settles ``pendingPhoto`` after a change of ``captureStatus``: a new capture, a confirmed
     /// save or nothing taken clears it; a failure marks it not saved, and drops its preview when
-    /// the files failed the metadata check (design release-1.1.md, 3.2); saving leaves it.
+    /// the files failed the metadata check (design release-1.1.md, 3.2), unless the press saved
+    /// some photos first, which then show as Last Photo; saving leaves it.
     private func settlePendingPhoto() {
         switch captureStatus {
         case .saving:
             return
-        case .failed(let error):
+        case .failed(let error) where lastPressPhotos.isEmpty:
             pendingPhoto?.fail(dropsPreview: error == .metadataNotAllowed)
+        case .failed:
+            // A bracket that stopped part-way shows the frames it saved, as in 1.0.0
+            // (docs/design/BRACKETING.md, section 4): nothing of the press stands as not saved.
+            pendingPhoto = nil
         case .idle, .capturing, .saved, .savedBracket, .savedBurst:
             pendingPhoto = nil
         }

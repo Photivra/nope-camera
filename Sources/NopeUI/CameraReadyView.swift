@@ -1145,8 +1145,6 @@ struct CameraReadyView: View {
     private func picture(showsStatus: Bool) -> some View {
         ZStack {
             viewfinderLayer
-            // The capture's mark: the camera's own exposure start dims the picture only (#129).
-            PictureDimming(count: model.exposureDimmings)
             ViewfinderOverlays(model: model, settings: settings)
                 .transformEnvironment(\.cameraIsCovered) { $0 = $0 || presentsOwnSheet }
             if showsStatus {
@@ -1175,6 +1173,9 @@ struct CameraReadyView: View {
             // Focus peaking is drawn on the picture itself, so the magnifier enlarges it too.
             .overlay { FocusPeakingLayer(model: model) }
             .focusMagnified(model)
+            // The capture's mark: the camera's own exposure start dims the picture only (#129).
+            // Inside the viewfinder's one element, so assistive technologies never meet it.
+            .overlay { PictureDimming(count: model.exposureDimmings) }
             // Reported outside the enlargement, so CameraScreen gets the picture's own frame and
             // enlarges the viewfinder the same way (FocusMagnifier).
             .background { Color.clear.anchorPreference(key: ViewfinderFrame.self, value: .bounds) { ViewfinderAnchors(frame: $0) } }

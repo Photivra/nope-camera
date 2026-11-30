@@ -388,14 +388,14 @@ struct CaptureStatusTests {
         await camera.finish()
     }
 
-    @Test func aBracketThatStopsPartWayIsMarkedNotSaved() async {
+    @Test func aBracketThatStopsPartWayShowsItsSavedFrames() async {
         let camera = await makeModel(library: FakeLibrary(error: .saveFailed, failsAfter: 1))
         let model = camera.model
         await model.manual.record(ManualFixtures.reading)
         await model.send(.manual(.setBracket(.standard)))
         await model.send(.capture)
         #expect(model.captureStatus == .failed(.saveFailed))
-        #expect(model.pendingPhoto?.phase == .notSaved)
+        #expect(model.pendingPhoto == nil, "the saved frame shows as Last Photo, as in 1.0.0")
         #expect(model.lastPressPhotos.count == 1, "only saved frames are kept")
         await camera.finish()
     }
