@@ -1,10 +1,13 @@
+import NopeCore
 import SwiftUI
 
 /// What the app does for taking photos without looking at the screen: the hardware shutter
 /// buttons, haptics and spoken feedback (issue #68, "Settings").
 ///
-/// It lists only what is built; none of these have a switch yet, so the screen shows facts and
-/// no control that does nothing. Settings for them (issue #37) add rows here. The Night Mode
+/// It lists only what is built; none of these have a switch here, so the screen shows facts and
+/// no control that does nothing. Settings for them (issue #37) add rows here. The one row that
+/// acts is Shutter Sound (issue #128), which shows the setting's value and opens its switch in
+/// Settings › Camera (``ShutterSoundPointerRow``). The Night Mode
 /// entries say how to dim the screen, which Night Mode never does itself, and that the system
 /// keyboard and menus aren't red.
 struct AccessibilitySettingsView: View {
@@ -12,11 +15,23 @@ struct AccessibilitySettingsView: View {
     /// switch lenses is optional (docs/design/pinch-lens.md, 7.2).
     let offersPinch: Bool
 
+    /// The settings, for Shutter Sound's value, or `nil` to leave the row out (previews).
+    let settings: NopeSettings?
+
+    /// Whether the system allows silence on this device, for Shutter Sound's value.
+    let allowsSilentCapture: Bool
+
     /// Creates the screen.
     ///
-    /// - Parameter offersPinch: Whether a pinch can switch lenses on this device.
-    init(offersPinch: Bool = false) {
+    /// - Parameters:
+    ///   - offersPinch: Whether a pinch can switch lenses on this device.
+    ///   - settings: The settings, for the Shutter Sound row, or `nil` to leave it out.
+    ///   - allowsSilentCapture: Whether the system allows silence
+    ///     (``DeviceCapabilities/allowsSilentCapture``).
+    init(offersPinch: Bool = false, settings: NopeSettings? = nil, allowsSilentCapture: Bool = true) {
         self.offersPinch = offersPinch
+        self.settings = settings
+        self.allowsSilentCapture = allowsSilentCapture
     }
 
     /// The list.
@@ -89,6 +104,10 @@ struct AccessibilitySettingsView: View {
                     Text(
                         "VoiceOver says when each photo is saved and signed, or what went wrong.", bundle: .module,
                         comment: "Accessibility screen: spoken feedback. VoiceOver is Apple's screen reader; keep the name unchanged."))
+                if let settings {
+                    ShutterSoundPointerRow(
+                        state: ShutterSoundState(isOn: settings.shutterSound, allowsSilentCapture: allowsSilentCapture))
+                }
             } header: {
                 Text("Feedback", bundle: .module, comment: "Accessibility screen section header: haptics and spoken feedback.")
             }

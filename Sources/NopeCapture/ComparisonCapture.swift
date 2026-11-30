@@ -50,7 +50,8 @@ extension ProcessingSwitches {
 extension CapturePolicy {
     /// The settings of the comparison shot's second photo: one processed photo at `.quality`
     /// prioritization, with the request's flash mode, as HEIF (JPEG on a lens whose fallback is
-    /// JPEG, which offers no HEVC).
+    /// JPEG, which offers no HEVC). It follows Shutter Sound as every photo does
+    /// (`CaptureRequest.silent`; docs/design/release-1.1.md, section 2.2).
     ///
     /// - Parameter request: the app's request.
     /// - Returns: The plan.
@@ -59,7 +60,7 @@ extension CapturePolicy {
         return PhotoSettingsPlan(
             rawPixelFormat: nil, processedFormat: format,
             switches: ProcessingSwitches.phoneProcessing.withFlashMode(request.flashMode.captureFlashMode),
-            deviceID: request.lens.id)
+            deviceID: request.lens.id, silent: request.silent)
     }
 }
 

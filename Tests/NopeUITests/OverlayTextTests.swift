@@ -88,10 +88,28 @@ struct OverlayDrawingTests {
         _ = LevelText.description(of: .horizon(rotationDegrees: 0, tiltDegrees: 0, isLevel: true))
         _ = LevelText.description(of: .flat(pitchDegrees: 0, rollDegrees: 0, isLevel: true))
         _ = LevelText.description(of: .flat(pitchDegrees: 5, rollDegrees: 0, isLevel: false))
+        _ = LevelText.description(of: .pointingUp(pitchDegrees: 0, rollDegrees: 0, isLevel: true))
+        _ = LevelText.description(of: .pointingUp(pitchDegrees: 5, rollDegrees: 0, isLevel: false))
         for highlights in [false, true] {
             for shadows in [false, true] {
                 _ = HistogramText.description(of: ClippingState(highlights: highlights, shadows: shadows))
             }
         }
+    }
+
+    /// The words said as each level becomes level (issue #152): the same as its value, at low
+    /// priority. A UI test can't hear an announcement, so the words are checked here.
+    @Test func levelAnnouncementsMatchTheirValues() {
+        let cases: [(LevelState, String)] = [
+            (.horizon(rotationDegrees: 0, tiltDegrees: 0, isLevel: true), "Level"),
+            (.flat(pitchDegrees: 0, rollDegrees: 0, isLevel: true), "Pointing straight down, level"),
+            (.pointingUp(pitchDegrees: 0, rollDegrees: 0, isLevel: true), "Pointing straight up, level"),
+        ]
+        for (state, words) in cases {
+            let announcement = LevelText.announcement(for: state)
+            #expect(String(announcement.characters) == words)
+            #expect(announcement.accessibilitySpeechAnnouncementPriority == .low)
+        }
+        LevelText.announceReached(.pointingUp(pitchDegrees: 0, rollDegrees: 0, isLevel: true))
     }
 }

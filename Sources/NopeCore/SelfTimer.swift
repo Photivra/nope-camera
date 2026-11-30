@@ -16,6 +16,17 @@ public enum SelfTimerDelay: Int, CaseIterable, Sendable {
     }
 }
 
+/// How a countdown ended (issue #149): it reached zero and ran its action, or it was canceled
+/// first. A Siri or Shortcuts request tells a shot refused at zero from a canceled countdown by
+/// it.
+public enum CountdownEnd: Equatable, Sendable {
+    /// The count reached zero, and the countdown ran its action.
+    case reachedZero
+
+    /// The countdown was canceled before zero; its action didn't run.
+    case canceled
+}
+
 /// A countdown in whole seconds to a deadline that runs an action when it reaches zero: the
 /// self-timer.
 ///
@@ -51,6 +62,11 @@ public final class Countdown {
     /// `nil` when none runs. Set when it starts; a late tick never moves it. The Live Activity
     /// draws its countdown to this moment.
     public private(set) var deadline: ContinuousClock.Instant?
+
+    /// How the latest countdown ended, or `nil` while one runs or before the first one
+    /// (issue #149). Set before the action runs at zero, so a caller that sees the countdown end
+    /// reads how it ended.
+    public private(set) var lastEnd: CountdownEnd?
 
     /// The camera model's clock, which the countdown waits on.
     private let clock: NopeClock
@@ -100,6 +116,7 @@ public final class Countdown {
         let seconds = min(seconds, Self.longestSeconds)
         let deadline = clock.now() + .seconds(seconds)
         self.deadline = deadline
+        lastEnd = nil
         remainingSeconds = seconds
         // The count changes only after a wait that wasn't cancelled, so a cancelled countdown
         // never writes over the state of the next one.
@@ -113,6 +130,7 @@ public final class Countdown {
             }
             task = nil
             self.deadline = nil
+            lastEnd = .reachedZero
             await fire()
         }
     }
@@ -142,8 +160,10 @@ public final class Countdown {
         }
     }
 
-    /// Stops the countdown without running its action. Does nothing when none runs.
+    /// Stops the countdown without running its action, and records it as canceled
+    /// (``lastEnd``). Does nothing when none runs.
     public func cancel() {
+        if task != nil { lastEnd = .canceled }
         task?.cancel()
         task = nil
         remainingSeconds = nil

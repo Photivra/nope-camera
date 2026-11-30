@@ -33,6 +33,14 @@ enum ShortcutDialog {
             LocalizedStringResource(
                 "The timer was canceled. No photo was taken.",
                 comment: "Siri's answer when the self-timer was cancelled on the phone before the photo.")
+        case .timerFinishedWithoutPhoto:
+            LocalizedStringResource(
+                "The timer finished, but the photo couldn't be taken. No photo was taken.", table: "Honesty",
+                comment: "Siri's answer when the self-timer reached zero but nope. couldn't take the photo then, for example because a photo was still being saved or the compare view was open. Not a canceled timer. Draft for the Honesty review. Must not claim more than the English: no photo was taken.")
+        case .photoNotConfirmed:
+            LocalizedStringResource(
+                "nope. didn't finish taking the photo in time. Open nope. to see whether it was saved.", table: "Honesty",
+                comment: "Siri's answer when it stopped waiting for the photo after a time limit, before the photo was taken and saved. The photo may still be saved; nope.'s camera screen shows it. Keep \"nope.\" unchanged. Draft for the Honesty review. Must not claim more than the English: it doesn't say whether a photo was taken or saved.")
         case .timerStarted(let seconds):
             LocalizedStringResource(
                 "Timer started, \(seconds) seconds. nope. shows the result.", table: "Honesty",

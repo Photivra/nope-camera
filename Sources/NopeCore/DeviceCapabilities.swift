@@ -8,14 +8,25 @@ public struct DeviceCapabilities: Equatable, Sendable {
     /// The physical lenses available, in the order an interface should list them.
     public let lenses: [Lens]
 
+    /// Whether the system lets the app take a photo without the shutter sound
+    /// (`AVCapturePhotoOutput.isShutterSoundSuppressionSupported`, which Apple's header says
+    /// "returns NO in jurisdictions where shutter sound production cannot be disabled"). When it
+    /// is `false`, Shutter Sound is always on and an interface says so (``shutterSound(isOn:)``).
+    public let allowsSilentCapture: Bool
+
     /// A device with no usable camera, such as the iOS Simulator.
     public static let none = DeviceCapabilities(lenses: [])
 
     /// Creates a capability description.
     ///
-    /// - Parameter lenses: The physical lenses available, in display order.
-    public init(lenses: [Lens]) {
+    /// - Parameters:
+    ///   - lenses: The physical lenses available, in display order.
+    ///   - allowsSilentCapture: Whether the system lets the app suppress the shutter sound.
+    ///     Defaults to `true`, the answer everywhere but in the countries and regions where the
+    ///     system requires the sound.
+    public init(lenses: [Lens], allowsSilentCapture: Bool = true) {
         self.lenses = lenses
+        self.allowsSilentCapture = allowsSilentCapture
     }
 
     /// Whether the device has at least one camera the app can use.
@@ -56,5 +67,51 @@ public struct DeviceCapabilities: Equatable, Sendable {
     /// - Returns: The lens, or `nil` if no lens has that identifier.
     public func lens(withID id: Lens.ID) -> Lens? {
         lenses.first { $0.id == id }
+    }
+
+    /// What Shutter Sound is on this device (issue #128): the person's choice where the system
+    /// allows silence, and always on where it doesn't.
+    ///
+    /// - Parameter isOn: The person's choice, ``NopeSettings/shutterSound``.
+    /// - Returns: The state an interface shows.
+    public func shutterSound(isOn: Bool) -> ShutterSoundState {
+        ShutterSoundState(isOn: isOn, allowsSilentCapture: allowsSilentCapture)
+    }
+}
+
+/// What Shutter Sound is for the next photo (issue #128; docs/design/release-1.1.md, section 2).
+///
+/// The sound is always the system's own: the app ships no sound, starts no audio session and
+/// never changes the volume (AGENTS.md, "Hearing"). Off asks the system for a silent capture;
+/// on asks for nothing, so the system plays its sound by its own rules.
+public enum ShutterSoundState: Equatable, Sendable, CaseIterable {
+    /// The person turned Shutter Sound off, the default: each photo asks for silence.
+    case off
+    /// The person turned Shutter Sound on: the app asks for nothing, and the system plays its
+    /// sound.
+    case on
+    /// The system doesn't allow silence on this device, so the sound always plays whatever the
+    /// setting holds. An interface shows a value with the reason, not a switch.
+    case alwaysOn
+
+    /// The state for the person's choice on a device.
+    ///
+    /// - Parameters:
+    ///   - isOn: The person's choice, ``NopeSettings/shutterSound``.
+    ///   - allowsSilentCapture: Whether the system allows silence
+    ///     (``DeviceCapabilities/allowsSilentCapture``).
+    public init(isOn: Bool, allowsSilentCapture: Bool) {
+        if !allowsSilentCapture {
+            self = .alwaysOn
+        } else {
+            self = isOn ? .on : .off
+        }
+    }
+
+    /// Whether a photo taken in this state asks the system for silence
+    /// (``CaptureRequest/silent``). Only ``off`` does; where silence isn't allowed the hardware
+    /// never asks either way.
+    public var asksForSilence: Bool {
+        self == .off
     }
 }

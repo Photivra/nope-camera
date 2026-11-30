@@ -258,7 +258,10 @@ struct FailureBanner: View {
 }
 
 /// What the Last Photo spot beside the shutter holds (docs/design/device-feedback-1.0.md,
-/// section 1).
+/// section 1; release-1.1.md, 3.2 to 3.4).
+///
+/// Nothing the spot shows before a confirmed save looks like a saved photo: the saving and
+/// not-saved states are dimmed, have no seal, and are not buttons (issue #129).
 enum LastPhotoSpot: Equatable {
     /// Nothing: in clean view (Show Controls has the spot), during a countdown or series before
     /// the first photo, or where Photos can't be opened (the Lock Screen camera).
@@ -267,11 +270,37 @@ enum LastPhotoSpot: Equatable {
     /// Open Photos, which opens the Photos app: before the first photo since the app opened.
     case openPhotos
 
-    /// The spinner, while a photo is taken or saved.
+    /// The neutral Saving tile, the ring on the spot's own fill, while a photo is taken, or saved
+    /// without a preview from the camera (a burst's frames, or a camera that delivered none).
     case saving
+
+    /// The photo's own preview from the camera, dimmed, with the ring, while it is saved.
+    case savingPreview
+
+    /// The photo whose save just failed, dimmed with a warning mark in the middle, while the
+    /// failure's message shows (decision 9): with its preview, or on the neutral tile when there
+    /// is none or the metadata check dropped it.
+    case notSaved(hasPreview: Bool)
 
     /// The last photo, which opens the Last Photo viewer.
     case lastPhoto
+
+    /// Whether the spot shows a saving state for a capture status: while a photo saves, and
+    /// while a burst, focus bracket or astro run takes its frames, which have no preview (the
+    /// neutral tile). From the press until the camera returns a photo, or a bracket's frames,
+    /// the spot is unchanged (design release-1.1.md, 3.2 and 3.4): nothing is saving yet.
+    ///
+    /// - Parameters:
+    ///   - status: The model's capture status.
+    ///   - runsFrames: Whether a burst, focus bracket or astro run is taking its frames.
+    /// - Returns: Whether the spot shows saving.
+    static func showsSaving(_ status: CaptureStatus, runsFrames: Bool) -> Bool {
+        switch status {
+        case .saving: true
+        case .capturing: runsFrames
+        case .idle, .saved, .savedBracket, .savedBurst, .failed: false
+        }
+    }
 
     /// What the spot holds.
     ///
@@ -282,12 +311,20 @@ enum LastPhotoSpot: Equatable {
     ///     Photos would interrupt it.
     ///   - isCleanView: Whether clean view hides the controls.
     ///   - canOpenPhotos: Whether the app can open Photos (not in the Lock Screen camera).
+    ///   - pending: The photo the camera returned that isn't saved yet, or whose save just
+    ///     failed (`CameraModel.pendingPhoto`), or `nil`.
+    ///   - showsFailure: Whether the failure's message is shown now: the not-saved state lasts
+    ///     exactly as long as it does, and then the last saved photo, or Open Photos, returns.
     /// - Returns: The content.
     static func content(
-        hasPhotos: Bool, isBusy: Bool, isSeriesRunning: Bool, isCleanView: Bool, canOpenPhotos: Bool
+        hasPhotos: Bool, isBusy: Bool, isSeriesRunning: Bool, isCleanView: Bool, canOpenPhotos: Bool,
+        pending: PendingPhoto? = nil, showsFailure: Bool = false
     ) -> LastPhotoSpot {
         if isCleanView { return .nothing }
-        if isBusy { return .saving }
+        if isBusy { return pending?.phase == .saving && pending?.preview != nil ? .savingPreview : .saving }
+        if showsFailure, let pending, pending.phase == .notSaved {
+            return .notSaved(hasPreview: pending.preview != nil)
+        }
         if hasPhotos { return .lastPhoto }
         return !isSeriesRunning && canOpenPhotos ? .openPhotos : .nothing
     }
@@ -307,6 +344,9 @@ enum LastPhotoSpot: Equatable {
 /// viewer (docs/design/BUILD-SPEC.md, 3.14). VoiceOver and Voice Control also offer Open in Photos
 /// and Photo Details as actions, so both are one action away without opening the viewer; there
 /// is no touch-and-hold menu (decision V3).
+///
+/// Between the capture and the result it shows the photo as saving, and after a failed save as
+/// not saved, neither of them a button (``PendingPhotoTile``; release-1.1.md, 3.2 to 3.4).
 struct ThumbnailSlot: View {
     /// The photos saved by the last press of the shutter, or `nil` before the first.
     let photos: [SavedPhoto]?
@@ -328,6 +368,16 @@ struct ThumbnailSlot: View {
 
     /// Whether a countdown or series runs or is paused, so Open Photos isn't offered.
     let isSeriesRunning: Bool
+
+    /// The photo the camera returned that isn't saved yet, or whose save just failed, or `nil`.
+    let pending: PendingPhoto?
+
+    /// Whether the failure's message is shown now, which the not-saved state lasts for.
+    let showsFailure: Bool
+
+    /// Whether the camera is taking a photo that it hasn't returned yet: the spot is unchanged,
+    /// but Open Photos waits, because leaving the app then would stop the camera mid-capture.
+    let isCapturing: Bool
 
     /// The slot's side, in points: larger than the 44-point minimum, smaller than the shutter
     /// (``NopeSize/thumbnail``).
@@ -366,10 +416,17 @@ struct ThumbnailSlot: View {
     ///   - openPhoto: Opens Photos, or `nil` when the app can't.
     ///   - showDetails: Shows the photo's details, or `nil` for none.
     ///   - isSeriesRunning: Whether a countdown or series runs or is paused. Defaults to `false`.
+    ///   - pending: The photo that isn't saved yet, or whose save just failed. Defaults to `nil`.
+    ///   - showsFailure: Whether the failure's message is shown. Defaults to `false`.
+    ///   - isCapturing: Whether a photo is being taken and not returned yet. Defaults to `false`.
     init(
         photos: [SavedPhoto]?, image: Image? = nil, isBusy: Bool, openViewer: (() -> Void)? = nil,
-        openPhoto: (() -> Void)? = nil, showDetails: (() -> Void)? = nil, isSeriesRunning: Bool = false
+        openPhoto: (() -> Void)? = nil, showDetails: (() -> Void)? = nil, isSeriesRunning: Bool = false,
+        pending: PendingPhoto? = nil, showsFailure: Bool = false, isCapturing: Bool = false
     ) {
+        self.isCapturing = isCapturing
+        self.pending = pending
+        self.showsFailure = showsFailure
         self.photos = photos
         self.image = image
         self.isBusy = isBusy
@@ -383,21 +440,30 @@ struct ThumbnailSlot: View {
     private var content: LastPhotoSpot {
         LastPhotoSpot.content(
             hasPhotos: photos != nil, isBusy: isBusy, isSeriesRunning: isSeriesRunning, isCleanView: false,
-            canOpenPhotos: openPhoto != nil)
+            canOpenPhotos: openPhoto != nil, pending: pending, showsFailure: showsFailure)
     }
 
     /// The slot.
     var body: some View {
-        if content == .openPhotos, let openPhoto {
-            OpenPhotosButton(action: openPhoto)
-        } else if isBusy {
-            ProgressView {
-                Text("Saving…", bundle: .module, comment: "Shown while a photo that was just taken is being checked and added to the photo library.")
-            }
-            .labelsHidden()
-            .frame(width: Self.side, height: Self.side)
-            .accessibilityLabel(Text("Saving…", bundle: .module, comment: "Shown while a photo that was just taken is being checked and added to the photo library."))
-        } else if let photos {
+        switch content {
+        case .openPhotos:
+            if let openPhoto { OpenPhotosButton(action: openPhoto).disabled(isCapturing) }
+        case .saving:
+            PendingPhotoTile(preview: nil, isNotSaved: false)
+        case .savingPreview:
+            PendingPhotoTile(preview: pending?.preview.flatMap(Image.photo), isNotSaved: false)
+        case .notSaved:
+            PendingPhotoTile(preview: pending?.preview.flatMap(Image.photo), isNotSaved: true)
+        case .lastPhoto:
+            savedPhoto
+        case .nothing:
+            EmptyView()
+        }
+    }
+
+    /// The last saved photo: a button that opens the viewer, or the picture alone.
+    @ViewBuilder private var savedPhoto: some View {
+        if let photos {
             if let openViewer {
                 Button(action: openViewer) { thumbnail }
                     .buttonStyle(.plain)
@@ -475,6 +541,162 @@ struct ThumbnailSlot: View {
             }
         }
         .accessibilityIgnoresInvertColors()
+    }
+}
+
+/// The Last Photo spot while a photo saves, and after its save failed (issue #129;
+/// docs/design/release-1.1.md, 3.2 to 3.4, panels 3 and 5 of `capture-status.svg`).
+///
+/// The photo's own preview from the camera, dimmed 60%, or without one the spot's own fill (the
+/// neutral tile). While saving, the system's indeterminate ring sits in the middle; after a
+/// failure, the warning triangle does, in the middle of the dimmed picture, so it can't be taken
+/// for the corner mark of a saved photo that couldn't be signed. It is one element for VoiceOver,
+/// "Last photo, saving" or "Last photo, not saved", with no button trait and no hint: a photo
+/// that isn't saved can't be opened. The words carry the state, never the color alone.
+struct PendingPhotoTile: View {
+    /// The camera's preview of the photo, or `nil` for the neutral tile.
+    let preview: Image?
+
+    /// Whether the save failed: the warning mark in place of the ring.
+    let isNotSaved: Bool
+
+    /// How dark the black over the preview is: 60% (design, 3.2), so the white ring keeps at
+    /// least 4.5:1 on it (3.3).
+    static let previewDimming: Double = 0.6
+
+    /// The tile.
+    var body: some View {
+        ZStack {
+            Group {
+                if let preview {
+                    preview.resizable().scaledToFill()
+                        // Smart Invert leaves the photo alone.
+                        .accessibilityIgnoresInvertColors()
+                        .overlay { NopeColor.viewfinderPlaceholder.opacity(Self.previewDimming) }
+                } else {
+                    NopeColor.controlFill
+                }
+            }
+            .frame(width: ThumbnailSlot.side, height: ThumbnailSlot.side)
+            .clipShape(.rect(cornerRadius: NopeRadius.small))
+            .overlay {
+                // The light edge of a photo, as on the saved thumbnail; the neutral tile has none.
+                if preview != nil {
+                    RoundedRectangle(cornerRadius: NopeRadius.small)
+                        .strokeBorder(NopeColor.stripIdle, lineWidth: NopeSize.warningOutline)
+                }
+            }
+            if isNotSaved {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(CameraStyle.warning)
+                    // The mark stays inside the spot, which can't grow (NopeSize.thumbnail).
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            } else {
+                ProgressView()
+                    // White on the dimmed photo in every theme (3.3: at least 4.5:1 there); the
+                    // theme's text color on the neutral tile's own fill.
+                    .tint(preview == nil ? NopeColor.label : NopeColor.pictureGuide)
+            }
+        }
+        .frame(width: ThumbnailSlot.side, height: ThumbnailSlot.side)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(isNotSaved ? Self.notSavedLabel : Self.savingLabel)
+        // The saving tile keeps 1.0.0's spinner identifier, which the UI tests wait on before a
+        // test ends (`NopeAppUITests.tearDown`).
+        .accessibilityIdentifier(isNotSaved ? "lastPhotoNotSaved" : "Saving…")
+    }
+
+    /// The spot's VoiceOver name while the photo saves (design string 8).
+    static var savingLabel: Text {
+        Text(
+            "Last photo, saving", tableName: "Honesty", bundle: .module,
+            comment: "VoiceOver name of the small picture beside the shutter while the photo just taken is still being checked and added to the photo library. It can't be opened yet. Honesty wording: never says the photo is saved (issue #129, design string 8).")
+    }
+
+    /// The spot's VoiceOver name after the photo's save failed (design string 11).
+    static var notSavedLabel: Text {
+        Text(
+            "Last photo, not saved", tableName: "Honesty", bundle: .module,
+            comment: "VoiceOver name of the small picture beside the shutter after the photo just taken could not be saved; the message above the picture says why. It can't be opened. Honesty wording (issue #129, design string 11).")
+    }
+
+    /// The low-priority VoiceOver announcement when a bracket's save takes longer than a second,
+    /// the plural of ``savingAnnouncement`` (the owner, 2026-11-29).
+    static var bracketSavingAnnouncement: String {
+        String(
+            localized: "Photos taken. Saving.", table: "Honesty", bundle: .module,
+            comment: "VoiceOver announcement when an exposure bracket's photos were taken and are still being checked and added to the photo library a second later. The result is announced after it. Honesty wording: says only that the photos were taken, never that they are saved (issue #129).")
+    }
+
+    /// The announcement for a pending photo whose save is slow: the plural for a bracket.
+    ///
+    /// - Parameter pending: The pending photo.
+    /// - Returns: The announcement.
+    static func savingAnnouncement(for pending: PendingPhoto) -> String {
+        pending.isBracket ? bracketSavingAnnouncement : savingAnnouncement
+    }
+
+    /// The low-priority VoiceOver announcement when a save takes longer than a second (design
+    /// string 9; decision 11). It is not shown as text: the ring is its visible form.
+    static var savingAnnouncement: String {
+        String(
+            localized: "Photo taken. Saving.", table: "Honesty", bundle: .module,
+            comment: "VoiceOver announcement when a photo was taken and is still being checked and added to the photo library a second later. The result is announced after it. Honesty wording: says only that the photo was taken, never that it is saved (issue #129, design string 9).")
+    }
+}
+
+/// The brief dimming of the picture when the camera starts an exposure (issue #129;
+/// docs/design/release-1.1.md, 3.2): black over the picture only, never the bars or the
+/// controls, from clear to ``darkness`` and back in ``length``. With Reduce Motion it is the
+/// same dimming as one hold, without animation steps: a change of brightness, not movement.
+///
+/// When to dim is the model's rule (`CameraModel.exposureDimmings`, `CaptureDimming`): never
+/// twice within 0.5 seconds, and never during a burst.
+struct PictureDimming: View {
+    /// The model's count of dimmings: the picture dims each time it grows.
+    let count: Int
+
+    /// How dark the picture gets: 75% black (design, 3.2).
+    static let darkness: Double = 0.75
+
+    /// How long one dimming lasts, from clear to dark and back: 0.1 seconds (design, 3.2).
+    static let length: Duration = .milliseconds(100)
+
+    /// Whether Reduce Motion is on.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// The black's opacity now.
+    @State private var opacity: Double = 0
+
+    /// The dimming under way, cancelled by the next one.
+    @State private var dimming: Task<Void, Never>?
+
+    /// The black over the picture.
+    var body: some View {
+        NopeColor.viewfinderPlaceholder
+            .opacity(opacity)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .onChange(of: count) { old, new in
+                guard new > old else { return }
+                dimming?.cancel()
+                dimming = Task { await dim() }
+            }
+    }
+
+    /// Dims the picture once: up and back down over ``length``, or one hold with Reduce Motion.
+    private func dim() async {
+        if reduceMotion {
+            opacity = Self.darkness
+            try? await Task.sleep(for: Self.length)
+            opacity = 0
+            return
+        }
+        let half = Self.length / 2
+        withAnimation(.linear(duration: half / .seconds(1))) { opacity = Self.darkness }
+        try? await Task.sleep(for: half)
+        withAnimation(.linear(duration: half / .seconds(1))) { opacity = 0 }
     }
 }
 

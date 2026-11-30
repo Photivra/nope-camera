@@ -130,7 +130,10 @@ extension WatchResult {
             .focusRangeUnavailable, .photoSizeSet, .noPhotoSizeChoice, .presetApplied, .presetUnavailable, .timerStarted:
             self = .notSaved
         case .cancelled: self = .cancelled
-        case .busy, .busyWithEarlierRequest, .lensBusy: self = .busy
+        // Refused at zero: "The camera was busy", true in each case that refuses the shot
+        // (issue #149; docs/plans/1.1.0.md, decision 68).
+        case .busy, .busyWithEarlierRequest, .lensBusy, .timerFinishedWithoutPhoto: self = .busy
+        case .photoNotConfirmed: self = .notConfirmed
         case .cameraUnavailable(let reason): self = .notTaken(WatchCameraProblem(reason))
         }
     }

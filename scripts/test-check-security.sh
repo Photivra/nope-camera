@@ -270,5 +270,173 @@ expect fail "a URL scheme" "$d"
 d=$(new_tree); mkdir -p "$d/App"; printf '@AppIntent(schema: .camera.startCapture)\nstruct S {}\n' >"$d/App/A.swift"
 expect fail "an assistant schema" "$d"
 
+# Leave less behind (issue #135): intent parameters (rule 9).
+d=$(new_tree); mkdir -p "$d/App"; printf 'enum PhotoDelay: String, AppEnum { case none }\nstruct TakePhotoIntent {\n    @Parameter(title: "Delay")\n    var delay: PhotoDelay\n    @Parameter(\n        title: "Count")\n    var count: Int?\n    @Parameter(title: "On") var isOn: Bool\n    @Parameter(title: "Seconds")\n    var seconds: Double = 1\n    @Parameter(title: "Preset")\n    var preset: PresetEntity\n}\n' >"$d/App/P.swift"
+expect pass "intent parameters of the allowed types" "$d"
+
+for type in String URL IntentFile Date 'Measurement<UnitDuration>' '[Int]'; do
+  d=$(new_tree); mkdir -p "$d/App"; printf 'struct TakePhotoIntent {\n    @Parameter(title: "X")\n    var value: %s\n}\n' "$type" >"$d/App/P.swift"
+  expect fail "an intent parameter of type $type" "$d"
+done
+
+d=$(new_tree); mkdir -p "$d/App"; printf 'struct TakePhotoIntent {\n    @Parameter(title: "Name") var name: String?\n}\n' >"$d/App/P.swift"
+expect fail "an optional string intent parameter on one line" "$d"
+
+d=$(new_tree); mkdir -p "$d/App"; printf 'enum Mode: String { case a }\nstruct TakePhotoIntent {\n    @Parameter(title: "Mode")\n    var mode: Mode\n}\n' >"$d/App/P.swift"
+expect fail "an intent parameter of an enumeration that isn't an AppEnum" "$d"
+
+# User activities, search and Handoff (rule 10).
+d=$(new_tree); mkdir -p "$d/App"; printf '<plist><dict><key>NSUserActivityTypes</key><array/></dict></plist>\n' >"$d/App/Info.plist"
+expect fail "user activity types in an Info.plist" "$d"
+
+manifest='<plist><dict><key>NSPrivacyTracking</key><false/></dict></plist>'
+d=$(new_tree); mkdir -p "$d/App/App.xcodeproj"; echo "$manifest" >"$d/PrivacyInfo.xcprivacy"; printf 'INFOPLIST_KEY_NSUserActivityTypes = "com.example.view";\n' >"$d/App/App.xcodeproj/project.pbxproj"
+expect fail "user activity types in the project's build settings" "$d"
+
+d=$(new_tree); mkdir -p "$d/App/App.xcodeproj"; echo "$manifest" >"$d/PrivacyInfo.xcprivacy"; printf 'INFOPLIST_KEY_CFBundleDisplayName = "nope.";\n' >"$d/App/App.xcodeproj/project.pbxproj"
+expect pass "build settings without user activity types" "$d"
+
+for code in 'activity.isEligibleForSearch = true' 'activity.isEligibleForHandoff = true' '.userActivity("view") { _ in }' '.onContinueUserActivity("view") { _ in }' 'let index = CSSearchableIndex.default()' '.handlesExternalEvents(matching: [])'; do
+  d=$(new_tree); mkdir -p "$d/App"; printf '%s\n' "$code" >"$d/App/A.swift"
+  expect fail "search or Handoff: $code" "$d"
+done
+
+d=$(new_tree); mkdir -p "$d/App"; printf '.searchable(text: $query)\n// A comment about isEligibleForSearch.\n' >"$d/App/A.swift"
+expect pass "a search field and a comment aren't search indexing" "$d"
+
+# Saved scene state (rule 11).
+for code in '@SceneStorage("tab") var tab = 0' 'view.restorationIdentifier = "camera"' 'func application(_ a: UIApplication, shouldSaveSecureApplicationState c: NSCoder) -> Bool { true }' 'scene.stateRestorationActivity'; do
+  d=$(new_tree); mkdir -p "$d/App"; printf '%s\n' "$code" >"$d/App/A.swift"
+  expect fail "saved scene state: $code" "$d"
+done
+
+d=$(new_tree); mkdir -p "$d/App"; printf '@State private var tab = 0\n' >"$d/App/A.swift"
+expect pass "view state that isn't saved" "$d"
+
+# Clipboard and drag (rule 12).
+d=$(new_tree); mkdir -p "$d/App"; printf 'UIPasteboard.general.string = "x"\n' >"$d/App/A.swift"
+expect fail "the pasteboard outside the wrapper" "$d"
+
+d=$(new_tree); mkdir -p "$d/Sources/NopeUI"; printf 'Text("x").copyable([text])\n' >"$d/Sources/NopeUI/A.swift"
+expect fail "a copy action outside the wrapper" "$d"
+
+d=$(new_tree); mkdir -p "$d/App/NopeApp"; printf 'UIPasteboard.general.setItems(items, options: [.localOnly: true, .expirationDate: date])\n' >"$d/App/NopeApp/LocalPasteboard.swift"
+expect pass "the wrapper, this device only and expiring" "$d"
+
+d=$(new_tree); mkdir -p "$d/App/NopeApp"; printf 'UIPasteboard.general.setItems(items, options: [.localOnly: true])\n' >"$d/App/NopeApp/LocalPasteboard.swift"
+expect fail "the wrapper without an expiry" "$d"
+
+d=$(new_tree); mkdir -p "$d/App/NopeApp"; printf 'UIPasteboard.general.setItems(items, options: [.expirationDate: date])\n' >"$d/App/NopeApp/LocalPasteboard.swift"
+expect fail "the wrapper without this device only" "$d"
+
+d=$(new_tree); mkdir -p "$d/App"; printf 'controller.excludedActivityTypes = [.copyToPasteboard]\n' >"$d/App/A.swift"
+expect pass "excluding the share sheet's Copy" "$d"
+
+for code in 'Image("x").draggable(url)' 'Image("x").onDrag { NSItemProvider() }' 'view.addInteraction(UIDragInteraction(delegate: self))'; do
+  d=$(new_tree); mkdir -p "$d/App"; printf '%s\n' "$code" >"$d/App/A.swift"
+  expect fail "a drag source: $code" "$d"
+done
+
+# Logs (rule 13).
+d=$(new_tree); mkdir -p "$d/App"; printf 'logger.info("Saved \\(count, privacy: .private) of \\(total, privacy: .private)")\nSelf.logger.notice("No values")\nlogger.error("Failed: \\(error, privacy: .private)")\nlog.debug("\\(shape, privacy: .private(mask: .hash))")\nlogger.fault("\\(reason, privacy: .sensitive)")\n' >"$d/App/A.swift"
+expect pass "log values marked private" "$d"
+
+for code in 'logger.info("Saved \(count)")' 'logger.info("Saved \(count, privacy: .public)")' 'Self.logger.error("A \(a, privacy: .private) B \(b)")' 'os_log("%{public}@", log: log, name)' 'logger.error("At \(url.path, privacy: .private)")' 'logger.notice("File \(fileName, privacy: .private)")' 'logger.info("Asset \(asset.localIdentifier, privacy: .private)")' 'signposter.emitEvent("Saved", "\(count)")'; do
+  d=$(new_tree); mkdir -p "$d/App"; printf '%s\n' "$code" >"$d/App/A.swift"
+  expect fail "a log call: $code" "$d"
+done
+
+d=$(new_tree); mkdir -p "$d/Sources/NopeCapture"; printf 'logger.error(\n    "Failed: \\(reason, privacy: .private) for \\(shape)"\n)\n' >"$d/Sources/NopeCapture/A.swift"
+expect fail "a log call over several lines with a value not marked private" "$d"
+
+d=$(new_tree); mkdir -p "$d/Tools/StorePage"; printf 'logger.info("Uploaded \\(path)")\n' >"$d/Tools/StorePage/A.swift"
+expect pass "the logging rule is for app code, not host tools" "$d"
+
+d=$(new_tree); mkdir -p "$d/App"; printf '// logger.info("Saved \\(count)")\n' >"$d/App/A.swift"
+expect pass "a log call in a comment" "$d"
+
+# Crash and assertion messages (rule 14).
+for code in 'fatalError("Unexpected \(value)")' 'precondition(count > 0, "count is \(count)")' 'preconditionFailure("at \(path)")' 'assert(ok, "failed: \(error)")' 'assertionFailure(error.localizedDescription)' 'fatalError(String(describing: error))'; do
+  d=$(new_tree); mkdir -p "$d/Sources/NopeCore"; printf '%s\n' "$code" >"$d/Sources/NopeCore/A.swift"
+  expect fail "a crash message: $code" "$d"
+done
+
+d=$(new_tree); mkdir -p "$d/Sources/NopeCore"; printf 'precondition(count > 0, "A burst has at least one frame")\nassert(isReady)\nfatalError("Not reached")\nlet text = "\\(value)"\n' >"$d/Sources/NopeCore/A.swift"
+expect pass "crash messages with fixed text" "$d"
+
+d=$(new_tree); mkdir -p "$d/Sources/NopeCore"; printf 'precondition(\n    count > 0,\n    "count is \\(count)")\n' >"$d/Sources/NopeCore/A.swift"
+expect fail "a crash message over several lines with an interpolated value" "$d"
+
+# On-screen errors (rule 15).
+for code in 'Text("Failed: \(error)")' 'Text(error.localizedDescription)' '.accessibilityLabel("File \(fileName)")' 'String(localized: "Saved to \(url.path)")' '.alert("Couldn'"'"'t save \(photo.identifier)", isPresented: $shown) {}' 'Label("\(saveError)", systemImage: "x")'; do
+  d=$(new_tree); mkdir -p "$d/Sources/NopeUI"; printf '%s\n' "$code" >"$d/Sources/NopeUI/A.swift"
+  expect fail "an interface string: $code" "$d"
+done
+
+d=$(new_tree); mkdir -p "$d/Sources/NopeUI"; printf 'Text("\\(count) photos")\n    .accessibilityIdentifier("\\(identifier).settings")\nText(verbatim: name)\n' >"$d/Sources/NopeUI/A.swift"
+expect pass "interface strings with counts, and identifiers for the UI tests" "$d"
+
+d=$(new_tree); mkdir -p "$d/App/DebugTools"; printf '#if DEBUG\nlet a = Text(verbatim: "failed: \\(error)")\nlet b = error.localizedDescription\n#endif\n' >"$d/App/DebugTools/Tool.swift"
+expect pass "the Debug tools may show error text" "$d"
+
+d=$(new_tree); mkdir -p "$d/Vendor/c2pa-swift/Sources"; printf 'throw SigningError(error.localizedDescription)\n' >"$d/Vendor/c2pa-swift/Sources/A.swift"
+expect pass "the vendored library's own error text isn't the interface's" "$d"
+
+# Mail links (rule 16, issue #144).
+d=$(new_tree); mkdir -p "$d/Sources/NopeCore"; printf 'let address = "mailto:nope@example.com"\n' >"$d/Sources/NopeCore/FeedbackMessage.swift"
+expect pass "a mailto: address in FeedbackMessage.swift" "$d"
+
+d=$(new_tree); mkdir -p "$d/Sources/NopeUI"; printf 'Link("Mail", destination: URL(string: "mailto:nope@example.com")!)\n' >"$d/Sources/NopeUI/AboutScreen.swift"
+expect fail "a mailto: address anywhere else" "$d"
+
+# Review of group J (2026-11-29): the rules' gaps, each closed with its cases.
+d=$(new_tree); mkdir -p "$d/App"; printf 'struct TakePhotoIntent {\n    @Parameter(title: "Seconds")\n    var seconds = 5\n}\n' >"$d/App/P.swift"
+expect fail "an intent parameter without a type annotation" "$d"
+
+d=$(new_tree); mkdir -p "$d/App"; printf 'Image("x").itemProvider { NSItemProvider() }\n' >"$d/App/A.swift"
+expect fail "an item provider is a drag source" "$d"
+
+d=$(new_tree); mkdir -p "$d/Sources/NopeUI"; printf 'Text(license).textSelection(.enabled)\n' >"$d/Sources/NopeUI/AboutScreen.swift"
+expect pass "selectable text on About" "$d"
+
+d=$(new_tree); mkdir -p "$d/Sources/NopeUI"; printf 'Text(details).textSelection(.enabled)\n' >"$d/Sources/NopeUI/PhotoDetailsSheet.swift"
+expect fail "selectable text anywhere else" "$d"
+
+for code in 'Logger(subsystem: "a", category: "b").info("Saved \(count)")' 'os_signpost(.event, log: log, name: "Saved", "%d", count)' 'os_log("%d photos", log: log, count)' 'os_log("%{public}s", log: log, name)' 'logger.info("ok \(a, privacy: .private)"); logger.info("bad \(b)")' 'logger.info("\(join(base, path), privacy: .private)")'; do
+  d=$(new_tree); mkdir -p "$d/App"; printf '%s\n' "$code" >"$d/App/A.swift"
+  expect fail "a log call: $code" "$d"
+done
+
+d=$(new_tree); mkdir -p "$d/App"; printf 'import os\nsink.notice("Saved \\(count)")\n' >"$d/App/A.swift"
+expect fail "a log method on any receiver in a file that imports os" "$d"
+
+d=$(new_tree); mkdir -p "$d/App"; printf 'sink.notice("Saved \\(count)")\n' >"$d/App/A.swift"
+expect pass "a notice method in a file that doesn't import os isn't a log call" "$d"
+
+d=$(new_tree); mkdir -p "$d/App"; printf 'os_log("%%{private}@ of %%{sensitive}d, 100%%%%", log: log, name, count)\n' >"$d/App/A.swift"
+expect pass "os_log with private and sensitive specifiers" "$d"
+
+for code in 'Swift.fatalError("Unexpected \(value)")' 'fatalError(message)' 'precondition(ok, reason)' 'assertionFailure(describe(error))'; do
+  d=$(new_tree); mkdir -p "$d/Sources/NopeCore"; printf '%s\n' "$code" >"$d/Sources/NopeCore/A.swift"
+  expect fail "a crash message: $code" "$d"
+done
+
+d=$(new_tree); mkdir -p "$d/Sources/NopeCore"; printf 'fatalError()\nSwift.fatalError("Not reached")\nassert(ok, "A frame, with a comma")\nprecondition(a == b)\n' >"$d/Sources/NopeCore/A.swift"
+expect pass "crash messages that are absent or plain literals" "$d"
+
+d=$(new_tree); mkdir -p "$d/Sources/NopeCore"; printf 'let data = try! JSONEncoder().encode(envelope)\n' >"$d/Sources/NopeCore/WatchMessages.swift"
+expect pass "an allowed try!" "$d"
+
+d=$(new_tree); mkdir -p "$d/Sources/NopeCore"; printf 'let data = try! JSONEncoder().encode(envelope)\n' >"$d/Sources/NopeCore/Other.swift"
+expect fail "the same try! in another file" "$d"
+
+d=$(new_tree); mkdir -p "$d/Sources/NopeCore"; printf 'let data = try! Data(contentsOf: url)\n' >"$d/Sources/NopeCore/WatchMessages.swift"
+expect fail "another try! in an allowed file" "$d"
+
+for code in 'Text("\(count) photos"); Text("Failed: \(error)")' 'Text(String(describing: value))' 'Toggle("Saved to \(url.path)", isOn: $on)' 'Section("\(saveError)") {}' 'NavigationLink("\(fileName)") {}' 'LabeledContent("Asset", value: "\(asset.localIdentifier)")'; do
+  d=$(new_tree); mkdir -p "$d/Sources/NopeUI"; printf '%s\n' "$code" >"$d/Sources/NopeUI/A.swift"
+  expect fail "an interface string: $code" "$d"
+done
+
 if [[ $failures -ne 0 ]]; then echo "$failures case(s) failed"; exit 1; fi
 echo "all security check tests passed"

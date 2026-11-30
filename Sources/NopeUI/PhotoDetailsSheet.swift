@@ -38,8 +38,11 @@ struct PhotoDetailsSheet: View {
     /// closes or another frame is chosen.
     @State private var revealed: Set<String> = []
 
-    /// Whether the app is the active app; the contents are covered otherwise.
+    /// Whether the app is the active app: revealed values are forgotten in the background.
     @Environment(\.scenePhase) private var scenePhase
+
+    /// Whether night mode is on, so the privacy cover's mark is red.
+    @Environment(\.isNightMode) private var isNightMode
 
     /// Closes the sheet.
     @Environment(\.dismiss) private var dismiss
@@ -114,11 +117,8 @@ struct PhotoDetailsSheet: View {
                 }
             }
         }
-        .overlay {
-            if scenePhase != .active {
-                PhotoDetailsCover()
-            }
-        }
+        // Privacy: no value in the app switcher's snapshot while the scene isn't active (issue #136).
+        .privacyCover(.photoDetails, isNightMode: isNightMode)
         .onChange(of: selection) { revealed = [] }
         .onChange(of: scenePhase) { if scenePhase == .background { revealed = [] } }
         .onDisappear { revealed = [] }
@@ -131,21 +131,6 @@ struct PhotoDetailsSheet: View {
     /// - Returns: The lens, or `nil` when it isn't known.
     private func lens(of details: PhotoDetails) -> Lens? {
         details.capture.flatMap { capture in lenses.first { $0.id == capture.lensID } }
-    }
-}
-
-/// Covers the sheet while the app isn't the active app, so the app switcher's snapshot holds no
-/// value (`docs/design/BUILD-SPEC.md`, 3.15).
-struct PhotoDetailsCover: View {
-    /// Creates the cover.
-    init() {}
-
-    /// An opaque background.
-    var body: some View {
-        Rectangle()
-            .fill(NopeColor.pageStyle)
-            .ignoresSafeArea()
-            .accessibilityIdentifier("PhotoDetails.cover")
     }
 }
 

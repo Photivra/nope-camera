@@ -1601,7 +1601,7 @@ final class NopeAppUITests: XCTestCase {
         let app = launch("allow")
         XCTAssertTrue(app.staticTexts[deviceText("Photos with as little processing as this phone allows.", iPad: "Photos with as little processing as this iPad allows.")].waitForExistence(timeout: 10))
         XCTAssertTrue(
-            app.staticTexts["You can sign each photo, so changes can be detected. Signing is off until you turn it on."].exists)
+            element(app, labeled: "You can cryptographically sign each photo, so anyone can check that the file hasn't changed since it was signed. Signing is off until you turn it on.").exists)
         XCTAssertTrue(app.staticTexts["nope. never connects to the internet and collects nothing about you."].exists)
         XCTAssertTrue(element(app, containing: "Photos access is asked the first time you save").exists)
         try audit(app)

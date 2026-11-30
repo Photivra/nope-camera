@@ -18,8 +18,8 @@ struct ComparisonScreen: View {
     /// The camera model, whose comparison is shown.
     let model: CameraModel
 
-    /// Whether the app is the active app; the contents are hidden otherwise.
-    @Environment(\.scenePhase) private var scenePhase
+    /// Whether night mode is on, so the privacy cover's mark is red.
+    @Environment(\.isNightMode) private var isNightMode
 
     /// Creates the compare view.
     ///
@@ -31,11 +31,9 @@ struct ComparisonScreen: View {
     /// The content for the comparison's state, hidden in the background.
     var body: some View {
         content
-            .overlay {
-                if scenePhase != .active {
-                    ComparisonHiddenView()
-                }
-            }
+            // Privacy: neither picture in the app switcher's snapshot while the scene isn't
+            // active (issue #136).
+            .privacyCover(.comparison, isNightMode: isNightMode)
             .accessibilityIdentifier("Comparison")
     }
 
@@ -126,26 +124,6 @@ struct ComparisonNavigation<Content: View>: View {
                         DoneButton(action: close)
                     }
                 }
-        }
-    }
-}
-
-/// Covers the compare view while the app isn't the active app.
-struct ComparisonHiddenView: View {
-    /// Creates the cover.
-    init() {}
-
-    /// An opaque background with a short explanation.
-    var body: some View {
-        ZStack {
-            NopeColor.privacyCover.ignoresSafeArea()
-            Label {
-                Text("Comparison hidden while nope. is in the background", bundle: .module, comment: "Shown over the compare view while the app isn't in front, so the app switcher doesn't show the photos. Keep \"nope.\" unchanged.")
-            } icon: {
-                Image(systemName: "eye.slash")
-            }
-            .foregroundStyle(NopeColor.privacyCoverLabel)
-            .padding(NopeSpace.m)
         }
     }
 }
