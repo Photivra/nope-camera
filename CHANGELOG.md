@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+- The README has a "How this is built" section: large language models help build Photivra Nope Camera, much of the code, tests and documentation is written with an AI coding agent (Claude Code) working from `AGENTS.md`, every change still goes through a pull request and the repository's checks, and the app contains no AI model and sends nothing to one.
+
 ### Fixed
 - The Last Photo viewer: a swipe down to close now keeps the photo under the finger and closes on release once the finger has moved a third of the viewer's height. In 1.0.0 the swipe was measured in the moving pager, so the photo followed at about half the finger's speed and a swipe could fall short; this was seen on iPad (`PhotoViewer.swift`, `dismissDrag` now uses the global coordinate space).
 
