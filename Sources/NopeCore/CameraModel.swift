@@ -175,6 +175,10 @@ public final class CameraModel {
     /// section 8). The exposure bracket itself is ``ManualControlsModel/bracket``.
     public let bracketing = BracketModel()
 
+    /// The Camera Control's light press and its lock (Half-Press, issue #130;
+    /// `CameraModel+HalfPress.swift`).
+    public let halfPress = HalfPressModel()
+
     /// The comparison shot (issue #55). Its intents arrive as ``CameraIntent/comparison(_:)``.
     public let comparison: ComparisonModel
 
@@ -996,6 +1000,8 @@ public final class CameraModel {
     ///   - isBracket: Whether it stands for a bracket's frames.
     func beginPending(_ photo: CapturedPhoto, isBracket: Bool = false) {
         returnedPhotoCount += 1
+        // The photo's exposure has started: a light press's lock committed to it ends (issue #130).
+        halfPressExposureStarted()
         // Privacy: a preview that arrives in the background isn't kept, as for `sessionPhotos`.
         pendingPhoto = PendingPhoto(
             number: returnedPhotoCount, preview: isInForeground ? photo.preview : nil,

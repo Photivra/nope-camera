@@ -194,10 +194,12 @@ extension CameraModel {
     /// is down then may never report coming up. Sending ``CameraIntent/setInForeground(_:)`` with
     /// `false` does it too. A burst that needs no holding is not stopped by it. A hardware press
     /// that closed the Last Photo viewer ends too, so the next press takes a photo. The release of
-    /// a press it ended is dropped if it still arrives, so it takes no photo (issue #154).
+    /// a press it ended is dropped if it still arrives, so it takes no photo (issue #154). A light
+    /// press's lock ends too (issue #130).
     public func cancelShutterHolds() {
         drive.holds.releaseAll()
         hardwarePressClosedViewer = false
+        cancelHalfPress()
     }
 
     /// Ends a hardware button's press that is down, as if it were cancelled. Call it when
@@ -206,10 +208,12 @@ extension CameraModel {
     /// press, and a hold left behind would let the next on-screen burst run on after the finger
     /// lifts (final review of 1.0.0, S6). A held burst stops after the photo being taken; a burst
     /// that needs no holding, and an on-screen press, are not affected. If the press's release
-    /// still arrives later, it is dropped and takes no photo (issue #154).
+    /// still arrives later, it is dropped and takes no photo (issue #154). A light press's lock
+    /// ends too (issue #130).
     public func hardwareButtonsTurnedOff() {
         if drive.holds.cancel(.hardware) { _ = shutterCameUp(.cancelled, from: .hardware) }
         hardwarePressClosedViewer = false
+        cancelHalfPress()
     }
 
     /// Handles a shutter event without counting it as an action (see ``shutter(_:from:press:)``).
@@ -220,6 +224,22 @@ extension CameraModel {
     ///   - press: The press's number, or `nil`.
     /// - Returns: The work the event started, or `nil`.
     func handleShutter(_ phase: ShutterPhase, from source: ShutterSource, press: Int?) -> Task<Void, Never>? {
+        guard source == .hardware else { return handleShutterEvent(phase, from: source, press: press) }
+        // A light press may hold a lock that the full press takes its photo with (issue #130).
+        let wasBurst = isBurstShutter
+        let work = handleShutterEvent(phase, from: source, press: press)
+        halfPressShutterMoved(phase, wasBurst: wasBurst, work: work)
+        return work
+    }
+
+    /// Handles a shutter event (see ``handleShutter(_:from:press:)``).
+    ///
+    /// - Parameters:
+    ///   - phase: How the shutter moved.
+    ///   - source: Which shutter.
+    ///   - press: The press's number, or `nil`.
+    /// - Returns: The work the event started, or `nil`.
+    private func handleShutterEvent(_ phase: ShutterPhase, from source: ShutterSource, press: Int?) -> Task<Void, Never>? {
         guard phase == .pressed else {
             guard drive.holds.release(press, from: source) == .current else { return nil }
             return shutterCameUp(phase, from: source)
