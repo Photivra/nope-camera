@@ -1,0 +1,88 @@
+# Group CV notes: clean view's swipe in the empty area, and the guide's page (#166, #174)
+
+Branch `n110-CV`, from `int-1.1.0` (875a409). Plan sections 3.49, 3.50, 5.4c (CV's row) and 6
+(#166, #174); design `docs/design/release-1.1.md`, sections 30.1, 30.3 and 39.2 (strings 174,
+211, 213, 214), on `plan-1.1.0`. Group Z's notes were read first; nothing of Z's was changed.
+
+## What is built
+
+- **#166, `Sources/NopeUI/FocusAids.swift`:** `ViewfinderTouches.cleanViewSwipe(_:)`, the
+  picture's rule (at least 60 points, more vertical than horizontal) made callable; the picture's
+  own gesture uses it, unchanged in behavior.
+- **#166, `Sources/NopeUI/CameraReadyView.swift`:** new `CleanViewSwipeArea`, a clear layer behind
+  every control (a `background` of the whole ready view, plus one inside the stacked rows so it is
+  in front of their backing where the rows overlay the picture on a 4.7-inch iPhone). It sends
+  the picture's action, `setCleanView(height > 0)`. It takes nothing that starts above the
+  picture's top edge (the status line, the top edge's system swipes) or in the bottom 24 points of
+  the window (`bottomMargin`; the window's bottom is the view's lower edge plus its bottom safe
+  area). It is off in the scrolling layout, while Q is open, while a dial or the exposure control
+  is open, and while a sheet of this screen is presented (`swipesInEmptyArea`). Hidden from
+  assistive technologies. No control, layout or frame changed.
+  - Design 30.1 also says "off while a mode card is open over the rows". Mode cards are drawn on
+    the picture's lower edge in every layout, never over the rows, and they are in front of the
+    layer, so their touches are already theirs; no extra condition was added for them.
+- **#174, `Sources/NopeUI/GuideView.swift`:** `GuidePage.hideControls` after `.lenses` (page 5 of
+  8); title "Hide the Controls"; text string 174 whole (#166 and #175 are both in this release);
+  the link "Start in Clean View" to `SettingsID.startInCleanView`, with the guide's existing hint;
+  the illustration (an outlined upright picture with a downward arrow, the shutter below it),
+  decoration, hidden from VoiceOver, red in Night Mode, growing with the text. Translator comments
+  of pages 5 to 7 renumbered 6 to 8.
+- **T2's sentence (string 211), added here per plan 3.50 and 5.4c:** the Q and Settings page now
+  reads "Tap Q to open the Quick Menu. Its last tile, Appearance, changes the app's colors.
+  Everything else is in Settings." It names T2's Appearance tile, which isn't on `int-1.1.0` yet:
+  the page is true once T2 is merged. If T2 doesn't ship in 1.1.0, revert this one string and its
+  `GuideTests` line.
+- **Strings (`Localizable.xcstrings`, NopeUI):** added "Guide: Hide the Controls" (value "Hide the
+  Controls"), the string 174 text and the string 211 text; removed the 1.0.0 Q page text; comments
+  updated for "Start in Clean View" (now also the link), "%lld of %lld", "Guide: Page", "Page %lld
+  of %lld: %@" and the renumbered pages.
+- **Docs:** `docs/TESTING.md`, the guide section ("2 of 8", the Voice Control link, page 5) and a new
+  section "The clean-view swipe in the empty area, and the guide's Hide the Controls page".
+
+## Tests
+
+- New `Tests/NopeUITests/CleanViewSwipeTests.swift` (the rule and the area's edges);
+  `GuideTests` updated (eight pages in order, string 174 whole, the link, "Page 8 of 8", string
+  211).
+- New `App/NopeAppUITests/CleanViewSwipeUITests.swift` (7 tests); `GuideUITests.swift`: 7 to 8
+  pages, `testGuideHasSevenPagesAndOpenAnswersTheCard` renamed
+  `testGuideHasEightPagesAndOpenAnswersTheCard`, and three new tests for page 5 (reading order and
+  the link, largest text size, Night Mode, with audits).
+- Results: see the group's report.
+
+## Hand-offs (integrator)
+
+- `scripts/ui-test-shards.txt`: the 7 tests of `CleanViewSwipeUITests.swift`, the 3 new
+  `GuideUITests` tests (`testHideTheControlsPageReadsInOrderAndOpensStartInCleanView`,
+  `testHideTheControlsPageAtTheLargestTextSize`, `testHideTheControlsPageInNightMode`), and the
+  renamed `testGuideHasEightPagesAndOpenAnswersTheCard` in place of the old name.
+- `docs/api/NopeUI.md`: `CleanViewSwipeArea`, `ViewfinderTouches.cleanViewSwipe(_:)`,
+  `GuidePage.hideControls`, `GuideText.hideControlsTitle` and `hideControlsText`.
+- `llms.txt`: this file.
+- **The support page:** plan 3.50 says the support page lists the guide's pages; `site/content/`
+  has no such list (support.json names no guide pages), so nothing was changed there.
+- `docs/design/screens/guide-page-*.html` (the 1.0.0 guide comps) are numbered for seven pages;
+  the guide test now keeps its screenshots as `guide-page-1` to `guide-page-8`. Redrawing the comps
+  for page 5 is the design owner's (figure panel D on `plan-1.1.0`).
+
+## For group IV
+
+IV removes the Astro sheet's state and presentation from `CameraReadyView.swift` and changes the
+pill's word. CV's lines there are separate: the `pictureTop` and `bottomEdge` state, the
+`swipesInEmptyArea` and `cleanViewSwipeArea` properties after `showsControls`, one `background`
+after `.accessibilityHidden(showsProTools || model.isViewerOpen)`, one inside `rows`, one
+`onGeometryChange` at the end of `picture(showsStatus:)`, and the `CleanViewSwipeArea` type before
+`StackedMiddle`. `presentsOwnSheet` turns the swipe off while any of the screen's sheets is open,
+so when IV removes `showsAstroSettings` from it, the swipe needs nothing else. T2's sheet modifier
+and state go beside the Presets sheet's, as planned; adding its flag to `presentsOwnSheet` (as the
+other sheets are) also turns the swipe off under the Appearance sheet.
+
+## Help topics affected (for MW)
+
+`clean-view` (and the camera screen topic's picture paragraph): the swipe also works on the empty
+space below the picture, or beside it on iPad, never on a control and not at the largest text
+sizes. The guide now has eight pages, page 5 "Hide the Controls".
+
+## Open questions
+
+None for the owner.
