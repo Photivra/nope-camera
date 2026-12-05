@@ -202,13 +202,9 @@ struct RAWClippingMeterTests {
     }
 
     @Test func aLargerBlackLevelPatternIsUsedOnlyWhenEven() throws {
-        // Several times: tests run in parallel and these arms are counted by subtraction, so one
-        // call alone could show as never run in the coverage gate (docs/TESTING.md, "atomic").
-        for _ in 0..<10 {
-            let even = try #require(RAWClippingMeter.levels(in: Self.dng(black: Array(repeating: 64, count: 9), repeatDim: [3, 3])))
-            #expect(even.blackLevels == [64])
-            #expect(even.repeatRows == 1 && even.repeatColumns == 1)
-        }
+        let even = try #require(RAWClippingMeter.levels(in: Self.dng(black: Array(repeating: 64, count: 9), repeatDim: [3, 3])))
+        #expect(even.blackLevels == [64])
+        #expect(even.repeatRows == 1 && even.repeatColumns == 1)
         #expect(RAWClippingMeter.levels(in: Self.dng(black: [64, 64, 64, 64, 64, 64, 64, 64, 65], repeatDim: [3, 3])) == nil)
     }
 
