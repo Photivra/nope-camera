@@ -229,6 +229,10 @@ public final class NopeSettings {
         // A missing value is the default, off; an unknown choice falls back to Every Action.
         assistantAccess = defaults.bool(forKey: Key.assistantAccess)
         assistantAsk = defaults.string(forKey: Key.assistantAsk).flatMap(AssistantAskLevel.init(rawValue:)) ?? .everyAction
+        // Never encoded with the save settings; carried in them to the camera (issues #132
+        // and #133).
+        save.neutralFileNames = neutralFileNames
+        save.whenSharing = whenSharing
         migrateManualControlsOption()
     }
 
@@ -635,6 +639,7 @@ public final class NopeSettings {
     /// - Parameter choice: As Saved, Without Optional Details or Ask Each Time.
     public func setWhenSharing(_ choice: WhenSharing) {
         whenSharing = choice
+        save.whenSharing = choice
         defaults.set(choice.rawValue, forKey: Key.whenSharing)
     }
 
@@ -643,6 +648,7 @@ public final class NopeSettings {
     /// - Parameter isOn: Whether every name the app gives a file is random.
     public func setNeutralFileNames(_ isOn: Bool) {
         neutralFileNames = isOn
+        save.neutralFileNames = isOn
         defaults.set(isOn, forKey: Key.neutralFileNames)
     }
 

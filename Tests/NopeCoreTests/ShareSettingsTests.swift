@@ -37,6 +37,19 @@ struct ShareSettingsTests {
         #expect(NopeSettings(defaults: scratch.defaults).whenSharing == choice)
     }
 
+    @Test func bothAreCarriedToTheCameraInTheSaveSettingsButNeverEncoded() throws {
+        let scratch = ScratchDefaults()
+        let settings = NopeSettings(defaults: scratch.defaults)
+        #expect(settings.save.whenSharing == .asSaved && !settings.save.neutralFileNames)
+        settings.setWhenSharing(.askEachTime)
+        settings.setNeutralFileNames(true)
+        #expect(settings.save.whenSharing == .askEachTime && settings.save.neutralFileNames)
+        let reloaded = NopeSettings(defaults: scratch.defaults)
+        #expect(reloaded.save.whenSharing == .askEachTime && reloaded.save.neutralFileNames)
+        let decoded = try JSONDecoder().decode(SaveSettings.self, from: try JSONEncoder().encode(settings.save))
+        #expect(decoded.whenSharing == .asSaved && !decoded.neutralFileNames)
+    }
+
     @Test func theStoredValuesNeverChange() {
         // The raw values are in people's settings and in the Lock Screen camera's snapshot.
         #expect(WhenSharing.allCases.map(\.rawValue) == ["asSaved", "withoutOptionalDetails", "askEachTime"])
@@ -210,6 +223,27 @@ struct ShareSettingsTests {
         #expect(await presets.undo(camera: nil, location: nil))
 
         #expect(settings.whenSharing == .withoutOptionalDetails)
+    }
+
+    @Test func theCarriedCopiesFollowEveryPresetChange() async throws {
+        let settings = NopeSettings(defaults: ScratchDefaults().defaults)
+        let presets = SettingsPresets(settings: settings)
+        let preset = try presets.saveCurrent(named: "Plain", camera: nil)
+        func expectCarried(_ comment: Comment) {
+            #expect(settings.save.whenSharing == settings.whenSharing, comment)
+            #expect(settings.save.neutralFileNames == settings.neutralFileNames, comment)
+        }
+        settings.setWhenSharing(.withoutOptionalDetails)
+        settings.setNeutralFileNames(true)
+        #expect(await presets.apply(.saved(preset.id), camera: nil, location: nil).isApplied)
+        expectCarried("a saved preset")
+        #expect(await presets.apply(.factoryDefaults, camera: nil, location: nil, keepsPrivacySettings: true).isApplied)
+        expectCarried("Factory Defaults through an assistant")
+        #expect(await presets.apply(.factoryDefaults, camera: nil, location: nil).isApplied)
+        expectCarried("Factory Defaults")
+        #expect(await presets.undo(camera: nil, location: nil))
+        expectCarried("undo")
+        #expect(settings.save.whenSharing == .withoutOptionalDetails)
     }
 
     @Test func restoringWithoutValuesKeepsThePresets() {

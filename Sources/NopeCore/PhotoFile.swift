@@ -155,14 +155,21 @@ public struct PhotoLibraryAsset: Equatable, Sendable {
     /// The processed file paired with a RAW, or `nil`.
     public let alternate: PhotoFile?
 
+    /// The name the app gives the asset's files, each with its own extension
+    /// (`PHAssetResourceCreationOptions.originalFilename`), or `nil` to give none (issue #133;
+    /// ``ExportFileName``). Every asset of one photo has the same name.
+    public let name: ExportFileName?
+
     /// Creates an asset.
     ///
     /// - Parameters:
     ///   - primary: The main file.
     ///   - alternate: The paired processed file, or `nil`.
-    public init(primary: PhotoFile, alternate: PhotoFile? = nil) {
+    ///   - name: The name of its files, or `nil`.
+    public init(primary: PhotoFile, alternate: PhotoFile? = nil, name: ExportFileName? = nil) {
         self.primary = primary
         self.alternate = alternate
+        self.name = name
     }
 
     /// Groups a photo's files into Photos assets.
@@ -179,15 +186,19 @@ public struct PhotoLibraryAsset: Equatable, Sendable {
     ///   - files: The photo's files.
     ///   - pairing: The processed copy to pair with the RAW when there are two. Defaults to
     ///     ``RAWPairing/heif``.
+    ///   - name: The name every asset's files get, or `nil` for none.
     /// - Returns: The assets to create, in one change.
-    public static func assets(for files: [PhotoFile], pairing: RAWPairing = .heif) -> [PhotoLibraryAsset] {
+    public static func assets(
+        for files: [PhotoFile], pairing: RAWPairing = .heif, name: ExportFileName? = nil
+    ) -> [PhotoLibraryAsset] {
         guard let raw = files.first(where: { $0.format == .raw }) else {
-            return files.map { PhotoLibraryAsset(primary: $0) }
+            return files.map { PhotoLibraryAsset(primary: $0, name: name) }
         }
         let other: PhotoFormat = pairing == .heif ? .jpeg : .heif
         let partner = files.first { $0.format == pairing.format } ?? files.first { $0.format == other }
         let others = files.filter { $0 != raw && $0 != partner }
-        return [PhotoLibraryAsset(primary: raw, alternate: partner)] + others.map { PhotoLibraryAsset(primary: $0) }
+        return [PhotoLibraryAsset(primary: raw, alternate: partner, name: name)]
+            + others.map { PhotoLibraryAsset(primary: $0, name: name) }
     }
 }
 
