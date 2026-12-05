@@ -17,6 +17,10 @@
       "comment" : "In Bracket Settings: the flash doesn't fire for any frame of an exposure bracket. Must not claim more than the English.",
       "extractionState" : "manual"
     },
+    "A copy's name includes the date and time only when the file itself holds them. With this on, every shared copy gets a random name, and the app gives each photo it saves to Photos a random name too. Photos may show or keep a name of its own." : {
+      "comment" : "Explains the Neutral File Names switch (issue #133, string 292). Photos is the system photo library app. Must not claim more than the English: the app gives the name; Photos may show or keep its own. Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
     "A photo can't be opened or shown correctly without these. They describe the camera's sensor and color, not you." : {
       "comment" : "Explains why the locked details are always saved. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release. Don't say these details can't identify a device or link photos: whether any value differs between two devices of the same model hasn't been checked. Draft for the Honesty review.",
       "extractionState" : "manual"
@@ -103,6 +107,10 @@
     },
     "Apple Watch Sends Only Commands" : {
       "comment" : "Honesty heading: the Apple Watch app exchanges only commands and short status with the phone. Apple Watch is Apple's product name.",
+      "extractionState" : "manual"
+    },
+    "As Saved shares the file as it is, with every detail in it and its signature. Without Optional Details shares a copy with those details removed. The copy has no date and no signature, so it suits publishing, not a record. Every camera sensor also leaves a faint, unique noise pattern in the picture. With enough of your photos, forensic tools can match them to the same camera. No app can fully remove it. This applies to Share in nope., not to sharing from the Photos app." : {
+      "comment" : "Footer of the When Sharing page (issue #132, string 103). As Saved and Without Optional Details are the names of the choices; use their translations. The sensor sentences are the Honesty screen's wording of the same claim; translate them the same way. Share is the name of nope.'s button. Keep \"nope.\" unchanged. Must not claim more than the English: the copy has no date and no signature; the sensor pattern can't be removed by any app; the setting doesn't change sharing from the Photos app. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "As written in the files." : {
@@ -530,6 +538,10 @@
     },
     "Manifest SHA-256, %@" : {
       "comment" : "Voice Control name of the Manifest SHA-256 row of one file in the photo details. The placeholder is the file's format, such as RAW (DNG). SHA-256 is a standard name; keep it unchanged.",
+      "extractionState" : "manual"
+    },
+    "Neutral File Names" : {
+      "comment" : "Switch on Details in Each Photo, under Date and Time: when on, every name nope. gives a file is random, also when the file holds its date and time (issue #133). A name in nope.'s Settings. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
     "Never uses more battery and can warm the phone. The screen still dims in Low Power Mode and when the phone is hot." : {

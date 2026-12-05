@@ -14,8 +14,8 @@ extension EnvironmentValues {
 ///
 /// - Presets, always shown where the app has presets, with Factory Defaults inside;
 /// - Photos: Formats, HEIF and JPEG Copies, Photo Size, Mirror Front Camera;
-/// - Privacy: Details in Each Photo, Sign Each Photo, Assistant Access (issue #82), last in the
-///   group;
+/// - Privacy: Details in Each Photo, Sign Each Photo, When Sharing (issue #132), Assistant Access
+///   (issue #82), last in the group;
 /// - Camera: Fast Shutter, Focus on Faces, Pinch (with two or more rear lenses), Shutter Sound,
 ///   Burst Limit;
 /// - Screen: Start in Clean View, Viewfinder Overlays, Show Processed Marker, Night Mode, Keep
@@ -256,6 +256,8 @@ public struct SettingsScreen: View {
             PhotoSizeSettingsView(settings: settings, lenses: lenses)
         case .details:
             PrivacySettingsView(settings: settings, location: location)
+        case .whenSharing:
+            WhenSharingSettingsView(settings: settings)
         case .assistantAccess:
             AssistantAccessSettingsView(settings: settings, session: assistantSession)
         case .fastShutter:
@@ -300,7 +302,8 @@ public struct SettingsScreen: View {
         }
     }
 
-    /// Details in Each Photo, Sign Each Photo and Assistant Access: what each photo says, and
+    /// Details in Each Photo, Sign Each Photo, When Sharing (the third row, docs/design/
+    /// release-1.1.md, 7.2) and Assistant Access: what each photo says, what Share… shares, and
     /// what assistants may do. Release 1.1.0 adds Save Photos To and Lock Captures above
     /// Assistant Access, which stays last in the group; each will be one row here with its own
     /// identifier, and the group needs no other change.
@@ -319,6 +322,7 @@ public struct SettingsScreen: View {
                     tableName: "Honesty", bundle: .module,
                     comment: "Explains the signing switch. Keep \"nope.\" unchanged. Must not claim more than the English: the signature shows changes, it doesn't prove who took the photo; it names the app and its version."))
             .settingsRow(.signEachPhoto)
+            pageRow(.whenSharing, value: WhenSharingText.name(settings.whenSharing))
             if assistantSession != nil {
                 pageRow(
                     .assistantAccess, value: AssistantAccessSettingsView.summary(of: settings),

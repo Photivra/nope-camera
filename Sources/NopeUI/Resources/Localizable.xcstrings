@@ -93,6 +93,14 @@
       "comment" : "Detail of the Fast burst speed in the Burst menu. It makes no claim about a rate.",
       "extractionState" : "manual"
     },
+    "As Saved" : {
+      "comment" : "When Sharing choice and the row's value: Share… in nope. shares the file as it was saved, with every detail and its signature (issue #132). The default. Draft wording for the string review.",
+      "extractionState" : "manual"
+    },
+    "Ask Each Time" : {
+      "comment" : "When Sharing choice and the row's value: Share… in nope. asks each time whether to share the file as saved or a copy without optional details (issue #132). Draft wording for the string review.",
+      "extractionState" : "manual"
+    },
     "Auto and manual" : {
       "comment" : "Title of page 5 of the how-to-use guide: full auto and the manual controls. A heading.",
       "extractionState" : "manual"
@@ -349,6 +357,18 @@
       "comment" : "VoiceOver hint of the Shutter Sound row on the Accessibility page: choosing it shows the Shutter Sound switch in Settings › Camera (issue #128). Shutter Sound and Settings are names in the app; use their translations.",
       "extractionState" : "manual"
     },
+    "Search keywords: Neutral File Names" : {
+      "comment" : "Settings search keywords for Neutral File Names, separated by commas. Not shown on screen: list the words people in your language would type to find how files are named (issue #133).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "name, file name, filename, random, rename"
+          }
+        }
+      }
+    },
     "Search keywords: Shutter Sound" : {
       "comment" : "Settings search keywords for the Shutter Sound switch, separated by commas. Not shown on screen: list the words people in your language would type to make photos silent or to hear the shutter (issue #128).",
       "extractionState" : "manual",
@@ -369,6 +389,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "sound, silent, shutter, mute, country, region"
+          }
+        }
+      }
+    },
+    "Search keywords: When Sharing" : {
+      "comment" : "Settings search keywords for When Sharing, separated by commas. Not shown on screen: list the words people in your language would type to find how to share a photo without its details (issue #132). AirDrop is Apple's name; keep it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "share, sharing, send, export, details, metadata, location, strip, remove, clean, AirDrop"
           }
         }
       }
@@ -412,6 +444,10 @@
           }
         }
       }
+    },
+    "When Sharing" : {
+      "comment" : "Settings › Privacy row, its page title and its Voice Control name: what Share… in nope. shares, the file as saved or a copy without optional details (issue #132). A name in nope.'s Settings. Draft wording for the string review.",
+      "extractionState" : "manual"
     },
     "Where the lens allows, exposure and white balance are held at the first frame, so the frames match." : {
       "comment" : "Footer in Bracket Settings for a focus bracket.",
@@ -1427,6 +1463,10 @@
     },
     "With Keep Screen On, the screen dims after this long without a touch or photo." : {
       "comment" : "Note under the Dim After menu in Settings › Screen. It begins with where the setting is used (Keep Screen On, the switch above it; use its translation). Draft wording for the Honesty review (issue #119).",
+      "extractionState" : "manual"
+    },
+    "Without Optional Details" : {
+      "comment" : "When Sharing choice and the row's value: Share… in nope. shares a copy with the optional details removed (issue #132). \"Optional details\" are the details people choose on the Details in Each Photo page; use the same words. Draft wording for the string review.",
       "extractionState" : "manual"
     },
     "Zoomed in." : {

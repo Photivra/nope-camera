@@ -7,7 +7,8 @@ import SwiftUI
 ///
 /// Sections, in order: Remove All Optional Details with its explanation; Location, with the
 /// access notice and Open Settings under it when access is refused; Other Details, one switch
-/// per other optional item with what turning it off costs; Standard File Tags (outside the
+/// per other optional item with what turning it off costs, and Neutral File Names under Date and
+/// Time (issue #133; docs/plans/1.1.0.md, decision 40); Standard File Tags (outside the
 /// master switch, on by default); Always Saved, the items every file keeps, each locked with the
 /// reason. The signing switch is on the Settings list itself, outside the master switch. All wording is a privacy claim, so it lives in
 /// `Honesty.xcstrings` (AGENTS.md, "Honesty wording is kept apart"). The rules are in
@@ -156,15 +157,35 @@ struct PrivacySettingsView: View {
         }
     }
 
-    /// One switch per other optional item, each with what turning it off costs.
+    /// One switch per other optional item, each with what turning it off costs, and Neutral
+    /// File Names under Date and Time.
     private var itemsSection: some View {
         Section {
             ForEach(otherItems, id: \.self) { item in
                 itemToggle(item)
+                if item == .dateAndTime {
+                    neutralFileNamesToggle
+                }
             }
         } header: {
             Text("Other Details", tableName: "Honesty", bundle: .module, comment: "Section header on Details in Each Photo, above the switches for the optional details other than Location.")
         }
+    }
+
+    /// Neutral File Names (issue #133; docs/design/release-1.1.md, section 8): every name the app
+    /// gives a file random, also when the file holds its date and time. It is not a detail in the
+    /// file, so it is shown whether Date and Time is on or off, and Remove All Optional Details
+    /// leaves it as it is. Its explanation is string 292, which says the app names its saves to
+    /// Photos and that Photos may show or keep its own name (plan, 4.5, row R7).
+    private var neutralFileNamesToggle: some View {
+        ExplainedToggle(
+            isOn: Binding(get: { settings.neutralFileNames }, set: { settings.setNeutralFileNames($0) }),
+            title: Text(SettingsText.neutralFileNames),
+            explanation: Text(
+                "A copy's name includes the date and time only when the file itself holds them. With this on, every shared copy gets a random name, and the app gives each photo it saves to Photos a random name too. Photos may show or keep a name of its own.",
+                tableName: "Honesty", bundle: .module,
+                comment: "Explains the Neutral File Names switch (issue #133, string 292). Photos is the system photo library app. Must not claim more than the English: the app gives the name; Photos may show or keep its own. Draft for the Honesty review."))
+        .settingsRow(.detailsNeutralFileNames)
     }
 
     /// The Standard File Tags switch (`MetadataSettings.writesStandardFileTags`): fixed values the

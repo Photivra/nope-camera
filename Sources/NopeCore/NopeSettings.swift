@@ -125,6 +125,25 @@ public final class NopeSettings {
     /// on; Factory Defaults turns it off, also through Shortcuts.
     public private(set) var shutterSound: Bool
 
+    /// What Share… in the app shares (When Sharing, issue #132): ``WhenSharing/asSaved`` by
+    /// default, for new installs and for people who update from 1.0.0, which stored no value
+    /// (docs/plans/1.1.0.md, 3.9).
+    ///
+    /// It is in the Lock Screen camera's snapshot. No saved preset stores or changes it
+    /// (``Key/presetExcludedKeys``); Factory Defaults sets it to As Saved. No Siri or Shortcuts
+    /// action changes it. It applies to Share… in the app only, not to sharing from the Photos
+    /// app.
+    public private(set) var whenSharing: WhenSharing
+
+    /// Whether every name the app gives a file is random, also when the file holds its date and
+    /// time (Neutral File Names, issue #133). Off by default: a name then holds the date and time
+    /// only when the file does (``ExportFileName``).
+    ///
+    /// It is not a detail in the file, so Remove All Optional Details leaves it unchanged. It is
+    /// in the Lock Screen camera's snapshot; no preset stores or changes it, and Factory Defaults
+    /// leaves it unchanged too (docs/plans/1.1.0.md, decision 40).
+    public private(set) var neutralFileNames: Bool
+
     /// Whether the camera shows the "Processed" marker before a photo is taken with a lens
     /// without Bayer RAW (issue #80). On by default. Off hides the marker only: the photo is
     /// still the labeled processed fallback, VoiceOver still names its format, and the photo's
@@ -196,6 +215,11 @@ public final class NopeSettings {
         // A missing value (a fresh install, the settings of 1.0.0, or a Lock Screen camera with
         // no snapshot) is the default, off.
         shutterSound = defaults.bool(forKey: Key.shutterSound)
+        // A missing value (a fresh install or the settings of 1.0.0) or an unknown one is the
+        // default, As Saved.
+        whenSharing = defaults.string(forKey: Key.whenSharing).flatMap(WhenSharing.init(rawValue:)) ?? .asSaved
+        // A missing value is the default, off.
+        neutralFileNames = defaults.bool(forKey: Key.neutralFileNames)
         showsProcessedMarker =
             defaults.object(forKey: Key.showsProcessedMarker) == nil || defaults.bool(forKey: Key.showsProcessedMarker)
         // Unreadable sizes fall back to the defaults: every lens at its default size.
@@ -549,6 +573,8 @@ public final class NopeSettings {
             update(\.pinch, from: stored),
             update(\.burstLimit, from: stored),
             update(\.shutterSound, from: stored),
+            update(\.whenSharing, from: stored),
+            update(\.neutralFileNames, from: stored),
             update(\.showsProcessedMarker, from: stored),
             update(\.photoSizes, from: stored),
             update(\.assistantAccess, from: stored),
@@ -603,6 +629,23 @@ public final class NopeSettings {
         defaults.set(isOn, forKey: Key.shutterSound)
     }
 
+    /// Sets what Share… in the app shares, and saves the change. Only the When Sharing page and
+    /// Factory Defaults change it.
+    ///
+    /// - Parameter choice: As Saved, Without Optional Details or Ask Each Time.
+    public func setWhenSharing(_ choice: WhenSharing) {
+        whenSharing = choice
+        defaults.set(choice.rawValue, forKey: Key.whenSharing)
+    }
+
+    /// Turns Neutral File Names on or off, and saves the change.
+    ///
+    /// - Parameter isOn: Whether every name the app gives a file is random.
+    public func setNeutralFileNames(_ isOn: Bool) {
+        neutralFileNames = isOn
+        defaults.set(isOn, forKey: Key.neutralFileNames)
+    }
+
     /// Shows or hides the "Processed" marker, and saves the change.
     ///
     /// - Parameter isOn: Whether the camera shows the marker before a photo is taken with a lens
@@ -653,17 +696,24 @@ public final class NopeSettings {
     }
 
     /// Puts back the Privacy group's photo settings (Details in Each Photo, Location and Sign
-    /// Each Photo, all held in ``metadata``), Assistant Access and Shutter Sound, after a preset
-    /// replaced the other settings. Privacy rule (`docs/design/assistant-access.md`, 7.4): a
-    /// preset applied through an assistant never changes a Privacy setting, and no preset changes
-    /// Assistant Access. No saved preset changes Shutter Sound either (docs/plans/1.1.0.md,
-    /// decision 5).
+    /// Each Photo, all held in ``metadata``), Assistant Access, Shutter Sound, When Sharing and
+    /// Neutral File Names, after a preset replaced the other settings. Privacy rule
+    /// (`docs/design/assistant-access.md`, 7.4): a preset applied through an assistant never
+    /// changes a Privacy setting, and no preset changes Assistant Access. No saved preset changes
+    /// Shutter Sound (docs/plans/1.1.0.md, decision 5), When Sharing or Neutral File Names
+    /// either (3.9 and 3.10).
     ///
     /// - Parameters:
     ///   - metadata: The metadata settings to keep, or `nil` to keep the preset's.
     ///   - assistant: The Assistant Access values to keep, or `nil` to keep the preset's.
     ///   - shutterSound: The Shutter Sound choice to keep, or `nil` to keep the preset's.
-    func restore(metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?, shutterSound: Bool?) {
+    ///   - whenSharing: The When Sharing choice to keep, or `nil` to keep the preset's.
+    ///   - neutralFileNames: The Neutral File Names choice to keep, or `nil` to keep the
+    ///     preset's.
+    func restore(
+        metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?, shutterSound: Bool?,
+        whenSharing: WhenSharing? = nil, neutralFileNames: Bool? = nil
+    ) {
         if let metadata {
             save.metadata = metadata
             store()
@@ -674,6 +724,12 @@ public final class NopeSettings {
         }
         if let shutterSound {
             setShutterSound(shutterSound)
+        }
+        if let whenSharing {
+            setWhenSharing(whenSharing)
+        }
+        if let neutralFileNames {
+            setNeutralFileNames(neutralFileNames)
         }
     }
 
@@ -743,6 +799,12 @@ public final class NopeSettings {
         /// the Lock Screen camera's snapshot carries it; presets leave it out
         /// (``presetExcludedKeys``).
         static let shutterSound = "NopeSettings.shutterSound"
+        /// What Share… shares, a ``WhenSharing`` raw value. Inside
+        /// ``SharedSettingsStore/keyPrefix``, so the Lock Screen camera's snapshot carries it;
+        /// presets leave it out (``presetExcludedKeys``).
+        static let whenSharing = "NopeSettings.whenSharing"
+        /// Whether Neutral File Names is on, a Boolean. In the snapshot; presets leave it out.
+        static let neutralFileNames = "NopeSettings.neutralFileNames"
         /// Whether the "Processed" marker is shown, a Boolean.
         static let showsProcessedMarker = "NopeSettings.showsProcessedMarker"
         /// The photo size chosen for each lens, as JSON-encoded `[Lens.ID: PhotoDimensions]`.
@@ -755,9 +817,24 @@ public final class NopeSettings {
         static let assistantAsk = "NopeSettings.assistantAsk"
         /// The Assistant Access keys, which no preset stores or applies.
         static let assistantKeys: Set<String> = [assistantAccess, assistantAsk]
-        /// Every key no preset stores or applies: Assistant Access, and Shutter Sound, because
+        /// Every key no preset stores or applies: Assistant Access; Shutter Sound, because
         /// applying a preset should never make the phone start or stop making a sound
-        /// (docs/plans/1.1.0.md, decision 5).
-        static let presetExcludedKeys: Set<String> = assistantKeys.union([shutterSound])
+        /// (docs/plans/1.1.0.md, decision 5); When Sharing, so a preset never changes what a share
+        /// holds (3.9); and Neutral File Names (3.10).
+        static let presetExcludedKeys: Set<String> = assistantKeys.union([shutterSound, whenSharing, neutralFileNames])
     }
+}
+
+/// What Share… in the app shares (When Sharing, issue #132; docs/design/release-1.1.md, 7.2).
+///
+/// The raw values are stored in the settings and the Lock Screen camera's snapshot: never
+/// rename one.
+public enum WhenSharing: String, CaseIterable, Sendable {
+    /// The saved file as it is, with every detail in it and its signature. The default.
+    case asSaved
+    /// A copy with the optional details removed, with no date and no signature
+    /// (``ShareWithoutDetails``).
+    case withoutOptionalDetails
+    /// The share step asks each time, with neither option chosen.
+    case askEachTime
 }
