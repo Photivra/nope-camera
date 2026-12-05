@@ -6,8 +6,9 @@
   },
   "light-meter": {
     "state": "pending",
-    "decides": "Research step R16 and decision 59, issue 184",
-    "covers": "the topic light-meter"
+    "decides": "Research step R16 and decision 59, issue 184 (group LM): built by release-1.1.md, section 40 (no research phase); device check 33 can still take it out",
+    "covers": "the topic light-meter",
+    "draft": "Written from the design (release-1.1.md, sections 36 and 40) before group LM was built: confirm against the built group, then ship"
   },
   "raw-preview": {
     "state": "shipped",
