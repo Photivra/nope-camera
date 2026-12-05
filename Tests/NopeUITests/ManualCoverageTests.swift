@@ -44,6 +44,8 @@ struct ManualCoverageTests {
         "settings.shutterSound", "settings.honesty.shutterSound",
         // Watch controls of group V (#181, #171): no topic yet (the watch topic names them).
         "watch.screen", "watch.sheetAge", "watch.sheetResult", "watch.sheetTitle", "watch.stopBurst",
+        // Settings of group G (#132, #133): no topic yet (the share topic names them).
+        "settings.whenSharing", "settings.details.neutralFileNames",
         // Named by a topic, with no A to Z entry that carries the identifier.
         "q.fastShutter", "watch.result", "watch.status",
     ]
@@ -52,6 +54,8 @@ struct ManualCoverageTests {
     /// reader). Group MW claims each, then removes it here.
     static let awaitingScreens: Set<String> = [
         "screen.cameraAccess", "screen.comparison", "screen.everyTag", "screen.warning",
+        // The When Sharing page of group G (#132): no topic claims it yet.
+        "settings.whenSharing",
     ]
 
     /// Screens that have no "?" on purpose (20.4): the guide itself, and its last page, whose
