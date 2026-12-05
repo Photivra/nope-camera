@@ -37,13 +37,20 @@ enum WhenSharingText {
 /// The choices are an inline picker, so each is a button with the selected trait on the
 /// current one and a checkmark, never color alone (7.6). The footer is one element after them,
 /// in a row of its own so it follows Dynamic Type, as on the Fast Shutter page. The page renders
-/// ``NopeSettings/whenSharing`` and changes it only through ``NopeSettings/setWhenSharing(_:)``.
+/// `NopeSettings.whenSharing` and changes it only through `NopeSettings.setWhenSharing(_:)`.
 struct WhenSharingSettingsView: View {
     /// The person's settings.
     let settings: NopeSettings
 
     /// Where Settings is, to scroll to a row search opened, or `nil`.
     @Environment(SettingsNavigation.self) private var navigation: SettingsNavigation?
+
+    /// Creates the page.
+    ///
+    /// - Parameter settings: The person's settings.
+    init(settings: NopeSettings) {
+        self.settings = settings
+    }
 
     /// The choices and the footer.
     var body: some View {

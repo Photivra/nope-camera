@@ -14,7 +14,10 @@ extension EnvironmentValues {
 ///
 /// The pages follow the owner's list for 1.0.0 (2026-11-21): shooting, the two key ideas
 /// (unprocessed photos and privacy) right after it, then lenses, Auto and manual, drive modes
-/// and Q. The words describe only what ships, and name nothing a device may lack: the lens
+/// and Q. Release 1.1.0 adds Hide the Controls after Lenses, so the two pages about the picture's
+/// gestures are together (issue #174; docs/design/release-1.1.md, 30.3). The page order is the
+/// enum's order; the raw values are not stored (`GuideInvitation` stores one Boolean). The words
+/// describe only what ships, and name nothing a device may lack: the lens
 /// sentence depends on the device's lenses, and the drive sentence names only Single, Timer
 /// and Burst, which every device offers. Q is described as it is: a button that opens the
 /// Quick Menu (its tiles are fixed; nothing here changes them).
@@ -27,6 +30,8 @@ enum GuidePage: Int, CaseIterable, Identifiable {
     case privacy
     /// The lens buttons and Switch Camera.
     case lenses
+    /// Hiding the controls: the clean-view swipe and its buttons (issue #174).
+    case hideControls
     /// Auto and Manual.
     case autoAndManual
     /// The drive modes.
@@ -47,6 +52,7 @@ enum GuidePage: Int, CaseIterable, Identifiable {
         case .unprocessed: GuideText.unprocessedTitle
         case .privacy: GuideText.privacyTitle
         case .lenses: GuideText.lensesTitle
+        case .hideControls: GuideText.hideControlsTitle
         case .autoAndManual: GuideText.autoAndManualTitle
         case .driveModes: GuideText.driveModesTitle
         case .quickMenu: GuideText.quickMenuTitle
@@ -63,6 +69,7 @@ enum GuidePage: Int, CaseIterable, Identifiable {
         case .unprocessed: GuideText.unprocessedText
         case .privacy: GuideText.privacyText
         case .lenses: GuideText.lensesText(lenses)
+        case .hideControls: GuideText.hideControlsText
         case .autoAndManual: GuideText.autoAndManualText
         case .driveModes: GuideText.driveModesText
         case .quickMenu: GuideText.quickMenuText
@@ -74,6 +81,7 @@ enum GuidePage: Int, CaseIterable, Identifiable {
         switch self {
         case .unprocessed: (GuideText.aboutProcessing, .honesty)
         case .privacy: (SettingsText.details, .details)
+        case .hideControls: (SettingsText.startInCleanView, .startInCleanView)
         case .takePhoto, .lenses, .autoAndManual, .driveModes, .quickMenu: nil
         }
     }
@@ -119,13 +127,14 @@ struct GuideLenses: Equatable {
     var offersLensChoice: Bool { rear.isEmpty || rear.count > 1 }
 }
 
-/// The how-to-use guide (issue #117; `docs/design/finish-1.0.md`, section 2.2): seven short
+/// The how-to-use guide (issue #117; `docs/design/finish-1.0.md`, section 2.2): eight short
 /// pages in a sheet, one idea each, opened from the camera's invitation card and from the How to
 /// Use nope. rows in Settings and About.
 ///
-/// Each page has a picture, a title (a heading), its text and, for the two key ideas, a link
-/// that closes the guide and opens Settings at the full explanation. The pictures are the camera's
-/// own controls (the shutter, the lens buttons, Auto, the drive words, Q) or a symbol, drawn by
+/// Each page has a picture, a title (a heading), its text and, for the two key ideas and Hide the
+/// Controls, a link that closes the guide and opens Settings at the full explanation or the row.
+/// The pictures are the camera's own controls (the shutter, the lens buttons, Auto, the drive
+/// words, Q) or a symbol, drawn by
 /// the same views the camera uses, so no picture carries baked-in text and each follows text size,
 /// language and night mode. They are decoration: hidden from VoiceOver and not buttons.
 ///
@@ -285,7 +294,7 @@ struct GuideView: View {
         .background(NopeColor.pageStyle)
     }
 
-    /// "2 of 7", read as "Page, 2 of 7": the label "Page" and the number as its value.
+    /// "2 of 8", read as "Page, 2 of 8": the label "Page" and the number as its value.
     private var pageNumber: some View {
         Text(GuideText.pageNumber(page.number, of: GuidePage.allCases.count))
             .font(.subheadline)
@@ -447,6 +456,8 @@ struct GuideFigure: View {
                     CameraFlipButton {}
                 }
             }
+        case .hideControls:
+            hideControlsFigure
         case .autoAndManual:
             ManualControlsButton(isOn: false) {}
         case .driveModes:
@@ -458,6 +469,25 @@ struct GuideFigure: View {
             }
         case .quickMenu:
             QuickButton(isOpen: false) {}
+        }
+    }
+
+    /// Hide the Controls' picture: the picture with a downward arrow on it, and the shutter below
+    /// it, as clean view leaves them.
+    private var hideControlsFigure: some View {
+        VStack(spacing: NopeSpace.s) {
+            Image(systemName: "arrow.down")
+                .font(.largeTitle.weight(.semibold))
+                // The picture's upright 3:4 shape, at least; it grows with the arrow at large text
+                // sizes rather than clipping it.
+                .frame(minWidth: NopeSize.shutter * 1.2, minHeight: NopeSize.shutter * 1.6)
+                .padding(NopeSpace.xs)
+                .overlay {
+                    RoundedRectangle(cornerRadius: NopeRadius.small)
+                        .strokeBorder(CameraStyle.secondaryText, lineWidth: 1)
+                }
+            ShutterButton(isEnabled: true) {}
+                .frame(width: NopeSize.shutter, height: NopeSize.shutter)
         }
     }
 
@@ -668,7 +698,7 @@ enum GuideText {
         "Closes the guide and opens Settings.", bundle: bundle,
         comment: "VoiceOver hint of a link in the how-to-use guide: the guide closes and the app's Settings open at the page the link names.")
 
-    /// "2 of 7".
+    /// "2 of 8".
     ///
     /// - Parameters:
     ///   - number: The page's number, from 1.
@@ -677,25 +707,25 @@ enum GuideText {
     static func pageNumber(_ number: Int, of total: Int) -> LocalizedStringResource {
         LocalizedStringResource(
             "\(number) of \(total)", bundle: bundle,
-            comment: "Page number under the how-to-use guide, between Back and Next, such as \"2 of 7\": the page shown, of how many.")
+            comment: "Page number under the how-to-use guide, between Back and Next, such as \"2 of 8\": the page shown, of how many.")
     }
 
-    /// "Page": what VoiceOver calls the page number, read before it as "Page, 2 of 7". The
+    /// "Page": what VoiceOver calls the page number, read before it as "Page, 2 of 8". The
     /// number is the element's value, so the label and the shown text don't differ in length:
     /// a shown "2 of 7" labelled "Page 2 of 7" was reported as clipped text by the accessibility
     /// audit on iPad.
     static let page = LocalizedStringResource(
         "Guide: Page", defaultValue: "Page", bundle: bundle,
-        comment: "VoiceOver label of the how-to-use guide's page number; VoiceOver reads the number after it, such as \"Page, 2 of 7\".")
+        comment: "VoiceOver label of the how-to-use guide's page number; VoiceOver reads the number after it, such as \"Page, 2 of 8\".")
 
-    /// What VoiceOver hears when a page shows: "Page 2 of 7: Photos as the camera took them".
+    /// What VoiceOver hears when a page shows: "Page 2 of 8: Photos as the camera took them".
     ///
     /// - Parameter page: The page.
     /// - Returns: The announcement.
     static func announcement(for page: GuidePage) -> String {
         String(
             localized: "Page \(page.number) of \(GuidePage.allCases.count): \(String(localized: page.title))", bundle: .module,
-            comment: "What VoiceOver says when a page of the how-to-use guide shows: the page's number, of how many, then the page's title, such as \"Page 2 of 7: Photos as the camera took them\".")
+            comment: "What VoiceOver says when a page of the how-to-use guide shows: the page's number, of how many, then the page's title, such as \"Page 2 of 8: Photos as the camera took them\".")
     }
 
     // Page 1.
@@ -771,41 +801,57 @@ enum GuideText {
         }
     }
 
-    // Page 5.
+    // Page 5 (issue #174).
+
+    /// "Hide the Controls".
+    static let hideControlsTitle = LocalizedStringResource(
+        "Guide: Hide the Controls", defaultValue: "Hide the Controls", bundle: bundle,
+        comment: "Title of page 5 of the how-to-use guide: hiding the camera's controls so only the picture and the shutter show. A heading. Use the same word for the controls as in Hide Controls and Show Controls.")
+
+    /// Page 5's text (string 174 of docs/design/release-1.1.md, 39.2): the release has both the
+    /// swipe in the empty area (issue #166) and the hidden status bar (issue #175), so the whole
+    /// string names both; strings 213 and 214 are its forms for a release without one of them.
+    static let hideControlsText = LocalizedStringResource(
+        "Swipe down on the picture, or on the empty space below it, to hide everything except the shutter. Swipe up to bring the controls back. While the controls are hidden, the status bar is hidden too. Hide Controls in the Quick Menu and the Show Controls button do the same. Warnings about the photo always show. With VoiceOver or Switch Control, use the Hide Controls and Show Controls buttons.",
+        bundle: bundle,
+        comment: "Page 5 of the how-to-use guide. Hide Controls is the Quick Menu's tile and Show Controls the button that replaces Last Photo while the controls are hidden: use the same translations. The status bar is the system's time and battery at the top of the screen. VoiceOver and Switch Control are Apple's names: use their names in the language's iOS.")
+
+    // Page 6.
 
     /// "Auto and manual".
     static let autoAndManualTitle = LocalizedStringResource(
         "Auto and manual", bundle: bundle,
-        comment: "Title of page 5 of the how-to-use guide: full auto and the manual controls. A heading.")
+        comment: "Title of page 6 of the how-to-use guide: full auto and the manual controls. A heading.")
 
-    /// Page 5's text.
+    /// Page 6's text.
     static let autoAndManualText = LocalizedStringResource(
         "Tap Auto to set the exposure and focus yourself. Tap Manual to go back to full auto.", bundle: bundle,
-        comment: "Page 5 of the how-to-use guide. Auto and Manual are the words the Manual Controls button shows on the camera; use the same translations.")
+        comment: "Page 6 of the how-to-use guide. Auto and Manual are the words the Manual Controls button shows on the camera; use the same translations.")
 
-    // Page 6.
+    // Page 7.
 
     /// "One photo or a series".
     static let driveModesTitle = LocalizedStringResource(
         "One photo or a series", bundle: bundle,
-        comment: "Title of page 6 of the how-to-use guide: the drive modes. A heading.")
+        comment: "Title of page 7 of the how-to-use guide: the drive modes. A heading.")
 
-    /// Page 6's text.
+    /// Page 7's text.
     static let driveModesText = LocalizedStringResource(
         "Single, Timer, Burst and the other modes choose what a press does: one photo, a timer or a series.", bundle: bundle,
-        comment: "Page 6 of the how-to-use guide. Single, Timer and Burst are drive mode words on the camera; use the same translations.")
+        comment: "Page 7 of the how-to-use guide. Single, Timer and Burst are drive mode words on the camera; use the same translations.")
 
-    // Page 7.
+    // Page 8.
 
     /// "Q and Settings".
     static let quickMenuTitle = LocalizedStringResource(
         "Q and Settings", bundle: bundle,
-        comment: "Title of page 7 of the how-to-use guide. Q is the letter on the Quick Menu button, the same in every language; Settings is the app's settings screen.")
+        comment: "Title of page 8 of the how-to-use guide. Q is the letter on the Quick Menu button, the same in every language; Settings is the app's settings screen.")
 
-    /// Page 7's text.
+    /// Page 8's text (string 211 of docs/design/release-1.1.md, 39.2): it names the one tile
+    /// release 1.1.0 adds, Appearance (issue #138), and ships only with that tile.
     static let quickMenuText = LocalizedStringResource(
-        "Tap Q to open the Quick Menu. Everything else is in Settings.", bundle: bundle,
-        comment: "Page 7 of the how-to-use guide. Q is the letter on the button, the same in every language; Quick Menu is the button's name; Settings is the app's settings screen. Describe Q only as a button that opens the menu.")
+        "Tap Q to open the Quick Menu. Its last tile, Appearance, changes the app's colors. Everything else is in Settings.", bundle: bundle,
+        comment: "Page 8 of the how-to-use guide. Q is the letter on the button, the same in every language; Quick Menu is the button's name; Appearance is the name of the Quick Menu's last tile, which opens the color themes: use the same translation; Settings is the app's settings screen. Describe Q only as a button that opens the menu.")
 
     /// "Processed", the camera's marker on a device without Bayer RAW, for page 2's picture.
     static let processed = LocalizedStringResource(

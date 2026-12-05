@@ -222,9 +222,9 @@ enum DNGPreviewLayout {
     ///   - width: The preview's width, in pixels.
     ///   - height: The preview's height, in pixels.
     ///   - dng: The DNG as the camera wrote it.
+    ///   - maximumFileSize: The largest file allowed. Tests pass a smaller one.
     /// - Returns: The DNG with the preview.
     /// - Throws: ``Failure`` if the file can't take the preview safely.
-    ///   - maximumFileSize: The largest file allowed. Tests pass a smaller one.
     static func insert(
         jpeg: Data, width: Int, height: Int, into dng: Data, maximumFileSize: Int = DNGPreviewLayout.maximumFileSize
     ) throws(Failure) -> Data {
@@ -245,6 +245,18 @@ extension DNGPreviewLayout {
         let isShort: Bool
         /// The offset it holds.
         let value: Int
+
+        /// Creates an offset field.
+        ///
+        /// - Parameters:
+        ///   - position: Where the field is.
+        ///   - isShort: Whether the field is a SHORT rather than a LONG.
+        ///   - value: The offset it holds.
+        init(position: Int, isShort: Bool, value: Int) {
+            self.position = position
+            self.isShort = isShort
+            self.value = value
+        }
     }
 
     /// The parsed file: its byte order, IFD0, every offset field and every byte range a value or
@@ -356,6 +368,18 @@ extension DNGPreviewLayout {
             let lengthTag: Int?
             /// Its SHORT or LONG values, for those two kinds; otherwise none.
             let values: [Int]
+
+            /// Creates an entry's values.
+            ///
+            /// - Parameters:
+            ///   - dataOffsetTag: The tag, when it holds offsets of image data.
+            ///   - lengthTag: The tag, when it holds the lengths of image data.
+            ///   - values: Its SHORT or LONG values, for those two kinds; otherwise none.
+            init(dataOffsetTag: Int?, lengthTag: Int?, values: [Int]) {
+                self.dataOffsetTag = dataOffsetTag
+                self.lengthTag = lengthTag
+                self.values = values
+            }
         }
 
         /// Records one entry's out-of-line value, the offsets it holds, and its child directories.

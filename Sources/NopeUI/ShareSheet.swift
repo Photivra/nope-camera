@@ -25,6 +25,16 @@ struct ShareSheetAnchor: UIViewControllerRepresentable {
     /// Called once when the sheet closes, finished or canceled.
     let close: () -> Void
 
+    /// Creates the anchor.
+    ///
+    /// - Parameters:
+    ///   - urls: The files to share, or `nil` while no sheet is wanted.
+    ///   - close: Called once when the sheet closes, finished or canceled.
+    init(urls: [URL]?, close: @escaping () -> Void) {
+        self.urls = urls
+        self.close = close
+    }
+
     /// Makes the anchor: an empty view controller the sheet is presented from.
     ///
     /// - Parameter context: The representable's context.

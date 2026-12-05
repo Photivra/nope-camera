@@ -147,7 +147,7 @@ enum PhotoKitMapping {
     /// `.alternatePhoto`, as Apple's RAW capture article does ("Capturing Photos in RAW and
     /// Apple ProRAW Formats", "Save the photos to the photos library").
     ///
-    /// Each file is given the asset's name (``PhotoLibraryAsset/name``) with its own extension,
+    /// Each file is given the asset's name (`PhotoLibraryAsset.name`) with its own extension,
     /// so the two files of a pair share a base name, as a camera's files do.
     ///
     /// - Parameter asset: The asset.

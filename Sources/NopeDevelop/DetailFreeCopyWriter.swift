@@ -10,18 +10,18 @@ import NopeCore
 ///   `CGImageDestinationCopyImageSource`, which writes new metadata around the unchanged coded
 ///   picture ("CGImageDestinationCopyImageSource(_:_:_:_:)": "without recompressing the image
 ///   data"). The new metadata is built from the allowlist: the plan's property dictionary
-///   (``MetadataPlan/properties(for:from:orientation:)``) from the saved file's own properties,
+///   (`MetadataPlan.properties(for:from:orientation:)`) from the saved file's own properties,
 ///   replacing everything else (`kCGImageDestinationMergeMetadata` false), with GPS and XMP
 ///   excluded.
 /// - A HEIF then has its XMP item removed (``HEIFXMPRemoval``), because the system copy keeps it.
 /// - A DNG is rewritten around its unchanged image data by `DNGDetailFreeWriter`; ImageIO can't
 ///   write DNG.
 ///
-/// The copy is never trusted: ``PhotoSaver`` reads it back, checks its image data and accounts
+/// The copy is never trusted: `PhotoSaver` reads it back, checks its image data and accounts
 /// for every byte before anything is shared (AGENTS.md, "Fail closed").
 ///
 /// What the system copy keeps and drops, measured on the iOS 27.2 Simulator and macOS 27.2
-/// (2026-12-05), with files made by ``PhotoEncoder`` from ``MetadataPlan`` properties with every
+/// (2026-12-05), with files made by ``PhotoEncoder`` from `MetadataPlan` properties with every
 /// detail on (location, dates with sub-seconds and time zone, camera and lens, exposure, the app
 /// and system versions, name and copyright), and with Remove All Optional Details:
 /// - JPEG: the `APP1` EXIF segment (734 bytes with every detail on) is replaced by one with only
@@ -44,8 +44,8 @@ public struct DetailFreeCopyWriter: DetailFreeCopying {
     ///
     /// - Parameters:
     ///   - file: The saved file, as it was added to Photos.
-    ///   - plan: The plan of the copy (``ShareWithoutDetails/settings(from:)``).
-    /// - Returns: The copy, unsigned and with the saved file's ``PhotoFile/isProcessedByDevice``,
+    ///   - plan: The plan of the copy (`ShareWithoutDetails.settings(from:)`).
+    /// - Returns: The copy, unsigned and with the saved file's `PhotoFile.isProcessedByDevice`,
     ///   or `nil` when the system can't copy it or the result can't be cleaned safely.
     public func detailFreeCopy(of file: PhotoFile, plan: MetadataPlan) -> PhotoFile? {
         let copied: Data?
@@ -94,7 +94,7 @@ public struct DetailFreeCopyWriter: DetailFreeCopying {
 
     /// The plan's property dictionary as image metadata, for the system copy.
     ///
-    /// - Parameter properties: A dictionary from ``MetadataPlan/properties(for:from:orientation:)``:
+    /// - Parameter properties: A dictionary from `MetadataPlan.properties(for:from:orientation:)`:
     ///   the top-level orientation and the `{TIFF}`, `{Exif}`, `{GPS}` and other dictionaries.
     /// - Returns: The metadata, or `nil` when a value can't be expressed as image metadata or a
     ///   top-level key other than the orientation is present (fail closed: a value that can't be
@@ -142,7 +142,7 @@ extension RAWDeveloper: DetailFreeCopying {
 /// order, and `iloc` is written again with the same field sizes and the new offsets. Nothing in
 /// the picture's items or properties changes.
 ///
-/// It refuses (`nil`) anything it isn't sure about: a layout ``HEIFLayout`` can't read, a top-level
+/// It refuses (`nil`) anything it isn't sure about: a layout `HEIFLayout` can't read, a top-level
 /// box other than `ftyp`, `meta` and one `mdat`, an XMP item stored in `idat`, an extent outside
 /// `mdat`, extent indexes, a reference or association table that doesn't fill its box exactly,
 /// and an offset or size that doesn't fit its field. The copy is then not shared, and the share
@@ -280,7 +280,7 @@ enum HEIFXMPRemoval {
     ///
     /// - Parameters:
     ///   - bytes: The file.
-    ///   - iinf: The `iinf` box, already read by ``HEIFLayout``.
+    ///   - iinf: The `iinf` box, already read by `HEIFLayout`.
     ///   - layout: The file's layout, with the entries.
     ///   - removed: The IDs of the items to remove.
     /// - Returns: The new box.

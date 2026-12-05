@@ -181,6 +181,13 @@ struct ShareWithoutDetailsSummary: View {
     /// The summary.
     let summary: ShareWithoutDetails.Summary
 
+    /// Creates the summary's sections.
+    ///
+    /// - Parameter summary: The summary.
+    init(summary: ShareWithoutDetails.Summary) {
+        self.summary = summary
+    }
+
     /// The rows in the order of the Details in Each Photo page: Location, then the others.
     private var rows: [ShareWithoutDetails.Summary.Row] {
         MetadataItem.offeredInSettings.compactMap { item in summary.rows.first { $0.item == item } }
@@ -222,6 +229,16 @@ struct ShareFileNameRow: View {
 
     /// The files' formats.
     let formats: [PhotoFormat]
+
+    /// Creates the row.
+    ///
+    /// - Parameters:
+    ///   - name: The name.
+    ///   - formats: The files' formats.
+    init(name: ExportFileName, formats: [PhotoFormat]) {
+        self.name = name
+        self.formats = formats
+    }
 
     /// The row.
     var body: some View {

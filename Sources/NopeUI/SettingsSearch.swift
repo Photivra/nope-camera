@@ -182,6 +182,10 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case license = "settings.about.license"
     /// The Notices and Trademarks page, under About and Licenses.
     case noticesAndTrademarks = "settings.about.notices"
+    /// Send Feedback, in About's Feedback section (issue #144): opens Mail with a draft.
+    case sendFeedback = "settings.about.sendFeedback"
+    /// Report a Problem on GitHub, in About's Feedback section (issue #144).
+    case reportProblem = "settings.about.reportProblem"
     /// The Rate or Review link, last on About and Licenses, shown only once the app has an App
     /// Store ID (`docs/store/STORE-PAGE-PLAN.md`, section 12).
     case rateOrReview = "settings.about.rateOrReview"
@@ -235,7 +239,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .overlaysGrid, .overlaysGridStyle, .overlaysLevel, .overlaysFocusPeaking, .overlaysHistogram,
             .overlaysLiveReadout, .overlaysKeepReadout:
             .overlays
-        case .license, .noticesAndTrademarks, .rateOrReview, .aboutHowToUse: .about
+        case .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview, .aboutHowToUse: .about
         }
     }
 
@@ -263,7 +267,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .liveActivity:
             .screen
         case .more, .howToUse, .accessibility, .accessibilityShutterSound, .honesty, .honestyCloseUpFocus,
-            .honestyShutterSound, .about, .license, .noticesAndTrademarks, .rateOrReview, .aboutHowToUse:
+            .honestyShutterSound, .about, .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview,
+            .aboutHowToUse:
             .more
         case .presets, .factoryDefaults, .saveCurrentSettings: nil
         }
@@ -601,6 +606,10 @@ enum SettingsText {
     static let noticesAndTrademarks = LocalizedStringResource("Notices and Trademarks", bundle: bundle, comment: "Row and screen title for the copyright, trademark and third-party notices.")
     /// "How to Use nope.": the guide's title, on its rows in More and About (issue #117).
     static let howToUse = GuideText.title
+    /// "Send Feedback", on About (issue #144).
+    static let sendFeedback = LocalizedStringResource("Send Feedback", bundle: bundle, comment: "Row on the About screen that opens the mail app with a message to the project's address. The app sends nothing itself.")
+    /// "Report a Problem on GitHub", on About (issue #144).
+    static let reportProblem = LocalizedStringResource("Report a Problem on GitHub", bundle: bundle, comment: "Row on the About screen that opens the project's issues on GitHub in the browser. GitHub is a product name; keep it unchanged.")
     /// "Rate or Review".
     static let rateOrReview = LocalizedStringResource("Rate or Review", bundle: bundle, comment: "Link on the About screen that opens the App Store's page for writing a rating or review of the app. A label, not a request: it names what the page offers.")
 
@@ -679,6 +688,8 @@ enum SettingsText {
         case .about: about
         case .license: license
         case .noticesAndTrademarks: noticesAndTrademarks
+        case .sendFeedback: sendFeedback
+        case .reportProblem: reportProblem
         case .rateOrReview: rateOrReview
         case .howToUse, .aboutHowToUse: howToUse
         }
@@ -750,7 +761,11 @@ enum SettingsText {
         case .howToUse:
             LocalizedStringResource("Search keywords: How to Use nope.", defaultValue: "help, guide, how, instructions, tutorial, start", bundle: bundle, comment: "Settings search keywords for the How to Use nope. row, which opens the app's how-to-use guide, separated by commas. Not shown on screen: list the words people in your language would type to find help on using the app.")
         case .rateOrReview:
-            LocalizedStringResource("Search keywords: Rate or Review", defaultValue: "rate, review, rating, feedback, App Store", bundle: bundle, comment: "Settings search keywords for the Rate or Review link on the About screen, separated by commas. Not shown on screen. App Store is Apple's name: use its name in the language's iOS.")
+            LocalizedStringResource("Search keywords: Rate or Review", defaultValue: "rate, review, rating, App Store", bundle: bundle, comment: "Settings search keywords for the Rate or Review link on the About screen, separated by commas. Not shown on screen. App Store is Apple's name: use its name in the language's iOS.")
+        case .sendFeedback:
+            LocalizedStringResource("Search keywords: Send Feedback", defaultValue: "feedback, email, mail, contact", bundle: bundle, comment: "Settings search keywords for the Send Feedback row on the About screen, separated by commas. Not shown on screen.")
+        case .reportProblem:
+            LocalizedStringResource("Search keywords: Report a Problem on GitHub", defaultValue: "bug, issue, problem, report, GitHub", bundle: bundle, comment: "Settings search keywords for the Report a Problem on GitHub row on the About screen, separated by commas. Not shown on screen. GitHub is a product name; keep it unchanged.")
         case .showProcessedMarker:
             LocalizedStringResource("Search keywords: Show Processed Marker", defaultValue: "no RAW, processing", bundle: bundle, comment: "Settings search keywords for Show Processed Marker, separated by commas. Not shown on screen. RAW is a file format name.")
         default:
@@ -914,7 +929,7 @@ struct CameraPointer: Identifiable, Equatable {
                 keywords: LocalizedStringResource("Search keywords: Magnify", defaultValue: "zoom, loupe, focus check", bundle: bundle, comment: "Settings search keywords for the camera's Magnify control, separated by commas. Not shown on screen."),
                 place: .inQ),
             CameraPointer(id: "grid", title: SettingsText.grid, keywords: nil, place: .inQ),
-            CameraPointer(id: "level", title: SettingsText.level, keywords: LocalizedStringResource("Search keywords: Level", defaultValue: "horizon, straight, tap, haptic, vibration", bundle: bundle, comment: "Settings search keywords for the Level, separated by commas. Not shown on screen."), place: .inQ),
+            CameraPointer(id: "level", title: SettingsText.level, keywords: LocalizedStringResource("Search keywords: Level", defaultValue: "horizon, straight, tap, haptic, vibration, up, ceiling, sky", bundle: bundle, comment: "Settings search keywords for the Level, separated by commas. Not shown on screen."), place: .inQ),
             CameraPointer(
                 id: "compare",
                 title: LocalizedStringResource("Compare", bundle: bundle, comment: "Title of the compare view, and the camera switch and its Voice Control name that turns the comparison shot on: nope.'s photo next to the phone-processed version, which isn't saved."),

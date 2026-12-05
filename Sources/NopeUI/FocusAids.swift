@@ -298,6 +298,19 @@ struct ViewfinderTouches: ViewModifier {
     /// The shortest vertical swipe that toggles clean view, in points.
     static var swipeDistance: CGFloat { 60 }
 
+    /// The clean-view swipe rule, shared by the picture and the empty area around the controls
+    /// (issue #166; docs/design/release-1.1.md, 30.1): a movement of at least ``swipeDistance``
+    /// that is more vertical than horizontal.
+    ///
+    /// - Parameter translation: The finger's movement from where it landed to where it lifted,
+    ///   in points.
+    /// - Returns: The vertical distance, positive downward, when the movement is a clean-view
+    ///   swipe; otherwise `nil` (a sideways drag, or one shorter than ``swipeDistance``).
+    static func cleanViewSwipe(_ translation: CGSize) -> CGFloat? {
+        guard abs(translation.height) >= swipeDistance, abs(translation.height) > abs(translation.width) else { return nil }
+        return translation.height
+    }
+
     /// Whether the swipe and hold are on. In the scrolling layout they would block scrolling,
     /// so only the tap remains there.
     let allowsDrags: Bool
@@ -410,8 +423,8 @@ struct ViewfinderTouches: ViewModifier {
                 defer { didHold = false }
                 guard !didHold, !didPinch else { return }
                 let translation = value.translation
-                if abs(translation.height) >= Self.swipeDistance, abs(translation.height) > abs(translation.width) {
-                    swipe(translation.height)
+                if let height = Self.cleanViewSwipe(translation) {
+                    swipe(height)
                 } else if distance(translation) <= Self.tapSlop {
                     tap(value.location)
                 }

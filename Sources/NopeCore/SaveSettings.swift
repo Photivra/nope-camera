@@ -43,7 +43,7 @@ public struct SaveSettings: Equatable, Codable, Sendable {
     /// issue #133; ``ExportFileName``). `false` unless set.
     ///
     /// It travels with the other save settings to ``CameraModel/saveSettings``, but it is never
-    /// encoded (``CodingKeys``): ``NopeSettings`` stores it under its own key and sets it here, so
+    /// encoded (`CodingKeys`): ``NopeSettings`` stores it under its own key and sets it here, so
     /// no preset, which holds the encoded save settings, stores or changes it (docs/plans/
     /// 1.1.0.md, 3.10).
     public var neutralFileNames = false

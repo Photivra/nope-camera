@@ -301,6 +301,8 @@ struct NopeApp: App {
         // test, which the Simulator can't make (issue #109).
         .task { await SimulatedHardwareButton.run(model: model) }
         .overlay(alignment: .center) { SimulatedShortcut.ResultView() }
+        // UI tests only: `-NopeSimulatedSilenceLog` shows what each photo asked for (issue #128).
+        .overlay(alignment: .top) { SimulatedShutterSound.LogView(model: model) }
         // UI tests only: `-NopeSimulatedPinchLabelSeconds <seconds>` keeps a pinch's lens label up.
         .environment(\.lensPinchLabelSeconds, SimulatedPinch.labelSeconds)
         // UI tests only: `-NopeSimulatedAppStoreID <digits>` shows the Rate or Review row on About.
@@ -334,6 +336,8 @@ struct NopeApp: App {
         .onChange(of: settings.save, initial: true) { _, save in
             model.saveSettings = save
         }
+        // Shutter Sound applies from the next photo (issue #128).
+        .onChange(of: settings.shutterSound, initial: true) { _, isOn in model.shutterSoundIsOn = isOn }
         // Location runs only while the Location switch is on and the camera is running
         // (AGENTS.md, "Battery"); LocationTagging holds the rule.
         .task(id: [settings.metadata.isOn(.location), model.sessionStatus == .running]) {

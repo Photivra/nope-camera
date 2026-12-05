@@ -917,6 +917,13 @@ struct PictureDimming: View {
     /// The model's count of dimmings: the picture dims each time it grows.
     let count: Int
 
+    /// Creates the dimming.
+    ///
+    /// - Parameter count: The model's count of dimmings.
+    init(count: Int) {
+        self.count = count
+    }
+
     /// How dark the picture gets: 75% black (design, 3.2).
     static let darkness: Double = 0.75
 

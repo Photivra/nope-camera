@@ -270,7 +270,7 @@ extension PhotoDetails {
     }
 
     /// How a RAW and a copy were added to Photos: as one photo, the RAW with its paired copy,
-    /// and any other copy as a photo of its own (``PhotoLibraryAsset/assets(for:pairing:)``).
+    /// and any other copy as a photo of its own (``PhotoLibraryAsset/assets(for:pairing:name:)``).
     public struct PhotosPairing: Equatable, Sendable {
         /// The copy paired with the RAW.
         public let pairedFormat: PhotoFormat

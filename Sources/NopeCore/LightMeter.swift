@@ -420,6 +420,20 @@ public final class LightMeterCalculator {
         /// Which value is worked out.
         public var calculates: Calculated
 
+        /// Creates the choices.
+        ///
+        /// - Parameters:
+        ///   - iso: The film or sensor ISO.
+        ///   - aperture: The f-number given.
+        ///   - shutter: The exposure time given, in seconds.
+        ///   - calculates: Which value is worked out.
+        init(iso: Double, aperture: Double, shutter: Double, calculates: Calculated) {
+            self.iso = iso
+            self.aperture = aperture
+            self.shutter = shutter
+            self.calculates = calculates
+        }
+
         /// The start of a session: ISO 100, f/8, 1/125 s and Shutter worked out.
         public static let start = Choices(iso: 100, aperture: 8, shutter: 1.0 / 125, calculates: .shutter)
     }

@@ -27,6 +27,7 @@ actor FakeLiveHardware: CaptureHardware, LiveViewHardware {
     func setStatsReadingsEnabled(_ enabled: Bool) async { statsSwitches.append(enabled) }
 
     func discoverCameras() async -> [CameraDeviceDescription] { [] }
+    func shutterSoundSuppressionSupported() async -> Bool { true }
     func configure(_ configuration: SessionConfiguration) async throws(CaptureError) {}
     func stop() async {}
     func capture(_ plan: PhotoSettingsPlan, metadata: MetadataPlan) async throws(CaptureError) -> HardwarePhoto {
