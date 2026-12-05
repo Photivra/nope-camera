@@ -27,15 +27,33 @@ struct CleanViewSwipeTests {
     }
 
     @Test func theAreaStartsAtThePicturesTopAndLeavesTheBottomMargin() {
-        let top: CGFloat = 120
-        let bottom: CGFloat = 874
+        func accepts(_ y: CGFloat) -> Bool {
+            CleanViewSwipeArea.accepts(start: CGPoint(x: 40, y: y), pictureTop: 120, bottomEdge: 874, shutter: .null)
+        }
         // Above the picture: the status line and the system's swipes from the top edge.
-        #expect(!CleanViewSwipeArea.accepts(startY: 0, pictureTop: top, bottomEdge: bottom))
-        #expect(!CleanViewSwipeArea.accepts(startY: 119.5, pictureTop: top, bottomEdge: bottom))
-        #expect(CleanViewSwipeArea.accepts(startY: 120, pictureTop: top, bottomEdge: bottom))
-        #expect(CleanViewSwipeArea.accepts(startY: 849.9, pictureTop: top, bottomEdge: bottom))
+        #expect(!accepts(0))
+        #expect(!accepts(119.5))
+        #expect(accepts(120))
+        #expect(accepts(849.9))
         // The bottom 24 points are the system's Home gesture's.
-        #expect(!CleanViewSwipeArea.accepts(startY: 850, pictureTop: top, bottomEdge: bottom))
-        #expect(!CleanViewSwipeArea.accepts(startY: 873, pictureTop: top, bottomEdge: bottom))
+        #expect(!accepts(850))
+        #expect(!accepts(873))
+    }
+
+    /// An unavailable shutter takes no touch, so the layer behind it would: the area leaves the
+    /// shutter's frame out, and takes the space beside it.
+    @Test func theAreaLeavesTheShutterOut() {
+        let shutter = CGRect(x: 165, y: 740, width: 72, height: 72)
+        func accepts(_ x: CGFloat, _ y: CGFloat) -> Bool {
+            CleanViewSwipeArea.accepts(start: CGPoint(x: x, y: y), pictureTop: 120, bottomEdge: 874, shutter: shutter)
+        }
+        #expect(!accepts(201, 776))
+        #expect(!accepts(165, 740))
+        #expect(accepts(164, 776))
+        #expect(accepts(280, 776))
+        #expect(accepts(201, 739))
+        // Not yet measured: nothing is left out.
+        #expect(CleanViewSwipeEdges().shutter.isNull)
+        #expect(CleanViewSwipeArea.accepts(start: CGPoint(x: 201, y: 776), pictureTop: 120, bottomEdge: 874, shutter: .null))
     }
 }

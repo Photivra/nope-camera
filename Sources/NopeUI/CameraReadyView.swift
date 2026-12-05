@@ -892,6 +892,9 @@ struct CameraReadyView: View {
             showsQuickMenu = false
             Task { await model.send(.capture) }
         }
+        // The clean-view swipe of the empty area never starts on the shutter, also while the
+        // shutter is unavailable and takes no touch of its own (issue #166).
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { swipeEdges.shutter = $0 }
         .shutterDriveValue(model)
         .accessibilityActions {
             if isBurstShutter, !isSeriesRunning {
@@ -1439,7 +1442,8 @@ struct CameraReadyView: View {
 ///
 /// It takes nothing that starts above the picture's top edge (the status line, and the system's
 /// swipes from the top edge) or in the bottom ``bottomMargin`` of the window (the system's Home
-/// gesture). It is a shortcut only: hidden from assistive technologies, which keep Hide Controls
+/// gesture), and nothing that starts on the shutter: an unavailable shutter takes no touch of its
+/// own, so on iPad the layer behind it would get the swipe. It is a shortcut only: hidden from assistive technologies, which keep Hide Controls
 /// and Show Controls.
 struct CleanViewSwipeArea: View {
     /// The margin at the window's bottom edge left to the system's Home gesture, in points
@@ -1449,7 +1453,8 @@ struct CleanViewSwipeArea: View {
     /// Whether the layer takes touches now; off, a touch here does nothing, as in 1.0.0.
     let isEnabled: Bool
 
-    /// The picture's top edge and the window's bottom edge, read when a swipe ends.
+    /// The picture's top edge, the window's bottom edge and the shutter's frame, read when a swipe
+    /// ends.
     let edges: CleanViewSwipeEdges
 
     /// Called with the swipe's vertical distance: positive downward.
@@ -1467,16 +1472,17 @@ struct CleanViewSwipeArea: View {
         self.swipe = swipe
     }
 
-    /// Whether a swipe that starts at a height may toggle clean view: at or below the picture's
-    /// top edge and above the bottom margin.
+    /// Whether a swipe that starts at a point may toggle clean view: at or below the picture's
+    /// top edge, above the bottom margin, and not on the shutter.
     ///
     /// - Parameters:
-    ///   - startY: Where the finger landed, in points from the window's top.
-    ///   - pictureTop: The picture's top edge, in the same points.
+    ///   - start: Where the finger landed, in the window's points.
+    ///   - pictureTop: The picture's top edge, in points from the window's top.
     ///   - bottomEdge: The window's bottom edge, in the same points.
+    ///   - shutter: The shutter's frame in the window; `.null` before it is measured.
     /// - Returns: Whether the start is in the area.
-    static func accepts(startY: CGFloat, pictureTop: CGFloat, bottomEdge: CGFloat) -> Bool {
-        startY >= pictureTop && startY < bottomEdge - bottomMargin
+    static func accepts(start: CGPoint, pictureTop: CGFloat, bottomEdge: CGFloat, shutter: CGRect) -> Bool {
+        start.y >= pictureTop && start.y < bottomEdge - bottomMargin && !shutter.contains(start)
     }
 
     /// The clear layer and its swipe.
@@ -1487,7 +1493,10 @@ struct CleanViewSwipeArea: View {
             .gesture(
                 DragGesture(coordinateSpace: .global)
                     .onEnded { value in
-                        guard Self.accepts(startY: value.startLocation.y, pictureTop: edges.pictureTop, bottomEdge: edges.bottomEdge),
+                        guard
+                            Self.accepts(
+                                start: value.startLocation, pictureTop: edges.pictureTop, bottomEdge: edges.bottomEdge,
+                                shutter: edges.shutter),
                             let height = ViewfinderTouches.cleanViewSwipe(value.translation)
                         else { return }
                         swipe(height)
@@ -1511,6 +1520,9 @@ final class CleanViewSwipeEdges {
     /// The window's bottom edge: the camera's lower edge plus its bottom safe area; no limit until
     /// it is measured.
     var bottomEdge: CGFloat = .greatestFiniteMagnitude
+
+    /// The shutter's frame; `.null`, which contains no point, until it is measured.
+    var shutter = CGRect.null
 
     /// Creates the edges, not yet measured.
     init() {}

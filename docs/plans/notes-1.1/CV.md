@@ -17,6 +17,11 @@ Branch `n110-CV`, from `int-1.1.0` (875a409). Plan sections 3.49, 3.50, 5.4c (CV
   off in the scrolling layout, while Q is open, while a dial or the exposure control is open, and
   while a sheet of this screen is presented (`swipesInEmptyArea`). No control, layout or frame
   changed.
+  - **Added in review:** the layer also takes nothing that starts on the shutter's frame. An
+    unavailable shutter (the camera paused for heat, an interruption, the save limit) takes no
+    touch, and on the iPad Simulator the swipe then reached the layer behind it and hid the
+    controls. Other controls that are unavailable for a time (a lens button while the lens
+    can't change) are not left out this way; a swipe that starts on one may toggle clean view.
   - The two edges are kept in `CleanViewSwipeEdges`, a plain reference read when a swipe ends,
     not in observed state, so measuring them never redraws the camera.
   - The layer is hidden from assistive technologies, and is placed after the view's
@@ -72,7 +77,8 @@ a steadier check of the list; that is Z's or the integrator's to settle.
 
 ## Hand-offs (integrator)
 
-- `scripts/ui-test-shards.txt`: the 7 tests of `CleanViewSwipeUITests.swift`, the 3 new
+- `scripts/ui-test-shards.txt`: the 8 tests of `CleanViewSwipeUITests.swift` (the review added
+  `testSwipeStartingOnAnUnavailableShutterDoesntToggle`), the 3 new
   `GuideUITests` tests (`testHideTheControlsPageReadsInOrderAndOpensStartInCleanView`,
   `testHideTheControlsPageAtTheLargestTextSize`, `testHideTheControlsPageInNightMode`), and the
   renamed `testGuideHasEightPagesAndOpenAnswersTheCard` in place of the old name.

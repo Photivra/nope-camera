@@ -138,6 +138,23 @@ extension NopeAppUITests {
         XCTAssertTrue(cleanViewStays(app, false), "a swipe from Last Photo hid the controls")
     }
 
+    /// A swipe that starts on the shutter while it is unavailable (the camera paused for heat) is
+    /// still the shutter's: clean view doesn't change.
+    @MainActor
+    func testSwipeStartingOnAnUnavailableShutterDoesntToggle() throws {
+        let app = launch("hot")
+        let shutter = app.buttons["Take Photo"]
+        XCTAssertTrue(shutter.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Quick Menu"].waitForExistence(timeout: 10))
+        settle()
+        XCTAssertFalse(shutter.isEnabled)
+        swipe(app, from: CGPoint(x: shutter.frame.midX, y: shutter.frame.midY), dy: 70)
+        XCTAssertTrue(cleanViewStays(app, false), "a swipe from the unavailable shutter hid the controls")
+        // The empty area beside it still takes the swipe.
+        swipe(app, from: emptyPointBelowThePicture(app), dy: 70)
+        XCTAssertTrue(waitForCleanView(app, true), "a swipe beside the unavailable shutter didn't hide the controls")
+    }
+
     /// A swipe that starts in the bottom 24 points of the window does nothing: that margin is the
     /// system's Home gesture's. If the system takes the swipe and leaves the app, the app is
     /// brought back and clean view is still on.
