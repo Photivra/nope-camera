@@ -15,6 +15,10 @@
 	</array>
 	<key>NopeAppGroupIdentifier</key>
 	<string>$(NOPE_APP_GROUP_IDENTIFIER)</string>
+	<key>NopeSourceCommit</key>
+	<string>$(NOPE_SOURCE_COMMIT)</string>
+	<key>NopeSourceModified</key>
+	<string>$(NOPE_SOURCE_MODIFIED)</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

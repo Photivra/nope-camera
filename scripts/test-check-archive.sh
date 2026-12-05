@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests for scripts/check-archive.sh: each case builds a small archive tree (plists, and binaries
-# whose UUID a fake dwarfdump reads from their first line) and checks pass or fail.
+# whose UUID a fake dwarfdump reads from their first line) and checks pass or fail. The bundles
+# (the app, an extension and the watch app) record a source commit (issue #203).
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -31,17 +32,39 @@ with open(sys.argv[1], "wb") as handle:
     plistlib.dump(info, handle, fmt=plistlib.FMT_BINARY)
 PY
 }
+# stamp <bundle> <commit or -> <modified or -> [MinimumOSVersion]: a bundle's Info.plist with its
+# source keys ("-" leaves a key out).
+commit=1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d
+other_commit=0123456789abcdef0123456789abcdef01234567
+upper_commit=$(tr a-f A-F <<<"$commit")
+stamp() {
+  mkdir -p "$1"
+  python3 -I - "$1/Info.plist" "$2" "$3" "${4:-26.0}" <<'PY'
+import plistlib, sys
+path, commit, modified, minimum = sys.argv[1:]
+info = {"CFBundlePackageType": "APPL", "MinimumOSVersion": minimum}
+if commit != "-":
+    info["NopeSourceCommit"] = commit
+if modified != "-":
+    info["NopeSourceModified"] = modified
+with open(path, "wb") as handle:
+    plistlib.dump(info, handle, fmt=plistlib.FMT_BINARY)
+PY
+}
 binary() { mkdir -p "$(dirname "$1")"; echo "$2" >"$1"; }
 dsym() { binary "$1/dSYMs/$2.dSYM/Contents/Resources/DWARF/$2" "$3"; }
 
-# A passing archive: the app and its watch app, each with one framework at its own minimum.
+# A passing archive: the app, an extension and the watch app, all with the same commit, and the
+# app and the watch app each with one framework at its own minimum.
 new_archive() {
   local a="$work/$1.xcarchive" app
   app="$a/Products/Applications/nope.app"
-  plist "$app" 26.0
+  stamp "$app" "$commit" NO
   plist "$app/Frameworks/C2PAC.framework" 26.0 C2PAC
   binary "$app/Frameworks/C2PAC.framework/C2PAC" "11111111-1111-1111-1111-111111111111"
-  plist "$app/Watch/NopeWatch.app" 26.0
+  stamp "$app/PlugIns/NopeControls.appex" "$commit" NO
+  stamp "$app/Extensions/NopeCaptureExtension.appex" "$commit" NO
+  stamp "$app/Watch/NopeWatch.app" "$commit" NO
   plist "$app/Watch/NopeWatch.app/Frameworks/Kit.framework" 26.0 Kit
   binary "$app/Watch/NopeWatch.app/Frameworks/Kit.framework/Kit" "22222222-2222-2222-2222-222222222222"
   dsym "$a" C2PAC "11111111-1111-1111-1111-111111111111"
@@ -49,9 +72,10 @@ new_archive() {
   echo "$a"
 }
 
-expect() { # expect pass|fail "name" <archive>
+expect() { # expect pass|fail "name" <archive> [arguments...]
   local want=$1 name=$2 got
-  if "$check" "$3" >"$work/out" 2>&1; then got=pass; else got=fail; fi
+  shift 2
+  if "$check" "$@" >"$work/out" 2>&1; then got=pass; else got=fail; fi
   if [[ $got == "$want" ]]; then echo "ok   $name"; else
     echo "FAIL $name (expected $want, got $got)"; sed 's/^/     /' "$work/out"; failures=$((failures + 1)); fi
 }
@@ -88,6 +112,47 @@ plist "$a/Products/Applications/other.app" 26.0
 expect fail "an archive with two apps" "$a"
 
 expect fail "a missing archive" "$work/none.xcarchive"
+
+# The source commit (issue #203).
+a=$(new_archive commit)
+expect pass "every bundle records the commit the archive was built from" "$a" --commit "$commit"
+grep -q "4 bundle(s) record commit $commit, unmodified" "$work/out" || { echo "FAIL the message names the commit"; failures=$((failures + 1)); }
+expect fail "a commit that isn't the one the archive was built from" "$a" --commit "$other_commit"
+grep -q "but the archive was built from $other_commit" "$work/out" || { echo "FAIL the message names both commits"; failures=$((failures + 1)); }
+for bad in 1a2b3c4 "$upper_commit" "${commit:0:39}g" ""; do
+  expect fail "--commit '$bad' refused" "$a" --commit "$bad"
+done
+expect fail "a second argument other than --commit" "$a" --sha "$commit"
+expect fail "--commit without its value" "$a" --commit
+
+a=$(new_archive no-commit)
+stamp "$a/Products/Applications/nope.app/Extensions/NopeCaptureExtension.appex" - NO
+expect fail "an extension without a commit" "$a" --commit "$commit"
+grep -q "NopeCaptureExtension.appex: no NopeSourceCommit" "$work/out" || { echo "FAIL the message names the bundle"; failures=$((failures + 1)); }
+
+a=$(new_archive empty-commit)
+stamp "$a/Products/Applications/nope.app" "" NO
+expect fail "an app with an empty commit (a build started from Xcode)" "$a"
+
+for bad in "${commit:0:7}" "$upper_commit" "${commit:0:39}g" "${commit}0"; do
+  a=$(new_archive "bad-commit-${bad:0:8}-${#bad}")
+  stamp "$a/Products/Applications/nope.app/Watch/NopeWatch.app" "$bad" NO
+  expect fail "a watch app commit '$bad'" "$a"
+done
+
+a=$(new_archive modified)
+stamp "$a/Products/Applications/nope.app/PlugIns/NopeControls.appex" "$commit" YES
+expect fail "an extension built from a tree with uncommitted changes" "$a" --commit "$commit"
+grep -q "uncommitted changes" "$work/out" || { echo "FAIL the message says uncommitted changes"; failures=$((failures + 1)); }
+
+a=$(new_archive no-modified)
+stamp "$a/Products/Applications/nope.app" "$commit" -
+expect fail "an app without NopeSourceModified" "$a"
+
+a=$(new_archive differ)
+stamp "$a/Products/Applications/nope.app/Watch/NopeWatch.app" "$other_commit" NO
+expect fail "a watch app with another commit than the app" "$a"
+grep -q "the bundles record different commits" "$work/out" || { echo "FAIL the message says the commits differ"; failures=$((failures + 1)); }
 
 if [[ $failures -ne 0 ]]; then echo "$failures archive check test(s) failed"; exit 1; fi
 echo "all archive check tests passed"
