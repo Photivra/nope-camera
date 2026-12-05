@@ -519,3 +519,11 @@
 2 3 NopeAppUITests/testHelpTopicOpenedAsFromAHelpButton 53e 56e
 2 1 NopeAppUITests/testHelpTopicOpensAtItsHeading 29e 24e
 6 5 NopeAppUITests/testHelpSearchIsGoneWhenNightModeChanges 39e 39e
+6 1 NopeAppUITests/testALightPressDoesNothingWhenOffOrWithManualControls 60e 60e
+1 3 NopeAppUITests/testALightPressShowsTheLockPillUntilLetGo 80e 80e
+3 3 NopeAppUITests/testALightPressWithFocusInNightModeAndAtTheLargestTextSize 120e 120e
+6 5 NopeAppUITests/testHalfPressRowInNightModeAtTheLargestTextSizeAndRightToLeft 130e 130e
+6 5 NopeAppUITests/testHalfPressRowIsFocusAndExposureByDefaultAndOffersEachChoice 120e 120e
+6 1 NopeAppUITests/testHalfPressRowIsNotAvailableWithoutACameraControl 90e 90e
+3 5 NopeAppUITests/testSettingsSearchFindsHalfPress 90e 90e
+3 5 NopeAppUITests/testTheAccessibilityPageSaysWhatALightPressDoes 150e 150e

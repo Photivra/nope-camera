@@ -42,6 +42,8 @@ struct ManualCoverageTests {
         "warning.battery", "warning.lightUnavailable", "warning.location", "warning.signing", "warning.storage",
         // Settings of groups merged after the reader (C, #128): no topic yet (shutter-sound).
         "settings.shutterSound", "settings.honesty.shutterSound",
+        // Half-Press of group F (#130): its topic is gated (gates.json "half-press").
+        "settings.halfPress",
         // Watch controls of group V (#181, #171): no topic yet (the watch topic names them).
         "watch.screen", "watch.sheetAge", "watch.sheetResult", "watch.sheetTitle", "watch.stopBurst",
         // Named by a topic, with no A to Z entry that carries the identifier.
