@@ -76,21 +76,25 @@ Licenses screen.
 
 ## Publishing
 
-**Pending (issue #165):** the build for a 26.0 minimum isn't published yet. Until it is, and
-`Package.swift`'s URL and checksum point to it, the `c2pa-lib` job's checksum check fails on this
-change. Publish it as `c2pa-lib-v0.92.0-2` (same c2pa-rs version, second build), following the
-steps below, and record the run, head and SHA-256 here.
+Published: [`c2pa-lib-v0.92.0-2`](https://github.com/Photivra/nope-camera/releases/tag/c2pa-lib-v0.92.0-2),
+the second build of c2pa-rs 0.92.0, for a 26.0 minimum (issue #165). Asset `C2PAC.xcframework.zip`
+built on 2026-12-05 with `scripts/build-c2pa-lib.sh` on a Mac (Xcode 27.2, Rust 1.99.1) from head
+`ece8f1a`, SHA-256 `f8e283d14cc3e93083865a3f38d0b3d8d7595813776cb7acd4f5df8823e6f800`, the
+checksum `Package.swift` pins. Before publishing, the networking and license checks passed and the
+unit tests passed against it from the local path. The `c2pa-lib` CI job's checksum check on the next
+pull request is the proof that a runner's build from source gives the same file. The `c2pa-lib` CI
+job also builds `NopeSigning` without `NOPE_C2PA_LIB_FROM_SOURCE`, so SwiftPM downloads that asset
+and verifies the checksum.
 
-Published: [`c2pa-lib-v0.92.0`](https://github.com/Photivra/nope-camera/releases/tag/c2pa-lib-v0.92.0),
-asset `C2PAC.xcframework.zip` from CI run 43290394956 (head `394e6a6`), SHA-256
-`9e2ddfe541ac320f0108c217d9850bad83c217e7004d789ce1ac5985cef60bb9`, the checksum `Package.swift`
-pins. The `c2pa-lib` CI job also builds `NopeSigning` without `NOPE_C2PA_LIB_FROM_SOURCE`, so
-SwiftPM downloads that asset and verifies the checksum.
+Earlier: [`c2pa-lib-v0.92.0`](https://github.com/Photivra/nope-camera/releases/tag/c2pa-lib-v0.92.0)
+(minimum 15.0), from CI run 43290394956 (head `394e6a6`), SHA-256
+`9e2ddfe541ac320f0108c217d9850bad83c217e7004d789ce1ac5985cef60bb9`.
 
 To publish a new version:
 
 The library is published as a release asset of this repository, under its own tag namespace
-(`c2pa-lib-v<c2pa-rs version>`, not the app's `v*` tags):
+(`c2pa-lib-v<c2pa-rs version>`, not the app's `v*` tags; a rebuild of the same c2pa-rs version adds
+`-2`, `-3` and so on, and `C2PA_LIB_TAG` in `versions.env` names the current tag):
 
 1. CI's `c2pa-lib` job builds it, checks it (networking, licenses, checksum) and uploads it as the
    `C2PAC.xcframework` artifact.
