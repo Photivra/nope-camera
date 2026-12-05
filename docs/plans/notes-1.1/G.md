@@ -47,6 +47,8 @@ The commits come in two series. The settings come first (When Sharing and Neutra
 
 ## For the integrator
 
+Items 1 to 3 were applied on this branch after the merge of `int-1.1.0` at `8fe4c995` (commit "hold the saved files, and give the app its share staging"). Items 4 to 6 stay for groups K and MW and the device checks.
+
 1. **`Sources/NopeCore/CameraModel.swift`**, `save(_:lens:takenAt:settings:captureDuration:)` (group E's save queue). Three lines change:
 
    ```swift
