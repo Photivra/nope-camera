@@ -474,6 +474,44 @@ What a setting of 0 means is Apple's (`CIRAWFilter.h`); demosaicing itself smoot
 reduction turned off means none is added. A device check compares one HEIF of a flat gray card with a
 plain development of the same DNG (still to be done).
 
+### The unit-test run on iOS 26 that stopped (issue #199)
+
+In build 46229564115 (pull request #89) the `unit-tests (iOS 26)` job failed with 27 tests
+"crashed with signal kill": ten `LevelTapHeldBackTests`, eight `WatchTests`, six
+`IntervalScheduleTests`, two `MetadataFailClosedFuzzTests` and
+`StandardFileTagsTests.theSettingIsStored()`, every test running at that moment. Its result
+bundle (the artifact `unit-tests-oldest-os-xcresult`) shows that no test hung:
+
+- `NopeCoreTests` started at 05:53:50. At 05:53:56.494 the disk image service (`simdiskimaged`)
+  ejected `disk15` while removing a duplicate watchOS 27.0 runtime image it had failed to
+  unmount three times; at 05:53:56.572 it logged "Disk unmount requested at
+  …/mnt/iOS_23F73", the iOS 26.5 runtime, which had been attached at 05:45:00 under the same
+  name, `disk15`. 50 ms later the Simulator's `launchd_sim` began a system shutdown; the test
+  process got signal 9 at 05:53:58.
+- `xcodebuild` then waited 120 seconds for the Simulator to boot again ("Timed out waiting 120
+  seconds for simulator to boot"), marked every test that had started as crashed and restarted
+  the run, which is the stop of about six minutes. The tests in the restart passed.
+
+So the cause is the runner's Simulator runtime being unmounted under the running Simulator, the
+same kind of event as "a downloaded runtime that went away" (#164). It is not in the tests or
+the app, and nothing in the job can prevent it; it is left to the job's retry. Reading the code
+found nothing that blocks the main actor either: `waitUntil` yields and then sleeps (the main
+actor is free while it sleeps), and `FakeClock` resumes its sleeps outside its lock.
+
+Changes (1.1.0): `DriveTests`, `IntervalScheduleTests`, `StandardFileTagsTests` and the new
+`WaitUntilTests` have a time limit of one minute, as the signing and develop suites have, so a
+test that does hang fails with its name instead of stalling the run. A time limit would not have
+changed build 46229564115, where the process was killed. `waitUntil` returns as soon as its
+condition holds (it went on checking the condition 10,500 times), and `WaitUntilTests` shows
+that a condition that never holds ends the wait and that `waitOrFail` then fails. Those tests
+pass small bounds (`yields:`, `sleeps:`) and check the number of checks, not an upper time: in
+the parallel run on a busy Mac a wait with the helpers' own bounds took 21 to 24 seconds, and
+one with the small bounds 11 seconds, most of it waiting for the main actor. The other suites that use `waitUntil` or `FakeClock` (in `BracketDriveTests`, `CaptureStatusTests`,
+`IntervalTimeTests`, `LightModelTests`, `LiveActivityStaleTests`, `LiveActivityTests`,
+`ManualControlsModelTests`, `NopeClockTests`, `SaveQueueTests`, `ViewfinderOverlayTests`,
+`WatchBurstTests`, `WatchRetryTests` and `WatchTests`) get the same limit with their groups'
+changes.
+
 ## File compatibility (issue #58)
 
 Every file the app can save must open (AGENTS.md, "Every setting the device allows"). This has two
@@ -3505,6 +3543,66 @@ with the screen locking during a save; close the app during a save; then launch 
 lists. Compare it with the downloaded container (Xcode, Devices and Simulators, Download
 Container), whose `Library/Saved Application State`, `Library/Caches` and `tmp` the scan also
 reads.
+
+### The status bar, Night Mode's time and battery, and Settings over the camera (issues #175, #176, #177)
+
+Clean view hides the status bar and asks the Home indicator to hide; Night Mode does the same on
+the camera and draws the app's own red time and battery in the band the bar leaves. One rule,
+`SystemBarsRule` in `NopeCore`, decides both bars for the camera, the Last Photo viewer and the
+camera screen's pages before the camera is ready (first run, camera access declined, no camera),
+which keep the bar. `SystemBarsRuleTests` covers every row of the design's table
+(`docs/design/release-1.1.md`, 30.2) and the top inset the camera keeps while the bar is hidden
+(`KeptTopInset`: the larger of the inset measured with the bar in this window size and the current
+one, forgotten when the window's size changes). The camera hides the bar only once that inset is
+known for the window, so on a device whose safe area shrinks when the bar hides, the first layout
+of Start in Clean View, and the first after a turn in clean view, still shows the bar. An inset
+that is still there with the bar hidden is the island's or the notch's, not the bar's, so a window
+size first seen with the bar hidden keeps it at once and the bar doesn't come back. Night Mode's
+time and battery are drawn only once the bar is hidden, so the time is never shown twice.
+`NightStatusTests` covers the time (12- and 24-hour locales, the hour cycle overriding the locale,
+the locale's digits), the level in steps of 5%, a level that rounds to 0 shown as 5, charging,
+plugged in at 100, the time alone when the level is unknown, the battery outline's bar and where
+the two parts sit.
+
+`SystemBarsUITests` sees the status bar by asking SpringBoard for it
+(`XCUIApplication(bundleIdentifier: "com.apple.springboard").statusBars`), which the iOS 27.2
+Simulator reports reliably as shown or hidden. The Home indicator can't be seen by a UI test; the
+rule's unit tests and device check 31 cover it. Two Debug launch arguments fix what the indicator
+shows:
+
+| Argument | What it does |
+| --- | --- |
+| `-NopeSimulatedClock <HH:mm>` | Today at that time in place of the clock (`App/NopeApp/DebugTools/SimulatedClock.swift`) |
+| `-NopeSimulatedDeviceStatus battery45`, `battery80Charging`, `fullPluggedIn`, `batteryUnknown` | 45% unplugged; 80% charging; 100% plugged in; a level the system doesn't report (`SimulatedDeviceStatus.swift`, besides the storage and low battery states) |
+
+The camera's Night Mode screenshot checks in `LightAndNightModeUITests` count the status bar's
+band too (`nonRedPixelsWithTheTopBand`); the checks of other screens still leave it out, and the
+viewer's check will count it once the viewer hides the bar (group O, wave 3).
+`SystemBarsUITests` also counts the pixels inside the indicator's frame: none may be other than
+black or red.
+
+**Settings over the camera on iPad (issue #177).** On iPad Settings is a popover beside the
+camera. An accessibility audit run there made the camera lay itself out again: a log of the
+camera's layout rule's inputs (window size, size classes, text size) on the iPad Air 11-inch (M4)
+Simulator, iOS 27.2, showed the audit's text checks stepping the text size through every size,
+the accessibility sizes included, even with the Dynamic Type check left out, and the camera
+behind the popover switching from its column layout to its scrolling layout and back. The camera
+now keeps the text size it had when Settings opened until Settings closes (`CameraScreen`), and
+the same log shows it staying in the column layout through the audit. Settings' own list also
+moves under the audit's sweep, by about 330 points, the same with and without the change
+(measured twice without it and once with it), so its scroll position isn't compared;
+`testAuditBehindIPadSettingsLeavesTheCameraInPlace` checks that the row stays in view and takes a
+tap after the audit, and that the camera's picture and shutter are where they were.
+`testProcessedMarkerSwitchHidesOnlyTheMarker` runs its audit before the tap again. The camera's
+layout switch during the audit isn't visible to a UI test (the camera exposes no layout
+identifier), so neither test fails without the change; the log is the evidence for it.
+
+On a device, device check 31 (clean view: the bars hidden and back by eye, the picture not moving,
+Split View and Stage Manager, the Home indicator's fade and the first swipe Home, the system's
+edge gestures with VoiceOver on, Settings over clean view) and device check 32 (Night Mode in a
+dark room, 12- and 24-hour time, charging and not, plugged in at 100, Low Power Mode, held
+sideways, the largest text size and the Large Content Viewer, a sheet over the camera, and
+whether the Lock Screen camera can hide its bar) of `docs/plans/1.1.0.md`.
 
 ## The C2PA library and the networking check
 

@@ -99,29 +99,41 @@ final class FakeScreen: ScreenControlling {
 }
 
 /// Waits, yielding, until the condition holds: at most 10,000 yields, then on the clock for up
-/// to five seconds more, so a busy test runner doesn't end the wait too early.
+/// to five seconds more, so a busy test runner doesn't end the wait too early. The wait is
+/// bounded: a condition that never holds ends it, and the main actor is free during the clock
+/// part (issue #199, `WaitUntilTests`).
+///
+/// - Parameters:
+///   - yields: The most yields before the wait goes on the clock.
+///   - sleeps: The most 10 ms sleeps after the yields.
+///   - condition: The condition to wait for.
 @MainActor
-func waitUntil(_ condition: () -> Bool) async {
-    for _ in 0..<10_000 where !condition() {
+func waitUntil(yields: Int = 10_000, sleeps: Int = 500, _ condition: () -> Bool) async {
+    for _ in 0..<yields {
+        if condition() { return }
         await Task.yield()
     }
-    for _ in 0..<500 where !condition() {
+    for _ in 0..<sleeps {
+        if condition() { return }
         try? await Task.sleep(for: .milliseconds(10))
     }
 }
 
-/// Waits as ``waitUntil(_:)`` does, then fails the test if the condition still doesn't hold, so
-/// a condition that never comes true ends the wait instead of hanging the run.
+/// Waits as ``waitUntil(yields:sleeps:_:)`` does, then fails the test if the condition still
+/// doesn't hold, so a condition that never comes true ends the wait instead of hanging the run.
 ///
 /// - Parameters:
 ///   - what: What the test waits for, for the failure message.
+///   - yields: The most yields before the wait goes on the clock.
+///   - sleeps: The most 10 ms sleeps after the yields.
 ///   - sourceLocation: Where the failure is reported.
 ///   - condition: The condition to wait for.
 @MainActor
 func waitOrFail(
-    _ what: String, sourceLocation: SourceLocation = #_sourceLocation, _ condition: () -> Bool
+    _ what: String, yields: Int = 10_000, sleeps: Int = 500,
+    sourceLocation: SourceLocation = #_sourceLocation, _ condition: () -> Bool
 ) async {
-    await waitUntil(condition)
+    await waitUntil(yields: yields, sleeps: sleeps, condition)
     let met = condition()
     #expect(met, "timed out waiting: \(what)", sourceLocation: sourceLocation)
 }
@@ -158,6 +170,8 @@ extension Optional where Wrapped == BurstResult {
 }
 
 /// The self-timer, burst and hardware buttons through `CameraModel` (issues #37, #39, #46).
+/// A time limit, so a hang fails with the test's name instead of stalling the run (issue #199).
+@Suite(.timeLimit(.minutes(1)))
 @MainActor
 struct DriveTests {
     static let wide = CameraModelTests.wideRAW
