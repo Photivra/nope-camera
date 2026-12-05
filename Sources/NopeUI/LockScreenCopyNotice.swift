@@ -105,6 +105,18 @@ struct LockScreenCopyNotice: View {
     /// The most height the notice may take, in points: half the page under the bar.
     let maxHeight: CGFloat
 
+    /// Creates the notice.
+    ///
+    /// - Parameters:
+    ///   - status: The status to show.
+    ///   - cause: Why the copy wasn't received.
+    ///   - maxHeight: The most height the notice may take, in points.
+    init(status: LockScreenCopyStatus, cause: LockScreenCopyStatus.Cause, maxHeight: CGFloat) {
+        self.status = status
+        self.cause = cause
+        self.maxHeight = maxHeight
+    }
+
     /// Whether night mode is on: the row fill under night mode's multiply.
     @Environment(\.isNightMode) private var isNightMode
 
@@ -196,6 +208,13 @@ struct HeightCap: ViewModifier {
     /// The most height, in points.
     let maxHeight: CGFloat
 
+    /// Creates the cap.
+    ///
+    /// - Parameter maxHeight: The most height, in points.
+    init(maxHeight: CGFloat) {
+        self.maxHeight = maxHeight
+    }
+
     /// The content in the capped layout.
     ///
     /// - Parameter content: The content.
@@ -209,6 +228,13 @@ struct HeightCap: ViewModifier {
 struct HeightCapLayout: Layout {
     /// The most height, in points.
     let maxHeight: CGFloat
+
+    /// Creates the layout.
+    ///
+    /// - Parameter maxHeight: The most height, in points.
+    init(maxHeight: CGFloat) {
+        self.maxHeight = maxHeight
+    }
 
     /// The subview's size for a height of at most ``maxHeight``.
     ///
@@ -248,6 +274,9 @@ struct HeightCapLayout: Layout {
 struct LockScreenCopyNoticeInset: ViewModifier {
     /// The status, or `nil` where there is no notice (the Lock Screen camera).
     @Environment(\.lockScreenCopyStatus) private var status
+
+    /// Creates the modifier; the status comes from the environment.
+    init() {}
 
     /// Whether Reduce Motion is on.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -294,6 +323,9 @@ struct LockScreenCopyNoticeInset: ViewModifier {
 struct LockScreenCopyAnnouncements: ViewModifier {
     /// The status, or `nil` where there is no notice.
     @Environment(\.lockScreenCopyStatus) private var status
+
+    /// Creates the modifier; the status comes from the environment.
+    init() {}
 
     /// The Settings stack, announcing.
     ///

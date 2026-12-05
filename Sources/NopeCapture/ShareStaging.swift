@@ -11,7 +11,7 @@ import NopeCore
 /// share ends, finished, canceled or failed; the sweep at launch removes a folder an earlier
 /// run left (issue #135). The files are never in Caches or the App Group.
 ///
-/// The folder exists so each file can have its export name (``ExportFileName``): the share sheet
+/// The folder exists so each file can have its export name (`ExportFileName`): the share sheet
 /// and the app that receives the file show that name.
 public struct ShareStaging: SharedFileStaging {
     /// The file protection of a shared file: complete (`NSFileProtectionComplete`). A share

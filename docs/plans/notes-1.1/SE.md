@@ -26,3 +26,18 @@ Branch `n110-SE`, from `int-1.1.0` at `edbee091` (groups E, W, H, Z, LM, U2, AB 
 - **CV (guide and support page):** where the guide's drive-modes page names the modes, a link to Settings › Shooting Modes can use the existing title (`SettingsText.shootingModes`, page `.shootingModes`). Not added here: the guide is CV's (see the open question in the report).
 - **MW:** the manual has no topic yet for `settings.shootingModes` and `settings.showSteadyHint`; both are in `ManualCoverageTests.awaitingTopics`, and the page in `awaitingScreens`. The `burst` topic is rewritten for #180 already (its Burst Limit section removed).
 - **T2:** `NopeSettings.swift` and `SettingsPresets.swift` gained `hiddenDriveModes`, `showsSteadyHint` and the retired-key removal; `restore(…)` has a new `hiddenDriveModes:` parameter.
+
+## Review (2026-12-05)
+
+`int-1.1.0` at `49bc8210` merged in. The string catalogs keep `int-1.1.0`'s entries in their order, with this group's added after them; `docs/api/` is regenerated from the merged code, and `scripts/check-docs.sh` passes.
+
+Added in the review:
+
+- `SettingsPresetsTests`: a preset library as 1.0.0 stored it, with a burst count, opens and applies, and a preset saved again holds no count (plan 3.48).
+- `ShootingModesUITests.swift`: the camera's row with one mode and with three (plan 3.45), and the page in Night Mode.
+- `SettingsRowAlignmentUITests.swift`: the Pinch row against Fast Shutter's chevron (plan 3.46), and the rows right to left.
+- `llms.txt` lists this file.
+
+Open question for the owner: plan 3.45 lists a mention of Shooting Modes on the guide's drive modes page, and the design (section 27 and the string table) gives no words or link for it. Not built. Recommended: a link under that page's text, titled with the existing "Shooting Modes" string, opening Settings › Shooting Modes, as the guide's two other links do; no new sentence. The support page has no text about the modes, so nothing was added there.
+
+From group V's notes, still open: during the delay before a burst the watch started, the phone's card reads the self-timer's "Photo in 10s"; whether it should name the burst is a design question.

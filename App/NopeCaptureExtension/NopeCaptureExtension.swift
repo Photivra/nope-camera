@@ -99,6 +99,8 @@ struct LockedCameraView: View {
         .onChange(of: settings.save, initial: true) { _, save in
             model.saveSettings = save
         }
+        // Shutter Sound from the settings copy; off without one (issue #128).
+        .onChange(of: settings.shutterSound, initial: true) { _, isOn in model.shutterSoundIsOn = isOn }
         .task(id: settings.showsManualControls) {
             await model.send(.manual(.setEnabled(settings.showsManualControls)))
         }

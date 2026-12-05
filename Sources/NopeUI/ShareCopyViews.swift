@@ -1,8 +1,8 @@
 import NopeCore
 import SwiftUI
 
-/// One share from the Last Photo viewer while its screens are shown: the ``ShareCopy`` and the
-/// effects it asks for, run through ``CameraModel/perform(_:)`` (issue #132).
+/// One share from the Last Photo viewer while its screens are shown: the `ShareCopy` and the
+/// effects it asks for, run through `CameraModel.perform(_:)` (issue #132).
 ///
 /// The viewer holds one. Share… starts a share for the photo shown; each screen sends the
 /// person's actions; ``end()`` ends whatever is under way when the viewer closes. The staging of
@@ -32,7 +32,7 @@ final class ShareSession {
         self.model = model
     }
 
-    /// What the share shows now, or ``ShareCopy/Screen/ended`` without one.
+    /// What the share shows now, or `ShareCopy.Screen.ended` without one.
     var screen: ShareCopy.Screen { share?.screen ?? .ended }
 
     /// Whether the step or the summary sheet is shown.
@@ -51,7 +51,7 @@ final class ShareSession {
 
     /// Starts a share of a photo.
     ///
-    /// - Parameter id: The photo's ``SessionPhoto/id``.
+    /// - Parameter id: The photo's `SessionPhoto.id`.
     func begin(_ id: Int) {
         end()
         generation += 1
@@ -131,6 +131,20 @@ struct ShareButton<Content: View>: View {
     /// The button's look.
     let label: () -> Content
 
+    /// Creates the value.
+    ///
+    /// - Parameters:
+    ///   - session: The share session.
+    ///   - isAvailable: Whether the photo shown can be shared now.
+    ///   - begin: Starts the share.
+    ///   - label: The button's look.
+    init(session: ShareSession, isAvailable: Bool, begin: @escaping () -> Void, label: @escaping () -> Content) {
+        self.session = session
+        self.isAvailable = isAvailable
+        self.begin = begin
+        self.label = label
+    }
+
     /// The button.
     var body: some View {
         Button(action: begin, label: label)
@@ -172,6 +186,13 @@ struct ShareButton<Content: View>: View {
 struct ShareFlowSheet: View {
     /// The share session.
     let session: ShareSession
+
+    /// Creates the value.
+    ///
+    /// - Parameter session: The share session.
+    init(session: ShareSession) {
+        self.session = session
+    }
 
     /// Whether VoiceOver focus is on the summary's title, once the rows appear.
     @AccessibilityFocusState private var isTitleFocused: Bool
@@ -351,6 +372,20 @@ struct ShareOptionRow: View {
     /// Chooses it.
     let choose: () -> Void
 
+    /// Creates the value.
+    ///
+    /// - Parameters:
+    ///   - title: The option's name.
+    ///   - explanation: What it shares.
+    ///   - isSelected: Whether it is chosen.
+    ///   - choose: Chooses it.
+    init(title: Text, explanation: Text, isSelected: Bool, choose: @escaping () -> Void) {
+        self.title = title
+        self.explanation = explanation
+        self.isSelected = isSelected
+        self.choose = choose
+    }
+
     /// The row.
     var body: some View {
         Button(action: choose) {
@@ -381,6 +416,9 @@ struct ShareOptionRow: View {
 /// String 106 under the viewer's controls while the photo shown has no held file, in the place
 /// and style of the viewer's own messages (docs/design/release-1.1.md, 7.7).
 struct ShareUnavailableLine: View {
+    /// Creates the line.
+    init() {}
+
     /// The line.
     var body: some View {
         Label {

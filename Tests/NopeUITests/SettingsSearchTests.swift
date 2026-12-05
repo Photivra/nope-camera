@@ -198,7 +198,7 @@ struct SettingsSearchTests {
     /// (`docs/store/STORE-PAGE-PLAN.md`, 12.1).
     @Test func rateOrReviewIsFoundByItsKeywordsOnlyWithAnID() {
         let withID = SettingsSearch.Availability(offersRateOrReview: true)
-        for word in ["rate", "review", "rating", "feedback", "App Store"] {
+        for word in ["rate", "review", "rating", "App Store"] {
             #expect(SettingsSearch.settings(matching: word, availability: withID).contains(.rateOrReview), "\(word)")
             #expect(!SettingsSearch.settings(matching: word, availability: .init()).contains(.rateOrReview), "\(word)")
         }
@@ -212,6 +212,38 @@ struct SettingsSearchTests {
         #expect(SettingsID.rateOrReview.scrollTarget == .rateOrReview)
         #expect(SettingsSearch.place(of: .rateOrReview) == "More › About and Licenses")
         #expect(String(localized: SettingsText.rateOrReview) == "Rate or Review")
+    }
+
+    /// Send Feedback and Report a Problem on GitHub are found by their keywords on About, and
+    /// "feedback" no longer lists Rate or Review (issue #144, owner decision 2).
+    @Test func theFeedbackRowsAreFoundByTheirKeywords() {
+        let withID = SettingsSearch.Availability(offersRateOrReview: true)
+        for word in ["feedback", "email", "mail", "contact"] {
+            #expect(SettingsSearch.settings(matching: word, availability: withID).contains(.sendFeedback), "\(word)")
+        }
+        for word in ["bug", "issue", "problem", "report", "GitHub"] {
+            #expect(SettingsSearch.settings(matching: word, availability: withID).contains(.reportProblem), "\(word)")
+        }
+        #expect(!SettingsSearch.settings(matching: "feedback", availability: withID).contains(.rateOrReview))
+        for (id, raw, title) in [
+            (SettingsID.sendFeedback, "settings.about.sendFeedback", "Send Feedback"),
+            (.reportProblem, "settings.about.reportProblem", "Report a Problem on GitHub"),
+        ] {
+            #expect(id.rawValue == raw)
+            #expect(id.page == .about)
+            #expect(id.group == .more)
+            #expect(id.navigationPath == [.about])
+            #expect(SettingsSearch.Availability().offers(id))
+            #expect(SettingsSearch.place(of: id) == "More › About and Licenses")
+            #expect(String(localized: SettingsText.title(of: id)) == title)
+        }
+    }
+
+    /// The Level is also found by the words for pointing up (issue #152).
+    @Test func theLevelIsFoundByTheWordsForPointingUp() {
+        for word in ["up", "ceiling", "sky", "horizon"] {
+            #expect(SettingsSearch.pointers(matching: word).map(\.id).contains("level"), "\(word)")
+        }
     }
 
     @Test func everyRowIsFoundByItsOwnTitle() {

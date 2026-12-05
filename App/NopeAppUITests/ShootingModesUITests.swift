@@ -104,6 +104,54 @@ extension NopeAppUITests {
         XCTAssertEqual(switchValue(shootingModeSwitch(app, "burst")), "1")
     }
 
+    /// With every mode but Single hidden the camera's row stays, with its one word, so the layout
+    /// doesn't change; with three shown it has those three, in the row's order. (All six are
+    /// checked in `testShootingModesHidesAModeFromTheRow`.)
+    @MainActor
+    func testShootingModesRowWithOneAndThreeModes() throws {
+        let one = launch("manual", extraArguments: ["-NopeSettings.hiddenDriveModes", "(timer, burst, bracket, interval, astro)"])
+        let single = driveStripWord(one, "Single")
+        XCTAssertTrue(single.exists && single.isHittable, "the row stays, with Single")
+        XCTAssertTrue(single.isSelected)
+        for hidden in ["Timer", "Burst", "Bracket", "Interval", "Astro"] {
+            XCTAssertFalse(one.buttons.matching(NSPredicate(format: "label == %@", hidden)).firstMatch.exists, hidden)
+        }
+        try audit(one)
+        openShootingModes(one, value: "1 of 6")
+
+        let three = launch("manual", extraArguments: ["-NopeSettings.hiddenDriveModes", "(burst, bracket, astro)"])
+        let shown = ["Single", "Timer", "Interval"].map { driveStripWord(three, $0) }
+        for word in shown {
+            XCTAssertTrue(word.exists, word.label)
+        }
+        XCTAssertLessThan(shown[0].frame.minX, shown[1].frame.minX, "the row's order")
+        XCTAssertLessThan(shown[1].frame.minX, shown[2].frame.minX, "the row's order")
+        for hidden in ["Burst", "Bracket", "Astro"] {
+            XCTAssertFalse(three.buttons.matching(NSPredicate(format: "label == %@", hidden)).firstMatch.exists, hidden)
+        }
+        try audit(three)
+        openShootingModes(three, value: "3 of 6")
+    }
+
+    /// In Night Mode the page is red on black: the switches, "Always Shown" and the footers.
+    @MainActor
+    func testShootingModesInNightModeIsAllRed() throws {
+        let app = launch("denied", extraArguments: Self.nightModeOn + ["-NopeSettings.hiddenDriveModes", "(timer)"])
+        openShootingModes(app, value: "3 of 4")
+        settle()
+        // The back button is the system's glass, outside Night Mode's reach on every pushed
+        // Settings page; the iPad window corner is left out by the count.
+        let pixels = nonRedPixelsBesideBack(app)
+        if pixels != 0 {
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "Shooting Modes page, night mode"
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+        XCTAssertEqual(pixels, 0, "white, blue or other colors remain on the Shooting Modes page")
+        try audit(app, checksDynamicType: false, checksContrast: !isPad)
+    }
+
     /// Hiding the mode in use switches the camera to Single, silently.
     @MainActor
     func testHidingTheModeInUseSwitchesToSingle() throws {

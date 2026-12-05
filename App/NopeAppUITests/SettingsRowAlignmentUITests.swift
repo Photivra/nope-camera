@@ -77,6 +77,12 @@ extension NopeAppUITests {
             (0..<width).reversed().first { x in (0..<height).contains { isInk(x: x, y: $0, acrossOnly: true) } }
         }
 
+        /// The leftmost column with ink across the row (not the separator), or `nil`: the mark's
+        /// outer edge in a right-to-left layout.
+        var leftmostInk: Int? {
+            (0..<width).first { x in (0..<height).contains { isInk(x: x, y: $0, acrossOnly: true) } }
+        }
+
         /// The first run of ink rows in a range of columns: the title's first line when the
         /// columns are the row's leading part.
         func firstLine(in columns: Range<Int>) -> ClosedRange<Int>? {
@@ -93,11 +99,15 @@ extension NopeAppUITests {
 
     /// Measures one row: where the title's first line is, and where the mark is.
     ///
+    /// - Parameters:
+    ///   - row: The row.
+    ///   - mirrored: Whether the layout is right to left: the title is then at the right edge and
+    ///     the mark at the left.
     /// - Returns: The title's first line and the mark's rows, in pixels of the row's screenshot,
     ///   and the mark's trailing edge in points on screen.
     @MainActor
     func measureRow(
-        _ row: XCUIElement, file: StaticString = #filePath, line: UInt = #line
+        _ row: XCUIElement, mirrored: Bool = false, file: StaticString = #filePath, line: UInt = #line
     ) -> (title: ClosedRange<Int>, mark: ClosedRange<Int>, trailing: CGFloat)? {
         let screenshot = row.screenshot()
         // Kept with a failed test only, to show what was measured.
@@ -110,11 +120,17 @@ extension NopeAppUITests {
         }
         let scale = CGFloat(ink.width) / max(row.frame.width, 1)
         // The title starts at the leading edge: its first line is the first run of ink there.
-        let leading = 0..<max(1, ink.width / 4)
+        let quarter = max(1, ink.width / 4)
+        let leading = mirrored ? (ink.width - quarter)..<ink.width : 0..<quarter
         // The mark is the last thing at the trailing edge, about 6 points wide.
-        guard let title = ink.firstLine(in: leading), let right = ink.rightmostInk else {
+        guard let title = ink.firstLine(in: leading), let right = ink.rightmostInk, let left = ink.leftmostInk else {
             XCTFail("no ink in \(row.identifier)", file: file, line: line)
             return nil
+        }
+        if mirrored {
+            let markColumns = left..<min(ink.width, left + Int(6 * scale) + 1)
+            guard let mark = ink.firstLine(in: markColumns) else { return nil }
+            return (title, mark, row.frame.minX + CGFloat(left) / scale)
         }
         // Its first run of ink: at the largest text sizes the explanation under the title runs
         // to the same edge, below the mark.
@@ -123,14 +139,22 @@ extension NopeAppUITests {
         return (title, mark, row.frame.minX + CGFloat(right + 1) / scale)
     }
 
-    /// Checks every aligned row on the open Settings screen.
+    /// Checks aligned rows on the open Settings screen.
+    ///
+    /// - Parameters:
+    ///   - app: The app, with Settings open.
+    ///   - rows: The rows' identifiers; Fast Shutter's chevron is the edge the others are held to.
+    ///   - mirrored: Whether the layout is right to left.
     @MainActor
-    func assertSettingsRowsAligned(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+    func assertSettingsRowsAligned(
+        _ app: XCUIApplication, rows: [String] = NopeAppUITests.alignedSettingsRows, mirrored: Bool = false,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
         var trailingEdges: [String: CGFloat] = [:]
-        for identifier in Self.alignedSettingsRows {
+        for identifier in rows {
             let row = settingsElement(app, identifier)
             XCTAssertTrue(row.exists && row.isHittable, "\(identifier) is on screen", file: file, line: line)
-            guard let measured = measureRow(row, file: file, line: line) else { continue }
+            guard let measured = measureRow(row, mirrored: mirrored, file: file, line: line) else { continue }
             let center = (measured.mark.lowerBound + measured.mark.upperBound) / 2
             XCTAssertTrue(
                 measured.title.contains(center),
@@ -161,6 +185,25 @@ extension NopeAppUITests {
             openSettingsScreen(app)
             assertSettingsRowsAligned(app)
         }
+    }
+
+    /// Pinch, the other menu row, where the device has two rear lenses or more: its mark is on
+    /// the title's first line and ends at Fast Shutter's chevron's edge.
+    @MainActor
+    func testPinchRowAlignsWithTheChevrons() throws {
+        let app = launch("slowSaving")
+        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
+        openSettingsScreen(app)
+        assertSettingsRowsAligned(app, rows: ["settings.fastShutter", "settings.pinch", "settings.dimAfter"])
+    }
+
+    /// Right to left the rows mirror: the titles at the right edge, and every mark on the title's
+    /// first line at one edge on the left.
+    @MainActor
+    func testSettingsRowsAlignRightToLeft() throws {
+        let app = launch("denied", extraArguments: Self.rightToLeft)
+        openSettingsScreen(app)
+        assertSettingsRowsAligned(app, mirrored: true)
     }
 
     /// At the largest text size the value moves under the title and the mark stays on the

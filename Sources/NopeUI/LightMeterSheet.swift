@@ -441,6 +441,13 @@ enum LightMeterText {
 struct LivePicture {
     /// Makes the viewfinder.
     let make: (any CameraPreviewSource) -> AnyView
+
+    /// Creates the viewfinder maker.
+    ///
+    /// - Parameter make: Makes the viewfinder.
+    init(make: @escaping (any CameraPreviewSource) -> AnyView) {
+        self.make = make
+    }
 }
 
 extension EnvironmentValues {
@@ -455,6 +462,13 @@ extension EnvironmentValues {
 struct MeteredAreaOutline: View {
     /// Where the camera meters, or `nil` before the lens is known.
     let area: MeteredArea?
+
+    /// Creates the outline.
+    ///
+    /// - Parameter area: Where the camera meters, or `nil` before the lens is known.
+    init(area: MeteredArea?) {
+        self.area = area
+    }
 
     /// The square's side as a share of the picture's shorter side.
     static func side(isSmallest: Bool) -> CGFloat { isSmallest ? 0.12 : 0.24 }

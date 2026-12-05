@@ -57,7 +57,10 @@ enum TIFFCopyAccount {
     }
 
     /// Why a walk stopped.
-    struct Unwalkable: Error {}
+    struct Unwalkable: Error {
+        /// Creates the error.
+        init() {}
+    }
 
     /// One walk over a file.
     struct Walk {
@@ -75,6 +78,34 @@ enum TIFFCopyAccount {
         var previews: [[UInt8]] = []
         /// The bytes of image data that is neither IFD0's RAW nor a preview's strips.
         var otherImageDataByteCount = 0
+
+        /// Creates the value.
+        ///
+        /// - Parameters:
+        ///   - bytes: The file.
+        ///   - bigEndian: Whether the file is big-endian (`MM`).
+        ///   - visited: Directories already read, against loops.
+        ///   - ranges: Every byte range accounted for, apart from padding.
+        ///   - primary: IFD0's image data.
+        ///   - previews: The image data of each directory reached through `SubIFDs`, in walk order.
+        ///   - otherImageDataByteCount: The bytes of image data that is neither IFD0's RAW nor a preview's strips.
+        init(
+            bytes: [UInt8],
+            bigEndian: Bool = false,
+            visited: Set<Int> = [],
+            ranges: [Range<Int>] = [0..<8],
+            primary: [UInt8]? = nil,
+            previews: [[UInt8]] = [],
+            otherImageDataByteCount: Int = 0
+        ) {
+            self.bytes = bytes
+            self.bigEndian = bigEndian
+            self.visited = visited
+            self.ranges = ranges
+            self.primary = primary
+            self.previews = previews
+            self.otherImageDataByteCount = otherImageDataByteCount
+        }
 
         /// Walks the whole file.
         ///

@@ -27,7 +27,7 @@ struct AccessibilitySettingsView: View {
     ///   - offersPinch: Whether a pinch can switch lenses on this device.
     ///   - settings: The settings, for the Shutter Sound row, or `nil` to leave it out.
     ///   - allowsSilentCapture: Whether the system allows silence
-    ///     (``DeviceCapabilities/allowsSilentCapture``).
+    ///     (`DeviceCapabilities.allowsSilentCapture`).
     init(offersPinch: Bool = false, settings: NopeSettings? = nil, allowsSilentCapture: Bool = true) {
         self.offersPinch = offersPinch
         self.settings = settings

@@ -3973,6 +3973,18 @@ case comparison(ComparisonIntent)
 
 Turn the comparison shot on or off, or close the compare view: see ``ComparisonIntent``.
 
+## `CameraIntent/dismissFailure`
+
+public, declared in `Sources/NopeCore/CameraIntent.swift`
+
+```swift
+case dismissFailure
+```
+
+The failure's message closed, by Dismiss or any other way: a photo whose save failed is
+dropped (``CameraModel/dropNotSavedPhoto()``; design release-1.1.md, 3.4; decision 9).
+Send it when the message closes.
+
 ## `CameraIntent/drive(_:)`
 
 public, declared in `Sources/NopeCore/CameraIntent.swift`
@@ -6339,6 +6351,17 @@ Side effects: may take photos and add them to Photos.
     that press repeats; `nil` for a caller that delivers in order and doesn't count: its
     press is the next one and its release ends the latest.
 - Returns: The work the event started, or `nil` for none.
+
+## `CameraModel/shutterSoundIsOn`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var shutterSoundIsOn: Bool { get set }
+```
+
+Whether Shutter Sound is on (``NopeSettings/shutterSound``), read when each photo is
+requested, so a change applies from the next photo (issue #128).
 
 ## `CameraModel/shutterUsesFlash`
 
@@ -14610,6 +14633,22 @@ let end: Int
 
 The offset just past its last byte.
 
+## `HEIFLayout/Box/init(type:start:payloadStart:end:)`
+
+internal, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+init(type: String, start: Int, payloadStart: Int, end: Int)
+```
+
+Creates the value.
+
+- Parameters:
+  - type: The box's type, such as `meta`.
+  - start: The offset of its first byte, its size field.
+  - payloadStart: The offset of its first byte after the header (size, type and any 64-bit size).
+  - end: The offset just past its last byte.
+
 ## `HEIFLayout/Box/payloadStart`
 
 public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
@@ -14659,6 +14698,20 @@ struct Extent
 ```
 
 One extent of an item's data, as `iloc` gives it: an offset and a length.
+
+## `HEIFLayout/Extent/init(offset:length:)`
+
+internal, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+init(offset: Int, length: Int)
+```
+
+Creates the value.
+
+- Parameters:
+  - offset: The offset, from the base the construction method names (the file for method 0, `idat`'s payload for method 1), the item's base offset included.
+  - length: The length in bytes; never zero.
 
 ## `HEIFLayout/Extent/length`
 
@@ -14779,6 +14832,21 @@ let id: Int
 
 The item's ID.
 
+## `HEIFLayout/ItemEntry/init(id:type:box:)`
+
+internal, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+init(id: Int, type: String, box: Box)
+```
+
+Creates the value.
+
+- Parameters:
+  - id: The item's ID.
+  - type: The item's type, such as `hvc1`, `grid`, `Exif` or `mime`.
+  - box: The `infe` box.
+
 ## `HEIFLayout/ItemEntry/type`
 
 public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
@@ -14840,6 +14908,22 @@ let id: Int
 
 The item's ID.
 
+## `HEIFLayout/Location/init(id:constructionMethod:baseOffset:extents:)`
+
+internal, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+init(id: Int, constructionMethod: Int, baseOffset: Int, extents: [Extent])
+```
+
+Creates the value.
+
+- Parameters:
+  - id: The item's ID.
+  - constructionMethod: 0 for offsets in the file, 1 for offsets in `idat`. Method 2 (offsets in another item) is refused when the layout is read.
+  - baseOffset: The item's base offset as written. ``Extent/offset`` already includes it.
+  - extents: The extents, in order.
+
 ## `HEIFLayout/LocationFormat`
 
 public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
@@ -14869,6 +14953,23 @@ let indexSize: Int
 ```
 
 The size of each extent index in bytes (versions 1 and 2): 0, 4 or 8.
+
+## `HEIFLayout/LocationFormat/init(version:offsetSize:lengthSize:baseOffsetSize:indexSize:)`
+
+internal, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+init(version: Int, offsetSize: Int, lengthSize: Int, baseOffsetSize: Int, indexSize: Int)
+```
+
+Creates the value.
+
+- Parameters:
+  - version: The box's version: 0, 1 or 2.
+  - offsetSize: The size of each extent offset in bytes: 0, 4 or 8.
+  - lengthSize: The size of each extent length in bytes: 0, 4 or 8.
+  - baseOffsetSize: The size of each base offset in bytes: 0, 4 or 8.
+  - indexSize: The size of each extent index in bytes (versions 1 and 2): 0, 4 or 8.
 
 ## `HEIFLayout/LocationFormat/lengthSize`
 
@@ -18759,6 +18860,22 @@ var calculates: Calculated
 
 Which value is worked out.
 
+## `LightMeterCalculator/Choices/init(iso:aperture:shutter:calculates:)`
+
+internal, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+init(iso: Double, aperture: Double, shutter: Double, calculates: Calculated)
+```
+
+Creates the choices.
+
+- Parameters:
+  - iso: The film or sensor ISO.
+  - aperture: The f-number given.
+  - shutter: The exposure time given, in seconds.
+  - calculates: Which value is worked out.
+
 ## `LightMeterCalculator/Choices/iso`
 
 public, declared in `Sources/NopeCore/LightMeter.swift`
@@ -21005,6 +21122,20 @@ case stillNotReceived
 
 Try Again ended with the copy still not received (string 193).
 
+## `LockScreenCopyStatus/Announcement/init(kind:sequence:)`
+
+internal, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+init(kind: Kind, sequence: Int)
+```
+
+Creates an announcement.
+
+- Parameters:
+  - kind: What to say.
+  - sequence: The announcement's count.
+
 ## `LockScreenCopyStatus/Announcement/kind`
 
 public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
@@ -21272,7 +21403,7 @@ values nobody chose. The checksum finds damage; it is not a signature.
 
 It reads the uncompressed form of 1.0.0 too (a ``NopeSettingsSnapshot`` encoded as is), so after
 an update the Lock Screen camera keeps the copy it had until the app hands it a new one. The
-two forms share no key: a copy with ``CodingKeys/compressed`` is the compressed form, and any
+two forms share no key: a copy with `CodingKeys.compressed` is the compressed form, and any
 other is read as 1.0.0's or not at all. 1.0.0's Lock Screen camera finds no key it knows in
 the compressed form, so it would use its first-launch settings. What the copy holds is
 unchanged: the same values as ``NopeSettings/makeSnapshot()``.
@@ -24032,6 +24163,22 @@ let anchor: String?
 ```
 
 The heading it opens at.
+
+## `ManualSearch/Candidate/init(text:match:anchor:showsSummary:)`
+
+internal, declared in `Sources/NopeCore/ManualSearch.swift`
+
+```swift
+init(text: String, match: Match, anchor: String?, showsSummary: Bool)
+```
+
+Creates a candidate.
+
+- Parameters:
+  - text: The text.
+  - match: Where in the topic it is.
+  - anchor: The heading it opens at.
+  - showsSummary: Whether the line under the result is the summary rather than this text.
 
 ## `ManualSearch/Candidate/match`
 
@@ -31208,8 +31355,8 @@ public, declared in `Sources/NopeCore/OverlayOptions.swift`
 var showsLevel: Bool
 ```
 
-Whether the level is shown: a horizon bar, or a top-down level when the device points
-straight down.
+Whether the level is shown: a horizon bar, or a two-axis level when the device points
+straight down or straight up (issue #152).
 
 ## `OverlayOptions/showsLiveReadout`
 
@@ -32986,7 +33133,7 @@ struct PhotosPairing
 ```
 
 How a RAW and a copy were added to Photos: as one photo, the RAW with its paired copy,
-and any other copy as a photo of its own (``PhotoLibraryAsset/assets(for:pairing:)``).
+and any other copy as a photo of its own (``PhotoLibraryAsset/assets(for:pairing:name:)``).
 
 ## `PhotoDetails/PhotosPairing/init(files:pairing:)`
 
@@ -37153,6 +37300,22 @@ let dimensions: PhotoDimensions?
 The photo's size, or `nil` for a press whose photo the camera never returned (it waits
 only to report its failure in order).
 
+## `SaveQueue/Entry/init(ticket:dimensions:pending:isSaveFinished:)`
+
+internal, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+init(ticket: Int, dimensions: PhotoDimensions?, pending: PendingPhoto? = nil, isSaveFinished: Bool)
+```
+
+Creates an entry.
+
+- Parameters:
+  - ticket: The entry's place in the queue.
+  - dimensions: The photo's size, or `nil` for a press whose photo the camera never returned.
+  - pending: The photo as the Last Photo spot shows it while it saves, or `nil`.
+  - isSaveFinished: Whether its save has finished.
+
 ## `SaveQueue/Entry/isSaveFinished`
 
 internal, declared in `Sources/NopeCore/SaveQueue.swift`
@@ -37202,6 +37365,22 @@ let firstError: CaptureError
 ```
 
 The first failure's error, in capture order: the message's reason.
+
+## `SaveQueue/HeldFailure/init(firstError:total:notSaved:newestNotSaved:)`
+
+internal, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+init(firstError: CaptureError, total: Int, notSaved: Int, newestNotSaved: PendingPhoto? = nil)
+```
+
+Creates a held failure.
+
+- Parameters:
+  - firstError: The first failure's error, in capture order.
+  - total: How many photos were waiting when the first failure was reported.
+  - notSaved: How many of them were not saved so far.
+  - newestNotSaved: The newest photo that was not saved, or `nil`.
 
 ## `SaveQueue/HeldFailure/newestNotSaved`
 
@@ -37645,7 +37824,7 @@ Whether every name the app gives a saved photo in Photos is random (Neutral File
 issue #133; ``ExportFileName``). `false` unless set.
 
 It travels with the other save settings to ``CameraModel/saveSettings``, but it is never
-encoded (``CodingKeys``): ``NopeSettings`` stores it under its own key and sets it here, so
+encoded (`CodingKeys`): ``NopeSettings`` stores it under its own key and sets it here, so
 no preset, which holds the encoded save settings, stores or changes it (docs/plans/
 1.1.0.md, 3.10).
 
@@ -41885,12 +42064,12 @@ let frameAnalyses: AsyncStream<FrameAnalysis>
 
 The live analyses: ``placeholderAnalysis(for:)`` each time analysis is asked for.
 
-## `SimulatedCaptureBackend/init(permission:permissionAfterRequest:capabilities:startError:captureError:eventsAfterStart:reading:readingCount:readingSequence:readingInterval:torchAvailable:comparisonError:captureSeconds:focusShortfall:deliversPreview:)`
+## `SimulatedCaptureBackend/init(permission:permissionAfterRequest:capabilities:startError:captureError:eventsAfterStart:reading:readingCount:readingSequence:readingInterval:torchAvailable:comparisonError:captureSeconds:focusShortfall:deliversPreview:requestLog:)`
 
 public, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
 
 ```swift
-init(permission: CameraPermission, permissionAfterRequest: CameraPermission? = nil, capabilities: DeviceCapabilities = .none, startError: CaptureError? = nil, captureError: CaptureError? = nil, eventsAfterStart: [CaptureEvent] = [], reading: ExposureReading = placeholderReading, readingCount: Int = 1, readingSequence: [ExposureReading] = [], readingInterval: Double = 0, torchAvailable: Bool = true, comparisonError: CaptureError? = nil, captureSeconds: Double = 0, focusShortfall: Double = 0, deliversPreview: Bool = true)
+init(permission: CameraPermission, permissionAfterRequest: CameraPermission? = nil, capabilities: DeviceCapabilities = .none, startError: CaptureError? = nil, captureError: CaptureError? = nil, eventsAfterStart: [CaptureEvent] = [], reading: ExposureReading = placeholderReading, readingCount: Int = 1, readingSequence: [ExposureReading] = [], readingInterval: Double = 0, torchAvailable: Bool = true, comparisonError: CaptureError? = nil, captureSeconds: Double = 0, focusShortfall: Double = 0, deliversPreview: Bool = true, requestLog: SimulatedRequestLog = SimulatedRequestLog())
 ```
 
 Creates a simulated backend.
@@ -41916,6 +42095,7 @@ Creates a simulated backend.
   - focusShortfall: How far short of each focus position the simulated lens stops, from 0;
     0 by default.
   - deliversPreview: Whether each photo comes with a preview. Defaults to `true`.
+  - requestLog: Where each request's silence is recorded. Defaults to a new log.
 
 ## `SimulatedCaptureBackend/permission`
 
@@ -42124,6 +42304,18 @@ var readingsToSend: [ExposureReading] { get }
 The readings sent when readings are turned on: ``readingSequence``, or ``reading``
 ``readingCount`` times.
 
+## `SimulatedCaptureBackend/requestLog`
+
+public, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
+
+```swift
+let requestLog: SimulatedRequestLog
+```
+
+Each photo or bracket request's ``CaptureRequest/silent``, in the order asked for, so a
+test can see that Shutter Sound reaches the capture (issue #128). Copies of this backend
+share it.
+
 ## `SimulatedCaptureBackend/requestPermission()`
 
 public, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
@@ -42297,6 +42489,49 @@ init()
 ```
 
 Creates a simulated preview source.
+
+## `SimulatedRequestLog`
+
+public, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
+
+```swift
+final class SimulatedRequestLog
+```
+
+The requests a ``SimulatedCaptureBackend`` was asked to take, as far as Shutter Sound goes
+(issue #128): each photo or bracket request's ``CaptureRequest/silent``, in order.
+
+## `SimulatedRequestLog/init()`
+
+public, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
+
+```swift
+init()
+```
+
+Creates an empty log.
+
+## `SimulatedRequestLog/record(silent:)`
+
+internal, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
+
+```swift
+func record(silent: Bool)
+```
+
+Records one request.
+
+- Parameter silent: The request's ``CaptureRequest/silent``.
+
+## `SimulatedRequestLog/silentRequests`
+
+public, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
+
+```swift
+var silentRequests: [Bool] { get }
+```
+
+Each request's ``CaptureRequest/silent``, oldest first.
 
 ## `SteppedTime`
 
@@ -42665,6 +42900,16 @@ struct Unwalkable
 
 Why a walk stopped.
 
+## `TIFFCopyAccount/Unwalkable/init()`
+
+internal, declared in `Sources/NopeCore/CopyImageData+TIFF.swift`
+
+```swift
+init()
+```
+
+Creates the error.
+
 ## `TIFFCopyAccount/Walk`
 
 internal, declared in `Sources/NopeCore/CopyImageData+TIFF.swift`
@@ -42725,6 +42970,25 @@ Walks one directory and its children.
   - isPrimary: Whether it is IFD0.
   - isPreview: Whether it was reached through `SubIFDs`.
 - Returns: The next directory's offset.
+
+## `TIFFCopyAccount/Walk/init(bytes:bigEndian:visited:ranges:primary:previews:otherImageDataByteCount:)`
+
+internal, declared in `Sources/NopeCore/CopyImageData+TIFF.swift`
+
+```swift
+init(bytes: [UInt8], bigEndian: Bool = false, visited: Set<Int> = [], ranges: [Range<Int>] = [0..<8], primary: [UInt8]? = nil, previews: [[UInt8]] = [], otherImageDataByteCount: Int = 0)
+```
+
+Creates the value.
+
+- Parameters:
+  - bytes: The file.
+  - bigEndian: Whether the file is big-endian (`MM`).
+  - visited: Directories already read, against loops.
+  - ranges: Every byte range accounted for, apart from padding.
+  - primary: IFD0's image data.
+  - previews: The image data of each directory reached through `SubIFDs`, in walk order.
+  - otherImageDataByteCount: The bytes of image data that is neither IFD0's RAW nor a preview's strips.
 
 ## `TIFFCopyAccount/Walk/otherImageDataByteCount`
 

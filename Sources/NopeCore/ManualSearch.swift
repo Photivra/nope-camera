@@ -94,6 +94,20 @@ public enum ManualSearch {
         let anchor: String?
         /// Whether the line under the result is the summary rather than this text.
         let showsSummary: Bool
+
+        /// Creates a candidate.
+        ///
+        /// - Parameters:
+        ///   - text: The text.
+        ///   - match: Where in the topic it is.
+        ///   - anchor: The heading it opens at.
+        ///   - showsSummary: Whether the line under the result is the summary rather than this text.
+        init(text: String, match: Match, anchor: String?, showsSummary: Bool) {
+            self.text = text
+            self.match = match
+            self.anchor = anchor
+            self.showsSummary = showsSummary
+        }
     }
 
     /// The words of a search, split at white space.

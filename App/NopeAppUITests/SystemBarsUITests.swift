@@ -302,8 +302,9 @@ extension NopeAppUITests {
     }
 
     /// On iPad, an audit run while Settings is open as a popover leaves the camera's layout as it
-    /// was (its layout identifier unchanged), Settings doesn't go back to its top, and the row the
-    /// test scrolled to stays in view and takes a tap (plan 3.53).
+    /// was (its layout identifier, picture and shutter unchanged), Settings stays a popover, and
+    /// the row the test scrolled to can be scrolled back to and takes a tap (plan 3.53). Where
+    /// Settings' list is after the audit isn't checked.
     ///
     /// The audit's text checks step the text size through every size, the accessibility sizes
     /// included. The camera behind the popover followed and switched to its scrolling layout and
@@ -313,9 +314,9 @@ extension NopeAppUITests {
     /// the audit instead of `.0` (iPad Air 11-inch (M4) Simulator, iOS 27.2).
     ///
     /// Settings' own list moves under the same sweep, with and without the held text size (the
-    /// row 332 and 405 points higher after the audit in the same run), so its exact scroll
-    /// position isn't compared: the row is checked to be still inside the popover instead
-    /// (docs/TESTING.md, "Settings over the camera on iPad").
+    /// row 332 and 405 points higher after the audit in the same run), at times past the
+    /// popover's top edge, so its scroll position isn't compared: the test scrolls back to the
+    /// row and taps it (docs/TESTING.md, "Settings over the camera on iPad").
     @MainActor
     func testAuditBehindIPadSettingsLeavesTheCameraInPlace() throws {
         guard isPad else { throw XCTSkip("Settings is a sheet on iPhone, not a popover beside the camera.") }
@@ -333,10 +334,12 @@ extension NopeAppUITests {
         XCTAssertEqual(row.value as? String, "1")
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: false)
         settle()
-        let popover = app.popovers.firstMatch
-        XCTAssertTrue(popover.exists, "Settings left its popover")
-        XCTAssertTrue(popover.frame.contains(row.frame), "the row left the popover during the audit")
-        XCTAssertTrue(row.isHittable, "the row left the view during the audit")
+        XCTAssertTrue(app.popovers.firstMatch.exists, "Settings left its popover")
+        // Settings' own list moves under the audit's text-size sweep, by about 330 to 400 points,
+        // which sometimes takes the row past the popover's top edge (1 run in 3): scroll back to
+        // it. The camera's layout is what this test is about.
+        scrollSettings(app, to: row)
+        XCTAssertTrue(row.isHittable, "the row can't be scrolled back into view after the audit")
         row.switches.firstMatch.tap()
         XCTAssertEqual(row.value as? String, "0", "the tap after the audit missed the switch")
         app.buttons["Done"].tap()

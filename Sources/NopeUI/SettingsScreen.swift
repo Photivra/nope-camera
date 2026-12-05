@@ -324,9 +324,9 @@ public struct SettingsScreen: View {
                 isOn: Binding(get: { settings.signsPhotos }, set: { settings.setSignsPhotos($0) }),
                 title: Text(SettingsText.signEachPhoto),
                 explanation: Text(
-                    "Lets anyone check that the photo hasn't changed since it was signed. The signature names nope. and its version as the maker. It is not proof: anyone could make a file that says the same.",
+                    "Adds a cryptographic signature to each photo. It lets anyone check that the photo hasn't changed since it was signed. The signature names Photivra Nope Camera and its version as the maker. It is not proof: anyone could make a file that says the same.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Explains the signing switch. Keep \"nope.\" unchanged. Must not claim more than the English: the signature shows changes, it doesn't prove who took the photo; it names the app and its version."))
+                    comment: "Explains the signing switch (issue #139). Photivra Nope Camera is the app's full name; keep it unchanged. \"Cryptographic\" is the first mention of signing on the screen. Must not claim more than the English: the signature shows changes, it doesn't prove who took the photo; it names the app and its version."))
             .settingsRow(.signEachPhoto)
             pageRow(.whenSharing, value: WhenSharingText.name(settings.whenSharing))
             if assistantSession != nil {

@@ -311,6 +311,8 @@ outcome "the unit tests failed with a test started" ready success failure "" -
 outcome "the tests passed" ready success success "" r.xcresult
 outcome "a step before failed and the tests were skipped (a build error)" ready success skipped "" r.xcresult
 outcome "UI: no bundle and no per-test result" failed success failure "" r.xcresult
+outcome "UI: the lib said setup failed" failed success failure failed r.xcresult
+outcome "UI: no bundle, but the lib said the Simulator was ready (the app didn't install)" ready success failure ready r.xcresult
 : >"$work/outcome/r-results.jsonl"
 outcome "UI: no bundle and an empty per-test result file" failed success failure "" r.xcresult
 echo '{"test": "A/testB", "result": "interrupted"}' >"$work/outcome/r-results.jsonl"

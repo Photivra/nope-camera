@@ -32,7 +32,7 @@ asks for the privacy policy to be reachable within the app.
 
 The Feedback section (issue #144; `docs/design/release-1.1.md`, section 14), between Source
 Code and App Store, has two rows. Send Feedback hands the system one mail link to the project's
-address (``FeedbackMessage``) when the person taps it: the mail app opens a draft with a subject
+address (`FeedbackMessage`) when the person taps it: the mail app opens a draft with a subject
 and two lines, the app's version and the system's version, which the person can edit or
 delete. The app sends nothing itself and links no mail framework. If the system reports that
 the link did not open (no mail app, or none set up to take it), the address appears under the
@@ -143,7 +143,7 @@ internal, declared in `Sources/NopeUI/AboutScreen.swift`
 ```
 
 The draft for this app on this system: the subject and the two lines, localized (string
-140), joined into one mail link by ``FeedbackMessage``.
+140), joined into one mail link by `FeedbackMessage`.
 
 - Parameters:
   - info: The app's Info.plist values; the main bundle's by default.
@@ -305,26 +305,6 @@ The write-review address as a URL, opened by the system when tapped.
 - Parameter appStoreID: The numeric App Store ID, or `nil`.
 - Returns: The URL, or `nil` when ``rateAddress(appStoreID:)`` is `nil`.
 
-## `AboutScreen/reportProblemID`
-
-internal, declared in `Sources/NopeUI/AboutScreen.swift`
-
-```swift
-@MainActor static let reportProblemID: String
-```
-
-Report a Problem on GitHub's accessibility identifier.
-
-## `AboutScreen/sendFeedbackID`
-
-internal, declared in `Sources/NopeUI/AboutScreen.swift`
-
-```swift
-@MainActor static let sendFeedbackID: String
-```
-
-Send Feedback's accessibility identifier.
-
 ## `AboutScreen/sourceAddress`
 
 internal, declared in `Sources/NopeUI/AboutScreen.swift`
@@ -422,7 +402,7 @@ Creates the screen.
   - offersPinch: Whether a pinch can switch lenses on this device.
   - settings: The settings, for the Shutter Sound row, or `nil` to leave it out.
   - allowsSilentCapture: Whether the system allows silence
-    (``DeviceCapabilities/allowsSilentCapture``).
+    (`DeviceCapabilities.allowsSilentCapture`).
 
 ## `AccessibilitySettingsView/offersPinch`
 
@@ -5813,7 +5793,7 @@ tray and the Astro switch, and with them the Drive and Astro pills.
   selected word in view. Neighboring words are always ``NopeSpace/xs`` (8 points) apart, in
   the fitted and the scrolling row, sideways and on iPad; the gap is never reduced to make
   the row fit (docs/design/release-1.1.md, 25.2). A scrolling row fades toward an edge that
-  hides words (``SwiftUI/View/edgeFade(axis:)``).
+  hides words (`View.edgeFade(axis:)`).
 
 A selection haptic confirms each change, and VoiceOver announces the new mode.
 
@@ -6385,7 +6365,7 @@ internal, declared in `Sources/NopeUI/EdgeFade.swift`
 @MainActor struct EdgeFade
 ```
 
-The edge fade of ``SwiftUI/View/edgeFade(axis:)``.
+The edge fade of `View.edgeFade(axis:)`.
 
 ## `EdgeFade/Geometry`
 
@@ -6416,6 +6396,21 @@ var contentLength: CGFloat
 ```
 
 The content's length.
+
+## `EdgeFade/Geometry/init(offset:contentLength:containerLength:)`
+
+internal, declared in `Sources/NopeUI/EdgeFade.swift`
+
+```swift
+init(offset: CGFloat = 0, contentLength: CGFloat = 0, containerLength: CGFloat = 0)
+```
+
+Creates a scroll position; all zero when nothing is measured yet.
+
+- Parameters:
+  - offset: How far the content is scrolled from its leading end (or top).
+  - contentLength: The content's length.
+  - containerLength: The container's length.
 
 ## `EdgeFade/Geometry/offset`
 
@@ -6471,7 +6466,7 @@ internal, declared in `Sources/NopeUI/EdgeFade.swift`
 ```
 
 The alpha mask of the edge fade: opaque, with each fading end going toward transparent over
-``EdgeFadeRule/length`` points. Drawn by screen side, so right to left is mirrored by the rule
+`NopeSize.edgeFade` points. Drawn by screen side, so right to left is mirrored by the rule
 (``EdgeFadeRule/Edges/sides(in:)``), not by the drawing.
 
 ## `EdgeFadeMask/axis`
@@ -6539,11 +6534,11 @@ enum EdgeFadeRule
 
 The rule of the edge fade (docs/design/release-1.1.md, section 25.2): a row that scrolls is
 clipped at its container's edge, and at an edge with content beyond it the content fades out
-over ``length`` points. At an edge with nothing beyond it there is no fade, and a row whose
+over `NopeSize.edgeFade` points. At an edge with nothing beyond it there is no fade, and a row whose
 content fits, or exactly fills its container, has none at all.
 
 It is a pure function of the scroll position, so it is tested without a screen
-(`EdgeFadeTests`); ``SwiftUI/View/edgeFade(axis:)`` draws it.
+(`EdgeFadeTests`); `View.edgeFade(axis:)` draws it.
 
 ## `EdgeFadeRule/Edges`
 
@@ -6554,7 +6549,7 @@ struct Edges
 ```
 
 How strongly each end of a row fades, from 0 (no fade) to 1 (the full fade): the content
-beyond that end, in points, over ``EdgeFadeRule/length``. The fade grows over the first
+beyond that end, in points, over `NopeSize.edgeFade`. The fade grows over the first
 16 points of scrolling, so it follows the scroll instead of switching on.
 
 ## `EdgeFadeRule/Edges/init(leading:trailing:)`
@@ -6651,20 +6646,6 @@ The fades to draw: none with Reduce Transparency, which makes the edge a plain c
     points.
   - reduceTransparency: Whether Reduce Transparency is on.
 - Returns: The fade at each end.
-
-## `EdgeFadeRule/length`
-
-internal, declared in `Sources/NopeUI/EdgeFade.swift`
-
-```swift
-static let length: CGFloat
-```
-
-16 points: how far the fade reaches into the row from an edge (design, 25.2).
-
-This is the design's new token `NopeSize.edgeFade`; the token files are another group's
-in this wave, so the value is named here and moves to `DesignTokens.swift` and
-docs/design/tokens.md at integration.
 
 ## `EdgeFadeRule/simulatesReduceTransparency`
 
@@ -10505,6 +10486,18 @@ The content in the capped layout.
 
 - Parameter content: The content.
 
+## `HeightCap/init(maxHeight:)`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor init(maxHeight: CGFloat)
+```
+
+Creates the cap.
+
+- Parameter maxHeight: The most height, in points.
+
 ## `HeightCap/maxHeight`
 
 internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
@@ -10525,6 +10518,18 @@ struct HeightCapLayout
 
 The layout behind ``HeightCap``: offers its one subview at most ``maxHeight`` and takes the
 size the subview asks for.
+
+## `HeightCapLayout/init(maxHeight:)`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+init(maxHeight: CGFloat)
+```
+
+Creates the layout.
+
+- Parameter maxHeight: The most height, in points.
 
 ## `HeightCapLayout/maxHeight`
 
@@ -12542,6 +12547,18 @@ struct LivePicture
 Makes the live viewfinder from the camera's preview source, for the Light Meter page's
 picture (issue #184). ``CameraScreen`` provides its own viewfinder here.
 
+## `LivePicture/init(make:)`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+init(make: @escaping (any CameraPreviewSource) -> AnyView)
+```
+
+Creates the viewfinder maker.
+
+- Parameter make: Makes the viewfinder.
+
 ## `LivePicture/make`
 
 internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
@@ -12917,6 +12934,16 @@ The Settings stack, announcing.
 
 - Parameter content: The navigation stack.
 
+## `LockScreenCopyAnnouncements/init()`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the modifier; the status comes from the environment.
+
 ## `LockScreenCopyNotice`
 
 internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
@@ -12953,6 +12980,21 @@ internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
 ```
 
 Why the copy wasn't received.
+
+## `LockScreenCopyNotice/init(status:cause:maxHeight:)`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor init(status: LockScreenCopyStatus, cause: LockScreenCopyStatus.Cause, maxHeight: CGFloat)
+```
+
+Creates the notice.
+
+- Parameters:
+  - status: The status to show.
+  - cause: Why the copy wasn't received.
+  - maxHeight: The most height the notice may take, in points.
 
 ## `LockScreenCopyNotice/maxHeight`
 
@@ -12998,6 +13040,16 @@ internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
 The page, with the notice above it while it shows.
 
 - Parameter content: The page.
+
+## `LockScreenCopyNoticeInset/init()`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the modifier; the status comes from the environment.
 
 ## `LockScreenCopyText`
 
@@ -16003,6 +16055,18 @@ internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
 
 The outline, white with a dark edge so it shows on any scene.
 
+## `MeteredAreaOutline/init(area:)`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor init(area: MeteredArea?)
+```
+
+Creates the outline.
+
+- Parameter area: Where the camera meters, or `nil` before the lens is known.
+
 ## `MeteredAreaOutline/side(isSmallest:)`
 
 internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
@@ -17354,6 +17418,22 @@ struct Colors
 
 The colors of a switch drawn by the app, or `nil` for the system's switch.
 
+## `NightModeSwitch/Colors/init(onTrack:onKnob:offOutline:offKnob:)`
+
+internal, declared in `Sources/NopeUI/CameraStyle.swift`
+
+```swift
+init(onTrack: Color, onKnob: Color, offOutline: Color, offKnob: Color)
+```
+
+Creates a switch's colors.
+
+- Parameters:
+  - onTrack: The track's fill when on.
+  - onKnob: The knob when on.
+  - offOutline: The track's outline when off.
+  - offKnob: The knob when off.
+
 ## `NightModeSwitch/Colors/offKnob`
 
 internal, declared in `Sources/NopeUI/CameraStyle.swift`
@@ -17754,7 +17834,7 @@ Night Mode's own time and battery, drawn in red in the band the hidden status ba
 
 The time is at the leading side and the battery at the trailing side, where the system showed
 them: on a phone with a Dynamic Island or a notch each part is centered in the outer third of
-its side, otherwise each is 16 points from its edge (``NightStatus/placement(topInset:isPhone:)``).
+its side, otherwise each is 16 points from its edge (`NightStatus.placement(topInset:isPhone:)`).
 Right to left the two sides swap, as in the system's bar. The parts are vertically centered in
 the band, never cover the picture, a warning or a control, and never wrap: a part that would be
 wider than its share or taller than the band is scaled down to fit.
@@ -17768,7 +17848,7 @@ in the Large Content Viewer.
 
 The time is drawn by `TimelineView(.everyMinute)` only while the indicator is on screen, and
 drawn again when the system's clock, time zone or 12- or 24-hour setting changes; the battery
-is the reading the camera already keeps (``DeviceStatus``), refreshed on the system's change
+is the reading the camera already keeps (`DeviceStatus`), refreshed on the system's change
 notifications. Nothing polls (AGENTS.md, "Battery").
 
 ## `NightStatusIndicator/bandHeight`
@@ -17779,7 +17859,7 @@ internal, declared in `Sources/NopeUI/NightStatusIndicator.swift`
 @MainActor let bandHeight: CGFloat
 ```
 
-The band's height: the window's kept top inset (``KeptTopInset``), in points.
+The band's height: the window's kept top inset (`KeptTopInset`), in points.
 
 ## `NightStatusIndicator/battery`
 
@@ -17800,6 +17880,21 @@ internal, declared in `Sources/NopeUI/NightStatusIndicator.swift`
 ```
 
 The indicator.
+
+## `NightStatusIndicator/init(battery:bandHeight:isPhone:)`
+
+internal, declared in `Sources/NopeUI/NightStatusIndicator.swift`
+
+```swift
+@MainActor init(battery: BatteryReading?, bandHeight: CGFloat, isPhone: Bool)
+```
+
+Creates the indicator.
+
+- Parameters:
+  - battery: The battery as the device reports it, or `nil` when unknown.
+  - bandHeight: The band's height, in points.
+  - isPhone: Whether the window is a phone's.
 
 ## `NightStatusIndicator/isPhone`
 
@@ -18273,7 +18368,7 @@ internal, declared in `Sources/NopeUI/DesignTokens.swift`
 static var markInk: Color { get }
 ```
 
-Black (``NopeMarkColors/ink``): the words and symbol on ``warningFill`` (10.22:1) and on
+Black (`NopeMarkColors.ink`): the words and symbol on `warningFill` (10.22:1) and on
 ``stopFill`` (7.82:1). Not in tokens.md.
 
 ## `NopeColor/markPeriod`
@@ -18610,7 +18705,7 @@ internal, declared in `Sources/NopeUI/DesignTokens.swift`
 static var stopFill: Color { get }
 ```
 
-The fill of a filled Stop or destructive mark, `#FF7169` (``NopeMarkColors/stopFill``),
+The fill of a filled Stop or destructive mark, `#FF7169` (`NopeMarkColors.stopFill`),
 the same color as ``destructive``. Not in tokens.md.
 
 ## `NopeColor/stripIdle`
@@ -18701,7 +18796,7 @@ internal, declared in `Sources/NopeUI/DesignTokens.swift`
 static var warningFill: Color { get }
 ```
 
-The fill of a filled warning mark, `#FF9F0A` (``NopeMarkColors/warningFill``), drawn on
+The fill of a filled warning mark, `#FF9F0A` (`NopeMarkColors.warningFill`), drawn on
 every theme but Standard with ``markInk`` words and an outline in ``label``
 (release-1.1.md, 13.11). A fixed sRGB value, unlike ``warning``, which is the system's
 orange. Not in tokens.md.
@@ -20309,6 +20404,17 @@ static let driveWord: CGFloat
 ```
 
 32 points: the visible height of a drive word; its target is 44.
+
+## `NopeSize/edgeFade`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static let edgeFade: CGFloat
+```
+
+16 points: how far a scrolling row's edge fade reaches into the row (``EdgeFadeRule``;
+release-1.1.md, 25.2).
 
 ## `NopeSize/focusOutline`
 
@@ -22210,6 +22316,21 @@ let begin: () -> Void
 
 Starts the share.
 
+## `PhotoViewerActions/Share/init(session:isAvailable:begin:)`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+init(session: ShareSession, isAvailable: Bool, begin: @escaping () -> Void)
+```
+
+Creates the value.
+
+- Parameters:
+  - session: The share session.
+  - isAvailable: Whether the app holds the photo's files.
+  - begin: Starts the share.
+
 ## `PhotoViewerActions/Share/isAvailable`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
@@ -23778,6 +23899,18 @@ internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
 
 How dark the picture gets: 75% black (design, 3.2).
 
+## `PictureDimming/init(count:)`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor init(count: Int)
+```
+
+Creates the dimming.
+
+- Parameter count: The model's count of dimmings.
+
 ## `PictureDimming/length`
 
 internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
@@ -24481,8 +24614,8 @@ internal, declared in `Sources/NopeUI/PrivacyCover.swift`
 @MainActor struct PrivacyCoverModifier
 ```
 
-Draws ``PrivacyCover`` over its content whenever ``PrivacyCoverRule`` says the screen is
-covered: while the scene is not active (``SwiftUICore/EnvironmentValues/scenePhase``), or
+Draws `PrivacyCover` over its content whenever `PrivacyCoverRule` says the screen is
+covered: while the scene is not active (`EnvironmentValues.scenePhase`), or
 while the UI tests simulate that (``SwiftUICore/EnvironmentValues/simulatesInactiveScene``).
 
 The cover appears and goes with no animation, whatever animation is running around it, so
@@ -26803,7 +26936,7 @@ Whether the control is set manually.
 internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
 
 ```swift
-struct ReadoutNarrowestWidth
+enum ReadoutNarrowestWidth
 ```
 
 The narrowest width a readout's tile can take with its value whole: its narrowest form with
@@ -28892,6 +29025,16 @@ case redViewfinder
 
 The Red Viewfinder switch.
 
+## `SettingsID/reportProblem`
+
+public, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+case reportProblem
+```
+
+Report a Problem on GitHub, in About's Feedback section (issue #144).
+
 ## `SettingsID/saveCurrentSettings`
 
 public, declared in `Sources/NopeUI/SettingsSearch.swift`
@@ -28922,6 +29065,16 @@ var scrollTarget: SettingsID? { get }
 
 The row to scroll to once the item's page is shown: a group's first row, the item's own
 row, or `nil` when the item is a page, which opens at its top.
+
+## `SettingsID/sendFeedback`
+
+public, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+case sendFeedback
+```
+
+Send Feedback, in About's Feedback section (issue #144): opens Mail with a draft.
 
 ## `SettingsID/shootingModes`
 
@@ -30631,6 +30784,16 @@ static let removeAll: LocalizedStringResource
 
 "Remove All Optional Details".
 
+## `SettingsText/reportProblem`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+static let reportProblem: LocalizedStringResource
+```
+
+"Report a Problem on GitHub", on About (issue #144).
+
 ## `SettingsText/restoreDefaults`
 
 internal, declared in `Sources/NopeUI/SettingsSearch.swift`
@@ -30660,6 +30823,16 @@ static let screen: LocalizedStringResource
 ```
 
 "Screen".
+
+## `SettingsText/sendFeedback`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+static let sendFeedback: LocalizedStringResource
+```
+
+"Send Feedback", on About (issue #144).
 
 ## `SettingsText/settingsList`
 
@@ -30994,6 +31167,22 @@ internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
 
 The button.
 
+## `ShareButton/init(session:isAvailable:begin:label:)`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor init(session: ShareSession, isAvailable: Bool, begin: @escaping () -> Void, label: @escaping () -> Content)
+```
+
+Creates the value.
+
+- Parameters:
+  - session: The share session.
+  - isAvailable: Whether the photo shown can be shared now.
+  - begin: Starts the share.
+  - label: The button's look.
+
 ## `ShareButton/isAvailable`
 
 internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
@@ -31055,6 +31244,20 @@ internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
 
 The files' formats.
 
+## `ShareFileNameRow/init(name:formats:)`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+@MainActor init(name: ExportFileName, formats: [PhotoFormat])
+```
+
+Creates the row.
+
+- Parameters:
+  - name: The name.
+  - formats: The files' formats.
+
 ## `ShareFileNameRow/name`
 
 internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
@@ -31090,6 +31293,18 @@ internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
 ```
 
 The sheet.
+
+## `ShareFlowSheet/init(session:)`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor init(session: ShareSession)
+```
+
+Creates the value.
+
+- Parameter session: The share session.
 
 ## `ShareFlowSheet/session`
 
@@ -31143,6 +31358,22 @@ internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
 
 What it shares.
 
+## `ShareOptionRow/init(title:explanation:isSelected:choose:)`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor init(title: Text, explanation: Text, isSelected: Bool, choose: @escaping () -> Void)
+```
+
+Creates the value.
+
+- Parameters:
+  - title: The option's name.
+  - explanation: What it shares.
+  - isSelected: Whether it is chosen.
+  - choose: Chooses it.
+
 ## `ShareOptionRow/isSelected`
 
 internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
@@ -31171,8 +31402,8 @@ internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
 @MainActor final class ShareSession
 ```
 
-One share from the Last Photo viewer while its screens are shown: the ``ShareCopy`` and the
-effects it asks for, run through ``CameraModel/perform(_:)`` (issue #132).
+One share from the Last Photo viewer while its screens are shown: the `ShareCopy` and the
+effects it asks for, run through `CameraModel.perform(_:)` (issue #132).
 
 The viewer holds one. Share… starts a share for the photo shown; each screen sends the
 person's actions; ``end()`` ends whatever is under way when the viewer closes. The staging of
@@ -31189,7 +31420,7 @@ internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
 
 Starts a share of a photo.
 
-- Parameter id: The photo's ``SessionPhoto/id``.
+- Parameter id: The photo's `SessionPhoto.id`.
 
 ## `ShareSession/end()`
 
@@ -31231,7 +31462,7 @@ internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
 @MainActor var screen: ShareCopy.Screen { get }
 ```
 
-What the share shows now, or ``ShareCopy/Screen/ended`` without one.
+What the share shows now, or `ShareCopy.Screen.ended` without one.
 
 ## `ShareSession/send(_:)`
 
@@ -31382,6 +31613,20 @@ internal, declared in `Sources/NopeUI/ShareSheet.swift`
 ```
 
 The actions removed from the sheet (decision 38).
+
+## `ShareSheetAnchor/init(urls:close:)`
+
+internal, declared in `Sources/NopeUI/ShareSheet.swift`
+
+```swift
+@MainActor init(urls: [URL]?, close: @escaping () -> Void)
+```
+
+Creates the anchor.
+
+- Parameters:
+  - urls: The files to share, or `nil` while no sheet is wanted.
+  - close: Called once when the sheet closes, finished or canceled.
 
 ## `ShareSheetAnchor/makeUIViewController(context:)`
 
@@ -31748,6 +31993,16 @@ internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
 
 The line.
 
+## `ShareUnavailableLine/init()`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the line.
+
 ## `ShareWithoutDetailsSummary`
 
 internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
@@ -31773,6 +32028,18 @@ internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
 ```
 
 The sections.
+
+## `ShareWithoutDetailsSummary/init(summary:)`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+@MainActor init(summary: ShareWithoutDetails.Summary)
+```
+
+Creates the summary's sections.
+
+- Parameter summary: The summary.
 
 ## `ShareWithoutDetailsSummary/summary`
 
@@ -32282,7 +32549,7 @@ internal, declared in `Sources/NopeUI/ShutterSoundSettingRow.swift`
 ```
 
 Whether the system allows silence on this device
-(``DeviceCapabilities/allowsSilentCapture``).
+(`DeviceCapabilities.allowsSilentCapture`).
 
 ## `ShutterSoundSettingRow/body`
 
@@ -33946,24 +34213,24 @@ internal, declared in `Sources/NopeUI/NightStatusIndicator.swift`
 @MainActor struct SystemBarsModifier
 ```
 
-Applies ``SystemBarsRule`` to a screen: hides the status bar and asks the Home indicator to
+Applies `SystemBarsRule` to a screen: hides the status bar and asks the Home indicator to
 hide as the rule says, keeps the top inset the screen had with the bar so nothing moves, and
 draws Night Mode's own time and battery (``NightStatusIndicator``) in the band the bar leaves
 (issues #175, #176; `docs/design/release-1.1.md`, sections 30.2 and 31).
 
 Apply it inside ``NightModeStyle``, so the indicator is drawn in the night red. The camera
-screen applies it with ``SystemBarsRule/Screen/camera``; the Last Photo viewer applies it with
-``SystemBarsRule/Screen/viewer``.
+screen applies it with `SystemBarsRule.Screen.camera`; the Last Photo viewer applies it with
+`SystemBarsRule.Screen.viewer`.
 
 - The Home indicator is only asked to hide (`persistentSystemOverlays(.hidden)`): iOS fades it
   after the last touch, and the system's edge gestures are never deferred.
 - The status bar hides only once the top inset it takes is known for the window
-  (``KeptTopInset/knowsInsetWithStatusBar``), so on a device whose safe area shrinks when the
+  (`KeptTopInset.knowsInsetWithStatusBar`), so on a device whose safe area shrinks when the
   bar hides, the first layout of Start in Clean View and the first after a turn in clean view
   keep the bar for the one layout that measures it.
 - Night Mode never shows the bar to measure it, so no pixel that isn't red appears: after a
   turn or a resize to a window size not measured yet it borrows the inset measured with the
-  bar in a window of the same height class (``KeptTopInset/insetWithStatusBar(borrowing:)``).
+  bar in a window of the same height class (`KeptTopInset.insetWithStatusBar(borrowing:)`).
   The first layout after the app starts still measures it, as the launch screen shows the
   system's bar.
 - A sheet over the screen doesn't set the bars itself; on iPhone the system keeps the
@@ -34001,6 +34268,20 @@ internal, declared in `Sources/NopeUI/NightStatusIndicator.swift`
 The screen with the bars applied.
 
 - Parameter content: The screen.
+
+## `SystemBarsModifier/init(bars:battery:)`
+
+internal, declared in `Sources/NopeUI/NightStatusIndicator.swift`
+
+```swift
+@MainActor init(bars: SystemBarsRule.Bars, battery: BatteryReading?)
+```
+
+Creates the modifier.
+
+- Parameters:
+  - bars: What the screen does with the bars.
+  - battery: The battery for the night status, or `nil` when unknown.
 
 ## `TagNumberContent`
 
@@ -34982,10 +35263,10 @@ internal, declared in `Sources/NopeUI/NightStatusIndicator.swift`
 
 ```
 
-Applies ``SystemBarsRule`` to the screen (``SystemBarsModifier``).
+Applies `SystemBarsRule` to the screen (`SystemBarsModifier`).
 
 - Parameters:
-  - bars: What the screen does with the bars, from ``SystemBarsRule/bars(on:isCleanView:isNightMode:)``.
+  - bars: What the screen does with the bars, from `SystemBarsRule.bars(on:isCleanView:isNightMode:)`.
   - battery: The battery for Night Mode's indicator, or `nil` when unknown.
 
 ## `View/tracksLensBusy(_:)`
@@ -35534,7 +35815,7 @@ figure `release-1.1/share-copy.svg`, panel A).
 The choices are an inline picker, so each is a button with the selected trait on the
 current one and a checkmark, never color alone (7.6). The footer is one element after them,
 in a row of its own so it follows Dynamic Type, as on the Fast Shutter page. The page renders
-``NopeSettings/whenSharing`` and changes it only through ``NopeSettings/setWhenSharing(_:)``.
+`NopeSettings.whenSharing` and changes it only through `NopeSettings.setWhenSharing(_:)`.
 
 ## `WhenSharingSettingsView/body`
 
@@ -35545,6 +35826,18 @@ internal, declared in `Sources/NopeUI/WhenSharingSettingRow.swift`
 ```
 
 The choices and the footer.
+
+## `WhenSharingSettingsView/init(settings:)`
+
+internal, declared in `Sources/NopeUI/WhenSharingSettingRow.swift`
+
+```swift
+@MainActor init(settings: NopeSettings)
+```
+
+Creates the page.
+
+- Parameter settings: The person's settings.
 
 ## `WhenSharingSettingsView/settings`
 

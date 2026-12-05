@@ -96,7 +96,7 @@ func capturePhoto(_ request: CaptureRequest) async throws(CaptureError) -> Captu
 Takes one photo, in memory only, and rejects it if its pixel buffer is blank.
 
 - Parameter request: The lens and format; must match the last ``startSession(_:)``. Its
-  flash mode applies to this photo only.
+  flash mode and its `CaptureRequest.silent` apply to this photo only.
 - Returns: The photo. It carries no preview (`CapturedPhoto.preview` is `nil`): the
   hardware doesn't ask the camera for one yet, so the Last Photo spot shows the neutral
   Saving tile until it does (issue #129, decision 12).
@@ -136,7 +136,8 @@ Discovers the physical cameras and their capabilities.
 
 Side effect: briefly attaches each camera to the session to read its formats.
 
-- Returns: The lenses ``LensCatalog`` builds from the cameras found.
+- Returns: The lenses ``LensCatalog`` builds from the cameras found, and whether the
+  system lets a photo be taken without the shutter sound (issue #128).
 
 ## `AVFoundationCaptureBackend/events`
 
@@ -960,6 +961,20 @@ or make the torch unavailable (`isTorchAvailable`); the light then stays off.
 - Returns: The light's state afterwards. While no camera with a torch is attached (during
   discovery, a teardown or a reconfiguration), a request for the light is
   `TorchStatus.pending` and a request to turn it off is `TorchStatus.off` (issue #75).
+
+## `CaptureHardware/shutterSoundSuppressionSupported()`
+
+internal, declared in `Sources/NopeCapture/CaptureHardware.swift`
+
+```swift
+func shutterSoundSuppressionSupported() async -> Bool
+```
+
+Whether the photo output lets the app take a photo without the shutter sound
+(`AVCapturePhotoOutput.isShutterSoundSuppressionSupported`, issue #128). Read after
+``discoverCameras()``; published as `DeviceCapabilities.allowsSilentCapture`.
+
+- Returns: `false` where the system always plays the sound.
 
 ## `CaptureHardware/stop()`
 
@@ -2262,12 +2277,12 @@ Receives one capture's callbacks (one photo, or every frame of a bracket) and re
 `@unchecked Sendable`: AVFoundation calls the delegate methods one after another for a
 capture, and `result` is only touched in them.
 
-## `PhotoCaptureDelegate/init(exposureDuration:iso:metadata:format:completion:)`
+## `PhotoCaptureDelegate/init(exposureDuration:iso:metadata:format:events:completion:)`
 
 internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
 
 ```swift
-init(exposureDuration: Double, iso: Double, metadata: MetadataPlan, format: PhotoFormat, completion: @escaping @Sendable (Result<[HardwarePhoto], CaptureError>) -> Void)
+init(exposureDuration: Double, iso: Double, metadata: MetadataPlan, format: PhotoFormat, events: AsyncStream<CaptureEvent>.Continuation, completion: @escaping @Sendable (Result<[HardwarePhoto], CaptureError>) -> Void)
 ```
 
 Creates a delegate for one capture.
@@ -2277,6 +2292,7 @@ Creates a delegate for one capture.
   - iso: The ISO before the capture.
   - metadata: The plan the file's metadata is built from.
   - format: The file's format.
+  - events: Where `CaptureEvent.exposureStarted` is sent when the capture begins.
   - completion: Called once with the result.
 
 ## `PhotoCaptureDelegate/photoOutput(_:didFinishCaptureFor:error:)`
@@ -2308,6 +2324,18 @@ system's own DNG is flattened too, only to copy its RAW image data as the refere
 read-back compares with; that DNG is dropped at once. The bytes stay in memory. A bracket
 frame reports the exposure it was asked for; a single photo the exposure read before the
 capture.
+
+## `PhotoCaptureDelegate/photoOutput(_:willCapturePhotoFor:)`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
+
+```swift
+func photoOutput(_ output: AVCapturePhotoOutput, willCapturePhotoFor resolvedSettings: AVCaptureResolvedPhotoSettings)
+```
+
+Sends `CaptureEvent.exposureStarted` at the camera's "will capture" moment
+(`AVCapturePhotoCaptureDelegate.photoOutput(_:willCapturePhotoFor:)`), so the interface
+can dim the picture for the exposure (issue #129, design 3.2).
 
 ## `PhotoKitLibrary`
 
@@ -2692,7 +2720,7 @@ The resources of one asset: the main file as `.photo`, and a paired processed fi
 `.alternatePhoto`, as Apple's RAW capture article does ("Capturing Photos in RAW and
 Apple ProRAW Formats", "Save the photos to the photos library").
 
-Each file is given the asset's name (``PhotoLibraryAsset/name``) with its own extension,
+Each file is given the asset's name (`PhotoLibraryAsset.name`) with its own extension,
 so the two files of a pair share a base name, as a camera's files do.
 
 - Parameter asset: The asset.
@@ -2780,7 +2808,7 @@ internal, declared in `Sources/NopeCapture/PhotoSettingsFactory.swift`
 static func makeBracketSettings(for plan: PhotoSettingsPlan, frames: [BracketFrame], maxPhotoDimensions: PhotoDimensions?, shutterSoundSuppressionSupported: Bool = false) -> AVCapturePhotoBracketSettings
 ```
 
-Creates settings for a manual exposure bracket: the same format as ``makeSettings(for:maxPhotoDimensions:)``,
+Creates settings for a manual exposure bracket: the same format as `makeSettings(for:maxPhotoDimensions:)`,
 with one `AVCaptureManualExposureBracketedStillImageSettings` per frame. Each frame is
 delivered as its own photo; nothing is merged. Lens stabilization during the bracket
 stays at its default, off (`AVCapturePhotoBracketSettings.isLensStabilizationEnabled`).
@@ -4178,7 +4206,7 @@ locked. The folder is reserved while the share lasts and released, with its file
 share ends, finished, canceled or failed; the sweep at launch removes a folder an earlier
 run left (issue #135). The files are never in Caches or the App Group.
 
-The folder exists so each file can have its export name (``ExportFileName``): the share sheet
+The folder exists so each file can have its export name (`ExportFileName`): the share sheet
 and the app that receives the file show that name.
 
 ## `ShareStaging/files`

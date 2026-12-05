@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// A ``CaptureBackend`` that returns fixed answers instead of talking to hardware.
 ///
@@ -71,6 +72,11 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
     /// (issue #129).
     public let deliversPreview: Bool
 
+    /// Each photo or bracket request's ``CaptureRequest/silent``, in the order asked for, so a
+    /// test can see that Shutter Sound reaches the capture (issue #128). Copies of this backend
+    /// share it.
+    public let requestLog: SimulatedRequestLog
+
     /// The event stream. It carries ``eventsAfterStart`` and anything sent with ``emit(_:)``.
     public let events: AsyncStream<CaptureEvent>
 
@@ -142,6 +148,7 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
     ///   - focusShortfall: How far short of each focus position the simulated lens stops, from 0;
     ///     0 by default.
     ///   - deliversPreview: Whether each photo comes with a preview. Defaults to `true`.
+    ///   - requestLog: Where each request's silence is recorded. Defaults to a new log.
     public init(
         permission: CameraPermission,
         permissionAfterRequest: CameraPermission? = nil,
@@ -157,8 +164,10 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
         comparisonError: CaptureError? = nil,
         captureSeconds: Double = 0,
         focusShortfall: Double = 0,
-        deliversPreview: Bool = true
+        deliversPreview: Bool = true,
+        requestLog: SimulatedRequestLog = SimulatedRequestLog()
     ) {
+        self.requestLog = requestLog
         self.deliversPreview = deliversPreview
         self.focusShortfall = focusShortfall
         self.comparisonError = comparisonError
@@ -244,6 +253,7 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
     ///   ``placeholderPreview`` while ``deliversPreview`` is on.
     /// - Throws: ``captureError``.
     public func capturePhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto {
+        requestLog.record(silent: request.silent)
         if captureError == nil { continuation.yield(.exposureStarted) }
         if captureSeconds > 0 { try? await Task.sleep(for: .seconds(captureSeconds)) }
         if let captureError { throw captureError }
@@ -304,6 +314,7 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
     public func captureBracket(_ request: CaptureRequest, frames: [BracketFrame]) async throws(CaptureError)
         -> [CapturedPhoto]
     {
+        requestLog.record(silent: request.silent)
         if let captureError { throw captureError }
         for _ in frames { continuation.yield(.exposureStarted) }
         return frames.map { frame in
@@ -340,5 +351,27 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
     public func setTorch(level: Double?) async -> TorchStatus {
         guard let level else { return .off }
         return torchAvailable ? .on(level: level) : .unavailable
+    }
+}
+
+/// The requests a ``SimulatedCaptureBackend`` was asked to take, as far as Shutter Sound goes
+/// (issue #128): each photo or bracket request's ``CaptureRequest/silent``, in order.
+public final class SimulatedRequestLog: Sendable {
+    /// The recorded values.
+    private let values = OSAllocatedUnfairLock<[Bool]>(initialState: [])
+
+    /// Creates an empty log.
+    public init() {}
+
+    /// Each request's ``CaptureRequest/silent``, oldest first.
+    public var silentRequests: [Bool] {
+        values.withLock { $0 }
+    }
+
+    /// Records one request.
+    ///
+    /// - Parameter silent: The request's ``CaptureRequest/silent``.
+    func record(silent: Bool) {
+        values.withLock { $0.append(silent) }
     }
 }

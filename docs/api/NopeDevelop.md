@@ -166,6 +166,20 @@ One entry as the copy keeps it, or `nil` when the allowlist doesn't keep it.
   - directory: Its directory.
 - Returns: The copy's entry, or `nil`.
 
+## `DNGDetailFreeWriter/Builder/init(source:allowlist:)`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+init(source: Source, allowlist: MetadataAllowlist)
+```
+
+Creates the value.
+
+- Parameters:
+  - source: The saved file.
+  - allowlist: The copy plan's allowlist.
+
 ## `DNGDetailFreeWriter/Builder/source`
 
 internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
@@ -272,6 +286,20 @@ The copy's bytes.
 - Parameter maximumFileSize: The largest copy allowed.
 - Returns: The bytes.
 - Throws: ``Failure/tooLarge`` when the copy or a SHORT offset doesn't fit.
+
+## `DNGDetailFreeWriter/Layout/init(root:source:)`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+init(root: OutputDirectory, source: Source)
+```
+
+Creates the value.
+
+- Parameters:
+  - root: The copy's IFD0.
+  - source: The saved file.
 
 ## `DNGDetailFreeWriter/Layout/order`
 
@@ -633,6 +661,21 @@ var entries: [SourceEntry]
 
 Its entries, in file order.
 
+## `DNGDetailFreeWriter/SourceDirectory/init(kind:entries:next:)`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+init(kind: TIFFDirectory, entries: [SourceEntry], next: Int?)
+```
+
+Creates the value.
+
+- Parameters:
+  - kind: Its kind.
+  - entries: Its entries, in file order.
+  - next: The next directory of its chain, by index, or `nil`.
+
 ## `DNGDetailFreeWriter/SourceDirectory/kind`
 
 internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
@@ -692,6 +735,24 @@ let count: Int
 ```
 
 The number of values.
+
+## `DNGDetailFreeWriter/SourceEntry/init(tag:type:count:value:children:blocks:)`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+init(tag: UInt16, type: Int, count: Int, value: [UInt8], children: [Int] = [], blocks: [Range<Int>] = [])
+```
+
+Creates the value.
+
+- Parameters:
+  - tag: The tag.
+  - type: The field type.
+  - count: The number of values.
+  - value: The value's bytes, in the file's byte order.
+  - children: The directories it points to, by index into ``Source/directories``, for a pointer.
+  - blocks: The image data it points to, for an offsets tag.
 
 ## `DNGDetailFreeWriter/SourceEntry/tag`
 
@@ -972,6 +1033,21 @@ let dataOffsetTag: Int?
 
 The tag, when it holds offsets of image data.
 
+## `DNGPreviewLayout/Layout/EntryValues/init(dataOffsetTag:lengthTag:values:)`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+init(dataOffsetTag: Int?, lengthTag: Int?, values: [Int])
+```
+
+Creates an entry's values.
+
+- Parameters:
+  - dataOffsetTag: The tag, when it holds offsets of image data.
+  - lengthTag: The tag, when it holds the lengths of image data.
+  - values: Its SHORT or LONG values, for those two kinds; otherwise none.
+
 ## `DNGPreviewLayout/Layout/EntryValues/lengthTag`
 
 internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
@@ -1173,6 +1249,21 @@ struct Offset
 
 One offset field somewhere in the file, and the offset it holds.
 
+## `DNGPreviewLayout/Offset/init(position:isShort:value:)`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+init(position: Int, isShort: Bool, value: Int)
+```
+
+Creates an offset field.
+
+- Parameters:
+  - position: Where the field is.
+  - isShort: Whether the field is a SHORT rather than a LONG.
+  - value: The offset it holds.
+
 ## `DNGPreviewLayout/Offset/isShort`
 
 internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
@@ -1261,9 +1352,9 @@ Adds a JPEG preview to a DNG.
   - width: The preview's width, in pixels.
   - height: The preview's height, in pixels.
   - dng: The DNG as the camera wrote it.
+  - maximumFileSize: The largest file allowed. Tests pass a smaller one.
 - Returns: The DNG with the preview.
 - Throws: ``Failure`` if the file can't take the preview safely.
-  - maximumFileSize: The largest file allowed. Tests pass a smaller one.
 
 ## `DNGPreviewLayout/longType`
 
@@ -1502,18 +1593,18 @@ the copy's plan.
   `CGImageDestinationCopyImageSource`, which writes new metadata around the unchanged coded
   picture ("CGImageDestinationCopyImageSource(_:_:_:_:)": "without recompressing the image
   data"). The new metadata is built from the allowlist: the plan's property dictionary
-  (``MetadataPlan/properties(for:from:orientation:)``) from the saved file's own properties,
+  (`MetadataPlan.properties(for:from:orientation:)`) from the saved file's own properties,
   replacing everything else (`kCGImageDestinationMergeMetadata` false), with GPS and XMP
   excluded.
 - A HEIF then has its XMP item removed (``HEIFXMPRemoval``), because the system copy keeps it.
 - A DNG is rewritten around its unchanged image data by `DNGDetailFreeWriter`; ImageIO can't
   write DNG.
 
-The copy is never trusted: ``PhotoSaver`` reads it back, checks its image data and accounts
+The copy is never trusted: `PhotoSaver` reads it back, checks its image data and accounts
 for every byte before anything is shared (AGENTS.md, "Fail closed").
 
 What the system copy keeps and drops, measured on the iOS 27.2 Simulator and macOS 27.2
-(2026-12-05), with files made by ``PhotoEncoder`` from ``MetadataPlan`` properties with every
+(2026-12-05), with files made by ``PhotoEncoder`` from `MetadataPlan` properties with every
 detail on (location, dates with sub-seconds and time zone, camera and lens, exposure, the app
 and system versions, name and copyright), and with Remove All Optional Details:
 - JPEG: the `APP1` EXIF segment (734 bytes with every detail on) is replaced by one with only
@@ -1541,8 +1632,8 @@ The copy without optional details of a saved file.
 
 - Parameters:
   - file: The saved file, as it was added to Photos.
-  - plan: The plan of the copy (``ShareWithoutDetails/settings(from:)``).
-- Returns: The copy, unsigned and with the saved file's ``PhotoFile/isProcessedByDevice``,
+  - plan: The plan of the copy (`ShareWithoutDetails.settings(from:)`).
+- Returns: The copy, unsigned and with the saved file's `PhotoFile.isProcessedByDevice`,
   or `nil` when the system can't copy it or the result can't be cleaned safely.
 
 ## `DetailFreeCopyWriter/init()`
@@ -1565,7 +1656,7 @@ static func metadata(from properties: [String : Any]) -> CGImageMetadata?
 
 The plan's property dictionary as image metadata, for the system copy.
 
-- Parameter properties: A dictionary from ``MetadataPlan/properties(for:from:orientation:)``:
+- Parameter properties: A dictionary from `MetadataPlan.properties(for:from:orientation:)`:
   the top-level orientation and the `{TIFF}`, `{Exif}`, `{GPS}` and other dictionaries.
 - Returns: The metadata, or `nil` when a value can't be expressed as image metadata or a
   top-level key other than the orientation is present (fail closed: a value that can't be
@@ -1766,7 +1857,7 @@ other box is copied as it is; `mdat` is rebuilt from the remaining items' extent
 order, and `iloc` is written again with the same field sizes and the new offsets. Nothing in
 the picture's items or properties changes.
 
-It refuses (`nil`) anything it isn't sure about: a layout ``HEIFLayout`` can't read, a top-level
+It refuses (`nil`) anything it isn't sure about: a layout `HEIFLayout` can't read, a top-level
 box other than `ftyp`, `meta` and one `mdat`, an XMP item stored in `idat`, an extent outside
 `mdat`, extent indexes, a reference or association table that doesn't fill its box exactly,
 and an offset or size that doesn't fit its field. The copy is then not shared, and the share
@@ -1846,7 +1937,7 @@ static func itemInfo(_ bytes: [UInt8], _ iinf: HEIFLayout.Box, layout: HEIFLayou
 
 - Parameters:
   - bytes: The file.
-  - iinf: The `iinf` box, already read by ``HEIFLayout``.
+  - iinf: The `iinf` box, already read by `HEIFLayout`.
   - layout: The file's layout, with the entries.
   - removed: The IDs of the items to remove.
 - Returns: The new box.
@@ -2142,8 +2233,9 @@ Makes the last-photo thumbnail from a saved file with ImageIO, in memory (issue 
 
 `CGImageSourceCreateThumbnailAtIndex` decodes the file at a small size, turned upright by its
 orientation tag (`kCGImageSourceCreateThumbnailWithTransform`). The image is always made from
-the full image (`kCGImageSourceCreateThumbnailFromImageAlways`): the app's files embed no
-thumbnail. The result is drawn into an sRGB RGBA bitmap, the layout `PhotoThumbnail`
+the full image (`kCGImageSourceCreateThumbnailFromImageAlways`), never from a preview the
+file holds: the HEIF and JPEG files embed none, and a DNG's small preview for file browsers
+(issue #131) is not the photo. The result is drawn into an sRGB RGBA bitmap, the layout `PhotoThumbnail`
 describes.
 
 Privacy: nothing is cached or written to disk (`kCGImageSourceShouldCache` is off); the

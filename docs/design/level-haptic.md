@@ -20,6 +20,7 @@ The app already plays a haptic when the level becomes level. It was built with t
 | Stops being level | Tilt above 1.5° | `LevelTracker.releaseTolerance` |
 | Horizon level | One angle: how far the device is turned from the nearest upright or sideways position. Pointing the lens up or down is not measured | `LevelTracker.horizonState` |
 | Top-down level | Two angles, pitch and roll. Level when the larger is within the tolerance. Starts within 25° of straight down, ends beyond 35° | `LevelTracker.flatState`, `flatEntryAngle`, `flatExitAngle` |
+| Up level | Two angles, pitch and roll, the edge tipped toward the person below positive. Level when the larger is within the tolerance. Starts within 25° of straight up, ends beyond 35° | `LevelTracker.pointingUpState`, `flatEntryAngle`, `flatExitAngle` |
 | Readings | 20 a second, only while the level is shown | `MotionGravitySource.updateInterval` |
 | Switch | Level is off by default (Q tile, or Settings › Viewfinder Overlays) | `OverlayOptions.showsLevel` |
 | VoiceOver | Reads "Level" or "Tilted 3° clockwise" as the level's value on request. Nothing is announced when it changes | `LevelText` |
@@ -57,7 +58,8 @@ Why the minimum time is added: a hand held near 1.2° can drift past 1.5° and b
 
 - **Horizon level** (the device held up): one angle, the rotation about the lens. The tap marks that angle reaching level in any of the four positions (upright, either side, upside down). Tilting the lens up or down is not shown by the horizon level, so it has no tap.
 - **Top-down level** (pointing straight down): pitch and roll together. One tap when both are within the tolerance. No separate tap for each axis: the inner circle meeting the ring is one event on screen, so it is one event in the hand.
-- **Changing between the two:** the rule is unchanged, false to true gives a tap. Going from a level horizon to a level top-down view gives none, because level never ended.
+- **Up level** (pointing straight up, issue #152): the top-down level's figure and rules. Seen from below, the inner circle moves toward the edge tipped toward the person. One tap when both axes are within the tolerance, with the same hold-backs; VoiceOver says "Pointing straight up, level".
+- **Changing between the three:** the rule is unchanged, false to true gives a tap. Going from a level horizon to a level top-down view gives none, because level never ended.
 
 ## 3. Which feedback
 
