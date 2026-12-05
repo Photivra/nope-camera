@@ -625,12 +625,17 @@ jobs:
   # The oldest supported versions, iOS and watchOS 26 (AGENTS.md, "Code"; docs/TESTING.md,
   # "Continuous integration"), on the same Xcode 27 runner: the unit tests, the first iPhone UI
   # test shard and the watch UI tests, each on a 26.x runtime the job downloads from Apple first
-  # (scripts/add-simulator-runtime.sh). The `oldest-os` job passes when all three pass.
+  # (scripts/add-simulator-runtime.sh). The `oldest-os` job passes when all three pass. Each job's
+  # last step records whether its Simulator could not be made ready after a second try, with no
+  # test started (its output `setup`), so `oldest-os` can tell a runner problem from a test
+  # failure (scripts/ci-required.sh, decision 86).
   unit-tests-oldest-os:
     name: unit-tests (iOS 26)
     needs: [scope, c2pa-lib]
     if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.c2pa-lib.result == 'success' }}
     runs-on: xcode-27
+    outputs:
+      setup: ${{ steps.setup.outputs.setup }}
     # About 10 minutes to download the runtime (scripts/add-simulator-runtime.sh allows two
     # attempts of up to 40 minutes each), up to 12.5 for the runtime wait and 20 of build and
     # tests.
@@ -652,14 +657,24 @@ jobs:
       # later would end the Simulator under the tests (docs/TESTING.md).
       - name: Wait for the Simulator runtimes to settle
         run: scripts/wait-for-simulator-runtimes.sh
+      # On the Simulator's identifier; when xcodebuild can't use it before any test started, the
+      # runtime and Simulator are added again and the tests run once more
+      # (scripts/run-unit-tests-oldest-os.sh).
       - name: Build and test NopeKit on iOS 26
+        id: tests
+        env:
+          UDID: ${{ steps.iphone.outputs.udid }}
         run: >
-          xcodebuild test
-          -scheme NopeKit-Package
-          -destination "id=${{ steps.iphone.outputs.udid }}"
-          -derivedDataPath DerivedData
-          -resultBundlePath unit-tests-oldest-os.xcresult
-          CODE_SIGNING_ALLOWED=NO
+          scripts/run-unit-tests-oldest-os.sh "$OLDEST_OS" "$OLDEST_IPHONE_TYPE" "$OLDEST_IPHONE" "$UDID"
+          DerivedData unit-tests-oldest-os.xcresult
+      - name: Record whether the Simulator setup failed
+        id: setup
+        if: always()
+        env:
+          ADD: ${{ steps.iphone.outcome }}
+          TESTS: ${{ steps.tests.outcome }}
+          TESTS_SETUP: ${{ steps.tests.outputs.setup }}
+        run: scripts/ci-required.sh --setup-outcome "$ADD" "$TESTS" "$TESTS_SETUP" -
       - name: Upload test results
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -675,6 +690,8 @@ jobs:
     runs-on: xcode-27
     # The iPhone shard's 150 minutes, and about 10 to download the runtime.
     timeout-minutes: 160
+    outputs:
+      setup: ${{ steps.setup.outputs.setup }}
     env:
       NOPE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
@@ -688,11 +705,19 @@ jobs:
       - name: Unpack the build
         run: mkdir -p products && tar -xzf ui-tests-build.tgz -C products
       - name: Add the iOS 26 Simulator runtime and an iPhone on it
+        id: add
         run: scripts/add-simulator-runtime.sh iOS "$OLDEST_OS" "$OLDEST_IPHONE_TYPE" "$OLDEST_IPHONE"
       # The same script as the iOS 27 shards, on the iOS 26 iPhone (SIMULATOR_OS).
       - name: Run the first iPhone UI test shard with accessibility audits on iOS 26
         id: tests
         run: SIMULATOR_OS="$OLDEST_OS" scripts/run-ui-test-shard.sh 1 "$OLDEST_IPHONE" products ui-tests-oldest-os.xcresult
+      - name: Record whether the Simulator setup failed
+        id: setup
+        if: always()
+        env:
+          ADD: ${{ steps.add.outcome }}
+          TESTS: ${{ steps.tests.outcome }}
+        run: scripts/ci-required.sh --setup-outcome "$ADD" "$TESTS" "" ui-tests-oldest-os.xcresult
       - name: Upload the per-test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -720,6 +745,8 @@ jobs:
     # The watch job's 45 minutes, about 10 to download the runtime and up to 12.5 for the
     # runtime wait (scripts/wait-for-simulator-runtimes.sh, through prepare-simulator.sh).
     timeout-minutes: 70
+    outputs:
+      setup: ${{ steps.setup.outputs.setup }}
     env:
       NOPE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
@@ -752,6 +779,13 @@ jobs:
         run: >
           scripts/run-watch-ui-tests.sh "platform=watchOS Simulator,name=$OLDEST_WATCH,OS=$OLDEST_OS"
           DerivedData ui-tests-watch-oldest-os.xcresult
+      - name: Record whether the Simulator setup failed
+        id: setup
+        if: always()
+        env:
+          ADD: ${{ steps.watch.outcome }}
+          TESTS: ${{ steps.tests.outcome }}
+        run: scripts/ci-required.sh --setup-outcome "$ADD" "$TESTS" "" ui-tests-watch-oldest-os.xcresult
       - name: Upload the per-test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -781,6 +815,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # A job whose Simulator could not be made ready, with no test started, is a runner problem:
+      # a warning and a pass on an ordinary pull request, a failure on a release pull request and
+      # on main (decision 86; scripts/ci-required.sh --runner-setup).
       - name: The unit, UI and watch tests passed on iOS and watchOS 26, or the change doesn't need them
         env:
           SCOPE_RESULT: ${{ needs.scope.result }}
@@ -788,7 +825,11 @@ jobs:
           UNIT: ${{ needs.unit-tests-oldest-os.result }}
           UI: ${{ needs.ui-tests-oldest-os.result }}
           WATCH: ${{ needs.ui-tests-watch-oldest-os.result }}
-        run: scripts/ci-required.sh oldest-os "$SCOPE_RESULT" "$SCOPE_APP" "$UNIT" "$UI" "$WATCH"
+          SETUP: ${{ needs.unit-tests-oldest-os.outputs.setup }},${{ needs.ui-tests-oldest-os.outputs.setup }},${{ needs.ui-tests-watch-oldest-os.outputs.setup }}
+          NOPE_CI_EVENT: ${{ github.event_name }}
+          NOPE_CI_BASE_REF: ${{ github.base_ref }}
+          NOPE_CI_HEAD_REF: ${{ github.head_ref }}
+        run: scripts/ci-required.sh --runner-setup "$SETUP" oldest-os "$SCOPE_RESULT" "$SCOPE_APP" "$UNIT" "$UI" "$WATCH"
 
   # External validators on the pipeline-generated fixtures (issue #58): c2patool and exiftool
   # -validate, both maintainer-approved (security/allowed-dependencies.txt). They are installed

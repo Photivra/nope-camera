@@ -1188,10 +1188,10 @@ runners at all ("Which changes run which jobs", below). Jobs:
 | `ui-tests-watch 1/1` | The Apple Watch app's UI tests with accessibility audits on the Apple Watch Series 12 (46mm) Simulator (`NopeWatch` scheme) |
 | `ui-tests-watch 1/1 (second runner)` | The same, only when the first job's runner was lost before the job ended |
 | `ui-tests-watch` | Passes when the watch tests passed on the first runner or on the second, when the scope said the change doesn't need them, or else with a valid proof from the owner's Mac (below); a required status check |
-| `unit-tests (iOS 26)` | The NopeKit unit tests on an iPhone 17 Pro Simulator with iOS 26.5 (no coverage gate: `unit-tests` has it) |
+| `unit-tests (iOS 26)` | The NopeKit unit tests on an iPhone 17 Pro Simulator with iOS 26.5 (no coverage gate: `unit-tests` has it), with `scripts/run-unit-tests-oldest-os.sh` |
 | `ui-tests 1/6 (iOS 26)` | The first iPhone UI test shard on the same iOS 26.5 Simulator, from the `ui-build` build, with `scripts/run-ui-test-shard.sh` and `SIMULATOR_OS=26.5` |
 | `ui-tests-watch (watchOS 26)` | The watch UI tests on an Apple Watch Series 11 (46mm) Simulator with watchOS 26.5 |
-| `oldest-os` | Passes when the three iOS and watchOS 26 jobs passed, or when the scope said the change doesn't need them; advisory, not a required check (read by eye before a release merge: its runtime download depends on Apple's servers) |
+| `oldest-os` | Passes when the three iOS and watchOS 26 jobs passed, or when the scope said the change doesn't need them. On an ordinary pull request it also passes, with a warning, when a job's Simulator could not be made ready and no test started ("A runner problem on the oldest-OS jobs", below); advisory, not a required check (read by eye before a release merge: its runtime download depends on Apple's servers) |
 | `docs-run` | `scripts/check-docs.sh` |
 | `docs` | Passes when `docs-run` passed, or when the scope said the change doesn't need it; a required status check |
 
@@ -1222,8 +1222,10 @@ the app needs (it uses iOS 27 APIs behind `#available(iOS 27, *)` checks). So th
 and watchOS 26 jobs run on the `xcode-27` image and first add the runtime they need with
 `scripts/add-simulator-runtime.sh <iOS|watchOS> 26.5 <device type> <name>`: when the runtime
 isn't installed it downloads Apple's with `xcodebuild -downloadPlatform <platform>
--buildVersion 26.5 -architectureVariant arm64` (once more if that fails), then creates the
-Simulator when it isn't there, and prints its identifier. Its simctl calls each have a
+-buildVersion 26.5 -architectureVariant arm64` (once more if that fails), waits until the
+runtime is ready (its disk image Ready and the runtime available, up to 300 seconds), then
+creates the Simulator when it isn't there, confirms that simctl lists it as available, and prints
+its identifier. Its simctl calls each have a
 two-minute limit and are tried once more; when both tries fail it says so and fails the step. 26.5 (iOS 23F77, watchOS 23T570) is
 the newest 26.x runtime in Apple's Simulator runtime index as of 2026-11-18; the version is
 `OLDEST_OS` in `build.yml`. The runtimes (8.5 GB for iOS, 4 GB for watchOS) aren't cached:
@@ -1581,6 +1583,50 @@ as Ready and `simctl list runtimes` as available. When it isn't ready by then, t
 its state and returns; preparing then fails, and the next try adds the runtime again (issue
 #163). The shard and watch scripts read the same record to add a runtime and device back before
 they prepare a Simulator once more.
+
+#### A runner problem on the oldest-OS jobs (issue #211)
+
+The 1.0.0 release run and the runs on `main` after it failed in the iOS and watchOS 26 jobs
+before any test ran: in run 46260866839 the watchOS 26 job downloaded its runtime in 90 seconds,
+created the watch one second later, failed to install the app ten minutes later and found no
+Simulator on its second try, and the `unit-tests (iOS 26)` job reported "iOS Simulator (null)
+doesn't match" for its Simulator. In build 46229564115 the runner unmounted the iOS 26.5 runtime
+under the running unit tests ("The unit-test run on iOS 26 that stopped", above). So the setup
+is checked and retried; the tests are not.
+
+- **Ready before a device is made.** `scripts/add-simulator-runtime.sh` waits until the runtime
+  is ready before `simctl create`: a runtime that has just been downloaded is often listed but
+  not yet available. After creating the device it confirms that `simctl list devices` shows it
+  available with no availability error, and otherwise deletes that device and creates it once
+  more. The readiness test is one function, `scripts/wait-for-simulator-runtimes.sh --not-ready`
+  (and `--until-ready`, which waits), used by both scripts.
+- **The unit tests on iOS 26** (`scripts/run-unit-tests-oldest-os.sh`, also the
+  `unit-tests-ios26` step of `scripts/run-all-tests.sh`) check before the tests that the runtime
+  is ready and the Simulator listed, and add both again when not. The tests run on the
+  Simulator's identifier, never its name and OS. When `xcodebuild` fails before any test started
+  because it couldn't use the Simulator (no matching destination, the Simulator or runtime not
+  available), the runtime and Simulator are added again and the tests run once more. A run in
+  which a test started is never run again (unit tests have no retry); after such a failure the
+  log says whether the runtime is still ready, so an unmount under the tests shows.
+- **The UI shard and the watch tests on 26** keep their own recovery: a preparation that fails
+  adds the runtime and device again and prepares once more (`scripts/ui-test-run-lib.sh`).
+- **"Setup failed" is recorded** by each of the three jobs in its last step
+  (`scripts/ci-required.sh --setup-outcome`, the job output `setup`): when the step that adds the
+  Simulator failed; when the unit-test script said so (its second try couldn't use the
+  Simulator, or adding it again failed); or, for the UI jobs, when the tests step failed and left
+  no result bundle and no per-test result, which happens only when the Simulator couldn't be
+  prepared on the second try before any test started. A build error or a test that started and
+  failed is never "setup failed".
+- **What `oldest-os` does with it** (decision 86): when every job that didn't pass recorded
+  "setup failed" and the others passed, the check passes with a warning that names the runner
+  problem on an ordinary pull request, and fails on a release pull request (to `main` from
+  `release-*`, `release/*` or `int-*`), on a push to `main` and on any other event, because a
+  release isn't made without the oldest supported OS tested. A test failure in any job always
+  fails the check. `scripts/test-ci-scope.sh` covers each outcome, and
+  `scripts/test-ui-test-shards.sh` the runtime, device and unit-test steps with stand-ins for
+  `simctl` and `xcodebuild`.
+
+This has not yet run on a GitHub runner: the first run is the release run of 1.1.0 (decision 85).
 
 #### A Simulator that dies on the runner
 
