@@ -32,7 +32,7 @@ iPhone counts down before the burst. **{ui:watch:Cancel Timer}** stops the count
 ## After the burst {#after}
 
 While the iPhone saves, the watch says how many photos it is saving. Then the mark at the
-bottom shows the number of photos and how long ago. Tap it to see **{ui:watch:Last Burst}**:
+bottom shows how long ago, with the number of photos where it fits. Tap it to see **{ui:watch:Last Burst}**:
 the photos saved, the time from the first to the last and the photos per second, with
 **{ui:watch:Photos saved and signed}** or **{ui:watch:Photos saved, not all signed}**.
 

@@ -147,3 +147,68 @@ no-connections' `tests:` to `scripts/check-no-networking.sh`.
 7. The Astro Honesty sentence says "single RAW frames"; frames are saved in the chosen formats.
    Is it right when RAW is off?
 8. Interface names with no catalog key ("Q", "AE/AF", "0.5×", "1×") are written in bold. Facts?
+
+## Second batch (2026-12-05): the wave 1 groups, and drafts for wave 2
+
+Branch `n110-MW` with `int-1.1.0` merged (wave 1: B, C, D, I, J, L, M, N, P, S, V, MA). Plan
+5.4e, 5.8 and 5.9; manual design 20.11; release design sections 2, 3, 7 to 10, 14, 15, 19, 21,
+25, 26, 30, 31, 36 and 40.
+
+### Topics written from the merged code
+
+- **New:** `shutter-sound` (C), `privacy-cover` (I), `raw-preview` (L), `get-help` (M),
+  `watch-burst` and `watch-status` (V). The gates `raw-preview`, `watch-burst` and
+  `watch-status-layout` are `shipped`; `watch-remote` lost its fences and gained the last
+  result's mark and sheet.
+- **Passes:** `take-a-photo`, `photo-not-saved`, `last-photo` (D); `camera-screen` (D's dimming,
+  S's scrolling drive strip); `grid-and-level` (N); `siri-and-shortcuts`, `live-activity` (P);
+  `about-and-licenses` (M); `honesty-screen`, `accessibility-settings`, `presets` (C);
+  `whats-in-this-photo`, `open-raw-files` (L); `clean-view`'s `tests:` (B).
+- **Facts:** `shutterSound.default`, `watch.resultShownFor`, each with its case in
+  `ManualFactsTests` (a test file outside `manual/`, edited because a fact without a case fails).
+- **`ManualCoverageTests`:** left `awaitingTopics`: `settings.accessibility` (now in
+  `accessibility-settings`' header), `settings.shutterSound`, `settings.honesty.shutterSound`,
+  `watch.screen`, `watch.sheetAge`, `watch.sheetResult`, `watch.sheetTitle`, `watch.stopBurst`,
+  `watch.result`, `watch.status`. Still awaited: `settings.howToUse`, `q.fastShutter`, and the
+  `camera`, `drive`, `intent` and `warning` namespaces (not in this batch).
+
+### Choices
+
+- **`privacy-cover`'s title** is "The cover when you leave the app": the check refuses "privacy"
+  in a title or keyword without a claim, and no claim of `docs/store/README.md` covers the cover.
+  The id stays. **For the design lead:** keep this title, or name a claim.
+- **Strings not in a catalog yet are typed, not quoted.** M's Feedback strings (Send Feedback,
+  Report a Problem on GitHub, their footers), P's Live Activity and Siri answers and N's string
+  144 are not in `Localizable.xcstrings` or `Honesty.xcstrings` on `int-1.1.0` (integration
+  items). `get-help`, `about-and-licenses`, `live-activity`, `siri-and-shortcuts` and
+  `grid-and-level` say them in plain words or bold; they become `{ui:…}` tokens once the catalogs
+  have them. `sign-each-photo` waits for string 131 the same way.
+- **Left out, to stay within 250 words or because nothing backs them:** the ISO readout's
+  unit form (S; `manual-controls` is at its limit), the signature covering the RAW preview (no
+  claim; string 147 is K's), the preview's pixel size (no fact), the watch's retry times.
+- **Shutter Sound's wiring is not on `int-1.1.0`:** C's hand-offs D1, D2 and J (the model's
+  `shutterSoundIsOn`, the backend's `askingForSilence`, the entry points' `onChange`) are not
+  merged, so the switch changes the row but not yet the capture. `shutter-sound` describes the
+  built setting as C's notes and the design define it; it is true once those lines land.
+- **`privacy-cover`** describes what the code draws; that the system's app-switcher snapshot
+  shows it is device check 17 (I's notes).
+
+### Drafts for wave 2 (not in the output)
+
+Each is written from `release-1.1.md` before its group is built, behind a pending gate whose
+`draft` key says "confirm against the built group", with a **Draft.** note as its first block,
+committed on its own:
+
+| Group | Where | Gate |
+| --- | --- | --- |
+| E (#129 step 3) | `take-a-photo`, a part | `save-while-saving` |
+| G (#132, #133) | `share-a-copy`, `file-names` (new files); the DNG copy and the names in Photos as parts | `share-a-copy`, `file-names`; `share-dng`, `photos-file-names` |
+| H (#134) | `lock-screen-settings` (new file) | `lock-screen-settings` |
+| Z (#175, #176) | `clean-view` and `night-mode`, a part each | `system-bars`, `night-status` |
+| LM (#184) | `light-meter` (new file) | `light-meter` |
+
+When a group is merged: check the draft against its code and strings (quote them as `{ui:…}`
+tokens, add `settings:` identifiers and A to Z identifiers, `tests:` with the real names),
+remove the **Draft.** note and the gate's `draft` key, set the gate `shipped`, and remove the
+group's ids from `awaitingTopics`. The gates' `draft` key is read by nothing; `manual_tool.py`
+and `ManualFactsTests` ignore unknown keys.
