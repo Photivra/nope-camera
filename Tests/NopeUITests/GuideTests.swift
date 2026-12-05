@@ -13,14 +13,39 @@ struct GuideTests {
     static let front = Lens(id: "front", kind: .front, bayerRAWFormat: nil)
     static let wideNoRAW = Lens(id: "wide-no-raw", kind: .wide, bayerRAWFormat: nil)
 
-    @Test func sevenPagesOneIdeaEachInTheOwnersOrder() {
-        #expect(GuidePage.allCases == [.takePhoto, .unprocessed, .privacy, .lenses, .autoAndManual, .driveModes, .quickMenu])
-        #expect(GuidePage.allCases.map(\.number) == Array(1...7))
+    @Test func eightPagesOneIdeaEachInTheOwnersOrder() {
+        // Hide the Controls follows Lenses, so the two pages about the picture's gestures are
+        // together (issue #174; release-1.1.md, 30.3).
+        #expect(
+            GuidePage.allCases == [.takePhoto, .unprocessed, .privacy, .lenses, .hideControls, .autoAndManual, .driveModes, .quickMenu])
+        #expect(GuidePage.allCases.map(\.number) == Array(1...8))
+        #expect(GuidePage.hideControls.number == 5)
         let titles = GuidePage.allCases.map { String(localized: $0.title) }
         #expect(titles == [
-            "Take a photo", "Photos as the camera took them", "Private by design", "Lenses", "Auto and manual",
-            "One photo or a series", "Q and Settings",
+            "Take a photo", "Photos as the camera took them", "Private by design", "Lenses", "Hide the Controls",
+            "Auto and manual", "One photo or a series", "Q and Settings",
         ])
+    }
+
+    /// Release 1.1.0 has both the swipe in the empty area (#166) and the hidden status bar
+    /// (#175), so the page's text is string 174 whole, not string 213 or 214
+    /// (release-1.1.md, 30.3 and 39.2).
+    @Test func theHideControlsPageIsTheWholeStringForWhatWasBuilt() {
+        let text = String(localized: GuidePage.hideControls.text(lenses: GuideLenses([])))
+        #expect(
+            text
+                == "Swipe down on the picture, or on the empty space below it, to hide everything except the shutter. Swipe up to bring the controls back. While the controls are hidden, the status bar is hidden too. Hide Controls in the Quick Menu and the Show Controls button do the same. Warnings about the photo always show. With VoiceOver or Switch Control, use the Hide Controls and Show Controls buttons.")
+        #expect(GuidePage.hideControls.link?.destination == .startInCleanView)
+        #expect(GuidePage.hideControls.link.map { String(localized: $0.title) } == "Start in Clean View")
+        #expect(GuideText.hideControlsTitle.table == nil)
+        #expect(GuideText.hideControlsText.table == nil)
+    }
+
+    @Test func theLastPageReadsPageEightOfEight() {
+        let last = GuidePage.allCases.last
+        #expect(last == .quickMenu)
+        #expect(last.map { GuideText.announcement(for: $0) } == "Page 8 of 8: Q and Settings")
+        #expect(GuideText.announcement(for: .hideControls) == "Page 5 of 8: Hide the Controls")
     }
 
     @Test func theTwoKeyIdeasAreOneSentenceAndOneLinkEach() {
@@ -36,6 +61,7 @@ struct GuideTests {
         #expect(GuidePage.privacy.link?.destination == .details)
         #expect(GuidePage.privacy.link.map { String(localized: $0.title) } == "Details in Each Photo")
         let withoutLinks = GuidePage.allCases.filter { $0.link == nil }
+        #expect(GuidePage.allCases.filter { $0.link != nil } == [.unprocessed, .privacy, .hideControls])
         #expect(withoutLinks == [.takePhoto, .lenses, .autoAndManual, .driveModes, .quickMenu])
     }
 
@@ -56,7 +82,10 @@ struct GuideTests {
         #expect(
             String(localized: GuidePage.driveModes.text(lenses: lenses))
                 == "Single, Timer, Burst and the other modes choose what a press does: one photo, a timer or a series.")
-        #expect(String(localized: GuidePage.quickMenu.text(lenses: lenses)) == "Tap Q to open the Quick Menu. Everything else is in Settings.")
+        // String 211: the Q and Settings page names the Appearance tile of release 1.1.0.
+        #expect(
+            String(localized: GuidePage.quickMenu.text(lenses: lenses))
+                == "Tap Q to open the Quick Menu. Its last tile, Appearance, changes the app's colors. Everything else is in Settings.")
     }
 
     @Test func theLensPageNamesOnlyWhatTheDeviceHas() {
@@ -91,12 +120,15 @@ struct GuideTests {
         #expect(GuidePage.takePhoto.next == .unprocessed)
         #expect(GuidePage.quickMenu.next == nil)
         #expect(GuidePage.quickMenu.previous == .driveModes)
+        #expect(GuidePage.lenses.next == .hideControls)
+        #expect(GuidePage.hideControls.previous == .lenses)
+        #expect(GuidePage.hideControls.next == .autoAndManual)
     }
 
     @Test func thePageNumberIsShownAndSpoken() {
-        #expect(String(localized: GuideText.pageNumber(2, of: 7)) == "2 of 7")
+        #expect(String(localized: GuideText.pageNumber(2, of: 8)) == "2 of 8")
         #expect(String(localized: GuideText.page) == "Page")
-        #expect(GuideText.announcement(for: .unprocessed) == "Page 2 of 7: Photos as the camera took them")
+        #expect(GuideText.announcement(for: .unprocessed) == "Page 2 of 8: Photos as the camera took them")
     }
 
     @Test func theCardAndButtonsReadAsDesigned() {
