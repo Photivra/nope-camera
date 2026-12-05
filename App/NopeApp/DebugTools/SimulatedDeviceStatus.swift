@@ -6,7 +6,8 @@ import Foundation
 import NopeCore
 
 /// Chooses fixed storage and battery values from the launch arguments
-/// (`-NopeSimulatedDeviceStatus <state>`), so the UI tests can show each warning (issue #44).
+/// (`-NopeSimulatedDeviceStatus <state>`), so the UI tests can show each warning (issue #44) and
+/// each form of Night Mode's battery (issue #176).
 enum SimulatedDeviceStatus: String {
     /// The launch argument: `-NopeSimulatedDeviceStatus`.
     static let argument = "-NopeSimulatedDeviceStatus"
@@ -20,6 +21,15 @@ enum SimulatedDeviceStatus: String {
     case lowBattery
     /// 2% battery, unplugged, with Low Power Mode on.
     case lowBatteryLowPower
+    /// 45% battery, unplugged (Night Mode's indicator, issue #176).
+    case battery45
+    /// 80% battery, plugged in and charging.
+    case battery80Charging
+    /// 100% battery, plugged in.
+    case fullPluggedIn
+    /// A battery whose level the system doesn't report, as on the Simulator without this
+    /// argument: Night Mode's indicator shows the time alone.
+    case batteryUnknown
 
     /// The state in the launch arguments, or `nil` without one.
     static var current: SimulatedDeviceStatus? {
@@ -43,14 +53,18 @@ enum SimulatedDeviceStatus: String {
             switch status {
             case .lowStorage: 200_000_000
             case .fullStorage: 10_000_000
-            case .lowBattery, .lowBatteryLowPower: 100_000_000_000
+            case .lowBattery, .lowBatteryLowPower, .battery45, .battery80Charging, .fullPluggedIn, .batteryUnknown:
+                100_000_000_000
             }
         }
 
-        /// The battery: full and plugged in unless it is low.
+        /// The battery: full and plugged in for the storage states, otherwise the state's.
         func battery() -> BatteryReading? {
             switch status {
-            case .lowStorage, .fullStorage: BatteryReading(level: 1, isCharging: true, isLowPowerMode: false)
+            case .lowStorage, .fullStorage, .fullPluggedIn: BatteryReading(level: 1, isCharging: true, isLowPowerMode: false)
+            case .battery45: BatteryReading(level: 0.45, isCharging: false, isLowPowerMode: false)
+            case .battery80Charging: BatteryReading(level: 0.8, isCharging: true, isLowPowerMode: false)
+            case .batteryUnknown: BatteryReading(level: nil, isCharging: false, isLowPowerMode: false)
             case .lowBattery: BatteryReading(level: 0.02, isCharging: false, isLowPowerMode: false)
             case .lowBatteryLowPower: BatteryReading(level: 0.02, isCharging: false, isLowPowerMode: true)
             }

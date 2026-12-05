@@ -1,0 +1,190 @@
+import Foundation
+
+/// Which of the system's bars a screen hides: the status bar and the Home indicator (issues #175
+/// and #176; `docs/design/release-1.1.md`, sections 30.2 and 31).
+///
+/// One pure rule decides both, for clean view and Night Mode together. On the camera screen the
+/// bars are hidden while clean view or Night Mode is on; in the Last Photo viewer, while Night Mode
+/// is on. Wherever Night Mode hides the status bar, the app draws its own red time and battery in
+/// the band the bar leaves (``NightStatus``), so the person still has them without a white bar.
+///
+/// The Home indicator is only asked to hide (SwiftUI's `persistentSystemOverlays(.hidden)`): iOS
+/// fades it after the last touch and shows it again on the next one, and the system's edge
+/// gestures are never deferred, so one swipe up from the bottom edge still goes Home.
+///
+/// ```swift
+/// let bars = SystemBarsRule.bars(on: .camera, isCleanView: true, isNightMode: false)
+/// bars.hidesStatusBar      // true
+/// bars.showsNightStatus    // false: in clean view without Night Mode nothing replaces the bar
+/// ```
+public enum SystemBarsRule {
+    /// A screen of the app, as far as the system's bars are concerned.
+    public enum Screen: CaseIterable, Sendable {
+        /// The camera screen while the camera starts or is ready.
+        case camera
+
+        /// The Last Photo viewer.
+        case viewer
+
+        /// The camera screen's pages that show no camera: first run, camera access declined and no
+        /// camera. Outside the rule: the status bar shows, and the Home indicator is hidden in
+        /// Night Mode as in 1.0.0.
+        case cameraAccess
+    }
+
+    /// What a screen does with the system's bars.
+    public struct Bars: Equatable, Sendable {
+        /// Whether the status bar is hidden (SwiftUI's `statusBarHidden`).
+        public let hidesStatusBar: Bool
+
+        /// Whether the Home indicator is asked to hide (`persistentSystemOverlays(.hidden)`).
+        public let hidesHomeIndicator: Bool
+
+        /// Whether the app's own Night Mode time and battery are drawn where the status bar was
+        /// (``NightStatus``).
+        public let showsNightStatus: Bool
+
+        /// Creates the bars' state.
+        ///
+        /// - Parameters:
+        ///   - hidesStatusBar: Whether the status bar is hidden.
+        ///   - hidesHomeIndicator: Whether the Home indicator is asked to hide.
+        ///   - showsNightStatus: Whether the app's own time and battery are drawn.
+        public init(hidesStatusBar: Bool, hidesHomeIndicator: Bool, showsNightStatus: Bool) {
+            self.hidesStatusBar = hidesStatusBar
+            self.hidesHomeIndicator = hidesHomeIndicator
+            self.showsNightStatus = showsNightStatus
+        }
+    }
+
+    /// Which screen the camera screen is in a camera state: ``Screen/camera`` while the camera
+    /// starts or is ready; ``Screen/cameraAccess`` on first run, with camera access declined and
+    /// with no camera.
+    ///
+    /// - Parameter state: The camera's state.
+    /// - Returns: The screen, for ``bars(on:isCleanView:isNightMode:)``.
+    public static func screen(for state: CameraState) -> Screen {
+        switch state {
+        case .starting, .ready: .camera
+        case .needsPermission, .permissionDenied, .unavailable: .cameraAccess
+        }
+    }
+
+    /// The bars for a screen (the table of the design's section 30.2).
+    ///
+    /// | Screen | Clean view | Night Mode | Status bar | Home indicator |
+    /// | --- | --- | --- | --- | --- |
+    /// | Camera | off | off | shown | shown |
+    /// | Camera | on | off | hidden | hidden |
+    /// | Camera | off | on | hidden, with the night status | hidden |
+    /// | Camera | on | on | hidden, with the night status | hidden |
+    /// | Viewer | either | off | shown | shown |
+    /// | Viewer | either | on | hidden, with the night status | hidden |
+    ///
+    /// - Parameters:
+    ///   - screen: The screen.
+    ///   - isCleanView: Whether clean view is on. Only the camera reads it.
+    ///   - isNightMode: Whether Night Mode is on.
+    /// - Returns: Whether each bar is hidden, and whether the night status is drawn.
+    public static func bars(on screen: Screen, isCleanView: Bool, isNightMode: Bool) -> Bars {
+        switch screen {
+        case .camera:
+            let hides = isCleanView || isNightMode
+            return Bars(hidesStatusBar: hides, hidesHomeIndicator: hides, showsNightStatus: isNightMode)
+        case .viewer:
+            return Bars(hidesStatusBar: isNightMode, hidesHomeIndicator: isNightMode, showsNightStatus: isNightMode)
+        case .cameraAccess:
+            return Bars(hidesStatusBar: false, hidesHomeIndicator: isNightMode, showsNightStatus: false)
+        }
+    }
+}
+
+/// The top inset the camera keeps while the status bar is hidden, so the picture does not move
+/// (issue #175; `docs/design/release-1.1.md`, section 30.2, "The picture does not move").
+///
+/// On a device whose safe area shrinks when the status bar hides, the camera would otherwise lay
+/// itself out higher in clean view and lower again when the controls return. The camera keeps the
+/// larger of the inset it remembered with the bar showing and the current one. The remembered
+/// inset belongs to one window size: a rotation or a resized window forgets it, so a stale inset
+/// is never kept. On a device whose safe area does not change (a Dynamic Island or a notch), the
+/// two are equal and nothing is added.
+///
+/// ```swift
+/// var kept = KeptTopInset()
+/// kept.update(windowSize: Size(width: 820, height: 1180), inset: 24, isStatusBarHidden: false)
+/// kept.update(windowSize: Size(width: 820, height: 1180), inset: 0, isStatusBarHidden: true)
+/// kept.extraInset  // 24: the camera adds what the hidden bar took away
+/// ```
+public struct KeptTopInset: Equatable, Sendable {
+    /// A window's size, in points.
+    public struct Size: Equatable, Sendable {
+        /// The width, in points.
+        public let width: Double
+
+        /// The height, in points.
+        public let height: Double
+
+        /// Creates a size.
+        ///
+        /// - Parameters:
+        ///   - width: The width, in points.
+        ///   - height: The height, in points.
+        public init(width: Double, height: Double) {
+            self.width = width
+            self.height = height
+        }
+    }
+
+    /// The window size the remembered inset belongs to, or `nil` before the first update.
+    public private(set) var windowSize: Size?
+
+    /// The top inset measured with the status bar showing in ``windowSize``, in points, or `nil`
+    /// while none was measured in this window size.
+    public private(set) var rememberedInset: Double?
+
+    /// The current top inset of the safe area, in points.
+    public private(set) var currentInset: Double = 0
+
+    /// Creates the rule with nothing remembered.
+    public init() {}
+
+    /// Takes a new measurement of the window and its safe area.
+    ///
+    /// A new window size forgets the remembered inset. With the status bar showing, the inset is
+    /// remembered for this window size, never smaller than one remembered before in it.
+    ///
+    /// - Parameters:
+    ///   - windowSize: The window's size, in points.
+    ///   - inset: The safe area's top inset now, in points.
+    ///   - isStatusBarHidden: Whether the status bar is hidden now.
+    public mutating func update(windowSize: Size, inset: Double, isStatusBarHidden: Bool) {
+        if windowSize != self.windowSize {
+            self.windowSize = windowSize
+            rememberedInset = nil
+        }
+        currentInset = inset
+        // The larger of the two: a measurement made just after the bar was asked back can still
+        // see the inset without it, for the moment before the system shows the bar.
+        if !isStatusBarHidden { rememberedInset = max(rememberedInset ?? inset, inset) }
+    }
+
+    /// Whether the inset with the status bar showing is known for the current window size, so the
+    /// bar may hide without moving the picture. Until it is (the first layout of Start in Clean
+    /// View, or the first after a rotation in clean view), the camera keeps the bar for the one
+    /// layout that measures it.
+    public var knowsInsetWithStatusBar: Bool {
+        rememberedInset != nil
+    }
+
+    /// The top inset the camera lays itself out with: the larger of the remembered inset and the
+    /// current one, in points.
+    public var keptInset: Double {
+        max(rememberedInset ?? currentInset, currentInset)
+    }
+
+    /// What the camera adds above its content to keep ``keptInset``, in points: zero while the
+    /// bar shows, or on a device whose safe area does not change.
+    public var extraInset: Double {
+        keptInset - currentInset
+    }
+}
