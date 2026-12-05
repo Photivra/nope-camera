@@ -59,9 +59,9 @@ got=$("$runner" --dry-run --only repo-checks | sed -E 's/^repo-checks +//')
 check "the repo-checks step runs repo-checks.yml's commands" "$got" "$want"
 check "repo-checks.yml has only one-line commands" "$(grep -cE '^ +(- )?run: *[|>]' "$root/.github/workflows/repo-checks.yml" || true)" 0
 check "repo-checks runs this test" "$(grep -c 'run: scripts/test-run-all-tests.sh$' "$root/.github/workflows/repo-checks.yml")" 1
-# The iPad shards skip what build.yml's iPad jobs skip.
-want=$(awk '/^  ui-tests-ipad-shard:$/ { on = 1; next } /^  [A-Za-z0-9_-]+:$/ { on = 0 } on' "$root/.github/workflows/build.yml" | grep -oE -- '-skip-testing:[A-Za-z0-9_/]+')
-got=$("$runner" --dry-run --only ui-tests-ipad | sed -n 1p | grep -oE -- '-skip-testing:[A-Za-z0-9_/]+')
+# The iPad shards skip what build.yml's iPad jobs skip: nothing when the job has no skip.
+want=$(awk '/^  ui-tests-ipad-shard:$/ { on = 1; next } /^  [A-Za-z0-9_-]+:$/ { on = 0 } on' "$root/.github/workflows/build.yml" | grep -oE -- '-skip-testing:[A-Za-z0-9_/]+' || true)
+got=$("$runner" --dry-run --only ui-tests-ipad | sed -n 1p | grep -oE -- '-skip-testing:[A-Za-z0-9_/]+' || true)
 check "the iPad shards skip build.yml's iPad skip" "$got" "$want"
 check "the unit tests use build.yml's Simulator" \
   "$("$runner" --dry-run --only unit-tests | grep -cF -- "-destination $(printf '%q' "$(sed -nE 's/^  SIMULATOR: (.*)$/\1/p' "$root/.github/workflows/build.yml")")")" 1

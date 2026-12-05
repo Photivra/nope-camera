@@ -309,6 +309,28 @@ extension NopeAppUITests {
         }
     }
 
+    /// The Settings clipped-text exception (issues #141 and #153) matches the Dim After and Live
+    /// Activity rows' own texts only: not another clipped text, not a longer label that starts
+    /// with a row's title, and not a part of a note.
+    @MainActor
+    func testTheClippedTextExceptionMatchesOnlyTheRowsTexts() {
+        let rowTexts = [
+            "Dim After", "\u{200E}Dim After\u{200E}", Self.dimAfterNote, "Live Activity",
+            "Shows a series' progress on the Lock Screen and in the Dynamic Island when you leave nope. Counts only; nope. sends nothing.",
+            "Never uses more battery and can warm the phone. The screen still dims in Low Power Mode and when the phone is hot.",
+        ]
+        for text in rowTexts {
+            XCTAssertTrue(Self.isDimAfterOrLiveActivityRowText(text), text)
+        }
+        let otherTexts = [
+            "Keep Screen On", "Dim After, 2 Minutes", "Live Activity, Off", "With Keep Screen On",
+            "Pinching to switch lenses is optional. The lens buttons do the same.", "2 Minutes", "Never", "",
+        ]
+        for text in otherTexts {
+            XCTAssertFalse(Self.isDimAfterOrLiveActivityRowText(text), text)
+        }
+    }
+
     @MainActor
     func testDimAfterNeverDoesNotDim() throws {
         let app = launch("allow", extraArguments: Self.keepScreenOnTimes + ["-NopeSettings.dimAfter", "never"])

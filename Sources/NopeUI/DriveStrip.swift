@@ -335,6 +335,9 @@ struct DriveStrip: View {
                                 BurstSpeedText.name(speed)
                                 BurstSpeedText.detail(speed)
                             }
+                            // iOS 26 may draw the menu without the subtitle (issue #151); the
+                            // hint gives VoiceOver the explanation on every version.
+                            .accessibilityHint(BurstSpeedText.detail(speed))
                         }
                     } header: {
                         BurstSpeedText.menuTitle

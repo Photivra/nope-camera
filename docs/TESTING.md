@@ -29,13 +29,13 @@ Run it when the Mac is otherwise idle: the UI tests are sensitive to load.
 | `file-compat` | `scripts/check-file-compat.sh` on the unit tests' fixtures, when `c2patool` and `exiftool` are on `PATH` (`scripts/install-file-validators.sh`, "External validators"); otherwise skipped | `file-compat` |
 | `ui-build` | One `build-for-testing` of the app and its UI tests, and the launch screen checks of the built app | `ui-build` |
 | `ui-tests` | Every iPhone shard (`scripts/run-ui-test-shard.sh`) | `ui-tests 1/6` … `6/6`, `ui-tests` |
-| `ui-tests-ipad` | Every iPad shard, without the test the iPad jobs skip (read from `build.yml`) | `ui-tests-ipad 1/5` … `5/5`, `ui-tests-ipad` |
+| `ui-tests-ipad` | Every iPad shard, without any test the iPad jobs skip (read from `build.yml`; none now) | `ui-tests-ipad 1/5` … `5/5`, `ui-tests-ipad` |
 | `ui-tests-watch` | The watch app's build and UI tests (`scripts/run-watch-ui-tests.sh`) | the three `ui-tests-watch` jobs |
 | `docs` | `scripts/check-docs.sh` | `docs-run`, `docs` |
 | `site` (`--site`) | The site's tools, `scripts/test-check-site.sh` and `scripts/check-site.sh --preview` ("The website") | `site build and checks` |
 | `unit-tests-ios26`, `ui-tests-ios26`, `ui-tests-watch-watchos26` (`--oldest-os`) | The iOS 26 and watchOS 26 jobs, each when its runtime is installed (it isn't downloaded here; `xcodebuild -downloadPlatform iOS -buildVersion 26.5` adds it); otherwise skipped | `unit-tests (iOS 26)`, `ui-tests 1/6 (iOS 26)`, `ui-tests-watch (watchOS 26)`, `oldest-os` |
 
-The devices and the iPad skip are read from `build.yml`, so a change there reaches the script.
+The devices and any iPad skip are read from `build.yml`, so a change there reaches the script.
 `scripts/test-run-all-tests.sh`, in `repo-checks`, fails when a job of `build.yml`,
 `repo-checks.yml` or `pages.yml` has no step in the script and no stated reason why not, or a step
 stands for no job. The jobs with no step: `c2pa-lib`, which builds the C2PA library from source
@@ -764,16 +764,12 @@ other finding fails the test:
     and hiding it before the sheet presents) and left every viewer element in the tree: iOS
     ignores accessibility hiding on the presenting view while a sheet is up. The same test passes
     on the iPad with iOS 26.5;
-  - for 1.0.0 only (owner, 2026-11-22; to be removed with issue #141), "Text clipped" on the
-    Dim After row's title or notes and on the Live Activity row's title or explanation in
-    Settings (`isDimAfterOrLiveActivityClippedText`, only while the Settings page that shows the
-    Dim After row, `settings.dimAfter`, or the Live Activity row, `settings.liveActivity`, is
-    open: the same words on any other screen fail): every time on the iPhone 17 Pro with
-    iOS 26.5 and the iPad with iOS 27.2, now and then on the iPhone 18 Pro with iOS 27.2, while
-    the recordings show the texts whole. Without the Dim After menu row the Live Activity finding
-    didn't appear; giving that row a plain identifier instead of a container, or taking its
-    label's fixed size away, didn't remove it, and moving its notes out of the menu's label would
-    move the menu's value, a visual change. Any other finding on these rows still fails. Since
+  - "Text clipped" on the Dim After row's title or notes and on the Live Activity row's title or
+    explanation in Settings (`isDimAfterOrLiveActivityClippedText`; issues #141 and #153; see
+    "The clipped-text finding in Settings"). Matched by the finding's own text, while the
+    Settings page that holds both rows is open, not by which rows are on screen; the same words
+    on any other screen, any other finding on these rows and every other clipped text still
+    fail, which `testTheClippedTextExceptionMatchesOnlyTheRowsTexts` checks for the texts. Since
     this hides the one automated check of the Dim After row's text, the manual accessibility pass
     before a release reads the Dim After and Live Activity rows at the largest text size;
   - a contrast finding on a disabled control (the RAW row while it is the only format, the
@@ -846,13 +842,14 @@ other finding fails the test:
 - `testSpaceTakesAPhoto` is skipped on iPad, an open finding (issue #145, 1.0.0): on the iPad
   Simulator the Space bar reached the focused button instead of the Camera menu's command, and no
   photo was taken; it passes on iPhone. The device check below covers a hardware keyboard on iPad;
-- `testBurstSpeedMenu` fails on the iPhone 17 Pro Simulator with iOS 26.5, an open finding (issue
-  #151): the speed menu opens, but no element holds the Fast choice's explanation. It passes on
-  iOS 27.2; the CI iOS 26 job runs iPhone shard 1, which doesn't hold it;
-- the press-and-hold step of `testTapToFocusLocksWithTheButtonAndUnlocksWithThePill` is skipped
-  on iPad, an open finding (issue #146): on the iPad Simulator the test's 1.2-second press arrived as a tap
-  (the focus square moved to the pressed point, unlocked), at the center and off it; it passes
-  on iPhone. The device check below covers press and hold on iPad;
+- `testBurstSpeedMenu` asserts each burst speed's explanation on iOS 27 only (issue #151): on the
+  iPhone 17 Pro Simulator with iOS 26.5 the menu's choices are the buttons "Slow" and "Fast", and
+  no element holds an explanation, though the Fast choice is taller than the Slow one (78 and 60
+  points), so the text may be drawn and only missing from the accessibility tree. Not checked on
+  an iOS 26 device (R12): by the plan's default, each choice has its explanation as its
+  accessibility hint on every version (`DriveStrip.swift`). XCUITest doesn't expose hints, so
+  that VoiceOver reads the hint in the menu is not checked by a test; the device check below
+  covers the menu, with VoiceOver, on an iOS 26 device when one is available;
 - two findings from the 1.0.0 integration, each set aside on one text in one test (an owner
   decision; 2026-11-18, iOS 27.2 Simulator; `isApprovedAuditException` in
   `NopeAppUITests.swift`). The recordings show both texts whole, so both are taken to be false
@@ -1064,6 +1061,65 @@ after ten tries, and returns its count. `testTheLargestTextSizeScrollsToEveryCon
 so a layout that stops scrolling, or a size that stops being applied, fails. On 49 mm the last
 control can fit on the first screen, so the count isn't asserted there.
 
+### The clipped-text finding in Settings (issues #141, #153)
+
+The accessibility audit reports "Text clipped" ("may be clipped at larger Dynamic Type sizes")
+on the Dim After row's title and notes, and in 1.0.0 on the Live Activity row below it, while the
+screen recordings show the texts whole. Measured on 2026-12-05 on `int-1.1.0` with the exception
+turned off:
+
+- iPhone 17 Pro, iOS 26.5: reported in `testDimAfterRow` (the title, 72 × 20 points, and the
+  note) and in `testDimAfterRowAtTheLargestTextSizeAndRightToLeft` (the note and the Never note,
+  right to left). An audit of only the clipped-text check with the row elsewhere on the page
+  reported none of these texts.
+- iPhone 18 Pro, iOS 27.2: reported in `testDimAfterRow` in some audits but not in each of the
+  three audits a finding must survive, so the test passed; an audit of only the clipped-text
+  check reported the title and the note every time.
+- iPad Air 11-inch (M4), iOS 27.2: not reported in nine Settings and Keep Screen On tests.
+
+Four other layouts of the row were tried with the clipped-text audit alone on both iPhones: the
+row without `Group` and without `fixedSize`, a `LabeledContent` with the menu's label hidden, the
+menu with its title only and the note as a separate text under it, and the row with a plain
+identifier instead of a container. Each was reported where the row as built was, and none where
+it wasn't. Since the same row is reported at one scroll position and not at another, and no
+layout changes that, the cause is taken to be the audit's measurement of this row, not the row:
+the row is unchanged and the exception stays, scoped by the finding's own text while Settings is
+open (`isDimAfterOrLiveActivityClippedText`; see "UI tests and accessibility audits"). Before,
+it applied only while one of the two rows was in the lazy list's hierarchy, so a note left on
+screen with both rows scrolled out wasn't matched (#153).
+
+### UI test repairs of 1.1.0 (issues #146, #147, #151, #158, #164, #211)
+
+Measured on 2026-12-05 on `int-1.1.0`, on a Mac running five groups' Simulators at once:
+
+- **Press and hold on the iPad Simulator (#146).** A synthesized press on the viewfinder locked
+  focus with 1.6, 2, 2.5 and 3 seconds and ended as a tap with 1.2 seconds, on the element, on a
+  coordinate of it and as a press and drag to the same point; on the iPhone every 1.2-second
+  form locked. The hold starts its half second only some time after the press begins on the
+  iPad Simulator, for a reason not found. The step now runs on iPad with a 2-second press; press
+  and hold on an iPad stays a device check.
+- **The source code link on iPad (#147).** With group M's About screen the test passed on the
+  iPad as it was; it now scrolls inside the list (`scrollSettings`), as the other Settings tests
+  do, instead of swiping over the window, which on the iPad can land outside the popover. The
+  iPad skip is gone from `build.yml`.
+- **The two iOS 26.5 tests of #164.** `testFastShutterPageWithManualControlsOn` and
+  `testKeepScreenOnPresetRoundTrip` pass on the iPhone 17 Pro Simulator with iOS 26.5. The
+  result bundle of the 1.0.0 release run was not kept, so the assertion that failed there isn't
+  known; the Settings helpers the timing fixes changed (rows tapped only below the navigation
+  bar) are the likely cause, an assumption.
+- **#211.** `testTooCloseSuggestsTheUltraWideAndNeverSwitchesByItself` fails on `main` for the
+  cause already recorded under "Timed readings and controls that end on their own" (12 readings);
+  `int-1.1.0` sends 120, and the test passes on the iPad. `testBurstLimitRow` fails on `main` in
+  `chooseCopiesOption` (the menu's choice not found); on `int-1.1.0`, with Settings rows tapped
+  only below the navigation bar, it passes on the iPhone, the iPad and iOS 26.5. The test is
+  removed with Burst Limit (#180).
+- **`testPinnedReadoutStaysInCleanView` (#158).** It read the readout at once after Show Controls
+  appeared; clean view lays the camera out again, and the new copy of the overlays shows the
+  readout once its first reading arrives. It now waits for the readout. Not reproduced: the
+  release run's result bundle was not kept.
+- **The repeats of #158 and #182** (20 of 20 on the Mac): not run, because the Mac was not idle;
+  they are left to the final local run (plan 1.1.0, 5.6).
+
 ## Documentation
 
 ```sh
@@ -1088,7 +1144,7 @@ runners at all ("Which changes run which jobs", below). Jobs:
 | `unit-tests` | Passes when `unit-tests-run` passed, or when the scope said the change doesn't need it; a required status check |
 | `ui-build` | Builds the app and the UI tests once (`build-for-testing`) and uploads the test run and the apps |
 | `ui-tests 1/6` … `6/6` | The UI tests with accessibility audits on the iPhone 18 Pro Simulator, one shard per job (`test-without-building`) |
-| `ui-tests-ipad 1/5` … `5/5` | The same tests in five shards on the iPad Air 11-inch (M4) Simulator, except `testSourceCodeIsAnHTTPSLink`: on iPad the About screen's source link isn't found in the Settings popover, an open finding (issue #147) |
+| `ui-tests-ipad 1/5` … `5/5` | The same tests in five shards on the iPad Air 11-inch (M4) Simulator |
 | `ui-tests`, `ui-tests-ipad` | Pass when every iPhone (iPad) shard passed, when the scope said the change doesn't need them, or else with a valid proof from the owner's Mac (below); both are required status checks |
 | `file-compat` | The pinned c2patool and exiftool (`scripts/install-file-validators.sh`) on the fixtures from `unit-tests-run`; both are required (see "File compatibility") |
 | `ui-tests-watch 1/1` | The Apple Watch app's UI tests with accessibility audits on the Apple Watch Series 12 (46mm) Simulator (`NopeWatch` scheme) |
@@ -1252,7 +1308,7 @@ scripts/owner-mac-ui-proof.sh             # several hours; posts the status only
 In a new worktree of the commit (so ignored local files such as `Config/Local.xcconfig` take no
 part) it builds the app and its UI tests and runs, one after another, every iPhone shard on the
 iPhone 18 Pro Simulator and every iPad shard on the iPad Air 11-inch (M4) Simulator
-(`scripts/run-ui-test-shard.sh`, with the test the iPad jobs skip skipped), then builds the watch
+(`scripts/run-ui-test-shard.sh`), then builds the watch
 app and runs its UI tests (`scripts/run-watch-ui-tests.sh`). It refuses a tree with changes or
 untracked files, a gh login that isn't listed and a commit GitHub doesn't have. It stops at the
 first failure and then posts nothing, leaving the worktree and its result bundles.

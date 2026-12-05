@@ -218,7 +218,10 @@ final class OverlayUITests: XCTestCase {
         XCTAssertTrue(hide.waitForExistence(timeout: 5))
         hide.tap()
         XCTAssertTrue(app.buttons["Show Controls"].waitForExistence(timeout: 5))
-        XCTAssertTrue(readout.exists)
+        // Waited for, not read at once (issue #158): clean view lays the camera out again, and
+        // the new copy of the overlays shows the readout only once its first reading arrives,
+        // which can be after Show Controls appears.
+        XCTAssertTrue(readout.waitForExistence(timeout: 10), "the pinned readout stays in clean view")
         try audit(app)
         app.terminate()
 
