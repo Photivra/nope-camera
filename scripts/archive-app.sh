@@ -8,12 +8,16 @@
 # The archive is made with signing turned off: this step runs without secrets, and the upload
 # job signs it when it exports (scripts/export-and-upload.sh). It is Release, for generic iOS,
 # with the App Store bundle identifier `com.photivra.nope`, set on the command line so no
-# untracked Config/Local.xcconfig is needed. Then, on the archive:
+# untracked Config/Local.xcconfig is needed. It records the source commit (issue #203): the tree
+# must have no uncommitted changes (scripts/source-commit.sh), and the commit is passed as
+# NOPE_SOURCE_COMMIT, with NOPE_SOURCE_MODIFIED=NO, into the Info.plist of every bundle. Then, on
+# the archive:
 #   1. a dSYM is made with `dsymutil` for each embedded framework that has none (C2PAC.framework,
 #      issue #165: the framework Xcode embeds holds no code and no debug information, since the
 #      C2PA library is linked into the app, whose dSYM has its symbols);
 #   2. the checks of docs/RELEASING.md, "Check the archive": the bundle identifier and versions,
-#      scripts/check-launch-screen.sh, scripts/check-app-store-id.sh and scripts/check-archive.sh.
+#      scripts/check-launch-screen.sh, scripts/check-app-store-id.sh and scripts/check-archive.sh
+#      with the commit, which every bundle must carry.
 # Run from the repository root. XCODEBUILD and DSYMUTIL name other commands, as the test does.
 # Never turns on command tracing.
 set -euo pipefail
@@ -31,11 +35,21 @@ version=$(sed -nE 's/^MARKETING_VERSION = ([0-9]+[.][0-9]+[.][0-9]+)$/\1/p' Conf
 [[ -n "$version" ]] || { echo "archive: no MARKETING_VERSION in Config/Base.xcconfig"; exit 1; }
 [[ ! -e "$archive" ]] || { echo "archive: $archive already exists"; exit 1; }
 
-echo "==> archive NopeApp $version ($build), $bundle_identifier, signing off"
+source_settings=$(scripts/source-commit.sh) || { echo "archive: the source commit can't be read"; exit 1; }
+commit=$(sed -n 's/^NOPE_SOURCE_COMMIT=//p' <<<"$source_settings")
+modified=$(sed -n 's/^NOPE_SOURCE_MODIFIED=//p' <<<"$source_settings")
+if [[ "$modified" != NO ]]; then
+  echo "archive: the tree has uncommitted changes (git status --porcelain); commit or remove them, then archive"
+  exit 1
+fi
+[[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "archive: no source commit"; exit 1; }
+
+echo "==> archive NopeApp $version ($build), $bundle_identifier, commit $commit, signing off"
 $XCODEBUILD archive -quiet \
   -project App/NopeCamera.xcodeproj -scheme NopeApp -configuration Release \
   -destination 'generic/platform=iOS' -archivePath "$archive" \
   NOPE_BUNDLE_IDENTIFIER="$bundle_identifier" CURRENT_PROJECT_VERSION="$build" \
+  NOPE_SOURCE_COMMIT="$commit" NOPE_SOURCE_MODIFIED=NO \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
 
 app="$archive/Products/Applications/nope.app"
@@ -64,5 +78,5 @@ print(f"archive: {identifier} {version} ({build})")
 PY
 scripts/check-launch-screen.sh "$app"
 scripts/check-app-store-id.sh
-scripts/check-archive.sh "$archive"
+scripts/check-archive.sh "$archive" --commit "$commit"
 echo "==> $archive"

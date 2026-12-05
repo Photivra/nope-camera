@@ -27,9 +27,9 @@ enum SimulatedAppStore {
     static var appStoreID: String? { simulatesNoID ? nil : value }
 
     /// Sets the environment's App Store ID to the launch argument's, and leaves it alone
-    /// without one. It also applies the About screen's other simulation, the answer to Send
-    /// Feedback's mail link (``SimulatedMailOpen``), so the app's screen needs one modifier for
-    /// About.
+    /// without one. It also applies the About screen's other simulations, the answer to Send
+    /// Feedback's mail link (``SimulatedMailOpen``) and the build's source commit
+    /// (``SimulatedBuildInfo``), so the app's screen needs one modifier for About.
     struct Override: ViewModifier {
         /// The App Store ID the app has.
         @Environment(\.appStoreID) private var appStoreID
@@ -40,6 +40,7 @@ enum SimulatedAppStore {
         func body(content: Content) -> some View {
             content.environment(\.appStoreID, SimulatedAppStore.simulatesNoID ? nil : (SimulatedAppStore.appStoreID ?? appStoreID))
                 .modifier(SimulatedMailOpen.Override())
+                .modifier(SimulatedBuildInfo.Override())
         }
     }
 }

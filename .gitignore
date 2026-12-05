@@ -78,7 +78,10 @@ tags-report.txt
 tags-report.json
 
 # Local build of the network-free C2PA library (scripts/build-c2pa-lib.sh; c2pa-lib/README.md).
+# The testflight and build workflows build it in c2pa-lib-work/, which must not count as an
+# uncommitted change when scripts/archive-app.sh reads the tree (scripts/source-commit.sh).
 build/
+c2pa-lib-work/
 
 # The public site's build output and its build tools (scripts/build-site.py; site/package.json).
 _site/
