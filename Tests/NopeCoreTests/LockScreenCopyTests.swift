@@ -215,6 +215,30 @@ struct LockScreenCopyTests {
         #expect(outcome == .notReceived(.handOffFailed))
     }
 
+    @Test(arguments: [FakeLockScreenHandOff.ReadBack.stored, .fails])
+    func aCopyOverTheLimitWithAnEarlierCopyIsTooLarge(readBack: FakeLockScreenHandOff.ReadBack) async {
+        // An earlier copy, or what the Lock Screen camera has can't be read back: 112 as written.
+        let handOff = FakeLockScreenHandOff()
+        handOff.readBack = readBack
+        let outcome = await LockScreenCopyOutcome.handOver({ Self.overTheLimit }, using: handOff)
+        #expect(outcome == .notReceived(.tooLarge))
+        #expect(handOff.sent.isEmpty)
+    }
+
+    @Test(arguments: [FakeLockScreenHandOff.ReadBack.stored, .nothing, .damaged])
+    func aCopyOverTheLimitWithNoUsableCopyIsTooLargeNoUsableCopy(readBack: FakeLockScreenHandOff.ReadBack) async {
+        let handOff = FakeLockScreenHandOff()
+        handOff.earlier = nil
+        handOff.readBack = readBack
+        let outcome = await LockScreenCopyOutcome.handOver({ Self.overTheLimit }, using: handOff)
+        #expect(outcome == .notReceived(.tooLargeNoUsableCopy))
+        #expect(handOff.sent.isEmpty)
+    }
+
+    /// Random bytes past the limit, so the compressed copy is over it too.
+    static let overTheLimit = NopeSettingsSnapshot(
+        values: Data((0..<NopeSettingsSnapshot.appContextLimit * 2).map { _ in UInt8.random(in: 0...255) }))
+
     @Test func aCopyThatCantBeMadeWithNoCopyThereIsNoUsableCopy() async {
         let handOff = FakeLockScreenHandOff()
         handOff.earlier = nil

@@ -21,6 +21,10 @@ extension NopeAppUITests {
     static let lockScreenCopyFirstLaunch =
         "The Lock Screen camera hasn't received your settings. It is using its first-launch settings."
 
+    /// String 112's first-launch form: too large, and no usable copy on the Lock Screen camera.
+    static let lockScreenCopyTooLargeFirstLaunch =
+        "The Lock Screen camera can't receive these settings: together they are too large for iOS to pass on. It is using its first-launch settings."
+
     /// String 112.
     static let lockScreenCopyTooLarge =
         "The Lock Screen camera can't receive these settings: together they are too large for iOS to pass on. It is still using your earlier settings."
@@ -108,13 +112,17 @@ extension NopeAppUITests {
     }
 
     /// With no copy the Lock Screen camera can use, never received or damaged, the notice says it
-    /// uses its first-launch settings (111's first-launch form), with Try Again.
+    /// uses its first-launch settings (the first-launch form of 111, or of 112 for a copy over the
+    /// limit), with Try Again.
     @MainActor
     func testLockScreenCopyNoticeWhenTheLockScreenCameraHasNoUsableCopy() throws {
-        for behavior in ["noCopy", "empty", "damaged"] {
+        for (behavior, sentence) in [
+            ("noCopy", Self.lockScreenCopyFirstLaunch), ("empty", Self.lockScreenCopyFirstLaunch),
+            ("damaged", Self.lockScreenCopyFirstLaunch), ("tooLargeNoCopy", Self.lockScreenCopyTooLargeFirstLaunch),
+        ] {
             let app = launchWithHandOff(behavior)
             changeASetting(app)
-            assertLockScreenCopyNotice(app, says: Self.lockScreenCopyFirstLaunch)
+            assertLockScreenCopyNotice(app, says: sentence)
             if behavior == "noCopy" { try audit(app, checksDynamicType: false, checksContrast: !isPad) }
             app.terminate()
         }

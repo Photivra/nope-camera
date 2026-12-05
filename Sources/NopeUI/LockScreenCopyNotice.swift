@@ -30,9 +30,16 @@ enum LockScreenCopyText {
         table: "Honesty", bundle: SettingsText.bundle,
         comment: "Notice at the top of Settings when the copy of the settings is over the size iOS passes to the Lock Screen camera, so nothing was sent (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.")
 
+    /// String 112, first-launch form: a copy over the system's limit while the Lock Screen camera
+    /// has no copy it can use (owner decision, 2026-12-05).
+    static let tooLargeNoUsableCopy = LocalizedStringResource(
+        "The Lock Screen camera can't receive these settings: together they are too large for iOS to pass on. It is using its first-launch settings.",
+        table: "Honesty", bundle: SettingsText.bundle,
+        comment: "Notice at the top of Settings when the copy of the settings is over the size iOS passes to the Lock Screen camera, so nothing was sent, and the Lock Screen camera has no copy it can use, so it uses the settings nope. has on a new install (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.")
+
     /// The notice's VoiceOver label: the warning first, then the sentence (design, 9.4).
     ///
-    /// - Parameter sentence: String 111, its first-launch form, or 112.
+    /// - Parameter sentence: String 111 or 112, or the first-launch form of either.
     /// - Returns: The label.
     static func warning(_ sentence: String) -> String {
         String(
@@ -68,11 +75,12 @@ enum LockScreenCopyText {
     /// The notice's sentence for a cause.
     ///
     /// - Parameter cause: Why the copy wasn't received.
-    /// - Returns: String 112 for a copy over the limit, 111's first-launch form when the Lock
-    ///   Screen camera has no copy it can use, string 111 otherwise.
+    /// - Returns: String 112 for a copy over the limit, string 111 otherwise; each in its
+    ///   first-launch form when the Lock Screen camera has no copy it can use.
     static func sentence(for cause: LockScreenCopyStatus.Cause) -> LocalizedStringResource {
         switch cause {
         case .tooLarge: tooLarge
+        case .tooLargeNoUsableCopy: tooLargeNoUsableCopy
         case .noUsableCopy: noUsableCopy
         case .handOffFailed, .readBackDiffers: notReceived
         }

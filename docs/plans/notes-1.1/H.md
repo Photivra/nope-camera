@@ -70,8 +70,8 @@ Owner decision, 2026-12-05: when the Lock Screen camera has no copy it can use (
 - Simulated hand-off: new `damaged` and `noCopy`. The simulated Lock Screen camera now starts with an earlier copy except with `empty`, `damaged` and `noCopy`.
 - `NopeUI`: `LockScreenCopyText.noUsableCopy` in `Honesty.xcstrings`, chosen for `noUsableCopy`. The VoiceOver label is "Warning. " + the sentence, so it needs no new string; 193 ("still hasn't received your settings") holds for both.
 - Tests: `LockScreenCopyTests` (the new outcomes), new `LockScreenCopyTextTests` (the sentence for each cause), new UI test `testLockScreenCopyNoticeWhenTheLockScreenCameraHasNoUsableCopy` (`noCopy`, `empty`, `damaged`); `empty` left `testLockScreenCopyNoticeForEachCause`.
-- Results (iOS 27.2 SDK and Simulators): unit tests 2,050 passed (349, 58, 50, 1,441 and 152), coverage 100% of lines and regions; H's 9 UI tests passed on iPhone; architecture, security and localization checks pass.
-- Open: string 112 also says "It is still using your earlier settings." A copy over the limit with no usable copy on the Lock Screen camera still shows 112 as written. Recommended: a first-launch form of 112 too, by the same rule; owner decision.
+- Results (iOS 27.2 SDK and Simulators), with the 112 form: unit tests 2,052 passed (349, 58, 50, 1,443 and 152), coverage 100% of lines and regions; H's 9 UI tests passed on iPhone and on iPad; architecture, security and localization checks pass.
+- String 112, first-launch form (owner decision, 2026-12-05): a copy over the limit now reads back what the Lock Screen camera has too; with no usable copy the cause is `tooLargeNoUsableCopy` and the notice reads "The Lock Screen camera can't receive these settings: together they are too large for iOS to pass on. It is using its first-launch settings." with Try Again. 112 is unchanged otherwise. Simulated as `tooLargeNoCopy`; unit tests for the outcome and the sentence; a case in the no-usable-copy UI test.
 
 ## Results
 

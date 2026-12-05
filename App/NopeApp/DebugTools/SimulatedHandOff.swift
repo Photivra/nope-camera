@@ -12,7 +12,8 @@ import NopeCore
 /// Lock Screen camera.
 ///
 /// The values (``Behavior``): `succeeds`, `fails`, `failsOnce`, `tooLarge`, `differs`, `empty`,
-/// `damaged`, `noCopy` and `slow`. Except with `empty`, `damaged` and `noCopy`, the simulated Lock
+/// `damaged`, `noCopy`, `tooLargeNoCopy` and `slow`. Except with `empty`, `damaged`, `noCopy` and
+/// `tooLargeNoCopy`, the simulated Lock
 /// Screen camera starts with an earlier copy (the settings at launch), as after the app's first
 /// hand-off.
 @MainActor
@@ -31,6 +32,8 @@ final class SimulatedHandOff: LockScreenCopyHandOff {
         case failsOnce
         /// Every copy is padded past the system's limit, so nothing is sent.
         case tooLarge
+        /// As `tooLarge`, and the Lock Screen camera never had a copy.
+        case tooLargeNoCopy
         /// The read-back isn't what was sent.
         case differs
         /// The read-back returns nothing: the Lock Screen camera has no copy.
@@ -63,7 +66,9 @@ final class SimulatedHandOff: LockScreenCopyHandOff {
     static func status(settings: NopeSettings) -> LockScreenCopyStatus? {
         guard let behavior else { return nil }
         let handOff = SimulatedHandOff(behavior: behavior, earlier: try? settings.makeSnapshot())
-        guard behavior == .tooLarge else { return LockScreenCopyStatus(settings: settings, handOff: handOff) }
+        guard behavior == .tooLarge || behavior == .tooLargeNoCopy else {
+            return LockScreenCopyStatus(settings: settings, handOff: handOff)
+        }
         return LockScreenCopyStatus(handOff: handOff) {
             let real = try settings.makeSnapshot()
             // Random bytes, so the compressed copy is over the limit too.
@@ -103,10 +108,11 @@ final class SimulatedHandOff: LockScreenCopyHandOff {
     ///
     /// - Parameters:
     ///   - behavior: How it behaves.
-    ///   - earlier: The copy the simulated Lock Screen camera starts with, ignored with `noCopy`.
+    ///   - earlier: The copy the simulated Lock Screen camera starts with, ignored with `noCopy` and
+    ///     `tooLargeNoCopy`.
     init(behavior: Behavior, earlier: NopeSettingsSnapshot?) {
         self.behavior = behavior
-        stored = behavior == .noCopy ? nil : earlier
+        stored = behavior == .noCopy || behavior == .tooLargeNoCopy ? nil : earlier
     }
 
     /// Stores the copy, or throws, or waits, by the behavior.
