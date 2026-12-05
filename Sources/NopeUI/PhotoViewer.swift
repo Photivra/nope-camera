@@ -1797,6 +1797,18 @@ struct PhotoViewerActions: View {
         let isAvailable: Bool
         /// Starts the share.
         let begin: () -> Void
+
+        /// Creates the value.
+        ///
+        /// - Parameters:
+        ///   - session: The share session.
+        ///   - isAvailable: Whether the app holds the photo's files.
+        ///   - begin: Starts the share.
+        init(session: ShareSession, isAvailable: Bool, begin: @escaping () -> Void) {
+            self.session = session
+            self.isAvailable = isAvailable
+            self.begin = begin
+        }
     }
 
     /// Where the actions are drawn.

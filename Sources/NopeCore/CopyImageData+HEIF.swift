@@ -21,6 +21,20 @@ public struct HEIFLayout: Equatable, Sendable {
         /// The offset just past its last byte.
         public let end: Int
 
+        /// Creates the value.
+        ///
+        /// - Parameters:
+        ///   - type: The box's type, such as `meta`.
+        ///   - start: The offset of its first byte, its size field.
+        ///   - payloadStart: The offset of its first byte after the header (size, type and any 64-bit size).
+        ///   - end: The offset just past its last byte.
+        init(type: String, start: Int, payloadStart: Int, end: Int) {
+            self.type = type
+            self.start = start
+            self.payloadStart = payloadStart
+            self.end = end
+        }
+
         /// The box's bytes, header included.
         public var range: Range<Int> { start..<end }
     }
@@ -32,6 +46,16 @@ public struct HEIFLayout: Equatable, Sendable {
         public let offset: Int
         /// The length in bytes; never zero.
         public let length: Int
+
+        /// Creates the value.
+        ///
+        /// - Parameters:
+        ///   - offset: The offset, from the base the construction method names (the file for method 0, `idat`'s payload for method 1), the item's base offset included.
+        ///   - length: The length in bytes; never zero.
+        init(offset: Int, length: Int) {
+            self.offset = offset
+            self.length = length
+        }
     }
 
     /// Where one item's data is (`iloc`, ISO/IEC 14496-12, 8.11.3).
@@ -45,6 +69,20 @@ public struct HEIFLayout: Equatable, Sendable {
         public let baseOffset: Int
         /// The extents, in order.
         public let extents: [Extent]
+
+        /// Creates the value.
+        ///
+        /// - Parameters:
+        ///   - id: The item's ID.
+        ///   - constructionMethod: 0 for offsets in the file, 1 for offsets in `idat`. Method 2 (offsets in another item) is refused when the layout is read.
+        ///   - baseOffset: The item's base offset as written. ``Extent/offset`` already includes it.
+        ///   - extents: The extents, in order.
+        init(id: Int, constructionMethod: Int, baseOffset: Int, extents: [Extent]) {
+            self.id = id
+            self.constructionMethod = constructionMethod
+            self.baseOffset = baseOffset
+            self.extents = extents
+        }
     }
 
     /// The field sizes of the `iloc` box, which a rewritten box keeps.
@@ -59,6 +97,22 @@ public struct HEIFLayout: Equatable, Sendable {
         public let baseOffsetSize: Int
         /// The size of each extent index in bytes (versions 1 and 2): 0, 4 or 8.
         public let indexSize: Int
+
+        /// Creates the value.
+        ///
+        /// - Parameters:
+        ///   - version: The box's version: 0, 1 or 2.
+        ///   - offsetSize: The size of each extent offset in bytes: 0, 4 or 8.
+        ///   - lengthSize: The size of each extent length in bytes: 0, 4 or 8.
+        ///   - baseOffsetSize: The size of each base offset in bytes: 0, 4 or 8.
+        ///   - indexSize: The size of each extent index in bytes (versions 1 and 2): 0, 4 or 8.
+        init(version: Int, offsetSize: Int, lengthSize: Int, baseOffsetSize: Int, indexSize: Int) {
+            self.version = version
+            self.offsetSize = offsetSize
+            self.lengthSize = lengthSize
+            self.baseOffsetSize = baseOffsetSize
+            self.indexSize = indexSize
+        }
     }
 
     /// The most boxes read at one level, and the most items, before the file is refused.
@@ -81,6 +135,18 @@ public struct HEIFLayout: Equatable, Sendable {
         public let type: String
         /// The `infe` box.
         public let box: Box
+
+        /// Creates the value.
+        ///
+        /// - Parameters:
+        ///   - id: The item's ID.
+        ///   - type: The item's type, such as `hvc1`, `grid`, `Exif` or `mime`.
+        ///   - box: The `infe` box.
+        init(id: Int, type: String, box: Box) {
+            self.id = id
+            self.type = type
+            self.box = box
+        }
     }
 
     /// The entries of `iinf`, in file order.

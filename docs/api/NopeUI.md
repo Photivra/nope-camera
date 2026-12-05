@@ -22333,8 +22333,10 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 @MainActor struct PhotoViewerActions
 ```
 
-Close, Photo Details and Open in Photos. Open in Photos is left out where the app can't open
-Photos (the Lock Screen camera).
+Close, Photo Details, Share… and Open in Photos. Open in Photos is left out where the app can't
+open Photos, and Share… where it can't share (the Lock Screen camera). While the photo shown
+has no held file, Share… is dimmed in place and string 106 is a line under the controls
+(issue #132; docs/design/release-1.1.md, 7.7).
 
 ## `PhotoViewerActions/Arrangement`
 
@@ -22376,6 +22378,61 @@ case stacked
 
 Close leading where Last Photo is, the two actions trailing (iPhone in portrait).
 
+## `PhotoViewerActions/Share`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+struct Share
+```
+
+Share… for the photo shown.
+
+## `PhotoViewerActions/Share/begin`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+let begin: () -> Void
+```
+
+Starts the share.
+
+## `PhotoViewerActions/Share/init(session:isAvailable:begin:)`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+init(session: ShareSession, isAvailable: Bool, begin: @escaping () -> Void)
+```
+
+Creates the value.
+
+- Parameters:
+  - session: The share session.
+  - isAvailable: Whether the app holds the photo's files.
+  - begin: Starts the share.
+
+## `PhotoViewerActions/Share/isAvailable`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+let isAvailable: Bool
+```
+
+Whether the app holds the photo's files.
+
+## `PhotoViewerActions/Share/session`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+let session: ShareSession
+```
+
+The share session.
+
 ## `PhotoViewerActions/arrangement`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
@@ -22394,7 +22451,7 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 @MainActor var body: some View { get }
 ```
 
-The actions.
+The actions, and the line that says why Share… is unavailable.
 
 ## `PhotoViewerActions/close`
 
@@ -22406,12 +22463,12 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 Closes the viewer.
 
-## `PhotoViewerActions/init(arrangement:openPhoto:showDetails:close:)`
+## `PhotoViewerActions/init(arrangement:openPhoto:share:showDetails:close:)`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 ```swift
-@MainActor init(arrangement: Arrangement, openPhoto: (() -> Void)?, showDetails: @escaping () -> Void, close: @escaping () -> Void)
+@MainActor init(arrangement: Arrangement, openPhoto: (() -> Void)?, share: Share? = nil, showDetails: @escaping () -> Void, close: @escaping () -> Void)
 ```
 
 Creates the actions.
@@ -22419,6 +22476,7 @@ Creates the actions.
 - Parameters:
   - arrangement: Where the actions are drawn.
   - openPhoto: Opens Photos, or `nil` to leave Open in Photos out.
+  - share: Share… for the photo shown, or `nil` to leave it out.
   - showDetails: Opens Photo Details for the photo shown.
   - close: Closes the viewer.
 
@@ -22431,6 +22489,16 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 ```
 
 Opens Photos, or `nil`.
+
+## `PhotoViewerActions/share`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor let share: Share?
+```
+
+Share… for the photo shown, or `nil` to leave it out.
 
 ## `PhotoViewerActions/showDetails`
 
@@ -24709,7 +24777,8 @@ master switch that was also on the Settings list).
 
 Sections, in order: Remove All Optional Details with its explanation; Location, with the
 access notice and Open Settings under it when access is refused; Other Details, one switch
-per other optional item with what turning it off costs; Standard File Tags (outside the
+per other optional item with what turning it off costs, and Neutral File Names under Date and
+Time (issue #133; docs/plans/1.1.0.md, decision 40); Standard File Tags (outside the
 master switch, on by default); Always Saved, the items every file keeps, each locked with the
 reason. The signing switch is on the Settings list itself, outside the master switch. All wording is a privacy claim, so it lives in
 `Honesty.xcstrings` (AGENTS.md, "Honesty wording is kept apart"). The rules are in
@@ -28582,6 +28651,16 @@ case detailsMakerNotes
 
 Maker Notes.
 
+## `SettingsID/detailsNeutralFileNames`
+
+public, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+case detailsNeutralFileNames
+```
+
+The Neutral File Names switch (issue #133), under Date and Time (decision 40).
+
 ## `SettingsID/detailsRemoveAll`
 
 public, declared in `Sources/NopeUI/SettingsSearch.swift`
@@ -29129,6 +29208,16 @@ case startInCleanView
 
 The Start in Clean View switch.
 
+## `SettingsID/whenSharing`
+
+public, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+case whenSharing
+```
+
+The When Sharing row and page (issue #132), after Sign Each Photo.
+
 ## `SettingsNavigation`
 
 internal, declared in `Sources/NopeUI/SettingsSearch.swift`
@@ -29366,6 +29455,16 @@ case presets
 
 Presets.
 
+## `SettingsPage/whenSharing`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+case whenSharing
+```
+
+When Sharing (issue #132).
+
 ## `SettingsScreen`
 
 public, declared in `Sources/NopeUI/SettingsScreen.swift`
@@ -29380,8 +29479,8 @@ navigation stack, opened from the camera (`docs/design/BUILD-SPEC.md`, 3.10;
 
 - Presets, always shown where the app has presets, with Factory Defaults inside;
 - Photos: Formats, HEIF and JPEG Copies, Photo Size, Mirror Front Camera;
-- Privacy: Details in Each Photo, Sign Each Photo, Assistant Access (issue #82), last in the
-  group;
+- Privacy: Details in Each Photo, Sign Each Photo, When Sharing (issue #132), Assistant Access
+  (issue #82), last in the group;
 - Camera: Fast Shutter, Focus on Faces, Pinch (with two or more rear lenses), Shutter Sound,
   Burst Limit;
 - Screen: Start in Clean View, Viewfinder Overlays, Show Processed Marker, Night Mode, Keep
@@ -30387,6 +30486,16 @@ static let more: LocalizedStringResource
 
 "More".
 
+## `SettingsText/neutralFileNames`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+static let neutralFileNames: LocalizedStringResource
+```
+
+"Neutral File Names" (string 110).
+
 ## `SettingsText/nightMode`
 
 internal, declared in `Sources/NopeUI/SettingsSearch.swift`
@@ -30676,6 +30785,16 @@ An item's name, as its row shows it.
 - Parameter id: The item.
 - Returns: The localized name.
 
+## `SettingsText/whenSharing`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+static let whenSharing: LocalizedStringResource
+```
+
+"When Sharing" (string 101).
+
 ## `SettingsValueLabel`
 
 internal, declared in `Sources/NopeUI/SettingsScreen.swift`
@@ -30749,6 +30868,922 @@ internal, declared in `Sources/NopeUI/SettingsScreen.swift`
 ```
 
 The row's value.
+
+## `ShareButton`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor struct ShareButton<Content> where Content : View
+```
+
+Share… in the viewer, with what hangs on it: the location confirmation and the system's share
+sheet, both anchored to the button on iPad (docs/design/release-1.1.md, 7.7). Dimmed in place,
+with string 106 as its hint, when the app no longer holds the photo's file.
+
+## `ShareButton/begin`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor let begin: () -> Void
+```
+
+Starts the share.
+
+## `ShareButton/body`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The button.
+
+## `ShareButton/init(session:isAvailable:begin:label:)`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor init(session: ShareSession, isAvailable: Bool, begin: @escaping () -> Void, label: @escaping () -> Content)
+```
+
+Creates the value.
+
+- Parameters:
+  - session: The share session.
+  - isAvailable: Whether the photo shown can be shared now.
+  - begin: Starts the share.
+  - label: The button's look.
+
+## `ShareButton/isAvailable`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor let isAvailable: Bool
+```
+
+Whether the photo shown can be shared now.
+
+## `ShareButton/label`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor let label: () -> Content
+```
+
+The button's look.
+
+## `ShareButton/session`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor let session: ShareSession
+```
+
+The share session.
+
+## `ShareFileNameRow`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+@MainActor struct ShareFileNameRow
+```
+
+The file name row (string 51): "File name", the names, and the note. VoiceOver reads the
+kind of name as the label and the name as the value (string 242).
+
+## `ShareFileNameRow/body`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The row.
+
+## `ShareFileNameRow/formats`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+@MainActor let formats: [PhotoFormat]
+```
+
+The files' formats.
+
+## `ShareFileNameRow/init(name:formats:)`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+@MainActor init(name: ExportFileName, formats: [PhotoFormat])
+```
+
+Creates the row.
+
+- Parameters:
+  - name: The name.
+  - formats: The files' formats.
+
+## `ShareFileNameRow/name`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+@MainActor let name: ExportFileName
+```
+
+The name.
+
+## `ShareFlowSheet`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor struct ShareFlowSheet
+```
+
+The step and the summary sheet: the share step (Ask Each Time), "Making the copy…", the
+summary, or why nothing was shared (docs/design/release-1.1.md, 7.3, 7.4 and 7.7; figure
+`release-1.1/share-copy.svg`, panels B and C).
+
+Continue and Close are rows at the end of the content, never pinned over it, as Done is in
+the other sheets. The step has no default action, so Return and the VoiceOver magic tap
+choose nothing; Escape cancels.
+
+## `ShareFlowSheet/body`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The sheet.
+
+## `ShareFlowSheet/init(session:)`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor init(session: ShareSession)
+```
+
+Creates the value.
+
+- Parameter session: The share session.
+
+## `ShareFlowSheet/session`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor let session: ShareSession
+```
+
+The share session.
+
+## `ShareOptionRow`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor struct ShareOptionRow
+```
+
+One option of the share step: its name and what it shares, with a checkmark and the selected
+trait once chosen, never color alone (docs/design/release-1.1.md, 7.6). The name wraps at the
+largest text sizes and never truncates.
+
+## `ShareOptionRow/body`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The row.
+
+## `ShareOptionRow/choose`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor let choose: () -> Void
+```
+
+Chooses it.
+
+## `ShareOptionRow/explanation`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor let explanation: Text
+```
+
+What it shares.
+
+## `ShareOptionRow/init(title:explanation:isSelected:choose:)`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor init(title: Text, explanation: Text, isSelected: Bool, choose: @escaping () -> Void)
+```
+
+Creates the value.
+
+- Parameters:
+  - title: The option's name.
+  - explanation: What it shares.
+  - isSelected: Whether it is chosen.
+  - choose: Chooses it.
+
+## `ShareOptionRow/isSelected`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor let isSelected: Bool
+```
+
+Whether it is chosen.
+
+## `ShareOptionRow/title`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor let title: Text
+```
+
+The option's name.
+
+## `ShareSession`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor final class ShareSession
+```
+
+One share from the Last Photo viewer while its screens are shown: the `ShareCopy` and the
+effects it asks for, run through `CameraModel.perform(_:)` (issue #132).
+
+The viewer holds one. Share… starts a share for the photo shown; each screen sends the
+person's actions; ``end()`` ends whatever is under way when the viewer closes. The staging of
+files that follows a sheet waits until the sheet has gone, so the system's share sheet can be
+presented.
+
+## `ShareSession/begin(_:)`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor func begin(_ id: Int)
+```
+
+Starts a share of a photo.
+
+- Parameter id: The photo's `SessionPhoto.id`.
+
+## `ShareSession/end()`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor func end()
+```
+
+Ends the share, removing its files: the viewer is closing.
+
+## `ShareSession/init(model:)`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor init(model: CameraModel)
+```
+
+Creates a session.
+
+- Parameter model: The camera model.
+
+## `ShareSession/model`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor let model: CameraModel
+```
+
+The camera model.
+
+## `ShareSession/screen`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor var screen: ShareCopy.Screen { get }
+```
+
+What the share shows now, or `ShareCopy.Screen.ended` without one.
+
+## `ShareSession/send(_:)`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor func send(_ event: ShareCopy.Event)
+```
+
+Sends an event to the share.
+
+- Parameter event: What happened.
+
+## `ShareSession/share`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor var share: ShareCopy? { get set }
+```
+
+The share under way, or `nil`.
+
+## `ShareSession/sheetDidDismiss()`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor func sheetDidDismiss()
+```
+
+Runs the effects held while the sheet went away.
+
+## `ShareSession/sheetURLs`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor var sheetURLs: [URL]? { get }
+```
+
+The staged files while the system's share sheet is wanted, or `nil`.
+
+## `ShareSession/showsSheet`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor var showsSheet: Bool { get }
+```
+
+Whether the step or the summary sheet is shown.
+
+## `ShareSheetAnchor`
+
+internal, declared in `Sources/NopeUI/ShareSheet.swift`
+
+```swift
+@MainActor struct ShareSheetAnchor
+```
+
+The system share sheet for a share's staged files (issue #132; docs/design/release-1.1.md,
+7.3 and 7.7), anchored to the view it is the background of: on iPad it points at Share….
+
+The sheet is the system's. The actions removed from it are decision 38 of docs/plans/1.1.0.md
+(``excludedActivityTypes``): Copy, because the app has no clipboard action; Save Image, which
+would save a second copy to Photos; Assign to Contact; and Print. The sheet isn't red in Night
+Mode, like the system keyboard. When it closes, finished or canceled, ``ShareSheetAnchor/close``
+runs: the app doesn't know what the receiving app did (7.7).
+
+Debug hook (docs/plans/1.1.0.md, 3.9): in a Debug build the sheet holds one hidden element,
+`share.sheet.record`, whose label lists the file names and the removed actions, so a UI test
+can assert what was presented without driving the system's sheet.
+
+## `ShareSheetAnchor/AnchorController`
+
+internal, declared in `Sources/NopeUI/ShareSheet.swift`
+
+```swift
+@MainActor final class AnchorController
+```
+
+The view controller the sheet is presented from.
+
+## `ShareSheetAnchor/AnchorController/close`
+
+internal, declared in `Sources/NopeUI/ShareSheet.swift`
+
+```swift
+@MainActor var close: () -> Void
+```
+
+Called when the sheet closes.
+
+## `ShareSheetAnchor/AnchorController/dismissSheet()`
+
+internal, declared in `Sources/NopeUI/ShareSheet.swift`
+
+```swift
+@MainActor func dismissSheet()
+```
+
+Closes the sheet when the share was ended another way (the viewer closed).
+
+## `ShareSheetAnchor/AnchorController/present(_:)`
+
+internal, declared in `Sources/NopeUI/ShareSheet.swift`
+
+```swift
+@MainActor func present(_ urls: [URL])
+```
+
+Presents the sheet for some files, once: when the viewer is still presenting
+something that is going away (a step, a confirmation), after it has gone.
+
+- Parameter urls: The files.
+
+## `ShareSheetAnchor/AnchorController/record(of:)`
+
+internal, declared in `Sources/NopeUI/ShareSheet.swift`
+
+```swift
+@MainActor static func record(of urls: [URL]) -> UIView
+```
+
+The debug hook: a hidden element whose label lists the file names and the removed
+actions, such as `8F3K2QXD.heic | excluded: com.apple.UIKit.activity.CopyToPasteboard, …`.
+
+- Parameter urls: The files.
+- Returns: The element.
+
+## `ShareSheetAnchor/close`
+
+internal, declared in `Sources/NopeUI/ShareSheet.swift`
+
+```swift
+@MainActor let close: () -> Void
+```
+
+Called once when the sheet closes, finished or canceled.
+
+## `ShareSheetAnchor/excludedActivityTypes`
+
+internal, declared in `Sources/NopeUI/ShareSheet.swift`
+
+```swift
+@MainActor static let excludedActivityTypes: [UIActivity.ActivityType]
+```
+
+The actions removed from the sheet (decision 38).
+
+## `ShareSheetAnchor/init(urls:close:)`
+
+internal, declared in `Sources/NopeUI/ShareSheet.swift`
+
+```swift
+@MainActor init(urls: [URL]?, close: @escaping () -> Void)
+```
+
+Creates the anchor.
+
+- Parameters:
+  - urls: The files to share, or `nil` while no sheet is wanted.
+  - close: Called once when the sheet closes, finished or canceled.
+
+## `ShareSheetAnchor/makeUIViewController(context:)`
+
+internal, declared in `Sources/NopeUI/ShareSheet.swift`
+
+```swift
+@MainActor func makeUIViewController(context: Context) -> AnchorController
+```
+
+Makes the anchor: an empty view controller the sheet is presented from.
+
+- Parameter context: The representable's context.
+- Returns: The anchor.
+
+## `ShareSheetAnchor/updateUIViewController(_:context:)`
+
+internal, declared in `Sources/NopeUI/ShareSheet.swift`
+
+```swift
+@MainActor func updateUIViewController(_ controller: AnchorController, context: Context)
+```
+
+Presents the sheet when files arrive, and closes it when they are taken away.
+
+- Parameters:
+  - controller: The anchor.
+  - context: The representable's context.
+
+## `ShareSheetAnchor/urls`
+
+internal, declared in `Sources/NopeUI/ShareSheet.swift`
+
+```swift
+@MainActor let urls: [URL]?
+```
+
+The files to share, or `nil` while no sheet is wanted.
+
+## `ShareText`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+enum ShareText
+```
+
+The words of the share step and the summary (issue #132; docs/design/release-1.1.md, 7.3,
+7.4 and 7.7; strings 31 to 34, 51, 104 to 109, 238 to 240 and 242).
+
+## `ShareText/asSaved`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var asSaved: Text { get }
+```
+
+"As Saved", the second option of the step (string 102's name).
+
+## `ShareText/asSavedExplanation`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var asSavedExplanation: Text { get }
+```
+
+What the second option shares (string 31).
+
+## `ShareText/cancel`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var cancel: Text { get }
+```
+
+"Cancel".
+
+## `ShareText/chooseOne`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var chooseOne: Text { get }
+```
+
+"Choose one to continue.", under Continue before a choice (string 240).
+
+## `ShareText/close`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var close: Text { get }
+```
+
+"Close", the only action after a failure (string 239).
+
+## `ShareText/failure(_:)`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static func failure(_ failure: ShareWithoutDetails.Failure) -> Text
+```
+
+Why nothing was shared (string 239 or 34).
+
+- Parameter failure: Why.
+- Returns: The sentence.
+
+## `ShareText/fileName`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var fileName: Text { get }
+```
+
+"File name", the row's title (string 51).
+
+## `ShareText/fileNameLabel(_:)`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static func fileNameLabel(_ name: ExportFileName) -> Text
+```
+
+The file name row's VoiceOver label (string 242): a random name read letter by letter is
+slow and of no use, so the label says which kind it is and the name is the value.
+
+- Parameter name: The name.
+- Returns: The label.
+
+## `ShareText/fileNameNote`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var fileNameNote: Text { get }
+```
+
+The note under the file name (string 51).
+
+## `ShareText/fileNames(_:formats:)`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static func fileNames(_ name: ExportFileName, formats: [PhotoFormat]) -> String
+```
+
+The file names of a share: the name with each file's extension, such as
+`8F3K2QXD.dng, 8F3K2QXD.heic`.
+
+- Parameters:
+  - name: The name.
+  - formats: The files' formats.
+- Returns: The names, joined.
+
+## `ShareText/inTheCopy`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var inTheCopy: Text { get }
+```
+
+"In the Copy", the heading of the rows (string 109).
+
+## `ShareText/locationTitle(fileCount:)`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static func locationTitle(fileCount: Int) -> Text
+```
+
+The location confirmation's title: one file (string 31b) or a pair (string 238).
+
+- Parameter fileCount: How many files are shared.
+- Returns: The title.
+
+## `ShareText/makingCopy`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var makingCopy: Text { get }
+```
+
+"Making the copy…" (string 239).
+
+## `ShareText/notInTheFile`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var notInTheFile: Text { get }
+```
+
+"Not in the file" (string 109): the saved file didn't hold the detail.
+
+## `ShareText/notSigned`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var notSigned: Text { get }
+```
+
+Why the copy isn't signed (string 32), when the saved file was.
+
+## `ShareText/note`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var note: Text { get }
+```
+
+The note under the choices and on the summary (string 105).
+
+## `ShareText/proceed`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var proceed: Text { get }
+```
+
+"Continue" (string 108).
+
+## `ShareText/removed`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var removed: Text { get }
+```
+
+"Removed" (string 109): the saved file held the detail and the copy doesn't.
+
+## `ShareText/share`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var share: Text { get }
+```
+
+"Share…", the viewer's button (string 104).
+
+## `ShareText/shareAction`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var shareAction: Text { get }
+```
+
+"Share", the confirming button of the location confirmation (string 31b).
+
+## `ShareText/signature`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var signature: Text { get }
+```
+
+"Signature", the summary's row after the details.
+
+## `ShareText/stepTitle`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var stepTitle: Text { get }
+```
+
+"Share a Copy", the share step's title (string 108).
+
+## `ShareText/summaryTitle`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var summaryTitle: Text { get }
+```
+
+The summary's title (string 109).
+
+## `ShareText/unavailable`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var unavailable: Text { get }
+```
+
+Why Share… is unavailable (string 106).
+
+## `ShareText/whatStays`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var whatStays: Text { get }
+```
+
+"What Stays in the File" (string 109).
+
+## `ShareText/whatStaysBody`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var whatStaysBody: Text { get }
+```
+
+What stays (string 33).
+
+## `ShareText/withoutOptionalDetails`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var withoutOptionalDetails: Text { get }
+```
+
+"Share Without Optional Details", the first option of the step (string 31).
+
+## `ShareText/withoutOptionalDetailsExplanation`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var withoutOptionalDetailsExplanation: Text { get }
+```
+
+What the first option shares (string 31).
+
+## `ShareUnavailableLine`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor struct ShareUnavailableLine
+```
+
+String 106 under the viewer's controls while the photo shown has no held file, in the place
+and style of the viewer's own messages (docs/design/release-1.1.md, 7.7).
+
+## `ShareUnavailableLine/body`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The line.
+
+## `ShareUnavailableLine/init()`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the line.
+
+## `ShareWithoutDetailsSummary`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+@MainActor struct ShareWithoutDetailsSummary
+```
+
+The summary of a copy without optional details: one row per optional detail in the order
+of the Details in Each Photo page, "Removed" or "Not in the file"; Signature, with string 32
+when the saved file was signed; the file name; and What Stays in the File
+(docs/design/release-1.1.md, 7.4 and 7.7; figure `release-1.1/share-copy.svg`, panel C).
+
+Each row reads as label and value ("Location, not in the file"), and goes label above value
+at the largest text sizes (``DetailRow``).
+
+## `ShareWithoutDetailsSummary/body`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The sections.
+
+## `ShareWithoutDetailsSummary/init(summary:)`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+@MainActor init(summary: ShareWithoutDetails.Summary)
+```
+
+Creates the summary's sections.
+
+- Parameter summary: The summary.
+
+## `ShareWithoutDetailsSummary/summary`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+@MainActor let summary: ShareWithoutDetails.Summary
+```
+
+The summary.
 
 ## `SheetPresentationAction`
 
@@ -34324,6 +35359,87 @@ internal, declared in `Sources/NopeUI/CameraWarnings.swift`
 The styled chip.
 
 - Parameter configuration: The label and press state.
+
+## `WhenSharingSettingsView`
+
+internal, declared in `Sources/NopeUI/WhenSharingSettingRow.swift`
+
+```swift
+@MainActor struct WhenSharingSettingsView
+```
+
+The When Sharing page: the three choices and the footer (docs/design/release-1.1.md, 7.2;
+figure `release-1.1/share-copy.svg`, panel A).
+
+The choices are an inline picker, so each is a button with the selected trait on the
+current one and a checkmark, never color alone (7.6). The footer is one element after them,
+in a row of its own so it follows Dynamic Type, as on the Fast Shutter page. The page renders
+`NopeSettings.whenSharing` and changes it only through `NopeSettings.setWhenSharing(_:)`.
+
+## `WhenSharingSettingsView/body`
+
+internal, declared in `Sources/NopeUI/WhenSharingSettingRow.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The choices and the footer.
+
+## `WhenSharingSettingsView/init(settings:)`
+
+internal, declared in `Sources/NopeUI/WhenSharingSettingRow.swift`
+
+```swift
+@MainActor init(settings: NopeSettings)
+```
+
+Creates the page.
+
+- Parameter settings: The person's settings.
+
+## `WhenSharingSettingsView/settings`
+
+internal, declared in `Sources/NopeUI/WhenSharingSettingRow.swift`
+
+```swift
+@MainActor let settings: NopeSettings
+```
+
+The person's settings.
+
+## `WhenSharingText`
+
+internal, declared in `Sources/NopeUI/WhenSharingSettingRow.swift`
+
+```swift
+enum WhenSharingText
+```
+
+The words of When Sharing (issue #132; docs/design/release-1.1.md, 7.2; strings 101 to 103).
+
+## `WhenSharingText/footer`
+
+internal, declared in `Sources/NopeUI/WhenSharingSettingRow.swift`
+
+```swift
+static let footer: Text
+```
+
+The footer of the page (string 103): what each choice shares, and its limits.
+
+## `WhenSharingText/name(_:)`
+
+internal, declared in `Sources/NopeUI/WhenSharingSettingRow.swift`
+
+```swift
+static func name(_ choice: WhenSharing) -> Text
+```
+
+The name of a choice (string 102), shown on the page and as the row's value.
+
+- Parameter choice: The choice.
+- Returns: Its name.
 
 ## `WindowAppearanceAction`
 

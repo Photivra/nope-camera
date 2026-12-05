@@ -4461,6 +4461,21 @@ announced when its save is slow: series have no per-photo speech.
   - photo: The photo the camera returned: one, or a bracket's newest frame.
   - isBracket: Whether it stands for a bracket's frames.
 
+## `CameraModel/beginShare(of:)`
+
+public, declared in `Sources/NopeCore/CameraModel+Share.swift`
+
+```swift
+@MainActor func beginShare(of id: Int) -> (share: ShareCopy, effects: [ShareCopy.Effect])?
+```
+
+Starts a share of a photo, with When Sharing and Neutral File Names as ``saveSettings``
+carries them.
+
+- Parameter id: The photo's ``SessionPhoto/id``.
+- Returns: The share and its first effects, or `nil` when the model can't share or no
+  longer holds the photo's files (string 106).
+
 ## `CameraModel/bracketDidChange(after:)`
 
 internal, declared in `Sources/NopeCore/CameraModel+Bracket.swift`
@@ -4671,6 +4686,32 @@ astro run runs, which pressing the shutter stops. Not while a burst's last photo
 being saved: a new burst waits for them (docs/design/BURST.md, decision 9). In the
 Interval drive mode, not while the interval is as long as the series' time or longer
 (``IntervalBlocker/intervalNotShorterThanTime``): the shutter would start nothing.
+
+## `CameraModel/canShare`
+
+public, declared in `Sources/NopeCore/CameraModel+Share.swift`
+
+```swift
+@MainActor var canShare: Bool { get }
+```
+
+Whether this model can share at all: its save pipeline has share staging
+(``PhotoSaver/shareStaging``). Without it the viewer offers no Share…, as in the Lock
+Screen camera.
+
+## `CameraModel/canShare(_:)`
+
+public, declared in `Sources/NopeCore/CameraModel+Share.swift`
+
+```swift
+@MainActor func canShare(_ id: Int) -> Bool
+```
+
+Whether the photo shown can be shared now: the model can share and holds its files. When
+it can share but holds no file, the viewer shows Share… dimmed with string 106.
+
+- Parameter id: The photo's ``SessionPhoto/id``.
+- Returns: `true` when Share… is available.
 
 ## `CameraModel/canTakeNextPhoto`
 
@@ -5186,6 +5227,23 @@ public, declared in `Sources/NopeCore/CameraModel.swift`
 
 The last heat level the backend reported. Keep Screen On reads it, to dim sooner when the
 phone is hot (``KeepScreenOnConditions/heatLevel``, issue #119).
+
+## `CameraModel/holdSavedFiles(_:)`
+
+internal, declared in `Sources/NopeCore/CameraModel+Share.swift`
+
+```swift
+@MainActor func holdSavedFiles(_ files: [PhotoFile])
+```
+
+Holds the files of the newest photo in ``sessionPhotos`` for sharing. Nothing is held in
+the background, or by a model that can't share.
+
+Privacy (AGENTS.md, "Photos never linger"): the files stay in memory only, and go when the
+app leaves the foreground or memory runs low (``SessionPhotos/releasePreviews()``).
+
+- Parameter files: The files exactly as they were added to Photos
+  (``PhotoSaver/saveReturningFiles(_:settings:captureDuration:distortionCorrection:makesPreview:)``).
 
 ## `CameraModel/holdsBackLevelTap`
 
@@ -5834,6 +5892,22 @@ photos at once (``saveFailures``) shows the newest of them that was not saved.
 
 It never stands for a saved photo: ``sessionPhotos`` and ``lastPressPhotos`` hold saved
 photos only, and ``captureStatus`` keeps its meaning for interfaces that ignore this.
+
+## `CameraModel/perform(_:)`
+
+public, declared in `Sources/NopeCore/CameraModel+Share.swift`
+
+```swift
+@MainActor func perform(_ effect: ShareCopy.Effect) async -> ShareCopy.Event?
+```
+
+Runs one effect of a share.
+
+The copy is made and the files are written off the main actor, by the pipeline's share
+staging: a large RAW takes a moment either way.
+
+- Parameter effect: The effect.
+- Returns: The event to send to the share, or `nil` for none.
 
 ## `CameraModel/perform(_:inbox:settings:presets:)`
 
@@ -9599,6 +9673,97 @@ let values: [Double]
 
 The values, smallest first. Never empty.
 
+## `CopyImageAccount`
+
+public, declared in `Sources/NopeCore/CopyImageData.swift`
+
+```swift
+struct CopyImageAccount
+```
+
+What every byte of a file is: image data, metadata the project's own reader reads, or
+structure the format requires (issue #132; review finding F6 of docs/plans/1.1.0.md, 3.9).
+
+Privacy rule (AGENTS.md, "Metadata is allowlisted and verified"): a copy without optional
+details is shared only when its read-back passes the plan's allowlist, its image data equals
+the saved file's byte for byte, and no byte of it is left over. A byte the reader doesn't read
+could hold anything, so a file with one is never shared (fail closed).
+
+## `CopyImageAccount/imageData`
+
+public, declared in `Sources/NopeCore/CopyImageData.swift`
+
+```swift
+let imageData: [Data]
+```
+
+The file's image data, in file order:
+- DNG: the RAW image data of IFD0 (its strips or tiles, joined), then the JPEG picture of
+  the preview for file browsers when there is one (issue #131);
+- HEIF: the data of every coded image item (each `hvc1` tile and the `grid` descriptor),
+  in item order, then each item property box (`hvcC`, `ispe`, `colr` and the others in
+  `ipco`), byte for byte;
+- JPEG: every segment from the first one that isn't application data or a comment (the
+  quantization and Huffman tables, the frame header, each scan with its entropy-coded data)
+  to the end of the image.
+
+## `CopyImageAccount/init(imageData:unaccountedByteCount:)`
+
+public, declared in `Sources/NopeCore/CopyImageData.swift`
+
+```swift
+init(imageData: [Data], unaccountedByteCount: Int)
+```
+
+Creates an account.
+
+- Parameters:
+  - imageData: The image data, in file order.
+  - unaccountedByteCount: The bytes left over.
+
+## `CopyImageAccount/unaccountedByteCount`
+
+public, declared in `Sources/NopeCore/CopyImageData.swift`
+
+```swift
+let unaccountedByteCount: Int
+```
+
+How many bytes are neither image data, nor metadata the reader reads, nor structure the
+format requires (a header, a directory's entry table, a box header, word-alignment
+padding). Zero for a file every byte of which is accounted for.
+
+## `CopyImageData`
+
+public, declared in `Sources/NopeCore/CopyImageData.swift`
+
+```swift
+enum CopyImageData
+```
+
+Splits a saved file or a copy into its image data and everything else
+(``CopyImageAccount``).
+
+The parsers only read: they never change a byte. Each refuses a file it can't walk completely
+(a length past the end, a loop, an unknown structure in a place that must be known), and
+a refusal fails the copy closed. They are fuzzed in the unit tests, as AGENTS.md asks of all
+byte-level code.
+
+## `CopyImageData/account(_:format:)`
+
+public, declared in `Sources/NopeCore/CopyImageData.swift`
+
+```swift
+static func account(_ data: Data, format: PhotoFormat) -> CopyImageAccount?
+```
+
+The account of a file.
+
+- Parameters:
+  - data: The file's bytes.
+  - format: The file's format.
+- Returns: The account, or `nil` when the file can't be walked to its end.
+
 ## `Countdown`
 
 public, declared in `Sources/NopeCore/SelfTimer.swift`
@@ -10122,6 +10287,43 @@ func post()
 ```
 
 Posts the notification to every listening process.
+
+## `DetailFreeCopying`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+protocol DetailFreeCopying : Sendable
+```
+
+Writes a copy of a saved file that holds only the details of a metadata plan: the copy
+without optional details of When Sharing (issue #132; docs/design/release-1.1.md, 7.4).
+
+`NopeDevelop`'s `RAWDeveloper` writes one (`DetailFreeCopyWriter`): HEIF and JPEG through
+ImageIO's lossless metadata copy (`CGImageDestinationCopyImageSource`), DNG by rewriting the
+file's directories around its unchanged image data. ``PhotoSaver`` asks its developer for one
+when the developer conforms; without one, no copy can be made and the share step says so.
+
+Privacy rule (AGENTS.md, "Fail closed"): what the writer returns is never trusted. The copy
+is read back with the project's own reader and shared only if it passes the plan's allowlist,
+its image data equals the saved file's byte for byte, and every byte is accounted for
+(``CopyImageData``).
+
+## `DetailFreeCopying/detailFreeCopy(of:plan:)`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+func detailFreeCopy(of file: PhotoFile, plan: MetadataPlan) -> PhotoFile?
+```
+
+A copy of a saved file with only the plan's details.
+
+- Parameters:
+  - file: The saved file, as it was added to Photos.
+  - plan: The plan of the copy: every optional detail removed, with the person's Standard
+    File Tags choice (``ShareWithoutDetails/settings(from:)``).
+- Returns: The copy, unsigned, or `nil` when it can't be made for this file.
 
 ## `DevelopedFileOptions`
 
@@ -11748,6 +11950,162 @@ The rate at Fast, in photos a second, below which Slow isn't offered on a lens: 
 second (owner decision 3, docs/design/BURST.md, 2026-11-18). Below it, Slow at up to 2 a
 second would barely differ from Fast. Measured in this session; no figure is assumed for
 a device.
+
+## `ExportFileName`
+
+public, declared in `Sources/NopeCore/ExportFileName.swift`
+
+```swift
+struct ExportFileName
+```
+
+The name the app gives a file it hands on: a shared file or copy (issue #132), and each photo
+saved to Photos (`PHAssetResourceCreationOptions.originalFilename`; docs/plans/1.1.0.md, 3.10
+and 4.5, row R7).
+
+The rule (docs/design/release-1.1.md, section 8): a name carries the date and time only when
+the Date and Time detail is in the file, and Neutral File Names is off. Otherwise the name is
+random (``NeutralFileName``) and new every time. The two files of a RAW pair share one base
+name with their own extensions.
+
+Privacy rule: the name is decided from the files as written, their read-back
+(``MetadataInventory``), never from the settings at the time, so a settings change while a
+photo waits to be saved can't give an undated file a dated name, and a copy without optional
+details never has one.
+
+## `ExportFileName/base`
+
+public, declared in `Sources/NopeCore/ExportFileName.swift`
+
+```swift
+let base: String
+```
+
+The name without an extension: `2026-11-22 14.03.07` or `8F3K2QXD`.
+
+## `ExportFileName/date(in:)`
+
+internal, declared in `Sources/NopeCore/ExportFileName.swift`
+
+```swift
+static func date(in inventory: MetadataInventory) -> String?
+```
+
+One file's date and time as a name, or `nil` when it holds none.
+
+- Parameter inventory: The file's read-back.
+- Returns: `YYYY-MM-DD HH.MM.SS`, or `nil`.
+
+## `ExportFileName/dateTime`
+
+internal, declared in `Sources/NopeCore/ExportFileName.swift`
+
+```swift
+static let dateTime: MetadataAllowlist.TagID
+```
+
+`DateTime` in the primary directory (TIFF 6.0, tag `0x0132`).
+
+## `ExportFileName/dateTimeOriginal`
+
+internal, declared in `Sources/NopeCore/ExportFileName.swift`
+
+```swift
+static let dateTimeOriginal: MetadataAllowlist.TagID
+```
+
+`DateTimeOriginal` in the Exif directory (EXIF 3.0, tag `0x9003`).
+
+## `ExportFileName/datedBase(of:)`
+
+internal, declared in `Sources/NopeCore/ExportFileName.swift`
+
+```swift
+static func datedBase(of inventories: [MetadataInventory]) -> String?
+```
+
+The files' date and time as a name, `YYYY-MM-DD HH.MM.SS`, to the second, with no fraction
+and no time zone (decision 41), or `nil` when any file holds no date and time, or the
+files hold different ones.
+
+The date is the file's `DateTimeOriginal`, or its `DateTime` without one, as "YYYY:MM:DD
+HH:MM:SS" (EXIF 3.0, 4.6.5). A blank date, the Exif standard's form for "unknown" that a
+DNG carries with its date switch off (``MetadataPlan/unknownDateTime``), or an empty one
+holds no date.
+
+- Parameter inventories: The files' read-backs.
+- Returns: The name, or `nil`.
+
+## `ExportFileName/fileName(for:)`
+
+public, declared in `Sources/NopeCore/ExportFileName.swift`
+
+```swift
+func fileName(for format: PhotoFormat) -> String
+```
+
+The name of one file: the base and the format's extension, such as `8F3K2QXD.heic`.
+
+- Parameter format: The file's format.
+- Returns: The file name.
+
+## `ExportFileName/init(base:isDated:)`
+
+public, declared in `Sources/NopeCore/ExportFileName.swift`
+
+```swift
+init(base: String, isDated: Bool)
+```
+
+Creates a name.
+
+- Parameters:
+  - base: The name without an extension.
+  - isDated: Whether it holds the files' date and time.
+
+## `ExportFileName/isDated`
+
+public, declared in `Sources/NopeCore/ExportFileName.swift`
+
+```swift
+let isDated: Bool
+```
+
+Whether the name holds the files' date and time, so an interface can say which kind it is
+(string 242: "File name, with the date and time" or "File name, random").
+
+## `ExportFileName/name(for:neutral:random:)`
+
+public, declared in `Sources/NopeCore/ExportFileName.swift`
+
+```swift
+static func name(for inventories: [MetadataInventory], neutral: Bool, random: () -> String = NeutralFileName.make) -> ExportFileName
+```
+
+The name for one photo's files.
+
+- Parameters:
+  - inventories: The read-back of each file that gets the name: one, or the two of a RAW
+    pair.
+  - neutral: Whether Neutral File Names is on (``NopeSettings/neutralFileNames``).
+  - random: Makes a random name; ``NeutralFileName/make()`` unless a test gives another.
+- Returns: The dated name when every file holds the same date and time and `neutral` is
+  off; otherwise a new random name.
+
+## `ExportFileName/pathExtension(for:)`
+
+public, declared in `Sources/NopeCore/ExportFileName.swift`
+
+```swift
+static func pathExtension(for format: PhotoFormat) -> String
+```
+
+The file name extension of a format: `dng`, `heic` or `jpg`, the extensions the system
+gives these types (`UTType.preferredFilenameExtension` of `com.adobe.raw-image`,
+`public.heic` and `public.jpeg`).
+
+- Parameter format: The format.
+- Returns: The extension.
 
 ## `ExposureMode`
 
@@ -14219,6 +14577,713 @@ case ten
 
 10 bits per channel: smoother gradients. The default.
 
+## `HEIFCopyAccount`
+
+internal, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+enum HEIFCopyAccount
+```
+
+The HEIF part of ``CopyImageData``: what every byte of a HEIF file is (issue #132).
+
+- Structure: every box header, `ftyp`, `meta` and the boxes inside it that only describe
+  the items (`hdlr`, `dinf`, `pitm`, `iinf`, `iref`, `iprp` with `ipma`, `iloc`).
+- Image data: the data of every item that isn't an `Exif` or XMP (`mime`) item, joined in
+  item-ID order (each `hvc1` tile and the `grid` descriptor), then each property box in
+  `ipco` (`hvcC`, `ispe`, `colr`, `irot` and the others), byte for byte.
+- Metadata: the data of the `Exif` and `mime` items, which ``HEIFReader`` reads and the
+  read-back checks.
+
+Left over: any other top-level box, an unknown box inside `meta`, a name in `hdlr` or an
+`infe` (text the reader doesn't read), and every byte of `mdat` or `idat` that no item's
+extent covers.
+
+## `HEIFCopyAccount/account(_:)`
+
+internal, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+static func account(_ bytes: [UInt8]) -> CopyImageAccount?
+```
+
+The account of a HEIF file, or `nil` when its layout can't be read
+(``HEIFLayout/init(_:)``), an item's extent is out of bounds, a file-offset extent isn't
+inside an `mdat`, or `iprp` has no single `ipco`.
+
+- Parameter bytes: The file's bytes.
+- Returns: The account, or `nil`.
+
+## `HEIFCopyAccount/coveredCount(of:)`
+
+internal, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+static func coveredCount(of ranges: [Range<Int>]) -> Int
+```
+
+How many bytes a set of ranges covers, each byte counted once.
+
+- Parameter ranges: The ranges.
+- Returns: The number of bytes in their union.
+
+## `HEIFCopyAccount/metadataItemTypes`
+
+internal, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+static let metadataItemTypes: Set<String>
+```
+
+The item types that are metadata, read by ``HEIFReader``.
+
+## `HEIFCopyAccount/structuralMetaBoxes`
+
+internal, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+static let structuralMetaBoxes: Set<String>
+```
+
+The boxes inside `meta` that only describe the items. `iprp` is accounted for apart:
+its `ipco` children are image data.
+
+## `HEIFLayout`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+struct HEIFLayout
+```
+
+The boxes and items of a HEIF file, as far as a copy without optional details needs them
+(issue #132): the top-level boxes, the boxes inside `meta`, each item's type and where its
+data is.
+
+Written from ISO/IEC 14496-12 (ISOBMFF: 4.2 boxes, 8.11.1 `meta`, 8.11.3 `iloc`, 8.11.6
+`iinf` and `infe`, 8.11.11 `idat`, 8.11.12 `iref`) and ISO/IEC 23008-12 (HEIF: 9.3 `iprp`,
+`ipco` and `ipma`). Read-only and bounds-checked. ``HEIFCopyAccount`` accounts for every byte
+with it, and `NopeDevelop`'s copy writer uses it to find the XMP item it removes; the unit
+tests fuzz it (AGENTS.md, "Prevention first").
+
+## `HEIFLayout/Box`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+struct Box
+```
+
+One box: its four-character type and where it is in the file.
+
+## `HEIFLayout/Box/end`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+let end: Int
+```
+
+The offset just past its last byte.
+
+## `HEIFLayout/Box/init(type:start:payloadStart:end:)`
+
+internal, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+init(type: String, start: Int, payloadStart: Int, end: Int)
+```
+
+Creates the value.
+
+- Parameters:
+  - type: The box's type, such as `meta`.
+  - start: The offset of its first byte, its size field.
+  - payloadStart: The offset of its first byte after the header (size, type and any 64-bit size).
+  - end: The offset just past its last byte.
+
+## `HEIFLayout/Box/payloadStart`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+let payloadStart: Int
+```
+
+The offset of its first byte after the header (size, type and any 64-bit size).
+
+## `HEIFLayout/Box/range`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+var range: Range<Int> { get }
+```
+
+The box's bytes, header included.
+
+## `HEIFLayout/Box/start`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+let start: Int
+```
+
+The offset of its first byte, its size field.
+
+## `HEIFLayout/Box/type`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+let type: String
+```
+
+The box's type, such as `meta`.
+
+## `HEIFLayout/Extent`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+struct Extent
+```
+
+One extent of an item's data, as `iloc` gives it: an offset and a length.
+
+## `HEIFLayout/Extent/init(offset:length:)`
+
+internal, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+init(offset: Int, length: Int)
+```
+
+Creates the value.
+
+- Parameters:
+  - offset: The offset, from the base the construction method names (the file for method 0, `idat`'s payload for method 1), the item's base offset included.
+  - length: The length in bytes; never zero.
+
+## `HEIFLayout/Extent/length`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+let length: Int
+```
+
+The length in bytes; never zero.
+
+## `HEIFLayout/Extent/offset`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+let offset: Int
+```
+
+The offset, from the base the construction method names (the file for method 0,
+`idat`'s payload for method 1), the item's base offset included.
+
+## `HEIFLayout/FieldReader`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+struct FieldReader
+```
+
+Reads big-endian fields one after another inside a box.
+
+## `HEIFLayout/FieldReader/bytes`
+
+internal, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+let bytes: [UInt8]
+```
+
+The file.
+
+## `HEIFLayout/FieldReader/end`
+
+internal, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+let end: Int
+```
+
+The end of the box: no field is read past it.
+
+## `HEIFLayout/FieldReader/init(bytes:position:end:)`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+init(bytes: [UInt8], position: Int, end: Int)
+```
+
+Creates a reader.
+
+- Parameters:
+  - bytes: The file.
+  - position: The offset of the first field.
+  - end: The end of the box.
+
+## `HEIFLayout/FieldReader/position`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+var position: Int
+```
+
+The offset of the next field.
+
+## `HEIFLayout/FieldReader/read(_:)`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+mutating func read(_ size: Int) -> Int?
+```
+
+Reads the next field.
+
+- Parameter size: Its size in bytes, 0 to 8; 0 reads as 0 and moves nothing.
+- Returns: The value, or `nil` when it would pass the end of the box.
+
+## `HEIFLayout/ItemEntry`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+struct ItemEntry
+```
+
+One `infe` entry of `iinf`: the item's ID and type, and the entry's box.
+
+## `HEIFLayout/ItemEntry/box`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+let box: Box
+```
+
+The `infe` box.
+
+## `HEIFLayout/ItemEntry/id`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+let id: Int
+```
+
+The item's ID.
+
+## `HEIFLayout/ItemEntry/init(id:type:box:)`
+
+internal, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+init(id: Int, type: String, box: Box)
+```
+
+Creates the value.
+
+- Parameters:
+  - id: The item's ID.
+  - type: The item's type, such as `hvc1`, `grid`, `Exif` or `mime`.
+  - box: The `infe` box.
+
+## `HEIFLayout/ItemEntry/type`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+let type: String
+```
+
+The item's type, such as `hvc1`, `grid`, `Exif` or `mime`.
+
+## `HEIFLayout/Location`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+struct Location
+```
+
+Where one item's data is (`iloc`, ISO/IEC 14496-12, 8.11.3).
+
+## `HEIFLayout/Location/baseOffset`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+let baseOffset: Int
+```
+
+The item's base offset as written. ``Extent/offset`` already includes it.
+
+## `HEIFLayout/Location/constructionMethod`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+let constructionMethod: Int
+```
+
+0 for offsets in the file, 1 for offsets in `idat`. Method 2 (offsets in another item)
+is refused when the layout is read.
+
+## `HEIFLayout/Location/extents`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+let extents: [Extent]
+```
+
+The extents, in order.
+
+## `HEIFLayout/Location/id`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+let id: Int
+```
+
+The item's ID.
+
+## `HEIFLayout/Location/init(id:constructionMethod:baseOffset:extents:)`
+
+internal, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+init(id: Int, constructionMethod: Int, baseOffset: Int, extents: [Extent])
+```
+
+Creates the value.
+
+- Parameters:
+  - id: The item's ID.
+  - constructionMethod: 0 for offsets in the file, 1 for offsets in `idat`. Method 2 (offsets in another item) is refused when the layout is read.
+  - baseOffset: The item's base offset as written. ``Extent/offset`` already includes it.
+  - extents: The extents, in order.
+
+## `HEIFLayout/LocationFormat`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+struct LocationFormat
+```
+
+The field sizes of the `iloc` box, which a rewritten box keeps.
+
+## `HEIFLayout/LocationFormat/baseOffsetSize`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+let baseOffsetSize: Int
+```
+
+The size of each base offset in bytes: 0, 4 or 8.
+
+## `HEIFLayout/LocationFormat/indexSize`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+let indexSize: Int
+```
+
+The size of each extent index in bytes (versions 1 and 2): 0, 4 or 8.
+
+## `HEIFLayout/LocationFormat/init(version:offsetSize:lengthSize:baseOffsetSize:indexSize:)`
+
+internal, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+init(version: Int, offsetSize: Int, lengthSize: Int, baseOffsetSize: Int, indexSize: Int)
+```
+
+Creates the value.
+
+- Parameters:
+  - version: The box's version: 0, 1 or 2.
+  - offsetSize: The size of each extent offset in bytes: 0, 4 or 8.
+  - lengthSize: The size of each extent length in bytes: 0, 4 or 8.
+  - baseOffsetSize: The size of each base offset in bytes: 0, 4 or 8.
+  - indexSize: The size of each extent index in bytes (versions 1 and 2): 0, 4 or 8.
+
+## `HEIFLayout/LocationFormat/lengthSize`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+let lengthSize: Int
+```
+
+The size of each extent length in bytes: 0, 4 or 8.
+
+## `HEIFLayout/LocationFormat/offsetSize`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+let offsetSize: Int
+```
+
+The size of each extent offset in bytes: 0, 4 or 8.
+
+## `HEIFLayout/LocationFormat/version`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+let version: Int
+```
+
+The box's version: 0, 1 or 2.
+
+## `HEIFLayout/boxes(in:range:)`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+static func boxes(in bytes: [UInt8], range: Range<Int>) -> [Box]?
+```
+
+Splits a range of a file into boxes.
+
+- Parameters:
+  - bytes: The file.
+  - range: The bytes to split.
+- Returns: The boxes, or `nil` when one doesn't fit or there are more than
+  ``maximumEntries``.
+
+## `HEIFLayout/data(of:)`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+func data(of location: Location) -> Data?
+```
+
+An item's data, its extents joined.
+
+- Parameter location: The item's location.
+- Returns: The bytes, or `nil` when an extent is out of bounds.
+
+## `HEIFLayout/init(_:)`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+init?(_ bytes: [UInt8])
+```
+
+Reads a file's layout.
+
+- Parameter bytes: The whole file.
+- Returns: `nil` when the file can't be read completely: a box that doesn't fit, no
+  `ftyp` first, not exactly one `meta`, `iinf` or `iloc`, more than one `idat`, an item
+  version, count or field size the standard doesn't define, an item given twice, a data
+  reference other than the file itself, construction method 2, an empty extent, or more
+  than ``maximumEntries`` boxes or items.
+
+## `HEIFLayout/integer(in:at:size:)`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+static func integer(in bytes: [UInt8], at position: Int, size: Int) -> Int?
+```
+
+Reads a big-endian unsigned integer.
+
+- Parameters:
+  - bytes: The buffer.
+  - position: The offset of the first byte.
+  - size: The number of bytes, 0 to 8; 0 reads as 0.
+- Returns: The value, or `nil` when it doesn't fit in the buffer or in an `Int`.
+
+## `HEIFLayout/itemData`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+let itemData: Box?
+```
+
+The `idat` box, or `nil` without one.
+
+## `HEIFLayout/itemEntries`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+let itemEntries: [ItemEntry]
+```
+
+The entries of `iinf`, in file order.
+
+## `HEIFLayout/itemEntries(in:iinf:)`
+
+internal, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+static func itemEntries(in bytes: [UInt8], iinf: Box) -> ([ItemEntry], Int)?
+```
+
+Reads `iinf` (version 0 or 1) and its `infe` entries (versions 2 and 3, the only ones HEIF
+uses).
+
+- Parameters:
+  - bytes: The file.
+  - iinf: The `iinf` box.
+- Returns: The entries and the length of the item names, or `nil` when an entry can't be
+  read, its count isn't the number of entries, or an ID is given twice.
+
+## `HEIFLayout/itemNameByteCount`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+let itemNameByteCount: Int
+```
+
+The length of every item name in `iinf`'s entries, without their NULs: text no reader
+reads.
+
+## `HEIFLayout/itemTypes`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+var itemTypes: [Int : String] { get }
+```
+
+Each item's type by its ID, from `iinf` (`hvc1`, `grid`, `Exif`, `mime` and so on).
+
+## `HEIFLayout/locationFormat`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+let locationFormat: LocationFormat
+```
+
+The `iloc` box's field sizes.
+
+## `HEIFLayout/locations`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+let locations: [Location]
+```
+
+Each item's location, in `iloc` order.
+
+## `HEIFLayout/locations(in:iloc:)`
+
+internal, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+static func locations(in bytes: [UInt8], iloc: Box) -> (LocationFormat, [Location])?
+```
+
+Reads `iloc` (versions 0, 1 and 2).
+
+- Parameters:
+  - bytes: The file.
+  - iloc: The `iloc` box.
+- Returns: The field sizes and each item's location, or `nil` when a field doesn't fit, a
+  size isn't 0, 4 or 8, an item is given twice, its data reference isn't the file itself,
+  its construction method is 2 or more, an extent is empty, or bytes are left in the box.
+
+## `HEIFLayout/maximumEntries`
+
+internal, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+static let maximumEntries: Int
+```
+
+The most boxes read at one level, and the most items, before the file is refused.
+
+## `HEIFLayout/meta`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+let meta: Box
+```
+
+The one `meta` box.
+
+## `HEIFLayout/metaChildren`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+let metaChildren: [Box]
+```
+
+The boxes inside `meta`, in file order.
+
+## `HEIFLayout/range(of:in:)`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+func range(of extent: Extent, in location: Location) -> Range<Int>?
+```
+
+Where an extent's bytes are in the file.
+
+- Parameters:
+  - extent: One of the location's extents.
+  - location: The item's location.
+- Returns: The range, or `nil` when it isn't inside the file (method 0) or inside `idat`'s
+  payload (method 1).
+
+## `HEIFLayout/textLength(in:from:to:)`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+static func textLength(in bytes: [UInt8], from start: Int, to end: Int) -> Int
+```
+
+The length of the text of a NUL-terminated string, without the NUL.
+
+- Parameters:
+  - bytes: The file.
+  - start: The string's first byte.
+  - end: The end of the box that holds it.
+- Returns: The number of bytes before the first NUL, or up to `end` without one; 0 when
+  `start` isn't before `end`.
+
+## `HEIFLayout/topLevel`
+
+public, declared in `Sources/NopeCore/CopyImageData+HEIF.swift`
+
+```swift
+let topLevel: [Box]
+```
+
+The top-level boxes, in file order. The first is `ftyp`.
+
 ## `HEIFReader`
 
 internal, declared in `Sources/NopeCore/HEIFReader.swift`
@@ -15489,6 +16554,46 @@ The series to run: this request's values over the chosen ones.
 
 - Parameter chosen: The series chosen in Interval Settings.
 - Returns: The settings, each value inside its allowed range.
+
+## `JPEGCopyAccount`
+
+internal, declared in `Sources/NopeCore/CopyImageData+JPEG.swift`
+
+```swift
+enum JPEGCopyAccount
+```
+
+The JPEG part of ``CopyImageData``: what every byte of a JPEG file is (issue #132).
+
+Written from ITU-T T.81, annex B (markers and segments). A JPEG file is:
+
+- the start-of-image marker, structure;
+- its application data segments (`APP0` to `APP15`), metadata: ``JPEGReader`` reads each one
+  and the read-back checks it against the allowlist;
+- the image data, from the first segment that isn't application data or a comment (the
+  quantization and Huffman tables, the frame header, each scan with its entropy-coded data)
+  to the end-of-image marker, inclusive.
+
+Everything else is left over: a comment, a fill byte, an application data or comment segment
+after the image data has started, and any byte after the end-of-image marker (where extra
+pictures of a multi-picture file live).
+
+Read-only and bounds-checked; the unit tests fuzz it (AGENTS.md, "Prevention first").
+
+## `JPEGCopyAccount/account(_:)`
+
+internal, declared in `Sources/NopeCore/CopyImageData+JPEG.swift`
+
+```swift
+static func account(_ bytes: [UInt8]) -> CopyImageAccount?
+```
+
+The account of a JPEG file, or `nil` when it can't be walked to its end-of-image marker.
+
+- Parameter bytes: The file's bytes.
+- Returns: The account, or `nil` for a file without a start-of-image marker, with a
+  segment cut off, with something other than a marker where one must be, with more than
+  ``JPEGReader/maximumSegments`` segments, or without image data or an end-of-image marker.
 
 ## `JPEGReader`
 
@@ -26852,6 +27957,72 @@ case wholeFrame
 
 The whole frame.
 
+## `NeutralFileName`
+
+public, declared in `Sources/NopeCore/NeutralFileName.swift`
+
+```swift
+enum NeutralFileName
+```
+
+A random file name: eight characters from capital letters and digits that are not easily
+confused, with nothing that names the app, such as `8F3K2QXD` (issue #133; docs/plans/
+1.1.0.md, decision 41).
+
+Privacy rule (docs/design/release-1.1.md, section 8): a name adds nothing the file doesn't
+hold. A random name is new for every file or copy, so two copies of one photo can't be
+matched by their names, and it holds no counter, which would show how many photos were taken.
+The alphabet has no 0 or 1, so a name can't hold a year of this century, a month from 10 to 12,
+or most days and times written in digits.
+
+## `NeutralFileName/alphabet`
+
+internal, declared in `Sources/NopeCore/NeutralFileName.swift`
+
+```swift
+static let alphabet: [String.Element]
+```
+
+The characters a name is made of: the digits 2 to 9 and the capital letters without I, L
+and O, which are easily confused with 1 and 0 (decision 41).
+
+## `NeutralFileName/length`
+
+internal, declared in `Sources/NopeCore/NeutralFileName.swift`
+
+```swift
+static let length: Int
+```
+
+How many characters a name has: eight (decision 41). With 31 characters that is about
+8.5 × 10¹¹ names, so two names repeat about once in a million draws of 1,300.
+
+## `NeutralFileName/make()`
+
+public, declared in `Sources/NopeCore/NeutralFileName.swift`
+
+```swift
+static func make() -> String
+```
+
+A new random name, from the system's random number generator
+(`SystemRandomNumberGenerator`, which Apple documents as cryptographically secure).
+
+- Returns: The name, without an extension.
+
+## `NeutralFileName/make(using:)`
+
+internal, declared in `Sources/NopeCore/NeutralFileName.swift`
+
+```swift
+static func make<Generator>(using generator: inout Generator) -> String where Generator : RandomNumberGenerator
+```
+
+A new random name from a given generator, for tests.
+
+- Parameter generator: The random number generator.
+- Returns: The name.
+
 ## `NightStatus`
 
 public, declared in `Sources/NopeCore/NightStatus.swift`
@@ -27643,6 +28814,16 @@ static let legacyManualControls: String
 
 The key the "Manual controls" option used before `NopeSettings`, migrated once.
 
+## `NopeSettings/Key/neutralFileNames`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let neutralFileNames: String
+```
+
+Whether Neutral File Names is on, a Boolean. In the snapshot; presets leave it out.
+
 ## `NopeSettings/Key/photoSizes`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -27671,9 +28852,10 @@ internal, declared in `Sources/NopeCore/NopeSettings.swift`
 static let presetExcludedKeys: Set<String>
 ```
 
-Every key no preset stores or applies: Assistant Access, and Shutter Sound, because
+Every key no preset stores or applies: Assistant Access; Shutter Sound, because
 applying a preset should never make the phone start or stop making a sound
-(docs/plans/1.1.0.md, decision 5).
+(docs/plans/1.1.0.md, decision 5); When Sharing, so a preset never changes what a share
+holds (3.9); and Neutral File Names (3.10).
 
 ## `NopeSettings/Key/save`
 
@@ -27756,6 +28938,18 @@ static let torchLevel: String
 ```
 
 The torch's brightness, a number from 0.01 to 1.
+
+## `NopeSettings/Key/whenSharing`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let whenSharing: String
+```
+
+What Share… shares, a ``WhenSharing`` raw value. Inside
+``SharedSettingsStore/keyPrefix``, so the Lock Screen camera's snapshot carries it;
+presets leave it out (``presetExcludedKeys``).
 
 ## `NopeSettings/apply(_:)`
 
@@ -28097,6 +29291,22 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 Whether front camera photos are saved mirrored, as the viewfinder shows them. Off by
 default.
 
+## `NopeSettings/neutralFileNames`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var neutralFileNames: Bool { get set }
+```
+
+Whether every name the app gives a file is random, also when the file holds its date and
+time (Neutral File Names, issue #133). Off by default: a name then holds the date and time
+only when the file does (``ExportFileName``).
+
+It is not a detail in the file, so Remove All Optional Details leaves it unchanged. It is
+in the Lock Screen camera's snapshot; no preset stores or changes it, and Factory Defaults
+leaves it unchanged too (docs/plans/1.1.0.md, decision 40).
+
 ## `NopeSettings/nightModeAstroDidEnd()`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -28211,25 +29421,29 @@ setting added to this type needs a line here.
 
 - Returns: `true` when any setting changed.
 
-## `NopeSettings/restore(metadata:assistant:shutterSound:)`
+## `NopeSettings/restore(metadata:assistant:shutterSound:whenSharing:neutralFileNames:)`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
 
 ```swift
-@MainActor func restore(metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?, shutterSound: Bool?)
+@MainActor func restore(metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?, shutterSound: Bool?, whenSharing: WhenSharing? = nil, neutralFileNames: Bool? = nil)
 ```
 
 Puts back the Privacy group's photo settings (Details in Each Photo, Location and Sign
-Each Photo, all held in ``metadata``), Assistant Access and Shutter Sound, after a preset
-replaced the other settings. Privacy rule (`docs/design/assistant-access.md`, 7.4): a
-preset applied through an assistant never changes a Privacy setting, and no preset changes
-Assistant Access. No saved preset changes Shutter Sound either (docs/plans/1.1.0.md,
-decision 5).
+Each Photo, all held in ``metadata``), Assistant Access, Shutter Sound, When Sharing and
+Neutral File Names, after a preset replaced the other settings. Privacy rule
+(`docs/design/assistant-access.md`, 7.4): a preset applied through an assistant never
+changes a Privacy setting, and no preset changes Assistant Access. No saved preset changes
+Shutter Sound (docs/plans/1.1.0.md, decision 5), When Sharing or Neutral File Names
+either (3.9 and 3.10).
 
 - Parameters:
   - metadata: The metadata settings to keep, or `nil` to keep the preset's.
   - assistant: The Assistant Access values to keep, or `nil` to keep the preset's.
   - shutterSound: The Shutter Sound choice to keep, or `nil` to keep the preset's.
+  - whenSharing: The When Sharing choice to keep, or `nil` to keep the preset's.
+  - neutralFileNames: The Neutral File Names choice to keep, or `nil` to keep the
+    preset's.
 
 ## `NopeSettings/save`
 
@@ -28456,6 +29670,18 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 Sets whether front camera photos are saved mirrored, and saves the change.
 
 - Parameter isOn: Whether they are mirrored.
+
+## `NopeSettings/setNeutralFileNames(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setNeutralFileNames(_ isOn: Bool)
+```
+
+Turns Neutral File Names on or off, and saves the change.
+
+- Parameter isOn: Whether every name the app gives a file is random.
 
 ## `NopeSettings/setNightMode(_:)`
 
@@ -28719,6 +29945,19 @@ Sets the torch's brightness, and saves the change.
 
 - Parameter level: The brightness, moved inside ``LightModel/torchLevelRange``.
 
+## `NopeSettings/setWhenSharing(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setWhenSharing(_ choice: WhenSharing)
+```
+
+Sets what Share… in the app shares, and saves the change. Only the When Sharing page and
+Factory Defaults change it.
+
+- Parameter choice: As Saved, Without Optional Details or Ask Each Time.
+
 ## `NopeSettings/setWritesStandardFileTags(_:)`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -28840,6 +30079,23 @@ internal, declared in `Sources/NopeCore/NopeSettings.swift`
 Turns night mode on for the astro helper, if it is off, and records that the helper did,
 so ``nightModeAstroDidEnd()`` can turn it off again. A night mode already on is left as
 it is: it is the person's.
+
+## `NopeSettings/whenSharing`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var whenSharing: WhenSharing { get set }
+```
+
+What Share… in the app shares (When Sharing, issue #132): ``WhenSharing/asSaved`` by
+default, for new installs and for people who update from 1.0.0, which stored no value
+(docs/plans/1.1.0.md, 3.9).
+
+It is in the Lock Screen camera's snapshot. No saved preset stores or changes it
+(``Key/presetExcludedKeys``); Factory Defaults sets it to As Saved. No Siri or Shortcuts
+action changes it. It applies to Share… in the app only, not to sharing from the Photos
+app.
 
 ## `NopeSettingsSnapshot`
 
@@ -31823,7 +33079,7 @@ struct PhotosPairing
 ```
 
 How a RAW and a copy were added to Photos: as one photo, the RAW with its paired copy,
-and any other copy as a photo of its own (``PhotoLibraryAsset/assets(for:pairing:)``).
+and any other copy as a photo of its own (``PhotoLibraryAsset/assets(for:pairing:name:)``).
 
 ## `PhotoDetails/PhotosPairing/init(files:pairing:)`
 
@@ -33841,12 +35097,12 @@ let alternate: PhotoFile?
 
 The processed file paired with a RAW, or `nil`.
 
-## `PhotoLibraryAsset/assets(for:pairing:)`
+## `PhotoLibraryAsset/assets(for:pairing:name:)`
 
 public, declared in `Sources/NopeCore/PhotoFile.swift`
 
 ```swift
-static func assets(for files: [PhotoFile], pairing: RAWPairing = .heif) -> [PhotoLibraryAsset]
+static func assets(for files: [PhotoFile], pairing: RAWPairing = .heif, name: ExportFileName? = nil) -> [PhotoLibraryAsset]
 ```
 
 Groups a photo's files into Photos assets.
@@ -33863,14 +35119,15 @@ which one is paired with the RAW (issue #50); the other is its own asset.
   - files: The photo's files.
   - pairing: The processed copy to pair with the RAW when there are two. Defaults to
     ``RAWPairing/heif``.
+  - name: The name every asset's files get, or `nil` for none.
 - Returns: The assets to create, in one change.
 
-## `PhotoLibraryAsset/init(primary:alternate:)`
+## `PhotoLibraryAsset/init(primary:alternate:name:)`
 
 public, declared in `Sources/NopeCore/PhotoFile.swift`
 
 ```swift
-init(primary: PhotoFile, alternate: PhotoFile? = nil)
+init(primary: PhotoFile, alternate: PhotoFile? = nil, name: ExportFileName? = nil)
 ```
 
 Creates an asset.
@@ -33878,6 +35135,19 @@ Creates an asset.
 - Parameters:
   - primary: The main file.
   - alternate: The paired processed file, or `nil`.
+  - name: The name of its files, or `nil`.
+
+## `PhotoLibraryAsset/name`
+
+public, declared in `Sources/NopeCore/PhotoFile.swift`
+
+```swift
+let name: ExportFileName?
+```
+
+The name the app gives the asset's files, each with its own extension
+(`PHAssetResourceCreationOptions.originalFilename`), or `nil` to give none (issue #133;
+``ExportFileName``). Every asset of one photo has the same name.
 
 ## `PhotoLibraryAsset/primary`
 
@@ -34188,8 +35458,9 @@ The order is fixed, and each step is a protocol so the whole pipeline is tested 
    which passed, is saved instead, and the status says it isn't signed
    (``SignatureStatus/UnsignedReason/signedFileFailedCheck``).
 4. Add the files to Photos with add-only access (``PhotoLibrary``), a RAW and its processed
-   file as one asset (``PhotoLibraryAsset/assets(for:pairing:)``, with the person's
-   ``SaveSettings/rawPairing``).
+   file as one asset (``PhotoLibraryAsset/assets(for:pairing:name:)``, with the person's
+   ``SaveSettings/rawPairing``), named by the files' read-back (``ExportFileName``, issue
+   #133).
 5. Make the last-photo thumbnail (``PhotoThumbnailing``), the compressed screen-size preview
    for ``SessionPhotos`` (``PhotoPreviewing``), and the "What's in this photo" details (``PhotoDetails``) from the
    saved files, in memory.
@@ -34204,12 +35475,39 @@ let appVersion: String
 
 The app's version, written with its name when ``MetadataItem/appNameAndVersion`` is on.
 
-## `PhotoSaver/init(developer:signer:reader:library:appVersion:thumbnailer:previewer:now:makesPreviews:)`
+## `PhotoSaver/detailFreeCopies(of:metadata:)`
 
 public, declared in `Sources/NopeCore/PhotoSaver.swift`
 
 ```swift
-init(developer: any PhotoDeveloping, signer: (any PhotoSigning)?, reader: any MetadataReading, library: any PhotoLibrary, appVersion: String, thumbnailer: (any PhotoThumbnailing)? = nil, previewer: (any PhotoPreviewing)? = nil, now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }, makesPreviews: Bool = true)
+func detailFreeCopies(of files: [PhotoFile], metadata: MetadataSettings) -> ShareWithoutDetails.Outcome
+```
+
+Makes the copies without optional details of one photo's saved files, and checks each
+one (issue #132; docs/design/release-1.1.md, 7.4).
+
+Each copy is made by the developer (``DetailFreeCopying``) for the plan of
+``ShareWithoutDetails/settings(from:)``, then read back with the project's own reader. It
+passes only when the read-back has no violation of that plan's unsigned allowlist (for a
+DNG, with the saved file's RAW image data unchanged), holds no optional detail, and its
+image data equals the saved file's byte for byte with every byte accounted for
+(``ShareWithoutDetails/imageDataMatches(saved:copy:)``) and is in the same format. One
+file that fails fails the photo: nothing is shared (AGENTS.md, "Fail closed").
+
+The work is synchronous and can take a moment for a large DNG: call it off the main
+actor.
+
+- Parameters:
+  - files: The saved files, as they were added to Photos.
+  - metadata: The person's metadata choices now; only Standard File Tags is taken.
+- Returns: The copies, or why there are none.
+
+## `PhotoSaver/init(developer:signer:reader:library:appVersion:thumbnailer:previewer:now:makesPreviews:shareStaging:copyImageDataCheck:)`
+
+public, declared in `Sources/NopeCore/PhotoSaver.swift`
+
+```swift
+init(developer: any PhotoDeveloping, signer: (any PhotoSigning)?, reader: any MetadataReading, library: any PhotoLibrary, appVersion: String, thumbnailer: (any PhotoThumbnailing)? = nil, previewer: (any PhotoPreviewing)? = nil, now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }, makesPreviews: Bool = true, shareStaging: (any SharedFileStaging)? = nil, copyImageDataCheck: @escaping @Sendable (_ saved: PhotoFile, _ copy: PhotoFile) -> Bool = ShareWithoutDetails.imageDataMatches)
 ```
 
 Creates a pipeline.
@@ -34226,6 +35524,11 @@ Creates a pipeline.
   - now: Reads the clock for the timings. Tests pass a scripted one.
   - makesPreviews: Whether a save makes the preview; `false` only to measure what
     previews cost (issue #104).
+  - shareStaging: Writes the files a share hands to the share sheet, or `nil` for a
+    pipeline that doesn't share.
+  - copyImageDataCheck: Checks a copy's image data against the saved file's. Defaults to
+    ``ShareWithoutDetails/imageDataMatches(saved:copy:)``; only a simulated pipeline gives
+    another.
 
 ## `PhotoSaver/makesPreviews`
 
@@ -34339,6 +35642,17 @@ Side effects: may show the add-only Photos prompt; adds the photo to Photos.
 - Returns: What was saved, and its preview (`nil` without a previewer or when the file
   can't be decoded).
 - Throws: The same errors as ``save(_:settings:captureDuration:distortionCorrection:)``.
+
+## `PhotoSaver/shareStaging`
+
+public, declared in `Sources/NopeCore/PhotoSaver.swift`
+
+```swift
+let shareStaging: (any SharedFileStaging)?
+```
+
+Writes the files a share hands to the share sheet, and removes them (issue #132), or
+`nil` when this pipeline can't share: then Share… is not offered.
 
 ## `PhotoShortcut`
 
@@ -36444,6 +37758,22 @@ Whether photos from the front camera are saved mirrored, as the viewfinder shows
 text reads correctly. The mirroring is an orientation value only; no pixel of the RAW
 changes (``MetadataPlan/mirroredOrientation(_:)``).
 
+## `SaveSettings/neutralFileNames`
+
+public, declared in `Sources/NopeCore/SaveSettings.swift`
+
+```swift
+var neutralFileNames: Bool
+```
+
+Whether every name the app gives a saved photo in Photos is random (Neutral File Names,
+issue #133; ``ExportFileName``). `false` unless set.
+
+It travels with the other save settings to ``CameraModel/saveSettings``, but it is never
+encoded (`CodingKeys`): ``NopeSettings`` stores it under its own key and sets it here, so
+no preset, which holds the encoded save settings, stores or changes it (docs/plans/
+1.1.0.md, 3.10).
+
 ## `SaveSettings/offersRAWPairingChoice`
 
 public, declared in `Sources/NopeCore/SaveSettings.swift`
@@ -36481,6 +37811,18 @@ least one format is always saved.
   - format: The format.
   - isSelected: Whether it is saved.
 - Returns: `false` if the change was refused because it would leave no format.
+
+## `SaveSettings/whenSharing`
+
+public, declared in `Sources/NopeCore/SaveSettings.swift`
+
+```swift
+var whenSharing: WhenSharing
+```
+
+What Share… in the Last Photo viewer shares (When Sharing, issue #132). As Saved unless
+set. Like ``neutralFileNames`` it travels to ``CameraModel/saveSettings`` and is never
+encoded: ``NopeSettings`` stores it under its own key.
 
 ## `SaveTimings`
 
@@ -36928,6 +38270,31 @@ Privacy: everything here lives in memory only. It is never written to disk, logg
 copied, and the app has add-only Photos access, so nothing comes from the library
 (AGENTS.md, "Photos never linger"; docs/PRIVACY.md, "Last photo and its details").
 
+## `SessionPhoto/files`
+
+internal, declared in `Sources/NopeCore/SessionPhotos.swift`
+
+```swift
+var files: [PhotoFile]
+```
+
+The saved files exactly as they were added to Photos, held so the photo can be shared
+(issue #132), or empty when the app no longer holds them, or never did. ``SessionPhotos``
+holds the files of the newest photos only, and releases them (decision 36 (a) of
+docs/plans/1.1.0.md). Internal: an interface reads ``holdsFiles``.
+
+## `SessionPhoto/holdsFiles`
+
+public, declared in `Sources/NopeCore/SessionPhotos.swift`
+
+```swift
+var holdsFiles: Bool { get }
+```
+
+Whether the app holds this photo's saved files, so Share… can share them. When `false`
+an interface shows Share… unavailable, with the reason and a pointer to Photos (string
+106).
+
 ## `SessionPhoto/id`
 
 public, declared in `Sources/NopeCore/SessionPhotos.swift`
@@ -37065,6 +38432,11 @@ The rules (AGENTS.md, "Photos never linger" and "Battery"; docs/PRIVACY.md):
 - The records (``SessionPhoto/photo`` with the 156-pixel thumbnail and the details, the lens
   and the time) stay in memory until the app quits, as the thumbnail and Photo Details always
   have.
+- The saved files of the newest photos are held so they can be shared (issue #132; decision
+  36 (a) of docs/plans/1.1.0.md): in memory only, never on disk, at most
+  ``maximumHeldFileBytes`` in all; holding a newer photo's files releases the oldest held
+  files beyond the limit. They are released with the previews when the app leaves the
+  foreground and on a memory warning (``releasePreviews()``).
 
 ## `SessionPhotos/add(_:lens:takenAt:preview:previewWasReleased:)`
 
@@ -37105,6 +38477,56 @@ internal, declared in `Sources/NopeCore/SessionPhotos.swift`
 
 Decodes previews, or `nil` when this model makes none.
 
+## `SessionPhotos/heldFileBytes`
+
+public, declared in `Sources/NopeCore/SessionPhotos.swift`
+
+```swift
+@MainActor var heldFileBytes: Int { get }
+```
+
+The bytes of the saved files held for sharing now.
+
+## `SessionPhotos/heldFileLimit`
+
+internal, declared in `Sources/NopeCore/SessionPhotos.swift`
+
+```swift
+@MainActor let heldFileLimit: Int
+```
+
+The most bytes of files held; ``maximumHeldFileBytes`` unless a test sets another.
+
+## `SessionPhotos/heldFiles(of:)`
+
+internal, declared in `Sources/NopeCore/SessionPhotos.swift`
+
+```swift
+@MainActor func heldFiles(of id: Int) -> [PhotoFile]
+```
+
+The saved files held for a photo, or empty when none are held or the photo was dropped.
+
+- Parameter id: A ``SessionPhoto/id``.
+- Returns: The files, in the order they were built.
+
+## `SessionPhotos/hold(_:of:)`
+
+internal, declared in `Sources/NopeCore/SessionPhotos.swift`
+
+```swift
+@MainActor func hold(_ files: [PhotoFile], of id: Int)
+```
+
+Holds a photo's saved files for sharing, then releases the oldest held files until the
+total is within ``heldFileLimit`` again. Files larger than the limit on their own aren't
+held. Privacy: the files stay in memory only (AGENTS.md, "Photos never linger", as decision
+37 of docs/plans/1.1.0.md amends it).
+
+- Parameters:
+  - files: The files exactly as they were added to Photos.
+  - id: The photo's ``SessionPhoto/id``; nothing happens for a photo that was dropped.
+
 ## `SessionPhotos/init(decoder:)`
 
 public, declared in `Sources/NopeCore/SessionPhotos.swift`
@@ -37118,12 +38540,12 @@ Creates an empty list with the standard limits, ``maximumCount`` and
 
 - Parameter decoder: Decodes previews, or `nil` when this model makes none.
 
-## `SessionPhotos/init(decoder:countLimit:previewLimit:)`
+## `SessionPhotos/init(decoder:countLimit:previewLimit:heldFileLimit:)`
 
 internal, declared in `Sources/NopeCore/SessionPhotos.swift`
 
 ```swift
-@MainActor init(decoder: (any PhotoPreviewing)?, countLimit: Int, previewLimit: Int)
+@MainActor init(decoder: (any PhotoPreviewing)?, countLimit: Int, previewLimit: Int, heldFileLimit: Int = SessionPhotos.maximumHeldFileBytes)
 ```
 
 Creates an empty list.
@@ -37132,6 +38554,7 @@ Creates an empty list.
   - decoder: Decodes previews, or `nil`.
   - countLimit: The most records kept; at least 1.
   - previewLimit: How many of the newest photos keep a preview.
+  - heldFileLimit: The most bytes of saved files held for sharing.
 
 ## `SessionPhotos/makesPreviews`
 
@@ -37156,6 +38579,24 @@ nonisolated static let maximumCount: Int
 How many records are kept: 100. A long interval or astro series can save hundreds of
 photos; each record holds a 156-pixel thumbnail (about 73 KB) and the photo's details, so
 they are bounded too. The oldest go first.
+
+## `SessionPhotos/maximumHeldFileBytes`
+
+public, declared in `Sources/NopeCore/SessionPhotos.swift`
+
+```swift
+nonisolated static let maximumHeldFileBytes: Int
+```
+
+The most bytes of saved files held for sharing at once: 128 MiB.
+
+Decision 36 (a) sets the limit by memory, expecting the newest photo always for HEIF and
+JPEG and a RAW where there is room. A 12 MP photo, the size the app takes by default, is
+about 25 MB as a DNG and a few MB as a HEIF or JPEG, so the newest few photos fit, a RAW
+pair included; a 48 MP DNG (about 100 MB) fits alone. A photo whose files are larger than
+the limit isn't held, and Share… says so. The value is provisional, an assumption until
+device check 15 measures memory with the files held (plan, 4.5, row R9); the app's memory
+warning releases them whatever the limit.
 
 ## `SessionPhotos/maximumPreviews`
 
@@ -37264,7 +38705,9 @@ internal, declared in `Sources/NopeCore/SessionPhotos.swift`
 @MainActor func releasePreviews()
 ```
 
-Releases every preview, keeping the records.
+Releases every preview and every held file, keeping the records. The model calls it when
+the app leaves the foreground and on a memory warning (``CameraIntent/releasePhotoPreviews``):
+the held files go then too (decision 36 (a) of docs/plans/1.1.0.md).
 
 ## `SessionStatus`
 
@@ -37769,7 +39212,10 @@ Applies a preset: every setting, then the camera's state.
 
 Shutter Sound is never stored in a preset and never changed by a saved one, so applying a
 preset never makes the phone start or stop making a sound; Factory Defaults turns it off
-(docs/plans/1.1.0.md, decision 5).
+(docs/plans/1.1.0.md, decision 5). When Sharing is the same: no preset stores or changes
+it, and Factory Defaults applied in the app sets it to As Saved (3.9); it is a Privacy
+setting, so Factory Defaults applied through an assistant leaves it as it is. Neutral File
+Names is never stored and never changed, by Factory Defaults either (decision 40).
 
 Assistant Access is never stored in a preset and never changed by one; Factory Defaults
 applied in the app (`keepsPrivacySettings` false) returns it to its defaults, off and
@@ -38021,6 +39467,858 @@ Side effects: as ``apply(_:camera:location:keepsPrivacySettings:)``.
 - Returns: `true` when the settings were restored; `false`, with nothing changed, when
   there was no apply to undo, the camera was busy, or the earlier settings couldn't be
   read (they can't be restored, so Undo is no longer offered). An interface says so.
+
+## `ShareCopy`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+struct ShareCopy
+```
+
+One share from the Last Photo viewer, from Share… to the share sheet closing, as a pure state
+machine (issue #132; docs/design/release-1.1.md, 7.3 and 7.7; figure
+`release-1.1/share-copy.svg`).
+
+The When Sharing setting picks the first screen: As Saved goes to the share sheet (after the
+location confirmation when a file holds a location, decision 39), Without Optional Details
+makes the copy and shows its summary, and Ask Each Time shows the share step with neither
+option selected. The interface renders ``screen``, sends each person's action and each
+finished task as an ``Event``, and runs the ``Effect``s ``handle(_:)`` returns
+(``CameraModel`` does: ``CameraModel/perform(_:)``).
+
+Privacy rule (the honesty test of docs/plans/1.1.0.md, 3.9): the files a share without
+optional details stages are only ever the copies of an ``ShareWithoutDetails/Outcome/copies(_:)``
+outcome, which passed the read-back; As Saved stages the held saved files unchanged. Every
+staged file is removed when the share ends, however it ends.
+
+## `ShareCopy/Choice`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+enum Choice
+```
+
+What the person shares.
+
+## `ShareCopy/Choice/asSaved`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+case asSaved
+```
+
+The saved file as it is, with every detail and its signature.
+
+## `ShareCopy/Choice/withoutOptionalDetails`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+case withoutOptionalDetails
+```
+
+A copy with the optional details removed. Listed first in the share step.
+
+## `ShareCopy/Effect`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+enum Effect
+```
+
+Work the interface runs for the share, then reports back as an ``Event``.
+
+## `ShareCopy/Effect/failureEvent`
+
+internal, declared in `Sources/NopeCore/CameraModel+Share.swift`
+
+```swift
+var failureEvent: ShareCopy.Event? { get }
+```
+
+The event that reports an effect a model without share staging can't run: the copy or the
+staging failed; a removal needs nothing.
+
+## `ShareCopy/Effect/makeCopies(_:)`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+case makeCopies([PhotoFile])
+```
+
+Make the copies without optional details of the photo's files
+(``PhotoSaver/detailFreeCopies(of:metadata:)``), then send ``Event/copiesMade(_:)``.
+
+## `ShareCopy/Effect/remove(_:)`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+case remove([URL])
+```
+
+Remove staged files (``SharedFileStaging/remove(_:)``); nothing is sent back.
+
+## `ShareCopy/Effect/stage(_:name:)`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+case stage([PhotoFile], name: ExportFileName)
+```
+
+Write the files for the share sheet (``SharedFileStaging/stage(_:name:)``), then send
+``Event/staged(_:)`` or ``Event/stagingFailed``.
+
+## `ShareCopy/Event`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+enum Event
+```
+
+What happened: a person's action or a finished effect.
+
+## `ShareCopy/Event/cancel`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+case cancel
+```
+
+Cancel, Back, Close or Escape: the share ends without sharing.
+
+## `ShareCopy/Event/choose(_:)`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+case choose(Choice)
+```
+
+An option of the share step was chosen.
+
+## `ShareCopy/Event/confirmLocation`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+case confirmLocation
+```
+
+Share in the location confirmation.
+
+## `ShareCopy/Event/copiesMade(_:)`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+case copiesMade(ShareWithoutDetails.Outcome)
+```
+
+The copies are made or failed.
+
+## `ShareCopy/Event/proceed`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+case proceed
+```
+
+Continue in the step or the summary.
+
+## `ShareCopy/Event/sheetClosed`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+case sheetClosed
+```
+
+The share sheet closed, finished or canceled. The app doesn't know which (7.7).
+
+## `ShareCopy/Event/staged(_:)`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+case staged([URL])
+```
+
+The files are written.
+
+## `ShareCopy/Event/stagingFailed`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+case stagingFailed
+```
+
+The files couldn't be written.
+
+## `ShareCopy/Screen`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+enum Screen
+```
+
+What the share shows now.
+
+## `ShareCopy/Screen/confirmLocation(fileCount:)`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+case confirmLocation(fileCount: Int)
+```
+
+As Saved, when a file holds a location: "This file includes its location." (string
+31b), or the plural for a pair (string 238), with Share and Cancel.
+
+## `ShareCopy/Screen/ended`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+case ended
+```
+
+The share is over; the interface shows the viewer as it was.
+
+## `ShareCopy/Screen/failed(_:)`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+case failed(ShareWithoutDetails.Failure)
+```
+
+Nothing is shared, and why (string 239 or 34), with Close as the only action.
+
+## `ShareCopy/Screen/makingCopy`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+case makingCopy
+```
+
+The summary's screen while the copy is made: "Making the copy…" (string 239), with
+Continue unavailable.
+
+## `ShareCopy/Screen/sheet(_:)`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+case sheet(SharedFiles)
+```
+
+The share sheet, with the staged files.
+
+## `ShareCopy/Screen/staging(_:)`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+case staging(Choice)
+```
+
+The files of a choice are being written for the share sheet; the interface shows
+nothing new.
+
+## `ShareCopy/Screen/step(selection:)`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+case step(selection: Choice?)
+```
+
+The share step (Ask Each Time): both options, the one chosen or `nil` before a choice;
+Continue is unavailable until one is chosen (string 240).
+
+## `ShareCopy/Screen/summary(_:)`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+case summary(ShareWithoutDetails.Summary)
+```
+
+The summary of the copy, with Continue.
+
+## `ShareCopy/SharedFiles`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+struct SharedFiles
+```
+
+The files handed to the share sheet.
+
+## `ShareCopy/SharedFiles/choice`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+let choice: Choice
+```
+
+What was chosen.
+
+## `ShareCopy/SharedFiles/fileNames`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+var fileNames: [String] { get }
+```
+
+The files' names, as the share sheet shows them.
+
+## `ShareCopy/SharedFiles/init(choice:urls:)`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+init(choice: Choice, urls: [URL])
+```
+
+Creates a record.
+
+- Parameters:
+  - choice: What was chosen.
+  - urls: The staged files.
+
+## `ShareCopy/SharedFiles/urls`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+let urls: [URL]
+```
+
+The staged files, in the order of the photo's files.
+
+## `ShareCopy/copies`
+
+internal, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+var copies: [ShareWithoutDetails.Copy] { get }
+```
+
+The copies, once made and passed.
+
+## `ShareCopy/files`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+let files: [PhotoFile]
+```
+
+The photo's saved files, held in memory (``SessionPhoto/holdsFiles``).
+
+## `ShareCopy/handle(_:)`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+mutating func handle(_ event: Event) -> [Effect]
+```
+
+Moves the share on after an event.
+
+- Parameter event: What happened.
+- Returns: The effects to run, in order.
+
+## `ShareCopy/name(for:)`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+func name(for choice: Choice) -> ExportFileName
+```
+
+The name the files of a choice get (string 51; ``ExportFileName``): for As Saved, from the
+saved files' read-back; for the copy, from the copies' read-back once they are made, and
+before that the random name they will get, since a copy never holds a date.
+
+- Parameter choice: The choice.
+- Returns: The name.
+
+## `ShareCopy/neutralFileNames`
+
+internal, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+let neutralFileNames: Bool
+```
+
+Whether Neutral File Names is on.
+
+## `ShareCopy/randomBase`
+
+internal, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+let randomBase: String
+```
+
+The random name drawn for this share, used when the files' name is random.
+
+## `ShareCopy/savedFilesHoldALocation`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+var savedFilesHoldALocation: Bool { get }
+```
+
+Whether a saved file holds a location, so As Saved confirms first (string 31b).
+
+## `ShareCopy/savedInventories`
+
+internal, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+let savedInventories: [MetadataInventory]
+```
+
+The saved files' read-backs, in the order of ``files``.
+
+## `ShareCopy/screen`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+var screen: Screen { get }
+```
+
+What the share shows now.
+
+## `ShareCopy/signature`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+let signature: SignatureStatus
+```
+
+The saved photo's signature status, for the summary's Signature row.
+
+## `ShareCopy/start(files:photo:setting:neutralFileNames:random:)`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+static func start(files: [PhotoFile], photo: SavedPhoto, setting: WhenSharing, neutralFileNames: Bool, random: () -> String = NeutralFileName.make) -> (share: ShareCopy, effects: [Effect])?
+```
+
+Starts a share of one photo.
+
+- Parameters:
+  - files: The photo's held saved files; a share needs at least one.
+  - photo: The saved photo: its read-backs and signature status.
+  - setting: The When Sharing choice.
+  - neutralFileNames: Whether Neutral File Names is on.
+  - random: Makes the share's random name; ``NeutralFileName/make()`` unless a test gives
+    another.
+- Returns: The share and the effects to run, or `nil` when no file is held (Share… is
+  unavailable, string 106).
+
+## `ShareWithoutDetails`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+enum ShareWithoutDetails
+```
+
+The copy without optional details: what it holds, and its summary
+(docs/design/release-1.1.md, 7.4 and 7.7).
+
+## `ShareWithoutDetails/Copy`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+struct Copy
+```
+
+One copy without optional details that passed every check, with the saved file it was
+made from.
+
+## `ShareWithoutDetails/Copy/copy`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+let copy: PhotoFile
+```
+
+The copy, unsigned.
+
+## `ShareWithoutDetails/Copy/copyInventory`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+let copyInventory: MetadataInventory
+```
+
+The copy's read-back, which passed the plan's allowlist.
+
+## `ShareWithoutDetails/Copy/init(saved:savedInventory:copy:copyInventory:)`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+init(saved: PhotoFile, savedInventory: MetadataInventory, copy: PhotoFile, copyInventory: MetadataInventory)
+```
+
+Creates a record.
+
+- Parameters:
+  - saved: The saved file.
+  - savedInventory: The saved file's read-back.
+  - copy: The copy.
+  - copyInventory: The copy's read-back.
+
+## `ShareWithoutDetails/Copy/saved`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+let saved: PhotoFile
+```
+
+The saved file, as it was added to Photos.
+
+## `ShareWithoutDetails/Copy/savedInventory`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+let savedInventory: MetadataInventory
+```
+
+The saved file's read-back.
+
+## `ShareWithoutDetails/Failure`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+enum Failure
+```
+
+Why no copy is shared (docs/design/release-1.1.md, 7.7).
+
+## `ShareWithoutDetails/Failure/couldNotMake`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+case couldNotMake
+```
+
+The copy couldn't be made or written: no copier, a file the copier refuses, no free
+space or a write error (string 239).
+
+## `ShareWithoutDetails/Failure/readBackFailed`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+case readBackFailed
+```
+
+The copy was made, but its read-back found something outside the plan, its image data
+isn't the saved file's, or a byte of it isn't accounted for (string 34).
+
+## `ShareWithoutDetails/Outcome`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+enum Outcome
+```
+
+The outcome of making the copies of one photo's files.
+
+## `ShareWithoutDetails/Outcome/copies(_:)`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+case copies([Copy])
+```
+
+Every file's copy passed, in the order of the saved files.
+
+## `ShareWithoutDetails/Outcome/failed(_:)`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+case failed(Failure)
+```
+
+No copy is shared, and why.
+
+## `ShareWithoutDetails/Summary`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+struct Summary
+```
+
+The summary of a copy (docs/design/release-1.1.md, 7.4 and 7.7; figure
+`release-1.1/share-copy.svg`, panel C).
+
+## `ShareWithoutDetails/Summary/Row`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+struct Row
+```
+
+One optional detail and whether the saved file held it.
+
+## `ShareWithoutDetails/Summary/Row/init(item:wasInSavedFile:)`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+init(item: MetadataItem, wasInSavedFile: Bool)
+```
+
+Creates a row.
+
+- Parameters:
+  - item: The detail.
+  - wasInSavedFile: Whether the saved file held it.
+
+## `ShareWithoutDetails/Summary/Row/item`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+let item: MetadataItem
+```
+
+The detail.
+
+## `ShareWithoutDetails/Summary/Row/wasInSavedFile`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+let wasInSavedFile: Bool
+```
+
+Whether the saved file held it: the row reads "Removed" when it did and "Not in
+the file" when it didn't. A detail is never in the copy.
+
+## `ShareWithoutDetails/Summary/formats`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+let formats: [PhotoFormat]
+```
+
+The formats of the copies, in the order of the saved files.
+
+## `ShareWithoutDetails/Summary/init(rows:savedWasSigned:name:formats:)`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+init(rows: [Row], savedWasSigned: Bool, name: ExportFileName, formats: [PhotoFormat])
+```
+
+Creates a summary.
+
+- Parameters:
+  - rows: The rows.
+  - savedWasSigned: Whether the saved file was signed.
+  - name: The copy's name.
+  - formats: The copies' formats.
+
+## `ShareWithoutDetails/Summary/name`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+let name: ExportFileName
+```
+
+The name the copy has.
+
+## `ShareWithoutDetails/Summary/rows`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+let rows: [Row]
+```
+
+One row for every optional detail, in ``MetadataItem`` order; an interface puts them
+in the order of the Details in Each Photo page.
+
+## `ShareWithoutDetails/Summary/savedWasSigned`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+let savedWasSigned: Bool
+```
+
+Whether the saved file was signed, so the summary says the copy is not (string 32).
+
+## `ShareWithoutDetails/held(_:in:)`
+
+internal, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+static func held(_ item: MetadataItem, in inventories: [MetadataInventory]) -> Bool
+```
+
+Whether any of some read-backs holds an optional detail.
+
+A text tag that is empty, or holds a blank date (only blanks and colons: the Exif
+standard's form for "unknown", ``MetadataPlan/unknownDateTime``, which a DNG carries in
+`DateTime` with Date and Time off, however the system pads or trims it), holds nothing.
+It is the same test the allowlist's blank date rule makes, without its length limit.
+
+- Parameters:
+  - item: The detail.
+  - inventories: The read-backs.
+- Returns: `true` when a tag with a value carries it.
+
+## `ShareWithoutDetails/holdsAnOptionalDetail(_:)`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+static func holdsAnOptionalDetail(_ inventory: MetadataInventory) -> Bool
+```
+
+Whether a read-back holds an optional detail (a ``MetadataItem``): a tag with a value that
+carries it (``held(_:in:)``). A copy that holds one is never shared, whatever the
+allowlist says.
+
+- Parameter inventory: A read-back.
+- Returns: `true` when any optional detail is in it.
+
+## `ShareWithoutDetails/imageDataMatches(saved:copy:)`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+static func imageDataMatches(saved: PhotoFile, copy: PhotoFile) -> Bool
+```
+
+Whether a copy's image data is the saved file's, byte for byte, and every byte of the
+copy is accounted for (``CopyImageData``; review finding F6).
+
+- Parameters:
+  - saved: The saved file.
+  - copy: The copy.
+- Returns: `true` only when both files can be walked, the copy has no unaccounted byte,
+  and the image data is equal.
+
+## `ShareWithoutDetails/settings(from:)`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+static func settings(from current: MetadataSettings) -> MetadataSettings
+```
+
+The metadata choices of a copy without optional details: exactly those of "Remove All
+Optional Details", with the person's Standard File Tags choice, and no signature (a
+signature doesn't survive a change to the file; string 32).
+
+- Parameter current: The person's metadata choices now.
+- Returns: The copy's choices.
+
+## `ShareWithoutDetails/summary(of:savedSignature:name:)`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+static func summary(of copies: [Copy], savedSignature: SignatureStatus, name: ExportFileName) -> Summary
+```
+
+The summary of one photo's copies.
+
+- Parameters:
+  - copies: The copies that passed.
+  - savedSignature: The saved photo's signature status.
+  - name: The copies' name.
+- Returns: The summary.
+
+## `SharedFileStaging`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+protocol SharedFileStaging : Sendable
+```
+
+Writes the files a share hands to the share sheet, and removes them again (issue #132).
+
+`NopeCapture`'s `ShareStaging` writes each file under its export name (``ExportFileName``)
+with complete file protection, in the app's own share folder; the sweep at launch removes
+whatever a share left (issue #135).
+
+## `SharedFileStaging/remove(_:)`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+func remove(_ urls: [URL])
+```
+
+Removes files ``stage(_:name:)`` wrote. A file already gone is skipped.
+
+- Parameter urls: The files.
+
+## `SharedFileStaging/stage(_:name:)`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+func stage(_ files: [PhotoFile], name: ExportFileName) throws -> [URL]
+```
+
+Writes one photo's files for the share sheet.
+
+- Parameters:
+  - files: The files: the saved files, or the copies without optional details.
+  - name: Their name; each file gets it with its own extension.
+- Returns: Where each file was written, in the order of `files`.
+- Throws: The file system's error, for example with no free space. Nothing is left on
+  disk then.
 
 ## `SharedSettingsStore`
 
@@ -40383,6 +42681,318 @@ case shutdown
 ```
 
 The system is stopping the camera.
+
+## `TIFFCopyAccount`
+
+internal, declared in `Sources/NopeCore/CopyImageData+TIFF.swift`
+
+```swift
+enum TIFFCopyAccount
+```
+
+The DNG part of ``CopyImageData``: walks a classic TIFF and says what each byte is
+(issue #132; ``CopyImageAccount``).
+
+Accounted for: the 8-byte header; each directory's entry count, entries and next-directory
+field; every value that doesn't fit its entry; the image data each directory points to
+(`StripOffsets`, `TileOffsets`, `JPEGInterchangeFormat`, each with its lengths); and at most one
+padding byte before an item that starts on a word boundary (TIFF 6.0, section 2: "the value
+must begin on a word boundary"). The image data is IFD0's tiles or strips, joined (the RAW, as
+``MetadataFileReader`` reads it), then the strips of each directory reached through `SubIFDs`,
+joined (the preview for file browsers, issue #131).
+
+Image data anywhere else is left over, like a gap: a second set of image data in IFD0 (strips
+beside its tiles), tiles or a `JPEGInterchangeFormat` picture in a preview's directory, and any
+image data in another directory. It would be compared with nothing and read by no reader, so a
+copy that holds some is never shared.
+
+Privacy rule (AGENTS.md, "Fail closed"): this only reads. Every read is bounds-checked, each
+directory is visited once, the walk is capped at ``maximumDirectories``, and anything it can't
+walk (an unknown field type, a value outside the file, a loop, items that share bytes) gives
+`nil`, which fails the copy. It is fuzzed in `CopyImageDataTIFFTests`.
+
+## `TIFFCopyAccount/Unwalkable`
+
+internal, declared in `Sources/NopeCore/CopyImageData+TIFF.swift`
+
+```swift
+struct Unwalkable
+```
+
+Why a walk stopped.
+
+## `TIFFCopyAccount/Unwalkable/init()`
+
+internal, declared in `Sources/NopeCore/CopyImageData+TIFF.swift`
+
+```swift
+init()
+```
+
+Creates the error.
+
+## `TIFFCopyAccount/Walk`
+
+internal, declared in `Sources/NopeCore/CopyImageData+TIFF.swift`
+
+```swift
+struct Walk
+```
+
+One walk over a file.
+
+## `TIFFCopyAccount/Walk/bigEndian`
+
+internal, declared in `Sources/NopeCore/CopyImageData+TIFF.swift`
+
+```swift
+var bigEndian: Bool
+```
+
+Whether the file is big-endian (`MM`).
+
+## `TIFFCopyAccount/Walk/bytes`
+
+internal, declared in `Sources/NopeCore/CopyImageData+TIFF.swift`
+
+```swift
+let bytes: [UInt8]
+```
+
+The file.
+
+## `TIFFCopyAccount/Walk/chain(from:isPrimary:isPreview:)`
+
+internal, declared in `Sources/NopeCore/CopyImageData+TIFF.swift`
+
+```swift
+mutating func chain(from start: Int, isPrimary: Bool, isPreview: Bool) throws(Unwalkable)
+```
+
+Walks a directory and the ones chained after it.
+
+- Parameters:
+  - start: The first directory's offset; 0 for none.
+  - isPrimary: Whether the first is IFD0.
+  - isPreview: Whether the chain was reached through `SubIFDs`.
+
+## `TIFFCopyAccount/Walk/directory(at:isPrimary:isPreview:)`
+
+internal, declared in `Sources/NopeCore/CopyImageData+TIFF.swift`
+
+```swift
+mutating func directory(at start: Int, isPrimary: Bool, isPreview: Bool) throws(Unwalkable) -> Int
+```
+
+Walks one directory and its children.
+
+- Parameters:
+  - start: Where it starts.
+  - isPrimary: Whether it is IFD0.
+  - isPreview: Whether it was reached through `SubIFDs`.
+- Returns: The next directory's offset.
+
+## `TIFFCopyAccount/Walk/init(bytes:bigEndian:visited:ranges:primary:previews:otherImageDataByteCount:)`
+
+internal, declared in `Sources/NopeCore/CopyImageData+TIFF.swift`
+
+```swift
+init(bytes: [UInt8], bigEndian: Bool = false, visited: Set<Int> = [], ranges: [Range<Int>] = [0..<8], primary: [UInt8]? = nil, previews: [[UInt8]] = [], otherImageDataByteCount: Int = 0)
+```
+
+Creates the value.
+
+- Parameters:
+  - bytes: The file.
+  - bigEndian: Whether the file is big-endian (`MM`).
+  - visited: Directories already read, against loops.
+  - ranges: Every byte range accounted for, apart from padding.
+  - primary: IFD0's image data.
+  - previews: The image data of each directory reached through `SubIFDs`, in walk order.
+  - otherImageDataByteCount: The bytes of image data that is neither IFD0's RAW nor a preview's strips.
+
+## `TIFFCopyAccount/Walk/otherImageDataByteCount`
+
+internal, declared in `Sources/NopeCore/CopyImageData+TIFF.swift`
+
+```swift
+var otherImageDataByteCount: Int
+```
+
+The bytes of image data that is neither IFD0's RAW nor a preview's strips.
+
+## `TIFFCopyAccount/Walk/previews`
+
+internal, declared in `Sources/NopeCore/CopyImageData+TIFF.swift`
+
+```swift
+var previews: [[UInt8]]
+```
+
+The image data of each directory reached through `SubIFDs`, in walk order.
+
+## `TIFFCopyAccount/Walk/primary`
+
+internal, declared in `Sources/NopeCore/CopyImageData+TIFF.swift`
+
+```swift
+var primary: [UInt8]?
+```
+
+IFD0's image data.
+
+## `TIFFCopyAccount/Walk/ranges`
+
+internal, declared in `Sources/NopeCore/CopyImageData+TIFF.swift`
+
+```swift
+var ranges: [Range<Int>]
+```
+
+Every byte range accounted for, apart from padding.
+
+## `TIFFCopyAccount/Walk/run()`
+
+internal, declared in `Sources/NopeCore/CopyImageData+TIFF.swift`
+
+```swift
+mutating func run() throws(Unwalkable) -> CopyImageAccount
+```
+
+Walks the whole file.
+
+- Returns: The account.
+- Throws: ``Unwalkable`` for anything that can't be walked.
+
+## `TIFFCopyAccount/Walk/u16(_:)`
+
+internal, declared in `Sources/NopeCore/CopyImageData+TIFF.swift`
+
+```swift
+func u16(_ offset: Int) -> Int
+```
+
+A 16-bit value; the caller has checked the bounds.
+
+## `TIFFCopyAccount/Walk/u32(_:)`
+
+internal, declared in `Sources/NopeCore/CopyImageData+TIFF.swift`
+
+```swift
+func u32(_ offset: Int) -> Int
+```
+
+A 32-bit value; the caller has checked the bounds.
+
+## `TIFFCopyAccount/Walk/unaccounted()`
+
+internal, declared in `Sources/NopeCore/CopyImageData+TIFF.swift`
+
+```swift
+func unaccounted() throws(Unwalkable) -> Int
+```
+
+The bytes no range or padding covers.
+
+- Returns: Their count.
+- Throws: ``Unwalkable`` when two ranges share bytes.
+
+## `TIFFCopyAccount/Walk/visited`
+
+internal, declared in `Sources/NopeCore/CopyImageData+TIFF.swift`
+
+```swift
+var visited: Set<Int>
+```
+
+Directories already read, against loops.
+
+## `TIFFCopyAccount/account(_:)`
+
+internal, declared in `Sources/NopeCore/CopyImageData+TIFF.swift`
+
+```swift
+static func account(_ bytes: [UInt8]) -> CopyImageAccount?
+```
+
+The account of a file, or `nil` when it can't be walked to its end.
+
+- Parameter bytes: The file's bytes.
+- Returns: The account, or `nil`.
+
+## `TIFFCopyAccount/dataOffsetTags`
+
+internal, declared in `Sources/NopeCore/CopyImageData+TIFF.swift`
+
+```swift
+static let dataOffsetTags: [Int : Int]
+```
+
+Offsets of image data, with the tag that holds each one's lengths: `StripOffsets` with
+`StripByteCounts`, `TileOffsets` with `TileByteCounts`, `JPEGInterchangeFormat` with its
+length (TIFF 6.0, sections 3, 15 and 22).
+
+## `TIFFCopyAccount/directoryPointerTags`
+
+internal, declared in `Sources/NopeCore/CopyImageData+TIFF.swift`
+
+```swift
+static let directoryPointerTags: Set<Int>
+```
+
+Tags that point to child directories: `SubIFDs`, the EXIF, GPS and interoperability
+pointers (DNG 1.7; EXIF 3.0, 4.6.3).
+
+## `TIFFCopyAccount/maximumDirectories`
+
+internal, declared in `Sources/NopeCore/CopyImageData+TIFF.swift`
+
+```swift
+static let maximumDirectories: Int
+```
+
+The most directories walked; the app's DNG has up to four (IFD0, its preview, EXIF, GPS).
+
+## `TIFFCopyAccount/stripOffsetsTag`
+
+internal, declared in `Sources/NopeCore/CopyImageData+TIFF.swift`
+
+```swift
+static let stripOffsetsTag: Int
+```
+
+`StripOffsets`.
+
+## `TIFFCopyAccount/subIFDsTag`
+
+internal, declared in `Sources/NopeCore/CopyImageData+TIFF.swift`
+
+```swift
+static let subIFDsTag: Int
+```
+
+The `SubIFDs` tag, whose directories hold the preview.
+
+## `TIFFCopyAccount/tileOffsetsTag`
+
+internal, declared in `Sources/NopeCore/CopyImageData+TIFF.swift`
+
+```swift
+static let tileOffsetsTag: Int
+```
+
+`TileOffsets`.
+
+## `TIFFCopyAccount/typeSizes`
+
+internal, declared in `Sources/NopeCore/CopyImageData+TIFF.swift`
+
+```swift
+static let typeSizes: [Int : Int]
+```
+
+Bytes per value of each TIFF field type (TIFF 6.0, section 2; type 13, IFD, from TIFF
+Technical Note 1).
 
 ## `TIFFDirectory`
 
@@ -42773,6 +45383,50 @@ case unavailable(WatchCameraProblem)
 ```
 
 The camera can't take a photo now. Say why, from the problem.
+
+## `WhenSharing`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+enum WhenSharing
+```
+
+What Share… in the app shares (When Sharing, issue #132; docs/design/release-1.1.md, 7.2).
+
+The raw values are stored in the settings and the Lock Screen camera's snapshot: never
+rename one.
+
+## `WhenSharing/asSaved`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+case asSaved
+```
+
+The saved file as it is, with every detail in it and its signature. The default.
+
+## `WhenSharing/askEachTime`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+case askEachTime
+```
+
+The share step asks each time, with neither option chosen.
+
+## `WhenSharing/withoutOptionalDetails`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+case withoutOptionalDetails
+```
+
+A copy with the optional details removed, with no date and no signature
+(``ShareWithoutDetails``).
 
 ## `WhiteBalance`
 

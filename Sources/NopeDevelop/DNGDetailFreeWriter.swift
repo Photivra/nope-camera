@@ -126,6 +126,24 @@ extension DNGDetailFreeWriter {
         var children: [Int] = []
         /// The image data it points to, for an offsets tag.
         var blocks: [Range<Int>] = []
+
+        /// Creates the value.
+        ///
+        /// - Parameters:
+        ///   - tag: The tag.
+        ///   - type: The field type.
+        ///   - count: The number of values.
+        ///   - value: The value's bytes, in the file's byte order.
+        ///   - children: The directories it points to, by index into ``Source/directories``, for a pointer.
+        ///   - blocks: The image data it points to, for an offsets tag.
+        init(tag: UInt16, type: Int, count: Int, value: [UInt8], children: [Int] = [], blocks: [Range<Int>] = []) {
+            self.tag = tag
+            self.type = type
+            self.count = count
+            self.value = value
+            self.children = children
+            self.blocks = blocks
+        }
     }
 
     /// One directory of the saved file.
@@ -136,6 +154,18 @@ extension DNGDetailFreeWriter {
         var entries: [SourceEntry]
         /// The next directory of its chain, by index, or `nil`.
         var next: Int?
+
+        /// Creates the value.
+        ///
+        /// - Parameters:
+        ///   - kind: Its kind.
+        ///   - entries: Its entries, in file order.
+        ///   - next: The next directory of its chain, by index, or `nil`.
+        init(kind: TIFFDirectory, entries: [SourceEntry], next: Int?) {
+            self.kind = kind
+            self.entries = entries
+            self.next = next
+        }
     }
 
     /// The saved file, walked.
@@ -392,6 +422,16 @@ extension DNGDetailFreeWriter {
         /// The copy plan's allowlist.
         let allowlist: MetadataAllowlist
 
+        /// Creates the value.
+        ///
+        /// - Parameters:
+        ///   - source: The saved file.
+        ///   - allowlist: The copy plan's allowlist.
+        init(source: Source, allowlist: MetadataAllowlist) {
+            self.source = source
+            self.allowlist = allowlist
+        }
+
         /// The kept directories of a chain.
         ///
         /// - Parameter head: The chain's first directory, by index, or `nil`.
@@ -475,6 +515,16 @@ extension DNGDetailFreeWriter {
         let root: OutputDirectory
         /// The saved file.
         let source: Source
+
+        /// Creates the value.
+        ///
+        /// - Parameters:
+        ///   - root: The copy's IFD0.
+        ///   - source: The saved file.
+        init(root: OutputDirectory, source: Source) {
+            self.root = root
+            self.source = source
+        }
 
         /// Every directory, in the order they are placed.
         var order: [OutputDirectory] {

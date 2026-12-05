@@ -2466,12 +2466,22 @@ struct PreparedResource
 
 One resource, ready to add: its type, type identifier and source.
 
-## `PhotoKitMapping/PreparedResource/init(type:typeIdentifier:source:)`
+## `PhotoKitMapping/PreparedResource/fileName`
 
 internal, declared in `Sources/NopeCapture/PhotoKitMapping.swift`
 
 ```swift
-init(type: PHAssetResourceType, typeIdentifier: String, source: Source)
+let fileName: String?
+```
+
+The file's name for `PHAssetResourceCreationOptions.originalFilename`, or `nil`.
+
+## `PhotoKitMapping/PreparedResource/init(type:typeIdentifier:source:fileName:)`
+
+internal, declared in `Sources/NopeCapture/PhotoKitMapping.swift`
+
+```swift
+init(type: PHAssetResourceType, typeIdentifier: String, source: Source, fileName: String? = nil)
 ```
 
 Creates a prepared resource.
@@ -2480,6 +2490,7 @@ Creates a prepared resource.
   - type: The resource type.
   - typeIdentifier: The file's uniform type identifier.
   - source: Where the bytes come from.
+  - fileName: The file's name, or `nil`.
 
 ## `PhotoKitMapping/PreparedResource/source`
 
@@ -2553,12 +2564,23 @@ let file: PhotoFile
 
 The file.
 
-## `PhotoKitMapping/Resource/init(type:file:typeIdentifier:)`
+## `PhotoKitMapping/Resource/fileName`
 
 internal, declared in `Sources/NopeCapture/PhotoKitMapping.swift`
 
 ```swift
-init(type: PHAssetResourceType, file: PhotoFile, typeIdentifier: String)
+let fileName: String?
+```
+
+The file's name, passed as `PHAssetResourceCreationOptions.originalFilename`, or `nil`
+to give none (issue #133).
+
+## `PhotoKitMapping/Resource/init(type:file:typeIdentifier:fileName:)`
+
+internal, declared in `Sources/NopeCapture/PhotoKitMapping.swift`
+
+```swift
+init(type: PHAssetResourceType, file: PhotoFile, typeIdentifier: String, fileName: String? = nil)
 ```
 
 Creates a resource.
@@ -2567,6 +2589,7 @@ Creates a resource.
   - type: The resource type.
   - file: The file.
   - typeIdentifier: The file's uniform type identifier.
+  - fileName: The file's name, or `nil`.
 
 ## `PhotoKitMapping/Resource/type`
 
@@ -2696,6 +2719,9 @@ static func resources(for asset: PhotoLibraryAsset) -> [Resource]
 The resources of one asset: the main file as `.photo`, and a paired processed file as
 `.alternatePhoto`, as Apple's RAW capture article does ("Capturing Photos in RAW and
 Apple ProRAW Formats", "Save the photos to the photos library").
+
+Each file is given the asset's name (`PhotoLibraryAsset.name`) with its own extension,
+so the two files of a pair share a base name, as a camera's files do.
 
 - Parameter asset: The asset.
 - Returns: The resources, main file first.
@@ -4161,6 +4187,90 @@ let switches: ProcessingSwitches
 ```
 
 The processing switches.
+
+## `ShareStaging`
+
+public, declared in `Sources/NopeCapture/ShareStaging.swift`
+
+```swift
+struct ShareStaging
+```
+
+Writes the files a share hands to the share sheet, each under its export name, and removes
+them when the share ends (issue #132; docs/design/release-1.1.md, 7.3).
+
+Privacy (AGENTS.md, "Photos never linger"): each share's files go in a folder of their own
+with a random name inside the app's share folder (``TemporaryFiles/Folder/share``), written
+with complete file protection (``protection``), so they can't be read while the device is
+locked. The folder is reserved while the share lasts and released, with its files, when the
+share ends, finished, canceled or failed; the sweep at launch removes a folder an earlier
+run left (issue #135). The files are never in Caches or the App Group.
+
+The folder exists so each file can have its export name (`ExportFileName`): the share sheet
+and the app that receives the file show that name.
+
+## `ShareStaging/files`
+
+internal, declared in `Sources/NopeCapture/ShareStaging.swift`
+
+```swift
+let files: TemporaryFiles
+```
+
+The temporary folders the files are reserved in.
+
+## `ShareStaging/init(files:)`
+
+public, declared in `Sources/NopeCapture/ShareStaging.swift`
+
+```swift
+init(files: TemporaryFiles = .app)
+```
+
+Creates a stager.
+
+- Parameter files: The temporary folders. Defaults to the app's (``TemporaryFiles/app``).
+
+## `ShareStaging/protection`
+
+internal, declared in `Sources/NopeCapture/ShareStaging.swift`
+
+```swift
+static let protection: Data.WritingOptions
+```
+
+The file protection of a shared file: complete (`NSFileProtectionComplete`). A share
+needs an unlocked device, so the file never has to be read while the device is locked.
+
+## `ShareStaging/remove(_:)`
+
+public, declared in `Sources/NopeCapture/ShareStaging.swift`
+
+```swift
+func remove(_ urls: [URL])
+```
+
+Removes a share's files and the folder that holds them, and ends its reservation.
+
+- Parameter urls: The files ``stage(_:name:)`` wrote.
+
+## `ShareStaging/stage(_:name:)`
+
+public, declared in `Sources/NopeCapture/ShareStaging.swift`
+
+```swift
+func stage(_ photoFiles: [PhotoFile], name: ExportFileName) throws -> [URL]
+```
+
+Writes one photo's files, each under the name with its own extension, in a new reserved
+folder.
+
+- Parameters:
+  - photoFiles: The files.
+  - name: Their name.
+- Returns: Where each file was written, in order.
+- Throws: The file system's error, for example with no free space. The folder and
+  whatever was written are removed first.
 
 ## `SystemCameraAuthorization`
 
