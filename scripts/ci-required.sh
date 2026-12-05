@@ -38,8 +38,10 @@
 # --setup-outcome runs as the last step of each oldest-OS job (`if: always()`) and writes
 # "setup=failed" or "setup=ready" to the step's outputs (GITHUB_OUTPUT) and standard output. It is
 # "failed" when the step that adds the Simulator (scripts/add-simulator-runtime.sh) failed, or when
-# the tests step failed and either said "setup=failed" itself (scripts/run-unit-tests-oldest-os.sh)
-# or, for a UI test job, left no result bundle and no per-test result: scripts/ui-test-run-lib.sh
+# the tests step failed and either said "setup=failed" itself (scripts/run-unit-tests-oldest-os.sh,
+# scripts/ui-test-run-lib.sh) or, for a UI test job that didn't say "setup=ready" (the lib says it
+# when preparing failed with the Simulator's runtime and device ready), left no result bundle and
+# no per-test result: scripts/ui-test-run-lib.sh
 # runs xcodebuild, which writes the bundle, only after the Simulator is prepared, and moves a first
 # run's bundle aside before it prepares the Simulator a second time, so neither is there when the
 # Simulator couldn't be prepared on the second try, and no row is there when no test started.
@@ -58,6 +60,10 @@ if [[ ${1:-} == --setup-outcome ]]; then
   elif [[ $tests_step == failure ]]; then
     if [[ $tests_setup == failed ]]; then
       outcome=failed
+    elif [[ $tests_setup == ready ]]; then
+      # The tests step said its Simulator was ready (scripts/ui-test-run-lib.sh): a failure to
+      # install or launch the app is a test failure, whatever the result bundle shows.
+      outcome=ready
     elif [[ $bundle != - && ! -e $bundle ]]; then
       rows=${bundle%.xcresult}-results.jsonl
       [[ -s $rows ]] && grep -q '"test"' "$rows" || outcome=failed

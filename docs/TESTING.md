@@ -494,7 +494,9 @@ bundle (the artifact `unit-tests-oldest-os-xcresult`) shows that no test hung:
 
 So the cause is the runner's Simulator runtime being unmounted under the running Simulator, the
 same kind of event as "a downloaded runtime that went away" (#164). It is not in the tests or
-the app, and nothing in the job can prevent it; it is left to the job's retry. Reading the code
+the app, and nothing in the job can prevent it; it can't be retried (unit tests have no retry).
+`scripts/run-unit-tests-oldest-os.sh` logs after a failed run whether the runtime is still
+ready, so the cause shows in the log. Reading the code
 found nothing that blocks the main actor either: `waitUntil` yields and then sleeps (the main
 actor is free while it sleeps), and `FakeClock` resumes its sleeps outside its lock.
 
@@ -1637,10 +1639,13 @@ is checked and retried; the tests are not.
 - **"Setup failed" is recorded** by each of the three jobs in its last step
   (`scripts/ci-required.sh --setup-outcome`, the job output `setup`): when the step that adds the
   Simulator failed; when the unit-test script said so (its second try couldn't use the
-  Simulator, or adding it again failed); or, for the UI jobs, when the tests step failed and left
-  no result bundle and no per-test result, which happens only when the Simulator couldn't be
-  prepared on the second try before any test started. A build error or a test that started and
-  failed is never "setup failed".
+  Simulator, or adding it again failed); or, for the UI jobs, when the Simulator couldn't be
+  prepared on the second try before any test started. The UI test lib then writes the tests
+  step's output `setup` itself: `failed` when the Simulator's device isn't listed as available or
+  its runtime isn't ready, `ready` when both are, so preparing failed in installing or launching
+  the app, which is a test failure. Without that output, a tests step that failed and left no
+  result bundle and no per-test result counts as "setup failed". A build error, an app that
+  can't be installed or launched, or a test that started and failed is never "setup failed".
 - **What `oldest-os` does with it** (decision 86): when every job that didn't pass recorded
   "setup failed" and the others passed, the check passes with a warning that names the runner
   problem on an ordinary pull request, and fails on a release pull request (to `main` from
