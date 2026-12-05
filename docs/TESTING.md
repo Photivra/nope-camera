@@ -470,7 +470,8 @@ plain development of the same DNG (still to be done).
 In build 46229564115 (pull request #89) the `unit-tests (iOS 26)` job failed with 27 tests
 "crashed with signal kill": ten `LevelTapHeldBackTests`, eight `WatchTests`, six
 `IntervalScheduleTests`, two `MetadataFailClosedFuzzTests` and
-`StandardFileTagsTests.theSettingIsStored()`, every test running at that moment. Its result bundle (`unit-tests-oldest-os-xcresult`) shows that no test hung:
+`StandardFileTagsTests.theSettingIsStored()`, every test running at that moment. Its result
+bundle (the artifact `unit-tests-oldest-os-xcresult`) shows that no test hung:
 
 - `NopeCoreTests` started at 05:53:50. At 05:53:56.494 the disk image service (`simdiskimaged`)
   ejected `disk15` while removing a duplicate watchOS 27.0 runtime image it had failed to
