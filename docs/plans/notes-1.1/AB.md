@@ -23,8 +23,18 @@ No flag and no hidden switch. `-NopeSimulatedSourceCommit` (Debug builds only) s
    - `.gitignore`: `c2pa-lib-work/`. The `testflight` and `build` workflows build the C2PA library there, untracked and not ignored, so without this line `scripts/archive-app.sh` would refuse the CI tree as modified.
    - `App/NopeApp/DebugTools/SimulatedAppStore.swift`: `SimulatedAppStore.Override` also applies `SimulatedBuildInfo.Override()`, as it applies `SimulatedMailOpen`, so `NopeApp.swift` needs no line.
    - `Tests/NopeUITests/NopeUITests.swift`: the old `version(from:)` test replaced (above).
-   - `scripts/ui-test-shards.txt`: the eight new tests, times from the local run marked "e".
+   - `scripts/ui-test-shards.txt`: the eight new tests, at twice their local times, marked "e".
 4. **Manual:** `about-and-licenses` gains two sentences (MW, after this group).
 5. **Not verified here:** the `testflight` archive job with the new refusal (no CI run). If the runner leaves another untracked, unignored file in the tree before the archive step, the job stops with "uncommitted changes", which is the intended behavior; the fix would be an ignore line, not weakening the check.
 
 ## Tests
+
+All on the iOS 27.2 Simulator, slot 6, each test once (no retry, no second run):
+
+- `build-for-testing` of `NopeApp` (generic iOS Simulator): passes.
+- Unit tests (`NopeKit-Package`, coverage on): 2,054 tests pass (`BuildInfoTests` 12 tests, 23 cases; `versionTextNamesTheBuildNumber`, `commitWithChangesNamesTheShortHash`); `scripts/check-coverage.sh`: 100% of lines and regions.
+- `scripts/test-check-archive.sh`: 30 cases pass (21 new). `scripts/test-workflows.sh`: 72 pass (11 new: the source settings passed, the watch app's other commit refused, a changed, staged and untracked file each refused before `xcodebuild`, `source-commit.sh` on a clean tree and outside a repository).
+- `check-architecture`, `check-security`, `check-localization`, `check-manual`, `ui-test-shards.sh check` for the new tests: pass. `check-repo`: fails only on `llms.txt` not listing the notes files, as before.
+- UI tests, iPhone: the 8 new tests pass. `testBuiltFromCommitAtTheLargestTextSize` failed on the first run (the footer is out of view at that size; the test now scrolls to it) and passed after the fix. The 13 tests of `FeedbackUITests` and `RateOrReviewUITests` pass.
+- UI tests, iPad: the 8 new tests and 9 of the 13 About tests pass. Four `FeedbackUITests` fail at the same line each (`sendFeedbackFooter`, the iPadOS variant of string 136), which exists only in the catalog at integration (group M's notes say the same); not caused by this group.
+- Not run: the full shards, the watch tests, an archive or upload, the `testflight` workflow.
