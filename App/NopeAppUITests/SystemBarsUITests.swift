@@ -240,17 +240,81 @@ extension NopeAppUITests {
         XCTAssertTrue(statusBar(isShown: false), "the status bar shows under Settings in Night Mode")
     }
 
+    /// On iPad, after each turn in Night Mode the system's status bar stays hidden and the band
+    /// it would take holds no light pixel, the night status stays, and the picture is where a
+    /// fresh launch in Night Mode puts it, so the inset Night Mode borrows for a window size not
+    /// measured yet (`KeptTopInset`) is the right one.
+    ///
+    /// SpringBoard's status bar is sampled through each turn and after it, and the top band once
+    /// the system's turn animation is over (during it the system shows the Home Screen around the
+    /// turning window). Before the fix the bar showed for about two frames at the start of the
+    /// turn to landscape: the system's white Wi-Fi symbol in a recording of the iPad Air 11-inch
+    /// (M4) Simulator, iOS 27.2. Neither sample sees a moment that short; the rule that keeps the
+    /// bar hidden is unit tested (`SystemBarsRuleTests`, `hidesStatusBarAfterATurn`).
+    @MainActor
+    func testTurningIPadInNightModeNeverShowsTheStatusBar() throws {
+        guard isPad else { throw XCTSkip("The iPhone's camera stays upright; the window doesn't turn.") }
+        let arguments = Self.nightModeOn + Self.simulatedClock + ["-NopeSimulatedDeviceStatus", "battery45"]
+        let app = launch("manual", extraArguments: arguments)
+        XCTAssertTrue(nightStatus(app).waitForExistence(timeout: 20))
+        XCTAssertTrue(statusBar(isShown: false))
+        settle()
+        let bar = springboard.statusBars.firstMatch
+        // The status bar is 24 points high on this iPad.
+        let band: CGFloat = 24
+        var seen: [String] = []
+        // Landscape is a window size the camera hasn't measured; upright again is one it has.
+        for orientation in [UIDeviceOrientation.landscapeLeft, .portrait, .landscapeRight] {
+            XCUIDevice.shared.orientation = orientation
+            let start = Date.now
+            var samples = 0
+            while Date.now < start.addingTimeInterval(4) {
+                let time = Date.now.timeIntervalSince(start).formatted(.number.precision(.fractionLength(1)))
+                if bar.exists { seen.append("the status bar, turn to \(orientation.rawValue), \(time) s") }
+                if Date.now > start.addingTimeInterval(1.2) {
+                    let light = lightPixelsInTheTopBandNow(height: band)
+                    if light != 0 { seen.append("\(light) light pixels, turn to \(orientation.rawValue), \(time) s") }
+                }
+                samples += 1
+            }
+            XCTAssertGreaterThan(samples, 3, "too few samples of the turn")
+            XCTAssertTrue(nightStatus(app).exists, "the indicator is gone after the turn")
+        }
+        XCTAssertEqual(seen, [], "the status bar showed in Night Mode")
+        let turned = pictureFrame(app)
+        app.terminate()
+        _ = app.wait(for: .notRunning, timeout: 30)
+
+        let fresh = launch("manual", extraArguments: arguments)
+        XCTAssertTrue(nightStatus(fresh).waitForExistence(timeout: 20))
+        XCTAssertTrue(statusBar(isShown: false))
+        XCTAssertGreaterThan(fresh.windows.firstMatch.frame.width, fresh.windows.firstMatch.frame.height, "not launched turned")
+        XCTAssertEqual(pictureFrame(fresh), turned, "the turned Night Mode picture isn't where a fresh launch puts it")
+    }
+
     // MARK: - The camera behind Settings on iPad (issue #177)
 
+    /// The camera's layout identifier: its arrangement and how many times it changed since the
+    /// camera appeared (`camera.layout.column.0`), the viewfinder's accessibility identifier.
+    @MainActor
+    func cameraLayout(_ app: XCUIApplication) -> String {
+        app.otherElements["Viewfinder"].identifier
+    }
+
     /// On iPad, an audit run while Settings is open as a popover leaves the camera's layout as it
-    /// was, and the row the test scrolled to stays in view and takes a tap.
+    /// was (its layout identifier unchanged), Settings doesn't go back to its top, and the row the
+    /// test scrolled to stays in view and takes a tap (plan 3.53).
     ///
     /// The audit's text checks step the text size through every size, the accessibility sizes
     /// included. The camera behind the popover followed and switched to its scrolling layout and
-    /// back (a log of the layout rule's inputs on the iPad Simulator, iOS 27.2); it now keeps its
-    /// text size while Settings is open (`CameraScreen`). Settings' own list also moves under the
-    /// sweep, by about 330 points, with and without that change (measured the same way), so its
-    /// scroll position isn't compared: the row is checked to be in view instead
+    /// back; it now keeps its text size while Settings is open (`CameraScreen`). The layout
+    /// identifier counts every change of arrangement, so a switch and back during the audit
+    /// changes it too: without the held text size this test read `camera.layout.column.2` after
+    /// the audit instead of `.0` (iPad Air 11-inch (M4) Simulator, iOS 27.2).
+    ///
+    /// Settings' own list moves under the same sweep, with and without the held text size (the
+    /// row 332 and 405 points higher after the audit in the same run), so its exact scroll
+    /// position isn't compared: the row is checked to be still inside the popover instead
     /// (docs/TESTING.md, "Settings over the camera on iPad").
     @MainActor
     func testAuditBehindIPadSettingsLeavesTheCameraInPlace() throws {
@@ -260,6 +324,8 @@ extension NopeAppUITests {
         XCTAssertTrue(shutter.waitForExistence(timeout: 20))
         let picture = pictureFrame(app)
         let shutterFrame = shutter.frame
+        let layout = cameraLayout(app)
+        XCTAssertTrue(layout.hasPrefix("camera.layout.column."), "the iPad camera isn't in its column layout: \(layout)")
         openSettings(app)
         XCTAssertTrue(app.popovers.firstMatch.exists, "Settings isn't a popover")
         let row = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Show Processed Marker")).firstMatch
@@ -267,12 +333,15 @@ extension NopeAppUITests {
         XCTAssertEqual(row.value as? String, "1")
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: false)
         settle()
-        XCTAssertTrue(app.popovers.firstMatch.exists, "Settings left its popover")
+        let popover = app.popovers.firstMatch
+        XCTAssertTrue(popover.exists, "Settings left its popover")
+        XCTAssertTrue(popover.frame.contains(row.frame), "the row left the popover during the audit")
         XCTAssertTrue(row.isHittable, "the row left the view during the audit")
         row.switches.firstMatch.tap()
         XCTAssertEqual(row.value as? String, "0", "the tap after the audit missed the switch")
         app.buttons["Done"].tap()
         XCTAssertTrue(shutter.waitForExistence(timeout: 10))
+        XCTAssertEqual(cameraLayout(app), layout, "the camera changed its layout behind Settings")
         XCTAssertEqual(pictureFrame(app), picture, "the camera's layout changed")
         XCTAssertEqual(shutter.frame, shutterFrame, "the camera's layout changed")
     }

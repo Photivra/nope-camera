@@ -116,6 +116,15 @@ public enum SystemBarsRule {
 /// hidden would wait for the bar to change the inset, which on such a device it never does, and
 /// the bar would stay.
 ///
+/// Night Mode never shows the bar to measure it (issue #176: no pixel that isn't red). In a window
+/// size not measured yet it borrows the inset last measured with the bar in a window of the same
+/// height class (``insetWithStatusBar(borrowing:)``): the status bar's height doesn't change with
+/// the window's width or orientation, and iOS hides the bar in a vertically compact window
+/// (`UIViewController.prefersStatusBarHidden`), so the two height classes are kept apart. An inset
+/// borrowed is never remembered: the first measurement with the bar in that size replaces it.
+/// Clean view without Night Mode doesn't borrow, and shows the bar for the one layout that
+/// measures it, as before.
+///
 /// ```swift
 /// var kept = KeptTopInset()
 /// kept.update(windowSize: Size(width: 820, height: 1180), inset: 24, isStatusBarHidden: false)
@@ -148,6 +157,14 @@ public struct KeptTopInset: Equatable, Sendable {
     /// The top inset measured with the status bar showing in each window size, in points.
     private var rememberedInsets: [Size: Double] = [:]
 
+    /// The top inset last measured with the status bar showing, for each height class (`true`:
+    /// vertically compact), in points.
+    private var lastInsetsWithStatusBar: [Bool: Double] = [:]
+
+    /// Whether the current window is vertically compact (an iPhone held sideways), where iOS
+    /// hides the status bar.
+    public private(set) var isCompactHeight = false
+
     /// The top inset measured with the status bar showing in ``windowSize``, in points, or `nil`
     /// while none was measured in this window size.
     public var rememberedInset: Double? {
@@ -157,8 +174,24 @@ public struct KeptTopInset: Equatable, Sendable {
     /// The current top inset of the safe area, in points.
     public private(set) var currentInset: Double = 0
 
+    /// The insets a screen opened later may borrow: the top inset last measured with the status
+    /// bar showing, for each height class (`true`: vertically compact), in points.
+    public var borrowableInsets: [Bool: Double] {
+        lastInsetsWithStatusBar
+    }
+
     /// Creates the rule with nothing remembered.
     public init() {}
+
+    /// Creates the rule with nothing remembered for any window size, and the insets another
+    /// screen measured with the status bar to borrow (``insetWithStatusBar(borrowing:)``): a
+    /// screen opened in Night Mode over the camera (the Last Photo viewer) then never shows the
+    /// bar to measure it either.
+    ///
+    /// - Parameter borrowableInsets: Another screen's ``borrowableInsets``.
+    public init(borrowableInsets: [Bool: Double]) {
+        lastInsetsWithStatusBar = borrowableInsets
+    }
 
     /// Takes a new measurement of the window and its safe area.
     ///
@@ -172,17 +205,85 @@ public struct KeptTopInset: Equatable, Sendable {
     ///   - windowSize: The window's size, in points.
     ///   - inset: The safe area's top inset now, in points.
     ///   - isStatusBarHidden: Whether the status bar is hidden now.
-    public mutating func update(windowSize: Size, inset: Double, isStatusBarHidden: Bool) {
+    ///   - isCompactHeight: Whether the window is vertically compact, for the inset borrowed in a
+    ///     window size not measured yet (``insetWithStatusBar(borrowing:)``).
+    public mutating func update(windowSize: Size, inset: Double, isStatusBarHidden: Bool, isCompactHeight: Bool = false) {
         let size = Size(width: windowSize.width.rounded(), height: windowSize.height.rounded())
         self.windowSize = size
+        self.isCompactHeight = isCompactHeight
         currentInset = inset
         // The larger of the two: a measurement made just after the bar was asked back can still
         // see the inset without it, for the moment before the system shows the bar.
         if !isStatusBarHidden {
-            rememberedInsets[size] = max(rememberedInsets[size] ?? inset, inset)
+            let measured = max(rememberedInsets[size] ?? inset, inset)
+            rememberedInsets[size] = measured
+            lastInsetsWithStatusBar[isCompactHeight] = measured
         } else if inset > 0, rememberedInsets[size] == nil {
             rememberedInsets[size] = inset
         }
+    }
+
+    /// The top inset with the status bar showing in the current window, in points: the one
+    /// remembered for this window size, or, when borrowing and none is remembered, the one last
+    /// measured with the bar in a window of the same height class. `nil` when neither is known.
+    ///
+    /// - Parameter borrowing: Whether an inset from another window size of the same height class
+    ///   may stand in: `true` in Night Mode, which never shows the bar to measure it.
+    /// - Returns: The inset, in points, or `nil`.
+    public func insetWithStatusBar(borrowing: Bool) -> Double? {
+        if let rememberedInset { return rememberedInset }
+        return borrowing ? lastInsetsWithStatusBar[isCompactHeight] : nil
+    }
+
+    /// Whether the status bar may hide without moving the picture
+    /// (``knowsInsetWithStatusBar``), counting a borrowed inset when borrowing.
+    ///
+    /// - Parameter borrowing: Whether a borrowed inset counts (``insetWithStatusBar(borrowing:)``).
+    /// - Returns: `true` when the inset with the bar is known or borrowed.
+    public func knowsInsetWithStatusBar(borrowing: Bool) -> Bool {
+        insetWithStatusBar(borrowing: borrowing) != nil
+    }
+
+    /// Whether a screen's bars borrow an inset in a window size not measured yet
+    /// (``insetWithStatusBar(borrowing:)``): in Night Mode, where showing the system's bar to
+    /// measure it would show pixels that aren't red (issue #176). Clean view alone doesn't.
+    ///
+    /// - Parameter bars: What the screen does with the bars.
+    /// - Returns: `true` when the night status is drawn.
+    public static func borrows(for bars: SystemBarsRule.Bars) -> Bool {
+        bars.showsNightStatus
+    }
+
+    /// Whether the status bar is hidden now: the rule hides it, and its inset is known for the
+    /// window or, in Night Mode, borrowed (``borrows(for:)``). Otherwise the bar shows for the one
+    /// layout that measures it.
+    ///
+    /// - Parameter bars: What the screen does with the bars.
+    /// - Returns: `true` when the status bar is hidden.
+    public func hidesStatusBar(_ bars: SystemBarsRule.Bars) -> Bool {
+        bars.hidesStatusBar && knowsInsetWithStatusBar(borrowing: Self.borrows(for: bars))
+    }
+
+    /// The top inset the camera lays itself out with (``keptInset``), counting a borrowed inset
+    /// when borrowing.
+    ///
+    /// - Parameter borrowing: Whether a borrowed inset counts (``insetWithStatusBar(borrowing:)``).
+    /// - Returns: The inset, in points.
+    public func keptInset(borrowing: Bool) -> Double {
+        // Before the first measurement the window's own inset isn't known, so nothing is added
+        // for an inset borrowed from another screen: on a phone with a Dynamic Island the inset
+        // stays with the bar hidden, and adding the borrowed one would move the first layout.
+        guard windowSize != nil else { return currentInset }
+        return max(insetWithStatusBar(borrowing: borrowing) ?? currentInset, currentInset)
+    }
+
+    /// What the camera adds above its content (``extraInset``), counting a borrowed inset when
+    /// borrowing.
+    ///
+    /// - Parameter borrowing: Whether a borrowed inset counts (``insetWithStatusBar(borrowing:)``).
+    /// - Returns: The added inset, in points.
+    public func extraInset(borrowing: Bool) -> Double {
+        keptInset(borrowing: borrowing) - currentInset
     }
 
     /// Whether the inset with the status bar showing is known for the current window size, so the
@@ -190,18 +291,18 @@ public struct KeptTopInset: Equatable, Sendable {
     /// View, or the first in a window size not measured yet), the camera keeps the bar for the one
     /// layout that measures it.
     public var knowsInsetWithStatusBar: Bool {
-        rememberedInset != nil
+        knowsInsetWithStatusBar(borrowing: false)
     }
 
     /// The top inset the camera lays itself out with: the larger of the remembered inset and the
     /// current one, in points.
     public var keptInset: Double {
-        max(rememberedInset ?? currentInset, currentInset)
+        keptInset(borrowing: false)
     }
 
     /// What the camera adds above its content to keep ``keptInset``, in points: zero while the
     /// bar shows, or on a device whose safe area does not change.
     public var extraInset: Double {
-        keptInset - currentInset
+        extraInset(borrowing: false)
     }
 }
