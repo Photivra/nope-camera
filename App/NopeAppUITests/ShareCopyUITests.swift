@@ -1,4 +1,5 @@
 import XCTest
+import notify
 
 /// UI tests for Share… in the Last Photo viewer (issues #132 and #133; docs/design/release-1.1.md,
 /// section 7): each When Sharing choice; the share step with nothing chosen and Continue
@@ -216,6 +217,22 @@ extension NopeAppUITests {
         locationButton(app, "share.location.share", title: "Share").tap()
         checkShareSheet(app, names: ["\(Self.randomNamePattern)\\.dng"])
         closeShareSheet(app)
+        app.terminate()
+
+        // Ask Each Time, answered As Saved: the confirmation follows the step, before the sheet.
+        let asking = launch("manual", extraArguments: Self.locationKept + Self.whenSharing("askEachTime"))
+        takeAPhotoAndOpenTheViewer(asking)
+        tapShare(asking)
+        let asSaved = shareElement(asking, "share.step.asSaved")
+        XCTAssertTrue(asSaved.waitForExistence(timeout: 5), "the share step wasn't shown")
+        asSaved.tap()
+        revealShareElement(asking, "share.continue").tap()
+        let asked = element(asking, containing: "This file includes its location.")
+        XCTAssertTrue(asked.waitForExistence(timeout: 10), "the confirmation wasn't shown after the step")
+        XCTAssertFalse(shareElement(asking, "share.sheet.record").exists, "nothing is shared before the confirmation")
+        locationButton(asking, "share.location.share", title: "Share").tap()
+        checkShareSheet(asking, names: ["\(Self.randomNamePattern)\\.dng"])
+        closeShareSheet(asking)
     }
 
     @MainActor
@@ -412,6 +429,38 @@ extension NopeAppUITests {
         let dated = NSRegularExpression.escapedPattern(for: Self.simulatedDatedName)
         checkShareSheet(app, names: ["\(dated)\\.dng", "\(dated)\\.heic"])
         closeShareSheet(app)
+    }
+
+    // MARK: - The privacy cover
+
+    /// The share step is covered while the scene isn't active (issue #136): nothing under the
+    /// cover takes a tap, and the step is as it was when the scene is active again. The scene
+    /// state is simulated, as in the privacy cover's own tests (`SimulatedSceneInactive`).
+    @MainActor
+    func testPrivacyCoverHidesTheShareStep() throws {
+        let app = launch(
+            "manual", extraArguments: Self.detailsKept + Self.whenSharing("askEachTime") + ["-NopeSimulatedSceneInactive"])
+        takeAPhotoAndOpenTheViewer(app)
+        tapShare(app)
+        let asSaved = shareElement(app, "share.step.asSaved")
+        XCTAssertTrue(asSaved.waitForExistence(timeout: 5), "the share step wasn't shown")
+        settle()
+        // The cover is hidden from assistive technologies, so it isn't an element: a tap where
+        // the option is drawn must not reach it.
+        notify_post("com.photivra.nope.debug.simulatedSceneInactive")
+        settle()
+        asSaved.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        settle()
+        XCTAssertFalse(asSaved.isSelected, "a tap reached the step under the cover")
+        notify_post("com.photivra.nope.debug.simulatedSceneActive")
+        // Without the cover the same tap chooses the option.
+        XCTAssertTrue(
+            waitUntil(timeout: .seconds(15), poll: .seconds(1)) {
+                asSaved.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+                return asSaved.isSelected
+            }, "the cover didn't go")
+        shareElement(app, "share.cancel").tap()
+        waitForTheShareToClose(app)
     }
 
     // MARK: - Unavailable, and the Lock Screen camera

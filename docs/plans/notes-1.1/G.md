@@ -80,6 +80,19 @@ The commits come in two series. The settings come first (When Sharing and Neutra
 - **Device check 13:** the name Photos keeps, for each combination of Date and Time and Neutral File Names.
 - **Device check 15:** this includes the share routes, the names and dates they keep, and the actions the sheet offers. It also covers a share canceled and a large share with the phone locked part-way, and whether the Lock Screen camera can present a share sheet. Also check whether the share sheet survives the viewer closing on background or lock: the viewer ends the share when it goes away (`onDisappear`), which closes the sheet and removes the files.
 
+## Review (2026-12-05)
+
+Changed after the code review, on this branch:
+
+- **A finished effect reaches only its own share** (`ShareCopyViews.swift`, `ShareSession`): a copy canceled while it was made could finish during the next share and be taken as that share's copy, so the photo shared was not the photo shown. Each effect now remembers its share, and `ShareCopy` takes copies only of its own files.
+- **The privacy cover is over the share step and the summary** (`ShareFlowSheet`, `PrivacyCoverRule.Screen.share`; issue #136). It was missing.
+- **The DNG byte account** counts image data that is compared with nothing as left over: strips beside IFD0's tiles, tiles or a `JPEGInterchangeFormat` picture in a preview's directory, and image data in any other directory.
+- **A blank date holds no date however it is padded or trimmed** (`ShareWithoutDetails.held`), as the allowlist's blank date rule already says. Before, a saved DNG whose blank `DateTime` was neither empty nor the standard's 19 characters read as holding a date.
+- **The files are written off the main actor** (`CameraModel.perform`), like the copy.
+- **Tests:** `ShareSessionTests` (new, NopeUITests), cases in `ShareCopyTests` and `CopyImageDataTIFFTests`; UI: `testPrivacyCoverHidesTheShareStep` (new), and Ask Each Time answered As Saved with a location in `testAsSavedConfirmsAFileThatHoldsItsLocation`.
+
+Left as built, for the device checks: with Date and Time kept and Neutral File Names off, photos taken in the same second get the same dated name (decision 41 names to the second).
+
 ## Tests
 
 ### New tests

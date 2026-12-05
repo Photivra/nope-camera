@@ -533,7 +533,8 @@
 6 5 NopeAppUITests/testWithoutOptionalDetailsShowsTheSummaryAndSharesTheCopy 78e 78e
 3 2 NopeAppUITests/testMakingTheCopyShowsProgressWithContinueUnavailable 68e 68e
 2 5 NopeAppUITests/testFactoryDefaultsSetsWhenSharingToAsSavedAndKeepsNeutralFileNames 65e 65e
-5 3 NopeAppUITests/testAsSavedConfirmsAFileThatHoldsItsLocation 52e 52e
+5 3 NopeAppUITests/testAsSavedConfirmsAFileThatHoldsItsLocation 100e 100e
+3 3 NopeAppUITests/testPrivacyCoverHidesTheShareStep 60e 60e
 1 1 NopeAppUITests/testShareAsSavedSharesTheSavedFilesUnderARandomName 51e 51e
 6 2 NopeAppUITests/testCancelOnTheSummarySharesNothing 50e 50e
 3 3 NopeAppUITests/testShareIsUnavailableOnceTheAppLeavesTheForeground 47e 47e
