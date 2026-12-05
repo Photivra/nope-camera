@@ -20,15 +20,15 @@ No flag and no hidden switch. `-NopeSimulatedHandOff` (Debug builds only) simula
 
 - `App/Shared/SharedSettings.swift`: `SystemLockScreenCopyHandOff` (writes and reads `OpenCameraIntent`'s app context). `publishToLockScreenCamera(_:)`, which the Night Mode control calls, now goes through `LockScreenCopyOutcome.handOver` and logs a fixed sentence when the copy isn't confirmed; the app confirms a control's change the next time it is in the foreground.
 - `App/Shared/OpenCameraIntent.swift`: `AppContext` is `LockScreenSettingsCopy`; documentation.
-- `App/NopeApp/NopeApp.swift`: `lockScreenCopy` (a `LockScreenCopyStatus`, or the simulated one); `settingsDidChange()` calls `lockScreenCopy.settingsDidChange()`; on return to the foreground without a reloaded change, `returnedToForeground()`; the status goes into the environment (`lockScreenCopyStatus`), `nil` in the simulated Lock Screen camera. With `-NopeSimulatedHandOff`, the settings sync is created with a signal heard only in the process, so a UI test's changes run the hand-off.
+- `App/NopeApp/NopeApp.swift`: `lockScreenCopy` (a `LockScreenCopyStatus`, or the simulated one); `settingsDidChange()` calls `lockScreenCopy.settingsDidChange()`; on return to the foreground without a reloaded change, `returnedToForeground()`; the status goes into the environment (`lockScreenCopyStatus`), `nil` in the simulated Lock Screen camera. With `-NopeSimulatedHandOff`, the settings sync is created with a signal heard only in the process, so a UI test's changes run the hand-off. The app also hands off when it becomes active at launch (the foreground retry), so a copy that failed while the app was closed shows the notice the first time Settings opens.
 - `App/NopeCaptureExtension/NopeCaptureExtension.swift`: `settings.applyLockScreenCopy(try? await OpenCameraIntent.appContext?.snapshot)`.
 - `App/NopeControls/NightModeControl.swift`: documentation only.
 - New `App/NopeApp/DebugTools/SimulatedHandOff.swift`: `succeeds`, `fails`, `failsOnce`, `tooLarge`, `differs`, `empty`, `slow` (design 9.5). `slow` differs from 9.5 in one point: its first hand-off fails at once, so the notice is there to show "Trying…" on Try Again, whose hand-off then takes three seconds and succeeds.
 
 ### `NopeUI`
 
-- New `LockScreenCopyNotice.swift`: the `lockScreenCopyStatus` environment value; `LockScreenCopyText` (strings 111, 112, 113, 191, 192, 193, and the VoiceOver label "Warning. " + the sentence); `LockScreenCopyNotice` (triangle in the warning color, the sentence in the primary text color, Try Again as the capsule button 44 points high, the warning outline; at most half the page under the bar, the sentence scrolling inside it when it needs more, the button always in view; "Trying…" with the small progress ring while Try Again runs, disabled); `LockScreenCopyNoticeInset` (one top inset per page, under the bar, fades, at once with Reduce Motion); `LockScreenCopyAnnouncements` (on the Settings stack: the notice once when it appears at low priority, 113 and 193 once).
-- `SettingsScreen.swift`: three short lines, all the same feature: `.lockScreenCopyNotice()` on the list and search results and on each pushed page, and `.lockScreenCopyAnnouncements()` on the stack. The plan's "one modifier, one inset on the navigation stack" could not be one call: an inset outside the `NavigationStack` sits above the bar, not under it as 9.3 asks. No page's own file is edited.
+- New `LockScreenCopyNotice.swift`: the `lockScreenCopyStatus` environment value; `LockScreenCopyText` (strings 111, 112, 113, 191, 192, 193, and the VoiceOver label "Warning. " + the sentence); `LockScreenCopyNotice` (triangle in the warning color, the sentence in the primary text color, Try Again as the capsule button 44 points high, the warning outline; at most half the page under the bar, the sentence at its measured height and scrolling inside it when it needs more (not `ViewThatFits`, which cut the second line by two points), the button always in view; "Trying…" with the small progress ring while Try Again runs, disabled); `LockScreenCopyNoticeInset` (the notice above each page, under the bar, the page scrolling below it, fades, at once with Reduce Motion; not an inset or bar over the page, where rows scrolled under the notice took the hit test and Try Again was not reachable); `LockScreenCopyAnnouncements` (on the Settings stack: the notice once when it appears at low priority, 113 and 193 once).
+- `SettingsScreen.swift`: three short lines, all the same feature: `.lockScreenCopyNotice()` on the list and search results and on each pushed page, and `.lockScreenCopyAnnouncements()` on the stack. The plan's "one modifier, one inset on the navigation stack" could not be one call: anything outside the `NavigationStack` sits above the bar, not under it as 9.3 asks. No page's own file is edited.
 - Strings: 111, 112, 113 and 193 in `Sources/NopeUI/Resources/Honesty.xcstrings`; 191, 192, Try Again (its own key, "Lock Screen copy: Try Again") and the VoiceOver label in `Localizable.xcstrings`. String 114 and string 120 are not in the build (design 40; 120 is never in 1.1.0).
 
 ## Size
@@ -45,7 +45,7 @@ The size test, `NopeSettingsSnapshotTests.theFullCopyIsAtMostHalfTheAppContextLi
 
 ## Handed to the integrator
 
-- **`DesignTokens.swift` (R's in wave 3, possibly F's in wave 2):** a token for the system's grouped row, for example `static var groupedRow: Color { themed(Color(uiColor: .secondarySystemGroupedBackground), \.row) }`, and `LockScreenCopyNotice.rowFill` using it with Standard. Until then the notice is drawn on the page color: the row's white in the light appearance, the page's black (not the row's `#1C1C1E`) in the dark one, set apart by its outline.
+- **`DesignTokens.swift` (R's in wave 3, possibly F's in wave 2):** a token for the system's grouped row, for example `static var groupedRow: Color { themed(Color(uiColor: .secondarySystemGroupedBackground), \.row) }`, and `LockScreenCopyNotice.rowFill` using it with Standard. Until then the notice is drawn on the page color: the row's white in the light appearance, the page's black (not the row's `#1C1C1E`) in the dark one, set apart by its outline. The strip behind it uses `.background.secondary` (light) or `.background` (dark) for the grouped page; a `groupedPage` token would replace that too.
 - **T2 (wave 3):** the triangle as 13.3's filled warning chip on themes other than Standard (`warningMark()`); it is one `Image` in `LockScreenCopyNotice.message`.
 - **ML (wave 4):** the Learn More line goes between the sentence and Try Again in `LockScreenCopyNotice.body` (topic `lock-screen-settings`).
 - **K (wave 4):** the Honesty entry and `docs/PRIVACY.md` use string 114's sentence form, not string 120 (decision R8 row in 4.5).
@@ -63,4 +63,9 @@ The size test, `NopeSettingsSnapshotTests.theFullCopyIsAtMostHalfTheAppContextLi
 
 ## Results
 
-(Filled in below after the runs.)
+On the Mac, Xcode with the iOS 27.2 SDK, iOS 27.2 Simulators:
+
+- App, extensions and UI tests build for the iOS Simulator.
+- Unit tests: 1,971 passed (338, 58, 50, 1,373 and 152 in the five test targets); `scripts/check-coverage.sh`: 100% of lines and regions (NopeCore 10,381/10,381 lines, 5,561/5,561 regions).
+- UI tests, the 8 new and 10 affected existing (Settings redesign, search, Night Mode, Shutter Sound, Lock Screen camera): iPhone 18 run, 17 passed, 1 skipped (iPad only); iPad 18 passed.
+- `check-architecture.sh`, `check-security.sh`, `check-localization.sh`, `ui-test-shards.sh check`: pass. `check-docs.sh` (DocC) not run; `docs/api/` is handed to integration.

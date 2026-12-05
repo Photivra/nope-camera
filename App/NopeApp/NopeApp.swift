@@ -428,10 +428,14 @@ struct NopeApp: App {
     /// - Returns: The sync, or `nil` without the App Group or in a UI test.
     private static func makeSettingsSync() -> SharedSettingsSync? {
         #if DEBUG
-        // UI tests with `-NopeSimulatedHandOff`: their own changes run the simulated hand-off, and
+        // UI tests with `-NopeSimulatedHandOff`: their own changes to a setting run the simulated
+        // hand-off (not the app's own launch writes, so a test starts without a notice), and
         // nothing reaches the controls.
         if SimulatedHandOff.behavior != nil {
-            return SharedSettingsSync(settings: sharedSettings, signal: LocalSettingsChangeSignal()) { lockScreenCopy.settingsDidChange() }
+            let changed = SimulatedHandOff.settingsChangeFilter(settings: sharedSettings)
+            return SharedSettingsSync(settings: sharedSettings, signal: LocalSettingsChangeSignal()) {
+                if changed() { lockScreenCopy.settingsDidChange() }
+            }
         }
         if SimulatedCameraLaunch.scenario != nil { return nil }
         #endif

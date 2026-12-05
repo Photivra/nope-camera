@@ -66,6 +66,21 @@ final class SimulatedHandOff: LockScreenCopyHandOff {
         }
     }
 
+    /// Tells whether the settings copy changed since the last call, starting from the copy at
+    /// launch, so the app's own writes at launch (the astro record, a migration) don't count as a
+    /// change in a UI test.
+    ///
+    /// - Parameter settings: The settings.
+    /// - Returns: A check that is `true` when the copy differs from the one it last saw.
+    static func settingsChangeFilter(settings: NopeSettings) -> @MainActor () -> Bool {
+        var last = try? settings.makeSnapshot()
+        return {
+            let current = try? settings.makeSnapshot()
+            defer { last = current }
+            return current != last
+        }
+    }
+
     /// The error a failing hand-off throws.
     struct Failure: Error {}
 

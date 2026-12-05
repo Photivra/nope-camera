@@ -88,22 +88,29 @@ struct LockScreenCopyNotice: View {
     /// Whether night mode is on: the row fill under night mode's multiply.
     @Environment(\.isNightMode) private var isNightMode
 
+    /// The sentence's height at the notice's width, in points.
+    @State private var messageHeight: CGFloat = 0
+
     /// The triangle, the sentence and the button.
     var body: some View {
         VStack(alignment: .leading, spacing: NopeSpace.s) {
-            // The sentence scrolls only when it doesn't fit beside the button in the height.
-            ViewThatFits(in: .vertical) {
+            // The sentence at its measured height, scrolling only when the height left above the
+            // button is less. Not `ViewThatFits`: it measured the sentence at another width than
+            // the one it was drawn at, and cut its second line by two points.
+            ScrollView {
                 message
-                ScrollView { message }
-                    .scrollBounceBehavior(.basedOnSize)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { messageHeight = $0 }
             }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(minHeight: 0, idealHeight: messageHeight, maxHeight: messageHeight)
             tryAgainButton
                 .layoutPriority(1)
         }
         .padding(NopeSpace.s)
         .frame(maxWidth: .infinity, alignment: .leading)
-        // Up to half the page: the scrolling sentence takes what is left above the button.
-        .frame(maxHeight: maxHeight)
+        // Up to half the page, and no taller than its words: the scrolling sentence takes what is
+        // left above the button only when it needs more.
+        .modifier(HeightCap(maxHeight: maxHeight))
         .background(rowFill, in: RoundedRectangle(cornerRadius: NopeRadius.small))
         .overlay(
             RoundedRectangle(cornerRadius: NopeRadius.small).strokeBorder(CameraStyle.warning, lineWidth: NopeSize.warningOutline)
@@ -162,9 +169,62 @@ struct LockScreenCopyNotice: View {
     }
 }
 
+/// Lays out its content at its own height, but never taller than ``maxHeight``: a
+/// `frame(maxHeight:)` would take the whole height it is offered, so the notice would grow to half
+/// the page even for one line.
+struct HeightCap: ViewModifier {
+    /// The most height, in points.
+    let maxHeight: CGFloat
+
+    /// The content in the capped layout.
+    ///
+    /// - Parameter content: The content.
+    func body(content: Content) -> some View {
+        HeightCapLayout(maxHeight: maxHeight) { content }
+    }
+}
+
+/// The layout behind ``HeightCap``: offers its one subview at most ``maxHeight`` and takes the
+/// size the subview asks for.
+struct HeightCapLayout: Layout {
+    /// The most height, in points.
+    let maxHeight: CGFloat
+
+    /// The subview's size for a height of at most ``maxHeight``.
+    ///
+    /// - Parameters:
+    ///   - proposal: The size offered.
+    ///   - subviews: The one subview.
+    ///   - cache: Unused.
+    /// - Returns: The size.
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let subview = subviews.first else { return .zero }
+        return subview.sizeThatFits(capped(proposal))
+    }
+
+    /// Places the subview in the bounds.
+    ///
+    /// - Parameters:
+    ///   - bounds: Where to place it.
+    ///   - proposal: The size offered.
+    ///   - subviews: The one subview.
+    ///   - cache: Unused.
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+    }
+
+    /// The proposal with its height at most ``maxHeight``.
+    ///
+    /// - Parameter proposal: The size offered.
+    /// - Returns: The capped proposal.
+    private func capped(_ proposal: ProposedViewSize) -> ProposedViewSize {
+        ProposedViewSize(width: proposal.width, height: min(proposal.height ?? maxHeight, maxHeight))
+    }
+}
+
 /// Pins the Lock Screen copy notice under the navigation bar of a Settings page while it shows
-/// (design, 9.3, "Where it sits"). The page scrolls beneath it; the page's own file is not
-/// changed. It fades in and out, at once with Reduce Motion, and never slides the page.
+/// (design, 9.3, "Where it sits"), above the page, which scrolls below it; the page's own file is
+/// not changed. It fades in and out, at once with Reduce Motion, and never slides the page.
 struct LockScreenCopyNoticeInset: ViewModifier {
     /// The status, or `nil` where there is no notice (the Lock Screen camera).
     @Environment(\.lockScreenCopyStatus) private var status
@@ -175,19 +235,36 @@ struct LockScreenCopyNoticeInset: ViewModifier {
     /// The page's height under the bar, in points.
     @State private var pageHeight: CGFloat = 0
 
+    /// Whether the page is light or dark.
+    @Environment(\.colorScheme) private var colorScheme
+
+    /// Behind the notice, matching the grouped page below it: the theme's page, or with Standard
+    /// the system's grouped page, which is the secondary background in the light appearance and
+    /// the background in the dark one (no token for the grouped page yet;
+    /// docs/plans/notes-1.1/H.md).
+    private var stripFill: AnyShapeStyle {
+        if let page = NopeColor.page { return AnyShapeStyle(page) }
+        return colorScheme == .light ? AnyShapeStyle(.background.secondary) : AnyShapeStyle(.background)
+    }
+
     /// The page, with the notice above it while it shows.
     ///
     /// - Parameter content: The page.
     func body(content: Content) -> some View {
-        content
-            .safeAreaInset(edge: .top, spacing: 0) {
-                if let status, case .notReceived(let cause) = status.state {
-                    LockScreenCopyNotice(status: status, cause: cause, maxHeight: max(pageHeight / 2, NopeSize.minTarget))
-                        .transition(.opacity)
-                }
+        // Above the page, not over it: with an inset or a bar, rows scrolled under the notice
+        // took the accessibility hit test (XCTest found Try Again not hittable after a scroll),
+        // so VoiceOver touch exploration there would have found a row instead.
+        VStack(spacing: 0) {
+            if let status, case .notReceived(let cause) = status.state {
+                LockScreenCopyNotice(status: status, cause: cause, maxHeight: max(pageHeight / 2, NopeSize.minTarget))
+                    .background(stripFill)
+                    .transition(.opacity)
             }
-            .animation(reduceMotion ? nil : .default, value: status?.showsNotice)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pageHeight = $0 }
+            content
+                .frame(maxHeight: .infinity)
+        }
+        .animation(reduceMotion ? nil : .default, value: status?.showsNotice)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pageHeight = $0 }
     }
 }
 

@@ -1,7 +1,7 @@
 import XCTest
 
 /// UI tests for the Lock Screen camera's settings copy (issue #134; docs/design/release-1.1.md,
-/// section 9): the notice at the top of Settings while a change hasn't arrived, for each cause,
+/// section 9): the notice at the top of Settings while the copy hasn't arrived, for each cause,
 /// on the list, a page and the search results; Try Again, "Trying…" while it runs, and the
 /// notice gone after a confirmed hand-off; the retry on return to the foreground; the notice kept
 /// when Settings is closed and opened again. Audited in light and Night Mode, at the largest text
@@ -51,11 +51,16 @@ extension NopeAppUITests {
     }
 
     /// Opens Settings and changes a setting: Start in Clean View, on.
+    ///
+    /// The app also hands the copy over when it becomes active, at launch too, so with a failing
+    /// hand-off the notice may already show. With `failsOnce` and `slow` that first hand-off is
+    /// the one that fails, so those tests pass `changes: false` and keep it.
+    ///
+    /// - Parameter changes: Whether to change a setting after opening Settings.
     @MainActor
-    func changeASetting(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+    func changeASetting(_ app: XCUIApplication, changes: Bool = true, file: StaticString = #filePath, line: UInt = #line) {
         openSettingsScreen(app, file: file, line: line)
-        XCTAssertFalse(lockScreenCopyNotice(app).exists, "no notice before a change", file: file, line: line)
-        flipSwitch(settingsElement(app, "settings.startInCleanView"))
+        if changes { flipSwitch(settingsElement(app, "settings.startInCleanView")) }
     }
 
     /// Checks the notice with a sentence, below the navigation bar, with Try Again.
@@ -68,7 +73,8 @@ extension NopeAppUITests {
         let message = lockScreenCopyMessage(app)
         XCTAssertEqual(message.label, "Warning. " + sentence, file: file, line: line)
         let button = lockScreenCopyTryAgain(app)
-        XCTAssertTrue(button.exists && button.isHittable, "Try Again is in view", file: file, line: line)
+        XCTAssertEqual(app.buttons.matching(identifier: "lockScreenCopyTryAgain").count, 1, "one Try Again", file: file, line: line)
+        XCTAssertTrue(button.exists && button.isHittable, "Try Again is in view: \(button.debugDescription)", file: file, line: line)
         XCTAssertEqual(button.label, "Try Again", file: file, line: line)
         XCTAssertGreaterThanOrEqual(button.frame.height, 44, "Try Again is at least 44 points high", file: file, line: line)
         let bar = app.navigationBars.firstMatch
@@ -100,11 +106,11 @@ extension NopeAppUITests {
     @MainActor
     func testLockScreenCopyNoticeGoesAfterTryAgainConfirms() throws {
         let app = launchWithHandOff("failsOnce")
-        changeASetting(app)
+        changeASetting(app, changes: false)
         assertLockScreenCopyNotice(app, says: Self.lockScreenCopyNotReceived)
         lockScreenCopyTryAgain(app).tap()
         XCTAssertTrue(lockScreenCopyNotice(app).waitForNonExistence(timeout: 5), "the notice goes after a confirmed hand-off")
-        // A Settings row is where it was, and further changes stay quiet.
+        // Further changes are confirmed too: no notice comes back.
         flipSwitch(settingsElement(app, "settings.startInCleanView"))
         XCTAssertFalse(lockScreenCopyNotice(app).waitForExistence(timeout: 2))
     }
@@ -112,7 +118,7 @@ extension NopeAppUITests {
     @MainActor
     func testLockScreenCopyTryAgainShowsTryingWhileItRuns() throws {
         let app = launchWithHandOff("slow")
-        changeASetting(app)
+        changeASetting(app, changes: false)
         assertLockScreenCopyNotice(app, says: Self.lockScreenCopyNotReceived)
         lockScreenCopyTryAgain(app).tap()
         let button = lockScreenCopyTryAgain(app)
@@ -127,7 +133,7 @@ extension NopeAppUITests {
     @MainActor
     func testLockScreenCopyRetriesOnReturnToTheForeground() throws {
         let app = launchWithHandOff("failsOnce")
-        changeASetting(app)
+        changeASetting(app, changes: false)
         assertLockScreenCopyNotice(app, says: Self.lockScreenCopyNotReceived)
         XCUIDevice.shared.press(.home)
         app.activate()
