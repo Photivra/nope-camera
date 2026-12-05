@@ -83,6 +83,27 @@ Run on slot 3 (iPhone 18 Pro and iPad Air 11-inch (M4), iOS 27.2), with the app 
 - check-architecture, check-security, check-manual, check-localization pass; check-repo fails
   only on `llms.txt` not listing the notes-1.1 files (integrator).
 
+## Review (2026-12-05)
+
+- **The narrowest iPhone:** the 52 new and affected UI tests were run on an iPhone SE (3rd
+  generation) Simulator, 375 points wide, iOS 27.2: every test of `SystemBarsUITests` passed (the
+  two iPad tests skipped), with the band 20 points high and the indicator at the margins. One
+  existing test fails there, `testChooseDetailsTextGrowsAtEveryTextSize` ("Location" not found at
+  the largest text size), and fails the same way on `int-1.1.0` (69d2a0b) without this group's
+  changes: it isn't this group's, and the SE size is in no CI shard.
+- **After the fixes:** unit tests 1,977 passed, coverage 100%; the same 52 UI tests: iPhone 18 Pro
+  50 passed and 2 skipped, iPad Air 11-inch (M4) 52 passed, iPhone SE 49 passed, 2 skipped and
+  the one failure above.
+- **Fixed, `KeptTopInset`:** a window size first seen while the bar was hidden had no remembered
+  inset, so the bar was shown to measure it. On a phone with a Dynamic Island or a notch the bar
+  doesn't change the inset, so no new measurement came and the bar stayed (the failure whole
+  points fixed for a fraction of a point; a real change of size had the same path). An inset
+  above zero measured with the bar hidden is now remembered for a size with none: it isn't the
+  bar's. Not run on an iPhone whose window changes size; the rule has a unit test.
+- **Fixed, the indicator:** it was drawn as soon as Night Mode was on, also for the layout that
+  still shows the system's bar (each start in Night Mode), so the two times were drawn over each
+  other until the bar faded. It is drawn once the bar is hidden.
+
 ## Hand-offs
 
 - **O (wave 3), `PhotoViewer.swift`, the viewer's lines for #176:** on `PhotoViewerScreen` in

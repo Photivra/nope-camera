@@ -143,6 +143,21 @@ struct SystemBarsRuleTests {
         #expect(kept.extraInset == 24)
     }
 
+    @Test("A new window size first seen with the bar hidden keeps an inset the bar didn't take")
+    func islandInANewSizeIsKnownAtOnce() {
+        var kept = KeptTopInset()
+        kept.update(windowSize: KeptTopInset.Size(width: 402, height: 874), inset: 62, isStatusBarHidden: false)
+        // The window changes size while the bar is hidden, and the island's inset is still there.
+        kept.update(windowSize: KeptTopInset.Size(width: 874, height: 760), inset: 59, isStatusBarHidden: true)
+        #expect(kept.knowsInsetWithStatusBar)
+        #expect(kept.rememberedInset == 59)
+        #expect(kept.extraInset == 0)
+        // A larger inset seen later with the bar hidden is used, not remembered.
+        kept.update(windowSize: KeptTopInset.Size(width: 874, height: 760), inset: 70, isStatusBarHidden: true)
+        #expect(kept.rememberedInset == 59)
+        #expect(kept.keptInset == 70)
+    }
+
     @Test("A fraction of a point from layout is the same window size")
     func fractionIsTheSameSize() {
         var kept = KeptTopInset()

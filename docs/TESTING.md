@@ -3347,7 +3347,10 @@ which keep the bar. `SystemBarsRuleTests` covers every row of the design's table
 (`KeptTopInset`: the larger of the inset measured with the bar in this window size and the current
 one, forgotten when the window's size changes). The camera hides the bar only once that inset is
 known for the window, so on a device whose safe area shrinks when the bar hides, the first layout
-of Start in Clean View, and the first after a turn in clean view, still shows the bar.
+of Start in Clean View, and the first after a turn in clean view, still shows the bar. An inset
+that is still there with the bar hidden is the island's or the notch's, not the bar's, so a window
+size first seen with the bar hidden keeps it at once and the bar doesn't come back. Night Mode's
+time and battery are drawn only once the bar is hidden, so the time is never shown twice.
 `NightStatusTests` covers the time (12- and 24-hour locales, the hour cycle overriding the locale,
 the locale's digits), the level in steps of 5%, a level that rounds to 0 shown as 5, charging,
 plugged in at 100, the time alone when the level is unknown, the battery outline's bar and where

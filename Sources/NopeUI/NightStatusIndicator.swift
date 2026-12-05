@@ -42,13 +42,15 @@ struct SystemBarsModifier: ViewModifier {
             // The kept inset: what the hidden bar took from the safe area, given back.
             .safeAreaPadding(.top, CGFloat(keptTopInset.extraInset))
             .overlay(alignment: .top) {
-                if bars.showsNightStatus {
+                // Only once the bar is hidden, so the time is never shown twice: while the bar
+                // stays for the layout that measures its inset, the band is still the system's.
+                if showsNightStatus {
                     NightStatusIndicator(battery: battery, bandHeight: CGFloat(keptTopInset.keptInset), isPhone: isPhoneWindow)
                         .ignoresSafeArea(edges: .top)
                         .transition(.opacity)
                 }
             }
-            .animation(NopeMotion.fade, value: bars.showsNightStatus)
+            .animation(NopeMotion.fade, value: showsNightStatus)
             .statusBarHidden(hidesStatusBar)
             .persistentSystemOverlays(bars.hidesHomeIndicator ? .hidden : .automatic)
             // Measured outside the kept inset's padding: the window's own safe area.
@@ -66,6 +68,12 @@ struct SystemBarsModifier: ViewModifier {
     /// Whether the status bar is hidden now: the rule hides it and its inset is known.
     private var hidesStatusBar: Bool {
         bars.hidesStatusBar && keptTopInset.knowsInsetWithStatusBar
+    }
+
+    /// Whether Night Mode's time and battery are drawn now: the rule draws them and the status
+    /// bar is hidden.
+    private var showsNightStatus: Bool {
+        bars.showsNightStatus && hidesStatusBar
     }
 
     /// Whether the window is a phone's rather than a full-size iPad window, for where the night

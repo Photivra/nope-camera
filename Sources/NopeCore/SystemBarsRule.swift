@@ -111,6 +111,11 @@ public enum SystemBarsRule {
 /// whole points, so a fraction of a point from layout is the same window. On a device whose safe
 /// area does not change (a Dynamic Island or a notch), the two are equal and nothing is added.
 ///
+/// An inset that is still there while the bar is hidden is not the bar's (it is the island's or
+/// the notch's), so it is remembered as it is. Otherwise a window size first seen with the bar
+/// hidden would wait for the bar to change the inset, which on such a device it never does, and
+/// the bar would stay.
+///
 /// ```swift
 /// var kept = KeptTopInset()
 /// kept.update(windowSize: Size(width: 820, height: 1180), inset: 24, isStatusBarHidden: false)
@@ -158,7 +163,10 @@ public struct KeptTopInset: Equatable, Sendable {
     /// Takes a new measurement of the window and its safe area.
     ///
     /// The window size is rounded to whole points. With the status bar showing, the inset is
-    /// remembered for this window size, never smaller than one remembered before in it.
+    /// remembered for this window size, never smaller than one remembered before in it. With the
+    /// bar hidden, in a window size with none remembered yet, an inset above zero is remembered:
+    /// hiding the bar left it, so the bar would not add to it. An inset of zero with the bar
+    /// hidden says nothing about the bar.
     ///
     /// - Parameters:
     ///   - windowSize: The window's size, in points.
@@ -170,7 +178,11 @@ public struct KeptTopInset: Equatable, Sendable {
         currentInset = inset
         // The larger of the two: a measurement made just after the bar was asked back can still
         // see the inset without it, for the moment before the system shows the bar.
-        if !isStatusBarHidden { rememberedInsets[size] = max(rememberedInsets[size] ?? inset, inset) }
+        if !isStatusBarHidden {
+            rememberedInsets[size] = max(rememberedInsets[size] ?? inset, inset)
+        } else if inset > 0, rememberedInsets[size] == nil {
+            rememberedInsets[size] = inset
+        }
     }
 
     /// Whether the inset with the status bar showing is known for the current window size, so the
