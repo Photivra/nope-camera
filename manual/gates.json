@@ -21,13 +21,15 @@
   },
   "share-dng": {
     "state": "pending",
-    "decides": "Research step R9, issue 132: sharing a DNG copy",
-    "covers": "the DNG part of share-a-copy"
+    "decides": "Research step R9, issue 132: sharing a DNG copy; offered by release-1.1.md, section 40 (no research phase)",
+    "covers": "the DNG part of share-a-copy",
+    "draft": "Written from the design before group G was built: confirm against the built group, then ship"
   },
   "photos-file-names": {
     "state": "pending",
-    "decides": "Research step R7, issue 133: the name Photos keeps",
-    "covers": "the names in Photos part of file-names"
+    "decides": "Research step R7, issue 133: the name Photos keeps; given by release-1.1.md, section 40 (no research phase)",
+    "covers": "the names in Photos part of file-names",
+    "draft": "Written from the design before group G was built: confirm against the built group, then ship"
   },
   "save-while-saving": {
     "state": "pending",
@@ -54,5 +56,17 @@
     "state": "pending",
     "decides": "The manual accessibility pass recorded in store/accessibility-status.json (claim C11)",
     "covers": "the topics voiceover and voice-switch-keyboard"
+  },
+  "share-a-copy": {
+    "state": "pending",
+    "decides": "Issue 132 (group G): Share… and When Sharing",
+    "covers": "the topic share-a-copy",
+    "draft": "Written from the design (release-1.1.md, sections 7 and 40) before group G was built: confirm against the built group, then ship"
+  },
+  "file-names": {
+    "state": "pending",
+    "decides": "Issue 133 (group G): file names and Neutral File Names",
+    "covers": "the topic file-names",
+    "draft": "Written from the design (release-1.1.md, sections 8 and 40) before group G was built: confirm against the built group, then ship"
   }
 }
