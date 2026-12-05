@@ -194,6 +194,19 @@ struct LockScreenCopyTests {
         #expect(outcome == .notReceived(.handOffFailed))
     }
 
+    @Test func aFailedHandOffWhenTheCopyThereIsTheCurrentOneShowsNoNotice() async {
+        // The settings didn't change since a hand-off that arrived, and this one threw: the
+        // read-back shows the Lock Screen camera has them, so "hasn't received" would be untrue.
+        let handOff = FakeLockScreenHandOff()
+        handOff.sendFails = true
+        handOff.earlier = Self.small
+        let status = LockScreenCopyStatus(handOff: handOff) { Self.small }
+        await status.returnedToForeground().value
+        #expect(status.state == .current)
+        #expect(!status.showsNotice)
+        #expect(handOff.sent.isEmpty)
+    }
+
     @Test(arguments: [FakeLockScreenHandOff.ReadBack.stored, .nothing, .damaged])
     func aFailedHandOffWithNoUsableCopyIsNoUsableCopy(readBack: FakeLockScreenHandOff.ReadBack) async {
         // Never received one (`stored` with no earlier copy, or nothing), or the copy is damaged.

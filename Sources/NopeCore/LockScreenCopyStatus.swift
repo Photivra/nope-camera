@@ -27,7 +27,8 @@ public protocol LockScreenCopyHandOff {
 
 /// How one hand-off of the settings copy ended (issue #134; docs/plans/1.1.0.md, 3.11).
 public enum LockScreenCopyOutcome: Equatable, Sendable {
-    /// The copy was read back and is what was sent.
+    /// The copy was read back and is what was sent, or, after a hand-off that threw, what would
+    /// have been sent: the Lock Screen camera has these settings.
     case confirmed
 
     /// The copy was sent without an error, but it can't be read back, so nothing is known
@@ -55,12 +56,18 @@ public enum LockScreenCopyOutcome: Equatable, Sendable {
         let snapshot: NopeSettingsSnapshot
         do {
             snapshot = try makeSnapshot()
+        } catch {
+            return await whatTheLockScreenCameraHas(using: handOff, insteadOf: nil, hasACopy: .handOffFailed, hasNone: .noUsableCopy)
+        }
+        do {
             guard try LockScreenSettingsCopy(snapshot).encodedSize() <= NopeSettingsSnapshot.appContextLimit else {
-                return await whatTheLockScreenCameraHas(using: handOff, hasACopy: .tooLarge, hasNone: .tooLargeNoUsableCopy)
+                return await whatTheLockScreenCameraHas(
+                    using: handOff, insteadOf: snapshot, hasACopy: .tooLarge, hasNone: .tooLargeNoUsableCopy)
             }
             try await handOff.send(snapshot)
         } catch {
-            return await whatTheLockScreenCameraHas(using: handOff, hasACopy: .handOffFailed, hasNone: .noUsableCopy)
+            return await whatTheLockScreenCameraHas(
+                using: handOff, insteadOf: snapshot, hasACopy: .handOffFailed, hasNone: .noUsableCopy)
         }
         let readBack: NopeSettingsSnapshot?
         do {
@@ -75,19 +82,24 @@ public enum LockScreenCopyOutcome: Equatable, Sendable {
     }
 
     /// After a copy that wasn't sent, too large or thrown by the system: reads back what the Lock
-    /// Screen camera has instead, so the notice says "earlier settings" only when it has some.
+    /// Screen camera has instead, so the notice says "earlier settings" only when it has some, and
+    /// nothing at all when it already has this very copy (the settings didn't change since a
+    /// hand-off that arrived).
     ///
     /// - Parameters:
     ///   - handOff: Reads the copy back.
-    ///   - hasACopy: The cause when it has a copy, or when that can't be read back either.
+    ///   - snapshot: The copy that wasn't sent, or `nil` when it couldn't be made.
+    ///   - hasACopy: The cause when it has another copy, or when that can't be read back either.
     ///   - hasNone: The cause when it has no copy or a damaged one.
     /// - Returns: How the hand-off ended.
     @MainActor
     private static func whatTheLockScreenCameraHas(
-        using handOff: any LockScreenCopyHandOff, hasACopy: LockScreenCopyStatus.Cause, hasNone: LockScreenCopyStatus.Cause
+        using handOff: any LockScreenCopyHandOff, insteadOf snapshot: NopeSettingsSnapshot?,
+        hasACopy: LockScreenCopyStatus.Cause, hasNone: LockScreenCopyStatus.Cause
     ) async -> LockScreenCopyOutcome {
         do {
-            return try await handOff.readBack() == nil ? .notReceived(hasNone) : .notReceived(hasACopy)
+            guard let copy = try await handOff.readBack() else { return .notReceived(hasNone) }
+            return copy == snapshot ? .confirmed : .notReceived(hasACopy)
         } catch is LockScreenSettingsCopy.Unreadable {
             return .notReceived(hasNone)
         } catch {
@@ -123,7 +135,7 @@ public final class LockScreenCopyStatus {
     /// Why the Lock Screen camera doesn't have the current copy.
     public enum Cause: Equatable, Sendable {
         /// The copy couldn't be made or handed over: the system threw. The Lock Screen camera
-        /// still has an earlier copy, or what it has can't be read back.
+        /// still has another, earlier copy, or what it has can't be read back.
         case handOffFailed
 
         /// The copy is over the system's limit (``NopeSettingsSnapshot/appContextLimit``), so

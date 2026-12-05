@@ -12,10 +12,8 @@ import NopeCore
 /// Lock Screen camera.
 ///
 /// The values (``Behavior``): `succeeds`, `fails`, `failsOnce`, `tooLarge`, `differs`, `empty`,
-/// `damaged`, `noCopy`, `tooLargeNoCopy` and `slow`. Except with `empty`, `damaged`, `noCopy` and
-/// `tooLargeNoCopy`, the simulated Lock
-/// Screen camera starts with an earlier copy (the settings at launch), as after the app's first
-/// hand-off.
+/// `damaged`, `noCopy`, `tooLargeNoCopy` and `slow`. Except with `noCopy` and `tooLargeNoCopy`, the
+/// simulated Lock Screen camera starts with an earlier copy, which is never the current settings.
 @MainActor
 final class SimulatedHandOff: LockScreenCopyHandOff {
     /// The launch argument.
@@ -65,7 +63,7 @@ final class SimulatedHandOff: LockScreenCopyHandOff {
     /// - Returns: The status.
     static func status(settings: NopeSettings) -> LockScreenCopyStatus? {
         guard let behavior else { return nil }
-        let handOff = SimulatedHandOff(behavior: behavior, earlier: try? settings.makeSnapshot())
+        let handOff = SimulatedHandOff(behavior: behavior)
         guard behavior == .tooLarge || behavior == .tooLargeNoCopy else {
             return LockScreenCopyStatus(settings: settings, handOff: handOff)
         }
@@ -106,13 +104,11 @@ final class SimulatedHandOff: LockScreenCopyHandOff {
 
     /// Creates the hand-off.
     ///
-    /// - Parameters:
-    ///   - behavior: How it behaves.
-    ///   - earlier: The copy the simulated Lock Screen camera starts with, ignored with `noCopy` and
-    ///     `tooLargeNoCopy`.
-    init(behavior: Behavior, earlier: NopeSettingsSnapshot?) {
+    /// - Parameter behavior: How it behaves.
+    init(behavior: Behavior) {
         self.behavior = behavior
-        stored = behavior == .noCopy || behavior == .tooLargeNoCopy ? nil : earlier
+        let hasNoCopy = behavior == .noCopy || behavior == .tooLargeNoCopy
+        stored = hasNoCopy ? nil : NopeSettingsSnapshot(values: Data("an earlier copy".utf8))
     }
 
     /// Stores the copy, or throws, or waits, by the behavior.
