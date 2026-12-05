@@ -40,5 +40,12 @@ way each time. It is {fact:cleanView.startDefault} unless you turn it on.
   **{ui:Turn Off Light}**.
 - The live readout stays only if you choose **{ui:Keep Readout in Clean View}**. See
   [Histogram and Live Camera Readout](topic:histogram-and-readout).
+::: gate system-bars
+> **Draft.** Written from the design before group Z was built. Confirm against the built group, then ship the gate.
+
+- In clean view the status bar is hidden, and iOS fades the Home indicator until you touch
+  the screen. A swipe up from the bottom edge still goes Home, and the picture doesn't move.
+:::
+
 - At the largest text sizes the swipe is off. Use **{ui:Hide Controls}** and
   **{ui:Show Controls}** instead.

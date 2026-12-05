@@ -74,5 +74,17 @@
     "decides": "Issue 134 (group H): the Lock Screen camera's settings copy and its notice",
     "covers": "the topic lock-screen-settings",
     "draft": "Written from the design (release-1.1.md, sections 9 and 40) before group H was built: confirm against the built group, then ship"
+  },
+  "system-bars": {
+    "state": "pending",
+    "decides": "Issue 175 (group Z): the status bar and the Home indicator in clean view",
+    "covers": "the bars part of clean-view",
+    "draft": "Written from the design (release-1.1.md, 30.2) before group Z was built: confirm against the built group, then ship"
+  },
+  "night-status": {
+    "state": "pending",
+    "decides": "Issue 176 (group Z): Night Mode's own time and battery",
+    "covers": "the time and battery part of night-mode",
+    "draft": "Written from the design (release-1.1.md, section 31) before group Z was built: confirm against the built group, then ship"
   }
 }

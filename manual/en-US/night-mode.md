@@ -41,6 +41,17 @@ Astro. {ui:When Astro turns Night Mode on, it stays on after you leave Astro ins
 That is [Keep Night Mode After Astro](settings:settings.keepNightModeAfterAstro). A Night Mode
 you turned on yourself stays on.
 
+::: gate night-status
+> **Draft.** Written from the design before group Z was built. Confirm against the built group, then ship the gate.
+
+## The time and battery {#time}
+
+On the camera and in the Last Photo viewer, Night Mode hides the status bar and shows the
+app's own time and battery in red: the time in your 12- or 24-hour format, and the battery's
+percentage in steps of 5%, with a bolt while the device is plugged in. It shows no reception
+bars, which an app can't read.
+:::
+
 ## Good to know {#notes}
 
 - {ui:Night Mode doesn't change the screen's brightness. Dim it in Control Center, or with Reduce White Point in the Accessibility settings.}
