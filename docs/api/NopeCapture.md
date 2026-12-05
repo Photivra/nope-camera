@@ -96,8 +96,10 @@ func capturePhoto(_ request: CaptureRequest) async throws(CaptureError) -> Captu
 Takes one photo, in memory only, and rejects it if its pixel buffer is blank.
 
 - Parameter request: The lens and format; must match the last ``startSession(_:)``. Its
-  flash mode applies to this photo only.
-- Returns: The photo.
+  flash mode and its `CaptureRequest.silent` apply to this photo only.
+- Returns: The photo. It carries no preview (`CapturedPhoto.preview` is `nil`): the
+  hardware doesn't ask the camera for one yet, so the Last Photo spot shows the neutral
+  Saving tile until it does (issue #129, decision 12).
 - Throws: `CaptureError.notRunning` if the session isn't configured for this request,
   `CaptureError.blankPicture` if ``PictureCheck`` finds the photo's buffer zero-filled
   (the photo is dropped), or the hardware's error.
@@ -134,7 +136,8 @@ Discovers the physical cameras and their capabilities.
 
 Side effect: briefly attaches each camera to the session to read its formats.
 
-- Returns: The lenses ``LensCatalog`` builds from the cameras found.
+- Returns: The lenses ``LensCatalog`` builds from the cameras found, and whether the
+  system lets a photo be taken without the shutter sound (issue #128).
 
 ## `AVFoundationCaptureBackend/events`
 
@@ -144,7 +147,10 @@ public, declared in `Sources/NopeCapture/AVFoundationCaptureBackend.swift`
 nonisolated let events: AsyncStream<CaptureEvent>
 ```
 
-Interruptions, heat changes and runtime errors from the hardware.
+Interruptions, heat changes and runtime errors from the hardware, and, from hardware that
+reports it, the start of each photo's exposure (`CaptureEvent.exposureStarted`): the photo
+capture delegate's `photoOutput(_:willCapturePhotoFor:)`, the moment the system takes the
+photo (issue #129). They are passed on as the hardware sends them.
 
 ## `AVFoundationCaptureBackend/exposureReadings`
 
@@ -956,6 +962,20 @@ or make the torch unavailable (`isTorchAvailable`); the light then stays off.
   discovery, a teardown or a reconfiguration), a request for the light is
   `TorchStatus.pending` and a request to turn it off is `TorchStatus.off` (issue #75).
 
+## `CaptureHardware/shutterSoundSuppressionSupported()`
+
+internal, declared in `Sources/NopeCapture/CaptureHardware.swift`
+
+```swift
+func shutterSoundSuppressionSupported() async -> Bool
+```
+
+Whether the photo output lets the app take a photo without the shutter sound
+(`AVCapturePhotoOutput.isShutterSoundSuppressionSupported`, issue #128). Read after
+``discoverCameras()``; published as `DeviceCapabilities.allowsSilentCapture`.
+
+- Returns: `false` where the system always plays the sound.
+
 ## `CaptureHardware/stop()`
 
 internal, declared in `Sources/NopeCapture/CaptureHardware.swift`
@@ -1033,7 +1053,8 @@ static func comparisonPlan(for request: CaptureRequest) -> PhotoSettingsPlan
 
 The settings of the comparison shot's second photo: one processed photo at `.quality`
 prioritization, with the request's flash mode, as HEIF (JPEG on a lens whose fallback is
-JPEG, which offers no HEVC).
+JPEG, which offers no HEVC). It follows Shutter Sound as every photo does
+(`CaptureRequest.silent`; docs/design/release-1.1.md, section 2.2).
 
 - Parameter request: the app's request.
 - Returns: The plan.
@@ -2256,12 +2277,12 @@ Receives one capture's callbacks (one photo, or every frame of a bracket) and re
 `@unchecked Sendable`: AVFoundation calls the delegate methods one after another for a
 capture, and `result` is only touched in them.
 
-## `PhotoCaptureDelegate/init(exposureDuration:iso:metadata:format:completion:)`
+## `PhotoCaptureDelegate/init(exposureDuration:iso:metadata:format:events:completion:)`
 
 internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
 
 ```swift
-init(exposureDuration: Double, iso: Double, metadata: MetadataPlan, format: PhotoFormat, completion: @escaping @Sendable (Result<[HardwarePhoto], CaptureError>) -> Void)
+init(exposureDuration: Double, iso: Double, metadata: MetadataPlan, format: PhotoFormat, events: AsyncStream<CaptureEvent>.Continuation, completion: @escaping @Sendable (Result<[HardwarePhoto], CaptureError>) -> Void)
 ```
 
 Creates a delegate for one capture.
@@ -2271,6 +2292,7 @@ Creates a delegate for one capture.
   - iso: The ISO before the capture.
   - metadata: The plan the file's metadata is built from.
   - format: The file's format.
+  - events: Where `CaptureEvent.exposureStarted` is sent when the capture begins.
   - completion: Called once with the result.
 
 ## `PhotoCaptureDelegate/photoOutput(_:didFinishCaptureFor:error:)`
@@ -2302,6 +2324,18 @@ system's own DNG is flattened too, only to copy its RAW image data as the refere
 read-back compares with; that DNG is dropped at once. The bytes stay in memory. A bracket
 frame reports the exposure it was asked for; a single photo the exposure read before the
 capture.
+
+## `PhotoCaptureDelegate/photoOutput(_:willCapturePhotoFor:)`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
+
+```swift
+func photoOutput(_ output: AVCapturePhotoOutput, willCapturePhotoFor resolvedSettings: AVCaptureResolvedPhotoSettings)
+```
+
+Sends `CaptureEvent.exposureStarted` at the camera's "will capture" moment
+(`AVCapturePhotoCaptureDelegate.photoOutput(_:willCapturePhotoFor:)`), so the interface
+can dim the picture for the exposure (issue #129, design 3.2).
 
 ## `PhotoKitLibrary`
 
@@ -2740,31 +2774,35 @@ The file container for a processed format: HEIC for HEIF, JPEG for JPEG.
 
 - Parameter format: The processed format.
 
-## `PhotoSettingsFactory/makeBracketSettings(for:frames:maxPhotoDimensions:)`
+## `PhotoSettingsFactory/makeBracketSettings(for:frames:maxPhotoDimensions:shutterSoundSuppressionSupported:)`
 
 internal, declared in `Sources/NopeCapture/PhotoSettingsFactory.swift`
 
 ```swift
-static func makeBracketSettings(for plan: PhotoSettingsPlan, frames: [BracketFrame], maxPhotoDimensions: PhotoDimensions?) -> AVCapturePhotoBracketSettings
+static func makeBracketSettings(for plan: PhotoSettingsPlan, frames: [BracketFrame], maxPhotoDimensions: PhotoDimensions?, shutterSoundSuppressionSupported: Bool = false) -> AVCapturePhotoBracketSettings
 ```
 
-Creates settings for a manual exposure bracket: the same format as ``makeSettings(for:maxPhotoDimensions:)``,
+Creates settings for a manual exposure bracket: the same format as `makeSettings(for:maxPhotoDimensions:)`,
 with one `AVCaptureManualExposureBracketedStillImageSettings` per frame. Each frame is
 delivered as its own photo; nothing is merged. Lens stabilization during the bracket
 stays at its default, off (`AVCapturePhotoBracketSettings.isLensStabilizationEnabled`).
+The shutter sound is suppressed for every frame as for a single photo
+(``suppressesShutterSound(_:supported:)``).
 
 - Parameters:
   - plan: What each frame captures.
   - frames: Each frame's ISO and exposure duration, at least one.
   - maxPhotoDimensions: The photo output's `maxPhotoDimensions`, or `nil`.
+  - shutterSoundSuppressionSupported: The photo output's
+    `isShutterSoundSuppressionSupported`. Defaults to `false`, which never suppresses.
 - Returns: New bracket settings.
 
-## `PhotoSettingsFactory/makeSettings(for:maxPhotoDimensions:)`
+## `PhotoSettingsFactory/makeSettings(for:maxPhotoDimensions:shutterSoundSuppressionSupported:)`
 
 internal, declared in `Sources/NopeCapture/PhotoSettingsFactory.swift`
 
 ```swift
-static func makeSettings(for plan: PhotoSettingsPlan, maxPhotoDimensions: PhotoDimensions?) -> AVCapturePhotoSettings
+static func makeSettings(for plan: PhotoSettingsPlan, maxPhotoDimensions: PhotoDimensions?, shutterSoundSuppressionSupported: Bool = false) -> AVCapturePhotoSettings
 ```
 
 Creates settings for one photo. Settings can't be reused, so call it for every capture.
@@ -2776,13 +2814,39 @@ Creates settings for one photo. Settings can't be reused, so call it for every c
 Every photo uses the plan's prioritization (`.speed`), the plan's flash mode (off unless
 the person chose the flash, issue #38), and content-aware distortion correction and
 constant color off. No location is supplied, so no GPS
-metadata is written by the app.
+metadata is written by the app. The shutter sound is suppressed as
+``suppressesShutterSound(_:supported:)`` decides.
 
 - Parameters:
   - plan: What to capture.
   - maxPhotoDimensions: The photo output's `maxPhotoDimensions`, or `nil` to keep the
     default.
+  - shutterSoundSuppressionSupported: The photo output's
+    `isShutterSoundSuppressionSupported`. Defaults to `false`, which never suppresses.
 - Returns: New settings.
+
+## `PhotoSettingsFactory/suppressesShutterSound(_:supported:)`
+
+internal, declared in `Sources/NopeCapture/PhotoSettingsFactory.swift`
+
+```swift
+static func suppressesShutterSound(_ plan: PhotoSettingsPlan, supported: Bool) -> Bool
+```
+
+Whether a photo's settings suppress the shutter sound (Shutter Sound, issue #128): only
+when the plan asks for silence and the photo output supports it.
+
+Never where it isn't supported: `AVCapturePhotoOutput.h` says the output "throws an
+NSInvalidArgumentException in `-capturePhotoWithSettings:`" if
+`isShutterSoundSuppressionEnabled` is set while `shutterSoundSuppressionSupported` is
+`NO`, which it is "in jurisdictions where shutter sound production cannot be disabled".
+The app ships no sound of its own and never changes the volume: when this is `false`, the
+system plays its own sound by its own rules.
+
+- Parameters:
+  - plan: The photo's plan (``PhotoSettingsPlan/silent``).
+  - supported: The photo output's `isShutterSoundSuppressionSupported`.
+- Returns: The value for `isShutterSoundSuppressionEnabled`.
 
 ## `PhotoSettingsPlan`
 
@@ -2793,6 +2857,19 @@ struct PhotoSettingsPlan
 ```
 
 What one photo asks for: Bayer RAW only, or one processed fallback format, from one camera.
+
+## `PhotoSettingsPlan/askingForSilence(_:)`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+func askingForSilence(_ silent: Bool) -> PhotoSettingsPlan
+```
+
+The same plan, asking for silence or not.
+
+- Parameter silent: Whether the photo asks for silence (`CaptureRequest.silent`).
+- Returns: The plan with ``silent`` set.
 
 ## `PhotoSettingsPlan/deviceID`
 
@@ -2819,12 +2896,12 @@ The same plan, made for one camera.
 - Parameter deviceID: The camera's `uniqueID`.
 - Returns: The plan with ``deviceID`` set.
 
-## `PhotoSettingsPlan/init(rawPixelFormat:processedFormat:switches:deviceID:)`
+## `PhotoSettingsPlan/init(rawPixelFormat:processedFormat:switches:deviceID:silent:)`
 
 internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
 
 ```swift
-init(rawPixelFormat: UInt32?, processedFormat: ProcessedFallback?, switches: ProcessingSwitches, deviceID: String? = nil)
+init(rawPixelFormat: UInt32?, processedFormat: ProcessedFallback?, switches: ProcessingSwitches, deviceID: String? = nil, silent: Bool = true)
 ```
 
 Creates a photo plan.
@@ -2834,6 +2911,8 @@ Creates a photo plan.
   - processedFormat: The processed format, or `nil`.
   - switches: The processing switches.
   - deviceID: The camera's `uniqueID`, or `nil` for a plan not yet tied to a camera.
+  - silent: Whether the photo asks for silence. Defaults to `true`, as
+    `CaptureRequest.silent` does.
 
 ## `PhotoSettingsPlan/processedFormat`
 
@@ -2854,6 +2933,19 @@ let rawPixelFormat: UInt32?
 ```
 
 The Bayer RAW pixel format code, or `nil` for the processed fallback.
+
+## `PhotoSettingsPlan/silent`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+let silent: Bool
+```
+
+Whether the photo asks the system not to play its shutter sound (`CaptureRequest.silent`,
+issue #128). Not a processing switch: it changes nothing in the file.
+``PhotoSettingsFactory`` sets `isShutterSoundSuppressionEnabled` from it only where the
+photo output reports `isShutterSoundSuppressionSupported`.
 
 ## `PhotoSettingsPlan/switches`
 
@@ -3920,32 +4012,43 @@ Writes the one file PhotoKit needs on disk, the alternate of a RAW pair
 (``PhotoKitMapping/Resource/addsFromFile``), and deletes it again.
 
 Privacy (AGENTS.md, "Photos never linger"): the file is written under a random name in the
-app's temporary directory with ``protection``, and Photos moves it into the library
-(`PHAssetResourceCreationOptions.shouldMoveFile`). ``PhotoKitLibrary`` deletes whatever is
-left as soon as the change ends, whether or not it succeeded.
+app's staging folder (``TemporaryFiles/Folder/staging``) with ``protection``, and Photos moves
+it into the library (`PHAssetResourceCreationOptions.shouldMoveFile`). ``PhotoKitLibrary``
+deletes whatever is left as soon as the change ends, whether or not it succeeded, and the sweep
+at launch (``TemporaryFiles/sweep()``) deletes a file an earlier run couldn't, for example when
+the app was closed during the save (issue #135).
 
 ## `ResourceStaging/directory`
 
 internal, declared in `Sources/NopeCapture/ResourceStaging.swift`
 
 ```swift
-let directory: URL
+var directory: URL { get }
 ```
 
-The directory the files are written to.
+The directory the files are written to: the staging folder.
 
-## `ResourceStaging/init(directory:)`
+## `ResourceStaging/files`
 
 internal, declared in `Sources/NopeCapture/ResourceStaging.swift`
 
 ```swift
-init(directory: URL = FileManager.default.temporaryDirectory)
+let files: TemporaryFiles
+```
+
+The temporary folders the files are reserved in.
+
+## `ResourceStaging/init(files:)`
+
+internal, declared in `Sources/NopeCapture/ResourceStaging.swift`
+
+```swift
+init(files: TemporaryFiles = .app)
 ```
 
 Creates a stager.
 
-- Parameter directory: The directory to write to. Defaults to the app's temporary
-  directory.
+- Parameter files: The temporary folders. Defaults to the app's (``TemporaryFiles/app``).
 
 ## `ResourceStaging/protection`
 
@@ -3970,7 +4073,7 @@ internal, declared in `Sources/NopeCapture/ResourceStaging.swift`
 func remove(_ urls: [URL])
 ```
 
-Deletes staged files. A file Photos already moved is skipped.
+Deletes staged files and ends their reservations. A file Photos already moved is skipped.
 
 - Parameter urls: The staged files.
 
@@ -3982,13 +4085,14 @@ internal, declared in `Sources/NopeCapture/ResourceStaging.swift`
 func stage(_ file: PhotoFile) throws -> URL
 ```
 
-Writes a file with ``protection``, never over an existing file.
+Writes a file with ``protection``, never over an existing file. The file stays reserved,
+so a sweep doesn't delete it, until ``remove(_:)``.
 
 - Parameter file: The file to write.
 - Returns: Where it was written.
-- Throws: The file system's error, for example while the device is locked. A file the
-  failed write left behind, part of it written, is deleted first (Privacy: photos never
-  linger; final review of 1.0.0, minor 2).
+- Throws: The file system's error, for example while the device is locked or when the
+  staging folder can't be created. A file the failed write left behind, part of it
+  written, is deleted first (Privacy: photos never linger; final review of 1.0.0, minor 2).
 
 ## `SessionConfiguration`
 
@@ -4316,6 +4420,23 @@ func setTorch(level: Double?) async -> TorchStatus
 
 Turns the attached camera's torch on at a level, or off, on `queue`.
 
+## `SystemCaptureHardware/shutterSoundSuppressionSupported()`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
+
+```swift
+func shutterSoundSuppressionSupported() async -> Bool
+```
+
+Whether the photo output lets the app take a photo without the shutter sound
+(`AVCapturePhotoOutput.isShutterSoundSuppressionSupported`, issue #128), read on `queue`.
+Apple's header says it "returns NO in jurisdictions where shutter sound production cannot
+be disabled"; it doesn't say whether the output must be in a session first, so call it
+after ``discoverCameras()``, which attaches the output. `NopeCore` publishes it as
+`DeviceCapabilities.allowsSilentCapture`.
+
+- Returns: The output's answer.
+
 ## `SystemCaptureHardware/statsReadings`
 
 internal, declared in `Sources/NopeCapture/SystemLiveView.swift`
@@ -4466,6 +4587,267 @@ func updateVideoOutput()
 
 Adds the video output while analysis is on and a camera is attached, and removes it
 otherwise. Call only on `queue`, inside a configuration transaction.
+
+## `TemporaryFiles`
+
+public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+final class TemporaryFiles
+```
+
+The app's own temporary folders, and the sweep that empties them (issue #135, "Leave less
+behind").
+
+Privacy (AGENTS.md, "Photos never linger"): every temporary file the app writes goes in one of
+two folders of its own inside the temporary directory, so nothing else needs to know where
+such files are, and both folders can be emptied without touching anything the system keeps
+there:
+
+- ``Folder/staging``: the alternate of a RAW pair, which PhotoKit takes only from a file
+  (``ResourceStaging``).
+- ``Folder/share``: the copies a share hands to the share sheet (issue #132).
+
+A file is ``reserve(in:pathExtension:)``d before it is written and ``release(_:)``d when it is
+done with, which deletes it. ``sweep()`` runs once at launch, in the app and in the Lock Screen
+camera, before the camera starts: it deletes whatever an earlier run left in either folder, for
+example after the app was closed during a save, and the files Photivra Nope Camera 1.0.0
+staged in the temporary directory itself. ``empty(_:)`` empties one folder, for example the
+share folder when a share ends.
+
+A file that is reserved is never deleted by ``sweep()`` or ``empty(_:)``: a save or share that
+starts while they run keeps its file. Reserving, sweeping and emptying take one lock, so a
+folder is never deleted between being created for a file and the file being written. The
+lock covers this process only; the app and the Lock Screen camera each have their own
+container.
+
+Thread safety: every method may be called from any thread.
+
+## `TemporaryFiles/Folder`
+
+public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+enum Folder
+```
+
+One of the app's temporary folders.
+
+## `TemporaryFiles/Folder/protection`
+
+public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+var protection: FileProtectionType { get }
+```
+
+The file protection the folder is created with, which new files in it take unless
+they are written with their own.
+
+The staging folder uses protection until first unlock, as each staged file does
+(``ResourceStaging/protection``): a RAW pair taken with the Lock Screen camera is
+staged while the device is locked. The share folder uses complete protection
+(AGENTS.md, "Photos never linger"), because a share needs an unlocked device.
+
+## `TemporaryFiles/Folder/share`
+
+public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+case share
+```
+
+The copies handed to the share sheet (issue #132).
+
+## `TemporaryFiles/Folder/staging`
+
+public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+case staging
+```
+
+The alternate file of a RAW pair while Photos adds the pair (``ResourceStaging``).
+
+## `TemporaryFiles/app`
+
+public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+static let app: TemporaryFiles
+```
+
+The temporary folders of this process, in the system's temporary directory.
+
+## `TemporaryFiles/empty(_:)`
+
+public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+func empty(_ folder: Folder)
+```
+
+Deletes everything in a folder except the reserved files.
+
+- Parameter folder: The folder, for example ``Folder/share`` when a share ends.
+
+## `TemporaryFiles/init(root:)`
+
+public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+init(root: URL = FileManager.default.temporaryDirectory)
+```
+
+Creates the folders' owner.
+
+- Parameter root: The directory that holds the folders. Defaults to the system's
+  temporary directory.
+
+## `TemporaryFiles/isInAFolder(_:)`
+
+internal, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+func isInAFolder(_ url: URL) -> Bool
+```
+
+Whether a file is directly inside one of the folders, comparing paths with their
+symbolic links resolved (`/private/var` and `/var` are the same place).
+
+- Parameter url: The file.
+- Returns: `true` when its folder is one of ``Folder``'s.
+
+## `TemporaryFiles/isLegacyStagedFile(_:)`
+
+internal, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+static func isLegacyStagedFile(_ url: URL) -> Bool
+```
+
+Whether an item in the temporary directory is a file 1.0.0 staged there: a regular file
+with a UUID name and one of ``legacyStagedExtensions``. A folder or a link is never one.
+
+- Parameter url: The item.
+- Returns: `true` for a 1.0.0 staged file.
+
+## `TemporaryFiles/key(of:)`
+
+internal, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+static func key(of url: URL) -> String
+```
+
+The key of a file in one of the folders: `<folder name>/<file name>`, the same however
+the path to the temporary directory is spelled.
+
+- Parameter url: The file.
+- Returns: The key.
+
+## `TemporaryFiles/leftovers()`
+
+public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+func leftovers() -> [URL]
+```
+
+What is left in the folders: every file and folder inside them, reserved or not. The
+container scan and the tests read it.
+
+- Returns: The items, sorted by path.
+
+## `TemporaryFiles/legacyStagedExtensions`
+
+internal, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+static let legacyStagedExtensions: Set<String>
+```
+
+The file name extensions Photivra Nope Camera 1.0.0 gave the files it staged in the
+temporary directory itself (`PhotoKitMapping.fileExtension(for:)`).
+
+## `TemporaryFiles/release(_:)`
+
+public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+func release(_ url: URL)
+```
+
+Deletes a reserved file, if it is still there, and ends its reservation. A file Photos
+already moved is skipped. A file that was not reserved is deleted only when it is in one
+of the folders; anything else is left alone.
+
+- Parameter url: The file, from ``reserve(in:pathExtension:)``.
+
+## `TemporaryFiles/reserve(in:pathExtension:)`
+
+public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+func reserve(in folder: Folder, pathExtension: String) throws -> URL
+```
+
+Reserves a new file with a random name in a folder, creating the folder with its
+``Folder/protection`` if needed. The file itself is not created: the caller writes it.
+
+The file is kept by ``sweep()`` and ``empty(_:)`` until ``release(_:)``.
+
+- Parameters:
+  - folder: The folder.
+  - pathExtension: The file name extension, such as `dng`.
+- Returns: Where to write the file.
+- Throws: The file system's error when the folder can't be created.
+
+## `TemporaryFiles/reservedCount`
+
+internal, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+var reservedCount: Int { get }
+```
+
+How many files are reserved now, for the tests.
+
+## `TemporaryFiles/root`
+
+public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+let root: URL
+```
+
+The directory that holds the folders: the system's temporary directory unless a test
+gives another.
+
+## `TemporaryFiles/sweep()`
+
+public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+func sweep()
+```
+
+Empties every folder, keeping only reserved files, and deletes the files Photivra Nope
+Camera 1.0.0 staged in the temporary directory itself (a UUID name with a photo's
+extension). Run once at launch, before the camera starts.
+
+## `TemporaryFiles/url(of:)`
+
+public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+func url(of folder: Folder) -> URL
+```
+
+Where a folder is. It may not exist yet: ``reserve(in:pathExtension:)`` creates it.
+
+- Parameter folder: The folder.
+- Returns: The folder's location.
 
 ## `WhiteBalanceGains`
 

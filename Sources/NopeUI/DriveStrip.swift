@@ -152,7 +152,7 @@ enum DriveWord: CaseIterable, Identifiable, Hashable, Sendable {
 ///   selected word in view. Neighboring words are always ``NopeSpace/xs`` (8 points) apart, in
 ///   the fitted and the scrolling row, sideways and on iPad; the gap is never reduced to make
 ///   the row fit (docs/design/release-1.1.md, 25.2). A scrolling row fades toward an edge that
-///   hides words (``SwiftUI/View/edgeFade(axis:)``).
+///   hides words (`View.edgeFade(axis:)`).
 ///
 /// A selection haptic confirms each change, and VoiceOver announces the new mode.
 struct DriveStrip: View {

@@ -23,7 +23,7 @@ extension EnvironmentValues {
 ///
 /// The Feedback section (issue #144; `docs/design/release-1.1.md`, section 14), between Source
 /// Code and App Store, has two rows. Send Feedback hands the system one mail link to the project's
-/// address (``FeedbackMessage``) when the person taps it: the mail app opens a draft with a subject
+/// address (`FeedbackMessage`) when the person taps it: the mail app opens a draft with a subject
 /// and two lines, the app's version and the system's version, which the person can edit or
 /// delete. The app sends nothing itself and links no mail framework. If the system reports that
 /// the link did not open (no mail app, or none set up to take it), the address appears under the
@@ -220,13 +220,13 @@ struct AboutScreen: View {
     private var feedbackSection: some View {
         Section {
             Button(action: sendFeedback) {
-                Text("Send Feedback", bundle: .module, comment: "Row on the About screen that opens the mail app with a message to the project's address. The app sends nothing itself.")
+                Text(SettingsText.sendFeedback)
             }
             .accessibilityHint(Text("Opens Mail.", bundle: .module, comment: "VoiceOver hint of the Send Feedback row on the About screen: tapping it leaves the app for the mail app. Mail is the name of Apple's mail app; use its name in the language's iOS."))
             .accessibilityValue(Text(verbatim: FeedbackMessage.address))
             .accessibilityAddTraits(.isLink)
             .accessibilityRemoveTraits(.isButton)
-            .accessibilityIdentifier(Self.sendFeedbackID)
+            .settingsRow(.sendFeedback)
             if mailDidNotOpen {
                 // One element, "Email address" with the address as its value, as the source code
                 // row reads, and no button trait; touch and hold selects it, so the system's own
@@ -265,13 +265,13 @@ struct AboutScreen: View {
     private var reportProblemSection: some View {
         Section {
             Link(destination: Self.issuesURL) {
-                Text("Report a Problem on GitHub", bundle: .module, comment: "Row on the About screen that opens the project's issues on GitHub in the browser. GitHub is a product name; keep it unchanged.")
+                Text(SettingsText.reportProblem)
             }
             .accessibilityHint(Text("Opens in your browser.", tableName: "Honesty", bundle: .module, comment: "Footer under the Privacy Policy row on the About screen, and the row's VoiceOver hint: the policy opens in the browser, not in the app. Draft for the Honesty review."))
             .accessibilityValue(Text(verbatim: Self.issuesValue))
             .accessibilityAddTraits(.isLink)
             .accessibilityRemoveTraits(.isButton)
-            .accessibilityIdentifier(Self.reportProblemID)
+            .settingsRow(.reportProblem)
         } footer: {
             Text(
                 "Opens in your browser. Issues are public and need a free GitHub account. Don't include personal information, and attach a photo only if you're willing to make it public: a photo can carry its location and other details.",
@@ -280,14 +280,8 @@ struct AboutScreen: View {
         }
     }
 
-    /// Send Feedback's accessibility identifier.
-    static let sendFeedbackID = "settings.about.sendFeedback"
-
     /// The identifier of the address shown when the mail app did not open.
     static let feedbackAddressID = "settings.about.feedbackAddress"
-
-    /// Report a Problem on GitHub's accessibility identifier.
-    static let reportProblemID = "settings.about.reportProblem"
 
     /// String 141: the sentence in place of the footer's first paragraph, and announced once,
     /// when the system reports that the mail link did not open.
@@ -308,7 +302,7 @@ struct AboutScreen: View {
     }
 
     /// The draft for this app on this system: the subject and the two lines, localized (string
-    /// 140), joined into one mail link by ``FeedbackMessage``.
+    /// 140), joined into one mail link by `FeedbackMessage`.
     ///
     /// - Parameters:
     ///   - info: The app's Info.plist values; the main bundle's by default.

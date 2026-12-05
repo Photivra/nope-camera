@@ -73,6 +73,20 @@ public final class SaveQueue {
 
         /// Whether its save has finished, so the next photo's save may start.
         var isSaveFinished: Bool
+
+        /// Creates an entry.
+        ///
+        /// - Parameters:
+        ///   - ticket: The entry's place in the queue.
+        ///   - dimensions: The photo's size, or `nil` for a press whose photo the camera never returned.
+        ///   - pending: The photo as the Last Photo spot shows it while it saves, or `nil`.
+        ///   - isSaveFinished: Whether its save has finished.
+        init(ticket: Int, dimensions: PhotoDimensions?, pending: PendingPhoto? = nil, isSaveFinished: Bool) {
+            self.ticket = ticket
+            self.dimensions = dimensions
+            self.pending = pending
+            self.isSaveFinished = isSaveFinished
+        }
     }
 
     /// A failure held back until the photos waiting with it have their results.
@@ -89,6 +103,20 @@ public final class SaveQueue {
         /// The newest photo that was not saved, marked as such, which the spot shows while the
         /// message does; `nil` when none was returned by the camera.
         var newestNotSaved: PendingPhoto?
+
+        /// Creates a held failure.
+        ///
+        /// - Parameters:
+        ///   - firstError: The first failure's error, in capture order.
+        ///   - total: How many photos were waiting when the first failure was reported.
+        ///   - notSaved: How many of them were not saved so far.
+        ///   - newestNotSaved: The newest photo that was not saved, or `nil`.
+        init(firstError: CaptureError, total: Int, notSaved: Int, newestNotSaved: PendingPhoto? = nil) {
+            self.firstError = firstError
+            self.total = total
+            self.notSaved = notSaved
+            self.newestNotSaved = newestNotSaved
+        }
     }
 
     /// The photos waiting, oldest first.

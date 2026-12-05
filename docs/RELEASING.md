@@ -17,6 +17,12 @@ each publication of the website. None of these steps needs a coding agent.
 - Before tagging, run the publishing build on the release commit, without `--preview`:
   `(cd site && npm ci --ignore-scripts) && scripts/check-site.sh`. The tag's run is the same
   build, so a failure here would otherwise first show after the tag exists.
+- The user manual is ready: `scripts/check-manual.sh --release` passes on the release branch
+  (seconds, no build). Besides the checks every pull request runs, it fails while a gate in
+  `manual/gates.json` is still pending, a topic listed in `manual/manual.json` has no file, a
+  picture isn't captured for this version, or the app's manual file
+  (`Sources/NopeUI/Resources/Manual/`) is missing. Fix each item it lists, in a pull request,
+  before the release pull request's last push.
 - The tag is `vMAJOR.MINOR.PATCH`. Pushing it also republishes the website.
 - Steps 1 to 3 of "The app build" below (the bundle identifier, the App Store record and its ID,
   the build number) are done before the release pull request's last push, since steps 2 and 3
@@ -27,6 +33,13 @@ each publication of the website. None of these steps needs a coding agent.
   of `site/content/support.json` and `site/content/accessibility.json` (and the policy's), in UTC
   (see "What can stop a publication" below). For 1.0.0 these were left at their earlier dates on
   the integration branch on purpose, for this step.
+- In the same last push, record the manual's released identifiers: run
+  `scripts/build-manual.py --record-released`. It runs the release check first and changes
+  nothing if that fails ("not recorded: the release check failed"); if it passes, it adds every
+  topic id and heading anchor of the manual to `manual/released-ids.txt` and prints how many.
+  Commit that file with the push. From then on `scripts/check-manual.sh` fails if a released
+  heading disappears, or a released topic disappears without being listed under `"removed"` in
+  `manual/manual.json` with its replacement.
 
 ## When the GitHub UI runners are failing: a proof from the owner's Mac
 

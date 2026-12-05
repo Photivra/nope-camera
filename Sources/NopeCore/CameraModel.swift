@@ -133,6 +133,10 @@ public final class CameraModel {
     /// through ``SaveSettings`` and ``MetadataSettings``, whose methods hold the rules.
     public var saveSettings = SaveSettings()
 
+    /// Whether Shutter Sound is on (``NopeSettings/shutterSound``), read when each photo is
+    /// requested, so a change applies from the next photo (issue #128).
+    public var shutterSoundIsOn = false
+
     /// Location tagging (issue #43), which gives each photo its location while the Location
     /// switch is on, or `nil` when the app has no location service (previews, tests). The app
     /// sets it once.
@@ -471,6 +475,8 @@ public final class CameraModel {
                 // A shutter held down as the app left may never report coming up (issue #101).
                 cancelShutterHolds()
             }
+        case .dismissFailure:
+            dropNotSavedPhoto()
         case .releasePhotoPreviews:
             sessionPhotos.releasePreviews()
             // Fewer photos wait to be saved while memory is low (decision 10).
@@ -737,7 +743,8 @@ public final class CameraModel {
         plan.mirrorsHorizontally = lens.kind == .front && settings.mirrorsFrontCamera
         // The flash is hidden while a bracket is on (issue #92), so no photo fires it then.
         let usesFlash = bracket == nil && manual.bracket == nil
-        let request = CaptureRequest(lens: lens, metadata: plan, flashMode: usesFlash ? light.flashModeForCapture : .off)
+        let request = CaptureRequest(
+            lens: lens, metadata: plan, flashMode: usesFlash ? light.flashModeForCapture : .off, silent: !shutterSoundIsOn)
         if let bracket {
             guard let bracketBackend = backend as? any ManualCaptureBackend, let frames = await bracketPlanWhenReady(bracket)
             else {

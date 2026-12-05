@@ -250,4 +250,47 @@ extension NopeAppUITests {
         XCTAssertEqual(pixels, 0, "white, blue or other colors remain in the Feedback section")
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
     }
+
+    /// Settings search finds Send Feedback by "feedback", "email", "mail" and "contact", and Report
+    /// a Problem on GitHub by "bug", "issue", "problem", "report" and "GitHub"; choosing a result
+    /// opens About at the row (owner decision 2).
+    @MainActor
+    func testSettingsSearchFindsTheFeedbackRows() throws {
+        let app = launch("denied")
+        openSettingsScreen(app)
+        for (words, row) in [
+            (["feedback", "email", "mail", "contact"], Self.sendFeedbackRow),
+            (["bug", "issue", "problem", "report", "GitHub"], Self.reportProblemRow),
+        ] {
+            for word in words {
+                // The field keeps the last search; its Clear button empties it.
+                let clear = app.searchFields.firstMatch.buttons["Clear text"]
+                if clear.exists { clear.tap() }
+                searchSettings(app, for: word)
+                XCTAssertTrue(app.buttons["settings.search." + row].waitForExistence(timeout: 5), "\(word) finds \(row)")
+            }
+        }
+        app.buttons["settings.search." + Self.reportProblemRow].tap()
+        XCTAssertTrue(app.navigationBars["About and Licenses"].waitForExistence(timeout: 5))
+        let found = app.descendants(matching: .any).matching(identifier: Self.reportProblemRow).firstMatch
+        XCTAssertTrue(found.waitForExistence(timeout: 5))
+        settle()
+        XCTAssertTrue(found.isHittable, "About is scrolled to the row")
+    }
+
+    /// Sign Each Photo's explanation is string 131, which says "cryptographic" first and names
+    /// the app by its full name (issue #139), at the default and the largest text size.
+    @MainActor
+    func testSignEachPhotoExplanationSaysCryptographic() throws {
+        let explanation =
+            "Adds a cryptographic signature to each photo. It lets anyone check that the photo hasn't changed since it was signed. The signature names Photivra Nope Camera and its version as the maker. It is not proof: anyone could make a file that says the same."
+        for arguments in [[String](), Self.largestTextSize] {
+            let app = launch("denied", extraArguments: arguments)
+            openSettingsScreen(app)
+            let row = settingsElement(app, "settings.signEachPhoto")
+            XCTAssertTrue(self.row(row, shows: explanation), row.debugDescription)
+            try audit(app, afterScrolling: true, checksContrast: !isPad)
+            app.terminate()
+        }
+    }
 }

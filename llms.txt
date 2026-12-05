@@ -49,6 +49,23 @@ The rules for contributors and coding agents are in AGENTS.md. Read it before ch
 - [docs/RELEASING.md](docs/RELEASING.md): what the maintainer does to release: the app build (bundle identifier, App Store ID, build number, archive, upload), the one-time setup and publication of the public site
 - [site/site.json](site/site.json): the public site, https://nope.photivra.com/ (privacy policy, support, accessibility and, from release 1.1.0, Help at https://nope.photivra.com/help/ with its own https://nope.photivra.com/llms.txt), built from `site/` by `scripts/build-site.py` and checked by `scripts/check-site.sh`
 - [docs/plans/notes-1.1/MS.md](docs/plans/notes-1.1/MS.md): group MS of release 1.1.0, the user manual on the site (`/help/`): the pages, checks and sizes built, and what waits on topics, pictures and the landing page
+- [docs/plans/notes-1.1/B.md](docs/plans/notes-1.1/B.md): group B of release 1.1.0, Show Controls in clean view, quieter (#120): what was built, its tests and its hand-offs; removed before the release pull request
+- [docs/plans/notes-1.1/C.md](docs/plans/notes-1.1/C.md): group C of release 1.1.0, Shutter Sound (#128): what was built, its tests and its hand-offs; removed before the release pull request
+- [docs/plans/notes-1.1/D.md](docs/plans/notes-1.1/D.md): group D of release 1.1.0, capture status (#129, steps 1 and 2): what was built, its tests and its hand-offs; removed before the release pull request
+- [docs/plans/notes-1.1/E.md](docs/plans/notes-1.1/E.md): group E of release 1.1.0, taking the next photo while the last one saves (#129, step 3): what was built, its tests and its hand-offs; removed before the release pull request
+- [docs/plans/notes-1.1/I.md](docs/plans/notes-1.1/I.md): group I of release 1.1.0, the privacy cover (#136): what was built, its tests and its hand-offs; removed before the release pull request
+- [docs/plans/notes-1.1/J.md](docs/plans/notes-1.1/J.md): group J of release 1.1.0, leave less behind (#135): what was built, its tests and its hand-offs; removed before the release pull request
+- [docs/plans/notes-1.1/L.md](docs/plans/notes-1.1/L.md): group L of release 1.1.0, a preview inside RAW files (#131): what was built, its tests and its hand-offs; removed before the release pull request
+- [docs/plans/notes-1.1/M.md](docs/plans/notes-1.1/M.md): group M of release 1.1.0, About and first run (#139, #144): what was built, its tests and its hand-offs; removed before the release pull request
+- [docs/plans/notes-1.1/MA.md](docs/plans/notes-1.1/MA.md): group MA of release 1.1.0, Help in the app, the reader (#190): what was built, its tests and its hand-offs; removed before the release pull request
+- [docs/plans/notes-1.1/MT.md](docs/plans/notes-1.1/MT.md): group MT of release 1.1.0, the manual's tooling (#189): what was built, its tests and its hand-offs; removed before the release pull request
+- [docs/plans/notes-1.1/MW.md](docs/plans/notes-1.1/MW.md): group MW of release 1.1.0, the manual's topics: what was built, its tests and its hand-offs; removed before the release pull request
+- [docs/plans/notes-1.1/N.md](docs/plans/notes-1.1/N.md): group N of release 1.1.0, the level when pointing straight up (#152): what was built, its tests and its hand-offs; removed before the release pull request
+- [docs/plans/notes-1.1/P.md](docs/plans/notes-1.1/P.md): group P of release 1.1.0, model fixes (#149, #150, #154): what was built, its tests and its hand-offs; removed before the release pull request
+- [docs/plans/notes-1.1/S.md](docs/plans/notes-1.1/S.md): group S of release 1.1.0, camera rows (#169): what was built, its tests and its hand-offs; removed before the release pull request
+- [docs/plans/notes-1.1/T1.md](docs/plans/notes-1.1/T1.md): group T1 of release 1.1.0, the theme foundation (#138, part 1): what was built, its tests and its hand-offs; removed before the release pull request
+- [docs/plans/notes-1.1/V.md](docs/plans/notes-1.1/V.md): group V of release 1.1.0, the watch (#198, #170, #181, #171): what was built, its tests and its hand-offs; removed before the release pull request
+- [manual/FORMAT.md](manual/FORMAT.md): the format of the user manual's topics in `manual/`, from which the app's Help and the site's `/help/` are built (`scripts/build-manual.py`, checked by `scripts/check-manual.sh`)
 - [store/accessibility-status.json](store/accessibility-status.json): the manual accessibility pass and the declared Accessibility Nutrition Labels, per device; the source for the site's accessibility page
 - [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md): threat model, every pre-release security check with how to run it and pass criteria, and the sign-off checklist
 

@@ -72,6 +72,679 @@ Renders a DNG.
 - Returns: The upright image and the DNG's ImageIO properties.
 - Throws: `CaptureError.developmentFailed` if the DNG can't be decoded or rendered.
 
+## `DNGPreviewLayout`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+enum DNGPreviewLayout
+```
+
+Places a JPEG preview in a DNG: one `SubIFDs` entry (`0x014A`) inserted into IFD0, and the
+preview's directory, its values and the JPEG appended at the end of the file.
+
+This is byte-level code that can't be avoided (no system API adds a preview to a DNG it
+didn't write), so it follows AGENTS.md: it is written from TIFF 6.0 (section 2: header, IFDs,
+field types, ascending tag order and word alignment), TIFF Technical Note 2 (`Compression` 7)
+and DNG 1.7 (chapter 3, `SubIFDs` and previews), every read is bounds-checked, the walk is
+capped and visits each directory once, and it is fuzz-tested (`DNGPreviewTests`). It adds and
+changes nothing else: no tag is removed or rewritten, and every offset that points past the new
+entry moves 12 bytes, the entry's size, which keeps every value on its word boundary. The same
+insertion is what `NopeSigning`'s manifest slot makes for the signature, which is applied after
+this and finds the preview's directory through `SubIFDs` like any other.
+
+A file it can't change safely is refused (``Failure``), and the DNG is saved as the camera
+wrote it. Whatever it returns is read back against the allowlist before it is kept.
+
+## `DNGPreviewLayout/Failure`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+enum Failure
+```
+
+Why a file can't take a preview.
+
+## `DNGPreviewLayout/Failure/alreadyHasSubImages`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+case alreadyHasSubImages
+```
+
+IFD0 already has `SubIFDs`: the file already holds a preview or another image.
+
+## `DNGPreviewLayout/Failure/alreadySigned`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+case alreadySigned
+```
+
+IFD0 already has a Content Credentials store: a preview added now would break the
+signature, which must cover it.
+
+## `DNGPreviewLayout/Failure/emptyPreview`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+case emptyPreview
+```
+
+The preview is empty or has no pixels.
+
+## `DNGPreviewLayout/Failure/overlappingData`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+case overlappingData
+```
+
+Two directories, values or pieces of image data share bytes, so a change to one would
+change the other: a value that crosses the insertion point always shares bytes with
+IFD0's own entries.
+
+## `DNGPreviewLayout/Failure/tooLarge`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+case tooLarge
+```
+
+An offset stored as SHORT, the directory's entry count, or the grown file wouldn't
+fit its field.
+
+## `DNGPreviewLayout/Failure/unreadable`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+case unreadable
+```
+
+The bytes aren't a classic TIFF, or a directory or value lies outside the file.
+
+## `DNGPreviewLayout/Layout`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+struct Layout
+```
+
+The parsed file: its byte order, IFD0, every offset field and every byte range a value or
+image data takes.
+
+## `DNGPreviewLayout/Layout/EntryValues`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+struct EntryValues
+```
+
+What one entry gave the directory's walk: offsets of image data, or their lengths.
+
+## `DNGPreviewLayout/Layout/EntryValues/dataOffsetTag`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+let dataOffsetTag: Int?
+```
+
+The tag, when it holds offsets of image data.
+
+## `DNGPreviewLayout/Layout/EntryValues/init(dataOffsetTag:lengthTag:values:)`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+init(dataOffsetTag: Int?, lengthTag: Int?, values: [Int])
+```
+
+Creates an entry's values.
+
+- Parameters:
+  - dataOffsetTag: The tag, when it holds offsets of image data.
+  - lengthTag: The tag, when it holds the lengths of image data.
+  - values: Its SHORT or LONG values, for those two kinds; otherwise none.
+
+## `DNGPreviewLayout/Layout/EntryValues/lengthTag`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+let lengthTag: Int?
+```
+
+The tag, when it holds the lengths of image data.
+
+## `DNGPreviewLayout/Layout/EntryValues/values`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+let values: [Int]
+```
+
+Its SHORT or LONG values, for those two kinds; otherwise none.
+
+## `DNGPreviewLayout/Layout/bigEndian`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+let bigEndian: Bool
+```
+
+Whether the file is big-endian (`MM`).
+
+## `DNGPreviewLayout/Layout/bytes`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+let bytes: [UInt8]
+```
+
+The file.
+
+## `DNGPreviewLayout/Layout/entry(tag:type:count:value:)`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+func entry(tag: Int, type: Int, count: Int, value: Int) -> [UInt8]
+```
+
+One IFD entry in the file's byte order. A SHORT that fits in the entry is written in
+its first two bytes, as TIFF 6.0 requires ("left-justified").
+
+- Parameters:
+  - tag: The tag.
+  - type: The field type.
+  - count: The number of values.
+  - value: The value, or the offset of the values.
+- Returns: 12 bytes.
+
+## `DNGPreviewLayout/Layout/firstDirectory`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+let firstDirectory: Int
+```
+
+Where IFD0 starts.
+
+## `DNGPreviewLayout/Layout/init(bytes:)`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+init(bytes: [UInt8]) throws(Failure)
+```
+
+Reads the header.
+
+- Parameter bytes: The file.
+- Throws: ``Failure/unreadable`` for anything but a classic TIFF header.
+
+## `DNGPreviewLayout/Layout/inserting(preview:width:height:maximumFileSize:)`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+func inserting(preview: [UInt8], width: Int, height: Int, maximumFileSize: Int) throws(Failure) -> [UInt8]
+```
+
+Builds the new file.
+
+- Parameters:
+  - preview: The JPEG.
+  - width: Its width in pixels.
+  - height: Its height in pixels.
+  - maximumFileSize: The largest file allowed.
+- Returns: The file with the entry, the preview's directory and the JPEG.
+- Throws: ``Failure`` if a field overflows.
+
+## `DNGPreviewLayout/Layout/insertionPoint`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+var insertionPoint: Int { get }
+```
+
+The insertion point: after IFD0's entries with a lower tag number than `SubIFDs`.
+
+## `DNGPreviewLayout/Layout/offsets`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+var offsets: [Offset] { get }
+```
+
+Every offset field.
+
+## `DNGPreviewLayout/Layout/previewDirectory(at:jpegLength:width:height:)`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+func previewDirectory(at start: Int, jpegLength: Int, width: Int, height: Int) -> [UInt8]
+```
+
+The preview's directory and its out-of-line value, ready to append; the JPEG follows
+it. Its tags are exactly the preview tags of `MetadataField.catalog`, in ascending
+order: what a JPEG picture needs to open, and nothing about the photo.
+
+- Parameters:
+  - start: Where the directory starts.
+  - jpegLength: The JPEG's length.
+  - width: The preview's width.
+  - height: The preview's height.
+- Returns: The directory's bytes.
+
+## `DNGPreviewLayout/Layout/ranges`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+var ranges: [Range<Int>] { get }
+```
+
+Every out-of-line value and every piece of image data, as byte ranges.
+
+## `DNGPreviewLayout/Layout/u16(_:_:bigEndian:)`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static func u16(_ bytes: [UInt8], _ offset: Int, bigEndian: Bool) -> Int
+```
+
+A 16-bit value in a byte order.
+
+- Parameters:
+  - bytes: The file.
+  - offset: Where the value starts; `offset + 2` is within the file.
+  - bigEndian: The byte order.
+
+## `DNGPreviewLayout/Layout/u32(_:_:bigEndian:)`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static func u32(_ bytes: [UInt8], _ offset: Int, bigEndian: Bool) -> Int
+```
+
+A 32-bit value in a byte order.
+
+- Parameters:
+  - bytes: The file.
+  - offset: Where the value starts; `offset + 4` is within the file.
+  - bigEndian: The byte order.
+
+## `DNGPreviewLayout/Layout/walk()`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+mutating func walk() throws(Failure)
+```
+
+Walks every directory reachable from the header.
+
+- Throws: ``Failure`` for an unreadable directory or value, or an IFD0 that already
+  has `SubIFDs` or a store.
+
+## `DNGPreviewLayout/Offset`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+struct Offset
+```
+
+One offset field somewhere in the file, and the offset it holds.
+
+## `DNGPreviewLayout/Offset/init(position:isShort:value:)`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+init(position: Int, isShort: Bool, value: Int)
+```
+
+Creates an offset field.
+
+- Parameters:
+  - position: Where the field is.
+  - isShort: Whether the field is a SHORT rather than a LONG.
+  - value: The offset it holds.
+
+## `DNGPreviewLayout/Offset/isShort`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+let isShort: Bool
+```
+
+Whether the field is a SHORT (2 bytes) rather than a LONG.
+
+## `DNGPreviewLayout/Offset/position`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+let position: Int
+```
+
+Where the field is.
+
+## `DNGPreviewLayout/Offset/value`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+let value: Int
+```
+
+The offset it holds.
+
+## `DNGPreviewLayout/contentCredentialsTag`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static let contentCredentialsTag: Int
+```
+
+The Content Credentials tag (C2PA 2.2, appendix A.3.3).
+
+## `DNGPreviewLayout/dataOffsetTags`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static let dataOffsetTags: [Int : Int]
+```
+
+Offsets of image data, with the tag that holds each one's length: StripOffsets with
+StripByteCounts, TileOffsets with TileByteCounts, FreeOffsets with FreeByteCounts and
+JPEGInterchangeFormat with its length (TIFF 6.0, sections 3, 15 and 22).
+
+## `DNGPreviewLayout/directoryPointerTags`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static let directoryPointerTags: Set<Int>
+```
+
+Pointer tags whose values are offsets of child directories: SubIFDs, the EXIF, GPS and
+interoperability directories (TIFF 6.0 supplements, EXIF 3.0).
+
+## `DNGPreviewLayout/entrySize`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static let entrySize: Int
+```
+
+The size of one IFD entry, and so how far every later byte moves.
+
+## `DNGPreviewLayout/insert(jpeg:width:height:into:maximumFileSize:)`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static func insert(jpeg: Data, width: Int, height: Int, into dng: Data, maximumFileSize: Int = DNGPreviewLayout.maximumFileSize) throws(Failure) -> Data
+```
+
+Adds a JPEG preview to a DNG.
+
+- Parameters:
+  - jpeg: The preview, a complete JPEG stream.
+  - width: The preview's width, in pixels.
+  - height: The preview's height, in pixels.
+  - dng: The DNG as the camera wrote it.
+  - maximumFileSize: The largest file allowed. Tests pass a smaller one.
+- Returns: The DNG with the preview.
+- Throws: ``Failure`` if the file can't take the preview safely.
+
+## `DNGPreviewLayout/longType`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static let longType: Int
+```
+
+The LONG field type.
+
+## `DNGPreviewLayout/maximumDirectories`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static let maximumDirectories: Int
+```
+
+More directories than any DNG the app writes; a file with more is refused, so a loop or a
+hostile file can't make the walk unbounded.
+
+## `DNGPreviewLayout/maximumFileSize`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static let maximumFileSize: Int
+```
+
+The largest file a classic TIFF can address: its offsets are 32-bit (TIFF 6.0, section 2).
+
+## `DNGPreviewLayout/shortType`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static let shortType: Int
+```
+
+The SHORT and LONG field types (TIFF 6.0, section 2).
+
+## `DNGPreviewLayout/subIFDsTag`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static let subIFDsTag: Int
+```
+
+The `SubIFDs` tag (TIFF-EP; DNG 1.7, chapter 4).
+
+## `DNGPreviewLayout/typeSizes`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static let typeSizes: [Int : Int]
+```
+
+Bytes per value of each TIFF field type (TIFF 6.0, section 2; type 13, IFD, from
+TIFF Technical Note 1).
+
+## `DNGPreviewWriter`
+
+public, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+struct DNGPreviewWriter
+```
+
+Adds a small JPEG preview to a DNG, so Finder, Files and other file browsers can show a
+thumbnail of a RAW file (issue #131; docs/design/release-1.1.md, sections 19 and 40).
+
+The preview is made by the app from the file's own RAW data, with the same ImageIO decoding
+the Last Photo viewer's preview uses (``ImageIOPreviewer``), at most
+`DNGPreviewRules.longestSide` pixels on its longest side, and encoded with the system JPEG
+encoder within `DNGPreviewRules.maximumByteCount`. It is placed by ``DNGPreviewLayout`` in a
+directory of its own, reached through a `SubIFDs` entry in IFD0, the place DNG gives previews
+(DNG 1.7, chapter 3: "reduced resolution (or quality) thumbnails or previews, if any, should
+use NewSubFileType equal to 1"). IFD0 stays where it is and keeps the RAW; the RAW image data
+is not changed, only moved 12 bytes later with everything after the new entry.
+
+Why a `SubIFDs` directory and not a second directory chained after IFD0: measured with
+ImageIO on macOS 27 (2026-11-29, a 256 × 256 test DNG), both are found and used as the file's
+thumbnail, but with a chained directory ImageIO reports that directory's `Compression` (7)
+and `Orientation` as the RAW's own; with `SubIFDs` it reports the RAW's (1). Finder, Files and
+Photos on the devices are device check 19 (docs/plans/1.1.0.md, 4.5 and 7).
+
+The preview is stored in the RAW's own pixel orientation, not turned upright: ImageIO applies
+IFD0's `Orientation` to the preview too (measured as above: an orientation of 6 turned a
+256 × 192 preview into 192 × 256), as DNG applies IFD0's orientation to the whole file.
+
+Honesty: the preview is a processed picture, and the app names it wherever the file's
+contents are listed (What's in This Photo). The RAW is still the same single unprocessed
+frame: the read-back compares its image data with the camera's byte for byte.
+
+Privacy rule: the preview carries no details of its own. Its directory holds only what the
+picture needs to open, and its JPEG only what the system encoder writes to describe a picture
+(`DNGPreviewRules`); the read-back rejects anything else, and the file is then saved without
+the preview (AGENTS.md, "Fail closed"). Nothing is written to disk or cached.
+
+## `DNGPreviewWriter/addingPreview(to:)`
+
+public, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+func addingPreview(to dng: PhotoFile) -> PhotoFile?
+```
+
+The DNG with its preview: at the first of ``longestSides`` whose picture fits the budget at
+one of ``qualities``.
+
+- Parameter dng: The DNG as the camera wrote it.
+- Returns: The same file with the preview added, or `nil` for a HEIF or JPEG, when the RAW
+  can't be decoded, the JPEG doesn't fit the budget at any size and quality, or the file
+  can't take the preview safely (``DNGPreviewLayout/Failure``).
+
+## `DNGPreviewWriter/decodedPicture(of:maximumPixelSize:)`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static func decodedPicture(of data: Data, maximumPixelSize: Int) -> CGImage?
+```
+
+Decodes a DNG's RAW data with ImageIO at a reduced size, in the RAW's own orientation
+(`kCGImageSourceCreateThumbnailWithTransform` off), always from the RAW data itself
+(`kCGImageSourceCreateThumbnailFromImageAlways`), without caching, and draws it into a new
+8-bit sRGB image with none of the file's properties.
+
+- Parameters:
+  - data: The DNG's bytes.
+  - maximumPixelSize: The longest side, in pixels.
+- Returns: The picture, or `nil` if ImageIO can't decode the file.
+
+## `DNGPreviewWriter/encoded(_:maximumByteCount:)`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static func encoded(_ image: CGImage, maximumByteCount: Int = DNGPreviewRules.maximumByteCount) -> Data?
+```
+
+The picture as a JPEG within the size budget, at the first of ``qualities`` that fits, or
+`nil` when none fits or the encoder fails. The encoder embeds no thumbnail.
+
+- Parameters:
+  - image: The picture.
+  - maximumByteCount: The budget, in bytes. Tests pass a smaller one.
+- Returns: The JPEG's bytes.
+
+## `DNGPreviewWriter/init()`
+
+public, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+init()
+```
+
+Creates the app's writer, which decodes with ImageIO.
+
+## `DNGPreviewWriter/init(picture:maximumByteCount:)`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+init(picture: @escaping @Sendable (Data, Int) -> CGImage?, maximumByteCount: Int = DNGPreviewRules.maximumByteCount)
+```
+
+Creates a writer with another decoder.
+
+- Parameters:
+  - picture: Decodes a DNG's bytes to a picture of at most the given longest side.
+  - maximumByteCount: The JPEG's budget, in bytes.
+
+## `DNGPreviewWriter/longestSides`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static let longestSides: [Int]
+```
+
+The longest sides tried in turn, in pixels: the design's 1024, then 768 when no quality
+fits the budget at 1024 (the owner, 2026-11-30; provisional until device check 19).
+
+## `DNGPreviewWriter/maximumByteCount`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+let maximumByteCount: Int
+```
+
+The most the preview's JPEG may take, in bytes: `DNGPreviewRules.maximumByteCount`; tests
+pass a smaller one.
+
+## `DNGPreviewWriter/picture`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+let picture: @Sendable (Data, Int) -> CGImage?
+```
+
+Decodes a DNG to the preview's picture, at most a given number of pixels on its longest
+side, or `nil` when it can't. Tests pass a fake: ImageIO doesn't decode a hand-built DNG
+in the Simulator.
+
+## `DNGPreviewWriter/qualities`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static let qualities: [Double]
+```
+
+The JPEG qualities tried in turn at each size (`kCGImageDestinationLossyCompressionQuality`,
+0 to 1), until one fits the size budget. Provisional values for a picture shown at
+thumbnail size (the owner, 2026-11-30), until device check 19 records the sizes they give.
+
 ## `EncodingSettings`
 
 public, declared in `Sources/NopeDevelop/EncodingSettings.swift`
@@ -418,8 +1091,9 @@ Makes the last-photo thumbnail from a saved file with ImageIO, in memory (issue 
 
 `CGImageSourceCreateThumbnailAtIndex` decodes the file at a small size, turned upright by its
 orientation tag (`kCGImageSourceCreateThumbnailWithTransform`). The image is always made from
-the full image (`kCGImageSourceCreateThumbnailFromImageAlways`): the app's files embed no
-thumbnail. The result is drawn into an sRGB RGBA bitmap, the layout `PhotoThumbnail`
+the full image (`kCGImageSourceCreateThumbnailFromImageAlways`), never from a preview the
+file holds: the HEIF and JPEG files embed none, and a DNG's small preview for file browsers
+(issue #131) is not the photo. The result is drawn into an sRGB RGBA bitmap, the layout `PhotoThumbnail`
 describes.
 
 Privacy: nothing is cached or written to disk (`kCGImageSourceShouldCache` is off); the
@@ -865,6 +1539,21 @@ local tone mapping turned off; issue #1, "Formats") and encoded with the system 
 (``PhotoEncoder``, ``EncodingSettings``). The new file's metadata is built by
 `MetadataPlan` from the DNG's own properties, which already passed through the allowlist
 at capture, and its orientation is 1 (up) because the rendered image is upright.
+
+## `RAWDeveloper/addingPreview(to:)`
+
+public, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+func addingPreview(to dng: PhotoFile) -> PhotoFile?
+```
+
+The DNG with its preview for file browsers, made by ``DNGPreviewWriter``: the developer
+that develops the HEIF and JPEG copies also gives the DNG its preview, so every save
+pipeline that develops with it, the Lock Screen camera's included, saves DNGs with one.
+
+- Parameter dng: The DNG as the camera wrote it.
+- Returns: The file with the preview, or `nil` when none can be made.
 
 ## `RAWDeveloper/develop(_:to:look:metadata:)`
 

@@ -468,10 +468,6 @@
       "comment" : "Honesty heading: on a lens that can't save RAW, the phone processes the photo. RAW is a file format name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent human must review every translation before release.",
       "extractionState" : "manual"
     },
-    "Lets anyone check that the photo hasn't changed since it was signed. The signature names nope. and its version as the maker. It is not proof: anyone could make a file that says the same." : {
-      "comment" : "Explains the Sign Each Photo switch. No default note. Must not claim more than the English: the signature shows whether the file changed after signing; it names nope. and its version, but each file certifies its own key, so it doesn't prove that nope. made the file or who took the photo. Keep \"nope.\" unchanged. Honesty wording: a fluent human must review every translation before release. Draft for the Honesty review.",
-      "extractionState" : "manual"
-    },
     "Live aids are measured on the preview, a few times a second, only while they show. Nothing is saved." : {
       "comment" : "Note under the focus peaking, histogram and live readout switches. Must not claim more than the English.",
       "extractionState" : "manual"
@@ -1470,10 +1466,6 @@
       "comment" : "Why the black and white levels are always saved. Honesty wording: a fluent human must review every translation before release.",
       "extractionState" : "manual"
     },
-    "You can sign each photo, so changes can be detected. Signing is off until you turn it on." : {
-      "comment" : "First-run statement 2 of 3: signing is the person's choice and off by default. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent human must review every translation before release.",
-      "extractionState" : "manual"
-    },
     "Your Name and Copyright" : {
       "comment" : "Metadata item. Honesty wording: a fluent human must review every translation before release.",
       "extractionState" : "manual"
@@ -1921,6 +1913,56 @@
           }
         }
       }
+    },
+    "You can cryptographically sign each photo, so anyone can check that the file hasn't changed since it was signed. Signing is off until you turn it on." : {
+      "comment" : "First-run statement 2 of 3: signing is the person's choice and off by default. \"Cryptographically\" is said here, at the first mention of signing on the screen. Must not claim more than the English: the signature shows whether the file changed after it was signed, not who took the photo. Honesty wording: a fluent human must review every translation before release.",
+      "extractionState" : "manual"
+    },
+    "Help is part of the app. It works without a connection. It describes version %@." : {
+      "comment" : "Help's home page, the last line. The placeholder is the app's version number, such as 1.1.0. Must not claim more than the English: Help is inside the app and needs no internet connection; it describes the version that is installed. Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "Opens Mail with a message to hello@photivra.com. It starts with the app's version and your iOS version; you can edit or delete them. Photivra Nope Camera sends nothing itself." : {
+      "comment" : "Footer under Send Feedback on the About screen. On iPad the English says \"iPadOS\" in place of \"iOS\"; translate each variant. Keep the address, Mail, iOS, iPadOS and \"Photivra Nope Camera\" unchanged. Must not claim more than the English: the app itself sends nothing. Honesty wording: a fluent human must review every translation before release.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Opens Mail with a message to hello@photivra.com. It starts with the app's version and your iPadOS version; you can edit or delete them. Photivra Nope Camera sends nothing itself."
+                }
+              },
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Opens Mail with a message to hello@photivra.com. It starts with the app's version and your iOS version; you can edit or delete them. Photivra Nope Camera sends nothing itself."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Opens Mail with a message to hello@photivra.com. It starts with the app's version and your iOS version; you can edit or delete them. Photivra Nope Camera sends nothing itself."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "If you write, your message and your email address are forwarded to us by Cloudflare Email Routing and stored by our email provider. We use them only to answer you. We delete messages after 1 year, and sooner if you ask." : {
+      "comment" : "Second paragraph of the footer under Send Feedback on the About screen: the support page's sentence, word for word, so one review covers both. Keep Cloudflare Email Routing unchanged. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.",
+      "extractionState" : "manual"
+    },
+    "Opens in your browser. Issues are public and need a free GitHub account. Don't include personal information, and attach a photo only if you're willing to make it public: a photo can carry its location and other details." : {
+      "comment" : "Footer under Report a Problem on GitHub on the About screen: the support page's note. GitHub is a product name; keep it unchanged. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.",
+      "extractionState" : "manual"
+    },
+    "Adds a cryptographic signature to each photo. It lets anyone check that the photo hasn't changed since it was signed. The signature names Photivra Nope Camera and its version as the maker. It is not proof: anyone could make a file that says the same." : {
+      "comment" : "Explains the signing switch (issue #139). Photivra Nope Camera is the app's full name; keep it unchanged. \"Cryptographic\" is the first mention of signing on the screen. Must not claim more than the English: the signature shows changes, it doesn't prove who took the photo; it names the app and its version.",
+      "extractionState" : "manual"
     }
   },
   "version" : "1.0"

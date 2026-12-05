@@ -1146,7 +1146,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "rate, review, rating, feedback, App Store"
+            "value" : "rate, review, rating, App Store"
           }
         }
       }
@@ -1521,10 +1521,6 @@
       "comment" : "Explains the HEIF bit depth picker.",
       "extractionState" : "manual"
     },
-    "A horizon bar, or a top-down level when you point straight down. On iPhone, you feel a tap when it's level. Uses the motion sensors only while it shows." : {
-      "comment" : "Explains the Level switch.",
-      "extractionState" : "manual"
-    },
     "A preset holds every setting: photos, privacy, camera, and the lens, exposure and drive mode. A preset that includes Location still asks for location access." : {
       "comment" : "Explains what a settings preset contains. Location is the name of the privacy switch.",
       "extractionState" : "manual"
@@ -1738,10 +1734,6 @@
     },
     "Comparison" : {
       "comment" : "VoiceOver name of the compare view's picture: nope.'s photo and the phone-processed version, split by a divider. Swipe up or down to move the divider.",
-      "extractionState" : "manual"
-    },
-    "Comparison hidden while nope. is in the background" : {
-      "comment" : "Shown over the compare view while the app isn't in front, so the app switcher doesn't show the photos. Keep \"nope.\" unchanged.",
       "extractionState" : "manual"
     },
     "Constant color" : {
@@ -2852,10 +2844,6 @@
       "comment" : "Compare view: nope.'s photo, on one side, was saved to the photo library. Photos is the system photo library app.",
       "extractionState" : "manual"
     },
-    "Saving…" : {
-      "comment" : "Shown while a photo that was just taken is being checked and added to the photo library.",
-      "extractionState" : "manual"
-    },
     "Screen" : {
       "comment" : "Settings section header above the switches for what the camera screen shows: clean view, overlays, the Processed marker, night mode, Red Viewfinder and the Live Activity."
     },
@@ -3033,7 +3021,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "horizon, straight, tap, haptic, vibration"
+            "value" : "horizon, straight, tap, haptic, vibration, up, ceiling, sky"
           }
         }
       }
@@ -4192,6 +4180,312 @@
           }
         }
       }
+    },
+    "Pointing straight up, level" : {
+      "comment" : "VoiceOver value of the up level when the device points straight up, at a ceiling or the sky, and is level. Also announced at the moment it becomes level.",
+      "extractionState" : "manual"
+    },
+    "Pointing up, not level" : {
+      "comment" : "VoiceOver value of the up level when the device points up, at a ceiling or the sky, but is tilted.",
+      "extractionState" : "manual"
+    },
+    "Help" : {
+      "comment" : "Title of the app's user manual: its home page, the row that opens it in Settings and About. The word the system uses for help; not \"Manual\", which means Manual Controls in this app.",
+      "extractionState" : "manual"
+    },
+    "Search Help" : {
+      "comment" : "Placeholder of the search field at the top of Help and of its A to Z, and the VoiceOver name of the red search field in Night Mode. Help is the name of the app's user manual.",
+      "extractionState" : "manual"
+    },
+    "What do you want to do?" : {
+      "comment" : "Help's home page: header above the list of task groups, such as Choose what gets saved.",
+      "extractionState" : "manual"
+    },
+    "A to Z" : {
+      "comment" : "Title of Help's alphabetical list of every feature and setting, and the row that opens it. Use the usual name of an alphabetical index in the language.",
+      "extractionState" : "manual"
+    },
+    "Every feature and setting" : {
+      "comment" : "Help's home page: second line of the A to Z row, saying what it lists.",
+      "extractionState" : "manual"
+    },
+    "The quick tour" : {
+      "comment" : "Help's home page: second line of the How to Use nope. row, which opens the seven-page guide.",
+      "extractionState" : "manual"
+    },
+    "Help: Related" : {
+      "comment" : "Header at the foot of a Help topic, above links to other topics on the same subject.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Related"
+          }
+        }
+      }
+    },
+    "Open %@ in Settings" : {
+      "comment" : "Button at the foot of a Help topic that opens a setting the topic describes. The placeholder is the setting's name as Settings shows it, such as Formats. Settings is the name of the app's settings screen.",
+      "extractionState" : "manual"
+    },
+    "This iPhone doesn't have this feature." : {
+      "comment" : "First row of a Help topic about a feature this device doesn't have; the topic stays readable. Has an iPad variation: This iPad doesn't have this feature.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPad doesn't have this feature."
+                }
+              },
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPhone doesn't have this feature."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This device doesn't have this feature."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Not on this iPhone" : {
+      "comment" : "Added line under a Help topic or A to Z entry about a feature this device doesn't have. Has an iPad variation: Not on this iPad.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Not on this iPad"
+                }
+              },
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Not on this iPhone"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Not on this device"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "See %@" : {
+      "comment" : "Help's A to Z: the second line of an entry that is a word the app doesn't use, such as DNG; the placeholder is the title of the topic it opens.",
+      "extractionState" : "manual"
+    },
+    "Help Topics" : {
+      "comment" : "Search in Help: header above the topics that match. Help is the name of the app's user manual.",
+      "extractionState" : "manual"
+    },
+    "%lld results" : {
+      "comment" : "VoiceOver announcement in Help once typing in its search field stops: how many topics and settings were found. Plural: 1 result, 2 results.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld result"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld results"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Help search: No results" : {
+      "comment" : "VoiceOver announcement in Help once typing in its search field stops and nothing was found.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No results"
+          }
+        }
+      }
+    },
+    "No Results for “%@”" : {
+      "comment" : "Search in Help found nothing: the title, with the search text in quotation marks. Title capitals, as the system's own empty search state.",
+      "extractionState" : "manual"
+    },
+    "Check the spelling, or look in the A to Z." : {
+      "comment" : "Search in Help found nothing: the line under the title. A to Z is the name of Help's alphabetical list; use its translation.",
+      "extractionState" : "manual"
+    },
+    "Step %lld of %lld" : {
+      "comment" : "VoiceOver, before the text of a numbered step in a Help topic: the step's number and how many steps there are.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Help step: %1$@, %2$@" : {
+      "comment" : "VoiceOver, a numbered step in a Help topic: the first placeholder says which step (Step 2 of 5), the second is the step's text.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "All Help Topics" : {
+      "comment" : "Last row of a Help topic opened from a page's Help button: opens Help's home page. Help is the name of the app's user manual.",
+      "extractionState" : "manual"
+    },
+    "Help Couldn't Be Opened" : {
+      "comment" : "Shown in place of Help when its bundled file can't be read. Help is the name of the app's user manual.",
+      "extractionState" : "manual"
+    },
+    "Update the app, or read the same topics at nope.photivra.com/help." : {
+      "comment" : "Under Help Couldn't Be Opened. The address is written as text, not a link; keep it unchanged.",
+      "extractionState" : "manual"
+    },
+    "Shows the picture larger." : {
+      "comment" : "VoiceOver hint of a picture in a Help topic: a tap opens it full screen.",
+      "extractionState" : "manual"
+    },
+    "Send Feedback" : {
+      "comment" : "Row on the About screen that opens the mail app with a message to the project's address. The app sends nothing itself.",
+      "extractionState" : "manual"
+    },
+    "Report a Problem on GitHub" : {
+      "comment" : "Row on the About screen that opens the project's issues on GitHub in the browser. GitHub is a product name; keep it unchanged.",
+      "extractionState" : "manual"
+    },
+    "Search keywords: Send Feedback" : {
+      "comment" : "Settings search keywords for the Send Feedback row on the About screen, separated by commas. Not shown on screen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "feedback, email, mail, contact"
+          }
+        }
+      }
+    },
+    "Search keywords: Report a Problem on GitHub" : {
+      "comment" : "Settings search keywords for the Report a Problem on GitHub row on the About screen, separated by commas. Not shown on screen. GitHub is a product name; keep it unchanged.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bug, issue, problem, report, GitHub"
+          }
+        }
+      }
+    },
+    "Opens Mail." : {
+      "comment" : "VoiceOver hint of the Send Feedback row on the About screen: tapping it leaves the app for the mail app. Mail is the name of Apple's mail app; use its name in the language's iOS.",
+      "extractionState" : "manual"
+    },
+    "Email address" : {
+      "comment" : "VoiceOver name of the project's email address, shown on the About screen when the mail link did not open; the address itself is read as its value.",
+      "extractionState" : "manual"
+    },
+    "About section: Feedback" : {
+      "comment" : "Section header on the About screen above Send Feedback and Report a Problem on GitHub: comments and problem reports from the person to the project, not haptic feedback.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feedback"
+          }
+        }
+      }
+    },
+    "Mail didn't open. You can write to this address from any mail app. Touch and hold the address to copy it." : {
+      "comment" : "Shown on the About screen in place of the Send Feedback footer's first paragraph, and announced by VoiceOver, when iOS reports that the mail link did not open. The address is shown above it as selectable text. Mail is the name of Apple's mail app.",
+      "extractionState" : "manual"
+    },
+    "Photivra Nope Camera feedback" : {
+      "comment" : "Subject of the mail draft that Send Feedback on the About screen opens. Keep \"Photivra Nope Camera\" unchanged.",
+      "extractionState" : "manual"
+    },
+    "Photivra Nope Camera %@ (%@)" : {
+      "comment" : "First line of the mail draft that Send Feedback opens: the app's version, then its build number in parentheses, such as \"Photivra Nope Camera 1.1.0 (57)\". Keep \"Photivra Nope Camera\" unchanged.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photivra Nope Camera %1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "iOS %@" : {
+      "comment" : "Second line of the mail draft that Send Feedback opens: the system's version, such as \"iOS 27.2\". On iPad the English says iPadOS. Keep iOS and iPadOS unchanged.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "iPadOS %@"
+                }
+              },
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "iOS %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "iOS %@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "A horizon bar, or a two-axis level when you point straight down or straight up. On iPhone, you feel a tap when it's level. Uses the motion sensors only while it shows." : {
+      "comment" : "Explains the Level switch.",
+      "extractionState" : "manual"
     }
   },
   "version" : "1.0"

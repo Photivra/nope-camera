@@ -7,6 +7,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- Shutter Sound is a new setting in Settings › Camera, and it is off for everyone, including people who update: Photivra Nope Camera now asks iOS to take each photo silently, and iOS still plays the sound where it is required. Turn Shutter Sound on to hear iOS's shutter sound for each photo. Where iOS always plays the sound, the row shows Always On and says why; the Accessibility page has a row that opens it, and the Honesty screen has the entry The Shutter Sound. Presets don't store it, and Factory Defaults turns it off. Whether "off" is silent on a device is device check 1 (issue #128).
+- The picture is covered in the app switcher while the app is not active: the camera, the Last Photo viewer, Photo Details and Compare are covered in black with the launch mark until the app is active again. What the system's snapshot holds on a device is device check 17 (issue #136).
+- The shutter is ready for the next photo while the last one saves: up to two photos can wait to be saved at sizes up to 12 MP, one above, and one after the system reports low memory. Photos are saved one at a time in the order taken, each says "Saved" only after its own save, and a failure of several is reported once ("2 of 3 photos were not saved: …"). Brackets, bursts, series, the self-timer, Siri, Shortcuts and the Apple Watch wait until every save is done (issue #129, step 3).
+- The level also shows when you point straight up: the two-axis level, with its tap on iPhone and the VoiceOver words "Pointing straight up, level" (issue #152).
+- Every RAW (DNG) file holds a small preview, when one can be made, so file browsers can show a thumbnail: a JPEG of at most 1024 pixels on the long side that the app makes from the file's own RAW data. The RAW data is unchanged, a signature covers the preview, and a file whose preview fails the read-back is saved without it. Photo Details shows "Preview for file browsers" under the RAW file. What Finder, Files and Photos do with it is device check 19, a release gate for the preview (issue #131).
+- About has a Feedback section: Send Feedback opens Mail with a draft to the project's address that starts with the app's and the system's versions (if Mail doesn't open, the address is shown to copy), and Report a Problem on GitHub opens the project's issues (issue #144).
+- Start Burst on the Apple Watch, when the phone is in Burst: with the delay, a Stop button, the running count and the burst's summary. A burst started from the watch ends if the watch stays out of reach for 5 seconds (provisional until device check 30). The watch messages are protocol version 2 (issue #181).
+- The Live Activity says it may be out of date when the app is no longer running to update it: each start and update carries a stale date, after which the activity shows a warning, the last count it knew and no Stop button (issue #150).
+- Debug builds: `-NopeContainerScan` lists every file in the app's containers, for the container checks in docs/TESTING.md, "Container scan (issue #135)".
 - CI: a UI test that fails runs once more in its job (`-retry-tests-on-failure -test-iterations 2`); a pass then passes the job and is recorded as flaky in the job summary and the per-test results, the job keeps its result bundle, and `scripts/flaky-tests.sh` marks a test flaky in two or more runs for an issue. The retry is on by default only on GitHub Actions; unit tests never retry (`scripts/ui-test-run-lib.sh`; docs/TESTING.md, "Flaky tests"; issue #159).
 - CI: the `ui tests on demand` workflow runs chosen UI tests on a chosen device and OS, each up to 20 times, started by hand (docs/TESTING.md, "On-demand UI tests"; issue #162).
 - `scripts/run-all-tests.sh` runs every test CI runs, in CI's order, on a Mac (docs/TESTING.md, "Run every test locally before CI"; issue #187).
@@ -15,11 +24,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Release: `scripts/check-archive.sh` fails an archive whose embedded framework has a different `MinimumOSVersion` from the bundle that embeds it, or no dSYM with matching UUIDs (docs/RELEASING.md, "Check the archive"; issue #165).
 
 ### Changed
+- Capture feedback says a photo was taken; only a confirmed save says it was saved (issue #129, steps 1 and 2). From the moment the camera returns the photo until Photos confirms the save, the Last Photo spot shows it saving (the photo dimmed with a ring where the camera gives a preview, otherwise a neutral tile), can't be opened, and VoiceOver reads "Last photo, saving"; "Photo taken. Saving." is announced when the save takes longer than a second. After a failed save the spot is marked until the message is dismissed. The picture dims briefly when the camera takes a photo, at most twice a second and never during a burst.
+- Show Controls in clean view is quieter: a gray ring and eye instead of a filled circle, at full strength with Increase Contrast (issue #120).
+- The drive words are 8 points apart, a row that scrolls fades toward the words it hides, and a long manual value is never cut (issue #169).
+- The Welcome screen and the store description say photos can be cryptographically signed (issue #139).
+- Siri and Shortcuts say when a self-timer finished but the photo couldn't be taken, and stop waiting for a photo after a limit instead of without one (issue #149).
+- The Apple Watch app connects faster: it asks the phone again after 1, 2 and 4 seconds, then every 5 seconds, while it is active, and shows Connecting until then; only a phone the system reports out of reach shows "Can't reach your phone" (issue #170).
+- The Apple Watch app shows one status at a time: a status line, one main button with its instruction, and a bar with Delay and the last result, which opens a sheet with the details (issue #171).
+- Fewer files are left behind: the app's temporary files are in two folders of its own, which the app and the Lock Screen camera empty at each launch (with any file 1.0.0 staged), and `scripts/check-security.sh` gains rules for intent parameters, search and Handoff, scene state, the pasteboard and drag sources, log values, crash messages, on-screen error text and mail links (issue #135).
+- Watch UI tests at the largest text size check that the size is applied and that every control is reached by scrolling (docs/TESTING.md, "The watch tests at the largest text size"; issue #198).
+- Internal: the theme foundation (`NopeTheme`, `NopeThemePalette` and themed design tokens). Only Standard is drawn, and with it every color is its 1.0.0 value (issue #138).
 - CI: pull requests that change only documents, store text or the site skip the build and test jobs; the required checks report that they weren't needed (#85).
 - CI: when a Simulator can't be prepared, the iOS and watchOS jobs log the Simulator's runtimes and devices, and the iOS 26 and watchOS 26 jobs add their runtime and device again before the next try (issues #163, #164).
 - Security checks: an entry in `security/allowed-networking.txt` must name an existing file under `Tools/`.
 
 ### Fixed
+- A hardware button released after the app canceled its hold (for example after leaving the app) no longer takes a photo (issue #154).
 - The Last Photo viewer: a swipe down to close now keeps the photo under the finger and closes on release once the finger has moved a third of the viewer's height. In 1.0.0 the swipe was measured in the moving pager, so the photo followed at about half the finger's speed and a swipe could fall short; this was seen on iPad (`PhotoViewer.swift`, `dismissDrag` now uses the global coordinate space).
 
 ## [1.0.0] - 2026-11-23

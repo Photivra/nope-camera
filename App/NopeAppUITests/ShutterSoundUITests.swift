@@ -263,4 +263,62 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
         XCTAssertEqual(switchValue(settingsElement(app, "settings.shutterSound")), "0", "Factory Defaults turns it off")
     }
+
+    /// Where the system requires the sound (simulated hardware), the row shows the value Always
+    /// On with its reason, never a switch (design 2.2 and 2.4), and the Accessibility row says
+    /// Always On.
+    @MainActor
+    func testShutterSoundIsAlwaysOnWhereTheSystemRequiresIt() throws {
+        let app = launch("allow", extraArguments: ["-NopeSimulatedShutterSoundRequired"])
+        continuePastFirstRun(app)
+        openSettings(app)
+        let row = settingsElement(app, "settings.shutterSound")
+        XCTAssertTrue(self.row(row, shows: "Always On"), row.debugDescription)
+        XCTAssertFalse(row.switches.firstMatch.exists, "a value, not a switch")
+        let reason = isPad
+            ? "On this iPad, iOS always plays the shutter sound. The app can't turn it off."
+            : "On this iPhone, iOS always plays the shutter sound. The app can't turn it off."
+        XCTAssertTrue(self.row(row, shows: reason), row.debugDescription)
+        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+        open(app, row: "Accessibility")
+        let pointer = app.buttons["settings.accessibility.shutterSound"]
+        XCTAssertTrue(pointer.waitForExistence(timeout: 5))
+        XCTAssertTrue(pointer.label.contains("Always On"), pointer.label)
+    }
+
+    /// The switch changes the capture itself: with Shutter Sound off a photo asks the camera for
+    /// silence, after turning it on the next photo doesn't, and after turning it off again the
+    /// next one does. The simulated camera records each request's `silent`
+    /// (`-NopeSimulatedSilenceLog`).
+    @MainActor
+    func testTheShutterSoundSwitchChangesTheCapture() throws {
+        let app = launch("allow", extraArguments: ["-NopeSimulatedSilenceLog"])
+        continuePastFirstRun(app)
+        let log = app.staticTexts["SimulatedSilenceLog"]
+        XCTAssertTrue(log.waitForExistence(timeout: 10))
+        XCTAssertEqual(log.label.trimmingCharacters(in: .whitespaces), "silent:", "no photo asked for anything yet")
+
+        func takePhoto(expecting expected: String) {
+            waitForTheShutter(app)
+            app.buttons["Take Photo"].tap()
+            let predicate = NSPredicate(format: "label == %@", expected)
+            let recorded = XCTNSPredicateExpectation(predicate: predicate, object: log)
+            XCTAssertEqual(XCTWaiter().wait(for: [recorded], timeout: 20), .completed, log.label)
+        }
+        func setShutterSound(_ value: String) {
+            openSettings(app)
+            let row = settingsElement(app, "settings.shutterSound")
+            flipSwitch(row)
+            XCTAssertEqual(switchValue(settingsElement(app, "settings.shutterSound")), value)
+            let done = app.buttons["Done"]
+            if done.exists { done.tap() } else { app.otherElements["PopoverDismissRegion"].firstMatch.tap() }
+            XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
+        }
+
+        takePhoto(expecting: "silent: yes")
+        setShutterSound("1")
+        takePhoto(expecting: "silent: yes, no")
+        setShutterSound("0")
+        takePhoto(expecting: "silent: yes, no, yes")
+    }
 }

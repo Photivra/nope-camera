@@ -3855,6 +3855,18 @@ case comparison(ComparisonIntent)
 
 Turn the comparison shot on or off, or close the compare view: see ``ComparisonIntent``.
 
+## `CameraIntent/dismissFailure`
+
+public, declared in `Sources/NopeCore/CameraIntent.swift`
+
+```swift
+case dismissFailure
+```
+
+The failure's message closed, by Dismiss or any other way: a photo whose save failed is
+dropped (``CameraModel/dropNotSavedPhoto()``; design release-1.1.md, 3.4; decision 9).
+Send it when the message closes.
+
 ## `CameraIntent/drive(_:)`
 
 public, declared in `Sources/NopeCore/CameraIntent.swift`
@@ -4021,9 +4033,10 @@ public, declared in `Sources/NopeCore/CameraModel.swift`
 
 The camera's state machine: the single object an interface talks to.
 
-An interface observes ``state``, ``selectedLens``, ``captureFormat``, ``sessionStatus`` and
-``captureStatus``, and sends ``CameraIntent`` values through ``send(_:)``. It also runs
-``observeEvents()`` for as long as it is visible. The model asks its ``CaptureBackend`` for
+An interface observes ``state``, ``selectedLens``, ``captureFormat``, ``sessionStatus``,
+``captureStatus``, and for the capture feedback ``pendingPhoto`` and ``exposureDimmings``,
+and sends ``CameraIntent`` values through ``send(_:)``. It also runs ``observeEvents()`` for
+as long as it is visible. The model asks its ``CaptureBackend`` for
 facts and decides the next state; the interface holds no rules of its own (AGENTS.md, "One
 direction of flow").
 
@@ -4161,6 +4174,22 @@ internal, declared in `Sources/NopeCore/CameraModel.swift`
 ```
 
 The hardware the model asks for permission, capabilities and photos.
+
+## `CameraModel/beginPending(_:isBracket:)`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor func beginPending(_ photo: CapturedPhoto, isBracket: Bool = false)
+```
+
+Shows a photo the camera just returned as saving (``pendingPhoto``), with its preview while
+the app is in the foreground. A photo of an interval series or an astro run isn't
+announced when its save is slow: series have no per-photo speech.
+
+- Parameters:
+  - photo: The photo the camera returned: one, or a bracket's newest frame.
+  - isBracket: Whether it stands for a bracket's frames.
 
 ## `CameraModel/bracketDidChange(after:)`
 
@@ -4313,8 +4342,14 @@ public, declared in `Sources/NopeCore/CameraModel.swift`
 @MainActor var canCapture: Bool { get }
 ```
 
-Whether the shutter should be enabled: the camera is running, no photo is being taken
-or saved, and the compare view isn't open.
+Whether any capture can start now: the camera is running, no photo is being taken or
+saved, and the compare view isn't open. Siri, Shortcuts, the Apple Watch, the self-timer,
+brackets, bursts and series start only while it is `true`; a single photo from the shutter
+may also start while earlier photos save (``canTakeNextPhoto``).
+
+Also `false` for the moment between the last waiting photo's result and the report of a
+failure held for the photos before it (``SaveQueue/holdsFailure``), so no capture starts
+under that report.
 
 ## `CameraModel/canChangeLens`
 
@@ -4360,11 +4395,31 @@ public, declared in `Sources/NopeCore/CameraModel+Drive.swift`
 @MainActor var canPressShutter: Bool { get }
 ```
 
-Whether the shutter should be enabled: a photo can be taken now, or a countdown, burst,
-interval series or astro run runs, which pressing the shutter stops. Not while a burst's
-last photos are being saved: a new burst waits for them (docs/design/BURST.md, decision 9).
-In the Interval drive mode, not while the interval is as long as the series' time or
-longer (``IntervalBlocker/intervalNotShorterThanTime``): the shutter would start nothing.
+Whether the shutter should be enabled: a photo can be taken now, also while earlier single
+photos save (``canTakeNextPhoto``, issue #129), or a countdown, burst, interval series or
+astro run runs, which pressing the shutter stops. Not while a burst's last photos are
+being saved: a new burst waits for them (docs/design/BURST.md, decision 9). In the
+Interval drive mode, not while the interval is as long as the series' time or longer
+(``IntervalBlocker/intervalNotShorterThanTime``): the shutter would start nothing.
+
+## `CameraModel/canTakeNextPhoto`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var canTakeNextPhoto: Bool { get }
+```
+
+Whether the shutter's next photo can be taken now (issue #129, step 3): whenever a capture
+can start (``canCapture``), and also while earlier single photos save, as soon as the
+camera has returned the last one, when the next press takes one photo and the photos
+waiting are under the limit (``SaveQueue/hasRoom(nextPhotoSize:)``, decision 10). Not after
+a failure until the photos behind it have their results, and not while a photo that Siri,
+Shortcuts, the Apple Watch or the self-timer took is being taken or saved: those report
+their own photo's result, so no other photo joins it.
+
+An interface enables the shutter while it is `true` (``canPressShutter``). At the limit
+the shutter looks and reads as it does during a save in 1.0.0 (design release-1.1.md, 3.4).
 
 ## `CameraModel/canUseAstro`
 
@@ -4390,7 +4445,8 @@ Ends every shutter press that is down, as if each came up, so a held burst stops
 photo being taken (issue #101). Call it when the app leaves the active state: a press that
 is down then may never report coming up. Sending ``CameraIntent/setInForeground(_:)`` with
 `false` does it too. A burst that needs no holding is not stopped by it. A hardware press
-that closed the Last Photo viewer ends too, so the next press takes a photo.
+that closed the Last Photo viewer ends too, so the next press takes a photo. The release of
+a press it ended is dropped if it still arrives, so it takes no photo (issue #154).
 
 ## `CameraModel/capabilities`
 
@@ -4401,6 +4457,21 @@ public, declared in `Sources/NopeCore/CameraModel.swift`
 ```
 
 The device's capabilities while ``state`` is ``CameraState/ready(_:)``, otherwise `nil`.
+
+## `CameraModel/cappedWaitSeconds(_:secondsLeft:)`
+
+internal, declared in `Sources/NopeCore/CameraModel+Shortcuts.swift`
+
+```swift
+nonisolated static func cappedWaitSeconds(_ limit: Double, secondsLeft: Double) -> Double
+```
+
+A wait's own limit, capped by the seconds left of the request's whole wait.
+
+- Parameters:
+  - limit: The wait's own limit, in seconds.
+  - secondsLeft: What is left of the whole wait, in seconds; below 0 counts as 0.
+- Returns: The shorter, in seconds.
 
 ## `CameraModel/capture(onceBracket:appliesBracketInApp:)`
 
@@ -4560,6 +4631,16 @@ public, declared in `Sources/NopeCore/CameraModel.swift`
 
 The device's free storage and battery, for warnings and to stop a burst in time.
 
+## `CameraModel/dimming`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var dimming: CaptureDimming
+```
+
+The dimming rule's record of the last dimming.
+
 ## `CameraModel/distortionCorrection(of:)`
 
 internal, declared in `Sources/NopeCore/CameraModel.swift`
@@ -4596,6 +4677,19 @@ Keeps the bracket and the drive mode together after the drive mode changed: Burs
 Interval turn the bracket off; with a bracket on, Single and the self-timer's delay become
 the bracket's start delay.
 
+## `CameraModel/dropNotSavedPhoto()`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor func dropNotSavedPhoto()
+```
+
+Drops a photo whose save failed (``PendingPhoto/Phase/notSaved``) once the interface has
+closed the failure's message, by Dismiss or any other way, so nothing of it is left once
+the message is gone (design release-1.1.md, 3.4; decision 9). A photo still saving is
+kept. Call it when the message closes.
+
 ## `CameraModel/endStaleRangeEditing()`
 
 internal, declared in `Sources/NopeCore/CameraModel+FocusBracket.swift`
@@ -4607,6 +4701,18 @@ internal, declared in `Sources/NopeCore/CameraModel+FocusBracket.swift`
 Ends setting an end of the range, as Cancel does, once the focus bracket it belongs to is
 off (another drive word, Astro, the exposure type, a preset, or a lens that can't take
 it), so the camera's own controls never stay held. Called after every intent.
+
+## `CameraModel/exposureDimmings`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var exposureDimmings: Int { get set }
+```
+
+How many exposures have dimmed the picture since the model was created: an interface
+dims the picture for a moment each time it grows (design release-1.1.md, 3.2). The rule
+is ``CaptureDimming``: at most once in any 0.5 seconds, and never while a burst runs.
 
 ## `CameraModel/failedBracket`
 
@@ -4786,7 +4892,8 @@ Ends a hardware button's press that is down, as if it were cancelled. Call it wh
 critical heat, the compare view opening): AVKit may then send no end or cancel for the
 press, and a hold left behind would let the next on-screen burst run on after the finger
 lifts (final review of 1.0.0, S6). A held burst stops after the photo being taken; a burst
-that needs no holding, and an on-screen press, are not affected.
+that needs no holding, and an on-screen press, are not affected. If the press's release
+still arrives later, it is dropped and takes no photo (issue #154).
 
 ## `CameraModel/hardwarePressClosedViewer`
 
@@ -4977,7 +5084,8 @@ public, declared in `Sources/NopeCore/CameraModel+LiveActivity.swift`
 @MainActor var isFinishingPhotos: Bool { get }
 ```
 
-Whether photos are being taken or saved: a photo, a bracket, a burst or astro frames that
+Whether photos are being taken or saved: a photo, single photos still waiting in
+``saveQueue`` (also after an earlier one's result), a bracket, a burst or astro frames that
 aren't paused. When the app leaves the foreground then, it asks iOS for time to finish
 saving them (``BackgroundTimeRequesting``); a paused astro run has saved every frame taken.
 
@@ -5057,7 +5165,7 @@ internal, declared in `Sources/NopeCore/CameraModel+Lens.swift`
 
 Whether a photo or an exposure bracket is being taken or saved. A bracket counts from its
 request to its last frame's save (``bracketProgress``), in full auto as with Manual
-Controls on.
+Controls on; single photos until the last one waiting in ``saveQueue`` is reported.
 
 ## `CameraModel/isViewerOpen`
 
@@ -5072,6 +5180,17 @@ Whether the Last Photo viewer is open, as the interface last said with
 and takes no photo (decision V1); the model sets it to `false` then, and when the app
 leaves the foreground (decision V7). An interface presents the viewer while it is `true`.
 Siri, Shortcuts, the Apple Watch app and a running series still take photos.
+
+## `CameraModel/isWatchBurstMode`
+
+internal, declared in `Sources/NopeCore/CameraModel+Watch.swift`
+
+```swift
+@MainActor var isWatchBurstMode: Bool { get }
+```
+
+Whether a Start Burst from the watch starts a burst: the drive mode is Burst and the astro
+helper is off, as the phone's own Start Burst requires (``DriveIntent/startBurst``).
 
 ## `CameraModel/keepInSession(_:lens:takenAt:)`
 
@@ -5165,6 +5284,19 @@ public, declared in `Sources/NopeCore/CameraModel.swift`
 
 The live aids over the viewfinder: histogram, focus peaking and the live camera readout.
 
+## `CameraModel/liveActivityChangeSeconds`
+
+public, declared in `Sources/NopeCore/CameraModel+LiveActivity.swift`
+
+```swift
+@MainActor var liveActivityChangeSeconds: Double { get }
+```
+
+How long from one change of the running Live Activity to the next, in seconds, for its
+stale date (issue #150): an interval series' interval; otherwise one frame's longest
+exposure (``longestPhotoExposureSeconds(bracketed:)``) and ``photoSaveAllowanceSeconds``,
+as for the photos of a burst, an astro run or a focus bracket, taken one after another.
+
 ## `CameraModel/liveActivityContent(continuing:isInForeground:now:)`
 
 public, declared in `Sources/NopeCore/CameraModel+LiveActivity.swift`
@@ -5188,6 +5320,27 @@ taken and saved.
   - now: The wall clock's date now, which the dates of a countdown's end and a timed
     series' time are counted from; the time left is measured on ``clock``.
 - Returns: The content, without night mode (the coordinator adds it).
+
+## `CameraModel/liveActivityNextChange(at:)`
+
+public, declared in `Sources/NopeCore/CameraModel+LiveActivity.swift`
+
+```swift
+@MainActor func liveActivityNextChange(at now: Date) -> Date
+```
+
+When the running Live Activity next expects a change, on the wall clock, for its stale
+date (``LiveActivityContent/staleDate(sentAt:nextChange:changeSeconds:leftScreenAt:)``, issue #150): the
+next photo of an interval series while it is still to come; otherwise the end of the photo
+being taken, at the longest exposure the lens offers
+(``longestPhotoExposureSeconds(bracketed:)``, as for a bracket's or an astro run's frames,
+which may reach it) and ``photoSaveAllowanceSeconds`` after `now`.
+
+The next photo's start is on the monotonic clock, so a change of the device's time
+changes only the date it is shown as.
+
+- Parameter now: The wall clock's date now.
+- Returns: The date.
 
 ## `CameraModel/liveActivityOutcome(after:)`
 
@@ -5220,6 +5373,24 @@ public, declared in `Sources/NopeCore/CameraModel.swift`
 Location tagging (issue #43), which gives each photo its location while the Location
 switch is on, or `nil` when the app has no location service (previews, tests). The app
 sets it once.
+
+## `CameraModel/longestPhotoExposureSeconds(bracketed:)`
+
+internal, declared in `Sources/NopeCore/CameraModel+Shortcuts.swift`
+
+```swift
+@MainActor func longestPhotoExposureSeconds(bracketed: Bool) -> Double
+```
+
+The longest exposure a photo may take, in seconds, for a request's wait (issue #149) and
+the Live Activity's next expected change (issue #150):
+the manual shutter time when manual controls are on and one is set; otherwise, and for a
+bracket's frames, which reach beyond it, the longest the selected lens offers
+(``Lens/exposureDurationRange``), the longest the camera may choose; 0 when the lens
+doesn't say, so the save allowance and the margin remain.
+
+- Parameter bracketed: Whether the photos are a bracket's frames.
+- Returns: The exposure, in seconds.
 
 ## `CameraModel/manual`
 
@@ -5308,6 +5479,21 @@ of 1.0.0, question 6).
   - planned: How many photos were planned.
 - Returns: The outcome.
 
+## `CameraModel/ownResultCaptures`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var ownResultCaptures: Int { get set }
+```
+
+How many captures are under way whose own result something reads from ``captureStatus``
+when they end: a photo Siri, Shortcuts or the Apple Watch asked for, and the self-timer's
+photo, whose Live Activity reports it. While it is above 0 the shutter's next photo waits
+for every save, as in 1.0.0 (``canTakeNextPhoto``), so no other photo's result stands in
+``captureStatus`` when theirs is read: each reports its own photo after its save
+(docs/plans/1.1.0.md, 3.5, step 3).
+
 ## `CameraModel/pauseAfterErrorSeconds`
 
 public, declared in `Sources/NopeCore/CameraModel+Interval.swift`
@@ -5350,6 +5536,35 @@ waits for Observation's change notifications; nothing polls (AGENTS.md, "Battery
 - Returns: `false` when the person stopped the run, `true` to continue: the run then
   checks the camera, storage and battery again before the next frame.
 
+## `CameraModel/pendingPhoto`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var pendingPhoto: PendingPhoto? { get set }
+```
+
+The photo the camera returned that is still being saved, or whose save just failed, or
+`nil` (issue #129; design release-1.1.md, 3.2 to 3.4).
+
+It is set when the camera returns a single photo (a blank picture's retry, a comparison
+shot's own photo and each interval photo included) or a bracket, with the newest frame's
+preview, and it stays ``PendingPhoto/Phase/saving`` until ``captureStatus`` says how the
+save ended: a confirmed save clears it; a failure leaves it ``PendingPhoto/Phase/notSaved``
+until the next capture starts, without its preview when the files failed the metadata
+check, or until the interface has closed the failure's message
+(``dropNotSavedPhoto()``). A press that saved some photos before it failed (a bracket
+stopped part-way) clears it, so Last Photo shows the photos saved, as in 1.0.0. A burst's
+frames, a focus bracket's and an astro run's set none: the spot shows the neutral Saving
+tile while they run, as the design says for a burst.
+
+While several single photos save (``saveQueue``), it is the newest one the camera
+returned: an earlier photo's confirmed save leaves it. A failure reported for several
+photos at once (``saveFailures``) shows the newest of them that was not saved.
+
+It never stands for a saved photo: ``sessionPhotos`` and ``lastPressPhotos`` hold saved
+photos only, and ``captureStatus`` keeps its meaning for interfaces that ignore this.
+
 ## `CameraModel/perform(_:inbox:settings:presets:)`
 
 internal, declared in `Sources/NopeCore/CameraModel+Shortcuts.swift`
@@ -5366,6 +5581,21 @@ Performs one request.
   - settings: The person's settings, or `nil`.
   - presets: The person's settings presets, or `nil`.
 - Returns: How it ended.
+
+## `CameraModel/photoSaveAllowanceSeconds`
+
+internal, declared in `Sources/NopeCore/CameraModel+Shortcuts.swift`
+
+```swift
+nonisolated static let photoSaveAllowanceSeconds: Double
+```
+
+The time allowed to save each photo, in seconds, after its exposure: for each photo a
+Siri, Shortcuts or Apple Watch request waits for (issue #149), and for the photo a running
+Live Activity waits for (``liveActivityNextChange(at:)``, issue #150). Provisional, as the design says
+(docs/design/release-1.1.md, 21.1): research step R3 replaces it with twice the slowest
+press-to-saved time it measures, rounded up to a whole second, recorded here with its
+source.
 
 ## `CameraModel/photoSizes`
 
@@ -5456,6 +5686,17 @@ public, declared in `Sources/NopeCore/CameraModel.swift`
 
 The handle the app turns into the live viewfinder, or `nil` when there is no video.
 
+## `CameraModel/returnedPhotoCount`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var returnedPhotoCount: Int
+```
+
+The photos the camera has returned since the model was created, for
+``PendingPhoto/number``.
+
 ## `CameraModel/saveComparing(_:started:takenAt:request:settings:backend:)`
 
 internal, declared in `Sources/NopeCore/CameraModel+Comparison.swift`
@@ -5482,6 +5723,34 @@ photo to Photos.
   - request: the app's request, which the phone's version repeats.
   - settings: The settings the app's photo is saved with.
   - backend: The backend that takes the phone's version.
+
+## `CameraModel/saveFailures`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var saveFailures: SaveFailureCount? { get set }
+```
+
+How many photos were not saved of those waiting together, when a failure was reported
+while other photos were still saving (issue #129, step 3), or `nil`. It goes with
+``captureStatus`` ``CaptureStatus/failed(_:)``, whose error is the first failure's: an
+interface says "2 of 3 photos were not saved: …" with it. `nil` for a failure of one photo
+on its own, which is reported as in 1.0.0. Cleared when the next capture starts.
+
+## `CameraModel/saveQueue`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor let saveQueue: SaveQueue
+```
+
+The single photos the camera has returned whose results aren't reported yet, saved one at
+a time in capture order while the next photo can be taken (issue #129, step 3; design
+release-1.1.md, 3.4). An interface shows ``SaveQueue/photoCount`` on the Last Photo spot
+from 2. Brackets, bursts, series and the comparison shot never wait in it: they start only
+when it is empty (``canCapture``).
 
 ## `CameraModel/saveSettings`
 
@@ -5534,6 +5803,21 @@ next trip to the background (final review of 1.0.0, S4). Call it from the scene 
 change, once for each change.
 
 - Parameter isInBackground: Whether the app is now in the background.
+
+## `CameraModel/secondsLeft(of:before:)`
+
+internal, declared in `Sources/NopeCore/CameraModel+Shortcuts.swift`
+
+```swift
+@MainActor func secondsLeft(of limit: Double, before deadline: ContinuousClock.Instant) -> Double
+```
+
+A wait's own limit, capped by what is left of the request's whole wait.
+
+- Parameters:
+  - limit: The wait's own limit, in seconds.
+  - deadline: When the request's whole wait ends.
+- Returns: The shorter, in seconds, never less than 0.
 
 ## `CameraModel/selectedLens`
 
@@ -5706,6 +5990,69 @@ automatic and turns the astro helper off.
   - isOn: Whether manual controls are on.
   - settings: The person's settings, where the option is stored.
 
+## `CameraModel/shortcutDeadline`
+
+internal, declared in `Sources/NopeCore/CameraModel+Shortcuts.swift`
+
+```swift
+@MainActor var shortcutDeadline: ContinuousClock.Instant { get }
+```
+
+When a request that takes photos and starts now stops waiting
+(``shortcutTotalWaitSeconds``), on the model's monotonic clock.
+
+## `CameraModel/shortcutPhotoWaitSeconds(photos:exposureSeconds:)`
+
+internal, declared in `Sources/NopeCore/CameraModel+Shortcuts.swift`
+
+```swift
+nonisolated static func shortcutPhotoWaitSeconds(photos: Int, exposureSeconds: Double) -> Double
+```
+
+The longest a request waits for its photos to be taken and saved, in seconds
+(docs/design/release-1.1.md, 21.1): for each planned photo its exposure and
+``photoSaveAllowanceSeconds``, then ``shortcutWaitMarginSeconds`` once.
+
+- Parameters:
+  - photos: How many photos are planned; fewer than 1 counts as 1.
+  - exposureSeconds: The longest exposure of each, in seconds.
+- Returns: The limit, in seconds.
+
+## `CameraModel/shortcutTotalWaitSeconds`
+
+internal, declared in `Sources/NopeCore/CameraModel+Shortcuts.swift`
+
+```swift
+nonisolated static let shortcutTotalWaitSeconds: Double
+```
+
+The longest a Siri, Shortcuts or Apple Watch request that takes photos waits in all, in
+seconds, from when the camera screen takes it: the camera's start, the countdown and the
+photos (owner decision, 2026-11-29). Each wait's own limit is capped by what is left of
+it, so the request always ends with the app's own answer
+(``ShortcutOutcome/photoNotConfirmed`` when it runs out) before the system ends it, and
+the photos still finish and are saved.
+
+The system's limit: iOS gives an App Intent about 30 seconds
+([Apple: LongRunningIntent](https://developer.apple.com/documentation/appintents/longrunningintent));
+measured in this project on the iOS 27.2 Simulator, Take Photo with a 40-second delay ended
+with the system's timeout after 31 seconds (``PhotoShortcut/longestDelayAnsweredAfterPhoto``,
+`TakePhotoIntentUITests`). Twenty seconds leaves 10 of the 30 for what comes before the
+camera screen takes the request: the Assistant Access question, opening the app and a
+request queued behind another. Provisional with the other values until research step R3.
+
+## `CameraModel/shortcutWaitMarginSeconds`
+
+internal, declared in `Sources/NopeCore/CameraModel+Shortcuts.swift`
+
+```swift
+nonisolated static let shortcutWaitMarginSeconds: Double
+```
+
+The time added once to each wait of a Siri, Shortcuts or Apple Watch request, in seconds:
+to a countdown's delay, and to its photos' exposures and save allowances (issue #149).
+Provisional, as ``photoSaveAllowanceSeconds`` is, until research step R3.
+
 ## `CameraModel/showsSteadyHint`
 
 public, declared in `Sources/NopeCore/CameraModel+Astro.swift`
@@ -5754,6 +6101,17 @@ Side effects: may take photos and add them to Photos.
     that press repeats; `nil` for a caller that delivers in order and doesn't count: its
     press is the next one and its release ends the latest.
 - Returns: The work the event started, or `nil` for none.
+
+## `CameraModel/shutterSoundIsOn`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var shutterSoundIsOn: Bool { get set }
+```
+
+Whether Shutter Sound is on (``NopeSettings/shutterSound``), read when each photo is
+requested, so a change applies from the next photo (issue #128).
 
 ## `CameraModel/shutterUsesFlash`
 
@@ -5926,6 +6284,25 @@ internal, declared in `Sources/NopeCore/CameraModel.swift`
 Reads the wall clock of ``clock`` for ``SessionPhoto/takenAt``; setting it replaces that
 part of the clock.
 
+## `CameraModel/watchBurstResult(endedByLostLink:)`
+
+internal, declared in `Sources/NopeCore/CameraModel+Watch.swift`
+
+```swift
+@MainActor func watchBurstResult(endedByLostLink: Bool) -> (result: WatchResult, unsignedReason: SignatureStatus.UnsignedReason?)
+```
+
+The watch's result for a burst it started, read when the burst has ended (issue #181).
+
+The photos are the burst's saved photos (``lastPressPhotos``), also when a later photo
+failed: those photos are in Photos, so the watch doesn't say "Not saved"; the phone shows
+the failure. None saved is ``WatchResult/notSaved``; one is a photo,
+``WatchResult/saved(isSigned:)``; more is ``WatchResult/savedBurst(_:)`` with the summary
+of ``DriveModel/lastBurst``.
+
+- Parameter endedByLostLink: Whether ``WatchBurstGuard`` ended the burst.
+- Returns: The result, and why its photos aren't all signed (`nil` when they are).
+
 ## `CameraModel/watchStatus`
 
 public, declared in `Sources/NopeCore/CameraModel+Watch.swift`
@@ -5941,7 +6318,8 @@ A camera that is still starting counts as ``WatchCameraProblem/notRunning``: a p
 taken for the watch only when the camera is already running, so nothing is taken later by
 surprise (issue #63, "Done when"). Busy follows the same rule as a Siri request: a photo
 being taken or saved, or a countdown, burst, interval series or astro
-run.
+run. A burst reports its count, running and while its last photos are saved, and a camera
+in Burst that can start one is ``WatchStatus/burstReady`` (issue #181).
 
 ## `CameraPermission`
 
@@ -7170,7 +7548,8 @@ Takes one photo and returns it in memory.
 Side effects: none beyond the capture itself. The photo isn't written to a file or saved.
 
 - Parameter request: The lens and format; the same as the last ``startSession(_:)``.
-- Returns: The photo's file bytes and capture details.
+- Returns: The photo's file bytes and capture details, with the camera's own preview of the
+  photo when it delivered one (``CapturedPhoto/preview``).
 - Throws: ``CaptureError/notRunning`` if the camera isn't running, or
   ``CaptureError/captureFailed`` if the system reports an error or returns no file.
 
@@ -7208,7 +7587,9 @@ public, declared in `Sources/NopeCore/CaptureBackend.swift`
 var events: AsyncStream<CaptureEvent> { get }
 ```
 
-Events the system reports while the camera runs: interruptions, heat and errors.
+Events the system reports while the camera runs: interruptions, heat and errors, and the
+start of each photo's exposure (``CaptureEvent/exposureStarted``), sent while
+``capturePhoto(_:)`` or a bracket is under way, before the photo is returned.
 
 ``CameraModel/observeEvents()`` is its only consumer. The stream ends when the backend is
 released.
@@ -7262,6 +7643,103 @@ func stopSession() async
 ```
 
 Stops the camera. Does nothing if it isn't running.
+
+## `CaptureDimming`
+
+public, declared in `Sources/NopeCore/PendingPhoto.swift`
+
+```swift
+struct CaptureDimming
+```
+
+When the picture dims to mark an exposure (issue #129; design release-1.1.md, 3.2 and 3.4).
+
+The camera's own "will capture" moment (``CaptureEvent/exposureStarted``) dims the picture
+briefly, so the person sees when the photo was really taken. Two rules keep it from flashing:
+an exposure dims only when at least ``minimumSpacing`` has passed since the last dimming
+began, so the picture never dims more than twice in any second, under the limit of three
+flashes a second (WCAG 2.2, success criterion 2.3.1); and nothing dims while a burst runs, at
+any speed (decision 71), because `docs/design/BURST.md` says nothing blinks for each photo of
+a burst. Single photos, brackets and series (interval, astro) follow the spacing rule.
+
+## `CaptureDimming/dimmings(of:isBurstRunning:)`
+
+public, declared in `Sources/NopeCore/PendingPhoto.swift`
+
+```swift
+static func dimmings(of exposures: [ContinuousClock.Instant], isBurstRunning: Bool) -> [ContinuousClock.Instant]
+```
+
+The exposures of a run that dim the picture: the rule of
+``dims(exposureAt:lastDimming:isBurstRunning:)`` applied in order.
+
+- Parameters:
+  - exposures: When each exposure started, in order.
+  - isBurstRunning: Whether they are a burst's.
+- Returns: The exposures that dim.
+
+## `CaptureDimming/dims(exposureAt:lastDimming:isBurstRunning:)`
+
+public, declared in `Sources/NopeCore/PendingPhoto.swift`
+
+```swift
+static func dims(exposureAt exposure: ContinuousClock.Instant, lastDimming: ContinuousClock.Instant?, isBurstRunning: Bool) -> Bool
+```
+
+Whether an exposure dims the picture: never during a burst; otherwise when there was no
+dimming before, or the last one began at least ``minimumSpacing`` earlier.
+
+- Parameters:
+  - exposure: When the exposure started.
+  - lastDimming: When the last dimming began, or `nil` for none.
+  - isBurstRunning: Whether a burst is running.
+- Returns: Whether this exposure dims the picture.
+
+## `CaptureDimming/exposureStarted(at:isBurstRunning:)`
+
+public, declared in `Sources/NopeCore/PendingPhoto.swift`
+
+```swift
+mutating func exposureStarted(at exposure: ContinuousClock.Instant, isBurstRunning: Bool) -> Bool
+```
+
+Applies the rule to an exposure that just started, and records the dimming if it dims.
+
+- Parameters:
+  - exposure: When the exposure started.
+  - isBurstRunning: Whether a burst is running.
+- Returns: Whether the picture dims for it.
+
+## `CaptureDimming/init()`
+
+public, declared in `Sources/NopeCore/PendingPhoto.swift`
+
+```swift
+init()
+```
+
+Creates the rule with no dimming yet.
+
+## `CaptureDimming/lastDimming`
+
+public, declared in `Sources/NopeCore/PendingPhoto.swift`
+
+```swift
+var lastDimming: ContinuousClock.Instant? { get }
+```
+
+When the last dimming began, or `nil` before the first.
+
+## `CaptureDimming/minimumSpacing`
+
+public, declared in `Sources/NopeCore/PendingPhoto.swift`
+
+```swift
+static let minimumSpacing: Duration
+```
+
+The least time from the start of one dimming to the start of the next: 0.5 seconds
+(design 3.2, "never twice within 0.5 s").
 
 ## `CaptureError`
 
@@ -7418,7 +7896,24 @@ enum CaptureEvent
 Something that happened to the camera outside the app's control, reported by a
 ``CaptureBackend`` through ``CaptureBackend/events``.
 
-``CameraModel`` turns events into ``SessionStatus`` values; interfaces never read events.
+``CameraModel`` turns events into ``SessionStatus`` values and, for an exposure that starts,
+the capture feedback of ``CameraModel/exposureDimmings``; interfaces never read events.
+
+## `CaptureEvent/exposureStarted`
+
+public, declared in `Sources/NopeCore/CaptureEvent.swift`
+
+```swift
+case exposureStarted
+```
+
+The camera started the exposure of a photo it was asked for: the moment the photo is
+taken, as the system reports it (`AVCapturePhotoCaptureDelegate`'s
+`photoOutput(_:willCapturePhotoFor:)`), not the press of the shutter. Sent once for each
+photo, a bracket's and a burst's frames included.
+
+It says only that a photo is being taken, never that one was saved (issue #129; design
+release-1.1.md, 3.2). ``CameraModel`` uses it to mark the capture on the picture.
 
 ## `CaptureEvent/failed`
 
@@ -7600,12 +8095,14 @@ has Bayer RAW, such as the Debug-only tag check (docs/TESTING.md, "Tag check").
   - format: The format to capture. A Bayer RAW format must be one the lens supports.
   - metadata: The metadata plan. Defaults to the first-launch settings.
 
-## `CaptureRequest/init(lens:metadata:flashMode:photoSize:)`
+The photo asks for silence (``silent``), as with the first-launch settings.
+
+## `CaptureRequest/init(lens:metadata:flashMode:photoSize:silent:)`
 
 public, declared in `Sources/NopeCore/CaptureRequest.swift`
 
 ```swift
-init(lens: Lens, metadata: MetadataPlan = MetadataPlan(), flashMode: FlashMode = .off, photoSize: PhotoDimensions? = nil)
+init(lens: Lens, metadata: MetadataPlan = MetadataPlan(), flashMode: FlashMode = .off, photoSize: PhotoDimensions? = nil, silent: Bool = true)
 ```
 
 Creates a request for a lens, choosing the format with ``CaptureFormat/init(for:)``.
@@ -7616,6 +8113,8 @@ Creates a request for a lens, choosing the format with ``CaptureFormat/init(for:
     detail removed.
   - flashMode: When the flash fires. Defaults to off.
   - photoSize: The photo size to configure, or `nil` for the lens's default.
+  - silent: Whether the photo asks for silence. Defaults to `true`, the first-launch
+    setting (Shutter Sound off).
 
 ## `CaptureRequest/lens`
 
@@ -7649,6 +8148,22 @@ let photoSize: PhotoDimensions?
 
 The photo size to configure (`AVCapturePhotoOutput.maxPhotoDimensions`): one of the lens's
 ``Lens/photoDimensions``, from ``Lens/photoSize(for:)``. `nil` for the lens's default.
+
+## `CaptureRequest/silent`
+
+public, declared in `Sources/NopeCore/CaptureRequest.swift`
+
+```swift
+let silent: Bool
+```
+
+Whether the photo asks the system not to play its shutter sound
+(`AVCapturePhotoSettings.isShutterSoundSuppressionEnabled`; issue #128): `true` unless the
+person turned Shutter Sound on (``NopeSettings/shutterSound``,
+``ShutterSoundState/asksForSilence``). The hardware asks only where the system allows
+silence (``DeviceCapabilities/allowsSilentCapture``); elsewhere the system plays its sound
+whatever this says. It applies to this photo only, like ``flashMode``: the session is
+never configured by it, so a change applies from the next photo.
 
 ## `CaptureStatus`
 
@@ -7803,12 +8318,12 @@ let format: CaptureFormat
 
 The format of ``data``.
 
-## `CapturedPhoto/init(data:format:lensID:dimensions:exposureDuration:iso:rawImageData:rawClipping:)`
+## `CapturedPhoto/init(data:format:lensID:dimensions:exposureDuration:iso:rawImageData:rawClipping:preview:)`
 
 public, declared in `Sources/NopeCore/CapturedPhoto.swift`
 
 ```swift
-init(data: Data, format: CaptureFormat, lensID: Lens.ID, dimensions: PhotoDimensions, exposureDuration: Double?, iso: Double?, rawImageData: Data? = nil, rawClipping: RAWClippingResult? = nil)
+init(data: Data, format: CaptureFormat, lensID: Lens.ID, dimensions: PhotoDimensions, exposureDuration: Double?, iso: Double?, rawImageData: Data? = nil, rawClipping: RAWClippingResult? = nil, preview: PhotoThumbnail? = nil)
 ```
 
 Creates a captured photo.
@@ -7822,6 +8337,7 @@ Creates a captured photo.
   - iso: The ISO, or `nil`.
   - rawImageData: The reference RAW image data, or `nil`.
   - rawClipping: The RAW clipping, or `nil`.
+  - preview: The camera's own preview of the photo, or `nil`.
 
 ## `CapturedPhoto/iso`
 
@@ -7842,6 +8358,23 @@ let lensID: Lens.ID
 ```
 
 The lens that took the photo.
+
+## `CapturedPhoto/preview`
+
+public, declared in `Sources/NopeCore/CapturedPhoto.swift`
+
+```swift
+let preview: PhotoThumbnail?
+```
+
+The camera's own small preview of this photo, delivered with it, or `nil` when the camera
+delivered none. The Last Photo spot shows it, marked as saving, until the photo is saved
+(``CameraModel/pendingPhoto``; issue #129, decision 12). It is never a frame of the
+viewfinder, which is not the photo.
+
+Privacy: it lives in memory only. It is not part of ``data``, is never written to a file
+or saved, and is dropped when the save fails the metadata check (AGENTS.md, "Photos never
+linger").
 
 ## `CapturedPhoto/rawClipping`
 
@@ -8831,7 +9364,8 @@ public, declared in `Sources/NopeCore/SelfTimer.swift`
 @MainActor func cancel()
 ```
 
-Stops the countdown without running its action. Does nothing when none runs.
+Stops the countdown without running its action, and records it as canceled
+(``lastEnd``). Does nothing when none runs.
 
 ## `Countdown/deadline`
 
@@ -8879,6 +9413,18 @@ public, declared in `Sources/NopeCore/SelfTimer.swift`
 ```
 
 Whether a countdown is running.
+
+## `Countdown/lastEnd`
+
+public, declared in `Sources/NopeCore/SelfTimer.swift`
+
+```swift
+@MainActor var lastEnd: CountdownEnd? { get set }
+```
+
+How the latest countdown ended, or `nil` while one runs or before the first one
+(issue #149). Set before the action runs at zero, so a caller that sees the countdown end
+reads how it ended.
 
 ## `Countdown/longestSeconds`
 
@@ -8956,6 +9502,249 @@ The whole seconds from a moment until the deadline, rounded up, and never less t
   - deadline: When the countdown reaches zero.
   - now: The moment, on the same clock.
 - Returns: The seconds shown.
+
+## `CountdownEnd`
+
+public, declared in `Sources/NopeCore/SelfTimer.swift`
+
+```swift
+enum CountdownEnd
+```
+
+How a countdown ended (issue #149): it reached zero and ran its action, or it was canceled
+first. A Siri or Shortcuts request tells a shot refused at zero from a canceled countdown by
+it.
+
+## `CountdownEnd/canceled`
+
+public, declared in `Sources/NopeCore/SelfTimer.swift`
+
+```swift
+case canceled
+```
+
+The countdown was canceled before zero; its action didn't run.
+
+## `CountdownEnd/reachedZero`
+
+public, declared in `Sources/NopeCore/SelfTimer.swift`
+
+```swift
+case reachedZero
+```
+
+The count reached zero, and the countdown ran its action.
+
+## `DNGPreviewRules`
+
+public, declared in `Sources/NopeCore/MetadataAllowlist.swift`
+
+```swift
+enum DNGPreviewRules
+```
+
+What the one preview a DNG may hold must be (issue #131): a small JPEG picture for file
+browsers, in a directory reached through IFD0's `SubIFDs`, with nothing of its own beyond what
+describes the picture.
+
+`NopeDevelop`'s `DNGPreviewWriter` writes exactly this; ``MetadataVerifier`` rejects anything
+else (AGENTS.md, "Fail closed"), and the save then keeps the file without its preview
+(``PhotoSaver``). Only a DNG may hold one.
+
+## `DNGPreviewRules/bitsPerSample`
+
+public, declared in `Sources/NopeCore/MetadataAllowlist.swift`
+
+```swift
+static let bitsPerSample: [Int]
+```
+
+`BitsPerSample`: 8 for each of the three samples.
+
+## `DNGPreviewRules/compression`
+
+public, declared in `Sources/NopeCore/MetadataAllowlist.swift`
+
+```swift
+static let compression: Int
+```
+
+`Compression` 7: JPEG, each strip a complete JPEG stream (TIFF Technical Note 2).
+
+## `DNGPreviewRules/exifProblems(in:of:)`
+
+internal, declared in `Sources/NopeCore/MetadataAllowlist.swift`
+
+```swift
+static func exifProblems(in jpeg: MetadataInventory, of preview: MetadataInventory.EmbeddedPreview) -> [String]
+```
+
+The values the preview's JPEG states about itself in its EXIF segment that don't match
+the picture: a `ColorSpace` other than sRGB (1), or pixel dimensions other than the
+directory's. A tag left out is not a problem.
+
+- Parameters:
+  - jpeg: The JPEG's inventory.
+  - preview: The preview.
+- Returns: One reason per value that differs.
+
+## `DNGPreviewRules/hasAllowedSize(_:)`
+
+internal, declared in `Sources/NopeCore/MetadataAllowlist.swift`
+
+```swift
+static func hasAllowedSize(_ preview: MetadataInventory.EmbeddedPreview) -> Bool
+```
+
+Whether a preview has both sides, each at least 1 pixel, and its longest side at most
+``longestSide``.
+
+- Parameter preview: The preview.
+- Returns: `true` if its size is allowed.
+
+## `DNGPreviewRules/jpegBlocks`
+
+public, declared in `Sources/NopeCore/MetadataAllowlist.swift`
+
+```swift
+static let jpegBlocks: Set<String>
+```
+
+The segments the preview's JPEG may have: what the system encoder writes for a picture
+and nothing else (`JPEGReader` names; observed with ImageIO on macOS 27 and the iOS 27
+Simulator, `DNGPreviewTests`). No XMP, no thumbnail and nothing after the end of the image.
+
+## `DNGPreviewRules/jpegTags`
+
+public, declared in `Sources/NopeCore/MetadataAllowlist.swift`
+
+```swift
+static let jpegTags: Set<MetadataAllowlist.TagID>
+```
+
+The tags the preview's JPEG may have in its EXIF segment: the EXIF pointer and the
+picture's own `ColorSpace`, `PixelXDimension` and `PixelYDimension`, which the system
+encoder writes for every JPEG. Nothing from the photo: no date, device, exposure or
+location.
+
+## `DNGPreviewRules/longestSide`
+
+public, declared in `Sources/NopeCore/MetadataAllowlist.swift`
+
+```swift
+static let longestSide: Int
+```
+
+The preview's longest side, in pixels: the design's default (docs/design/release-1.1.md,
+sections 19 and 40), until device check 19 records what file browsers need.
+
+## `DNGPreviewRules/maximumByteCount`
+
+public, declared in `Sources/NopeCore/MetadataAllowlist.swift`
+
+```swift
+static let maximumByteCount: Int
+```
+
+The most the preview's JPEG may take, in bytes: the budget of about 300 KB the design
+sets (section 19).
+
+## `DNGPreviewRules/newSubFileType`
+
+public, declared in `Sources/NopeCore/MetadataAllowlist.swift`
+
+```swift
+static let newSubFileType: Int
+```
+
+`NewSubFileType` 1: a reduced-resolution image (DNG 1.7, chapter 4, `NewSubFileType`).
+
+## `DNGPreviewRules/photometricInterpretation`
+
+public, declared in `Sources/NopeCore/MetadataAllowlist.swift`
+
+```swift
+static let photometricInterpretation: Int
+```
+
+`PhotometricInterpretation` 6: YCbCr, what a baseline JPEG holds (TIFF 6.0, section 21).
+
+## `DNGPreviewRules/planarConfiguration`
+
+public, declared in `Sources/NopeCore/MetadataAllowlist.swift`
+
+```swift
+static let planarConfiguration: Double
+```
+
+`PlanarConfiguration` 1: the samples of a pixel stored together (TIFF 6.0, section 8).
+
+## `DNGPreviewRules/problems(in:)`
+
+public, declared in `Sources/NopeCore/MetadataAllowlist.swift`
+
+```swift
+static func problems(in preview: MetadataInventory.EmbeddedPreview) -> [String]
+```
+
+Why a preview isn't the one the app writes, or nothing when it is.
+
+- Parameter preview: The preview the read-back found.
+- Returns: One short reason per difference, in English for the developer's eyes only
+  (the person is told only that the preview wasn't kept).
+
+## `DNGPreviewRules/samplesPerPixel`
+
+public, declared in `Sources/NopeCore/MetadataAllowlist.swift`
+
+```swift
+static let samplesPerPixel: Int
+```
+
+`SamplesPerPixel` 3 and `BitsPerSample` 8, 8, 8: an 8-bit color picture.
+
+## `DNGPreviewRules/tagValues`
+
+public, declared in `Sources/NopeCore/MetadataAllowlist.swift`
+
+```swift
+static let tagValues: [MetadataAllowlist.TagID : [Double]]
+```
+
+The values the preview directory's numeric tags must have, where the verifier checks
+them beyond ``MetadataInventory/EmbeddedPreview``'s fields.
+
+## `DNGPreviewing`
+
+public, declared in `Sources/NopeCore/PhotoSaver.swift`
+
+```swift
+protocol DNGPreviewing : Sendable
+```
+
+Adds a small preview for file browsers to a DNG (issue #131), so Finder, Files and other
+browsers can show a thumbnail of a RAW file.
+
+`NopeDevelop`'s `RAWDeveloper` makes one (`DNGPreviewWriter`): a JPEG picture made from the
+file's own RAW data, placed in a directory of its own; the RAW image data and every other
+byte's meaning stay as they were. ``PhotoSaver`` asks its developer for one when the developer
+conforms, before the file is read back and signed, so the signature covers the preview. The
+file with the preview is read back like any file (``DNGPreviewRules``); one that fails is
+dropped and the DNG saved without a preview.
+
+## `DNGPreviewing/addingPreview(to:)`
+
+public, declared in `Sources/NopeCore/PhotoSaver.swift`
+
+```swift
+func addingPreview(to dng: PhotoFile) -> PhotoFile?
+```
+
+The DNG with its preview.
+
+- Parameter dng: The DNG as the camera wrote it.
+- Returns: The same file with a preview added, or `nil` when none can be made or placed
+  safely. Never throws: a missing preview never fails a save.
 
 ## `DarwinNotificationListeners`
 
@@ -9225,6 +10014,19 @@ What the current device's cameras can do, published as plain values.
 A ``CaptureBackend`` builds this at run time (progressive enhancement: AGENTS.md, "Code").
 Interfaces show a feature only when the matching value says the device supports it.
 
+## `DeviceCapabilities/allowsSilentCapture`
+
+public, declared in `Sources/NopeCore/DeviceCapabilities.swift`
+
+```swift
+let allowsSilentCapture: Bool
+```
+
+Whether the system lets the app take a photo without the shutter sound
+(`AVCapturePhotoOutput.isShutterSoundSuppressionSupported`, which Apple's header says
+"returns NO in jurisdictions where shutter sound production cannot be disabled"). When it
+is `false`, Shutter Sound is always on and an interface says so (``shutterSound(isOn:)``).
+
 ## `DeviceCapabilities/closeUpFocusLens`
 
 public, declared in `Sources/NopeCore/DeviceCapabilities.swift`
@@ -9270,17 +10072,21 @@ var hasFrontCamera: Bool { get }
 Whether the device has a front camera, so front camera options such as
 ``SaveSettings/mirrorsFrontCamera`` apply.
 
-## `DeviceCapabilities/init(lenses:)`
+## `DeviceCapabilities/init(lenses:allowsSilentCapture:)`
 
 public, declared in `Sources/NopeCore/DeviceCapabilities.swift`
 
 ```swift
-init(lenses: [Lens])
+init(lenses: [Lens], allowsSilentCapture: Bool = true)
 ```
 
 Creates a capability description.
 
-- Parameter lenses: The physical lenses available, in display order.
+- Parameters:
+  - lenses: The physical lenses available, in display order.
+  - allowsSilentCapture: Whether the system lets the app suppress the shutter sound.
+    Defaults to `true`, the answer everywhere but in the countries and regions where the
+    system requires the sound.
 
 ## `DeviceCapabilities/lens(withID:)`
 
@@ -9314,6 +10120,20 @@ static let none: DeviceCapabilities
 ```
 
 A device with no usable camera, such as the iOS Simulator.
+
+## `DeviceCapabilities/shutterSound(isOn:)`
+
+public, declared in `Sources/NopeCore/DeviceCapabilities.swift`
+
+```swift
+func shutterSound(isOn: Bool) -> ShutterSoundState
+```
+
+What Shutter Sound is on this device (issue #128): the person's choice where the system
+allows silence, and always on where it doesn't.
+
+- Parameter isOn: The person's choice, ``NopeSettings/shutterSound``.
+- Returns: The state an interface shows.
 
 ## `DeviceCapabilities/supportsBayerRAW`
 
@@ -10910,6 +11730,225 @@ var slowestShutter: Double? { get }
 
 The slowest shutter this choice allows on its own, in seconds, or `nil` for
 ``handheld``, which depends on the lens.
+
+## `FeedbackMessage`
+
+public, declared in `Sources/NopeCore/FeedbackMessage.swift`
+
+```swift
+struct FeedbackMessage
+```
+
+The draft that About's Send Feedback hands to the mail app (issue #144;
+`docs/design/release-1.1.md`, section 14): the project's address, a subject and two lines,
+the app's version and build and the system's version, and nothing else.
+
+Privacy: the draft holds no device model, identifier, setting, log, photo or attachment
+(AGENTS.md, "Nothing in the app or its files can track the user"). The two lines are shown in
+the draft, where the person can edit or delete them, and the person decides whether to send.
+The app sends nothing itself: it hands ``url`` to the system when the person taps the row, and
+links no mail framework or network code (AGENTS.md, "No network, no analytics").
+
+The interface localizes the subject and the two lines and passes them in; this value only
+joins them into one mail link with percent-encoding, by RFC 6068
+(<https://www.rfc-editor.org/rfc/rfc6068>). It is the only app code that builds a mail link;
+`scripts/check-security.sh` is to fail on a mail address link anywhere else in app code.
+
+```swift
+let message = FeedbackMessage(
+    subject: "Photivra Nope Camera feedback",
+    appLine: "Photivra Nope Camera 1.1.0 (57)",
+    systemLine: "iOS 27.2")
+openURL(message.url)
+```
+
+## `FeedbackMessage/address`
+
+public, declared in `Sources/NopeCore/FeedbackMessage.swift`
+
+```swift
+static let address: String
+```
+
+The project's address, the draft's only recipient.
+
+## `FeedbackMessage/appVersion(from:)`
+
+public, declared in `Sources/NopeCore/FeedbackMessage.swift`
+
+```swift
+static func appVersion(from info: [String : Any]) -> (version: String, build: String)
+```
+
+The app's version and build from an Info.plist dictionary, for the first line.
+
+- Parameter info: The app's Info.plist values.
+- Returns: `CFBundleShortVersionString` and `CFBundleVersion`, each empty when missing.
+
+## `FeedbackMessage/body`
+
+public, declared in `Sources/NopeCore/FeedbackMessage.swift`
+
+```swift
+var body: String { get }
+```
+
+The body: the two lines, one per line.
+
+## `FeedbackMessage/encoded(_:)`
+
+internal, declared in `Sources/NopeCore/FeedbackMessage.swift`
+
+```swift
+static func encoded(_ text: String) -> String
+```
+
+Percent-encodes a field of the link.
+
+- Parameter text: The subject or the body.
+- Returns: The text with every character outside ``unencoded`` percent-encoded as UTF-8.
+
+## `FeedbackMessage/init(subject:appLine:systemLine:)`
+
+public, declared in `Sources/NopeCore/FeedbackMessage.swift`
+
+```swift
+init(subject: String, appLine: String, systemLine: String)
+```
+
+Creates the draft.
+
+- Parameters:
+  - subject: The subject, localized by the interface.
+  - appLine: The first line: the app's name, version and build.
+  - systemLine: The second line: the system's name and version.
+
+## `FeedbackMessage/lineBreak`
+
+internal, declared in `Sources/NopeCore/FeedbackMessage.swift`
+
+```swift
+static let lineBreak: String
+```
+
+The line break between the body's two lines: CRLF, which RFC 6068, section 5, asks for in
+a body (it is encoded as `%0D%0A`).
+
+## `FeedbackMessage/lines`
+
+public, declared in `Sources/NopeCore/FeedbackMessage.swift`
+
+```swift
+let lines: [String]
+```
+
+The body's two lines, in order: the app's version and build, then the system's version.
+
+## `FeedbackMessage/link`
+
+public, declared in `Sources/NopeCore/FeedbackMessage.swift`
+
+```swift
+var link: String { get }
+```
+
+The mail link as text: the scheme, the address, then the subject and the body,
+percent-encoded.
+
+## `FeedbackMessage/subject`
+
+public, declared in `Sources/NopeCore/FeedbackMessage.swift`
+
+```swift
+let subject: String
+```
+
+The draft's subject.
+
+## `FeedbackMessage/systemVersion(_:)`
+
+public, declared in `Sources/NopeCore/FeedbackMessage.swift`
+
+```swift
+static func systemVersion(_ version: OperatingSystemVersion) -> String
+```
+
+The system's version as people read it, for the second line: "27.2", or "27.2.1" with a
+patch number.
+
+- Parameter version: The version, such as `ProcessInfo.processInfo.operatingSystemVersion`.
+- Returns: The major and minor versions, and the patch version when it isn't zero.
+
+## `FeedbackMessage/unencoded`
+
+internal, declared in `Sources/NopeCore/FeedbackMessage.swift`
+
+```swift
+static let unencoded: CharacterSet
+```
+
+The characters left as they are in a field of the link: RFC 3986's unreserved
+characters (letters, digits, "-", ".", "_" and "~"). Every other character, a space and a
+line break included, is percent-encoded as UTF-8, which RFC 6068, section 2, allows for
+any character of a header field or the body.
+
+## `FeedbackMessage/url`
+
+public, declared in `Sources/NopeCore/FeedbackMessage.swift`
+
+```swift
+var url: URL { get }
+```
+
+The mail link, handed to the system when the person taps Send Feedback.
+
+``link`` is ASCII only and every field is percent-encoded, so it is always a valid URL.
+
+## `FeedbackMessage/urlScheme`
+
+public, declared in `Sources/NopeCore/FeedbackMessage.swift`
+
+```swift
+static let urlScheme: String
+```
+
+The scheme of the mail link, without its colon, so that other code can recognize the link
+without spelling it out.
+
+## `FirstAnswer`
+
+internal, declared in `Sources/NopeCore/CameraModel+Shortcuts.swift`
+
+```swift
+@MainActor final class FirstAnswer
+```
+
+The first of two answers to a waiting task: whichever comes first resumes it, and the other
+is dropped.
+
+## `FirstAnswer/give(_:)`
+
+internal, declared in `Sources/NopeCore/CameraModel+Shortcuts.swift`
+
+```swift
+@MainActor func give(_ value: Bool)
+```
+
+Resumes the waiting task with this answer, if no answer came before.
+
+- Parameter value: The answer.
+
+## `FirstAnswer/init(_:)`
+
+internal, declared in `Sources/NopeCore/CameraModel+Shortcuts.swift`
+
+```swift
+@MainActor init(_ continuation: CheckedContinuation<Bool, Never>)
+```
+
+Creates the answer for a waiting task.
+
+- Parameter continuation: The waiting task.
 
 ## `FlashMode`
 
@@ -13041,6 +14080,85 @@ case serious
 ```
 
 High; the system may reduce performance.
+
+## `HelpScreen`
+
+public, declared in `Sources/NopeCore/ManualTopicID.swift`
+
+```swift
+enum HelpScreen
+```
+
+A screen that is neither a Settings page nor a sheet but can open a Help topic: the `screen`
+namespace of the manual's identifiers (`docs/design/manual-1.1.md`, section 20.4; the
+namespaces are listed in `docs/TESTING.md`, "The manual").
+
+A topic names the screens its "?" or Learn More serves in its header (`screens:
+screen.comparison`). This is a fixed list: `scripts/manual_tool.py` reads its cases from this
+file, so a topic can't name a screen that isn't here, and `ManualCoverageTests` fails when a
+case is claimed by no topic. A screen that a later group adds (the share step and summary of
+issue #132, the Lock Screen notice of issue #134) is added here with that screen.
+
+## `HelpScreen/cameraAccess`
+
+public, declared in `Sources/NopeCore/ManualTopicID.swift`
+
+```swift
+case cameraAccess
+```
+
+The camera-access screens: access not asked yet, and declined.
+
+## `HelpScreen/comparison`
+
+public, declared in `Sources/NopeCore/ManualTopicID.swift`
+
+```swift
+case comparison
+```
+
+The comparison view of Compare.
+
+## `HelpScreen/everyTag`
+
+public, declared in `Sources/NopeCore/ManualTopicID.swift`
+
+```swift
+case everyTag
+```
+
+The Every Tag page of What's in This Photo.
+
+## `HelpScreen/guideLastPage`
+
+public, declared in `Sources/NopeCore/ManualTopicID.swift`
+
+```swift
+case guideLastPage
+```
+
+The last page of How to Use nope., whose link opens Help's home page, not a topic.
+
+## `HelpScreen/opensHelpHome`
+
+public, declared in `Sources/NopeCore/ManualTopicID.swift`
+
+```swift
+var opensHelpHome: Bool { get }
+```
+
+Whether the screen's link opens Help's home page rather than a topic, so no topic claims
+it.
+
+## `HelpScreen/warning`
+
+public, declared in `Sources/NopeCore/ManualTopicID.swift`
+
+```swift
+case warning
+```
+
+The explanation a warning chip opens.
 
 ## `Histogram`
 
@@ -15416,7 +16534,7 @@ public, declared in `Sources/NopeCore/Level.swift`
 enum LevelState
 ```
 
-What the level shows (issue #40).
+What the level shows (issues #40 and #152).
 
 ## `LevelState/flat(pitchDegrees:rollDegrees:isLevel:)`
 
@@ -15459,6 +16577,28 @@ var isLevel: Bool { get }
 
 Whether the device is level.
 
+## `LevelState/pointingUp(pitchDegrees:rollDegrees:isLevel:)`
+
+public, declared in `Sources/NopeCore/Level.swift`
+
+```swift
+case pointingUp(pitchDegrees: Double, rollDegrees: Double, isLevel: Bool)
+```
+
+The device points straight up, at a ceiling or the sky, with the screen facing down
+toward the person below: the up level (issue #152), drawn as the top-down level is.
+
+The angles are measured so that the figure moves the way the tilt looks on the screen
+from below (docs/design/release-1.1.md, section 15): an edge tipped toward the person is
+positive, as the raised edge of the top-down level is, which is the edge nearer the person
+there.
+
+- `pitchDegrees`: how far the top edge is tipped toward the person below (positive),
+  that is lowered, or away from them, in degrees.
+- `rollDegrees`: how far the right edge is tipped toward the person below (positive), or
+  away from them, in degrees.
+- `isLevel`: whether both are within the level tolerance.
+
 ## `LevelTapRule`
 
 public, declared in `Sources/NopeCore/Level.swift`
@@ -15475,8 +16615,10 @@ only plays the tap (and says "Level" to VoiceOver) when ``update(_:at:isHeldBack
 `true`.
 
 - One tap each time the level goes from not level to level. None while it stays level, and
-  none on leaving it. Changing between the horizon and the top-down level while level
-  throughout is not a new entry.
+  none on leaving it. Changing between the horizon, the top-down and the up level while level
+  throughout is not a new entry. A change of level is never an entry by itself: a tap needs
+  a reading that is not level followed by one that is, whichever level each belongs to
+  (issue #152). The up level taps by the same rules and hold-backs as the top-down level.
 - No tap for the first reading after the level appears, even if it is already level: the tap
   marks a change the person made, not the level being switched on.
 - At least ``minimumInterval`` between taps. An entry sooner than that is dropped, never
@@ -15540,6 +16682,12 @@ struct LevelTracker
 Turns gravity readings into what the level shows, with a little hysteresis so the level
 state and its haptic don't flicker at the edge of the tolerance.
 
+Three levels share the range of directions (docs/design/release-1.1.md, section 15): the
+top-down level within ``flatEntryAngle`` of straight down, the up level within the same angle
+of straight up, and the horizon level between them. Each two-axis level has its own
+hysteresis: once shown, it stays until ``flatExitAngle``, so near 30 degrees from straight
+down or up the level that is showing stays.
+
 The tolerances are tool settings, chosen to match what a person can see on screen: a bar
 within 1 degree of the horizon looks level on a phone screen.
 
@@ -15551,7 +16699,8 @@ public, declared in `Sources/NopeCore/Level.swift`
 static let flatEntryAngle: Double
 ```
 
-The angle from straight down within which the flat (top-down) level starts, in degrees.
+The angle from straight down within which the flat (top-down) level starts, in degrees;
+also the angle from straight up within which the up level starts (issue #152).
 
 ## `LevelTracker/flatExitAngle`
 
@@ -15561,7 +16710,8 @@ public, declared in `Sources/NopeCore/Level.swift`
 static let flatExitAngle: Double
 ```
 
-The angle from straight down beyond which the flat level ends, in degrees.
+The angle from straight down beyond which the flat level ends, in degrees; also the
+angle from straight up beyond which the up level ends.
 
 ## `LevelTracker/init()`
 
@@ -16205,8 +17355,9 @@ var hasDates: Bool { get }
 ```
 
 Whether the content holds a date iOS draws from: a countdown's end (``countdownEnd``) or a
-timed series' time (``seriesTime``). Such content is sent again when the device's clock
-changes (``LiveActivityCoordinator/clockChanged(_:)``).
+timed series' time (``seriesTime``), which are worked out again when the device's clock
+changes (``LiveActivityCoordinator/clockChanged(_:)``, which since issue #150 sends every
+shown content again, for its stale date too).
 
 ## `LiveActivityContent/hasEnded`
 
@@ -16291,6 +17442,18 @@ var saved: Int
 
 The photos saved so far.
 
+## `LiveActivityContent/savingStaleSeconds`
+
+public, declared in `Sources/NopeCore/LiveActivity.swift`
+
+```swift
+static let savingStaleSeconds: Double
+```
+
+How long content that says photos are being saved stays current after it was sent, in
+seconds: each photo saved sends it again, and iOS gives only a short time to finish
+(docs/design/release-1.1.md, 21.2).
+
 ## `LiveActivityContent/seriesTime`
 
 public, declared in `Sources/NopeCore/LiveActivity.swift`
@@ -16337,6 +17500,63 @@ var signingLine: LiveActivitySigningLine? { get }
 The line about signatures, once the run has ended with photos saved, or `nil`. A missing
 signature is never hidden (AGENTS.md, "Honesty").
 
+## `LiveActivityContent/staleCountLine`
+
+public, declared in `Sources/NopeCore/LiveActivity.swift`
+
+```swift
+var staleCountLine: LiveActivityStaleCountLine? { get }
+```
+
+The last count the out-of-date activity shows (issue #150; strings 195 to 199), or `nil`
+once the run has ended: the one sentence that fits what the activity last knew.
+
+## `LiveActivityContent/staleDate(sentAt:nextChange:changeSeconds:leftScreenAt:)`
+
+public, declared in `Sources/NopeCore/LiveActivity.swift`
+
+```swift
+func staleDate(sentAt: Date, nextChange: Date?, changeSeconds: Double, leftScreenAt: Date?) -> Date?
+```
+
+When this content goes out of date, for its stale date (issue #150), or `nil` once the
+run has ended. It is always after the next change the content expects
+(docs/design/release-1.1.md, 21.2):
+- counting down: the countdown's end, plus ``staleMarginSeconds``;
+- running (the app is open): one change after the next update, or `nextChange` if that is
+  later, plus ``staleMarginSeconds``. A change of the counts alone is sent at most every
+  ``LiveActivityCoordinator/minimumUpdateInterval``, and one that comes sooner is skipped
+  and not sent again: the next update is then the one with the change after it, which
+  comes `changeSeconds` later (a 30-second interval series stayed current only because of
+  this);
+- saving: ``savingStaleSeconds`` after it was sent;
+- paused, a series that stops after a time: the series' end, plus ``staleMarginSeconds``;
+- paused otherwise, and saving paused: ``unattendedStaleSeconds`` after the app left the
+  screen, or after it was sent while the app is still on screen.
+
+- Parameters:
+  - sentAt: When the content is sent, on the wall clock.
+  - nextChange: When the running content next expects a change, such as the next photo of
+    an interval series (``CameraModel/liveActivityNextChange(at:)``), or `nil`.
+  - changeSeconds: How long from one change of the running content to the next, in
+    seconds (``CameraModel/liveActivityChangeSeconds``): an interval series' interval, or
+    one frame's exposure and save.
+  - leftScreenAt: When the app left the screen, on the wall clock, or `nil` while it is on
+    screen.
+- Returns: The stale date, or `nil`.
+
+## `LiveActivityContent/staleMarginSeconds`
+
+public, declared in `Sources/NopeCore/LiveActivity.swift`
+
+```swift
+static let staleMarginSeconds: Double
+```
+
+The time added after the next expected change before the content counts as out of date,
+in seconds (issue #150; docs/design/release-1.1.md, 21.2). Provisional until device check
+23 (docs/plans/1.1.0.md, section 7).
+
 ## `LiveActivityContent/startsActivity`
 
 internal, declared in `Sources/NopeCore/LiveActivity.swift`
@@ -16381,6 +17601,19 @@ var total: Int?
 The photos the run takes, or `nil` when it has no set number (a burst, the self-timer, or
 an interval series that stops after a time).
 
+## `LiveActivityContent/unattendedStaleSeconds`
+
+public, declared in `Sources/NopeCore/LiveActivity.swift`
+
+```swift
+static let unattendedStaleSeconds: Double
+```
+
+How long content that expects nothing until the app is opened stays current after the app
+left the screen, in seconds: a paused series with a set number of photos, and saving
+paused. Ten minutes, decided by the owner on 2026-11-29 (docs/plans/1.1.0.md, decision 66):
+iOS may end the app meanwhile, and "Open nope. to continue" is then no longer true.
+
 ## `LiveActivityCoordinator`
 
 public, declared in `Sources/NopeCore/LiveActivityCoordinator.swift`
@@ -16411,6 +17644,11 @@ rules.
 - **End:** when the run ends, at once if the app is in the foreground, where the camera screen
   says how it went; otherwise its final content stays on the Lock Screen for
   ``endedActivityDuration``. Stop on the activity ends it at once (``stopSeries(_:)``).
+- **Out of date:** each start and update carries a stale date a little after the next change
+  the content expects (``LiveActivityContent/staleDate(sentAt:nextChange:changeSeconds:leftScreenAt:)``,
+  issue #150), so an activity left behind when iOS ends the app's process says it may be out
+  of date instead of a countdown or a running state. The content is sent once more when the
+  app leaves the screen, so a stale date counted from then reaches the system.
 - **Time to finish saving:** when the app leaves the foreground while photos are being taken or
   saved (``CameraModel/isFinishingPhotos``), the coordinator asks iOS for time to finish, and
   gives it back as soon as they are saved, whether or not the switch is on. If the time runs
@@ -16436,11 +17674,12 @@ public, declared in `Sources/NopeCore/LiveActivityCoordinator.swift`
 @MainActor func clockChanged(_ model: CameraModel)
 ```
 
-Sends the shown activity's content again after the device's clock changed, when it holds a
-date: a countdown's end or a timed series' time. iOS draws those from absolute dates, which
-are stale after the change; the content's dates are worked out again from the monotonic
-clock, so the time left the activity shows is right at once (issue #125). Nothing is sent
-for an activity without dates.
+Sends the shown activity's content again after the device's clock changed. iOS draws a
+countdown's end and a timed series' time from absolute dates, which are wrong after the
+change; the content's dates are worked out again from the monotonic clock, so the time left
+the activity shows is right at once (issue #125). Every shown activity also has a stale date
+on the wall clock (issue #150), worked out again the same way, so it is sent whatever it
+holds. Nothing is sent when no activity is shown.
 
 - Parameter model: The camera model.
 
@@ -16521,7 +17760,7 @@ Whether night mode is on, so the activity is red on black too.
 public, declared in `Sources/NopeCore/LiveActivityCoordinator.swift`
 
 ```swift
-@MainActor static let minimumUpdateInterval: Double
+nonisolated static let minimumUpdateInterval: Double
 ```
 
 The shortest time between two updates that change only the counts, in seconds, while the
@@ -16642,30 +17881,36 @@ Ends the running activity, showing its final content until it is dismissed.
   - content: What it shows last.
   - dismissal: When it goes away.
 
-## `LiveActivityPresenting/start(_:)`
+## `LiveActivityPresenting/start(_:staleDate:)`
 
 public, declared in `Sources/NopeCore/LiveActivity.swift`
 
 ```swift
-@MainActor func start(_ content: LiveActivityContent) -> Bool
+@MainActor func start(_ content: LiveActivityContent, staleDate: Date?) -> Bool
 ```
 
 Starts the activity with this content. Called only while the app is in the foreground.
 
-- Parameter content: What it shows.
+- Parameters:
+  - content: What it shows.
+  - staleDate: When it goes out of date if no update comes (issue #150), or `nil` for
+    never (``LiveActivityContent/staleDate(sentAt:nextChange:changeSeconds:leftScreenAt:)``). The system
+    then tells the views it is stale (ActivityKit, `ActivityContent.staleDate`).
 - Returns: Whether the system started it.
 
-## `LiveActivityPresenting/update(_:)`
+## `LiveActivityPresenting/update(_:staleDate:)`
 
 public, declared in `Sources/NopeCore/LiveActivity.swift`
 
 ```swift
-@MainActor func update(_ content: LiveActivityContent)
+@MainActor func update(_ content: LiveActivityContent, staleDate: Date?)
 ```
 
 Changes what the running activity shows.
 
-- Parameter content: What it shows now.
+- Parameters:
+  - content: What it shows now.
+  - staleDate: When it goes out of date if no update comes, or `nil` for never.
 
 ## `LiveActivitySigningLine`
 
@@ -16718,6 +17963,71 @@ case signingOff
 
 "Not signed: signing is off in Settings.": signing is off by the person's choice, so the
 line states it without pointing to a problem.
+
+## `LiveActivityStaleCountLine`
+
+public, declared in `Sources/NopeCore/LiveActivity.swift`
+
+```swift
+enum LiveActivityStaleCountLine
+```
+
+The last count of an out-of-date Live Activity (``LiveActivityContent/staleCountLine``, issue
+#150), under "May be out of date". Each case says what an interface shows; Honesty wording:
+it says only what the activity last knew.
+
+## `LiveActivityStaleCountLine/framesTaken(taken:total:)`
+
+public, declared in `Sources/NopeCore/LiveActivity.swift`
+
+```swift
+case framesTaken(taken: Int, total: Int)
+```
+
+"4 of 20 frames taken when last updated": an astro run or a focus bracket (string 197).
+
+## `LiveActivityStaleCountLine/noPhotoSaved`
+
+public, declared in `Sources/NopeCore/LiveActivity.swift`
+
+```swift
+case noPhotoSaved
+```
+
+"No photo saved when last updated": a self-timer or a start delay that had saved nothing
+(string 199).
+
+## `LiveActivityStaleCountLine/photosSaved(saved:taken:)`
+
+public, declared in `Sources/NopeCore/LiveActivity.swift`
+
+```swift
+case photosSaved(saved: Int, taken: Int)
+```
+
+"4 of 7 photos saved when last updated": the activity was saving (string 198).
+
+## `LiveActivityStaleCountLine/photosTaken(_:)`
+
+public, declared in `Sources/NopeCore/LiveActivity.swift`
+
+```swift
+case photosTaken(Int)
+```
+
+"12 photos taken when last updated": an interval series that stops after a time, or a
+burst (string 196).
+
+## `LiveActivityStaleCountLine/photosTakenOf(taken:total:)`
+
+public, declared in `Sources/NopeCore/LiveActivity.swift`
+
+```swift
+case photosTakenOf(taken: Int, total: Int)
+```
+
+"12 of 120 photos taken when last updated": an interval series with a set number of photos
+(string 195).
 
 ## `LiveActivityStatusLine`
 
@@ -17793,6 +19103,803 @@ let width: Int
 ```
 
 The number of columns.
+
+## `Manual`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+struct Manual
+```
+
+The user manual, Help in the app: the groups, the topics, the A to Z and the help map, decoded
+from the one file the app bundles (`docs/design/manual-1.1.md`, sections 8.4 and 9).
+
+`scripts/build-manual.py` writes that file from `manual/`, in format 2
+(`manual/FORMAT.md`, "The app's file"); the interface decodes it once with
+``decode(from:)`` and keeps it while the app runs. The model holds no interface: an interface
+draws ``Topic/blocks`` with its own views, and searches with ``ManualSearch``. Nothing here
+reads the network or stores anything (AGENTS.md, rule 4).
+
+```swift
+let manual = try Manual.decode(from: data)
+let firstGroup = manual.groups[0]
+let titles = firstGroup.topics.compactMap { manual.topic($0)?.title }
+```
+
+## `Manual/Block`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+indirect enum Block
+```
+
+A piece of a topic's body, in the order it is drawn (`manual/FORMAT.md`, "blocks").
+
+## `Manual/Block/bullets(_:)`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+case bullets([[Span]])
+```
+
+A bulleted list; each item is a sentence of spans.
+
+## `Manual/Block/figure(_:)`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+case figure(Figure)
+```
+
+A picture with its alternative text and caption.
+
+## `Manual/Block/heading(text:anchor:)`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+case heading(text: String, anchor: String)
+```
+
+A heading, with the anchor a link or search result opens the topic at.
+
+## `Manual/Block/init(from:)`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+init(from decoder: any Decoder) throws
+```
+
+Decodes a block by its `type`.
+
+- Parameter decoder: The decoder.
+- Throws: `DecodingError.dataCorrupted` for a type this version doesn't know, and
+  `DecodingError` for a missing or mistyped field.
+
+## `Manual/Block/note(_:)`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+case note([Span])
+```
+
+A note: its first span is the bold label, such as "Good to know.".
+
+## `Manual/Block/paragraph(_:)`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+case paragraph([Span])
+```
+
+A paragraph.
+
+## `Manual/Block/steps(_:)`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+case steps([[Block]])
+```
+
+Numbered steps; each step is a paragraph, then paragraphs and figures.
+
+## `Manual/Block/text`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+var text: String { get }
+```
+
+The block's text for search, by the rule both the app and the site use
+(`block_text` in `scripts/manual_tool.py`): a heading's text, a figure's caption (its
+alternative text isn't searched), a sentence's spans with nothing added, and the
+items of a list one on each line.
+
+## `Manual/Figure`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+struct Figure
+```
+
+A picture of a topic.
+
+## `Manual/Figure/alt`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let alt: String
+```
+
+The alternative text, which VoiceOver reads in its place.
+
+## `Manual/Figure/caption`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let caption: String
+```
+
+The caption under the picture.
+
+## `Manual/Figure/image`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let image: String
+```
+
+The picture's file in the app's `images/` folder, such as `camera-lens-row.heic`.
+
+## `Manual/Figure/init(shot:image:alt:caption:)`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+init(shot: String, image: String, alt: String, caption: String)
+```
+
+Creates a figure.
+
+- Parameters:
+  - shot: The picture's name.
+  - image: Its file.
+  - alt: Its alternative text.
+  - caption: Its caption.
+
+## `Manual/Figure/shot`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let shot: String
+```
+
+The picture's name in `manual/shots.json`.
+
+## `Manual/FileError`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+enum FileError
+```
+
+Why the file couldn't be read as a manual.
+
+## `Manual/FileError/unsupportedFormat(_:)`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+case unsupportedFormat(Int)
+```
+
+The file is in a format this version doesn't read.
+
+## `Manual/Group`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+struct Group
+```
+
+A task group of the home page (`docs/design/manual-1.1.md`, section 3.2).
+
+## `Manual/Group/id`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let id: String
+```
+
+The group's stable identifier, such as `saving`.
+
+## `Manual/Group/init(id:title:subtitle:topics:)`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+init(id: String, title: String, subtitle: String, topics: [ManualTopicID])
+```
+
+Creates a group.
+
+- Parameters:
+  - id: The group's identifier.
+  - title: Its title.
+  - subtitle: Its row's second line.
+  - topics: Its topics, in order.
+
+## `Manual/Group/subtitle`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let subtitle: String
+```
+
+The second line of the group's row, its examples; empty for Start here.
+
+## `Manual/Group/title`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let title: String
+```
+
+The group's title, in the words of a task: "Choose what gets saved".
+
+## `Manual/Group/topics`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let topics: [ManualTopicID]
+```
+
+The group's topics, in order.
+
+## `Manual/IndexEntry`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+struct IndexEntry
+```
+
+An entry of the A to Z: a feature, setting or term, and the topic that covers it.
+
+## `Manual/IndexEntry/anchor`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let anchor: String?
+```
+
+The heading it opens the topic at, or `nil` for the top.
+
+## `Manual/IndexEntry/entry`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let entry: String
+```
+
+The entry's words, such as "Color Space".
+
+## `Manual/IndexEntry/id`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let id: String?
+```
+
+The identifier of the setting or control the entry names, such as
+`settings.fastShutter`, or `nil`.
+
+## `Manual/IndexEntry/init(from:)`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+init(from decoder: any Decoder) throws
+```
+
+Decodes an entry; `see` is absent when it is false.
+
+- Parameter decoder: The decoder.
+- Throws: `DecodingError` for a missing or mistyped field.
+
+## `Manual/IndexEntry/see`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let see: Bool
+```
+
+Whether the entry is a word the app doesn't use ("DNG" for RAW), shown as "See …".
+
+## `Manual/IndexEntry/topic`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let topic: ManualTopicID
+```
+
+The topic it opens.
+
+## `Manual/Span`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+struct Span
+```
+
+A run of text in a sentence, plain, in the semibold weight, or a link.
+
+## `Manual/Span/anchor`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let anchor: String?
+```
+
+The heading of ``topic`` the link opens at, or `nil` for its top.
+
+## `Manual/Span/init(from:)`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+init(from decoder: any Decoder) throws
+```
+
+Decodes a span: a plain string for words alone (format 2), or an object whose `strong`
+is absent when it is false.
+
+- Parameter decoder: The decoder.
+- Throws: `DecodingError` for a missing text or a mistyped field.
+
+## `Manual/Span/init(text:strong:topic:anchor:setting:)`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+init(text: String, strong: Bool = false, topic: ManualTopicID? = nil, anchor: String? = nil, setting: String? = nil)
+```
+
+Creates a span.
+
+- Parameters:
+  - text: The words.
+  - strong: Whether they are in the semibold weight.
+  - topic: The topic they link to, or `nil`.
+  - anchor: The heading of that topic, or `nil`.
+  - setting: The setting they open, or `nil`.
+
+## `Manual/Span/setting`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let setting: String?
+```
+
+The `SettingsID` raw value of the setting the words open, or `nil`.
+
+## `Manual/Span/strong`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let strong: Bool
+```
+
+Whether the words are in the semibold weight (an interface name, a note's label).
+
+## `Manual/Span/text`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let text: String
+```
+
+The words.
+
+## `Manual/Span/text(of:)`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+static func text(of spans: [Span]) -> String
+```
+
+The words of a sentence, joined with nothing added.
+
+- Parameter spans: The sentence.
+- Returns: Its text.
+
+## `Manual/Span/topic`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let topic: ManualTopicID?
+```
+
+The topic the words link to, or `nil`.
+
+## `Manual/Topic`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+struct Topic
+```
+
+One topic.
+
+## `Manual/Topic/blocks`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let blocks: [Block]
+```
+
+The topic's body.
+
+## `Manual/Topic/controls`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let controls: [String]
+```
+
+The camera controls, Q tiles, drive modes, Siri actions and watch statuses the topic
+documents, by their identifiers.
+
+## `Manual/Topic/group`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let group: String
+```
+
+The identifier of the topic's group.
+
+## `Manual/Topic/headings`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+var headings: [(text: String, anchor: String)] { get }
+```
+
+The headings of the topic's body, in order.
+
+## `Manual/Topic/id`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let id: ManualTopicID
+```
+
+The topic's identifier.
+
+## `Manual/Topic/init(from:)`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+init(from decoder: any Decoder) throws
+```
+
+Decodes a topic; a list the file leaves out is empty.
+
+- Parameter decoder: The decoder.
+- Throws: `DecodingError` for a missing or mistyped field.
+
+## `Manual/Topic/init(id:title:summary:group:keywords:settings:controls:screens:needs:related:blocks:)`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+init(id: ManualTopicID, title: String, summary: String, group: String, keywords: [String] = [], settings: [String] = [], controls: [String] = [], screens: [String] = [], needs: String? = nil, related: [ManualTopicID] = [], blocks: [Block])
+```
+
+Creates a topic.
+
+- Parameters:
+  - id: The topic's identifier.
+  - title: Its title.
+  - summary: Its summary.
+  - group: Its group's identifier.
+  - keywords: Its keywords.
+  - settings: The settings it documents.
+  - controls: The controls it documents.
+  - screens: The screens it serves.
+  - needs: The capability it needs, or `nil`.
+  - related: Its related topics.
+  - blocks: Its body.
+
+## `Manual/Topic/keywords`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let keywords: [String]
+```
+
+Words people search with that the app doesn't use.
+
+## `Manual/Topic/needs`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let needs: String?
+```
+
+The device capability the feature needs (a property name of Settings search's
+availability, such as `offersAstro`), or `nil` when every device has it.
+
+## `Manual/Topic/related`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let related: [ManualTopicID]
+```
+
+The topics shown under Related, in order.
+
+## `Manual/Topic/screens`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let screens: [String]
+```
+
+The screens whose "?" or Learn More open the topic.
+
+## `Manual/Topic/settings`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let settings: [String]
+```
+
+The `SettingsID` raw values the topic documents, in its header's order.
+
+## `Manual/Topic/summary`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let summary: String
+```
+
+The one-line summary: under the title in lists and search results.
+
+## `Manual/Topic/text`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+var text: String { get }
+```
+
+The topic's text for search: its blocks' texts, one on each line
+(``Block/text``; `manual/FORMAT.md`, "Search text").
+
+## `Manual/Topic/title`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let title: String
+```
+
+The title: the navigation title, the row's first line and the search result's title.
+
+## `Manual/decode(from:)`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+static func decode(from data: Data) throws -> Manual
+```
+
+Decodes the manual from the bundled file's bytes.
+
+- Parameter data: The contents of `manual.json`.
+- Returns: The manual.
+- Throws: ``FileError/unsupportedFormat(_:)`` for another format, and `DecodingError` for
+  anything that isn't a manual file.
+
+## `Manual/entries(for:)`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+func entries(for id: ManualTopicID) -> [IndexEntry]
+```
+
+The A to Z entries that open a topic, in the A to Z's order.
+
+- Parameter id: The topic.
+- Returns: Its entries.
+
+## `Manual/format`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+static let format: Int
+```
+
+The only format of the file this version reads (`manual/FORMAT.md`).
+
+## `Manual/group(_:)`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+func group(_ id: String) -> Group?
+```
+
+A group.
+
+- Parameter id: The group's identifier.
+- Returns: The group, or `nil` when it is not in this file.
+
+## `Manual/groups`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let groups: [Group]
+```
+
+The task groups, in order, each with at least one topic.
+
+## `Manual/helpMap`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let helpMap: [String : ManualTopicID]
+```
+
+Each screen identifier (`settings.formats`, `sheet.proTools`, `screen.comparison`) and the
+topic its "?" or Learn More opens. A screen whose topic is not in the file is not here.
+
+## `Manual/index`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let index: [IndexEntry]
+```
+
+The A to Z, sorted as the build sorts it (ignoring case and diacritics).
+
+## `Manual/init(from:)`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+init(from decoder: any Decoder) throws
+```
+
+Decodes the manual's file.
+
+- Parameter decoder: The decoder.
+- Throws: ``FileError/unsupportedFormat(_:)`` for a file of another format, and
+  `DecodingError` for a file that isn't a manual.
+
+## `Manual/language`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let language: String
+```
+
+The catalog language the file was built for, such as `en`.
+
+## `Manual/position(of:)`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+func position(of id: ManualTopicID) -> Int
+```
+
+A topic's place in the order of the groups, for sorting; topics in no group come last.
+
+- Parameter id: The topic.
+- Returns: Its place, from 0.
+
+## `Manual/searchCandidates`
+
+internal, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let searchCandidates: [[ManualSearch.Candidate]]
+```
+
+Each topic's texts that search reads, in the order of ``topics``, worked out once when the
+file is decoded (``ManualSearch``).
+
+## `Manual/topic(_:)`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+func topic(_ id: ManualTopicID) -> Topic?
+```
+
+A topic.
+
+- Parameter id: The topic's identifier.
+- Returns: The topic, or `nil` when it is not in this file (a gate is pending, or the
+  identifier is unknown).
+
+## `Manual/topic(forScreen:)`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+func topic(forScreen screen: String) -> Topic?
+```
+
+The topic a screen's "?" or Learn More opens (`docs/design/manual-1.1.md`, 20.4).
+
+- Parameter screen: The screen's identifier, such as `settings.fastShutter`.
+- Returns: The topic, or `nil` when the screen has none in this file, so that no control
+  is drawn for it.
+
+## `Manual/topics`
+
+public, declared in `Sources/NopeCore/Manual.swift`
+
+```swift
+let topics: [Topic]
+```
+
+The topics, in the order of the groups.
 
 ## `ManualCapabilities`
 
@@ -19290,6 +21397,359 @@ camera's reading. In the control's unit (see ``ManualControlIntent/setValue(_:_:
 - Parameter control: A control.
 - Returns: The value, or `nil` before the first reading.
 
+## `ManualSearch`
+
+public, declared in `Sources/NopeCore/ManualSearch.swift`
+
+```swift
+enum ManualSearch
+```
+
+Search in Help: a scan of the manual in memory, with no index, database or network
+(`docs/design/manual-1.1.md`, sections 4 and 20.3).
+
+The rule is Settings search's, so the two never disagree: the search is split into words; a
+topic matches when it has every word, ignoring case and diacritics; when no topic has every
+word, a topic with any word matches. A topic ranks at the best place that holds any of the
+words (``Match``). Results are ordered by that place,
+then by the order of the groups, and topics whose feature this device lacks come after all
+others. A topic is listed once, at its best match.
+
+It is a pure function of the text and the manual: nothing of a search is stored, logged or
+given to the system (section 4.4).
+
+```swift
+let results = ManualSearch.results(for: "raw", in: manual, lacking: ["offersAstro"])
+results.first?.topic  // "shoot-raw"
+```
+
+## `ManualSearch/Candidate`
+
+internal, declared in `Sources/NopeCore/ManualSearch.swift`
+
+```swift
+struct Candidate
+```
+
+A text a topic can match in, with where it is: worked out once for each topic when the
+manual is decoded (``Manual``), so a search is one scan of these.
+
+## `ManualSearch/Candidate/anchor`
+
+internal, declared in `Sources/NopeCore/ManualSearch.swift`
+
+```swift
+let anchor: String?
+```
+
+The heading it opens at.
+
+## `ManualSearch/Candidate/init(text:match:anchor:showsSummary:)`
+
+internal, declared in `Sources/NopeCore/ManualSearch.swift`
+
+```swift
+init(text: String, match: Match, anchor: String?, showsSummary: Bool)
+```
+
+Creates a candidate.
+
+- Parameters:
+  - text: The text.
+  - match: Where in the topic it is.
+  - anchor: The heading it opens at.
+  - showsSummary: Whether the line under the result is the summary rather than this text.
+
+## `ManualSearch/Candidate/match`
+
+internal, declared in `Sources/NopeCore/ManualSearch.swift`
+
+```swift
+let match: Match
+```
+
+Where in the topic it is.
+
+## `ManualSearch/Candidate/showsSummary`
+
+internal, declared in `Sources/NopeCore/ManualSearch.swift`
+
+```swift
+let showsSummary: Bool
+```
+
+Whether the line under the result is the summary rather than this text.
+
+## `ManualSearch/Candidate/text`
+
+internal, declared in `Sources/NopeCore/ManualSearch.swift`
+
+```swift
+let text: String
+```
+
+The text.
+
+## `ManualSearch/Match`
+
+public, declared in `Sources/NopeCore/ManualSearch.swift`
+
+```swift
+enum Match
+```
+
+Where a topic matched, best first.
+
+## `ManualSearch/Match/<(_:_:)`
+
+public, declared in `Sources/NopeCore/ManualSearch.swift`
+
+```swift
+static func < (lhs: Match, rhs: Match) -> Bool
+```
+
+Orders matches best first.
+
+- Parameters:
+  - lhs: A match.
+  - rhs: Another match.
+
+## `ManualSearch/Match/entry`
+
+public, declared in `Sources/NopeCore/ManualSearch.swift`
+
+```swift
+case entry
+```
+
+In an A to Z entry or a keyword.
+
+## `ManualSearch/Match/heading`
+
+public, declared in `Sources/NopeCore/ManualSearch.swift`
+
+```swift
+case heading
+```
+
+In a heading.
+
+## `ManualSearch/Match/text`
+
+public, declared in `Sources/NopeCore/ManualSearch.swift`
+
+```swift
+case text
+```
+
+In the text: a paragraph, step, bullet, note or caption.
+
+## `ManualSearch/Match/title`
+
+public, declared in `Sources/NopeCore/ManualSearch.swift`
+
+```swift
+case title
+```
+
+In the title.
+
+## `ManualSearch/Result`
+
+public, declared in `Sources/NopeCore/ManualSearch.swift`
+
+```swift
+struct Result
+```
+
+One topic a search found.
+
+## `ManualSearch/Result/anchor`
+
+public, declared in `Sources/NopeCore/ManualSearch.swift`
+
+```swift
+let anchor: String?
+```
+
+The heading the result opens the topic at, or `nil` for its top: the entry's heading,
+the heading that matched, or the heading above the sentence that matched.
+
+## `ManualSearch/Result/id`
+
+public, declared in `Sources/NopeCore/ManualSearch.swift`
+
+```swift
+var id: ManualTopicID { get }
+```
+
+The topic, which a result lists once.
+
+## `ManualSearch/Result/init(topic:match:line:anchor:lacksFeature:)`
+
+public, declared in `Sources/NopeCore/ManualSearch.swift`
+
+```swift
+init(topic: ManualTopicID, match: Match, line: String, anchor: String?, lacksFeature: Bool)
+```
+
+Creates a result.
+
+- Parameters:
+  - topic: The topic.
+  - match: Where it matched.
+  - line: The line under its title.
+  - anchor: The heading it opens at, or `nil`.
+  - lacksFeature: Whether the device lacks its feature.
+
+## `ManualSearch/Result/lacksFeature`
+
+public, declared in `Sources/NopeCore/ManualSearch.swift`
+
+```swift
+let lacksFeature: Bool
+```
+
+Whether the topic's feature is one this device lacks.
+
+## `ManualSearch/Result/line`
+
+public, declared in `Sources/NopeCore/ManualSearch.swift`
+
+```swift
+let line: String
+```
+
+The line under the title: the summary for a title, entry or keyword match, the
+heading for a heading match, and the sentence that holds the match, cut to
+``lineLimit``, for a text match.
+
+## `ManualSearch/Result/match`
+
+public, declared in `Sources/NopeCore/ManualSearch.swift`
+
+```swift
+let match: Match
+```
+
+Where it matched.
+
+## `ManualSearch/Result/topic`
+
+public, declared in `Sources/NopeCore/ManualSearch.swift`
+
+```swift
+let topic: ManualTopicID
+```
+
+The topic.
+
+## `ManualSearch/candidates(of:entries:)`
+
+internal, declared in `Sources/NopeCore/ManualSearch.swift`
+
+```swift
+static func candidates(of topic: Manual.Topic, entries: [Manual.IndexEntry]) -> [Candidate]
+```
+
+Every text of a topic that search reads, best place first: the title, its A to Z entries
+and keywords, its headings, then each sentence of its body.
+
+- Parameters:
+  - topic: The topic.
+  - entries: The topic's A to Z entries.
+- Returns: The candidates.
+
+## `ManualSearch/excerpt(of:around:limit:)`
+
+public, declared in `Sources/NopeCore/ManualSearch.swift`
+
+```swift
+static func excerpt(of text: String, around match: Range<String.Index>, limit: Int = lineLimit) -> String
+```
+
+A sentence cut at words to at most ``lineLimit`` characters around a match, with "…"
+where it was cut (20.3). A sentence that fits is returned whole.
+
+- Parameters:
+  - text: The sentence.
+  - match: Where the match is in it.
+  - limit: The most characters kept, not counting the "…" marks.
+- Returns: The line.
+
+## `ManualSearch/lineLimit`
+
+public, declared in `Sources/NopeCore/ManualSearch.swift`
+
+```swift
+static let lineLimit: Int
+```
+
+The longest line under a result, in characters, not counting the "…" marks: a text
+match's sentence is cut at a word to fit (20.3).
+
+## `ManualSearch/matchRanges(of:in:)`
+
+public, declared in `Sources/NopeCore/ManualSearch.swift`
+
+```swift
+static func matchRanges(of words: [String], in text: String) -> [Range<String.Index>]
+```
+
+Every place any of the words is in a text, in order, for drawing the matches in the
+semibold weight.
+
+- Parameters:
+  - words: The words of the search.
+  - text: A title or a result's line.
+- Returns: The ranges, sorted by where they start; they may overlap.
+
+## `ManualSearch/range(of:in:)`
+
+public, declared in `Sources/NopeCore/ManualSearch.swift`
+
+```swift
+static func range(of word: String, in text: String) -> Range<String.Index>?
+```
+
+Where a word is in a text, ignoring case and diacritics as the system's standard search
+does (`localizedStandardContains`).
+
+- Parameters:
+  - word: The word.
+  - text: The text.
+- Returns: The first place it is, or `nil`.
+
+## `ManualSearch/results(for:in:lacking:)`
+
+public, declared in `Sources/NopeCore/ManualSearch.swift`
+
+```swift
+static func results(for query: String, in manual: Manual, lacking: Set<String> = []) -> [Result]
+```
+
+The topics a search finds, best first.
+
+- Parameters:
+  - query: The search text.
+  - manual: The manual.
+  - lacking: The device capabilities this device lacks (property names of Settings
+    search's availability, as a topic's ``Manual/Topic/needs`` names them).
+- Returns: The results; none for a search of no words.
+
+## `ManualSearch/words(of:)`
+
+public, declared in `Sources/NopeCore/ManualSearch.swift`
+
+```swift
+static func words(of query: String) -> [String]
+```
+
+The words of a search, split at white space.
+
+- Parameter query: The search text.
+- Returns: Its words; none for empty text or spaces only, which search nothing.
+
 ## `ManualSettings`
 
 public, declared in `Sources/NopeCore/ManualSettings.swift`
@@ -19472,6 +21932,84 @@ var whiteBalance: WhiteBalance?
 ```
 
 The white balance, or `nil` for Auto.
+
+## `ManualTopicID`
+
+public, declared in `Sources/NopeCore/ManualTopicID.swift`
+
+```swift
+struct ManualTopicID
+```
+
+The identifier of a topic of the user manual, Help in the app (`docs/design/manual-1.1.md`,
+section 8.2): the topic file's name in `manual/en-US/`, such as `shoot-raw`.
+
+It is coded as a plain string, as the manual's file writes it (`RawRepresentable`'s `Codable`).
+It is also the topic's address on the site (`/help/shoot-raw/`), so an identifier that has
+shipped never changes (`manual/released-ids.txt`).
+
+```swift
+let id: ManualTopicID = "fast-shutter"
+manual.topic(id)?.title  // "Fast Shutter"
+```
+
+## `ManualTopicID/<(_:_:)`
+
+public, declared in `Sources/NopeCore/ManualTopicID.swift`
+
+```swift
+static func < (lhs: ManualTopicID, rhs: ManualTopicID) -> Bool
+```
+
+Orders identifiers by their raw value.
+
+- Parameters:
+  - lhs: An identifier.
+  - rhs: Another identifier.
+
+## `ManualTopicID/description`
+
+public, declared in `Sources/NopeCore/ManualTopicID.swift`
+
+```swift
+var description: String { get }
+```
+
+The identifier itself.
+
+## `ManualTopicID/init(rawValue:)`
+
+public, declared in `Sources/NopeCore/ManualTopicID.swift`
+
+```swift
+init(rawValue: String)
+```
+
+Creates an identifier.
+
+- Parameter rawValue: The identifier, such as `shoot-raw`.
+
+## `ManualTopicID/init(stringLiteral:)`
+
+public, declared in `Sources/NopeCore/ManualTopicID.swift`
+
+```swift
+init(stringLiteral value: String)
+```
+
+Creates an identifier from a literal.
+
+- Parameter value: The identifier, such as `"shoot-raw"`.
+
+## `ManualTopicID/rawValue`
+
+public, declared in `Sources/NopeCore/ManualTopicID.swift`
+
+```swift
+let rawValue: String
+```
+
+The identifier, lowercase words with hyphens.
 
 ## `MetadataAllowlist`
 
@@ -20666,6 +23204,23 @@ static let orientation: MetadataField
 
 The `Orientation` tag (`0x0112`), also ImageIO's top-level `Orientation`.
 
+## `MetadataField/preview`
+
+internal, declared in `Sources/NopeCore/MetadataField.swift`
+
+```swift
+static let preview: [MetadataField]
+```
+
+The DNG's preview for file browsers (issue #131): the `SubIFDs` pointer (`0x014A`) in IFD0,
+and the preview's own directory, which holds only what a JPEG picture needs to open: its
+kind, size, sample layout and compression (TIFF 6.0, sections 3 and 8; TIFF Technical
+Note 2; DNG 1.7, chapter 4). No date, device, location
+or other detail. A DNG may lack all of them, because a file whose preview can't be made
+or fails the read-back is saved without one; ``MetadataVerifier`` checks the values.
+They are listed after every other field, so a lookup by tag number alone finds IFD0's
+field of the same number first.
+
 ## `MetadataField/software`
 
 public, declared in `Sources/NopeCore/MetadataField.swift`
@@ -20817,6 +23372,159 @@ XMP property.
 the allowlist. Privacy: it holds the file's tag values only in memory, and a ``SavedPhoto``
 keeps it for the "What's in your last photo" screen (issue #1); it is never logged.
 
+## `MetadataInventory/EmbeddedPreview`
+
+public, declared in `Sources/NopeCore/MetadataInventory.swift`
+
+```swift
+struct EmbeddedPreview
+```
+
+One picture a DNG holds in a directory reached through `SubIFDs` (`0x014A`): in the app's
+DNG, the small JPEG preview that file browsers show (issue #131). ``TIFFReader`` records one
+for every such directory of a DNG, whatever it holds, so ``MetadataVerifier`` can reject
+anything that isn't exactly the one preview the app writes.
+
+Privacy: it holds the preview's structure and the inventory of the JPEG's own segments
+and tags, never its pixels.
+
+## `MetadataInventory/EmbeddedPreview/bitsPerSample`
+
+public, declared in `Sources/NopeCore/MetadataInventory.swift`
+
+```swift
+let bitsPerSample: [Int]
+```
+
+`BitsPerSample`, one value per sample; empty when missing.
+
+## `MetadataInventory/EmbeddedPreview/byteCount`
+
+public, declared in `Sources/NopeCore/MetadataInventory.swift`
+
+```swift
+let byteCount: Int
+```
+
+The size of the directory's image data, in bytes: its strips added up; 0 when they
+can't be read.
+
+## `MetadataInventory/EmbeddedPreview/compression`
+
+public, declared in `Sources/NopeCore/MetadataInventory.swift`
+
+```swift
+let compression: Int?
+```
+
+`Compression`: 7 for JPEG (TIFF Technical Note 2; DNG 1.7, `Compression`), or `nil`.
+
+## `MetadataInventory/EmbeddedPreview/height`
+
+public, declared in `Sources/NopeCore/MetadataInventory.swift`
+
+```swift
+let height: Int?
+```
+
+`ImageLength`, in pixels, or `nil`.
+
+## `MetadataInventory/EmbeddedPreview/init(newSubFileType:width:height:bitsPerSample:compression:photometricInterpretation:samplesPerPixel:byteCount:jpeg:jfifThumbnailPixels:)`
+
+public, declared in `Sources/NopeCore/MetadataInventory.swift`
+
+```swift
+init(newSubFileType: Int?, width: Int?, height: Int?, bitsPerSample: [Int], compression: Int?, photometricInterpretation: Int?, samplesPerPixel: Int?, byteCount: Int, jpeg: MetadataInventory?, jfifThumbnailPixels: Int = 0)
+```
+
+Creates a preview record.
+
+- Parameters:
+  - newSubFileType: `NewSubFileType`, or `nil`.
+  - width: The width in pixels, or `nil`.
+  - height: The height in pixels, or `nil`.
+  - bitsPerSample: `BitsPerSample`, or none.
+  - compression: `Compression`, or `nil`.
+  - photometricInterpretation: `PhotometricInterpretation`, or `nil`.
+  - samplesPerPixel: `SamplesPerPixel`, or `nil`.
+  - byteCount: The image data's size in bytes.
+  - jpeg: The JPEG's inventory, or `nil`.
+  - jfifThumbnailPixels: The pixels of a JFIF thumbnail in the JPEG. Defaults to 0.
+
+## `MetadataInventory/EmbeddedPreview/jfifThumbnailPixels`
+
+public, declared in `Sources/NopeCore/MetadataInventory.swift`
+
+```swift
+let jfifThumbnailPixels: Int
+```
+
+The pixels of a thumbnail inside the JPEG's JFIF segment (its `Xthumbnail` ×
+`Ythumbnail`, JFIF 1.02): 0 when it holds none, as the system encoder writes it.
+
+## `MetadataInventory/EmbeddedPreview/jpeg`
+
+public, declared in `Sources/NopeCore/MetadataInventory.swift`
+
+```swift
+let jpeg: MetadataInventory?
+```
+
+The segments and tags of the JPEG the directory's single strip holds, read by
+``JPEGReader``, or `nil` when the directory isn't JPEG-compressed, has more than one
+strip, or its strip lies outside the file.
+
+## `MetadataInventory/EmbeddedPreview/longestSide`
+
+public, declared in `Sources/NopeCore/MetadataInventory.swift`
+
+```swift
+var longestSide: Int? { get }
+```
+
+The longest side, in pixels, or `nil` without both sides.
+
+## `MetadataInventory/EmbeddedPreview/newSubFileType`
+
+public, declared in `Sources/NopeCore/MetadataInventory.swift`
+
+```swift
+let newSubFileType: Int?
+```
+
+`NewSubFileType`: 1 for a reduced-resolution preview (DNG 1.7, chapter 4), 0 for a
+full-resolution image; `nil` when the directory has none.
+
+## `MetadataInventory/EmbeddedPreview/photometricInterpretation`
+
+public, declared in `Sources/NopeCore/MetadataInventory.swift`
+
+```swift
+let photometricInterpretation: Int?
+```
+
+`PhotometricInterpretation`: 6 for YCbCr, or `nil`.
+
+## `MetadataInventory/EmbeddedPreview/samplesPerPixel`
+
+public, declared in `Sources/NopeCore/MetadataInventory.swift`
+
+```swift
+let samplesPerPixel: Int?
+```
+
+`SamplesPerPixel`, or `nil`.
+
+## `MetadataInventory/EmbeddedPreview/width`
+
+public, declared in `Sources/NopeCore/MetadataInventory.swift`
+
+```swift
+let width: Int?
+```
+
+`ImageWidth`, in pixels, or `nil`.
+
 ## `MetadataInventory/Tag`
 
 public, declared in `Sources/NopeCore/MetadataInventory.swift`
@@ -20964,12 +23672,12 @@ var blocks: [String]
 
 Every container block, named like `jpeg:APP1:Exif` or `heif:item:hvc1`, in file order.
 
-## `MetadataInventory/init(tags:blocks:xmpProperties:problems:)`
+## `MetadataInventory/init(tags:blocks:xmpProperties:problems:previews:)`
 
 public, declared in `Sources/NopeCore/MetadataInventory.swift`
 
 ```swift
-init(tags: [Tag] = [], blocks: [String] = [], xmpProperties: [XMPProperty] = [], problems: [String] = [])
+init(tags: [Tag] = [], blocks: [String] = [], xmpProperties: [XMPProperty] = [], problems: [String] = [], previews: [EmbeddedPreview] = [])
 ```
 
 Creates an inventory.
@@ -20979,6 +23687,19 @@ Creates an inventory.
   - blocks: The container blocks.
   - xmpProperties: The XMP properties.
   - problems: What couldn't be read.
+  - previews: A DNG's embedded pictures. Defaults to none.
+
+## `MetadataInventory/previews`
+
+public, declared in `Sources/NopeCore/MetadataInventory.swift`
+
+```swift
+var previews: [EmbeddedPreview]
+```
+
+For a DNG, every picture in a directory reached through `SubIFDs`, in file order: the
+app's preview for file browsers, when the file has one (issue #131). Empty for HEIF and
+JPEG.
 
 ## `MetadataInventory/problems`
 
@@ -22018,6 +24739,24 @@ switches are on.
   - allowlist: The allowlist.
 - Returns: `true` if the value is allowed.
 
+## `MetadataVerifier/previewViolations(_:format:)`
+
+internal, declared in `Sources/NopeCore/MetadataVerifier.swift`
+
+```swift
+static func previewViolations(_ previews: [MetadataInventory.EmbeddedPreview], format: PhotoFormat) -> [MetadataViolation]
+```
+
+Every way a file's embedded pictures differ from the one preview a DNG may hold
+(issue #131). The RAW itself is checked apart: its image data must be the camera's, byte
+for byte, preview or not.
+
+- Parameters:
+  - previews: The pictures the read-back found.
+  - format: The file's format; only a DNG may hold a preview.
+- Returns: The violations; empty with no picture, or with exactly one that follows the
+  rules.
+
 ## `MetadataVerifier/violations(in:allowlist:expectedRawImageData:)`
 
 public, declared in `Sources/NopeCore/MetadataVerifier.swift`
@@ -22094,6 +24833,17 @@ case unexpectedImageIOKey(ImageIOKey)
 ```
 
 An ImageIO property that isn't on the allowlist.
+
+## `MetadataViolation/unexpectedPreview(_:)`
+
+public, declared in `Sources/NopeCore/MetadataVerifier.swift`
+
+```swift
+case unexpectedPreview(String)
+```
+
+An embedded picture that isn't the one preview a DNG may hold (``DNGPreviewRules``): a
+preview in a HEIF or JPEG, a second one, or one that differs, with the reason.
 
 ## `MetadataViolation/unexpectedTag(_:)`
 
@@ -22337,6 +25087,226 @@ static let system: NopeClock
 
 The system's clocks: `Date()`, `ContinuousClock` and `Task.sleep(until:clock:)`.
 
+## `NopeMarkColors`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+enum NopeMarkColors
+```
+
+The fixed colors of the filled warning and Stop marks drawn on every theme but Standard
+(release-1.1.md, 13.11). They are the same on any background, custom ones included, so the
+words inside a mark never depend on the theme; its outline is the theme's text color.
+
+## `NopeMarkColors/ink`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let ink: NopeRGB
+```
+
+The words and symbol on either fill, black: 10.22:1 on the warning fill and 7.82:1 on the
+Stop fill.
+
+## `NopeMarkColors/stopFill`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let stopFill: NopeRGB
+```
+
+The Stop fill, `#FF7169`: 1.0.0's `NopeColor.destructive`.
+
+## `NopeMarkColors/warningFill`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let warningFill: NopeRGB
+```
+
+The warning fill, `#FF9F0A`: the amber Standard draws on black, as a fixed sRGB value, so
+it does not change with the light appearance.
+
+## `NopeRGB`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+struct NopeRGB
+```
+
+An 8-bit sRGB color with no transparency: a theme's colors and the colors worked out from them.
+
+## `NopeRGB/black`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let black: NopeRGB
+```
+
+Black, `#000000`.
+
+## `NopeRGB/blue`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+var blue: UInt8
+```
+
+The blue component, 0 to 255.
+
+## `NopeRGB/components`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+var components: (red: Double, green: Double, blue: Double) { get }
+```
+
+The components as fractions of 255, for drawing.
+
+## `NopeRGB/contrast(with:)`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+func contrast(with other: NopeRGB) -> Double
+```
+
+The WCAG 2.2 contrast ratio with another color, 1 to 21.
+
+- Parameter other: The other color.
+- Returns: The ratio, the same whichever color is first.
+
+## `NopeRGB/description`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+var description: String { get }
+```
+
+The color as `#RRGGBB`.
+
+## `NopeRGB/green`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+var green: UInt8
+```
+
+The green component, 0 to 255.
+
+## `NopeRGB/init(clampingRed:green:blue:)`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+init(clampingRed red: Double, green: Double, blue: Double)
+```
+
+Creates a color from components in 0 to 1, as a color picker gives them, clamped to sRGB:
+a component below 0 or above 1 (a color outside sRGB, or a wide-gamut pick) is stored as 0
+or 1, and each is rounded to the nearest 8-bit step. A component that is not a number is 0.
+
+- Parameters:
+  - red: The red component.
+  - green: The green component.
+  - blue: The blue component.
+
+## `NopeRGB/init(hex:)`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+init(hex: UInt32)
+```
+
+Creates a color from a hexadecimal value such as `0x40C8E0`.
+
+- Parameter hex: The color as `0xRRGGBB`; higher bits are ignored.
+
+## `NopeRGB/init(red:green:blue:)`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+init(red: UInt8, green: UInt8, blue: UInt8)
+```
+
+Creates a color from its 8-bit components.
+
+- Parameters:
+  - red: The red component.
+  - green: The green component.
+  - blue: The blue component.
+
+## `NopeRGB/mixed(toward:by:)`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+func mixed(toward other: NopeRGB, by share: Double) -> NopeRGB
+```
+
+This color moved toward another, in sRGB components, each rounded to the nearest 8-bit
+step, a half to the even step (as the design's ratios were worked out).
+
+- Parameters:
+  - other: The color to move toward.
+  - share: How far: 0 is this color, 1 is `other`.
+- Returns: The mixed color.
+
+## `NopeRGB/readableInk`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+var readableInk: NopeRGB { get }
+```
+
+Black or white, whichever has more contrast with this color: the ink for words drawn on
+a color that can be anything, such as the Custom tile's name on the custom background
+(release-1.1.md, 13.10). Black when the two are equal. Whatever this color is, the ink
+has at least 4.58:1 with it.
+
+## `NopeRGB/red`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+var red: UInt8
+```
+
+The red component, 0 to 255.
+
+## `NopeRGB/relativeLuminance`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+var relativeLuminance: Double { get }
+```
+
+The WCAG 2.2 relative luminance, 0 for black to 1 for white.
+
+## `NopeRGB/white`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let white: NopeRGB
+```
+
+White, `#FFFFFF`.
+
 ## `NopeSettings`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -22529,6 +25499,18 @@ static let pinch: String
 
 What a pinch on the viewfinder does, a ``PinchAction`` raw value.
 
+## `NopeSettings/Key/presetExcludedKeys`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let presetExcludedKeys: Set<String>
+```
+
+Every key no preset stores or applies: Assistant Access, and Shutter Sound, because
+applying a preset should never make the phone start or stop making a sound
+(docs/plans/1.1.0.md, decision 5).
+
 ## `NopeSettings/Key/save`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -22568,6 +25550,18 @@ static let showsProcessedMarker: String
 ```
 
 Whether the "Processed" marker is shown, a Boolean.
+
+## `NopeSettings/Key/shutterSound`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let shutterSound: String
+```
+
+Whether Shutter Sound is on, a Boolean. Inside ``SharedSettingsStore/keyPrefix``, so
+the Lock Screen camera's snapshot carries it; presets leave it out
+(``presetExcludedKeys``).
 
 ## `NopeSettings/Key/startsInCleanView`
 
@@ -22879,7 +25873,8 @@ internal, declared in `Sources/NopeCore/NopeSettingsSnapshot.swift`
 ```
 
 Copies every stored setting a preset holds: all of ``makeSnapshot()`` except Assistant
-Access, which no preset stores (`docs/design/assistant-access.md`, 3.5).
+Access (`docs/design/assistant-access.md`, 3.5) and Shutter Sound (docs/plans/1.1.0.md,
+decision 5), which no preset stores (``Key/presetExcludedKeys``).
 
 - Returns: The snapshot.
 - Throws: As ``makeSnapshot()``.
@@ -23033,23 +26028,25 @@ setting added to this type needs a line here.
 
 - Returns: `true` when any setting changed.
 
-## `NopeSettings/restore(metadata:assistant:)`
+## `NopeSettings/restore(metadata:assistant:shutterSound:)`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
 
 ```swift
-@MainActor func restore(metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?)
+@MainActor func restore(metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?, shutterSound: Bool?)
 ```
 
 Puts back the Privacy group's photo settings (Details in Each Photo, Location and Sign
-Each Photo, all held in ``metadata``) and Assistant Access, after a preset replaced the
-other settings. Privacy rule (`docs/design/assistant-access.md`, 7.4): a preset applied
-through an assistant never changes a Privacy setting, and no preset changes Assistant
-Access.
+Each Photo, all held in ``metadata``), Assistant Access and Shutter Sound, after a preset
+replaced the other settings. Privacy rule (`docs/design/assistant-access.md`, 7.4): a
+preset applied through an assistant never changes a Privacy setting, and no preset changes
+Assistant Access. No saved preset changes Shutter Sound either (docs/plans/1.1.0.md,
+decision 5).
 
 - Parameters:
   - metadata: The metadata settings to keep, or `nil` to keep the preset's.
   - assistant: The Assistant Access values to keep, or `nil` to keep the preset's.
+  - shutterSound: The Shutter Sound choice to keep, or `nil` to keep the preset's.
 
 ## `NopeSettings/save`
 
@@ -23479,6 +26476,18 @@ Shows or hides the "Processed" marker, and saves the change.
 - Parameter isOn: Whether the camera shows the marker before a photo is taken with a lens
   without Bayer RAW.
 
+## `NopeSettings/setShutterSound(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setShutterSound(_ isOn: Bool)
+```
+
+Turns Shutter Sound on or off, and saves the change. It applies from the next photo.
+
+- Parameter isOn: Whether the system plays its shutter sound for each photo.
+
 ## `NopeSettings/setSignsPhotos(_:)`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -23574,6 +26583,24 @@ without Bayer RAW (issue #80). On by default. Off hides the marker only: the pho
 still the labeled processed fallback, VoiceOver still names its format, and the photo's
 details still say the phone processed it.
 
+## `NopeSettings/shutterSound`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var shutterSound: Bool { get set }
+```
+
+Whether the system plays its shutter sound for each photo (Shutter Sound, issue #128).
+Off by default, for new installs and for people who update from 1.0.0, which stored no
+value (decision 3 of docs/plans/1.1.0.md): each photo then asks the system for silence,
+which the system grants only where it allows it (``DeviceCapabilities/shutterSound(isOn:)``).
+On asks for nothing, so the system's own sound plays by its own rules.
+
+It is in the Lock Screen camera's snapshot, which uses off when it has none. No saved
+preset stores or changes it (decision 5; ``Key/presetExcludedKeys``). No action turns it
+on; Factory Defaults turns it off, also through Shortcuts.
+
 ## `NopeSettings/signsPhotos`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -23653,7 +26680,9 @@ The snapshot holds settings only: Booleans, names of choices and numbers. It hol
 location or other personal data, and stays on the device.
 
 It copies every key ``SharedSettingsStore/isSettingsKey(_:)`` accepts, so a setting added later
-is included without changing this type.
+is included without changing this type: Shutter Sound (issue #128) among them, so the Lock
+Screen camera asks for silence exactly when the app does, and with no snapshot uses the
+default, off.
 
 ## `NopeSettingsSnapshot/appContextLimit`
 
@@ -23701,6 +26730,789 @@ let values: Data
 ```
 
 The stored values, as a binary property list of a dictionary from key to value.
+
+## `NopeTheme`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+struct NopeTheme
+```
+
+An appearance theme: a background and one color for text and buttons (release-1.1.md, 13.3).
+
+Standard is today's look and the default. It is the one theme with a separate accent, aqua,
+for verified facts, links, switches and check marks (decision 49); every other theme, and
+Custom, draws those in the text color. Night Mode is not affected by any theme: while it is
+on, the interface draws with Standard (``resolved(chosen:isNightMode:)``).
+
+## `NopeTheme/Identifier`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+enum Identifier
+```
+
+Which theme this is.
+
+## `NopeTheme/Identifier/blue`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+case blue
+```
+
+A deep blue background with white text.
+
+## `NopeTheme/Identifier/custom`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+case custom
+```
+
+The person's own two colors, not checked for contrast (decided).
+
+## `NopeTheme/Identifier/gray`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+case gray
+```
+
+A dark neutral gray background with white text.
+
+## `NopeTheme/Identifier/green`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+case green
+```
+
+An earth-tone green background with white text.
+
+## `NopeTheme/Identifier/hotPink`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+case hotPink
+```
+
+A hot pink background with black text.
+
+## `NopeTheme/Identifier/orange`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+case orange
+```
+
+An orange background with black text.
+
+## `NopeTheme/Identifier/purpleAndYellow`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+case purpleAndYellow
+```
+
+A purple background with yellow text and buttons.
+
+## `NopeTheme/Identifier/red`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+case red
+```
+
+A deep red background with white text.
+
+## `NopeTheme/Identifier/standard`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+case standard
+```
+
+Today's look: black, white and aqua.
+
+## `NopeTheme/Identifier/white`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+case white
+```
+
+A white background with dark gray text.
+
+## `NopeTheme/accent`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+let accent: NopeRGB?
+```
+
+Standard's separate accent for verified facts and system controls, or `nil` when the
+accent is ``foreground``.
+
+## `NopeTheme/background`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+let background: NopeRGB
+```
+
+The background: the camera's rows, the viewer and pages.
+
+## `NopeTheme/blue`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let blue: NopeTheme
+```
+
+Blue: deep `#0B3C8C` with white text.
+
+## `NopeTheme/custom(background:foreground:)`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static func custom(background: NopeRGB, foreground: NopeRGB) -> NopeTheme
+```
+
+A theme of the person's own two colors. They are kept as given, already 8-bit sRGB
+(``NopeRGB/init(clampingRed:green:blue:)`` clamps a picked color), and not checked.
+
+- Parameters:
+  - background: The background.
+  - foreground: The color for text and buttons.
+- Returns: The Custom theme.
+
+## `NopeTheme/foreground`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+let foreground: NopeRGB
+```
+
+Text, symbols, the shutter and a selected control's fill.
+
+## `NopeTheme/gray`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let gray: NopeTheme
+```
+
+Gray: dark neutral `#4A4A4A` with white text.
+
+## `NopeTheme/green`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let green: NopeTheme
+```
+
+Green: earth-tone `#46552C` with white text.
+
+## `NopeTheme/hotPink`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let hotPink: NopeTheme
+```
+
+Hot Pink: `#FF69B4` with black text.
+
+## `NopeTheme/identifier`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+let identifier: Identifier
+```
+
+Which theme this is.
+
+## `NopeTheme/init(from:)`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+init(from decoder: any Decoder) throws
+```
+
+Reads a stored theme. A provided theme is read by its identifier alone and gets the
+colors this version of the app gives it, so a stored copy never keeps out-of-date or
+altered colors for a provided theme; only Custom reads its stored two colors.
+
+- Parameter decoder: The decoder.
+- Throws: `DecodingError` when the identifier is missing or unknown, or Custom's colors
+  are missing.
+
+## `NopeTheme/isStandard`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+var isStandard: Bool { get }
+```
+
+Whether this is Standard, which the interface draws with the 1.0.0 colors and the
+system's own rows, pages and light or dark setting, exactly as before themes.
+
+## `NopeTheme/orange`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let orange: NopeTheme
+```
+
+Orange: `#FF8A1F` with black text.
+
+## `NopeTheme/palette`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+var palette: NopeThemePalette { get }
+```
+
+Every color of the interface, worked out from this theme's colors.
+
+## `NopeTheme/prefersLightAppearance`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+var prefersLightAppearance: Bool { get }
+```
+
+Whether system surfaces (sheets, the keyboard, menus) take the light appearance: when the
+text color is the darker of the two (release-1.1.md, 13.3, "What iOS draws").
+
+## `NopeTheme/provided`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let provided: [NopeTheme]
+```
+
+The provided themes, in the order the Appearance sheet lists them; Standard first.
+
+## `NopeTheme/provided(_:)`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static func provided(_ identifier: Identifier) -> NopeTheme?
+```
+
+The provided theme with an identifier, or `nil` for ``Identifier/custom``.
+
+- Parameter identifier: A provided theme's identifier.
+- Returns: The theme.
+
+## `NopeTheme/purpleAndYellow`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let purpleAndYellow: NopeTheme
+```
+
+Purple and Yellow: purple `#3F2378` with yellow `#FFD60A` text and buttons.
+
+## `NopeTheme/red`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let red: NopeTheme
+```
+
+Red: deep `#A3120F` with white text.
+
+## `NopeTheme/resolved(chosen:isNightMode:)`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static func resolved(chosen: NopeTheme, isNightMode: Bool) -> NopeTheme
+```
+
+The theme the interface draws with: Standard while Night Mode is on, whatever is chosen,
+so Night Mode is red on black exactly as in 1.0.0; otherwise the chosen theme.
+
+- Parameters:
+  - chosen: The person's theme.
+  - isNightMode: Whether Night Mode is on.
+- Returns: The theme to draw.
+
+## `NopeTheme/standard`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let standard: NopeTheme
+```
+
+Standard: black, white text and buttons, and aqua (`#40C8E0`, the system teal in the dark
+appearance) as its accent. The default, for new installs and for people who update.
+
+## `NopeTheme/white`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let white: NopeTheme
+```
+
+White: `#FFFFFF` with dark gray `#1C1C1E` text.
+
+## `NopeThemePalette`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+struct NopeThemePalette
+```
+
+Every color of the interface for a theme, worked out from its two colors by one pure function
+(release-1.1.md, 13.3 and 13.9).
+
+## `NopeThemePalette/accent`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+let accent: NopeRGB
+```
+
+Verified facts, links, switches and check marks: Standard's aqua, otherwise ``label``.
+
+## `NopeThemePalette/background`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+let background: NopeRGB
+```
+
+The background: the camera's rows, the viewer and pages.
+
+## `NopeThemePalette/controlFill`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+let controlFill: NopeRGB
+```
+
+The fill of unselected buttons.
+
+## `NopeThemePalette/fillStepAway`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let fillStepAway: Double
+```
+
+The same share for the fill of unselected buttons.
+
+## `NopeThemePalette/fillStepToward`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let fillStepToward: Double
+```
+
+The same share for the fill of unselected buttons: Standard's `#333333`.
+
+## `NopeThemePalette/idleShare`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let idleShare: Double
+```
+
+Where idle drive words and tile names start: Standard's 83% gray.
+
+## `NopeThemePalette/init(background:foreground:accent:)`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+init(background: NopeRGB, foreground: NopeRGB, accent: NopeRGB? = nil)
+```
+
+Works out the palette of two colors.
+
+Rows, fills and panels step the background away from the text color (lighter under dark
+text, darker under light text), so text keeps its contrast on them; a background with no
+room to step away steps toward the text color instead, as 1.0.0 does. Secondary text and
+idle words are the text color mixed toward the background, raised in steps of 0.01 until
+secondary text keeps 4.5:1 on the background, rows, button fills and the backing over the picture.
+
+- Parameters:
+  - background: The background.
+  - foreground: The color for text and buttons.
+  - accent: A separate accent, or `nil` for the text color.
+
+## `NopeThemePalette/label`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+let label: NopeRGB
+```
+
+Text and symbols, the shutter, and outlines added by Increase Contrast.
+
+## `NopeThemePalette/labelSecondary`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+let labelSecondary: NopeRGB
+```
+
+Secondary text.
+
+## `NopeThemePalette/minimumStep`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let minimumStep: Double
+```
+
+The contrast a step away must have with the background to be used: 1.12:1.
+
+## `NopeThemePalette/panel`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+let panel: NopeRGB
+```
+
+Panels drawn over the picture, solid.
+
+## `NopeThemePalette/panelBackingOpacity`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let panelBackingOpacity: Double
+```
+
+The opacity of the panel color over the picture in the backing behind cards, readouts and
+the Q panel: 90% (`NopeMaterial.backingDimming` in DesignTokens.swift). The rest is the
+scene, so the backing's worst cases are the panel at 90% over white and over black.
+
+## `NopeThemePalette/panelStepAway`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let panelStepAway: Double
+```
+
+The same share for panels over the picture.
+
+## `NopeThemePalette/panelStepToward`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let panelStepToward: Double
+```
+
+The same share for panels over the picture.
+
+## `NopeThemePalette/row`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+let row: NopeRGB
+```
+
+The rows of settings pages.
+
+## `NopeThemePalette/rowStepAway`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let rowStepAway: Double
+```
+
+The share of the way from the background to the extreme away from the text color for
+settings rows, when that step stands apart from the background (``minimumStep``).
+
+## `NopeThemePalette/rowStepToward`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let rowStepToward: Double
+```
+
+The share toward the text color for rows when a step away has no room: black under light
+text or white under dark text. Standard's `#1C1C1C` (the system draws `#1C1C1E`).
+
+## `NopeThemePalette/secondaryGrounds`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+var secondaryGrounds: [NopeRGB] { get }
+```
+
+The colors secondary text is drawn on in this palette (``secondaryGrounds``).
+
+## `NopeThemePalette/secondaryGrounds(background:row:controlFill:panel:)`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static func secondaryGrounds(background: NopeRGB, row: NopeRGB, controlFill: NopeRGB, panel: NopeRGB) -> [NopeRGB]
+```
+
+Every color secondary text is drawn on: the background, rows, the fill of buttons, and
+the two worst cases of the backing over the picture (the panel at ``panelBackingOpacity``
+over white and over black), each mixed per sRGB component.
+
+- Parameters:
+  - background: The background.
+  - row: The rows of settings pages.
+  - controlFill: The fill of unselected buttons.
+  - panel: The panel color over the picture.
+- Returns: The colors, in that order.
+
+## `NopeThemePalette/secondaryMinimum`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let secondaryMinimum: Double
+```
+
+The contrast secondary text keeps on every color it is drawn on (``secondaryGrounds``):
+4.5:1 (WCAG 2.2, 1.4.3).
+
+## `NopeThemePalette/secondaryShare`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let secondaryShare: Double
+```
+
+Where secondary text starts, as a share of the way from the background to the text color:
+Standard's 69% gray.
+
+## `NopeThemePalette/selectedFill`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+let selectedFill: NopeRGB
+```
+
+The fill of a selected or on control: the text color.
+
+## `NopeThemePalette/selectedLabel`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+let selectedLabel: NopeRGB
+```
+
+The label on ``selectedFill``: the background.
+
+## `NopeThemePalette/selectedLabelSecondary`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+let selectedLabelSecondary: NopeRGB
+```
+
+A tile's name on a selected tile.
+
+## `NopeThemePalette/selectedSecondaryShare`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let selectedSecondaryShare: Double
+```
+
+Where a tile's name on a selected tile starts, as a share of the way from the selected
+label (the background) to the selected fill (the text color).
+
+## `NopeThemePalette/separator`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+let separator: NopeRGB
+```
+
+The separators between rows of settings pages: the text color mixed into ``row``.
+
+## `NopeThemePalette/separatorShare`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let separatorShare: Double
+```
+
+The share of the way from the row color to the text color for the separators between
+rows: Standard's `#373737` on `#1C1C1C` (the system draws `#38383A`).
+
+## `NopeThemePalette/stripIdle`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+let stripIdle: NopeRGB
+```
+
+Unselected drive words and tile names.
+
+## `NopeThemeState`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+enum NopeThemeState
+```
+
+The theme the interface draws with now (``NopeTheme/resolved(chosen:isNightMode:)``), read by
+the design tokens (`NopeColor` in Sources/NopeUI/DesignTokens.swift).
+
+The drawn theme is observable (`Observation`): a SwiftUI view whose body reads a color token
+reads ``drawn`` through it, so it is drawn again when the theme changes, with no change of the
+view's identity. An open sheet, clean view, an open dial and the camera session stay as they
+were (release-1.1.md, 13.10 and 13.12, item 1).
+
+In 1.1.0's first part only Standard is drawn: nothing in the app sets another theme, so every
+screen draws exactly as 1.0.0 does. The setting that chooses a theme calls
+``draw(_:isNightMode:)`` whenever it or Night Mode changes.
+
+## `NopeThemeState/Store`
+
+internal, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+final class Store
+```
+
+The drawn theme and its palette, behind a lock because the tokens are read from any
+thread, with observation done by hand so that each read and write is both locked and
+tracked. Internal, so the tests can use a store of their own and never change what the
+rest of the tests draw.
+
+## `NopeThemeState/Store/draw(_:isNightMode:)`
+
+internal, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+@MainActor func draw(_ chosen: NopeTheme, isNightMode: Bool)
+```
+
+Sets the theme to draw, and tells observers only when it changes.
+
+- Parameters:
+  - chosen: The person's theme.
+  - isNightMode: Whether Night Mode is on.
+
+## `NopeThemeState/Store/drawn`
+
+internal, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+var drawn: (theme: NopeTheme, palette: NopeThemePalette) { get }
+```
+
+The theme drawn now and its palette; a tracked read.
+
+## `NopeThemeState/Store/init()`
+
+internal, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+init()
+```
+
+Creates a store that draws Standard.
+
+## `NopeThemeState/draw(_:isNightMode:)`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+@MainActor static func draw(_ chosen: NopeTheme, isNightMode: Bool)
+```
+
+Sets the theme to draw: the chosen theme, or Standard in Night Mode. Views that read a
+token are drawn again only when the drawn theme changes. Called on the main actor, where
+SwiftUI draws; readers on any thread take the lock.
+
+- Parameters:
+  - chosen: The person's theme.
+  - isNightMode: Whether Night Mode is on.
+
+## `NopeThemeState/drawn`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static var drawn: (theme: NopeTheme, palette: NopeThemePalette) { get }
+```
+
+The theme drawn now and its palette, worked out once when the theme is set. Reading it
+inside an observation (a SwiftUI body, `withObservationTracking`) tracks it.
+
+## `NopeThemeState/shared`
+
+internal, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let shared: NopeThemeState.Store
+```
+
+The one store the tokens read.
 
 ## `OutputColorSpace`
 
@@ -24003,8 +27815,8 @@ public, declared in `Sources/NopeCore/OverlayOptions.swift`
 var showsLevel: Bool
 ```
 
-Whether the level is shown: a horizon bar, or a top-down level when the device points
-straight down.
+Whether the level is shown: a horizon bar, or a two-axis level when the device points
+straight down or straight up (issue #152).
 
 ## `OverlayOptions/showsLiveReadout`
 
@@ -24097,6 +27909,177 @@ let takenAt: Date
 ```
 
 When the shutter took the frame.
+
+## `PendingPhoto`
+
+public, declared in `Sources/NopeCore/PendingPhoto.swift`
+
+```swift
+struct PendingPhoto
+```
+
+A photo the camera has returned that is not saved yet, or whose save just failed: what the
+Last Photo spot shows between the capture and the result (issue #129; design release-1.1.md,
+3.2 to 3.4).
+
+The rule it serves: feedback at capture says a photo was taken; only a confirmed save says it
+was saved. A pending photo is never in ``SessionPhotos``, so it can't be paged to in the
+viewer or opened in Photo Details, and nothing about it says "saved". ``CameraModel`` sets it
+when the camera returns a photo (``CameraModel/pendingPhoto``) and clears it when the save is
+confirmed; a failed save leaves it ``Phase/notSaved`` until the next capture.
+
+``CameraModel/captureStatus`` keeps its documented meaning: an interface that ignores this
+type still shows a correct, if plainer, saving state.
+
+## `PendingPhoto/Phase`
+
+public, declared in `Sources/NopeCore/PendingPhoto.swift`
+
+```swift
+enum Phase
+```
+
+Where the photo's save stands.
+
+## `PendingPhoto/Phase/notSaved`
+
+public, declared in `Sources/NopeCore/PendingPhoto.swift`
+
+```swift
+case notSaved
+```
+
+The save failed. Show the preview dimmed with a warning mark, read as "Last photo, not
+saved", for exactly as long as the interface shows the failure's message; then the
+last saved photo (decision 9).
+
+## `PendingPhoto/Phase/saving`
+
+public, declared in `Sources/NopeCore/PendingPhoto.swift`
+
+```swift
+case saving
+```
+
+The photo's files are being built, checked and added. Show the preview dimmed, with a
+ring, read as "Last photo, saving", and not openable.
+
+## `PendingPhoto/announcesSaving(after:)`
+
+public, declared in `Sources/NopeCore/PendingPhoto.swift`
+
+```swift
+func announcesSaving(after elapsed: Duration) -> Bool
+```
+
+Whether VoiceOver should be told "Photo taken. Saving." once the photo has been saving
+for a time: it is still saving, its series doesn't forbid per-photo speech, and the time
+is at least ``savingAnnouncementDelay``. An interface waits that long from when it first
+sees the photo (its ``number``) and asks once, so it is said at most once per photo.
+
+The model reads no clock for it, so taking a photo reads the clock exactly as in 1.0.0
+and the capture timings of Photo Details are unchanged.
+
+- Parameter elapsed: How long the photo has been saving.
+- Returns: Whether to announce it.
+
+## `PendingPhoto/announcesSlowSave`
+
+public, declared in `Sources/NopeCore/PendingPhoto.swift`
+
+```swift
+let announcesSlowSave: Bool
+```
+
+Whether a slow save is announced: `false` for a photo of an interval series or an astro
+run, which have no per-photo speech (docs/design/BURST.md; design 3.3).
+
+## `PendingPhoto/fail(dropsPreview:)`
+
+internal, declared in `Sources/NopeCore/PendingPhoto.swift`
+
+```swift
+mutating func fail(dropsPreview: Bool)
+```
+
+Marks the save as failed.
+
+- Parameter dropsPreview: Whether to drop the preview: when the files failed the metadata
+  check, nothing of the photo is kept (design 3.2).
+
+## `PendingPhoto/init(number:preview:announcesSlowSave:isBracket:)`
+
+public, declared in `Sources/NopeCore/PendingPhoto.swift`
+
+```swift
+init(number: Int, preview: PhotoThumbnail?, announcesSlowSave: Bool = true, isBracket: Bool = false)
+```
+
+Creates a pending photo that is saving.
+
+- Parameters:
+  - number: The photo's number, from 1.
+  - preview: The camera's preview, or `nil` for the neutral tile.
+  - announcesSlowSave: Whether a save longer than ``savingAnnouncementDelay`` is announced.
+  - isBracket: Whether it stands for a bracket's frames.
+
+## `PendingPhoto/isBracket`
+
+public, declared in `Sources/NopeCore/PendingPhoto.swift`
+
+```swift
+let isBracket: Bool
+```
+
+Whether it stands for an exposure bracket's frames (its newest one), which a slow save
+announces in the plural: "Photos taken. Saving." (the owner, 2026-11-29).
+
+## `PendingPhoto/number`
+
+public, declared in `Sources/NopeCore/PendingPhoto.swift`
+
+```swift
+let number: Int
+```
+
+The photo's number among the photos the camera returned since the model was created,
+from 1. Two pending photos with the same preview are told apart by it.
+
+## `PendingPhoto/phase`
+
+public, declared in `Sources/NopeCore/PendingPhoto.swift`
+
+```swift
+var phase: Phase { get }
+```
+
+Where the save stands.
+
+## `PendingPhoto/preview`
+
+public, declared in `Sources/NopeCore/PendingPhoto.swift`
+
+```swift
+var preview: PhotoThumbnail? { get }
+```
+
+The camera's own preview of the photo (``CapturedPhoto/preview``), or `nil` for the
+neutral Saving tile: the camera delivered none, the photo is a burst's frame, the app was
+in the background, or the save failed the metadata check, which drops it.
+
+Privacy: memory only, never written anywhere.
+
+## `PendingPhoto/savingAnnouncementDelay`
+
+public, declared in `Sources/NopeCore/PendingPhoto.swift`
+
+```swift
+static let savingAnnouncementDelay: Duration
+```
+
+How long a save may run before VoiceOver is told "Photo taken. Saving.": 1 second
+(decision 11; design 3.3). A quicker save gets only the saved sentence, so the usual photo
+has one announcement, as in 1.0.0.
 
 ## `PendingShortcut`
 
@@ -24346,8 +28329,9 @@ let unsignedReason: SignatureStatus.UnsignedReason?
 ```
 
 Why the result's photos aren't all signed, when ``result`` is
-``WatchResult/saved(isSigned:)`` with `false` or ``WatchResult/savedSeveral(allSigned:)``
-with `false`; otherwise `nil`. It is also `nil` from a phone app that doesn't send it.
+``WatchResult/saved(isSigned:)`` with `false`, ``WatchResult/savedSeveral(allSigned:)``
+with `false` or ``WatchResult/savedBurst(_:)`` whose photos aren't all signed; otherwise
+`nil`. It is also `nil` from a phone app that doesn't send it.
 
 Signing is the person's choice and off by default (issue #80), so an interface shows
 ``SignatureStatus/UnsignedReason/turnedOff`` as plain status, and any other reason as a
@@ -25111,12 +29095,12 @@ let format: PhotoFormat
 
 The file's format.
 
-## `PhotoDetails/File/init(format:byteCount:pixelWidth:pixelHeight:bitDepth:colorFilterPattern:blackLevels:whiteLevels:storesLensCorrections:processing:contentCredentials:contents:entries:rawStructure:colorSpace:quality:)`
+## `PhotoDetails/File/init(format:byteCount:pixelWidth:pixelHeight:bitDepth:colorFilterPattern:blackLevels:whiteLevels:storesLensCorrections:processing:contentCredentials:contents:entries:rawStructure:colorSpace:quality:preview:)`
 
 public, declared in `Sources/NopeCore/PhotoDetails.swift`
 
 ```swift
-init(format: PhotoFormat, byteCount: Int, pixelWidth: Int?, pixelHeight: Int?, bitDepth: Int?, colorFilterPattern: String?, blackLevels: [Double], whiteLevels: [Double], storesLensCorrections: Bool, processing: Processing, contentCredentials: ContentCredentialsSummary?, contents: [String], entries: [TagEntry] = [], rawStructure: RAWStructure? = nil, colorSpace: OutputColorSpace? = nil, quality: CompressionQuality? = nil)
+init(format: PhotoFormat, byteCount: Int, pixelWidth: Int?, pixelHeight: Int?, bitDepth: Int?, colorFilterPattern: String?, blackLevels: [Double], whiteLevels: [Double], storesLensCorrections: Bool, processing: Processing, contentCredentials: ContentCredentialsSummary?, contents: [String], entries: [TagEntry] = [], rawStructure: RAWStructure? = nil, colorSpace: OutputColorSpace? = nil, quality: CompressionQuality? = nil, preview: Preview? = nil)
 ```
 
 Creates a file's details.
@@ -25138,6 +29122,7 @@ Creates a file's details.
   - rawStructure: A DNG's structure, or `nil`.
   - colorSpace: A developed copy's color space, or `nil`.
   - quality: A developed copy's compression quality, or `nil`.
+  - preview: A DNG's preview, or `nil`.
 
 ## `PhotoDetails/File/megapixels`
 
@@ -25181,6 +29166,17 @@ var places: [TagEntry.Place] { get }
 ```
 
 The places that hold entries, in ``TagEntry/Place`` order.
+
+## `PhotoDetails/File/preview`
+
+public, declared in `Sources/NopeCore/PhotoDetails.swift`
+
+```swift
+let preview: Preview?
+```
+
+A DNG's preview for file browsers, as the read-back found it (issue #131); `nil` for
+a DNG saved without one, and for HEIF and JPEG.
 
 ## `PhotoDetails/File/processing`
 
@@ -25647,6 +29643,68 @@ let separateFormat: PhotoFormat?
 ```
 
 The copy saved as a photo of its own, or `nil`.
+
+## `PhotoDetails/Preview`
+
+public, declared in `Sources/NopeCore/PhotoDetailsValues.swift`
+
+```swift
+struct Preview
+```
+
+A DNG's preview for file browsers, as What's in This Photo names it (issue #131;
+docs/design/release-1.1.md, section 19): "JPEG, 1024 px", and its share of the file's size.
+Both are read back from the saved file. The preview is a processed picture inside the RAW
+file, so it is named wherever the file's contents are listed, and never called the photo.
+
+## `PhotoDetails/Preview/byteCount`
+
+public, declared in `Sources/NopeCore/PhotoDetailsValues.swift`
+
+```swift
+let byteCount: Int
+```
+
+The preview's size in the file, in bytes.
+
+## `PhotoDetails/Preview/init(_:)`
+
+internal, declared in `Sources/NopeCore/PhotoDetailsValues.swift`
+
+```swift
+init?(_ preview: MetadataInventory.EmbeddedPreview?)
+```
+
+The details of a preview the read-back found, or `nil` without one or without its size.
+
+The read-back accepts only a JPEG preview (``DNGPreviewRules``), so its format isn't
+kept.
+
+- Parameter preview: The read-back's preview, or `nil`.
+
+## `PhotoDetails/Preview/init(longestSide:byteCount:)`
+
+public, declared in `Sources/NopeCore/PhotoDetailsValues.swift`
+
+```swift
+init(longestSide: Int, byteCount: Int)
+```
+
+Creates the preview's details.
+
+- Parameters:
+  - longestSide: The longest side, in pixels.
+  - byteCount: The size in bytes.
+
+## `PhotoDetails/Preview/longestSide`
+
+public, declared in `Sources/NopeCore/PhotoDetailsValues.swift`
+
+```swift
+let longestSide: Int
+```
+
+The preview's longest side, in pixels.
 
 ## `PhotoDetails/Processing`
 
@@ -27889,7 +31947,11 @@ The order is fixed, and each step is a protocol so the whole pipeline is tested 
 1. Build the files. A Bayer RAW photo's DNG already has its metadata built from the
    allowlist by the capture backend; HEIF and JPEG are developed from it
    (``PhotoDeveloping``). A lens without RAW gives its processed fallback file.
-2. Read each file back (``MetadataReading``) and check it with ``MetadataVerifier``.
+2. Give the DNG its preview for file browsers (``DNGPreviewing``, issue #131), when the
+   developer can make one, and read it back. A preview that can't be made, or a file with it
+   that fails the read-back, leaves the DNG as the camera wrote it: the photo is saved
+   without a preview. The RAW image data is the same either way, which the read-back checks.
+   Then read each file back (``MetadataReading``) and check it with ``MetadataVerifier``.
    Any violation rejects the whole photo: nothing is saved (AGENTS.md, "Fail closed").
 3. Sign each file (``PhotoSigning``), when signing is on and a signer exists, and check the
    signed file the same way. A signed file that fails is never saved: the unsigned file,
@@ -28812,6 +32874,214 @@ case unreadable
 
 The preset can't be read, so nothing changed.
 
+## `PrivacyCoverRule`
+
+public, declared in `Sources/NopeCore/PrivacyCoverRule.swift`
+
+```swift
+enum PrivacyCoverRule
+```
+
+When the privacy cover hides a screen (issue #136; `docs/design/release-1.1.md`, section 10).
+
+When the app stops being the active app, iOS keeps a picture of its last screen for the app
+switcher. Every screen that can show a photo, the live picture or a photo's details is covered
+for as long as its scene is not active, so that picture shows the cover instead: in the app
+switcher, with Control Center or the notification list pulled over the app, and under a
+system alert. "Not active" is the widest of the signals the design names (the plan, 4.5,
+R10), so the cover is drawn before the system takes its snapshot; device check 17 reads the
+snapshot itself.
+
+The rule only decides whether the cover is drawn. Capture is not affected by it: the camera
+keeps running under the cover, and a running series continues.
+
+```swift
+PrivacyCoverRule.showsCover(on: .camera, phase: .inactive)  // true
+PrivacyCoverRule.showsCover(on: .settings, phase: .inactive)  // false
+PrivacyCoverRule.showsCover(on: PrivacyCoverRule.screen(for: .needsPermission), phase: .inactive)  // false
+```
+
+## `PrivacyCoverRule/ScenePhase`
+
+public, declared in `Sources/NopeCore/PrivacyCoverRule.swift`
+
+```swift
+enum ScenePhase
+```
+
+The scene's state, as the interface reads it from the system.
+
+## `PrivacyCoverRule/ScenePhase/active`
+
+public, declared in `Sources/NopeCore/PrivacyCoverRule.swift`
+
+```swift
+case active
+```
+
+The app is in front and takes touches.
+
+## `PrivacyCoverRule/ScenePhase/background`
+
+public, declared in `Sources/NopeCore/PrivacyCoverRule.swift`
+
+```swift
+case background
+```
+
+The app is in the background.
+
+## `PrivacyCoverRule/ScenePhase/inactive`
+
+public, declared in `Sources/NopeCore/PrivacyCoverRule.swift`
+
+```swift
+case inactive
+```
+
+The app is in the foreground but not taking events: in the app switcher, under
+Control Center, the notification list or a system alert.
+
+## `PrivacyCoverRule/Screen`
+
+public, declared in `Sources/NopeCore/PrivacyCoverRule.swift`
+
+```swift
+enum Screen
+```
+
+A screen of the app, as far as the cover is concerned.
+
+## `PrivacyCoverRule/Screen/camera`
+
+public, declared in `Sources/NopeCore/PrivacyCoverRule.swift`
+
+```swift
+case camera
+```
+
+The camera screen: the live picture, the Last Photo spot and anything drawn over the
+picture. Its cover also hides the camera behind the app's own sheets.
+
+## `PrivacyCoverRule/Screen/cameraAccess`
+
+public, declared in `Sources/NopeCore/PrivacyCoverRule.swift`
+
+```swift
+case cameraAccess
+```
+
+The camera screen's pages that show no picture: first run, camera access declined and
+no camera. Never covered (owner decision on the review of #136): they hold no photo,
+and they follow the system's appearance, not the camera's black.
+
+## `PrivacyCoverRule/Screen/comparison`
+
+public, declared in `Sources/NopeCore/PrivacyCoverRule.swift`
+
+```swift
+case comparison
+```
+
+The compare view of the comparison shot (issue #55).
+
+## `PrivacyCoverRule/Screen/lightMeter`
+
+public, declared in `Sources/NopeCore/PrivacyCoverRule.swift`
+
+```swift
+case lightMeter
+```
+
+The Light Meter sheet, which shows the live picture (issue #184).
+
+## `PrivacyCoverRule/Screen/photoDetails`
+
+public, declared in `Sources/NopeCore/PrivacyCoverRule.swift`
+
+```swift
+case photoDetails
+```
+
+Photo Details ("What's in This Photo").
+
+## `PrivacyCoverRule/Screen/settings`
+
+public, declared in `Sources/NopeCore/PrivacyCoverRule.swift`
+
+```swift
+case settings
+```
+
+Settings and the camera's other sheets that show no photo (Q, Pro Tools, Appearance,
+Help). Never covered: their notices and values are not photo content, and the camera
+behind them is covered by the camera screen's cover.
+
+## `PrivacyCoverRule/Screen/share`
+
+public, declared in `Sources/NopeCore/PrivacyCoverRule.swift`
+
+```swift
+case share
+```
+
+The share step and its summary (issue #132).
+
+## `PrivacyCoverRule/Screen/viewer`
+
+public, declared in `Sources/NopeCore/PrivacyCoverRule.swift`
+
+```swift
+case viewer
+```
+
+The Last Photo viewer.
+
+## `PrivacyCoverRule/screen(for:)`
+
+public, declared in `Sources/NopeCore/PrivacyCoverRule.swift`
+
+```swift
+static func screen(for state: CameraState) -> Screen
+```
+
+Which screen the camera screen is in a camera state: ``Screen/camera`` while the camera
+starts or is ready, the states drawn in the camera's appearance; ``Screen/cameraAccess`` on
+first run, with camera access declined and with no camera.
+
+- Parameter state: The camera's state.
+- Returns: The screen, for ``showsCover(on:phase:)``.
+
+## `PrivacyCoverRule/showsCover(on:phase:)`
+
+public, declared in `Sources/NopeCore/PrivacyCoverRule.swift`
+
+```swift
+static func showsCover(on screen: Screen, phase: ScenePhase) -> Bool
+```
+
+Whether the cover is drawn over a screen.
+
+- Parameters:
+  - screen: The screen.
+  - phase: The scene's state.
+- Returns: `true` while the scene is not active on a screen that can show a photo, the
+  live picture or a photo's details; `false` while it is active, and always for
+  ``Screen/settings`` and ``Screen/cameraAccess``.
+
+## `PrivacyCoverRule/showsPhotoContent(_:)`
+
+public, declared in `Sources/NopeCore/PrivacyCoverRule.swift`
+
+```swift
+static func showsPhotoContent(_ screen: Screen) -> Bool
+```
+
+Whether a screen can show a photo, the live picture or a photo's details.
+
+- Parameter screen: The screen.
+- Returns: `false` for ``Screen/settings`` and ``Screen/cameraAccess``.
+
 ## `ProcessedFallback`
 
 public, declared in `Sources/NopeCore/ProcessedFallback.swift`
@@ -29335,6 +33605,533 @@ Whether an event at a time should be let through, and records it if so.
 - Returns: `true` for the first event and for each one at least `interval` after the
   last one let through.
 
+## `SaveFailureCount`
+
+public, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+struct SaveFailureCount
+```
+
+How many of the photos that were waiting together were not saved, for the one message that
+reports a failure while other photos were still saving (issue #129, step 3; design
+release-1.1.md, 3.4): "2 of 3 photos were not saved: …".
+
+## `SaveFailureCount/init(notSaved:total:)`
+
+public, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+init(notSaved: Int, total: Int)
+```
+
+Creates a count.
+
+- Parameters:
+  - notSaved: How many were not saved.
+  - total: How many were waiting together.
+
+## `SaveFailureCount/notSaved`
+
+public, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+let notSaved: Int
+```
+
+How many of the photos were not saved, at least 1.
+
+## `SaveFailureCount/total`
+
+public, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+let total: Int
+```
+
+How many photos were waiting together when the first of them failed, at least 2: the one
+that failed and those still saving behind it.
+
+## `SaveQueue`
+
+public, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+@MainActor final class SaveQueue
+```
+
+The single photos the camera has returned whose results haven't been reported yet: the queue
+that lets the next photo be taken while earlier ones save (issue #129, step 3; design
+release-1.1.md, 3.2 and 3.4).
+
+The rules it keeps:
+- **Capture order.** Saves run one at a time, in the order the photos were taken, so Photos
+  and the Last Photo viewer keep that order; each result is reported in the same order, and
+  never while the camera is taking the next photo, so ``CameraModel/captureStatus`` reads
+  ``CaptureStatus/capturing`` for as long as a photo is in the camera.
+- **The limit (decision 10).** At most ``mostSmallPhotos`` photos wait at sizes up to 12 MP,
+  and ``mostLargePhotos`` at larger sizes or once the system has said memory is low: a waiting
+  RAW is tens of megabytes. The shutter is unavailable at the limit, as it is during a save in
+  1.0.0. Device check 12 confirms the numbers.
+- **One message for a failure.** After a photo fails, no further photo is taken until the
+  photos behind it have their results; then one message reports how many were not saved
+  (``SaveFailureCount``). Each photo that was saved is still reported, once, in order.
+
+``CameraModel`` owns it; an interface reads ``photoCount`` for the count on the Last Photo
+spot. Privacy: the previews it keeps are memory only, and are dropped when the app leaves the
+foreground (``dropPreviews()``).
+
+## `SaveQueue/Entry`
+
+internal, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+struct Entry
+```
+
+A photo waiting for its save or for its result to be reported.
+
+## `SaveQueue/Entry/dimensions`
+
+internal, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+let dimensions: PhotoDimensions?
+```
+
+The photo's size, or `nil` for a press whose photo the camera never returned (it waits
+only to report its failure in order).
+
+## `SaveQueue/Entry/init(ticket:dimensions:pending:isSaveFinished:)`
+
+internal, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+init(ticket: Int, dimensions: PhotoDimensions?, pending: PendingPhoto? = nil, isSaveFinished: Bool)
+```
+
+Creates an entry.
+
+- Parameters:
+  - ticket: The entry's place in the queue.
+  - dimensions: The photo's size, or `nil` for a press whose photo the camera never returned.
+  - pending: The photo as the Last Photo spot shows it while it saves, or `nil`.
+  - isSaveFinished: Whether its save has finished.
+
+## `SaveQueue/Entry/isSaveFinished`
+
+internal, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+var isSaveFinished: Bool
+```
+
+Whether its save has finished, so the next photo's save may start.
+
+## `SaveQueue/Entry/pending`
+
+internal, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+var pending: PendingPhoto?
+```
+
+The photo as the Last Photo spot shows it while it saves, or `nil` for none.
+
+## `SaveQueue/Entry/ticket`
+
+internal, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+let ticket: Int
+```
+
+The entry's place in the queue, counted from 1 since the queue was made.
+
+## `SaveQueue/HeldFailure`
+
+internal, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+struct HeldFailure
+```
+
+A failure held back until the photos waiting with it have their results.
+
+## `SaveQueue/HeldFailure/firstError`
+
+internal, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+let firstError: CaptureError
+```
+
+The first failure's error, in capture order: the message's reason.
+
+## `SaveQueue/HeldFailure/init(firstError:total:notSaved:newestNotSaved:)`
+
+internal, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+init(firstError: CaptureError, total: Int, notSaved: Int, newestNotSaved: PendingPhoto? = nil)
+```
+
+Creates a held failure.
+
+- Parameters:
+  - firstError: The first failure's error, in capture order.
+  - total: How many photos were waiting when the first failure was reported.
+  - notSaved: How many of them were not saved so far.
+  - newestNotSaved: The newest photo that was not saved, or `nil`.
+
+## `SaveQueue/HeldFailure/newestNotSaved`
+
+internal, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+var newestNotSaved: PendingPhoto?
+```
+
+The newest photo that was not saved, marked as such, which the spot shows while the
+message does; `nil` when none was returned by the camera.
+
+## `SaveQueue/HeldFailure/notSaved`
+
+internal, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+var notSaved: Int
+```
+
+How many of them were not saved so far.
+
+## `SaveQueue/HeldFailure/total`
+
+internal, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+let total: Int
+```
+
+How many photos were waiting when the first failure was reported.
+
+## `SaveQueue/contains(number:)`
+
+internal, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+@MainActor func contains(number: Int) -> Bool
+```
+
+Whether the photo with this number waits in the queue.
+
+- Parameter number: A ``PendingPhoto/number``.
+- Returns: Whether it waits.
+
+## `SaveQueue/dropPreviews()`
+
+internal, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+@MainActor func dropPreviews()
+```
+
+Drops the waiting photos' previews and the memory warning, when the app leaves the
+foreground. Privacy: no preview outlasts the visit (docs/PRIVACY.md).
+
+## `SaveQueue/enqueue(dimensions:pending:)`
+
+internal, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+@MainActor func enqueue(dimensions: PhotoDimensions?, pending: PendingPhoto?) -> Int
+```
+
+Adds a photo the camera returned, or a press whose photo it didn't return, at the end.
+
+- Parameters:
+  - dimensions: The photo's size, or `nil` for a press with no photo.
+  - pending: The photo as the spot shows it, or `nil`.
+- Returns: The entry's ticket, for the calls that follow.
+
+## `SaveQueue/entries`
+
+internal, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+@MainActor var entries: [Entry] { get set }
+```
+
+The photos waiting, oldest first.
+
+## `SaveQueue/failureReported()`
+
+internal, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+@MainActor func failureReported()
+```
+
+Clears the held failure once the model has reported it, so the shutter is free again, and
+lets the failed photos' callers go on.
+
+## `SaveQueue/hasRoom(nextPhotoSize:)`
+
+public, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+@MainActor func hasRoom(nextPhotoSize: PhotoDimensions?) -> Bool
+```
+
+Whether another photo may be taken now: fewer photos wait than the limit, no failure is
+held back, and no failed press waits to be reported.
+
+- Parameter nextPhotoSize: The size the next photo will have, or `nil` when unknown.
+- Returns: Whether there is room.
+
+## `SaveQueue/heldFailure`
+
+internal, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+@MainActor var heldFailure: HeldFailure? { get set }
+```
+
+The failure held back, or `nil`.
+
+## `SaveQueue/holdsFailedPress`
+
+public, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+@MainActor var holdsFailedPress: Bool { get }
+```
+
+Whether a press whose photo the camera never returned waits to report its failure in
+order. No photo is taken until it has: after a failure the shutter stays unavailable until
+the photos still waiting have their results (design release-1.1.md, 3.4).
+
+## `SaveQueue/holdsFailure`
+
+public, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+@MainActor var holdsFailure: Bool { get }
+```
+
+Whether a failure is held back, so no photo may be taken until it is reported.
+
+## `SaveQueue/init()`
+
+public, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates an empty queue.
+
+## `SaveQueue/isCameraBusy`
+
+internal, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+@MainActor var isCameraBusy: Bool { get set }
+```
+
+Whether the camera is taking a photo: results wait until it has returned it. The model
+sets it from ``CameraModel/captureStatus``.
+
+## `SaveQueue/isEmpty`
+
+public, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+@MainActor var isEmpty: Bool { get }
+```
+
+Whether nothing waits.
+
+## `SaveQueue/isLarge(_:)`
+
+internal, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+@MainActor static func isLarge(_ dimensions: PhotoDimensions) -> Bool
+```
+
+Whether a photo of this size counts as larger than 12 MP.
+
+- Parameter dimensions: The size.
+- Returns: Whether it is above ``largestSmallPhotoPixelCount``.
+
+## `SaveQueue/isMemoryLow`
+
+public, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+@MainActor var isMemoryLow: Bool { get set }
+```
+
+Whether the system has said memory is low during this visit: the limit is
+``mostLargePhotos`` until the app next leaves the foreground ("fewer whenever the system
+reports memory pressure", decision 10).
+
+## `SaveQueue/largestSmallPhotoPixelCount`
+
+public, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+@MainActor static let largestSmallPhotoPixelCount: Int
+```
+
+The largest pixel count that is still a 12 MP photo: under 12.5 million, which states as
+12 MP when rounded to whole megapixels as cameras state them. The sensor's 12 MP readout,
+4032 × 3024, is 12.19 million pixels; the next size, 24 MP (5712 × 4284), is larger.
+
+## `SaveQueue/limit(nextPhotoSize:)`
+
+public, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+@MainActor func limit(nextPhotoSize: PhotoDimensions?) -> Int
+```
+
+The most photos that may wait now: ``mostLargePhotos`` when memory is low, a waiting photo
+is larger than 12 MP, or the next one will be; otherwise ``mostSmallPhotos``.
+
+- Parameter nextPhotoSize: The size the next photo will have, or `nil` when the lens
+  doesn't say: the waiting photos' sizes decide then.
+- Returns: The limit.
+
+## `SaveQueue/memoryIsLow()`
+
+internal, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+@MainActor func memoryIsLow()
+```
+
+Records that the system said memory is low: the limit is ``mostLargePhotos`` for the rest
+of the visit.
+
+## `SaveQueue/mostLargePhotos`
+
+public, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+@MainActor static let mostLargePhotos: Int
+```
+
+The most photos that may wait at sizes above 12 MP, or once the system has said memory is
+low: 1, as in 1.0.0, where the shutter waits for each save (decision 10).
+
+## `SaveQueue/mostSmallPhotos`
+
+public, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+@MainActor static let mostSmallPhotos: Int
+```
+
+The most photos that may wait at sizes up to 12 MP: 2 (decision 10, set by the design lead
+on 2026-11-29 as the conservative default; device check 12).
+
+## `SaveQueue/photoCount`
+
+public, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+@MainActor var photoCount: Int { get }
+```
+
+How many photos the camera returned that are still saving, as far as the person has been
+told: their result isn't reported yet. The Last Photo spot shows the count from 2
+(design string 10). A press whose photo was never returned isn't counted.
+
+## `SaveQueue/reportedFailure(_:error:notSavedPhoto:)`
+
+internal, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+@MainActor func reportedFailure(_ ticket: Int, error: CaptureError, notSavedPhoto: PendingPhoto?)
+```
+
+Records a failure being reported now, in capture order, and removes its entry. The first
+failure counts the photos waiting with it; the message waits until they have their results
+.
+
+- Parameters:
+  - ticket: The entry's ticket.
+  - error: What went wrong.
+  - notSavedPhoto: The photo as the spot shows it once not saved, or `nil` when the camera
+    returned none.
+
+Once nothing waits, the model reports ``heldFailure`` and calls ``failureReported()``.
+
+## `SaveQueue/reportedSaved(_:)`
+
+internal, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+@MainActor func reportedSaved(_ ticket: Int)
+```
+
+Removes an entry whose photo was saved and is being reported now.
+
+- Parameter ticket: The entry's ticket.
+
+## `SaveQueue/saveFinished(_:)`
+
+internal, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+@MainActor func saveFinished(_ ticket: Int)
+```
+
+Records that the entry's save has finished, and lets the next save start.
+
+- Parameter ticket: The entry's ticket.
+
+## `SaveQueue/waitForFailureReport()`
+
+internal, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+@MainActor func waitForFailureReport() async
+```
+
+Waits until the held failure has been reported (``failureReported()``).
+
+## `SaveQueue/waitForTurnToReport(_:)`
+
+internal, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+@MainActor func waitForTurnToReport(_ ticket: Int) async
+```
+
+Waits until the entry's result may be reported: every earlier result has been, and the
+camera isn't taking a photo.
+
+The turn is checked again after each wake: the caller runs a moment after it is woken, and
+the camera may have started the next photo in between. The result then waits for that
+photo too, so no result is ever reported while the camera is taking one.
+
+- Parameter ticket: The entry's ticket.
+
+## `SaveQueue/waitForTurnToSave(_:)`
+
+internal, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+@MainActor func waitForTurnToSave(_ ticket: Int) async
+```
+
+Waits until the entry's save may start: every earlier save has finished.
+
+- Parameter ticket: The entry's ticket.
+
 ## `SaveSettings`
 
 public, declared in `Sources/NopeCore/SaveSettings.swift`
@@ -29502,12 +34299,12 @@ var develop: Duration?
 
 Developing the HEIF and JPEG from the RAW, all files together.
 
-## `SaveTimings/init(capture:develop:sign:readBack:save:)`
+## `SaveTimings/init(capture:develop:sign:readBack:save:preview:)`
 
 public, declared in `Sources/NopeCore/PhotoThumbnail.swift`
 
 ```swift
-init(capture: Duration? = nil, develop: Duration? = nil, sign: Duration? = nil, readBack: Duration? = nil, save: Duration? = nil)
+init(capture: Duration? = nil, develop: Duration? = nil, sign: Duration? = nil, readBack: Duration? = nil, save: Duration? = nil, preview: Duration? = nil)
 ```
 
 Creates timings.
@@ -29518,6 +34315,7 @@ Creates timings.
   - sign: The signing time, or `nil`.
   - readBack: The read-back time, or `nil`.
   - save: The time to add to Photos, or `nil`.
+  - preview: The time to make the DNG's preview, or `nil`.
 
 ## `SaveTimings/milliseconds(_:)`
 
@@ -29531,6 +34329,18 @@ The duration in whole milliseconds, rounded to the nearest, for display.
 
 - Parameter duration: A duration.
 - Returns: The milliseconds.
+
+## `SaveTimings/preview`
+
+public, declared in `Sources/NopeCore/PhotoThumbnail.swift`
+
+```swift
+var preview: Duration?
+```
+
+Making the DNG's preview for file browsers and placing it in the file (issue #131), or
+`nil` when no preview was asked for: what the preview adds to a RAW save, which device
+check 19 measures.
 
 ## `SaveTimings/readBack`
 
@@ -30727,6 +35537,10 @@ public, declared in `Sources/NopeCore/SettingsPresets.swift`
 
 Applies a preset: every setting, then the camera's state.
 
+Shutter Sound is never stored in a preset and never changed by a saved one, so applying a
+preset never makes the phone start or stop making a sound; Factory Defaults turns it off
+(docs/plans/1.1.0.md, decision 5).
+
 Assistant Access is never stored in a preset and never changed by one; Factory Defaults
 applied in the app (`keepsPrivacySettings` false) returns it to its defaults, off and
 Every Action, and removes the tip's counter (``AssistantSession/tipCounter``). Applied through an assistant (`keepsPrivacySettings` true), the Privacy
@@ -31565,6 +36379,21 @@ case notSaved(CaptureError)
 The photo was taken but not saved, or couldn't be taken. Say that it wasn't saved, and
 that the app shows why.
 
+## `ShortcutOutcome/photoNotConfirmed`
+
+public, declared in `Sources/NopeCore/ShortcutRequest.swift`
+
+```swift
+case photoNotConfirmed
+```
+
+The request stopped waiting for its photos at its limit
+(``CameraModel/shortcutPhotoWaitSeconds(photos:exposureSeconds:)``), before they were
+taken and saved (issue #149). Nothing was canceled: the photos may still be saved, and the
+camera screen shows them as usual. Say that the photo couldn't be confirmed in time, and
+that the app shows whether it was saved; claim nothing about the photo. No photo counts as
+saved.
+
 ## `ShortcutOutcome/photoSizeSet`
 
 public, declared in `Sources/NopeCore/ShortcutRequest.swift`
@@ -31643,6 +36472,18 @@ case savedSome(saved: Int, total: Int)
 A bracket, burst or focus bracket saved some of its photos and then failed. `saved` is
 how many were saved, `total` how many were planned. Say how many of how many were saved,
 and that the app shows why the others weren't.
+
+## `ShortcutOutcome/timerFinishedWithoutPhoto`
+
+public, declared in `Sources/NopeCore/ShortcutRequest.swift`
+
+```swift
+case timerFinishedWithoutPhoto
+```
+
+The self-timer reached zero, but the photo couldn't be taken then: a photo was still
+being taken or saved, or the compare view was open (issue #149). No photo was taken. Say
+that the timer finished and no photo was taken; not that it was canceled.
 
 ## `ShortcutOutcome/timerStarted(seconds:)`
 
@@ -31794,6 +36635,38 @@ case takePhoto(PhotoShortcut)
 
 Take one photo or a burst, after an optional delay, with an optional lens.
 
+## `ShortcutShot`
+
+internal, declared in `Sources/NopeCore/CameraModel+Shortcuts.swift`
+
+```swift
+@MainActor final class ShortcutShot
+```
+
+What a request's photos recorded when they ran (issue #149): whether they began. A shot at
+the end of a countdown that didn't begin was refused, which a request answers apart from a
+canceled countdown.
+
+## `ShortcutShot/began`
+
+internal, declared in `Sources/NopeCore/CameraModel+Shortcuts.swift`
+
+```swift
+@MainActor var began: Bool
+```
+
+Whether the photos began. `false` until they run.
+
+## `ShortcutShot/init()`
+
+internal, declared in `Sources/NopeCore/CameraModel+Shortcuts.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates a record of photos that haven't run.
+
 ## `ShutterHolds`
 
 internal, declared in `Sources/NopeCore/ShutterHolds.swift`
@@ -31811,7 +36684,10 @@ A press or release that arrives late is recognized by its number:
 - a release of an earlier press than the latest is old, and is dropped: it can't end the hold
   of the press that came after it;
 - a release that arrives before its press is kept, so the press counts as already released
-  when it arrives, and no hold is left behind.
+  when it arrives, and no hold is left behind;
+- the release of a press the app ended itself (``releaseAll()`` or ``cancel(_:)``) is dropped
+  when it arrives late: the press was canceled, so its release must not act as a press of the
+  shutter (issue #154). A release with no press since the cancel is dropped too.
 
 A caller that doesn't number its presses passes `nil`: its press is the next number, and its
 release ends its latest press.
@@ -31864,7 +36740,8 @@ internal, declared in `Sources/NopeCore/ShutterHolds.swift`
 case current
 ```
 
-It ends the latest press of its source (also when that press already ended).
+It ends the latest press of its source (also when that press already ended by its own
+release).
 
 ## `ShutterHolds/Release/early`
 
@@ -31884,7 +36761,22 @@ internal, declared in `Sources/NopeCore/ShutterHolds.swift`
 case stale
 ```
 
-The release of an earlier press than the latest, dropped.
+The release of an earlier press than the latest, or of a press the app canceled,
+dropped.
+
+## `ShutterHolds/cancel(_:)`
+
+internal, declared in `Sources/NopeCore/ShutterHolds.swift`
+
+```swift
+mutating func cancel(_ source: ShutterSource) -> Bool
+```
+
+Ends the press of one source that is down, as if it were canceled, and drops its release
+when it arrives (issue #154). Nothing changes when no press of the source is down.
+
+- Parameter source: The shutter.
+- Returns: Whether a press was down and is now ended.
 
 ## `ShutterHolds/init()`
 
@@ -31946,7 +36838,8 @@ Records a release, or a cancelled press.
 - Parameters:
   - number: The number of the press it ends, or `nil` for the latest press.
   - source: The shutter.
-- Returns: Whether it ends the latest press, comes before its press, or is old.
+- Returns: Whether it ends the latest press, comes before its press, or is old: an earlier
+  press than the latest, or the latest when the app canceled it (issue #154).
 
 ## `ShutterHolds/releaseAll()`
 
@@ -31957,7 +36850,7 @@ mutating func releaseAll()
 ```
 
 Ends every press that is down, as if each came up: the app left the active state
-(issue #101).
+(issue #101). The release of each press it ends is dropped when it arrives (issue #154).
 
 ## `ShutterPhase`
 
@@ -32002,6 +36895,79 @@ case released
 ```
 
 The shutter came up.
+
+## `ShutterSoundState`
+
+public, declared in `Sources/NopeCore/DeviceCapabilities.swift`
+
+```swift
+enum ShutterSoundState
+```
+
+What Shutter Sound is for the next photo (issue #128; docs/design/release-1.1.md, section 2).
+
+The sound is always the system's own: the app ships no sound, starts no audio session and
+never changes the volume (AGENTS.md, "Hearing"). Off asks the system for a silent capture;
+on asks for nothing, so the system plays its sound by its own rules.
+
+## `ShutterSoundState/alwaysOn`
+
+public, declared in `Sources/NopeCore/DeviceCapabilities.swift`
+
+```swift
+case alwaysOn
+```
+
+The system doesn't allow silence on this device, so the sound always plays whatever the
+setting holds. An interface shows a value with the reason, not a switch.
+
+## `ShutterSoundState/asksForSilence`
+
+public, declared in `Sources/NopeCore/DeviceCapabilities.swift`
+
+```swift
+var asksForSilence: Bool { get }
+```
+
+Whether a photo taken in this state asks the system for silence
+(``CaptureRequest/silent``). Only ``off`` does; where silence isn't allowed the hardware
+never asks either way.
+
+## `ShutterSoundState/init(isOn:allowsSilentCapture:)`
+
+public, declared in `Sources/NopeCore/DeviceCapabilities.swift`
+
+```swift
+init(isOn: Bool, allowsSilentCapture: Bool)
+```
+
+The state for the person's choice on a device.
+
+- Parameters:
+  - isOn: The person's choice, ``NopeSettings/shutterSound``.
+  - allowsSilentCapture: Whether the system allows silence
+    (``DeviceCapabilities/allowsSilentCapture``).
+
+## `ShutterSoundState/off`
+
+public, declared in `Sources/NopeCore/DeviceCapabilities.swift`
+
+```swift
+case off
+```
+
+The person turned Shutter Sound off, the default: each photo asks for silence.
+
+## `ShutterSoundState/on`
+
+public, declared in `Sources/NopeCore/DeviceCapabilities.swift`
+
+```swift
+case on
+```
+
+The person turned Shutter Sound on: the app asks for nothing, and the system plays its
+sound.
 
 ## `ShutterSource`
 
@@ -32151,7 +37117,9 @@ video, and returns a small placeholder instead of a real photo. As a
 ``ManualCaptureBackend`` it accepts every control without changing anything, reports its
 ``reading`` (``placeholderReading`` by default) when readings are turned on, and returns one
 placeholder per bracket frame. As a ``LightCaptureBackend`` it reports the torch on at the level asked for, or
-``TorchStatus/unavailable`` when created with `torchAvailable: false`.
+``TorchStatus/unavailable`` when created with `torchAvailable: false`. Like a camera, it sends
+``CaptureEvent/exposureStarted`` for each photo it takes, and returns each photo with a small
+preview (``placeholderPreview``) unless created with `deliversPreview: false`.
 
 ```swift
 let backend = SimulatedCaptureBackend(
@@ -32204,7 +37172,9 @@ func captureBracket(_ request: CaptureRequest, frames: [BracketFrame]) async thr
 
 Returns one placeholder photo per frame, in the order asked for, with the frame's ISO and
 duration, or throws ``captureError``. The order is the bracket's order
-(``BracketSettings/order``), so the UI tests can check it.
+(``BracketSettings/order``), so the UI tests can check it. Each frame sends
+``CaptureEvent/exposureStarted`` and carries ``placeholderPreview`` while
+``deliversPreview`` is on.
 
 - Parameters:
   - request: The lens and format of the photos.
@@ -32247,12 +37217,14 @@ public, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
 func capturePhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto
 ```
 
-Returns a placeholder photo for the request, or throws ``captureError``.
+Returns a placeholder photo for the request, or throws ``captureError``. A photo that is
+taken first sends ``CaptureEvent/exposureStarted``, as the camera's "will capture" moment.
 
 - Parameter request: The lens and format of the photo.
 - Returns: ``placeholderPhotoData`` labeled with the request's format and lens, the
   lens's largest photo size (or ``placeholderDimensions``), 1/60 s and ISO 100; for Bayer
-  RAW, ``placeholderPhotoData`` is also the reference RAW image data.
+  RAW, ``placeholderPhotoData`` is also the reference RAW image data. It carries
+  ``placeholderPreview`` while ``deliversPreview`` is on.
 - Throws: ``captureError``.
 
 ## `SimulatedCaptureBackend/captureSeconds`
@@ -32285,6 +37257,18 @@ func currentPermission() async -> CameraPermission
 ```
 
 Returns ``permission``.
+
+## `SimulatedCaptureBackend/deliversPreview`
+
+public, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
+
+```swift
+let deliversPreview: Bool
+```
+
+Whether each photo comes with ``placeholderPreview``, as a camera's does when the app
+asks for one; `false` simulates a camera that delivers none, for the neutral Saving tile
+(issue #129).
 
 ## `SimulatedCaptureBackend/deviceCapabilities()`
 
@@ -32373,12 +37357,12 @@ let frameAnalyses: AsyncStream<FrameAnalysis>
 
 The live analyses: ``placeholderAnalysis(for:)`` each time analysis is asked for.
 
-## `SimulatedCaptureBackend/init(permission:permissionAfterRequest:capabilities:startError:captureError:eventsAfterStart:reading:readingCount:readingSequence:readingInterval:torchAvailable:comparisonError:captureSeconds:focusShortfall:)`
+## `SimulatedCaptureBackend/init(permission:permissionAfterRequest:capabilities:startError:captureError:eventsAfterStart:reading:readingCount:readingSequence:readingInterval:torchAvailable:comparisonError:captureSeconds:focusShortfall:deliversPreview:requestLog:)`
 
 public, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
 
 ```swift
-init(permission: CameraPermission, permissionAfterRequest: CameraPermission? = nil, capabilities: DeviceCapabilities = .none, startError: CaptureError? = nil, captureError: CaptureError? = nil, eventsAfterStart: [CaptureEvent] = [], reading: ExposureReading = placeholderReading, readingCount: Int = 1, readingSequence: [ExposureReading] = [], readingInterval: Double = 0, torchAvailable: Bool = true, comparisonError: CaptureError? = nil, captureSeconds: Double = 0, focusShortfall: Double = 0)
+init(permission: CameraPermission, permissionAfterRequest: CameraPermission? = nil, capabilities: DeviceCapabilities = .none, startError: CaptureError? = nil, captureError: CaptureError? = nil, eventsAfterStart: [CaptureEvent] = [], reading: ExposureReading = placeholderReading, readingCount: Int = 1, readingSequence: [ExposureReading] = [], readingInterval: Double = 0, torchAvailable: Bool = true, comparisonError: CaptureError? = nil, captureSeconds: Double = 0, focusShortfall: Double = 0, deliversPreview: Bool = true, requestLog: SimulatedRequestLog = SimulatedRequestLog())
 ```
 
 Creates a simulated backend.
@@ -32403,6 +37387,8 @@ Creates a simulated backend.
   - captureSeconds: How long taking a photo takes, in seconds. Defaults to 0.
   - focusShortfall: How far short of each focus position the simulated lens stops, from 0;
     0 by default.
+  - deliversPreview: Whether each photo comes with a preview. Defaults to `true`.
+  - requestLog: Where each request's silence is recorded. Defaults to a new log.
 
 ## `SimulatedCaptureBackend/permission`
 
@@ -32513,6 +37499,18 @@ static let placeholderPhotoData: Data
 
 The bytes of every simulated photo. They are not an image file.
 
+## `SimulatedCaptureBackend/placeholderPreview`
+
+public, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
+
+```swift
+static let placeholderPreview: PhotoThumbnail?
+```
+
+The preview returned with every simulated photo while ``deliversPreview`` is on: 4 × 3
+pixels of one warm orange, so it can't be taken for the simulated saved thumbnail's
+gray-blue.
+
 ## `SimulatedCaptureBackend/placeholderReading`
 
 public, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
@@ -32598,6 +37596,18 @@ var readingsToSend: [ExposureReading] { get }
 
 The readings sent when readings are turned on: ``readingSequence``, or ``reading``
 ``readingCount`` times.
+
+## `SimulatedCaptureBackend/requestLog`
+
+public, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
+
+```swift
+let requestLog: SimulatedRequestLog
+```
+
+Each photo or bracket request's ``CaptureRequest/silent``, in the order asked for, so a
+test can see that Shutter Sound reaches the capture (issue #128). Copies of this backend
+share it.
 
 ## `SimulatedCaptureBackend/requestPermission()`
 
@@ -32772,6 +37782,49 @@ init()
 ```
 
 Creates a simulated preview source.
+
+## `SimulatedRequestLog`
+
+public, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
+
+```swift
+final class SimulatedRequestLog
+```
+
+The requests a ``SimulatedCaptureBackend`` was asked to take, as far as Shutter Sound goes
+(issue #128): each photo or bracket request's ``CaptureRequest/silent``, in order.
+
+## `SimulatedRequestLog/init()`
+
+public, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
+
+```swift
+init()
+```
+
+Creates an empty log.
+
+## `SimulatedRequestLog/record(silent:)`
+
+internal, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
+
+```swift
+func record(silent: Bool)
+```
+
+Records one request.
+
+- Parameter silent: The request's ``CaptureRequest/silent``.
+
+## `SimulatedRequestLog/silentRequests`
+
+public, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
+
+```swift
+var silentRequests: [Bool] { get }
+```
+
+Each request's ``CaptureRequest/silent``, oldest first.
 
 ## `SteppedTime`
 
@@ -33080,6 +38133,26 @@ enum Tag
 
 Tag numbers this reader follows or uses.
 
+## `TIFFReader/Tag/bitsPerSample`
+
+internal, declared in `Sources/NopeCore/TIFFReader.swift`
+
+```swift
+static let bitsPerSample: UInt16
+```
+
+`BitsPerSample`.
+
+## `TIFFReader/Tag/compression`
+
+internal, declared in `Sources/NopeCore/TIFFReader.swift`
+
+```swift
+static let compression: UInt16
+```
+
+`Compression`.
+
 ## `TIFFReader/Tag/exifPointer`
 
 internal, declared in `Sources/NopeCore/TIFFReader.swift`
@@ -33100,6 +38173,26 @@ static let gpsPointer: UInt16
 
 The GPS directory pointer.
 
+## `TIFFReader/Tag/imageLength`
+
+internal, declared in `Sources/NopeCore/TIFFReader.swift`
+
+```swift
+static let imageLength: UInt16
+```
+
+`ImageLength`.
+
+## `TIFFReader/Tag/imageWidth`
+
+internal, declared in `Sources/NopeCore/TIFFReader.swift`
+
+```swift
+static let imageWidth: UInt16
+```
+
+`ImageWidth`.
+
 ## `TIFFReader/Tag/interoperabilityPointer`
 
 internal, declared in `Sources/NopeCore/TIFFReader.swift`
@@ -33109,6 +38202,36 @@ static let interoperabilityPointer: UInt16
 ```
 
 The interoperability directory pointer (inside the EXIF directory).
+
+## `TIFFReader/Tag/newSubFileType`
+
+internal, declared in `Sources/NopeCore/TIFFReader.swift`
+
+```swift
+static let newSubFileType: UInt16
+```
+
+`NewSubFileType`.
+
+## `TIFFReader/Tag/photometricInterpretation`
+
+internal, declared in `Sources/NopeCore/TIFFReader.swift`
+
+```swift
+static let photometricInterpretation: UInt16
+```
+
+`PhotometricInterpretation`.
+
+## `TIFFReader/Tag/samplesPerPixel`
+
+internal, declared in `Sources/NopeCore/TIFFReader.swift`
+
+```swift
+static let samplesPerPixel: UInt16
+```
+
+`SamplesPerPixel`.
 
 ## `TIFFReader/Tag/stripByteCounts`
 
@@ -33196,6 +38319,33 @@ static let fieldTypeSizes: [UInt16 : Int]
 TIFF field types and their sizes in bytes (TIFF 6.0 section 2, and type 13, IFD, from
 TIFF Technical Note 1). Unknown types are recorded with no size.
 
+## `TIFFReader/jfifThumbnailPixels(in:)`
+
+internal, declared in `Sources/NopeCore/TIFFReader.swift`
+
+```swift
+static func jfifThumbnailPixels(in jpeg: [UInt8]) -> Int
+```
+
+The pixels of the thumbnail a JPEG's JFIF segment holds: `Xthumbnail` × `Ythumbnail`, the
+13th and 14th bytes after the `JFIF\0` identifier's start (JFIF 1.02, "JFIF APP0 marker
+segment"). Every `APP0` segment before the start of scan is read, with each length
+bounds-checked; 0 when there is none or it is too short to say.
+
+- Parameter jpeg: The JPEG stream.
+- Returns: The thumbnail's pixels.
+
+## `TIFFReader/jpegCompression`
+
+internal, declared in `Sources/NopeCore/TIFFReader.swift`
+
+```swift
+static let jpegCompression: Int
+```
+
+`Compression` 7, JPEG: each strip is a complete JPEG stream (TIFF Technical Note 2; DNG
+1.7, `Compression`), the form of the app's preview (issue #131).
+
 ## `TIFFReader/maximumDirectories`
 
 internal, declared in `Sources/NopeCore/TIFFReader.swift`
@@ -33204,7 +38354,8 @@ internal, declared in `Sources/NopeCore/TIFFReader.swift`
 static let maximumDirectories: Int
 ```
 
-The most directories a file may have. The app's DNG has two (IFD0 and EXIF).
+The most directories a file may have. The app's DNG has up to four (IFD0, its preview,
+EXIF and GPS).
 
 ## `TIFFReader/maximumEntriesPerDirectory`
 
@@ -33313,6 +38464,247 @@ The person asked for the light, but the system didn't allow it or turned it off,
 example because the device is too hot. The light is off. An interface says so until the
 person turns the light off or tries again.
 
+## `WatchBurstGuard`
+
+public, declared in `Sources/NopeCore/WatchBurstGuard.swift`
+
+```swift
+@MainActor final class WatchBurstGuard
+```
+
+Ends a burst the Apple Watch started when the watch stays out of reach (issue #181;
+docs/design/release-1.1.md, 26.5).
+
+A burst started from the watch runs until Stop. If the watch stops being reachable (it is
+taken out of range, or its app closes), the phone keeps the burst running for
+``gracePeriod`` and then ends it as Stop does, so a lost link can't leave a burst running
+without a way to stop it from where the person is. If the watch is reachable again within the
+period, the burst continues. The usual limits (``DriveModel/maximumBurstFrames``, storage)
+still apply, every photo already taken is saved, and the phone's own Stop always works.
+
+The burst it ended is kept in ``lastEndedBurst``, so the phone's burst card can say why the
+burst ended (``endedByLostLink(_:)``; string 168), and the watch's summary carries
+``WatchBurstSummary/endedByLostLink``.
+
+``WatchCommandServer`` drives it: ``begin(model:isWatchReachable:)`` when a watch burst
+starts, ``reachabilityChanged(isWatchReachable:)`` from WatchConnectivity, and
+``end(_:)`` when the burst has ended.
+
+Battery rule (AGENTS.md, "Battery"): its only wait is the grace period, and only while a watch
+burst runs and the watch is out of reach.
+
+## `WatchBurstGuard/begin(model:isWatchReachable:)`
+
+internal, declared in `Sources/NopeCore/WatchBurstGuard.swift`
+
+```swift
+@MainActor func begin(model: CameraModel, isWatchReachable: Bool)
+```
+
+Starts guarding a burst the watch started. If the watch is already out of reach, the
+grace period starts at once.
+
+- Parameters:
+  - model: The camera taking the burst.
+  - isWatchReachable: Whether the watch app is reachable now.
+
+## `WatchBurstGuard/clock`
+
+internal, declared in `Sources/NopeCore/WatchBurstGuard.swift`
+
+```swift
+@MainActor let clock: NopeClock
+```
+
+The clock the grace period is measured on.
+
+## `WatchBurstGuard/end(_:)`
+
+internal, declared in `Sources/NopeCore/WatchBurstGuard.swift`
+
+```swift
+@MainActor func end(_ burst: BurstResult?) -> Bool
+```
+
+Stops guarding: the watch burst has ended.
+
+- Parameter burst: How it ended (``DriveModel/lastBurst``).
+- Returns: Whether the guard ended it.
+
+## `WatchBurstGuard/endedByLostLink(_:)`
+
+public, declared in `Sources/NopeCore/WatchBurstGuard.swift`
+
+```swift
+@MainActor func endedByLostLink(_ burst: BurstResult?) -> Bool
+```
+
+Whether the guard ended this burst because the watch's link was lost: the phone's burst
+card then says so (string 168).
+
+- Parameter burst: The burst the card shows, usually ``DriveModel/lastBurst``.
+- Returns: `true` when it is the last burst the guard ended.
+
+## `WatchBurstGuard/gracePeriod`
+
+public, declared in `Sources/NopeCore/WatchBurstGuard.swift`
+
+```swift
+@MainActor static let gracePeriod: Duration
+```
+
+How long a burst the watch started keeps running after the watch stops being reachable:
+5 seconds, provisional until device check 30 sets it (docs/plans/1.1.0.md, 4.5). The only
+place the length is written: the guard and its tests read it here, and no string holds
+it.
+
+## `WatchBurstGuard/hasEndedBurst`
+
+internal, declared in `Sources/NopeCore/WatchBurstGuard.swift`
+
+```swift
+@MainActor var hasEndedBurst: Bool { get set }
+```
+
+Whether the guard ended the running watch burst.
+
+## `WatchBurstGuard/init(clock:)`
+
+public, declared in `Sources/NopeCore/WatchBurstGuard.swift`
+
+```swift
+@MainActor init(clock: NopeClock = .system)
+```
+
+Creates a guard with no burst to watch.
+
+- Parameter clock: The clock the grace period is measured on. ``NopeClock/system`` by
+  default; tests pass one they move.
+
+## `WatchBurstGuard/isGuarding`
+
+internal, declared in `Sources/NopeCore/WatchBurstGuard.swift`
+
+```swift
+@MainActor var isGuarding: Bool { get set }
+```
+
+Whether a burst the watch started is running.
+
+## `WatchBurstGuard/isWaiting`
+
+internal, declared in `Sources/NopeCore/WatchBurstGuard.swift`
+
+```swift
+@MainActor var isWaiting: Bool { get }
+```
+
+Whether the guard's wait is running: a watch burst runs and the watch is out of reach.
+
+## `WatchBurstGuard/lastEndedBurst`
+
+public, declared in `Sources/NopeCore/WatchBurstGuard.swift`
+
+```swift
+@MainActor var lastEndedBurst: BurstResult? { get set }
+```
+
+The last burst the guard ended, as ``DriveModel/lastBurst`` reported it, or `nil` before
+it ended one.
+
+## `WatchBurstGuard/reachabilityChanged(isWatchReachable:)`
+
+internal, declared in `Sources/NopeCore/WatchBurstGuard.swift`
+
+```swift
+@MainActor func reachabilityChanged(isWatchReachable: Bool)
+```
+
+Follows the watch's reachability during a watch burst: out of reach starts the grace
+period, reachable again within it cancels it. Does nothing while no watch burst runs.
+
+- Parameter isWatchReachable: Whether the watch app is reachable now.
+
+## `WatchBurstSummary`
+
+public, declared in `Sources/NopeCore/WatchMessages.swift`
+
+```swift
+struct WatchBurstSummary
+```
+
+The phone's summary of a burst the watch started (issue #181): what its burst card shows, and
+whether every photo is signed. Only counts and times, never image data or metadata.
+
+## `WatchBurstSummary/allSigned`
+
+public, declared in `Sources/NopeCore/WatchMessages.swift`
+
+```swift
+let allSigned: Bool
+```
+
+Whether every photo saved is signed.
+
+## `WatchBurstSummary/endedByLostLink`
+
+public, declared in `Sources/NopeCore/WatchMessages.swift`
+
+```swift
+let endedByLostLink: Bool
+```
+
+Whether the phone ended the burst because the watch stayed out of reach for
+``WatchBurstGuard/gracePeriod`` (string 168).
+
+## `WatchBurstSummary/init(saved:allSigned:seconds:rate:endedByLostLink:)`
+
+public, declared in `Sources/NopeCore/WatchMessages.swift`
+
+```swift
+init(saved: Int, allSigned: Bool, seconds: Double, rate: Double?, endedByLostLink: Bool = false)
+```
+
+Creates a summary.
+
+- Parameters:
+  - saved: The photos saved.
+  - allSigned: Whether every photo saved is signed.
+  - seconds: The time from the first photo to the last, in seconds.
+  - rate: The photos a second, or `nil`.
+  - endedByLostLink: Whether the lost link ended the burst.
+
+## `WatchBurstSummary/rate`
+
+public, declared in `Sources/NopeCore/WatchMessages.swift`
+
+```swift
+let rate: Double?
+```
+
+The photos a second over the whole burst (``BurstResult/rate``), or `nil` under three
+photos.
+
+## `WatchBurstSummary/saved`
+
+public, declared in `Sources/NopeCore/WatchMessages.swift`
+
+```swift
+let saved: Int
+```
+
+The photos saved, each its own photo.
+
+## `WatchBurstSummary/seconds`
+
+public, declared in `Sources/NopeCore/WatchMessages.swift`
+
+```swift
+let seconds: Double
+```
+
+The time from the first photo to the last, in seconds.
+
 ## `WatchCameraProblem`
 
 public, declared in `Sources/NopeCore/WatchMessages.swift`
@@ -33404,7 +38796,7 @@ public, declared in `Sources/NopeCore/WatchMessages.swift`
 case cancelTimer
 ```
 
-Stops a running self-timer countdown, so no photo is taken.
+Stops a running self-timer countdown, so no photo or burst is taken.
 
 ## `WatchCommand/requestStatus`
 
@@ -33415,6 +38807,30 @@ case requestStatus
 ```
 
 Asks for the camera's status, for example when the watch app opens.
+
+## `WatchCommand/startBurst(delay:)`
+
+public, declared in `Sources/NopeCore/WatchMessages.swift`
+
+```swift
+case startBurst(delay: WatchDelay)
+```
+
+Starts a burst on the phone, as its own Start Burst does (``DriveIntent/startBurst``):
+after the delay, counted down by the phone's self-timer, photos are taken until
+``stopBurst``, the phone's Stop or shutter, or a limit ends it (issue #181). Answered only
+while the phone's camera is in Burst (``WatchStatus/burstReady``).
+
+## `WatchCommand/stopBurst`
+
+public, declared in `Sources/NopeCore/WatchMessages.swift`
+
+```swift
+case stopBurst
+```
+
+Stops the running burst after the photo being taken, as the phone's Stop does. Every photo
+already taken is saved.
 
 ## `WatchCommand/takePhoto(delay:)`
 
@@ -33443,6 +38859,11 @@ and a delay runs the camera's self-timer (``DriveIntent/startTimer(seconds:)``).
 asked for only while ``CameraModel/watchStatus`` is ``WatchStatus/ready``; otherwise the
 watch hears why at once and nothing is taken.
 
+In Burst, Start Burst from the watch is the phone's own Start Burst
+(``DriveIntent/startBurst``), after a delay counted down by the camera's self-timer, and the
+watch's Stop is the phone's Stop (``DriveIntent/stopBurst``) (issue #181). A burst the watch
+started is guarded by ``burstGuard``, which ends it when the watch stays out of reach.
+
 ```swift
 let server = WatchCommandServer(model: model, inbox: inbox, link: session)
 // When a message arrives: reply with the bytes this returns.
@@ -33452,7 +38873,20 @@ let reply = await server.reply(to: message)
 ```
 
 Battery rule (AGENTS.md, "Battery"): nothing polls. Status changes are followed with
-Observation, and a message is sent only while the watch app is reachable.
+Observation, and a message is sent only while the watch app is reachable. When the watch app
+becomes reachable, or the phone's session finishes activating, the app calls
+``watchReachabilityChanged()`` and the current status is sent at once, so the watch doesn't
+wait for its next request (issue #170).
+
+## `WatchCommandServer/burstGuard`
+
+public, declared in `Sources/NopeCore/WatchCommandServer.swift`
+
+```swift
+@MainActor let burstGuard: WatchBurstGuard
+```
+
+Ends a burst the watch started when the watch stays out of reach.
 
 ## `WatchCommandServer/inbox`
 
@@ -33464,12 +38898,12 @@ internal, declared in `Sources/NopeCore/WatchCommandServer.swift`
 
 Where photo requests go; the camera screen serves it.
 
-## `WatchCommandServer/init(model:inbox:link:)`
+## `WatchCommandServer/init(model:inbox:link:burstGuard:)`
 
 public, declared in `Sources/NopeCore/WatchCommandServer.swift`
 
 ```swift
-@MainActor init(model: CameraModel, inbox: ShortcutInbox, link: any WatchLink)
+@MainActor init(model: CameraModel, inbox: ShortcutInbox, link: any WatchLink, burstGuard: WatchBurstGuard? = nil)
 ```
 
 Creates a server.
@@ -33478,6 +38912,29 @@ Creates a server.
   - model: The camera.
   - inbox: The app's Siri and Shortcuts inbox, which the camera screen serves.
   - link: The link to the watch app.
+  - burstGuard: The guard of bursts the watch starts, which the app keeps so its burst card
+    can say why a burst ended, or `nil` for one of its own on the model's clock.
+
+## `WatchCommandServer/isCountingDownToBurst`
+
+internal, declared in `Sources/NopeCore/WatchCommandServer.swift`
+
+```swift
+@MainActor var isCountingDownToBurst: Bool { get }
+```
+
+Whether the self-timer runs before a burst the watch started, so its status is
+``WatchStatus/countingDownToBurst(secondsLeft:)``.
+
+## `WatchCommandServer/isServing`
+
+public, declared in `Sources/NopeCore/WatchCommandServer.swift`
+
+```swift
+@MainActor var isServing: Bool { get }
+```
+
+Whether the camera screen serves the watch now: ``sendStatusChanges()`` is running.
 
 ## `WatchCommandServer/lastSentStatus`
 
@@ -33532,7 +38989,10 @@ Handles a message from the watch app and returns the reply.
 
 Side effects: a ``WatchCommand/takePhoto(delay:)`` may start the self-timer, take a photo
 and add it to Photos, through the inbox; its result is sent to the watch when the photo
-ends. A ``WatchCommand/cancelTimer`` stops a running countdown.
+ends. A ``WatchCommand/startBurst(delay:)`` may start the self-timer, then takes a burst and
+adds its photos to Photos; its result is sent when the burst ends. A
+``WatchCommand/cancelTimer`` stops a running countdown, and a ``WatchCommand/stopBurst``
+a running burst.
 
 - Parameter message: The bytes the watch sent.
 - Returns: The encoded ``PhoneUpdate``: the status after the command, with a result when
@@ -33548,6 +39008,17 @@ public, declared in `Sources/NopeCore/WatchCommandServer.swift`
 
 Sends the status to the watch each time it changes, while the watch app is reachable,
 until the calling task is cancelled. Run it while the camera screen is shown.
+
+## `WatchCommandServer/status`
+
+public, declared in `Sources/NopeCore/WatchCommandServer.swift`
+
+```swift
+@MainActor var status: WatchStatus { get }
+```
+
+The camera's status for the watch: ``CameraModel/watchStatus``, with a countdown before a
+burst the watch started told apart from one before a photo.
 
 ## `WatchCommandServer/undeliveredResult`
 
@@ -33569,6 +39040,20 @@ internal, declared in `Sources/NopeCore/WatchCommandServer.swift`
 ```
 
 Why the undelivered result's photos aren't all signed (``PhoneUpdate/unsignedReason``).
+
+## `WatchCommandServer/watchReachabilityChanged()`
+
+public, declared in `Sources/NopeCore/WatchCommandServer.swift`
+
+```swift
+@MainActor func watchReachabilityChanged()
+```
+
+Sends the current status to the watch at once, while the camera screen serves it
+(``isServing``) and the watch app is reachable, also when it is the status sent last: the
+watch app may have started again since. Call it when WatchConnectivity reports a change in
+reachability (`sessionReachabilityDidChange`) and when the session finishes activating
+(issue #170; docs/design/release-1.1.md, 26.4).
 
 ## `WatchDelay`
 
@@ -33736,7 +39221,8 @@ static let version: Int
 ```
 
 The protocol version both apps must share. Increase it when a message changes in a way an
-older app can't read.
+older app can't read. Version 2 adds Start Burst and Stop, and the burst's statuses and
+summary (issue #181); a phone and a watch of versions 1 and 2 say to update both apps.
 
 ## `WatchMessageError`
 
@@ -33782,7 +39268,12 @@ status and the last result.
 The watch takes no photos and runs no timer of its own: it sends ``WatchCommand`` values to
 the iPhone app, whose camera does the capture and whose self-timer counts down. The watch
 shows what the phone reports. An interface reads ``display``, ``lastResult`` and
-``delay``, and calls ``takePhoto()``, ``cancelTimer()`` and ``refresh()``.
+``delay``, shows ``mainAction`` as its main button, and calls ``performMainAction()`` (or
+``takePhoto()``, ``startBurst()``, ``stopBurst()`` and ``cancelTimer()``) and ``refresh()``.
+In Burst the main button starts a burst on the phone and then stops it (issue #181). While it shows
+Connecting or that it can't reach the phone, it asks again on a schedule
+(``WatchRetrySchedule``) for as long as the interface runs ``keepAsking()`` and the app is
+active (``isActive``; issue #170).
 
 ```swift
 let remote = WatchRemote(link: session)
@@ -33801,6 +39292,37 @@ enum Display
 ```
 
 What the watch shows, from the link and the phone's status.
+
+## `WatchRemote/Display/burstReady`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+case burstReady
+```
+
+The phone's camera is ready in Burst (issue #181). Enable Start Burst.
+
+## `WatchRemote/Display/burstRunning(count:)`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+case burstRunning(count: Int)
+```
+
+A burst runs on the phone, with the phone's count of photos taken. Offer Stop.
+
+## `WatchRemote/Display/burstSaving(count:)`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+case burstSaving(count: Int)
+```
+
+A burst stopped and its photos are being saved, with the phone's count. Keep Start
+Burst disabled.
 
 ## `WatchRemote/Display/connecting`
 
@@ -33822,6 +39344,28 @@ case countingDown(secondsLeft: Int)
 
 The phone's self-timer runs, with the seconds left. Show, announce and offer cancel.
 
+## `WatchRemote/Display/countingDownToBurst(secondsLeft:)`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+case countingDownToBurst(secondsLeft: Int)
+```
+
+The phone's self-timer runs before a burst the watch started, with the seconds left.
+Show, announce and offer cancel.
+
+## `WatchRemote/Display/otherVersion`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+case otherVersion
+```
+
+The phone and watch apps are different versions (``WatchMessageCoding/version``), so
+neither can read the other's messages. Say to update the app on both.
+
 ## `WatchRemote/Display/phoneNotReachable`
 
 public, declared in `Sources/NopeCore/WatchRemote.swift`
@@ -33832,6 +39376,18 @@ case phoneNotReachable
 
 The iPhone app can't be reached: the phone is away, off or locked, or the app is
 closed or in the background. Say to unlock the phone and open the app.
+
+## `WatchRemote/Display/phoneNotReachableDuringBurst`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+case phoneNotReachableDuringBurst
+```
+
+The phone can't be reached while a burst the watch started was running (issue #181):
+the phone ends it if the watch stays out of reach (``WatchBurstGuard``). Say so, and
+show Stop unavailable.
 
 ## `WatchRemote/Display/ready`
 
@@ -33864,6 +39420,99 @@ case waiting
 A photo was asked for and the phone is taking or saving one, or is busy with
 another. Keep the shutter disabled.
 
+## `WatchRemote/MainAction`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+enum MainAction
+```
+
+The main button: what it does now.
+
+## `WatchRemote/MainAction/cancelTimer`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+case cancelTimer
+```
+
+Cancel Timer, while the phone's self-timer runs.
+
+## `WatchRemote/MainAction/startBurst`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+case startBurst
+```
+
+Start Burst, in Burst (issue #181).
+
+## `WatchRemote/MainAction/stopBurst`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+case stopBurst
+```
+
+Stop, while a burst runs.
+
+## `WatchRemote/MainAction/takePhoto`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+case takePhoto
+```
+
+Take Photo.
+
+## `WatchRemote/ResultAge`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+enum ResultAge
+```
+
+How long ago the last result arrived, as the watch shows it beside the result (issue
+#171): under a minute, or a number of whole minutes.
+
+## `WatchRemote/ResultAge/justNow`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+case justNow
+```
+
+Under a minute.
+
+## `WatchRemote/ResultAge/minutes(_:)`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+case minutes(Int)
+```
+
+This many whole minutes, from 1 to 29.
+
+## `WatchRemote/asksAgain`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+@MainActor var asksAgain: Bool { get }
+```
+
+Whether the status should be asked for again now: the app is active (``isActive``) and the
+watch shows Connecting or that it can't reach the phone. An interface runs
+``keepAsking()`` while this is `true`, for example in a task whose identity is this value.
+
 ## `WatchRemote/canCancelTimer`
 
 public, declared in `Sources/NopeCore/WatchRemote.swift`
@@ -33873,6 +39522,27 @@ public, declared in `Sources/NopeCore/WatchRemote.swift`
 ```
 
 Whether a countdown runs that the watch can cancel.
+
+## `WatchRemote/canStartBurst`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+@MainActor var canStartBurst: Bool { get }
+```
+
+Whether Start Burst is enabled: the phone's camera is ready in Burst and nothing is
+awaited.
+
+## `WatchRemote/canStopBurst`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+@MainActor var canStopBurst: Bool { get }
+```
+
+Whether Stop is enabled: a burst runs and the phone is reachable.
 
 ## `WatchRemote/canTakePhoto`
 
@@ -33895,6 +39565,17 @@ public, declared in `Sources/NopeCore/WatchRemote.swift`
 Asks the phone to stop its countdown, so no photo is taken. Does nothing unless
 ``canCancelTimer``.
 
+## `WatchRemote/clock`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+@MainActor let clock: NopeClock
+```
+
+The clock the asking waits on and results are dated by (``lastResultTime``). An interface
+reads it to work out a result's age.
+
 ## `WatchRemote/delay`
 
 public, declared in `Sources/NopeCore/WatchRemote.swift`
@@ -33915,17 +39596,43 @@ public, declared in `Sources/NopeCore/WatchRemote.swift`
 
 What the watch shows now.
 
-## `WatchRemote/init(link:)`
+## `WatchRemote/init(link:clock:)`
 
 public, declared in `Sources/NopeCore/WatchRemote.swift`
 
 ```swift
-@MainActor init(link: any PhoneLink)
+@MainActor init(link: any PhoneLink, clock: NopeClock = .system)
 ```
 
 Creates a model that hasn't reached the phone yet.
 
-- Parameter link: The link to the iPhone app.
+- Parameters:
+  - link: The link to the iPhone app.
+  - clock: The clock the asking again waits on (``keepAsking()``). ``NopeClock/system`` by
+    default; tests pass one they move.
+
+## `WatchRemote/isActive`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+@MainActor var isActive: Bool { get set }
+```
+
+Whether the watch app is active: in the foreground with its screen on. The interface sets
+it from the scene's phase. The status is asked for again (``keepAsking()``) only while it
+is `true`, so nothing runs with the screen off (AGENTS.md, "Battery").
+
+## `WatchRemote/isAwaitingBurst`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+@MainActor var isAwaitingBurst: Bool { get set }
+```
+
+Whether the watch started the burst it is waiting for (issue #181): from Start Burst until
+its result arrives.
 
 ## `WatchRemote/isAwaitingResult`
 
@@ -33935,7 +39642,42 @@ public, declared in `Sources/NopeCore/WatchRemote.swift`
 @MainActor var isAwaitingResult: Bool { get set }
 ```
 
-Whether a photo was asked for and its result hasn't arrived yet.
+Whether a photo or burst was asked for and its result hasn't arrived yet.
+
+## `WatchRemote/isMainActionEnabled`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+@MainActor var isMainActionEnabled: Bool { get }
+```
+
+Whether the main button can be used now. When it can't, an interface draws it as
+unavailable and keeps its label.
+
+## `WatchRemote/isOtherVersion`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+@MainActor var isOtherVersion: Bool { get set }
+```
+
+Whether the last message from the phone couldn't be read, or the phone couldn't read the
+watch's: the two apps are different versions. Cleared by the next message that reads.
+
+## `WatchRemote/keepAsking()`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+@MainActor func keepAsking() async
+```
+
+Asks the phone for its status again after 1, 2 and 4 seconds, then every 5 seconds
+(``WatchRetrySchedule``), while ``asksAgain`` is `true` (issue #170). It returns when the
+phone answers, when the app stops being active, and when the calling task is cancelled;
+the next call starts the schedule from its first delay.
 
 ## `WatchRemote/lastResult`
 
@@ -33946,7 +39688,32 @@ public, declared in `Sources/NopeCore/WatchRemote.swift`
 ```
 
 How the last photo the watch asked for ended, or `nil` before one ends. Cleared when the
-next photo is asked for.
+next photo is asked for. ``WatchResult/notUnderstood`` is never kept here: it is shown as
+``Display/otherVersion``.
+
+## `WatchRemote/lastResultAge(at:)`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+@MainActor func lastResultAge(at now: ContinuousClock.Instant) -> ResultAge?
+```
+
+How long ago the last result arrived, or `nil` when there is none to show: no result yet,
+or it arrived ``resultShownFor`` ago or longer (issue #171).
+
+- Parameter now: The time now, on the same clock as ``lastResultTime``.
+- Returns: The age, or `nil`.
+
+## `WatchRemote/lastResultTime`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+@MainActor var lastResultTime: ContinuousClock.Instant? { get set }
+```
+
+When ``lastResult`` arrived, on the clock's monotonic time, or `nil` without one.
 
 ## `WatchRemote/lastUnsignedReason`
 
@@ -33969,6 +39736,28 @@ internal, declared in `Sources/NopeCore/WatchRemote.swift`
 ```
 
 The link to the iPhone app.
+
+## `WatchRemote/mainAction`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+@MainActor var mainAction: MainAction { get }
+```
+
+What the main button does now: Cancel Timer during a countdown, Stop while a burst runs
+(also unavailable while the phone is out of reach during it), Start Burst in Burst, and
+otherwise Take Photo (docs/design/release-1.1.md, 26.3).
+
+## `WatchRemote/performMainAction()`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+@MainActor func performMainAction() async
+```
+
+Does what the main button does now (``mainAction``), when it is enabled.
 
 ## `WatchRemote/reachabilityChanged(isReachable:)`
 
@@ -34005,6 +39794,32 @@ public, declared in `Sources/NopeCore/WatchRemote.swift`
 Asks the phone for its status. Call it when the watch app opens or becomes active, and
 when the phone becomes reachable.
 
+## `WatchRemote/resultShownFor`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+@MainActor static let resultShownFor: Duration
+```
+
+How long the last result is shown after it arrived: 30 minutes (docs/design/release-1.1.md,
+26.2). It is also gone when the watch app starts again, because the model starts empty.
+
+## `WatchRemote/startBurst()`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+@MainActor func startBurst() async
+```
+
+Asks the phone to start a burst after ``delay``, as its own Start Burst does (issue
+#181). Does nothing unless ``canStartBurst``.
+
+Side effects on the phone: its self-timer may start, and photos are taken and added to
+Photos until ``stopBurst()``, the phone's own Stop or a limit ends the burst. The result
+arrives in ``lastResult`` when it ends.
+
 ## `WatchRemote/status`
 
 public, declared in `Sources/NopeCore/WatchRemote.swift`
@@ -34014,6 +39829,17 @@ public, declared in `Sources/NopeCore/WatchRemote.swift`
 ```
 
 The phone's last reported status, or `nil` before the first reply.
+
+## `WatchRemote/stopBurst()`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+@MainActor func stopBurst() async
+```
+
+Asks the phone to stop the running burst after the photo being taken. Does nothing
+unless ``canStopBurst``.
 
 ## `WatchRemote/takePhoto()`
 
@@ -34095,9 +39921,47 @@ internal, declared in `Sources/NopeCore/CameraModel+Watch.swift`
 init?(refusing status: WatchStatus)
 ```
 
-The result of asking for a photo while the camera isn't ready, or `nil` when it is.
+The result of asking for a photo while the camera isn't ready, or `nil` when it is. In
+Burst a photo is still taken: one, as a Siri request's, whatever the drive mode.
 
 - Parameter status: The camera's status when the request arrived.
+
+## `WatchResult/init(refusingBurst:)`
+
+internal, declared in `Sources/NopeCore/CameraModel+Watch.swift`
+
+```swift
+init?(refusingBurst status: WatchStatus)
+```
+
+The result of asking for a burst while the camera can't start one, or `nil` when it can
+(issue #181). A camera that is no longer in Burst answers ``notInBurst`` ("No photo
+taken.", the owner's decision of 2026-11-30); one that is busy answers "busy".
+
+- Parameter status: The camera's status when the request arrived, or when its delay ended.
+
+## `WatchResult/notConfirmed`
+
+public, declared in `Sources/NopeCore/WatchMessages.swift`
+
+```swift
+case notConfirmed
+```
+
+The phone stopped waiting for the photo before it was taken and saved (issue #149): it
+may still be saved. Say the photo can't be confirmed and to check the phone. Never says
+it was saved or that it wasn't.
+
+## `WatchResult/notInBurst`
+
+public, declared in `Sources/NopeCore/WatchMessages.swift`
+
+```swift
+case notInBurst
+```
+
+A burst was asked for, but the phone's camera is no longer in Burst: nothing was started.
+Say no photo was taken (string 164); the status line shows the camera ready.
 
 ## `WatchResult/notSaved`
 
@@ -34142,6 +40006,18 @@ case saved(isSigned: Bool)
 One photo was saved. Say "Saved and signed", or "Saved, not signed" when `isSigned` is
 false.
 
+## `WatchResult/savedBurst(_:)`
+
+public, declared in `Sources/NopeCore/WatchMessages.swift`
+
+```swift
+case savedBurst(WatchBurstSummary)
+```
+
+A burst the watch started saved two photos or more (issue #181). Say "Photos saved and
+signed", or that not all of them are signed, and show the phone's summary. A burst that
+saved one photo is ``saved(isSigned:)``.
+
 ## `WatchResult/savedSeveral(allSigned:)`
 
 public, declared in `Sources/NopeCore/WatchMessages.swift`
@@ -34153,6 +40029,253 @@ case savedSeveral(allSigned: Bool)
 An exposure bracket was saved, because bracketing is on in the phone's manual controls.
 Say "Photos saved and signed", or that not all of them are signed.
 
+## `WatchResultPresentation`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+struct WatchResultPresentation
+```
+
+How the watch presents a result (issue #171; docs/design/release-1.1.md, 26.2 and 26.7): its
+mark, which sets the symbol and the color, and the lines its Last Photo sheet shows after the
+result's words. The words themselves are the watch app's strings.
+
+Signing is the person's choice and off by default (issue #80), so photos unsigned because it
+is off are marked as plain information, and photos that couldn't be signed as a warning. Teal
+is only for photos that are all signed; the color is never the only sign.
+
+## `WatchResultPresentation/Line`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+enum Line
+```
+
+One line of the Last Photo sheet after the result's words.
+
+## `WatchResultPresentation/Line/lostLink`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+case lostLink
+```
+
+The phone ended the burst because the watch lost its connection (string 168).
+
+## `WatchResultPresentation/Line/summary(_:)`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+case summary(WatchBurstSummary)
+```
+
+The burst's summary: the photos saved, the time and the rate (string 165).
+
+## `WatchResultPresentation/Line/unsignedReason(_:)`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+case unsignedReason(SignatureStatus.UnsignedReason)
+```
+
+Why the photos aren't all signed (string 166).
+
+## `WatchResultPresentation/Mark`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+enum Mark
+```
+
+The symbol and color of a result.
+
+## `WatchResultPresentation/Mark/info`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+case info
+```
+
+The information mark, plain: saved without a signature because signing is off.
+
+## `WatchResultPresentation/Mark/seal`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+case seal
+```
+
+The seal, in teal: every photo is saved and signed.
+
+## `WatchResultPresentation/Mark/timer`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+case timer
+```
+
+The timer symbol, plain: the person canceled the timer.
+
+## `WatchResultPresentation/Mark/warning`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+case warning
+```
+
+The warning symbol, in amber: anything else.
+
+## `WatchResultPresentation/burst`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+let burst: WatchBurstSummary?
+```
+
+The burst's summary when the result is a burst's, which titles the sheet "Last Burst" and
+puts the count in the chip.
+
+## `WatchResultPresentation/init(_:unsignedReason:)`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+init(_ result: WatchResult, unsignedReason: SignatureStatus.UnsignedReason?)
+```
+
+The presentation of a result.
+
+- Parameters:
+  - result: The result.
+  - unsignedReason: Why its photos aren't all signed, or `nil` when they are or the phone
+    didn't say (a phone app from before the reason was sent): then it is a warning with no
+    reason line.
+
+## `WatchResultPresentation/init(mark:lines:burst:)`
+
+internal, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+init(mark: Mark, lines: [Line], burst: WatchBurstSummary?)
+```
+
+A presentation from its parts.
+
+- Parameters:
+  - mark: The result's mark.
+  - lines: The sheet's lines after the result's words.
+  - burst: The burst's summary, or `nil`.
+
+## `WatchResultPresentation/lines`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+let lines: [Line]
+```
+
+The sheet's lines after the result's words, in order.
+
+## `WatchResultPresentation/mark`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+let mark: Mark
+```
+
+The result's mark.
+
+## `WatchRetrySchedule`
+
+public, declared in `Sources/NopeCore/WatchRetrySchedule.swift`
+
+```swift
+struct WatchRetrySchedule
+```
+
+When the Apple Watch app asks the iPhone app for its status again while it hasn't reached the
+camera (issue #170; docs/design/release-1.1.md, 26.4): after 1, 2 and 4 seconds, and then
+every 5 seconds.
+
+``WatchRemote/keepAsking()`` waits on these delays with the model's ``NopeClock``, so the
+schedule is tested with a clock the test moves. The schedule starts again from its first delay
+each time the asking starts again (the phone answered, or the app was inactive in between).
+
+Battery rule (AGENTS.md, "Battery"): the asking runs only while the watch shows Connecting or
+that it can't reach the phone and its app is active, so it never runs with the screen off or
+once the phone has answered.
+
+```swift
+var schedule = WatchRetrySchedule()
+schedule.nextDelay()  // 1 s, then 2 s, 4 s, 5 s, 5 s, …
+```
+
+## `WatchRetrySchedule/firstDelays`
+
+public, declared in `Sources/NopeCore/WatchRetrySchedule.swift`
+
+```swift
+static let firstDelays: [Duration]
+```
+
+The first delays, in order: 1, 2 and 4 seconds, so a phone that is just slow to answer is
+reached quickly (design, 26.4).
+
+## `WatchRetrySchedule/given`
+
+public, declared in `Sources/NopeCore/WatchRetrySchedule.swift`
+
+```swift
+var given: Int { get }
+```
+
+How many delays were given since the schedule started.
+
+## `WatchRetrySchedule/init()`
+
+public, declared in `Sources/NopeCore/WatchRetrySchedule.swift`
+
+```swift
+init()
+```
+
+Creates a schedule at its first delay.
+
+## `WatchRetrySchedule/nextDelay()`
+
+public, declared in `Sources/NopeCore/WatchRetrySchedule.swift`
+
+```swift
+mutating func nextDelay() -> Duration
+```
+
+The delay before the next request, which moves the schedule on.
+
+- Returns: 1, 2 and 4 seconds for the first three requests, then 5 seconds each.
+
+## `WatchRetrySchedule/steadyDelay`
+
+public, declared in `Sources/NopeCore/WatchRetrySchedule.swift`
+
+```swift
+static let steadyDelay: Duration
+```
+
+The delay after the first ones: every 5 seconds, for as long as the asking runs (design,
+26.4).
+
 ## `WatchStatus`
 
 public, declared in `Sources/NopeCore/WatchMessages.swift`
@@ -34163,6 +40286,39 @@ enum WatchStatus
 
 What the phone's camera is doing, as the watch shows it.
 
+## `WatchStatus/burstReady`
+
+public, declared in `Sources/NopeCore/WatchMessages.swift`
+
+```swift
+case burstReady
+```
+
+The camera is running in Burst and a burst can be started (issue #181). Show Start Burst
+enabled.
+
+## `WatchStatus/burstRunning(count:)`
+
+public, declared in `Sources/NopeCore/WatchMessages.swift`
+
+```swift
+case burstRunning(count: Int)
+```
+
+A burst runs, with the photos the phone has taken so far. Offer Stop. The count is the
+phone's; the watch doesn't count.
+
+## `WatchStatus/burstSaving(count:)`
+
+public, declared in `Sources/NopeCore/WatchMessages.swift`
+
+```swift
+case burstSaving(count: Int)
+```
+
+A burst has stopped taking photos and its last ones are being saved, with the photos it
+took. Keep Start Burst disabled.
+
 ## `WatchStatus/busy`
 
 public, declared in `Sources/NopeCore/WatchMessages.swift`
@@ -34171,7 +40327,7 @@ public, declared in `Sources/NopeCore/WatchMessages.swift`
 case busy
 ```
 
-A photo, burst or series is being taken or saved. Keep the shutter disabled.
+A photo or series is being taken or saved. Keep the shutter disabled.
 
 ## `WatchStatus/countingDown(secondsLeft:)`
 
@@ -34182,6 +40338,27 @@ case countingDown(secondsLeft: Int)
 ```
 
 The self-timer runs. Show and announce the seconds left, and offer to cancel.
+
+## `WatchStatus/countingDownToBurst(secondsLeft:)`
+
+public, declared in `Sources/NopeCore/WatchMessages.swift`
+
+```swift
+case countingDownToBurst(secondsLeft: Int)
+```
+
+The self-timer runs before a burst the watch started (issue #181). Show and announce the
+seconds left, and offer to cancel.
+
+## `WatchStatus/isBurstUnderWay`
+
+internal, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+var isBurstUnderWay: Bool { get }
+```
+
+Whether a burst is counting down, running or saving.
 
 ## `WatchStatus/ready`
 

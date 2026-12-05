@@ -389,7 +389,7 @@ struct CameraReadyView: View {
         .task(id: model.pendingPhoto?.number) { await announceSlowSave() }
         // A failed photo goes with its message, whichever way the message closes (decision 9).
         .onChange(of: bannerError == nil) { _, isClosed in
-            if isClosed { model.dropNotSavedPhoto() }
+            if isClosed { Task { await model.send(.dismissFailure) } }
         }
         .onChange(of: model.selectedLensID, initial: true) { _, id in
             openControl = nil
