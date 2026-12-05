@@ -81,8 +81,9 @@ public enum LockScreenCopyOutcome: Equatable, Sendable {
 /// ``state`` is ``State/notReceived(_:)``; the notice is drawn from this object and holds no
 /// rule of its own.
 ///
-/// - A hand-off that is still running when the next one starts is replaced: only the newest
-///   decides the state.
+/// - Hand-offs run one at a time. One that is still running when the next one starts is
+///   replaced: the next waits for it, then sends the settings as they are, and only the newest
+///   decides the state. One replaced before it began sends nothing.
 /// - The state changes only when a hand-off has finished, never while it runs, so no notice
 ///   flashes up on a change (``isChecking``).
 /// - A failed or oversized hand-off is never reported as current.
@@ -172,6 +173,10 @@ public final class LockScreenCopyStatus {
     /// Counts hand-offs, so a result from one that was replaced is ignored.
     private var generation = 0
 
+    /// The hand-off started last, which the next one waits for: hand-offs run one at a time, so
+    /// an older copy can never be sent, or arrive, after a newer one was read back.
+    private var newest: Task<Void, Never>?
+
     /// Creates the status for a settings object.
     ///
     /// - Parameters:
@@ -226,10 +231,18 @@ public final class LockScreenCopyStatus {
         let current = generation
         isChecking = true
         if isRetry { isTryingAgain = true }
-        return Task {
+        let previous = newest
+        let task = Task {
+            // One at a time, in order. Two hand-offs running together could reach the system out
+            // of order: the newer copy read back and confirmed, then replaced by the older one.
+            await previous?.value
+            // Replaced while it waited: the newest hand-off sends the settings as they are now.
+            guard current == generation else { return }
             let outcome = await LockScreenCopyOutcome.handOver(makeSnapshot, using: handOff)
             finish(outcome, generation: current)
         }
+        newest = task
+        return task
     }
 
     /// Sets the state from the newest hand-off's outcome, and what VoiceOver says about it.
@@ -286,13 +299,23 @@ extension NopeSettings {
 }
 
 /// The settings copy as the Lock Screen camera's `appContext` holds it: the snapshot's values
-/// compressed with zlib (Foundation, `NSData.compressed(using:)`), so the full copy stays well
-/// under half of Apple's four KB (issue #134). Uncompressed, every setting at its longest value
-/// was about 2.5 KB once encoded, over the half the size test allows.
+/// compressed with zlib (Foundation, `NSData.compressed(using:)`), with their length and a
+/// checksum, so the full copy stays well under half of Apple's four KB (issue #134). Uncompressed,
+/// every setting at its longest value was about 2.5 KB once encoded, over the half the size test
+/// allows.
+///
+/// Foundation's zlib form is a bare deflate stream with no checksum of its own, and a damaged
+/// stream can still decompress to a property list with other values. So the copy carries the
+/// length and a checksum of the values, and one that doesn't match is unreadable: the Lock Screen
+/// camera then uses its first-launch settings (``NopeSettings/applyLockScreenCopy(_:)``), never
+/// values nobody chose. The checksum finds damage; it is not a signature.
 ///
 /// It reads the uncompressed form of 1.0.0 too (a ``NopeSettingsSnapshot`` encoded as is), so after
-/// an update the Lock Screen camera keeps the copy it had until the app hands it a new one. What
-/// it holds is unchanged: the same values as ``NopeSettings/makeSnapshot()``.
+/// an update the Lock Screen camera keeps the copy it had until the app hands it a new one. The
+/// two forms share no key: a copy with ``CodingKeys/compressed`` is the compressed form, and any
+/// other is read as 1.0.0's or not at all. 1.0.0's Lock Screen camera finds no key it knows in
+/// the compressed form, so it would use its first-launch settings. What the copy holds is
+/// unchanged: the same values as ``NopeSettings/makeSnapshot()``.
 public struct LockScreenSettingsCopy: Codable, Sendable, Equatable {
     /// The settings it carries.
     public let snapshot: NopeSettingsSnapshot
@@ -301,9 +324,14 @@ public struct LockScreenSettingsCopy: Codable, Sendable, Equatable {
     private enum CodingKeys: String, CodingKey {
         /// The compressed values.
         case compressed = "z"
+        /// The length of the values before compression, in bytes.
+        case length = "n"
+        /// The checksum of the values before compression (``checksum(_:)``).
+        case checksum = "c"
     }
 
-    /// The error for compressed values that can't be decompressed.
+    /// The error for compressed values that can't be decompressed, or that don't have the length
+    /// and checksum the copy states.
     struct Unreadable: Error {}
 
     /// Wraps a snapshot.
@@ -315,16 +343,27 @@ public struct LockScreenSettingsCopy: Codable, Sendable, Equatable {
 
     /// Reads the compressed form, or the uncompressed form of 1.0.0.
     ///
+    /// The compressed values are at most ``NopeSettingsSnapshot/appContextLimit`` bytes, as
+    /// nothing larger is ever sent; more is refused before it is decompressed, which bounds what
+    /// decompression can produce (deflate expands at most about 1,000 times, so about 4 MB).
+    ///
     /// - Parameter decoder: The decoder.
     /// - Throws: A `DecodingError` when neither form is there, or ``Unreadable`` when the
-    ///   compressed values can't be decompressed.
+    ///   compressed values are too large, can't be decompressed, or don't match their length and
+    ///   checksum.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         guard let compressed = try container.decodeIfPresent(Data.self, forKey: .compressed) else {
             snapshot = try NopeSettingsSnapshot(from: decoder)
             return
         }
-        guard let values = try? (compressed as NSData).decompressed(using: .zlib) as Data else { throw Unreadable() }
+        let length = try container.decode(Int.self, forKey: .length)
+        let checksum = try container.decode(Int64.self, forKey: .checksum)
+        guard
+            compressed.count <= NopeSettingsSnapshot.appContextLimit,
+            let values = try? (compressed as NSData).decompressed(using: .zlib) as Data,
+            values.count == length, Self.checksum(values) == checksum
+        else { throw Unreadable() }
         snapshot = NopeSettingsSnapshot(values: values)
     }
 
@@ -335,10 +374,21 @@ public struct LockScreenSettingsCopy: Codable, Sendable, Equatable {
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(try (snapshot.values as NSData).compressed(using: .zlib) as Data, forKey: .compressed)
+        try container.encode(snapshot.values.count, forKey: .length)
+        try container.encode(Self.checksum(snapshot.values), forKey: .checksum)
+    }
+
+    /// A checksum of the values: 64-bit FNV-1a, as a signed number so every encoder can hold it.
+    ///
+    /// - Parameter values: The values before compression.
+    /// - Returns: The checksum.
+    static func checksum(_ values: Data) -> Int64 {
+        Int64(bitPattern: values.reduce(0xcbf2_9ce4_8422_2325 as UInt64) { ($0 ^ UInt64($1)) &* 0x0000_0100_0000_01b3 })
     }
 
     /// The size once encoded as JSON, the larger of the two encodings an `appContext` may use,
-    /// in bytes. Compare it with ``NopeSettingsSnapshot/appContextLimit``.
+    /// in bytes: the compressed values, their length and checksum, as they are sent. Compare it
+    /// with ``NopeSettingsSnapshot/appContextLimit``.
     ///
     /// - Returns: The size in bytes.
     /// - Throws: An `EncodingError` if the copy can't be encoded.

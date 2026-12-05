@@ -40,12 +40,23 @@ final class FakeLockScreenHandOff: LockScreenCopyHandOff {
     /// Whether a hand-off is held.
     var isHolding: Bool { held != nil }
 
+    /// How many hand-offs are inside ``send(_:)`` or ``readBack()`` now.
+    private var running = 0
+
+    /// The most hand-offs that were ever under way together.
+    private(set) var mostRunningTogether = 0
+
     func send(_ snapshot: NopeSettingsSnapshot) async throws {
+        running += 1
+        mostRunningTogether = max(mostRunningTogether, running)
+        defer { running -= 1 }
+        // Whether it fails is settled when the hand-off starts, as the system's would be.
+        let fails = sendFails
         if holdsNextSend {
             holdsNextSend = false
             await withCheckedContinuation { held = $0 }
         }
-        if sendFails { throw Failure() }
+        if fails { throw Failure() }
         sent.append(snapshot)
     }
 
@@ -63,6 +74,13 @@ final class FakeLockScreenHandOff: LockScreenCopyHandOff {
         held?.resume()
         held = nil
     }
+}
+
+/// Settings that change between hand-offs.
+@MainActor
+final class ChangingSettings {
+    /// The values a copy made now holds.
+    var values = Data([1])
 }
 
 @MainActor
@@ -291,16 +309,46 @@ struct LockScreenCopyTests {
         handOff.holdsNextSend = true
         handOff.sendFails = true
         let status = LockScreenCopyStatus(handOff: handOff) { Self.small }
+        // The older change's hand-off will fail, and is still running when the newer one starts.
         let older = status.settingsDidChange()
         await waitUntil { handOff.isHolding }
-        // The newer change succeeds while the older one is still running.
         handOff.sendFails = false
-        await status.settingsDidChange().value
-        #expect(status.state == .current)
-        // The older one then fails: replaced, so it changes nothing.
-        handOff.sendFails = true
+        let newer = status.settingsDidChange()
+        for _ in 0..<10 { await Task.yield() }
+        #expect(handOff.sent.isEmpty, "the newer hand-off waits for the older one")
+        #expect(status.state == .current, "nothing changes while they run")
         handOff.release()
         await older.value
+        #expect(status.state == .current, "the older one failed, but it was replaced: no notice")
+        await newer.value
+        #expect(status.state == .current)
+        #expect(!status.isChecking)
+        #expect(handOff.sent == [Self.small])
+    }
+
+    @Test func handOffsRunOneAtATimeAndTheNewestSendsTheSettingsAsTheyAre() async {
+        // Two hand-offs under way together could reach the system out of order: the newer copy
+        // read back and confirmed, then replaced by the older one, with no notice.
+        let handOff = FakeLockScreenHandOff()
+        handOff.holdsNextSend = true
+        let settings = ChangingSettings()
+        let status = LockScreenCopyStatus(handOff: handOff) { NopeSettingsSnapshot(values: settings.values) }
+        let first = status.settingsDidChange()
+        await waitUntil { handOff.isHolding }
+        settings.values = Data([2])
+        let second = status.settingsDidChange()
+        settings.values = Data([3])
+        let third = status.settingsDidChange()
+        for _ in 0..<10 { await Task.yield() }
+        #expect(handOff.sent.isEmpty)
+        handOff.release()
+        await first.value
+        await second.value
+        await third.value
+        #expect(
+            handOff.sent == [NopeSettingsSnapshot(values: Data([1])), NopeSettingsSnapshot(values: Data([3]))],
+            "the second was replaced before it began and sent nothing; the newest copy is the last one sent")
+        #expect(handOff.mostRunningTogether == 1)
         #expect(status.state == .current)
         #expect(!status.isChecking)
     }
@@ -313,12 +361,15 @@ struct LockScreenCopyTests {
         handOff.holdsNextSend = true
         let retry = try #require(status.tryAgain())
         await waitUntil { handOff.isHolding }
-        await status.settingsDidChange().value
-        #expect(!status.isTryingAgain)
-        #expect(status.announcement?.kind == .stillNotReceived)
+        let change = status.settingsDidChange()
+        #expect(status.isTryingAgain, "the button stays as it is until the change's hand-off ends")
         handOff.release()
         await retry.value
-        #expect(status.announcement?.sequence == 1, "the replaced retry says nothing more")
+        await change.value
+        #expect(!status.isTryingAgain)
+        #expect(
+            status.announcement == LockScreenCopyStatus.Announcement(kind: .stillNotReceived, sequence: 1),
+            "said once, by the change's hand-off; the replaced retry says nothing")
     }
 
     // MARK: - The app context's encoding
@@ -331,7 +382,6 @@ struct LockScreenCopyTests {
         let decoded = try JSONDecoder().decode(LockScreenSettingsCopy.self, from: encoded)
         #expect(decoded.snapshot == snapshot)
         #expect(try LockScreenSettingsCopy(snapshot).encodedSize() == encoded.count)
-        #expect(encoded.count < (try snapshot.encodedSize()), "compressed")
     }
 
     @Test func theUncompressedCopyOf100IsStillRead() throws {
@@ -341,13 +391,113 @@ struct LockScreenCopyTests {
         #expect(decoded == LockScreenSettingsCopy(snapshot))
     }
 
-    @Test func aCopyThatCantBeDecompressedIsNotRead() {
+    /// The compressed form as JSON, with a length and checksum that a test may get wrong.
+    private func encodedCopy(compressed: Data, length: Int, checksum: Int64) throws -> Data {
+        try JSONSerialization.data(withJSONObject: ["z": compressed.base64EncodedString(), "n": length, "c": checksum])
+    }
+
+    /// The values compressed as the copy compresses them.
+    private func compress(_ values: Data) throws -> Data {
+        try (values as NSData).compressed(using: .zlib) as Data
+    }
+
+    @Test func aCopyThatCantBeDecompressedIsNotRead() throws {
         #expect(throws: LockScreenSettingsCopy.Unreadable.self) {
-            try JSONDecoder().decode(LockScreenSettingsCopy.self, from: Data(#"{"z":"bm9wZQ=="}"#.utf8))
+            try JSONDecoder().decode(LockScreenSettingsCopy.self, from: Data(#"{"z":"bm9wZQ==","n":4,"c":0}"#.utf8))
         }
         #expect(throws: DecodingError.self) {
             try JSONDecoder().decode(LockScreenSettingsCopy.self, from: Data("{}".utf8))
         }
+        // The compressed form without its length and checksum is not read as either form.
+        let values = Data([1, 2, 3])
+        let withoutChecksum = try JSONSerialization.data(withJSONObject: ["z": try compress(values).base64EncodedString()])
+        #expect(throws: DecodingError.self) {
+            try JSONDecoder().decode(LockScreenSettingsCopy.self, from: withoutChecksum)
+        }
+        // With both forms' keys it is the compressed form, never 1.0.0's.
+        let both = try JSONSerialization.data(withJSONObject: [
+            "z": try compress(values).base64EncodedString(), "n": 3, "c": LockScreenSettingsCopy.checksum(values),
+            "values": Data([9]).base64EncodedString(),
+        ])
+        #expect(try JSONDecoder().decode(LockScreenSettingsCopy.self, from: both).snapshot.values == values)
+    }
+
+    @Test func aCopyThatDoesNotMatchItsLengthOrChecksumIsNotRead() throws {
+        let values = Data("the values".utf8)
+        let compressed = try compress(values)
+        let checksum = LockScreenSettingsCopy.checksum(values)
+        let good = try encodedCopy(compressed: compressed, length: values.count, checksum: checksum)
+        #expect(try JSONDecoder().decode(LockScreenSettingsCopy.self, from: good).snapshot.values == values)
+        for wrong in [
+            try encodedCopy(compressed: compressed, length: values.count + 1, checksum: checksum),
+            try encodedCopy(compressed: compressed, length: values.count, checksum: checksum ^ 1),
+            // Other values of the same length.
+            try encodedCopy(compressed: try compress(Data("the valuez".utf8)), length: values.count, checksum: checksum),
+        ] {
+            #expect(throws: LockScreenSettingsCopy.Unreadable.self) {
+                try JSONDecoder().decode(LockScreenSettingsCopy.self, from: wrong)
+            }
+        }
+    }
+
+    @Test func aDamagedOrCutOffCopyIsNeverReadAsOtherSettings() throws {
+        // Foundation's zlib form has no checksum of its own: without the copy's, most single
+        // damaged bits still decompress, to a property list with other values.
+        let settings = NopeSettings(defaults: ScratchDefaults().defaults)
+        settings.setNightMode(true)
+        settings.setSignsPhotos(true)
+        let snapshot = try settings.makeSnapshot()
+        let compressed = try compress(snapshot.values)
+        let checksum = LockScreenSettingsCopy.checksum(snapshot.values)
+        var readAsSent = 0
+        for index in compressed.indices {
+            for bit in 0..<8 {
+                var damaged = compressed
+                damaged[index] ^= UInt8(1 << bit)
+                let encoded = try encodedCopy(compressed: damaged, length: snapshot.values.count, checksum: checksum)
+                if let read = try? JSONDecoder().decode(LockScreenSettingsCopy.self, from: encoded) {
+                    #expect(read.snapshot == snapshot, "bit \(bit) of byte \(index)")
+                    readAsSent += 1
+                }
+            }
+        }
+        // A bit the stream doesn't use may leave the values as sent; nearly all are refused.
+        #expect(readAsSent < compressed.count)
+        for count in 0..<compressed.count {
+            let encoded = try encodedCopy(compressed: compressed.prefix(count), length: snapshot.values.count, checksum: checksum)
+            #expect(throws: LockScreenSettingsCopy.Unreadable.self, "cut off at \(count) bytes") {
+                try JSONDecoder().decode(LockScreenSettingsCopy.self, from: encoded)
+            }
+        }
+    }
+
+    @Test func compressedValuesOverTheLimitAreRefusedBeforeDecompression() throws {
+        // What decompression can produce is bounded by what goes in. Random bytes don't compress,
+        // so these are over the limit compressed, and otherwise a correct copy.
+        var generator = SystemRandomNumberGenerator()
+        let values = Data((0..<(NopeSettingsSnapshot.appContextLimit + 64)).map { _ in UInt8.random(in: 0...255, using: &generator) })
+        let compressed = try compress(values)
+        #expect(compressed.count > NopeSettingsSnapshot.appContextLimit)
+        let encoded = try encodedCopy(
+            compressed: compressed, length: values.count, checksum: LockScreenSettingsCopy.checksum(values))
+        #expect(throws: LockScreenSettingsCopy.Unreadable.self) {
+            try JSONDecoder().decode(LockScreenSettingsCopy.self, from: encoded)
+        }
+    }
+
+    @Test func theChecksumIsFNV1a() {
+        // Published test vectors of 64-bit FNV-1a.
+        #expect(LockScreenSettingsCopy.checksum(Data()) == Int64(bitPattern: 0xcbf2_9ce4_8422_2325))
+        #expect(LockScreenSettingsCopy.checksum(Data("a".utf8)) == Int64(bitPattern: 0xaf63_dc4c_8601_ec8c))
+        #expect(LockScreenSettingsCopy.checksum(Data("foobar".utf8)) == Int64(bitPattern: 0x8594_4171_f739_67e8))
+    }
+
+    @Test func theCopyRoundTripsAsAPropertyListToo() throws {
+        // The other encoding an app context may use.
+        let settings = NopeSettings(defaults: ScratchDefaults().defaults)
+        let snapshot = try settings.makeSnapshot()
+        let encoded = try PropertyListEncoder().encode(LockScreenSettingsCopy(snapshot))
+        #expect(try PropertyListDecoder().decode(LockScreenSettingsCopy.self, from: encoded).snapshot == snapshot)
     }
 
     // MARK: - The Lock Screen camera's side

@@ -333,6 +333,7 @@ struct NopeSettingsSnapshotTests {
 
         let size = try LockScreenSettingsCopy(full).encodedSize()
         #expect(size <= NopeSettingsSnapshot.appContextLimit / 2, "the full copy is \(size) bytes")
+        #expect(size < (try full.encodedSize()), "compressed: smaller than the form 1.0.0 wrote")
         #expect(NopeSettingsSnapshot.appContextLimit == 4096)
     }
 
