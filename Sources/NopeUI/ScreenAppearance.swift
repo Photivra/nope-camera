@@ -10,6 +10,11 @@ import SwiftUI
 /// camera (first run, camera access declined, no camera, Presets, Honesty, About and Licenses)
 /// follow the system's light or dark setting. Night mode is red on black everywhere: its style
 /// is drawn on the dark appearance.
+///
+/// A theme other than Standard (issue #138) sets the appearance of every screen, the camera's and
+/// the others alike: light when its text color is the darker of the two, so the system's sheets,
+/// menus and keyboard suit its background (`NopeTheme.prefersLightAppearance`). Standard keeps
+/// the rule above unchanged.
 enum ScreenAppearance: Equatable {
     /// Always dark: the camera screen and its own sheets.
     case camera
@@ -40,10 +45,13 @@ enum ScreenAppearance: Equatable {
     ///   - isNightMode: Whether night mode is on: always dark.
     ///   - system: The system's light or dark setting
     ///     (``SwiftUICore/EnvironmentValues/systemColorScheme``), or `nil` when it isn't known.
-    /// - Returns: `ColorScheme.dark` for the camera or in night mode, otherwise the
-    ///   system's scheme, or `nil` (no preference) when that isn't known.
-    func colorScheme(isNightMode: Bool, system: ColorScheme?) -> ColorScheme? {
+    ///   - theme: The theme drawn outside night mode; Standard when not given.
+    /// - Returns: `ColorScheme.dark` in night mode; the theme's scheme with a theme other than
+    ///   Standard; otherwise `ColorScheme.dark` for the camera and the system's scheme, or `nil`
+    ///   (no preference) when that isn't known, for the other screens.
+    func colorScheme(isNightMode: Bool, system: ColorScheme?, theme: NopeTheme = .standard) -> ColorScheme? {
         if isNightMode { return .dark }
+        if !theme.isStandard { return theme.prefersLightAppearance ? .light : .dark }
         switch self {
         case .camera: return .dark
         case .system: return system
@@ -90,9 +98,10 @@ struct ScreenAppearanceModifier: ViewModifier {
         self.isNightMode = isNightMode
     }
 
-    /// Whether the screen follows the system now: not in night mode, which is always dark.
+    /// Whether the screen follows the system now: not in night mode, which is always dark, nor
+    /// with a theme other than Standard, which sets its own appearance.
     private var followsSystem: Bool {
-        appearance == .system && !isNightMode
+        appearance == .system && !isNightMode && NopeThemeState.drawn.theme.isStandard
     }
 
     /// The system's setting the screen shows: the one it opened with in a popover.
@@ -105,7 +114,9 @@ struct ScreenAppearanceModifier: ViewModifier {
     /// - Parameter content: The content.
     func body(content: Content) -> some View {
         content
-            .preferredColorScheme(appearance.colorScheme(isNightMode: isNightMode, system: shownSystemScheme))
+            .preferredColorScheme(
+                appearance.colorScheme(
+                    isNightMode: isNightMode, system: shownSystemScheme, theme: NopeThemeState.drawn.theme))
             .onAppear { report(followsSystem) }
             .onChange(of: followsSystem) { _, follows in report(follows) }
             .onDisappear { report(false) }
@@ -161,7 +172,7 @@ struct WindowAppearanceModifier: ViewModifier {
     /// - Parameter content: The content.
     func body(content: Content) -> some View {
         // The window follows the system by itself: no scheme is named for it.
-        let scheme = appearance.colorScheme(isNightMode: isNightMode, system: nil)
+        let scheme = appearance.colorScheme(isNightMode: isNightMode, system: nil, theme: NopeThemeState.drawn.theme)
         if let windowAppearance {
             content.onChange(of: scheme, initial: true) { _, scheme in windowAppearance(.camera(scheme)) }
         } else {

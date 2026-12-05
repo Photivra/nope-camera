@@ -138,7 +138,7 @@ public struct CameraScreen<Viewfinder: View>: View {
                         .frame(width: frame.width, height: frame.height)
                         .focusMagnified(model)
                         .clipped()
-                        .colorMultiply(tintsViewfinder ? NightStyle.red : .white)
+                        .colorMultiply(tintsViewfinder ? NightStyle.red : NopeColor.unmultiplied)
                         .offset(x: frame.minX, y: frame.minY)
                         .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
                         .mask(alignment: .topLeading) {
@@ -159,9 +159,9 @@ public struct CameraScreen<Viewfinder: View>: View {
         }
         // Black whenever the camera's appearance applies, without waiting for the window's dark
         // style, so the first frame is the launch screen's black in the light appearance too
-        // (docs/design/LAUNCH-SCREEN.md, 6.1). The screens that follow the system keep its
-        // background.
-        .background(usesLaunchBackground ? AnyShapeStyle(NopeColor.launchBackground) : AnyShapeStyle(.background))
+        // (docs/design/LAUNCH-SCREEN.md, 6.1); in another theme, the theme's background. The
+        // screens that follow the system keep its background with Standard.
+        .background(usesLaunchBackground ? AnyShapeStyle(NopeColor.cameraBackground) : NopeColor.pageStyle)
         // A popover on iPad (a sheet in night mode, see AdaptivePresentation); a sheet on iPhone.
         // Night mode turned on in the popover moves Settings to the sheet at once, on the same page.
         .adaptivePresentation(isPresented: $showsSettings, prefersSheet: settings.isNightModeOn, switchesToSheet: true) {
@@ -175,7 +175,7 @@ public struct CameraScreen<Viewfinder: View>: View {
                 .frame(idealWidth: 480, idealHeight: 720)
                 // Opaque: a translucent popover lets the camera through and fails the contrast
                 // audit.
-                .presentationBackground(.background)
+                .presentationBackground(NopeColor.pageStyle)
         }
         .onChange(of: showsSettings) { _, isPresenting in
             presentsSheet(isPresenting)
@@ -225,6 +225,14 @@ public struct CameraScreen<Viewfinder: View>: View {
         // The screen stays awake and dimmed during a series and for Keep Screen On; a countdown
         // or burst stops here.
         .seriesScreen(model, settings: settings, showsSettings: showsSettings)
+        // Privacy: while the scene isn't active, the app switcher's snapshot shows the cover, not
+        // the picture, the Last Photo spot or anything over them (issue #136). Last, so it is
+        // above everything the camera draws, the series screen's dimming included; the camera
+        // behind Settings and the camera's other sheets is covered here too. The Lock Screen
+        // camera shows this screen, so it gets the same cover. Only in the camera's own states
+        // (starting and ready): first run, camera access declined and no camera show no photo
+        // and are not covered.
+        .privacyCover(PrivacyCoverRule.screen(for: model.state), isNightMode: settings.isNightModeOn)
     }
 
     /// Whether the viewfinder is drawn in night mode's red: night mode with Red Viewfinder on.
@@ -312,6 +320,6 @@ extension CameraScreen where Viewfinder == Color {
     ///   - model: The model to render.
     ///   - settings: The person's settings.
     public init(model: CameraModel, settings: NopeSettings) {
-        self.init(model: model, settings: settings) { _ in Color.black }
+        self.init(model: model, settings: settings) { _ in NopeColor.viewfinderPlaceholder }
     }
 }

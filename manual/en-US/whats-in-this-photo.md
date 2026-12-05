@@ -8,7 +8,7 @@ index: What's in This Photo; Photo Details; Every Tag > #every-tag; Show Hidden 
 screens: sheet.photoDetails
 since: 1.0.0
 claims: C6, C9, C10
-related: last-photo, details-in-each-photo, sign-each-photo, not-signed
+related: last-photo, details-in-each-photo, sign-each-photo, not-signed, compare
 tests: PhotoDetailsTests, PhotoDetailsTextTests, PhotoDetailsValuesTests, PhotoSaverDetailsTests, PhotoDetailsUITests
 ---
 
@@ -18,7 +18,10 @@ added to Photos. {ui:Only for photos taken since nope. opened: nope. can't read 
 ## Where it is {#where}
 
 - In the [Last Photo viewer](topic:last-photo): tap **{ui:Photo Details}**.
-- With VoiceOver or Voice Control: **{ui:Photo Details}** is an action of **{ui:Last Photo}**.
+
+::: gate accessibility-pass
+- With VoiceOver, **{ui:Photo Details}** is also an action of the photo in the viewer.
+:::
 
 ## What it shows {#sections}
 

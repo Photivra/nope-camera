@@ -6,7 +6,7 @@ kind: task
 keywords: shutter, take picture, capture, snap, volume button, camera control, button, haptic
 index: Shutter; Take Photo; Volume buttons, as the shutter; Camera Control, as the shutter; Last Photo, beside the shutter
 since: 1.0.0
-related: shoot-raw, last-photo, photo-not-saved, buttons
+related: shoot-raw, last-photo, photo-not-saved, buttons, open-the-camera, watch-remote
 tests: CameraModelTests, ShutterTouchesTests, ThumbnailTests, NopeAppUITests/testCaptureFailureIsExplained
 ---
 

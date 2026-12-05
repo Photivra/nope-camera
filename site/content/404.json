@@ -3,6 +3,6 @@
   "title": {"md": "Page not found · Photivra Nope Camera", "claims": ["none"]},
   "text": {
     "h1": {"md": "Page not found", "claims": ["none"]},
-    "intro": {"md": "There is no page at this address. The site has four pages:", "claims": ["none"]}
+    "intro": {"md": "There is no page at this address. These are the site’s main pages:", "claims": ["none"]}
   }
 }

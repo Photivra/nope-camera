@@ -9,7 +9,8 @@ extension CameraModel {
     /// taken for the watch only when the camera is already running, so nothing is taken later by
     /// surprise (issue #63, "Done when"). Busy follows the same rule as a Siri request: a photo
     /// being taken or saved, or a countdown, burst, interval series or astro
-    /// run.
+    /// run. A burst reports its count, running and while its last photos are saved, and a camera
+    /// in Burst that can start one is ``WatchStatus/burstReady`` (issue #181).
     public var watchStatus: WatchStatus {
         switch state {
         case .needsPermission: return .unavailable(.needsPermission)
@@ -19,8 +20,44 @@ extension CameraModel {
         case .ready: break
         }
         if let seconds = drive.countdown.remainingSeconds { return .countingDown(secondsLeft: seconds) }
+        if let burst = drive.burstProgress {
+            return burst.isSaving ? .burstSaving(count: burst.taken) : .burstRunning(count: burst.taken)
+        }
         if isTakingPhoto || isRunningSeries { return .busy }
-        return canCapture ? .ready : .unavailable(.notRunning)
+        guard canCapture else { return .unavailable(.notRunning) }
+        return isWatchBurstMode ? .burstReady : .ready
+    }
+
+    /// Whether a Start Burst from the watch starts a burst: the drive mode is Burst and the astro
+    /// helper is off, as the phone's own Start Burst requires (``DriveIntent/startBurst``).
+    var isWatchBurstMode: Bool {
+        drive.mode == .burst && !astro.isOn
+    }
+
+    /// The watch's result for a burst it started, read when the burst has ended (issue #181).
+    ///
+    /// The photos are the burst's saved photos (``lastPressPhotos``), also when a later photo
+    /// failed: those photos are in Photos, so the watch doesn't say "Not saved"; the phone shows
+    /// the failure. None saved is ``WatchResult/notSaved``; one is a photo,
+    /// ``WatchResult/saved(isSigned:)``; more is ``WatchResult/savedBurst(_:)`` with the summary
+    /// of ``DriveModel/lastBurst``.
+    ///
+    /// - Parameter endedByLostLink: Whether ``WatchBurstGuard`` ended the burst.
+    /// - Returns: The result, and why its photos aren't all signed (`nil` when they are).
+    func watchBurstResult(endedByLostLink: Bool) -> (result: WatchResult, unsignedReason: SignatureStatus.UnsignedReason?) {
+        let photos = lastPressPhotos
+        let reason = SignatureStatus.UnsignedReason(photosOf: .savedBurst(photos))
+        let allSigned = reason == nil
+        switch photos.count {
+        case 0: return (.notSaved, nil)
+        case 1: return (.saved(isSigned: allSigned), reason)
+        default:
+            let burst = drive.lastBurst
+            let summary = WatchBurstSummary(
+                saved: photos.count, allSigned: allSigned, seconds: (burst?.duration ?? .zero) / .seconds(1),
+                rate: burst?.rate, endedByLostLink: endedByLostLink)
+            return (.savedBurst(summary), reason)
+        }
     }
 }
 
@@ -66,7 +103,12 @@ extension WatchResult {
     /// Whether the result reports saved photos that aren't all signed, so a ``PhoneUpdate``
     /// carries the reason.
     var includesUnsignedPhotos: Bool {
-        self == .saved(isSigned: false) || self == .savedSeveral(allSigned: false)
+        switch self {
+        case .saved(let isSigned): !isSigned
+        case .savedSeveral(let allSigned): !allSigned
+        case .savedBurst(let summary): !summary.allSigned
+        case .notSaved, .notConfirmed, .notInBurst, .cancelled, .busy, .notTaken, .notUnderstood: false
+        }
     }
 
     /// The watch's result for how a photo request through the ``ShortcutInbox`` ended.
@@ -88,19 +130,37 @@ extension WatchResult {
             .focusRangeUnavailable, .photoSizeSet, .noPhotoSizeChoice, .presetApplied, .presetUnavailable, .timerStarted:
             self = .notSaved
         case .cancelled: self = .cancelled
-        case .busy, .busyWithEarlierRequest, .lensBusy: self = .busy
+        // Refused at zero: "The camera was busy", true in each case that refuses the shot
+        // (issue #149; docs/plans/1.1.0.md, decision 68).
+        case .busy, .busyWithEarlierRequest, .lensBusy, .timerFinishedWithoutPhoto: self = .busy
+        case .photoNotConfirmed: self = .notConfirmed
         case .cameraUnavailable(let reason): self = .notTaken(WatchCameraProblem(reason))
         }
     }
 
-    /// The result of asking for a photo while the camera isn't ready, or `nil` when it is.
+    /// The result of asking for a photo while the camera isn't ready, or `nil` when it is. In
+    /// Burst a photo is still taken: one, as a Siri request's, whatever the drive mode.
     ///
     /// - Parameter status: The camera's status when the request arrived.
     init?(refusing status: WatchStatus) {
         switch status {
-        case .ready: return nil
-        case .countingDown, .busy: self = .busy
+        case .ready, .burstReady: return nil
+        case .countingDown, .countingDownToBurst, .burstRunning, .burstSaving, .busy: self = .busy
         case .unavailable(let problem): self = .notTaken(problem)
+        }
+    }
+
+    /// The result of asking for a burst while the camera can't start one, or `nil` when it can
+    /// (issue #181). A camera that is no longer in Burst answers ``notInBurst`` ("No photo
+    /// taken.", the owner's decision of 2026-11-30); one that is busy answers "busy".
+    ///
+    /// - Parameter status: The camera's status when the request arrived, or when its delay ended.
+    init?(refusingBurst status: WatchStatus) {
+        switch status {
+        case .burstReady: return nil
+        case .ready: self = .notInBurst
+        case .unavailable(let problem): self = .notTaken(problem)
+        default: self = .busy
         }
     }
 }

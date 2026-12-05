@@ -100,9 +100,9 @@ struct HistogramView: View {
                 let height = size.height * CGFloat(share / tallest)
                 path.addRect(CGRect(x: CGFloat(index) * width, y: size.height - height, width: width, height: height))
             }
-            context.fill(path, with: .color(.white.opacity(0.85)))
+            context.fill(path, with: .color(NopeColor.pictureGuide.opacity(0.85)))
         }
-        .overlay(alignment: .bottom) { Rectangle().fill(.white.opacity(0.5)).frame(height: 1) }
+        .overlay(alignment: .bottom) { Rectangle().fill(NopeColor.pictureGuide.opacity(0.5)).frame(height: 1) }
     }
 
     /// One clipping warning: amber, with a symbol and words.
@@ -166,7 +166,7 @@ struct LiveReadoutView: View {
             ForEach(rows) { row in
                 GridRow {
                     Text(row.name)
-                        .foregroundStyle(.white.opacity(0.85))
+                        .foregroundStyle(NopeColor.label.opacity(0.85))
                     Text(row.value)
                         .foregroundStyle(NopeColor.label)
                         .monospacedDigit()

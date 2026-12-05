@@ -2,17 +2,19 @@
 // headless Chrome against the built site on 127.0.0.1. Fails on: any request to another host, a
 // cookie, storage written, a console error or a CSP violation, sideways scrolling, and any axe-core
 // violation at WCAG 2.2 A or AA, for every page in the light and dark themes and at 320 px wide.
+// The pages are every index.html of the build, so each help page is checked as it is added.
 //   node site/checks/browser-checks.mjs _site
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { Launcher } from "chrome-launcher";
 import puppeteer from "puppeteer-core";
-import { pages, serve } from "./serve.mjs";
+import { builtPages, serve } from "./serve.mjs";
 
 const require = createRequire(import.meta.url);
 const axeSource = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 const root = path.resolve(process.argv[2] || "_site");
+const pages = builtPages(root);
 const server = await serve(root);
 const executablePath = process.env.CHROME_PATH || Launcher.getInstallations()[0];
 if (!executablePath) { console.error("browser checks: no Chrome found (set CHROME_PATH)"); process.exit(1); }

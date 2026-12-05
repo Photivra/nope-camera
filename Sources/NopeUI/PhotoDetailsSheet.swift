@@ -38,8 +38,11 @@ struct PhotoDetailsSheet: View {
     /// closes or another frame is chosen.
     @State private var revealed: Set<String> = []
 
-    /// Whether the app is the active app; the contents are covered otherwise.
+    /// Whether the app is the active app: revealed values are forgotten in the background.
     @Environment(\.scenePhase) private var scenePhase
+
+    /// Whether night mode is on, so the privacy cover's mark is red.
+    @Environment(\.isNightMode) private var isNightMode
 
     /// Closes the sheet.
     @Environment(\.dismiss) private var dismiss
@@ -114,11 +117,8 @@ struct PhotoDetailsSheet: View {
                 }
             }
         }
-        .overlay {
-            if scenePhase != .active {
-                PhotoDetailsCover()
-            }
-        }
+        // Privacy: no value in the app switcher's snapshot while the scene isn't active (issue #136).
+        .privacyCover(.photoDetails, isNightMode: isNightMode)
         .onChange(of: selection) { revealed = [] }
         .onChange(of: scenePhase) { if scenePhase == .background { revealed = [] } }
         .onDisappear { revealed = [] }
@@ -131,21 +131,6 @@ struct PhotoDetailsSheet: View {
     /// - Returns: The lens, or `nil` when it isn't known.
     private func lens(of details: PhotoDetails) -> Lens? {
         details.capture.flatMap { capture in lenses.first { $0.id == capture.lensID } }
-    }
-}
-
-/// Covers the sheet while the app isn't the active app, so the app switcher's snapshot holds no
-/// value (`docs/design/BUILD-SPEC.md`, 3.15).
-struct PhotoDetailsCover: View {
-    /// Creates the cover.
-    init() {}
-
-    /// An opaque background.
-    var body: some View {
-        Rectangle()
-            .fill(.background)
-            .ignoresSafeArea()
-            .accessibilityIdentifier("PhotoDetails.cover")
     }
 }
 
@@ -204,6 +189,7 @@ struct PhotoDetailsSections: View {
             DisclosureGroup {
                 timing(Text("Taking the Photo", bundle: .module, comment: "Timing in the photo details: from pressing the shutter to the camera returning the photo."), details.timings.capture)
                 timing(Text("Developing", bundle: .module, comment: "Timing in the photo details: developing the HEIF and JPEG from the RAW."), details.timings.develop)
+                timing(Text("Making the Preview", bundle: .module, comment: "Timing in the photo details: making the small preview picture inside the RAW file that file browsers show, and placing it in the file."), details.timings.preview)
                 timing(Text("Signing", bundle: .module, comment: "Timing in the photo details: creating the Content Credentials signatures."), details.timings.sign)
                 timing(Text("Reading Back", bundle: .module, comment: "Timing in the photo details: reading every file back and checking its metadata."), details.timings.readBack)
                 timing(Text("Adding to Photos", bundle: .module, comment: "Timing in the photo details: adding the files to the photo library. Photos is the system photo library app."), details.timings.save)

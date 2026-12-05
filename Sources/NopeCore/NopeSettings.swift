@@ -114,6 +114,17 @@ public final class NopeSettings {
     /// burst itself (see ``BurstLimit``).
     public private(set) var burstLimit: BurstLimit
 
+    /// Whether the system plays its shutter sound for each photo (Shutter Sound, issue #128).
+    /// Off by default, for new installs and for people who update from 1.0.0, which stored no
+    /// value (decision 3 of docs/plans/1.1.0.md): each photo then asks the system for silence,
+    /// which the system grants only where it allows it (``DeviceCapabilities/shutterSound(isOn:)``).
+    /// On asks for nothing, so the system's own sound plays by its own rules.
+    ///
+    /// It is in the Lock Screen camera's snapshot, which uses off when it has none. No saved
+    /// preset stores or changes it (decision 5; ``Key/presetExcludedKeys``). No action turns it
+    /// on; Factory Defaults turns it off, also through Shortcuts.
+    public private(set) var shutterSound: Bool
+
     /// Whether the camera shows the "Processed" marker before a photo is taken with a lens
     /// without Bayer RAW (issue #80). On by default. Off hides the marker only: the photo is
     /// still the labeled processed fallback, VoiceOver still names its format, and the photo's
@@ -182,6 +193,9 @@ public final class NopeSettings {
         // A missing value (settings or a preset from before the setting) or an unknown one is
         // the default, Off.
         burstLimit = defaults.string(forKey: Key.burstLimit).flatMap(BurstLimit.init(rawValue:)) ?? .standard
+        // A missing value (a fresh install, the settings of 1.0.0, or a Lock Screen camera with
+        // no snapshot) is the default, off.
+        shutterSound = defaults.bool(forKey: Key.shutterSound)
         showsProcessedMarker =
             defaults.object(forKey: Key.showsProcessedMarker) == nil || defaults.bool(forKey: Key.showsProcessedMarker)
         // Unreadable sizes fall back to the defaults: every lens at its default size.
@@ -534,6 +548,7 @@ public final class NopeSettings {
             update(\.followsFaces, from: stored),
             update(\.pinch, from: stored),
             update(\.burstLimit, from: stored),
+            update(\.shutterSound, from: stored),
             update(\.showsProcessedMarker, from: stored),
             update(\.photoSizes, from: stored),
             update(\.assistantAccess, from: stored),
@@ -578,6 +593,14 @@ public final class NopeSettings {
     public func setBurstLimit(_ limit: BurstLimit) {
         burstLimit = limit
         defaults.set(limit.rawValue, forKey: Key.burstLimit)
+    }
+
+    /// Turns Shutter Sound on or off, and saves the change. It applies from the next photo.
+    ///
+    /// - Parameter isOn: Whether the system plays its shutter sound for each photo.
+    public func setShutterSound(_ isOn: Bool) {
+        shutterSound = isOn
+        defaults.set(isOn, forKey: Key.shutterSound)
     }
 
     /// Shows or hides the "Processed" marker, and saves the change.
@@ -630,15 +653,17 @@ public final class NopeSettings {
     }
 
     /// Puts back the Privacy group's photo settings (Details in Each Photo, Location and Sign
-    /// Each Photo, all held in ``metadata``) and Assistant Access, after a preset replaced the
-    /// other settings. Privacy rule (`docs/design/assistant-access.md`, 7.4): a preset applied
-    /// through an assistant never changes a Privacy setting, and no preset changes Assistant
-    /// Access.
+    /// Each Photo, all held in ``metadata``), Assistant Access and Shutter Sound, after a preset
+    /// replaced the other settings. Privacy rule (`docs/design/assistant-access.md`, 7.4): a
+    /// preset applied through an assistant never changes a Privacy setting, and no preset changes
+    /// Assistant Access. No saved preset changes Shutter Sound either (docs/plans/1.1.0.md,
+    /// decision 5).
     ///
     /// - Parameters:
     ///   - metadata: The metadata settings to keep, or `nil` to keep the preset's.
     ///   - assistant: The Assistant Access values to keep, or `nil` to keep the preset's.
-    func restore(metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?) {
+    ///   - shutterSound: The Shutter Sound choice to keep, or `nil` to keep the preset's.
+    func restore(metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?, shutterSound: Bool?) {
         if let metadata {
             save.metadata = metadata
             store()
@@ -646,6 +671,9 @@ public final class NopeSettings {
         if let assistant {
             setAssistantAccess(assistant.isOn)
             setAssistantAsk(assistant.ask)
+        }
+        if let shutterSound {
+            setShutterSound(shutterSound)
         }
     }
 
@@ -711,6 +739,10 @@ public final class NopeSettings {
         static let pinch = "NopeSettings.pinch"
         /// How many photos one press takes in Burst, a ``BurstLimit`` raw value.
         static let burstLimit = "NopeSettings.burstLimit"
+        /// Whether Shutter Sound is on, a Boolean. Inside ``SharedSettingsStore/keyPrefix``, so
+        /// the Lock Screen camera's snapshot carries it; presets leave it out
+        /// (``presetExcludedKeys``).
+        static let shutterSound = "NopeSettings.shutterSound"
         /// Whether the "Processed" marker is shown, a Boolean.
         static let showsProcessedMarker = "NopeSettings.showsProcessedMarker"
         /// The photo size chosen for each lens, as JSON-encoded `[Lens.ID: PhotoDimensions]`.
@@ -723,5 +755,9 @@ public final class NopeSettings {
         static let assistantAsk = "NopeSettings.assistantAsk"
         /// The Assistant Access keys, which no preset stores or applies.
         static let assistantKeys: Set<String> = [assistantAccess, assistantAsk]
+        /// Every key no preset stores or applies: Assistant Access, and Shutter Sound, because
+        /// applying a preset should never make the phone start or stop making a sound
+        /// (docs/plans/1.1.0.md, decision 5).
+        static let presetExcludedKeys: Set<String> = assistantKeys.union([shutterSound])
     }
 }

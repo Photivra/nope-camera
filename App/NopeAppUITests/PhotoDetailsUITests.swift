@@ -43,10 +43,46 @@ extension NopeAppUITests {
         return element.exists
     }
 
-    /// Scrolls the details back up until the element can be tapped, at most ten swipes.
+    /// Scrolls the details back up until the element is in view below the navigation bar, with
+    /// short, slow drags inside the list that end held, so the list doesn't coast far and the
+    /// sheet isn't pulled down: full swipes down could close it. At most 40 drags.
+    ///
+    /// The element is checked only once the screen is still: a list can keep moving after a held
+    /// drag is released, and a row seen in view during the drag was gone by the next line of the
+    /// test (`testDetailsGroupsInOrder` on iPhone, int-1.1.0). It stops when a drag no longer
+    /// changes the screen (the list is at its top), as ``scrollSheet(_:to:)`` does, not when the
+    /// list's first row reads the same: Photo Details' rows have no identifiers.
     @MainActor
     func scrollDetailsBack(_ app: XCUIApplication, to element: XCUIElement) {
-        for _ in 0..<20 where !(element.exists && element.isHittable) { app.swipeDown() }
+        let frame = settingsListFrame(app)
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        func point(_ fraction: CGFloat) -> XCUICoordinate {
+            origin.withOffset(CGVector(dx: frame.midX, dy: frame.minY + frame.height * fraction))
+        }
+        var last = stillScreen()
+        for _ in 0..<40 {
+            if isInSettingsView(element, in: app, list: frame) { return }
+            guard app.navigationBars.firstMatch.exists else { return }
+            point(0.35).press(forDuration: 0.05, thenDragTo: point(0.65), withVelocity: .slow, thenHoldForDuration: 0.3)
+            let now = stillScreen()
+            if now == last { return }
+            last = now
+        }
+    }
+
+    /// The screen once two screenshots 0.3 seconds apart are the same, or after 3 seconds.
+    ///
+    /// - Returns: The last screenshot, as PNG data.
+    @MainActor
+    private func stillScreen() -> Data {
+        var last = XCUIScreen.main.screenshot().pngRepresentation
+        Thread.sleep(forTimeInterval: 0.3)
+        waitUntil(timeout: .seconds(3), poll: .milliseconds(300)) {
+            let now = XCUIScreen.main.screenshot().pngRepresentation
+            defer { last = now }
+            return now == last
+        }
+        return last
     }
 
     /// A row of the summary by its fact: `kind`, `signature`, `details` or `location`
@@ -157,11 +193,13 @@ extension NopeAppUITests {
         // Files: the RAW, the HEIF and how they were added to Photos. The simulated read-back
         // reports no bit depth for a copy, so its color space and quality aren't listed here;
         // the unit tests cover them.
-        let pairing = element(app, containing: "One photo: the RAW with its HEIF")
-        scrollDetailsBack(app, to: pairing)
-        XCTAssertTrue(pairing.exists)
-        XCTAssertTrue(element(app, containing: "12-bit · lossless").exists)
+        // Back to the group's first row, the RAW: the rows under it (the HEIF, then how they were
+        // added to Photos) are in view with it, and a row above the view isn't in the list.
+        let raw = element(app, containing: "12-bit · lossless")
+        scrollDetailsBack(app, to: raw)
+        XCTAssertTrue(raw.exists)
         XCTAssertTrue(element(app, containing: "HEIF, ").exists)
+        XCTAssertTrue(element(app, containing: "One photo: the RAW with its HEIF").exists)
         try audit(app, afterScrolling: true, checksDynamicType: false)
     }
 
@@ -178,7 +216,7 @@ extension NopeAppUITests {
         try audit(app, afterScrolling: true, checksDynamicType: false)
         scrollDetailsBack(app, to: more)
         more.tap()
-        XCTAssertFalse(program.waitForExistence(timeout: 2))
+        XCTAssertTrue(program.waitForNonExistence(timeout: 5))
         let sensor = disclosureRow(app, "More Sensor Details")
         XCTAssertTrue(scrollDetails(app, to: sensor))
         sensor.tap()
@@ -352,7 +390,7 @@ extension NopeAppUITests {
         XCTAssertTrue(scrollDetails(app, to: show))
         try audit(app, afterScrolling: true, checksDynamicType: false)
         show.tap()
-        XCTAssertFalse(show.waitForExistence(timeout: 2))
+        XCTAssertTrue(show.waitForNonExistence(timeout: 5))
         XCTAssertFalse((latitude.value as? String)?.hasPrefix("Hidden") == true)
     }
 
@@ -368,10 +406,11 @@ extension NopeAppUITests {
         show.tap()
         XCTAssertTrue(element(app, containing: "0.5°").waitForExistence(timeout: 5))
         XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        // The system may suspend the app at once.
+        XCTAssertTrue(app.wait(for: .runningBackgroundSuspended, timeout: 10) || app.state == .runningBackground)
         app.activate()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
-        XCTAssertFalse(app.descendants(matching: .any)["PhotoDetails.cover"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.descendants(matching: .any)["PhotoDetails.cover"].waitForNonExistence(timeout: 5))
         if app.navigationBars["What's in This Photo"].waitForExistence(timeout: 5) {
             XCTAssertTrue(scrollDetails(app, to: app.buttons["Show Value, Location"]))
             XCTAssertFalse(element(app, containing: "0.5°").exists)

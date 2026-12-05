@@ -164,7 +164,9 @@ Without Color Alone, Sufficient Contrast and Reduced Motion.
   announced.
 - **Touch targets** are at least 44 × 44 points. The shutter is larger and reachable one-handed
   in both orientations.
-- **Hearing.** No information is conveyed by sound alone. The shutter sound follows the system.
+- **Hearing.** No information is conveyed by sound alone. The shutter sound is the system's own.
+  The app asks for silence unless the person turns Shutter Sound on, and never where the system
+  requires the sound.
 - **Cognitive.** Plain language, a predictable layout, one primary action per screen, and no
   surprise modes. Manual controls stay hidden unless turned on.
 - **Testing is part of full coverage.**
@@ -290,7 +292,7 @@ and need no build.
     once an Xcode project exists.
 - **Allowlists are reviewed decisions.** A pull request that edits a file in `security/`
   explains why in its description. Never work around a check; change the allowlist openly or
-  change the code.
+  change the code. A new line in `security/allowed-networking.txt` needs the owner's review: it lets one file outside the app use networking APIs, and `scripts/check-security.sh` refuses an entry outside `Tools/` or one that names a missing file.
 - **Changes to the checks are tested.** `scripts/test-check-security.sh` covers each one, and
   a new check gets a passing and a failing case.
 - **Security self-check.** A pull request that touches privacy-relevant code (metadata,
@@ -402,6 +404,7 @@ Code is written for the next person to read it, whether a human contributor or a
   the coverage gate, every iPhone and iPad UI test shard, the watch tests, and the site's and the
   C2PA library's checks when a change touches them. The maintainer runs them on their Mac
   (docs/TESTING.md, "Run every test locally before CI", which also says what runs on GitHub only).
+  `scripts/run-all-tests.sh` runs them all with one command.
   A failure is fixed, not rerun until it passes; a test that passed only on a second try counts
   as a failure.
 - Sign off commits (`git commit -s`).

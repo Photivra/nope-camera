@@ -1,0 +1,475 @@
+import XCTest
+
+/// UI tests for Help, the manual in the app (`docs/design/manual-1.1.md`, sections 9, 12 and
+/// 20.1): the home page, a group, three topics (a task, a reference and a problem), a topic at a
+/// heading, a link in the text, Open in Settings, the A to Z, search with and without results,
+/// a feature the device lacks, pictures that show and that can't, a topic opened as from a "?",
+/// and the file that can't be read; with accessibility audits in light, dark and Night Mode, at
+/// the default and the largest text size, and right to left.
+///
+/// Until Help has its entry points (group ML), the Debug launch argument `-NopeSimulatedHelp` opens it
+/// over the camera (`SimulatedHelp`), and `-NopeSimulatedHelpFile` reads a fixture in place of the file.
+extension NopeAppUITests {
+    /// Launches the app with Help open.
+    ///
+    /// - Parameters:
+    ///   - place: Where Help opens: `home`, `a-z`, `search:<text>`, a topic, `<topic>#<anchor>` or
+    ///     `link:<topic>`.
+    ///   - scenario: The simulated camera; `denied` has no lenses, so the topics of Photo Size,
+    ///     the Processed marker and Astro are about features the device lacks.
+    ///   - file: A fixture file (`pictures`, `unreadable`), or `nil` for the bundled file.
+    ///   - extraArguments: More launch arguments.
+    @MainActor
+    func launchHelp(
+        _ place: String = "home", scenario: String = "allow", file: String? = nil, extraArguments: [String] = [],
+        title: String = "Help", line: UInt = #line
+    ) -> XCUIApplication {
+        let app = launch(
+            scenario,
+            extraArguments: ["-NopeSimulatedHelp", place] + (file.map { ["-NopeSimulatedHelpFile", $0] } ?? []) + extraArguments)
+        XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 20), "Help didn't open at \(title)", line: line)
+        return app
+    }
+
+    /// The element with an identifier, scrolled into view in Help's list.
+    @MainActor
+    func helpElement(_ app: XCUIApplication, _ identifier: String, line: UInt = #line) -> XCUIElement {
+        let element = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+        // Rows of a list are made as they scroll into view.
+        _ = element.waitForExistence(timeout: 3)
+        return helpElementMatching(app, element, line: line)
+    }
+
+    /// Audits a page of Help with ``audit(_:afterScrolling:checksDynamicType:checksContrast:file:line:)``,
+    /// with the Dynamic Type check at the largest text size only.
+    ///
+    /// At the default size the audit reported "Dynamic Type font sizes are partially unsupported"
+    /// on a different text of a topic in each run (a heading, a paragraph, the Related header;
+    /// iPhone 18 Pro Simulator, iOS 27.2), all body and headline text of a list that the audits
+    /// at the largest text size pass, where the same texts are drawn at that size and checked
+    /// (``testHelpAtTheLargestTextSize()``, which uses `audit` with every check).
+    @MainActor
+    func auditHelp(
+        _ app: XCUIApplication, afterScrolling: Bool = false, checksContrast: Bool = true, line: UInt = #line
+    ) throws {
+        try audit(app, afterScrolling: afterScrolling, checksDynamicType: false, checksContrast: checksContrast, line: line)
+    }
+
+    /// Audits a page of Help (the A to Z, a topic's foot) with the checks asked for, setting aside
+    /// the findings on the system's section index on the A to Z's trailing edge (its 15-point hit
+    /// area and its letters' contrast), the system's own control, as in Contacts
+    /// (`docs/design/manual-1.1.md`, 20.1), left to the design lead (`docs/plans/notes-1.1/MA.md`).
+    /// As `audit` does, a finding fails only when each of three audits reports it, and a finding
+    /// on no element or on an element not wholly on screen is left out.
+    ///
+    /// `measured` names elements whose "Text clipped" finding is set aside because a test measures
+    /// them whole at the largest text size instead.
+    @MainActor
+    func auditSettingAside(
+        _ app: XCUIApplication, checksDynamicType: Bool = true, checksContrast: Bool = true, measured: Set<String> = [],
+        line: UInt = #line
+    ) throws {
+        let types = Self.auditTypes(contrast: checksContrast, dynamicType: checksDynamicType)
+        // The list's frame: in the iPad sheet a row cut by the sheet's lower edge is measured at the
+        // cut, as `audit` leaves out a row cut by a popover's edge.
+        let list = app.collectionViews.firstMatch
+        let window = list.exists ? list.frame : app.windows.firstMatch.frame
+        var remaining: [String]?
+        for _ in 1...3 {
+            settle()
+            var found: [String] = []
+            try app.performAccessibilityAudit(for: types) { issue in
+                // Only the section index's hit area and its letters' contrast (owner, 2026-11-30).
+                let isSectionIndexFinding =
+                    issue.element?.label == "Section index" && (issue.auditType == .hitRegion || issue.auditType == .contrast)
+                guard let element = issue.element, !isSectionIndexFinding, window.contains(element.frame),
+                    !self.isApprovedAuditException(issue),
+                    !(issue.auditType == .textClipped && measured.contains(element.identifier))
+                else { return true }
+                found.append("\(issue.compactDescription): \(element.label) \(element.identifier)")
+                return true
+            }
+            remaining = remaining.map { earlier in found.filter(earlier.contains) } ?? found
+            if remaining?.isEmpty == true { return }
+        }
+        for finding in remaining ?? [] { XCTFail(finding, line: line) }
+    }
+
+    /// The pixels that aren't black or red outside the back button, which is the system's glass,
+    /// outside Night Mode's reach on every pushed page (as `testAssistantAccessPageInNightModeIsAllRed`
+    /// leaves it out).
+    @MainActor
+    func nonRedPixelsBesideBack(_ app: XCUIApplication) -> Int {
+        let back = app.navigationBars.buttons.element(boundBy: 0)
+        return nonRedPixels(app, outside: back.exists ? back.frame.insetBy(dx: -6, dy: -6) : .zero)
+    }
+
+    /// Types into Help's search field: the system's, or the red one in Night Mode.
+    @MainActor
+    func searchHelp(_ app: XCUIApplication, _ text: String, line: UInt = #line) {
+        let night = nightSearchField(app)
+        let field = night.waitForExistence(timeout: 2) ? night : app.searchFields["Search Help"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "no Search Help field", line: line)
+        field.tap()
+        field.typeText(text + "\n")
+    }
+
+    @MainActor
+    func testHelpHomeShowsSearchTheGroupsAndTheAToZ() throws {
+        let app = launchHelp()
+        XCTAssertTrue(app.searchFields["Search Help"].exists, "the field's prompt is Search Help")
+        XCTAssertTrue(app.buttons["help.topic.take-a-photo"].firstMatch.exists, "Start here lists its topics")
+        XCTAssertTrue(element(app, containing: "What do you want to do?").exists)
+        XCTAssertTrue(app.buttons["help.group.saving"].firstMatch.label.contains("Choose what gets saved"))
+        XCTAssertTrue(app.buttons["help.group.saving"].firstMatch.label.contains("RAW, HEIF and JPEG copies"))
+        try auditHelp(app)
+        let aToZ = helpElement(app, "help.aToZ")
+        XCTAssertTrue(aToZ.label.contains("A to Z") && aToZ.label.contains("Every feature and setting"))
+        XCTAssertTrue(helpElement(app, "help.howToUse").label.contains("The quick tour"))
+        let foot = helpElement(app, "help.foot")
+        XCTAssertTrue(foot.label.hasPrefix("Help is part of the app. It works without a connection. It describes version "))
+        try auditHelp(app)
+        // The guide opens from the foot, as from Settings › More.
+        helpElement(app, "help.howToUse").tap()
+        XCTAssertTrue(element(app, containing: "How to Use nope.").waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testHelpInTheDarkAppearance() throws {
+        useAppearance(.dark)
+        let app = launchHelp()
+        try auditHelp(app)
+        app.buttons["help.group.saving"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Choose what gets saved"].waitForExistence(timeout: 5))
+        try auditHelp(app)
+        app.buttons["help.topic.shoot-raw"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Shoot RAW"].waitForExistence(timeout: 5))
+        try auditHelp(app)
+    }
+
+    @MainActor
+    func testHelpGroupListsItsTopicsWithTheirSummaries() throws {
+        let app = launchHelp()
+        app.buttons["help.group.saving"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Choose what gets saved"].waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "RAW, HEIF and JPEG copies, size, look").exists, "the group's second line")
+        let shootRAW = app.buttons["help.topic.shoot-raw"].firstMatch
+        XCTAssertTrue(shootRAW.exists)
+        XCTAssertTrue(shootRAW.label.hasPrefix("Shoot RAW"))
+        XCTAssertGreaterThan(shootRAW.label.count, "Shoot RAW".count + 20, "the row has the summary")
+        try auditHelp(app)
+        shootRAW.tap()
+        XCTAssertTrue(app.navigationBars["Shoot RAW"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["Choose what gets saved"].waitForExistence(timeout: 5), "back returns to the group")
+    }
+
+    @MainActor
+    func testHelpTaskTopicHasStepsRelatedAndOpenInSettings() throws {
+        let app = launchHelp("shoot-raw", title: "Shoot RAW")
+        XCTAssertTrue(app.staticTexts["help.topic.summary"].exists)
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "help.heading.check").firstMatch.exists)
+        let step = app.descendants(matching: .any).matching(identifier: "help.step.1").firstMatch
+        XCTAssertTrue(step.exists)
+        // The step contains its elements; its first sentence reads the step's number.
+        let spoken = step.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Step 1 of 3, ")).firstMatch
+        XCTAssertTrue(spoken.exists, "VoiceOver reads the step's number with its text")
+        XCTAssertTrue(app.staticTexts["help.title"].firstMatch.exists, "the whole title is the first row")
+        try auditHelp(app)
+        // The foot's last row, Open Formats in Settings, ends the list: near the sheet's lower
+        // edge on iPad, where the audit enlarges it past the edge and reports it clipped although
+        // the list scrolls. It is measured at the largest text size instead
+        // (testHelpAtTheLargestTextSize: it grows and stays whole), so that one finding is set
+        // aside here.
+        XCTAssertTrue(helpElement(app, "help.related.processed-marker").exists)
+        try auditSettingAside(app, checksDynamicType: false, checksContrast: false, measured: ["help.openSetting.settings.formats"])
+        let open = helpElement(app, "help.openSetting.settings.formats")
+        XCTAssertEqual(open.label, "Open Formats in Settings")
+        open.tap()
+        XCTAssertTrue(app.navigationBars["Formats"].waitForExistence(timeout: 5), "Settings opens at Formats")
+    }
+
+    @MainActor
+    func testHelpReferenceAndProblemTopics() throws {
+        let app = launchHelp("fast-shutter", title: "Fast Shutter")
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "help.heading.choices").firstMatch.exists)
+        try auditHelp(app)
+        XCTAssertTrue(helpElement(app, "help.openSetting.settings.fastShutter").exists)
+        let problem = launchHelp("photo-not-saved", title: "A photo was not saved")
+        XCTAssertTrue(problem.descendants(matching: .any).matching(identifier: "help.heading.see").firstMatch.exists)
+        try auditHelp(problem)
+        XCTAssertFalse(problem.buttons["help.allTopics"].firstMatch.exists, "All Help Topics is only for a topic opened from a ?")
+    }
+
+    @MainActor
+    func testHelpTopicOpensAtItsHeading() throws {
+        // A heading in the middle of a long topic, with more below it than the screen holds.
+        let app = launchHelp("details-in-each-photo#details", title: "Choose the details in each photo")
+        let heading = app.descendants(matching: .any).matching(identifier: "help.heading.details").firstMatch
+        XCTAssertTrue(heading.waitForExistence(timeout: 5))
+        let bar = app.navigationBars["Choose the details in each photo"].frame
+        XCTAssertTrue(
+            waitUntil(timeout: .seconds(5)) { heading.isHittable && heading.frame.minY < bar.maxY + 60 },
+            "the page starts at the heading: \(heading.frame) under \(bar)")
+        XCTAssertFalse(app.staticTexts["help.topic.summary"].isHittable, "the top of the page is scrolled away")
+    }
+
+    @MainActor
+    func testHelpLinkInTheTextOpensItsTopic() throws {
+        let app = launchHelp("unprocessed", title: #"What "as little processing as the camera allows" means"#)
+        let link = app.links["Shoot RAW"].firstMatch
+        XCTAssertTrue(link.waitForExistence(timeout: 5), "the link is in the text")
+        link.tap()
+        XCTAssertTrue(app.navigationBars["Shoot RAW"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testHelpAToZListsEveryEntryWithItsPlace() throws {
+        let app = launchHelp("a-z", title: "A to Z")
+        XCTAssertTrue(app.searchFields["Search Help"].exists)
+        try auditSettingAside(app)
+        let fastShutter = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Fast Shutter")).firstMatch
+        let found = helpElementMatching(app, fastShutter)
+        XCTAssertTrue(found.label.contains("Camera"), "the place Settings search uses: \(found.label)")
+        found.tap()
+        XCTAssertTrue(app.navigationBars["Fast Shutter"].waitForExistence(timeout: 5))
+    }
+
+    /// Scrolls Help's list until an element found by a query is hittable: down the list in drags
+    /// of a third of its height, then back up, so no row is skipped (in the iPad sheet a full
+    /// swipe flings past rows); then, while the list can scroll, out of its lowest third.
+    @MainActor
+    func helpElementMatching(_ app: XCUIApplication, _ element: XCUIElement, line: UInt = #line) -> XCUIElement {
+        let list = app.collectionViews.firstMatch
+        for direction in [CGFloat(-1), 1] {
+            var drags = 0
+            while !(element.exists && element.isHittable) && drags < 40 {
+                let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: direction < 0 ? 0.7 : 0.35))
+                let end = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: direction < 0 ? 0.35 : 0.7))
+                start.press(forDuration: 0.05, thenDragTo: end)
+                drags += 1
+            }
+        }
+        XCTAssertTrue(element.exists && element.isHittable, "not found in the list", line: line)
+        // Away from the list's lower edge, where the audit enlarges text past the edge and
+        // reports it clipped (`isEnlargedPastTheLowerEdge` in NopeAppUITests).
+        var nudges = 0
+        while element.exists && element.frame.maxY > list.frame.maxY - list.frame.height / 3 && nudges < 4 {
+            list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+                .press(forDuration: 0.05, thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)))
+            nudges += 1
+        }
+        return element
+    }
+
+    @MainActor
+    func testHelpSearchFindsTopicsAndSettings() throws {
+        let app = launchHelp()
+        searchHelp(app, "raw")
+        XCTAssertTrue(element(app, containing: "Help Topics").waitForExistence(timeout: 5))
+        let result = app.buttons["help.result.shoot-raw"].firstMatch
+        XCTAssertTrue(result.exists)
+        XCTAssertTrue(result.label.contains("Choose what gets saved"), "the result names its group: \(result.label)")
+        try auditHelp(app)
+        result.tap()
+        XCTAssertTrue(app.navigationBars["Shoot RAW"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.buttons["help.result.shoot-raw"].firstMatch.waitForExistence(timeout: 5), "back keeps the search")
+        XCTAssertTrue(helpElement(app, "help.setting.settings.formats").exists, "the Formats setting is listed")
+        XCTAssertTrue(element(app, containing: "In Settings").exists)
+        try auditHelp(app, afterScrolling: true)
+    }
+
+    @MainActor
+    func testHelpSearchWithNoResult() throws {
+        let app = launchHelp()
+        searchHelp(app, "zqxj")
+        let none = app.descendants(matching: .any).matching(identifier: "help.noResults").firstMatch
+        XCTAssertTrue(none.waitForExistence(timeout: 5))
+        XCTAssertTrue(none.label.contains("No Results for “zqxj”"))
+        XCTAssertTrue(none.label.contains("Check the spelling, or look in the A to Z."))
+        try auditHelp(app)
+        app.buttons["help.noResults.aToZ"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["A to Z"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testHelpTopicOfAFeatureTheDeviceLacks() throws {
+        let app = launchHelp(scenario: "denied")
+        app.buttons["help.group.saving"].firstMatch.tap()
+        let row = helpElement(app, "help.topic.processed-marker")
+        XCTAssertTrue(row.label.contains("Not on this"), "the row says the device lacks it: \(row.label)")
+        row.tap()
+        let lacks = app.descendants(matching: .any).matching(identifier: "help.topic.lacksFeature").firstMatch
+        XCTAssertTrue(lacks.waitForExistence(timeout: 5))
+        XCTAssertTrue(lacks.label.contains("doesn't have this feature."))
+        XCTAssertFalse(app.buttons["help.openSetting.settings.showProcessedMarker"].firstMatch.exists, "no button for a setting Settings doesn't show")
+        try auditHelp(app)
+    }
+
+    @MainActor
+    func testHelpPicturesShowOpenAndFallBackToTheirText() throws {
+        let app = launchHelp("pictures", file: "pictures", title: "Pictures in Help")
+        let picture = app.descendants(matching: .any).matching(identifier: "help.figure.fixture-shown").firstMatch
+        XCTAssertTrue(picture.waitForExistence(timeout: 5))
+        XCTAssertEqual(picture.label, "A white frame around a white bar, on black.")
+        XCTAssertEqual(picture.value as? String, "The picture that shows.", "the caption is the picture's value")
+        XCTAssertLessThanOrEqual(picture.frame.width, 390.5, "at most its natural size")
+        let missing = helpElement(app, "help.figure.missing.fixture-missing")
+        XCTAssertTrue(missing.label.contains("A picture whose file is not in the app."))
+        XCTAssertTrue(element(app, containing: "The picture that can't be shown.").exists || app.staticTexts["The picture that can't be shown."].exists)
+        try auditHelp(app)
+        app.swipeDown()
+        picture.tap()
+        let open = app.descendants(matching: .any).matching(identifier: "help.figure.open").firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 5), "the picture opens over the page")
+        try auditHelp(app)
+        // Zoom in, then pan: the zoomed picture is wider than the window and moves with a drag.
+        let window = app.windows.firstMatch.frame
+        let fitted = open.frame
+        open.pinch(withScale: 3, velocity: 2)
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { open.frame.width > fitted.width * 1.5 }, "the picture zooms: \(open.frame)")
+        XCTAssertGreaterThan(open.frame.width, window.width, "zoomed past the window's width")
+        let before = open.frame.minX
+        app.swipeLeft()
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { open.frame.minX < before - 10 }, "the zoomed picture pans")
+        // A double tap goes back to the full width.
+        open.doubleTap()
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { abs(open.frame.width - fitted.width) < 2 }, "back to the full width")
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(open.waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testHelpFileThatCantBeRead() throws {
+        let app = launchHelp(file: "unreadable")
+        let message = app.descendants(matching: .any).matching(identifier: "help.unreadable").firstMatch
+        XCTAssertTrue(message.waitForExistence(timeout: 5))
+        XCTAssertTrue(message.label.contains("Help Couldn't Be Opened"))
+        XCTAssertTrue(message.label.contains("nope.photivra.com/help"))
+        XCTAssertTrue(app.buttons["help.howToUse"].firstMatch.exists)
+        XCTAssertFalse(app.links.firstMatch.exists, "the address is words, not a link")
+        try auditHelp(app)
+    }
+
+    @MainActor
+    func testHelpTopicOpenedAsFromAHelpButton() throws {
+        let app = launchHelp("link:fast-shutter", title: "Fast Shutter")
+        let all = helpElement(app, "help.allTopics")
+        XCTAssertEqual(all.label, "All Help Topics")
+        try auditHelp(app, afterScrolling: true)
+        all.tap()
+        XCTAssertTrue(app.navigationBars["Help"].waitForExistence(timeout: 5), "All Help Topics opens the home page")
+        // Done is on the first page, as in Settings.
+        app.navigationBars["Help"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Fast Shutter"].waitForExistence(timeout: 5))
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Fast Shutter"].waitForNonExistence(timeout: 5), "Done closes Help")
+    }
+
+    @MainActor
+    func testHelpInNightModeIsAllRed() throws {
+        let app = launchHelp(file: "pictures", extraArguments: Self.nightModeOn)
+        XCTAssertTrue(nightSearchField(app).waitForExistence(timeout: 10), "Night Mode has the red field")
+        XCTAssertEqual(nightSearchField(app).label, "Search Help")
+        XCTAssertEqual(nonRedPixels(app, outside: .zero), 0, "the home page isn't all red")
+        try auditHelp(app, checksContrast: !isPad)
+        app.buttons["help.topic.pictures"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Pictures in Help"].waitForExistence(timeout: 5))
+        settle()
+        XCTAssertEqual(nonRedPixelsBesideBack(app), 0, "the topic with a picture isn't all red")
+        app.descendants(matching: .any).matching(identifier: "help.figure.fixture-shown").firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "help.figure.open").firstMatch.waitForExistence(timeout: 5))
+        settle()
+        XCTAssertEqual(nonRedPixels(app, outside: .zero), 0, "the full-screen picture isn't all red")
+        app.buttons["Done"].firstMatch.tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        searchHelp(app, "pictures")
+        waitForKeyboardToClose(app)
+        XCTAssertTrue(app.buttons["help.result.pictures"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(nonRedPixels(app, outside: .zero), 0, "the results aren't all red")
+    }
+
+    @MainActor
+    func testHelpAToZAndTopicInNightMode() throws {
+        let app = launchHelp("a-z", extraArguments: Self.nightModeOn, title: "A to Z")
+        settle()
+        XCTAssertEqual(nonRedPixels(app, outside: .zero), 0, "the A to Z isn't all red")
+        try auditSettingAside(app, checksDynamicType: false, checksContrast: !isPad)
+        let topic = launchHelp("shoot-raw", extraArguments: Self.nightModeOn, title: "Shoot RAW")
+        settle()
+        XCTAssertEqual(nonRedPixelsBesideBack(topic), 0, "the topic isn't all red")
+        try auditHelp(topic, checksContrast: !isPad)
+    }
+
+    @MainActor
+    func testHelpAtTheLargestTextSize() throws {
+        let app = launchHelp(extraArguments: Self.largestTextSize)
+        try audit(app)
+        let topic = launchHelp("shoot-raw", extraArguments: Self.largestTextSize, title: "Shoot RAW")
+        let step = helpElement(topic, "help.step.1")
+        XCTAssertTrue(step.exists)
+        try audit(topic)
+        // The last row grows with the text and is whole: taller than the default row (52 points)
+        // and inside the window.
+        let open = helpElement(topic, "help.openSetting.settings.formats")
+        XCTAssertGreaterThan(open.frame.height, 70, "Open Formats in Settings grows: \(open.frame)")
+        XCTAssertTrue(topic.windows.firstMatch.frame.contains(open.frame), "Open Formats in Settings is whole on screen")
+        let index = launchHelp("a-z", extraArguments: Self.largestTextSize, title: "A to Z")
+        try auditSettingAside(index)
+        let problem = launchHelp("photo-not-saved", extraArguments: Self.largestTextSize, title: "A photo was not saved")
+        try audit(problem)
+        let results = launchHelp("search:raw", extraArguments: Self.largestTextSize)
+        XCTAssertTrue(results.buttons["help.result.shoot-raw"].firstMatch.waitForExistence(timeout: 5))
+        try audit(results)
+    }
+
+    @MainActor
+    func testHelpRightToLeft() throws {
+        let app = launchHelp(extraArguments: Self.rightToLeft)
+        // The list mirrors: the header over the groups starts at the trailing side of the window.
+        let header = element(app, containing: "What do you want to do?")
+        XCTAssertTrue(header.waitForExistence(timeout: 5))
+        let window = app.windows.firstMatch.frame
+        XCTAssertGreaterThan(header.frame.maxX, window.midX + header.frame.width / 2 - 1, "the header is right-aligned: \(header.frame)")
+        try auditHelp(app)
+        let topic = launchHelp("shoot-raw", extraArguments: Self.rightToLeft, title: "Shoot RAW")
+        try auditHelp(topic)
+        let index = launchHelp("a-z", extraArguments: Self.rightToLeft, title: "A to Z")
+        try auditSettingAside(index)
+    }
+
+    @MainActor
+    func testHelpSearchIsGoneWhenItsPageLeaves() throws {
+        let app = launchHelp()
+        helpElement(app, "help.aToZ").tap()
+        XCTAssertTrue(app.navigationBars["A to Z"].waitForExistence(timeout: 5))
+        searchHelp(app, "raw")
+        XCTAssertTrue(app.buttons["help.result.shoot-raw"].firstMatch.waitForExistence(timeout: 5))
+        // Back to the home page, then the A to Z again: its search is gone with the page.
+        // End the search with the round button beside the field (Cancel or Close by the iOS
+        // version), as a person does; the field is the system's. The iPad's field has none: Back
+        // shows beside it.
+        let end = app.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "Close"])).firstMatch
+        if end.waitForExistence(timeout: 3) { end.tap() }
+        // The system's back button, named for the page below.
+        let back = app.buttons["BackButton"].firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 5), "no back button")
+        back.tap()
+        XCTAssertTrue(app.navigationBars["Help"].waitForExistence(timeout: 5), "back on the home page")
+        helpElement(app, "help.aToZ").tap()
+        XCTAssertTrue(app.navigationBars["A to Z"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["help.result.shoot-raw"].firstMatch.exists, "the search was kept")
+    }
+
+    @MainActor
+    func testHelpSearchIsGoneWhenNightModeChanges() throws {
+        // Night Mode turns on 12 seconds after launch, from outside Help, as Siri or Control
+        // Center do (SimulatedNightModeSwitch); the search is cleared, as Settings' is.
+        let app = launchHelp("search:raw", extraArguments: ["-NopeSimulatedNightModeSwitch", "12"])
+        XCTAssertTrue(app.buttons["help.result.shoot-raw"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(nightSearchField(app).waitForExistence(timeout: 20), "Night Mode came on")
+        XCTAssertTrue(app.buttons["help.result.shoot-raw"].firstMatch.waitForNonExistence(timeout: 5), "the search was kept")
+        XCTAssertTrue(app.buttons["help.group.saving"].firstMatch.waitForExistence(timeout: 5), "the home page's list is back")
+    }
+}

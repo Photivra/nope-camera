@@ -14,7 +14,10 @@ import NopeCore
 ///
 /// Create it with ``init()`` in the app target.
 public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBackend {
-    /// Interruptions, heat changes and runtime errors from the hardware.
+    /// Interruptions, heat changes and runtime errors from the hardware, and, from hardware that
+    /// reports it, the start of each photo's exposure (`CaptureEvent.exposureStarted`): the photo
+    /// capture delegate's `photoOutput(_:willCapturePhotoFor:)`, the moment the system takes the
+    /// photo (issue #129). They are passed on as the hardware sends them.
     public nonisolated let events: AsyncStream<CaptureEvent>
 
     /// What the camera is using now, while readings are on.
@@ -102,7 +105,9 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
     ///
     /// - Parameter request: The lens and format; must match the last ``startSession(_:)``. Its
     ///   flash mode applies to this photo only.
-    /// - Returns: The photo.
+    /// - Returns: The photo. It carries no preview (`CapturedPhoto.preview` is `nil`): the
+    ///   hardware doesn't ask the camera for one yet, so the Last Photo spot shows the neutral
+    ///   Saving tile until it does (issue #129, decision 12).
     /// - Throws: `CaptureError.notRunning` if the session isn't configured for this request,
     ///   `CaptureError.blankPicture` if ``PictureCheck`` finds the photo's buffer zero-filled
     ///   (the photo is dropped), or the hardware's error.

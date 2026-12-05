@@ -16,6 +16,13 @@ extension NopeAppUITests {
         "-NopeSettings.keepsScreenOn", "YES", "-NopeKeepScreenOnSeconds", "4,2,60", "-NopeSimulatedBrightness", "0.8",
     ]
 
+    /// As ``keepScreenOnTimes``, dimming after 15 seconds and the limit after 120: for the tests
+    /// that must do something before the screen dims (open Settings, tap the shutter after the
+    /// cover goes), which a slow runner didn't always do within 4 seconds.
+    static let slowKeepScreenOnTimes = [
+        "-NopeSettings.keepsScreenOn", "YES", "-NopeKeepScreenOnSeconds", "15,2,120", "-NopeSimulatedBrightness", "0.8",
+    ]
+
     /// The Dim After note, under every choice.
     static let dimAfterNote = "With Keep Screen On, the screen dims after this long without a touch or photo."
 
@@ -72,9 +79,9 @@ extension NopeAppUITests {
         for arguments in [Self.largestTextSize, Self.rightToLeft] {
             let app = launch("denied", extraArguments: arguments)
             openSettingsScreen(app)
-            // Near the end of a long list at the largest size: swipe until it is on screen.
-            let row = app.descendants(matching: .any).matching(identifier: "settings.keepScreenOn").firstMatch
-            for _ in 0..<30 where !(row.exists && row.isHittable) { app.swipeUp() }
+            // Near the end of a long list at the largest size: short drags inside the list until it
+            // is in view below the navigation bar.
+            let row = settingsElement(app, "settings.keepScreenOn")
             XCTAssertTrue(row.exists && row.isHittable, "Keep Screen On is in Settings")
             try audit(app, afterScrolling: true, checksDynamicType: arguments == Self.largestTextSize, checksContrast: !isPad)
             app.terminate()
@@ -83,10 +90,10 @@ extension NopeAppUITests {
 
     @MainActor
     func testKeepScreenOnDimsAndBrightens() throws {
-        let app = launch("allow", extraArguments: Self.keepScreenOnTimes)
+        let app = launch("allow", extraArguments: Self.slowKeepScreenOnTimes)
         continuePastFirstRun(app)
         let cover = brightenScreen(app)
-        XCTAssertTrue(cover.waitForExistence(timeout: 20), "the screen didn't dim")
+        XCTAssertTrue(cover.waitForExistence(timeout: 40), "the screen didn't dim")
         XCTAssertEqual(cover.value as? String, "Screen dimmed to save battery. Tap to brighten it.")
         try audit(app)
         // The first touch only brightens.
@@ -94,7 +101,7 @@ extension NopeAppUITests {
         XCTAssertTrue(cover.waitForNonExistence(timeout: 5))
         XCTAssertFalse(lastPhoto(app, says: "Saved", timeout: 1), "the touch took no photo")
         // It dims again after the same time without a touch.
-        XCTAssertTrue(cover.waitForExistence(timeout: 20), "the screen didn't dim again")
+        XCTAssertTrue(cover.waitForExistence(timeout: 40), "the screen didn't dim again")
         // A photo from a hardware shutter or Siri while dimmed is taken; the screen stays dimmed.
         cover.tap()
         XCTAssertTrue(cover.waitForNonExistence(timeout: 5))
@@ -121,16 +128,17 @@ extension NopeAppUITests {
 
     @MainActor
     func testKeepScreenOnNotUsedUnderASheet() throws {
-        let app = launch("allow", extraArguments: Self.keepScreenOnTimes)
+        let app = launch("allow", extraArguments: Self.slowKeepScreenOnTimes)
         continuePastFirstRun(app)
         openSettings(app)
-        // Settings over the camera: not used, so nothing dims under it.
-        XCTAssertFalse(brightenScreen(app).waitForExistence(timeout: 8), "the screen dimmed under Settings")
+        // Settings over the camera: not used, so nothing dims under it, for longer than the
+        // 15 seconds after which the camera would dim.
+        XCTAssertFalse(brightenScreen(app).waitForExistence(timeout: 20), "the screen dimmed under Settings")
         app.buttons["Done"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
         // Back on the camera, the count starts again: no cover at once, then after the time.
         XCTAssertFalse(brightenScreen(app).exists, "the screen dimmed at once after the sheet closed")
-        XCTAssertTrue(brightenScreen(app).waitForExistence(timeout: 20), "the screen didn't dim on the camera")
+        XCTAssertTrue(brightenScreen(app).waitForExistence(timeout: 40), "the screen didn't dim on the camera")
     }
 
     @MainActor

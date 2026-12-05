@@ -8,7 +8,7 @@ index: Night Mode = settings.nightMode; Night Mode, in Q = q.night; Red Viewfind
 settings: settings.nightMode, settings.redViewfinder, settings.keepNightModeAfterAstro
 controls: q.night
 since: 1.0.0
-related: astro, keep-screen-on
+related: astro, keep-screen-on, flash-and-light, open-the-camera
 tests: LightAndNightModeUITests, NightModeViewfinderTests, QuickMenuUITests/testQuickMenuNightMode, AstroNightModeUITests, AstroNightModeTests
 ---
 

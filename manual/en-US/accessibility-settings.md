@@ -7,7 +7,7 @@ keywords: accessibility, blind, low vision, haptics, vibration, spoken feedback,
 index: Accessibility = settings.accessibility; Haptics (see); Vibration (see)
 screens: settings.accessibility
 since: 1.0.0
-related: voiceover, larger-text
+related: voiceover, larger-text, grid-and-level
 tests: LevelHapticUITests/testAccessibilityFeedbackMentionsTheLevel, SettingsUITests
 ---
 

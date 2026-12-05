@@ -69,12 +69,12 @@ extension NopeAppUITests {
     @MainActor
     private func assertPinchChangesNothing(
         _ app: XCUIApplication, lensInUse name: String, _ message: String, scales: [CGFloat] = [1.6, 0.7],
-        file: StaticString = #filePath, line: UInt = #line
+        labelWait: TimeInterval = 1, file: StaticString = #filePath, line: UInt = #line
     ) {
         for scale in scales {
             pinchOnViewfinder(app, scale: scale)
             XCTAssertFalse(
-                app.descendants(matching: .any)["lensPinchLabel"].waitForExistence(timeout: 1), "no label: \(message)",
+                app.descendants(matching: .any)["lensPinchLabel"].waitForExistence(timeout: labelWait), "no label: \(message)",
                 file: file, line: line)
             XCTAssertTrue(
                 (pinchViewfinder(app).value as? String)?.contains("Lens: \(name).") == true, "still \(name): \(message)",
@@ -158,8 +158,9 @@ extension NopeAppUITests {
         chooseDrive(app, "Timer: 10s")
         app.buttons["Take Photo"].tap()
         XCTAssertTrue(app.buttons["Cancel Timer"].waitForExistence(timeout: 5))
-        assertPinchChangesNothing(app, lensInUse: "Wide", "countdown", scales: [1.6])
-        XCTAssertFalse(app.buttons["Show Controls"].exists, "a pinch is no clean-view swipe")
+        // Half a second for the label, so Cancel Timer is tapped well inside the ten seconds; the
+        // helper also checks that the pinch was no clean-view swipe.
+        assertPinchChangesNothing(app, lensInUse: "Wide", "countdown", scales: [1.6], labelWait: 0.5)
         app.buttons["Cancel Timer"].tap()
         XCTAssertTrue(app.buttons["Cancel Timer"].waitForNonExistence(timeout: 5))
 
@@ -183,7 +184,7 @@ extension NopeAppUITests {
         }
         assertPinchChangesNothing(app, lensInUse: "Wide", "interval series", scales: [1.6])
         app.buttons["Stop"].tap()
-        XCTAssertFalse(element(app, containing: "photos taken").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "photos taken").waitForNonExistence(timeout: 5))
         // Free again: the same pinch now switches.
         pinchOnViewfinder(app, scale: 1.5)
         XCTAssertTrue(lensBecomesSelected(app, "Telephoto"))
@@ -254,7 +255,10 @@ extension NopeAppUITests {
         // The label goes after 0.8 s; then a tap focuses there, as before.
         XCTAssertTrue(app.descendants(matching: .any)["lensPinchLabel"].waitForNonExistence(timeout: 5), file: file, line: line)
         pinchViewfinder(app).tap()
-        XCTAssertTrue(app.buttons["Lock Focus and Exposure"].waitForExistence(timeout: 10), "a tap focuses", file: file, line: line)
+        // A fast poll: without assistive technology Lock fades three seconds after the tap.
+        let lock = app.buttons["Lock Focus and Exposure"]
+        XCTAssertTrue(
+            waitUntil(timeout: .seconds(10), poll: .milliseconds(50)) { lock.exists }, "a tap focuses", file: file, line: line)
         pinchOnViewfinder(app, scale: 1.5)
         XCTAssertTrue(lensBecomesSelected(app, "Wide"), file: file, line: line)
     }
@@ -389,7 +393,8 @@ extension NopeAppUITests {
     /// 10. Held sideways (iPhone) or turned to landscape (iPad): tests 1 and 5 again.
     @MainActor
     func testPinchSideways() throws {
-        let app = launch("aids")
+        // Lock held, as with VoiceOver: this test isn't about its fade.
+        let app = launch("aids", extraArguments: Self.assistiveTechnologyOn)
         waitForThePinchCamera(app)
         if isPad {
             rotate(app, to: .landscapeRight)

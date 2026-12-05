@@ -16,7 +16,8 @@ extension EnvironmentValues {
 /// - Photos: Formats, HEIF and JPEG Copies, Photo Size, Mirror Front Camera;
 /// - Privacy: Details in Each Photo, Sign Each Photo, Assistant Access (issue #82), last in the
 ///   group;
-/// - Camera: Fast Shutter, Focus on Faces, Pinch (with two or more rear lenses), Burst Limit;
+/// - Camera: Fast Shutter, Focus on Faces, Pinch (with two or more rear lenses), Shutter Sound,
+///   Burst Limit;
 /// - Screen: Start in Clean View, Viewfinder Overlays, Show Processed Marker, Night Mode, Keep
 ///   Night Mode After Astro (where the device offers Astro), Red Viewfinder, Keep Screen On and
 ///   Dim After (not in the Lock Screen camera), Live Activity;
@@ -265,7 +266,8 @@ public struct SettingsScreen: View {
         case .overlays:
             OverlaySettingsView(settings: settings)
         case .accessibility:
-            AccessibilitySettingsView(offersPinch: availability.offersPinch)
+            AccessibilitySettingsView(
+                offersPinch: availability.offersPinch, settings: settings, allowsSilentCapture: allowsSilentCapture)
         case .honesty:
             HonestyScreen(closeUpLensLabel: DeviceCapabilities(lenses: lenses).closeUpFocusLens.flatMap(LensName.magnificationLabel(for:)))
         case .about:
@@ -332,8 +334,16 @@ public struct SettingsScreen: View {
         }
     }
 
-    /// Fast Shutter, Focus on Faces, Pinch and Burst Limit: how the camera focuses, exposes,
-    /// answers a pinch and how many photos a press takes in Burst.
+    /// Whether the system allows silence on this device (``DeviceCapabilities/allowsSilentCapture``),
+    /// for the Shutter Sound row; `true` while the camera hasn't reported it, so the row is the
+    /// switch, as on almost every device.
+    private var allowsSilentCapture: Bool {
+        camera?.capabilities?.allowsSilentCapture ?? true
+    }
+
+    /// Fast Shutter, Focus on Faces, Pinch, Shutter Sound and Burst Limit: how the camera
+    /// focuses, exposes, answers a pinch, whether it asks for silence and how many photos a press
+    /// takes in Burst.
     private var cameraSection: some View {
         Section {
             pageRow(.fastShutter, value: FastShutterText.name(settings.fastShutter), note: FastShutterText.scopeNote)
@@ -347,6 +357,7 @@ public struct SettingsScreen: View {
             if availability.offersPinch {
                 PinchSettingRow(settings: settings)
             }
+            ShutterSoundSettingRow(settings: settings, allowsSilentCapture: allowsSilentCapture)
             BurstLimitSettingRow(settings: settings)
         } header: {
             Text(SettingsText.camera)

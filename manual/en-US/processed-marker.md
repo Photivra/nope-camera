@@ -10,7 +10,7 @@ screens: settings.showProcessedMarker
 needs: offersProcessedMarker
 since: 1.0.0
 claims: C1, C2
-related: shoot-raw, unprocessed, whats-in-this-photo
+related: shoot-raw, unprocessed, whats-in-this-photo, photo-size
 tests: ProcessedMarkerUITests, StatusLineTests
 ---
 
@@ -34,5 +34,5 @@ that doesn't show the marker. See [Shoot RAW](topic:shoot-raw).
 
 The switch is in [Settings](settings:settings.showProcessedMarker). It is
 {fact:processedMarker.default} until you turn it off. With it off, the format status names
-only the file, such as HEIF, with no triangle. VoiceOver still says the photo is processed,
-and so do the photo's details.
+only the file, such as HEIF, with no triangle. VoiceOver still reads
+**{ui:Processed marker: spoken value}**, and the photo's details still say so.

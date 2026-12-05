@@ -55,7 +55,9 @@ extension NopeAppUITests {
     private func driveWord(_ app: XCUIApplication, _ name: String) -> XCUIElement {
         let matches = app.buttons.matching(NSPredicate(format: "label == %@", name))
         let lowest = matches.allElementsBoundByIndex.enumerated().max { $0.element.frame.minY < $1.element.frame.minY }
-        return matches.element(boundBy: lowest?.offset ?? 0)
+        // Scrolled wholly into the strip's sideways row, which scrolls on a 402-point iPhone
+        // (issue #169).
+        return scrolledIntoTheStrip(app, matches.element(boundBy: lowest?.offset ?? 0))
     }
 
     /// The camera's rows, top to bottom, in the stacked layout: status, picture, lens row
@@ -117,8 +119,8 @@ extension NopeAppUITests {
         continuePastFirstRun(app)
         // Both orientations: the picture is 3:4 or 4:3, and the column is on the trailing edge.
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
-            XCUIDevice.shared.orientation = orientation
-            Thread.sleep(forTimeInterval: 1.5)
+            // Waits until the window has the new shape, not a fixed time.
+            rotate(app, to: orientation)
             let picture = app.otherElements["Viewfinder"].frame
             let settings = app.buttons["Settings"].frame
             let manual = app.buttons["ManualControlsButton"].frame
@@ -254,9 +256,14 @@ extension NopeAppUITests {
         let cancel = app.buttons["Cancel Timer"]
         XCTAssertTrue(cancel.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Burst"].isEnabled)
-        try audit(app)
         cancel.tap()
         XCTAssertTrue(app.buttons["Burst"].waitForExistence(timeout: 5))
+        // The audit runs in a second countdown that nothing after it depends on, which then
+        // ends with its photo: an audit can outlast ten seconds.
+        shutter.tap()
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+        try audit(app)
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 20), "the second countdown didn't end")
     }
 
     /// Interval settings open from the selected Interval word.

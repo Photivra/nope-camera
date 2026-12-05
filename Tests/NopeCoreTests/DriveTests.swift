@@ -467,6 +467,102 @@ struct DriveTests {
         await tick(ticker)
     }
 
+    // MARK: - A late release after a canceled hold (issue #154)
+
+    /// How the app ends a hardware press that is down.
+    enum HoldCancel: CaseIterable, Sendable {
+        /// The hardware buttons were given back (an interruption, heat, the compare view).
+        case buttonsGivenBack
+        /// The app stopped being active.
+        case appInactive
+        /// The app went to the background.
+        case appInBackground
+    }
+
+    /// Ends the hardware press that is down, the way `cancel` says.
+    func cancelHold(_ cancel: HoldCancel, of model: CameraModel) async {
+        switch cancel {
+        case .buttonsGivenBack: model.hardwareButtonsTurnedOff()
+        case .appInactive: model.cancelShutterHolds()
+        case .appInBackground:
+            await model.send(.setInForeground(false))
+            await model.send(.setInForeground(true))
+        }
+    }
+
+    @Test(arguments: HoldCancel.allCases)
+    func aLateReleaseOfAPressThatClosedTheViewerTakesNoPhoto(_ cancel: HoldCancel) async {
+        let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
+        let model = await makeModel(backend: backend)
+        await model.send(.setViewerOpen(true))
+        await model.send(.drive(.hardwareButton(.pressed)))
+        #expect(!model.isViewerOpen, "the press closed the viewer")
+        await cancelHold(cancel, of: model)
+        // The system delivers the press's end after the cancel.
+        await model.send(.drive(.hardwareButton(.released)))
+        #expect(await backend.captureRequests.isEmpty, "a press that closed the viewer never takes a photo")
+        // The next press takes a photo as usual.
+        await model.send(.drive(.hardwareButton(.pressed)))
+        await model.send(.drive(.hardwareButton(.released)))
+        #expect(await backend.captureRequests.count == 1)
+    }
+
+    @Test(arguments: HoldCancel.allCases)
+    func aLateReleaseOfACanceledPressTakesNoPhoto(_ cancel: HoldCancel) async {
+        let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
+        let model = await makeModel(backend: backend)
+        await model.send(.drive(.hardwareButton(.pressed)))
+        await cancelHold(cancel, of: model)
+        await model.send(.drive(.hardwareButton(.released)))
+        #expect(await backend.captureRequests.isEmpty, "the press was canceled")
+    }
+
+    @Test func aLateNumberedReleaseAfterTheHoldsEndedIsDropped() async {
+        let hooked = HookedBackend(ScriptedBackend(capabilities: CameraModelTests.oneLens))
+        let model = await makeModel(backend: hooked)
+        await model.send(.drive(.setMode(.burst)))
+        await hooked.setOnCapture { [model] count in
+            if count == 2 { await model.cancelShutterHolds() }
+        }
+        await model.shutter(.pressed, from: .onScreen, press: 3)?.value
+        #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .stopped, saved: 2))
+        #expect(model.shutter(.released, from: .onScreen, press: 3) == nil, "its release starts nothing")
+        #expect(!model.drive.isShutterHeld)
+    }
+
+    @Test func canceledPressesDropTheirReleaseButNotTheNextPresses() {
+        var holds = ShutterHolds()
+        let cancelsNothing = holds.cancel(.hardware)
+        #expect(!cancelsNothing, "nothing is down")
+        _ = holds.press(nil, from: .hardware)
+        let cancelsThePress = holds.cancel(.hardware)
+        #expect(cancelsThePress)
+        #expect(!holds.isHeld(.hardware))
+        var release = holds.release(nil, from: .hardware)
+        #expect(release == .stale)
+        release = holds.release(1, from: .hardware)
+        #expect(release == .stale)
+        // A release that comes before its next press is still kept.
+        release = holds.release(2, from: .hardware)
+        #expect(release == .early)
+        var press = holds.press(2, from: .hardware)
+        #expect(press == .new(number: 2, isReleased: true))
+        // A press that ends by its own release is not canceled.
+        press = holds.press(nil, from: .hardware)
+        #expect(press == .new(number: 3, isReleased: false))
+        release = holds.release(nil, from: .hardware)
+        #expect(release == .current)
+        release = holds.release(nil, from: .hardware)
+        #expect(release == .current)
+        // Ending every hold leaves a source that was up alone.
+        _ = holds.press(nil, from: .onScreen)
+        holds.releaseAll()
+        release = holds.release(nil, from: .onScreen)
+        #expect(release == .stale)
+        release = holds.release(nil, from: .hardware)
+        #expect(release == .current, "the hardware press had already come up")
+    }
+
     // MARK: - Burst
 
     @Test func burstStopsAtTheLimit() async {

@@ -8,7 +8,7 @@ index: Astro; Astro Settings > #set; Start Delay, in Astro > #set; Frames, in As
 screens: sheet.astro
 needs: offersAstro
 since: 1.0.0
-related: night-mode, manual-controls, interval
+related: night-mode, manual-controls, interval, live-activity
 tests: AstroTests, AstroPauseTests, AstroNightModeTests, AstroUITests, AstroNightModeUITests
 ---
 

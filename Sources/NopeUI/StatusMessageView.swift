@@ -53,7 +53,7 @@ struct StatusMessageView<Actions: View>: View {
                     .padding(.horizontal, NopeSpace.l)
                     .padding(.vertical, NopeSpace.s)
                     .frame(maxWidth: .infinity)
-                    .background(.background)
+                    .background(NopeColor.pageStyle)
                 }
             }
         }
@@ -112,11 +112,11 @@ struct NopePrimaryActionStyle: PrimitiveButtonStyle {
             configuration.label
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity)
-                .foregroundStyle(Color(uiColor: .systemBackground))
+                .foregroundStyle(NopeColor.primaryActionLabel)
         }
         .buttonStyle(.borderedProminent)
         .buttonBorderShape(.capsule)
         .controlSize(.large)
-        .tint(Color(uiColor: .label))
+        .tint(NopeColor.primaryActionFill)
     }
 }

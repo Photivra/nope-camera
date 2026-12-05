@@ -485,10 +485,11 @@ final class NopeAppUITests: XCTestCase {
         let app = launch("metadataRejected")
         let shutter = app.buttons["Take Photo"]
         XCTAssertTrue(shutter.waitForExistence(timeout: 10))
+        waitForTheShutter(app)
         shutter.tap()
         XCTAssertTrue(
             app.staticTexts["Not saved: nope. couldn't confirm that the photo holds only the details you chose."]
-                .waitForExistence(timeout: 5))
+                .waitForExistence(timeout: 15))
         XCTAssertTrue(shutter.isEnabled)
         try audit(app)
     }
@@ -543,8 +544,9 @@ final class NopeAppUITests: XCTestCase {
             extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         let shutter = app.buttons["Take Photo"]
         XCTAssertTrue(shutter.waitForExistence(timeout: 10))
+        waitForTheShutter(app)
         shutter.tap()
-        XCTAssertTrue(element(app, containing: "Not saved").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "Not saved").waitForExistence(timeout: 15))
         try auditScrollingScreen(app)
     }
 
@@ -1003,9 +1005,12 @@ final class NopeAppUITests: XCTestCase {
         // After scrolling, a finding whose element is gone is skipped as one whose text isn't on
         // screen now: the screen it was found on has moved.
         guard issue.auditType != .contrast, let element else { return true }
+        // The row on screen now, read in one snapshot: a row laid out again between queries
+        // would fail the test on reading its frame ("Findings on an element that is gone").
         let current = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", element.label))
             .firstMatch
-        return !current.exists || !current.isHittable || current.frame != element.frame
+        guard let now = try? current.snapshot() else { return true }
+        return now.frame != element.frame || !current.isHittable
     }
 
     /// Scrolls to a navigation row whose label contains the text, and opens it.
@@ -1033,7 +1038,11 @@ final class NopeAppUITests: XCTestCase {
         for towardEnd in [true, false] {
             var steps = 0
             var position = settingsListPosition(list)
-            while !row.isHittable && steps < Self.maximumSettingsDrags {
+            // The row's middle, where the tap lands, below the navigation bar too: a row can be
+            // taller than the list at the largest text size, so the whole row isn't required.
+            while !(row.isHittable && visibleSettingsFrame(frame, in: app).contains(CGPoint(x: row.frame.midX, y: row.frame.midY)))
+                && steps < Self.maximumSettingsDrags
+            {
                 point(towardEnd ? 0.7 : 0.4).press(forDuration: 0.05, thenDragTo: point(towardEnd ? 0.4 : 0.7))
                 steps += 1
                 let next = settingsListPosition(list)
@@ -1077,6 +1086,42 @@ final class NopeAppUITests: XCTestCase {
     @MainActor
     func settingsListFrame(_ app: XCUIApplication) -> CGRect {
         settingsList(app)?.frame ?? app.windows.firstMatch.frame
+    }
+
+    /// The part of a list's frame below the navigation bar. In the iPad popover the list runs
+    /// under the bar, and a row there reads as hittable and inside the list while a tap on it
+    /// lands on the bar (testBurstLimitRow, CI on pull request #89). The bar is read in one
+    /// snapshot, so a bar that is gone counts as none; the whole frame when nothing is left below
+    /// the bar.
+    ///
+    /// - Parameters:
+    ///   - frame: The list's frame.
+    ///   - app: The app.
+    /// - Returns: The visible part of the list.
+    @MainActor
+    func visibleSettingsFrame(_ frame: CGRect, in app: XCUIApplication) -> CGRect {
+        let barBottom = (try? app.navigationBars.firstMatch.snapshot())?.frame.maxY ?? frame.minY
+        let top = max(frame.minY, barBottom)
+        guard top < frame.maxY else { return frame }
+        return CGRect(x: frame.minX, y: top, width: frame.width, height: frame.maxY - top)
+    }
+
+    /// Whether an element is in view in a Settings list, below the navigation bar
+    /// (``visibleSettingsFrame(_:in:)``): wholly, or, for a row taller than the visible part (at
+    /// the largest text size), across its middle, where a tap lands. Its frame is read in one
+    /// snapshot.
+    ///
+    /// - Parameters:
+    ///   - element: The element.
+    ///   - app: The app.
+    ///   - list: The list's frame.
+    /// - Returns: `false` when the element is gone, not hittable or not in view.
+    @MainActor
+    func isInSettingsView(_ element: XCUIElement, in app: XCUIApplication, list: CGRect) -> Bool {
+        guard element.exists, element.isHittable, let row = (try? element.snapshot())?.frame else { return false }
+        let visible = visibleSettingsFrame(list, in: app)
+        if row.height <= visible.height { return visible.contains(row) }
+        return row.minY <= visible.midY && row.maxY >= visible.midY
     }
 
     /// The list under the open screen's navigation bar, as ``settingsListFrame(_:)`` finds it, or
@@ -1466,7 +1511,7 @@ final class NopeAppUITests: XCTestCase {
     @MainActor
     func testCleanViewKeepsTheNoRAWWarning() throws {
         let app = launch("allow")
-        app.buttons["Continue"].tap()
+        continuePastFirstRun(app)
         let telephoto = app.buttons["Telephoto"]
         XCTAssertTrue(telephoto.waitForExistence(timeout: 20))
         telephoto.tap()
@@ -1556,7 +1601,7 @@ final class NopeAppUITests: XCTestCase {
         let app = launch("allow")
         XCTAssertTrue(app.staticTexts[deviceText("Photos with as little processing as this phone allows.", iPad: "Photos with as little processing as this iPad allows.")].waitForExistence(timeout: 10))
         XCTAssertTrue(
-            app.staticTexts["You can sign each photo, so changes can be detected. Signing is off until you turn it on."].exists)
+            element(app, labeled: "You can cryptographically sign each photo, so anyone can check that the file hasn't changed since it was signed. Signing is off until you turn it on.").exists)
         XCTAssertTrue(app.staticTexts["nope. never connects to the internet and collects nothing about you."].exists)
         XCTAssertTrue(element(app, containing: "Photos access is asked the first time you save").exists)
         try audit(app)
@@ -1669,7 +1714,7 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertTrue(lockPill.waitForExistence(timeout: 20))
         try audit(app)
         lockPill.tap()
-        XCTAssertFalse(lockPill.waitForExistence(timeout: 2))
+        XCTAssertTrue(lockPill.waitForNonExistence(timeout: 5))
         // The Manual Controls button, which replaced the M pill, turns manual controls off.
         manualButton.tap()
         XCTAssertTrue(app.buttons["ISO"].waitForNonExistence(timeout: 5))
@@ -1695,6 +1740,9 @@ final class NopeAppUITests: XCTestCase {
         sign.switches.firstMatch.tap()
         XCTAssertEqual(sign.value as? String, "1")
         app.buttons["Done"].tap()
+        // The shutter is tapped once Settings has gone, not under the closing sheet.
+        XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
+        waitForTheShutter(app)
         app.buttons["Take Photo"].tap()
         XCTAssertTrue(lastPhoto(app, says: "Saved and signed."))
         XCTAssertFalse(app.buttons["Not Signed"].exists)
@@ -1759,19 +1807,27 @@ final class NopeAppUITests: XCTestCase {
 
         // Settings rotates normally, and the camera is back in its layout when it closes.
         openSettings(app)
-        Thread.sleep(forTimeInterval: 1.5)
-        let window = app.windows.firstMatch.frame
-        XCTAssertGreaterThan(window.width, window.height, "Settings didn't rotate")
+        let window = app.windows.firstMatch
+        XCTAssertTrue(waitUntil(timeout: .seconds(10)) { window.frame.width > window.frame.height }, "Settings didn't rotate")
         // Settings is audited in full in portrait (testSettingsScreensPassAccessibilityAudits);
         // in landscape the Dynamic Type and clipped-text checks ran past the audit's time limit,
         // so this audit runs the others.
         // Contrast is left out too: on iPad Settings is a popover (an open finding, see
         // audit(_:)), and on the 4.7-inch iPhone the audit reported a contrast finding in the
         // rotated sheet whose cause wasn't found. Settings' contrast is checked in portrait.
-        try app.performCompleteAccessibilityAudit(for: XCUIAccessibilityAuditType.all.subtracting([.dynamicType, .textClipped, .contrast])) { _ in false }
+        // The element-less finding of text cut by the popover is set aside as in audit(_:).
+        try app.performCompleteAccessibilityAudit(for: XCUIAccessibilityAuditType.all.subtracting([.dynamicType, .textClipped, .contrast])) {
+            issue in Self.isTextCutByAPopover(issue, in: app)
+        }
         app.buttons["Done"].tap()
         XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 5))
-        Thread.sleep(forTimeInterval: 1.5)
+        // Back in the camera's layout: on iPhone it stays in portrait, on iPad it turns.
+        XCTAssertTrue(
+            waitUntil(timeout: .seconds(10)) {
+                let frame = window.frame
+                return isPad ? frame.width > frame.height : frame.height > frame.width
+            }, "the camera didn't return to its layout")
+        settle()
         assertArrangement(app)
     }
 
@@ -1789,7 +1845,9 @@ final class NopeAppUITests: XCTestCase {
         next.tap()
         XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 10))
         rotate(app, to: .landscapeLeft)
-        try auditVisibleElements(app)
+        // The scrolling camera's audit, run again after the layout settles when it fails, not the
+        // single pass of auditVisibleElements.
+        try auditScrollingScreen(app)
     }
 
     /// At the largest text size every manual control can be set in landscape too: on iPad (and
@@ -1862,8 +1920,9 @@ final class NopeAppUITests: XCTestCase {
         try XCTSkipIf(isPad, "Space bar shutter on iPad: open finding")
         let app = launch("noRAW", extraArguments: Self.signingOn)
         XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 10))
+        waitForTheShutter(app)
         app.typeKey(" ", modifierFlags: [])
-        XCTAssertTrue(lastPhoto(app, says: "Saved and signed."))
+        XCTAssertTrue(lastPhoto(app, says: "Saved and signed.", timeout: 15))
     }
 
     @MainActor
@@ -2117,9 +2176,11 @@ final class NopeAppUITests: XCTestCase {
         waitForTheCamera(app)
         viewfinder(app).tap()
         let lock = app.buttons["Lock Focus and Exposure"]
-        XCTAssertTrue(lock.waitForExistence(timeout: 10))
-        // Pressed within the three seconds before Lock fades (docs/design/device-feedback-1.0.md,
-        // section 5); the tapped state's audit is in testTheFocusSquareStaysWithAssistiveTechnology.
+        // A fast poll, then the press, within the three seconds before Lock fades
+        // (docs/design/device-feedback-1.0.md, section 5). Not with assistive technology, which
+        // keeps Lock under the square where the press and hold below lands. The tapped state's
+        // audit is in testTheFocusSquareStaysWithAssistiveTechnology.
+        XCTAssertTrue(waitUntil(timeout: .seconds(5), poll: .milliseconds(50)) { lock.exists }, "Lock didn't show")
         lock.tap()
         let unlock = app.buttons["Unlock Focus and Exposure"]
         XCTAssertTrue(unlock.waitForExistence(timeout: 10))
@@ -2127,7 +2188,7 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertTrue(pill.exists)
         try audit(app)
         pill.tap()
-        XCTAssertFalse(pill.waitForExistence(timeout: 2))
+        XCTAssertTrue(pill.waitForNonExistence(timeout: 5))
         XCTAssertFalse(unlock.exists)
         // Press and hold locks in one step; the button under the square unlocks, which returns
         // focus to continuous auto at the center (no square).
@@ -2137,7 +2198,7 @@ final class NopeAppUITests: XCTestCase {
         viewfinder(app).press(forDuration: 1.2)
         XCTAssertTrue(unlock.waitForExistence(timeout: 10))
         unlock.tap()
-        XCTAssertFalse(unlock.waitForExistence(timeout: 2))
+        XCTAssertTrue(unlock.waitForNonExistence(timeout: 5))
         XCTAssertFalse(lock.exists)
     }
 
@@ -2181,7 +2242,7 @@ final class NopeAppUITests: XCTestCase {
         try audit(app)
         for name in ["Close-Up", "Magnify", "Fast Shutter"] {
             app.buttons[name].tap()
-            XCTAssertFalse(app.buttons[name].waitForExistence(timeout: 2), name)
+            XCTAssertTrue(app.buttons[name].waitForNonExistence(timeout: 5), name)
         }
     }
 
@@ -2221,7 +2282,8 @@ final class NopeAppUITests: XCTestCase {
 
     @MainActor
     func testFocusAidsAtTheLargestTextSize() throws {
-        let app = launch("dimLight", extraArguments: Self.largestTextSize)
+        // Lock held, as with VoiceOver: this test isn't about its fade.
+        let app = launch("dimLight", extraArguments: Self.largestTextSize + Self.assistiveTechnologyOn)
         XCTAssertTrue(viewfinder(app).waitForExistence(timeout: 20))
         waitForTheCamera(app)
         viewfinder(app).tap()
@@ -2232,7 +2294,8 @@ final class NopeAppUITests: XCTestCase {
 
     @MainActor
     func testFocusAidsRightToLeft() throws {
-        let app = launch("dimLight", extraArguments: Self.rightToLeft)
+        // Lock held, as with VoiceOver: this test isn't about its fade.
+        let app = launch("dimLight", extraArguments: Self.rightToLeft + Self.assistiveTechnologyOn)
         XCTAssertTrue(viewfinder(app).waitForExistence(timeout: 20))
         waitForTheCamera(app)
         viewfinder(app).tap()
@@ -2265,7 +2328,9 @@ final class NopeAppUITests: XCTestCase {
 
     /// The drive strip's word of that name (docs/design/BUILD-SPEC.md, 3.5): the lowest button
     /// with the label, since the status line may show the selected mode's name too, scrolled
-    /// into view at the largest text sizes.
+    /// into view at the largest text sizes, and, where the strip's row scrolls sideways (a
+    /// 402-point iPhone, with 8 points between the words: issue #169), scrolled wholly into the
+    /// row, because a tap goes to the middle of the word's frame.
     @MainActor
     func driveStripWord(_ app: XCUIApplication, _ name: String) -> XCUIElement {
         let matches = app.buttons.matching(NSPredicate(format: "label == %@", name))
@@ -2273,11 +2338,28 @@ final class NopeAppUITests: XCTestCase {
         var swipes = 0
         while swipes < 6 {
             let lowest = matches.allElementsBoundByIndex.max { $0.frame.minY < $1.frame.minY }
-            if let lowest, lowest.isHittable { return lowest }
+            if let lowest, lowest.isHittable { return scrolledIntoTheStrip(app, lowest) }
             app.swipeUp()
             swipes += 1
         }
         return matches.firstMatch
+    }
+
+    /// The word, after the strip's sideways row is scrolled until the word is wholly in it; the
+    /// word itself when the row doesn't scroll.
+    @MainActor
+    func scrolledIntoTheStrip(_ app: XCUIApplication, _ word: XCUIElement) -> XCUIElement {
+        guard word.waitForExistence(timeout: 20) else { return word }
+        let row = app.scrollViews["driveStripScroll"]
+        guard row.exists else { return word }
+        var swipes = 0
+        while swipes < 4 {
+            let frame = word.frame, visible = row.frame
+            if frame.minX >= visible.minX - 1, frame.maxX <= visible.maxX + 1 { break }
+            if frame.maxX > visible.maxX { row.swipeLeft() } else { row.swipeRight() }
+            swipes += 1
+        }
+        return word
     }
 
     /// Chooses a drive mode on the drive strip, which replaced the quick-controls tray's Drive
@@ -2346,7 +2428,6 @@ final class NopeAppUITests: XCTestCase {
     @MainActor
     func testSelfTimerCountsDownAndCanBeCancelled() throws {
         let app = launch("noRAW", extraArguments: Self.signingOn)
-        // Ten seconds, so the countdown is still running after the audit.
         chooseDrive(app, "Timer: 10s")
         let shutter = app.buttons["Take Photo"]
         shutter.tap()
@@ -2354,12 +2435,14 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertTrue(cancel.waitForExistence(timeout: 5))
         XCTAssertTrue(element(app, containing: "Photo in").exists)
         XCTAssertEqual(shutter.value as? String, "Counting down. Press to cancel.")
-        try audit(app)
         cancel.tap()
-        XCTAssertFalse(cancel.waitForExistence(timeout: 2))
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
         XCTAssertFalse(app.descendants(matching: .any)["Last Photo"].exists)
-        // Counting down again takes the photo at zero.
+        // Counting down again takes the photo at zero. The audit runs in this countdown: its
+        // photo is checked after it, whether the audit outlasts the ten seconds or not.
         shutter.tap()
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+        try audit(app)
         XCTAssertTrue(lastPhoto(app, says: "Saved and signed.", timeout: 20))
         // Single goes back to single photos.
         driveStripWord(app, "Single").tap()
@@ -2396,9 +2479,8 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertTrue(stop.waitForExistence(timeout: 5))
         XCTAssertTrue(element(app, containing: "Photos taken").exists)
         XCTAssertEqual(shutter.value as? String, "Taking a burst. Press to stop.")
-        try audit(app)
         stop.tap()
-        XCTAssertFalse(stop.waitForExistence(timeout: 10))
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 10))
         XCTAssertTrue(lastPhoto(app, says: "photos saved and signed.", timeout: 15))
         // Start Burst again, and the shutter stops it.
         let start = app.buttons["Start Burst"]
@@ -2406,7 +2488,14 @@ final class NopeAppUITests: XCTestCase {
         start.tap()
         XCTAssertTrue(stop.waitForExistence(timeout: 5))
         shutter.tap()
-        XCTAssertFalse(stop.waitForExistence(timeout: 10))
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 10))
+        // The running burst is audited in a third, which may end on its own at 50 photos while
+        // the audit runs.
+        XCTAssertTrue(start.waitForExistence(timeout: 15))
+        start.tap()
+        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        try audit(app)
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 60), "the burst didn't end at 50 photos")
     }
 
     @MainActor

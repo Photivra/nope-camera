@@ -17,6 +17,11 @@ final class PhoneWatchSession: NSObject, WatchLink {
     /// The server of the camera screen being shown, or `nil` while none is shown.
     private var server: WatchCommandServer?
 
+    /// Ends a burst the watch started when the watch stays out of reach (issue #181). Kept for the
+    /// app's life, so the camera's burst card can say that it ended a burst
+    /// (``WatchBurstGuard/endedByLostLink(_:)``, string 168).
+    let burstGuard = WatchBurstGuard()
+
     /// The default session, or `nil` where WatchConnectivity isn't supported.
     private var session: WCSession? {
         WCSession.isSupported() ? WCSession.default : nil
@@ -38,7 +43,7 @@ final class PhoneWatchSession: NSObject, WatchLink {
     ///   - inbox: The app's Siri and Shortcuts inbox, which the camera screen serves.
     func serve(model: CameraModel, inbox: ShortcutInbox) async {
         guard session != nil else { return }
-        let server = WatchCommandServer(model: model, inbox: inbox, link: self)
+        let server = WatchCommandServer(model: model, inbox: inbox, link: self, burstGuard: burstGuard)
         self.server = server
         await server.sendStatusChanges()
         if self.server === server { self.server = nil }
@@ -77,6 +82,13 @@ final class PhoneWatchSession: NSObject, WatchLink {
         guard let server else { return WatchCommandServer.notServingReply }
         return await server.reply(to: message)
     }
+
+    /// Tells the camera screen's server, if one serves the watch, that the watch's reachability
+    /// changed or the session finished activating: it sends the current status at once while the
+    /// watch app is reachable (issue #170).
+    private func reachabilityChanged() {
+        server?.watchReachabilityChanged()
+    }
 }
 
 /// WatchConnectivity's reply handler, passed to the main actor. WatchConnectivity doesn't
@@ -89,10 +101,18 @@ private struct ReplyHandler: @unchecked Sendable {
 /// WatchConnectivity calls its delegate on a background queue; each callback moves to the main
 /// actor, where the camera model lives.
 extension PhoneWatchSession: WCSessionDelegate {
-    /// Nothing to do: the watch asks for the status when it is ready.
+    /// Sends the camera's status to the watch app if it is already open, so it doesn't wait for
+    /// its next request (issue #170).
     nonisolated func session(
         _ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: (any Error)?
-    ) {}
+    ) {
+        Task { @MainActor in reachabilityChanged() }
+    }
+
+    /// Sends the camera's status when the watch app becomes reachable (issue #170).
+    nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
+        Task { @MainActor in reachabilityChanged() }
+    }
 
     /// Nothing to do: the next watch's session is activated in ``sessionDidDeactivate(_:)``.
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}

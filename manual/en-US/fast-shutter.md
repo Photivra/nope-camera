@@ -9,6 +9,7 @@ settings: settings.fastShutter
 controls: q.fastShutter
 screens: settings.fastShutter
 since: 1.0.0
+related: burst, focus-and-exposure, manual-exposure
 tests: SettingScopeTests, FastShutterScopeUITests
 ---
 

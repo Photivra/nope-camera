@@ -9,7 +9,7 @@ settings: settings.pinch
 screens: settings.pinch
 since: 1.0.0
 claims: C2
-related: shoot-raw, processed-marker, focus-aids
+related: shoot-raw, processed-marker, focus-aids, mirror-front-camera, photo-size
 tests: LensCatalogTests, LensPinchTests, LensPinchUITests, LensWhileBusyTests, LensWhileBusyUITests
 ---
 

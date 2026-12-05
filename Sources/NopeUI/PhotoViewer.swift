@@ -655,7 +655,10 @@ struct PhotoViewerCover: ViewModifier {
             }) {
                 PhotoViewerScreen(model: model, openPhoto: openPhotosApp.map { open in { open() } }) { setShown(false) }
                     .nightModeStyle(isNightMode)
-                    .environment(\.colorScheme, .dark)
+                    .environment(
+                        \.colorScheme,
+                        ScreenAppearance.camera.colorScheme(isNightMode: false, system: nil, theme: NopeThemeState.drawn.theme)
+                            ?? .dark)
                     // As on the camera: in night mode the system's home indicator and iPad window
                     // controls, which aren't red, are hidden (the iPad night-mode test found the
                     // gray window corner control in the viewer without this).
@@ -706,9 +709,6 @@ struct PhotoViewerScreen: View {
 
     /// Closes the viewer.
     let close: () -> Void
-
-    /// Whether the app is the active app; the contents are hidden otherwise.
-    @Environment(\.scenePhase) private var scenePhase
 
     /// The text size: accessibility sizes use full-width rows.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -827,7 +827,7 @@ struct PhotoViewerScreen: View {
     /// The viewer.
     var body: some View {
         ZStack {
-            Color.black
+            NopeColor.background
                 .opacity(isVisible ? 1 - min(1, dismissOffset / max(size.height, 1)) : 0)
                 .ignoresSafeArea()
                 .accessibilityHidden(true)
@@ -851,12 +851,9 @@ struct PhotoViewerScreen: View {
         .accessibilityAddTraits(.isModal)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .background { keyCommands }
-        .overlay {
-            // Privacy: no photo in the app switcher's snapshot (AGENTS.md, "Photos never linger").
-            if scenePhase != .active {
-                Color.black.ignoresSafeArea().accessibilityHidden(true)
-            }
-        }
+        // Privacy: no photo in the app switcher's snapshot while the scene isn't active (AGENTS.md,
+        // "Photos never linger"; issue #136).
+        .privacyCover(.viewer, isNightMode: isNightMode)
         .accessibilityAction(.escape, closeAnimated)
         .onAppear {
             isPhotoFocused = true
@@ -894,7 +891,7 @@ struct PhotoViewerScreen: View {
                     selection: frames.firstIndex { $0.id == shown.id } ?? 0)
                     .nightModeStyle(isNightMode)
                     .persistentSystemOverlays(isNightMode ? .hidden : .automatic)
-                    .presentationBackground(.background)
+                    .presentationBackground(NopeColor.pageStyle)
                     .presentationSizing(.page)
                     .presentationDetents([.large])
             }
@@ -1145,10 +1142,14 @@ struct PhotoViewerScreen: View {
     }
 
     /// A swipe down on a photo at fit: the viewer follows the finger and closes on release past a
-    /// third of the photo's height, otherwise it returns. With Reduce Motion it doesn't follow,
+    /// third of the page's height, otherwise it returns. With Reduce Motion it doesn't follow,
     /// and closes on release past the same distance (ACCESSIBILITY.md, "Last Photo viewer").
+    ///
+    /// The drag is measured on the screen, not in the pager: the pager moves down with the
+    /// viewer, so in its own space the drag measured only about half of the finger's travel, and
+    /// the viewer lagged behind the finger.
     private var dismissDrag: some Gesture {
-        DragGesture(minimumDistance: NopeSpace.m)
+        DragGesture(minimumDistance: NopeSpace.m, coordinateSpace: .global)
             .onChanged { value in
                 guard !reduceMotion, !zoom.isZoomed, value.translation.height > abs(value.translation.width) else { return }
                 dismissOffset = value.translation.height
@@ -1441,7 +1442,7 @@ struct PhotoViewerPage: View {
                         .simultaneousGesture(pinch(preview: preview))
                         .simultaneousGesture(pan(preview: preview), isEnabled: zoom.isZoomed)
                 } else {
-                    Color.black
+                    NopeColor.background
                         .contentShape(.rect)
                         .onTapGesture(perform: toggleControls)
                 }

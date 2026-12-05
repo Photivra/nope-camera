@@ -24,9 +24,9 @@ extension NopeAppUITests {
     @MainActor
     func typeInNightSearch(_ app: XCUIApplication, _ text: String, file: StaticString = #filePath, line: UInt = #line) {
         let field = nightSearchField(app)
-        XCTAssertTrue(field.waitForExistence(timeout: 5), "no red search field", file: file, line: line)
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "no red search field", file: file, line: line)
         field.tap()
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the keyboard didn't open", file: file, line: line)
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "the keyboard didn't open", file: file, line: line)
         field.typeText(text)
     }
 
@@ -121,7 +121,7 @@ extension NopeAppUITests {
         // Clear Text empties the field and keeps the keyboard; the list returns.
         clear.tap()
         XCTAssertTrue(app.keyboards.firstMatch.exists, "the keyboard stays after Clear Text")
-        XCTAssertFalse(clear.waitForExistence(timeout: 1))
+        XCTAssertTrue(clear.waitForNonExistence(timeout: 5))
         XCTAssertFalse(app.buttons["settings.search.settings.formats"].exists, "the list returns")
         // Cancel empties the field, closes the keyboard and returns to the list.
         nightSearchField(app).typeText("formats")
@@ -131,7 +131,7 @@ extension NopeAppUITests {
         cancel.tap()
         waitForKeyboardToClose(app)
         XCTAssertFalse(app.buttons["settings.search.settings.formats"].exists)
-        XCTAssertFalse(cancel.waitForExistence(timeout: 2), "Cancel goes when the search ends")
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 5), "Cancel goes when the search ends")
         XCTAssertTrue(settingsElement(app, "settings.presets").exists)
         // Return keeps the text and the results and closes the keyboard.
         typeInNightSearch(app, "formats\n")
@@ -152,20 +152,22 @@ extension NopeAppUITests {
     /// search and its results, in both directions (decision 7).
     @MainActor
     func testNightSearchKeptWhenNightModeChanges() throws {
-        let app = launch("denied", extraArguments: Self.nightModeOn + ["-NopeSimulatedNightModeSwitch", "30,20"])
+        // Off 60 seconds after launch, on again 30 seconds later: time for a slow runner to open
+        // Settings and search first, and to check the kept search between the switches.
+        let app = launch("denied", extraArguments: Self.nightModeOn + ["-NopeSimulatedNightModeSwitch", "60,30"])
         openSettingsScreen(app)
         typeInNightSearch(app, "gps\n")
         let result = app.buttons["settings.search.settings.details.location"]
         XCTAssertTrue(result.waitForExistence(timeout: 5))
         // Night Mode turns off: the system field returns with the same text and results.
         let systemField = systemSearchField(app)
-        XCTAssertTrue(systemField.waitForExistence(timeout: 40), "Night Mode didn't turn off")
+        XCTAssertTrue(systemField.waitForExistence(timeout: 80), "Night Mode didn't turn off")
         XCTAssertFalse(nightSearchField(app).exists)
         XCTAssertEqual(systemField.value as? String, "gps")
         XCTAssertTrue(result.exists, "the results are kept")
         XCTAssertFalse(app.keyboards.firstMatch.exists)
         // Night Mode turns on again: the red field has the text.
-        XCTAssertTrue(nightSearchField(app).waitForExistence(timeout: 40), "Night Mode didn't turn on again")
+        XCTAssertTrue(nightSearchField(app).waitForExistence(timeout: 60), "Night Mode didn't turn on again")
         XCTAssertEqual(nightSearchField(app).value as? String, "gps")
         XCTAssertTrue(result.exists, "the results are kept")
         XCTAssertEqual(nonRedPixels(app, outside: .zero), 0)

@@ -9,7 +9,7 @@ settings: settings.honesty, settings.honesty.closeUpFocus
 screens: settings.honesty
 since: 1.0.0
 claims: C4, C10
-related: unprocessed, no-connections, details-in-each-photo
+related: unprocessed, no-connections, details-in-each-photo, about-and-licenses, assistant-access, focus-on-faces
 tests: DeviceFeedbackUITests/testHonestyEntriesInBothForms, DeviceFeedbackUITests/testAboutCloseUpFocusOpensTheHonestyEntry, ComparisonUITests/testHonestyScreenSaysTheComparisonPhotoIsNeverSaved, NopeAppUITests
 ---
 

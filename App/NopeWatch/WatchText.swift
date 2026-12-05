@@ -1,7 +1,7 @@
 import Foundation
 import NopeCore
 
-/// What the watch says for each status and result: the words, an SF Symbol, and whether it is a
+/// What the watch says for a status or a result: the words, an SF Symbol, and whether it is a
 /// verified fact (teal) or a warning (amber). Every status has words and a symbol, never color
 /// alone (AGENTS.md, "Vision settings").
 struct StatusLine: Equatable {
@@ -25,126 +25,157 @@ struct StatusLine: Equatable {
     let tone: Tone
 }
 
-extension StatusLine {
-    /// The line for photos that aren't all signed: plain, with the information symbol, when
-    /// signing is off by choice; otherwise a warning with the triangle. The words are the same
-    /// either way and never say the photo is signed (AGENTS.md, "Honesty").
-    ///
-    /// - Parameters:
-    ///   - text: The words, localized.
-    ///   - unsignedReason: Why the photos aren't all signed, or `nil` when the phone didn't say.
-    init(text: String, unsignedReason: SignatureStatus.UnsignedReason?) {
-        let isByChoice = unsignedReason == .turnedOff
-        self.init(
-            text: text, symbol: isByChoice ? "info.circle" : WatchText.warningSymbol,
-            tone: isByChoice ? .plain : .warning)
-    }
-}
-
-/// The localized words for the watch's display and results.
+/// The localized words of the watch app (docs/design/release-1.1.md, 26.3 and 26.7; strings 152
+/// to 168 and 250 to 254 of its sections 38 and 39). The watch says "the app" for Photivra Nope
+/// Camera: it is the app's remote, and the sentences have to fit a 40 mm screen.
 enum WatchText {
-    /// The status line for what the watch shows.
+    // MARK: The status line and the instruction
+
+    /// The status line for what the watch shows: the current state and nothing else (26.2).
     ///
     /// - Parameter display: What the watch shows.
-    /// - Returns: The message.
-    static func message(for display: WatchRemote.Display) -> StatusLine {
+    /// - Returns: The line.
+    static func status(for display: WatchRemote.Display) -> StatusLine {
         switch display {
         case .connecting:
             StatusLine(
-                text: String(localized: "Connecting to your phone…", comment: "Watch status while the watch app first reaches nope. on the phone."),
+                text: String(localized: "Connecting…", comment: "Watch status while the watch app reaches the app on the phone."),
                 symbol: "iphone.radiowaves.left.and.right", tone: .plain)
-        case .phoneNotReachable:
-            StatusLine(
-                text: String(localized: "Can't reach your phone. Unlock it and open nope.", comment: "Watch warning: the paired phone can't be reached, for example because it is locked or nope. is closed. Keep \"nope.\" unchanged."),
-                symbol: "iphone.slash", tone: .warning)
+        case .phoneNotReachable, .phoneNotReachableDuringBurst:
+            warning(String(localized: "Can't reach your phone", comment: "Watch warning: the paired phone can't be reached, for example because it is locked or the app is closed."))
         case .ready:
             StatusLine(
                 text: String(localized: "Camera ready", comment: "Watch status: the phone's camera can take a photo."),
                 symbol: "camera", tone: .plain)
+        case .burstReady:
+            StatusLine(
+                text: String(localized: "Burst ready", comment: "Watch status: the phone's camera is in Burst and Start Burst can be used."),
+                symbol: "camera", tone: .plain)
         case .countingDown(let seconds):
             StatusLine(text: countdown(seconds), symbol: "timer", tone: .plain)
+        case .countingDownToBurst(let seconds):
+            StatusLine(text: burstCountdown(seconds), symbol: "timer", tone: .plain)
+        case .burstRunning:
+            StatusLine(
+                text: String(localized: "Burst", comment: "Watch status while a burst runs on the phone. The phone's count of photos is shown under it."),
+                symbol: "record.circle", tone: .plain)
+        case .burstSaving(let count):
+            StatusLine(
+                text: String(localized: "Saving \(count) photos…", comment: "Watch status after a burst stopped, while the phone saves its photos. The number is the phone's count of the burst's photos. Draft wording for the Honesty review."),
+                symbol: "hourglass", tone: .plain)
         case .waiting:
             StatusLine(
                 text: String(localized: "Taking photo…", comment: "Watch status: the phone is taking or saving a photo."),
                 symbol: "hourglass", tone: .plain)
         case .unavailable(let problem):
-            StatusLine(text: text(for: problem), symbol: warningSymbol, tone: .warning)
+            warning(text(for: problem))
+        case .otherVersion:
+            warning(String(localized: "Update the app on your phone and watch", comment: "Watch warning: the phone and watch apps are different versions, so they can't work together until both are updated."))
         }
     }
 
-    /// The result line for the last photo the watch asked for.
+    /// The count of a running burst under the status line, such as "12 photos": the phone's count.
     ///
-    /// An unsigned result is plain status, with the information symbol, when the phone says
-    /// signing is off by choice (``SignatureStatus/UnsignedReason/turnedOff``); it is a warning
-    /// when a photo couldn't be signed, or when the phone didn't say why (an older version), as
-    /// before (docs/design/BUILD-SPEC.md, 3.13 and section 6, item 6).
+    /// - Parameter count: The photos the phone has taken.
+    /// - Returns: The words.
+    static func burstCount(_ count: Int) -> String {
+        String(localized: "\(count) photos", comment: "Watch, under the status line while a burst runs: the phone's count of photos taken so far. Draft wording for the Honesty review.")
+    }
+
+    /// The instruction under the main button for a state that needs one, or `nil` (26.3). It is
+    /// also the button's VoiceOver hint.
     ///
     /// - Parameters:
-    ///   - result: How it ended.
-    ///   - unsignedReason: Why its photos aren't all signed (``WatchRemote/lastUnsignedReason``),
-    ///     or `nil`.
-    /// - Returns: The message.
-    static func message(for result: WatchResult, unsignedReason: SignatureStatus.UnsignedReason? = nil) -> StatusLine {
-        switch result {
-        case .saved(isSigned: true):
-            StatusLine(
-                text: String(localized: "Saved and signed", comment: "Watch result: the photo was saved to Photos on the phone and signed with Content Credentials."),
-                symbol: "checkmark.seal", tone: .verified)
-        case .saved(isSigned: false):
-            StatusLine(
-                text: String(localized: "Saved, not signed", comment: "Watch warning: the photo was saved on the phone but isn't signed with Content Credentials."),
-                unsignedReason: unsignedReason)
-        case .savedSeveral(allSigned: true):
-            StatusLine(
-                text: String(localized: "Photos saved and signed", comment: "Watch result: a bracket of photos was saved on the phone and every one is signed."),
-                symbol: "checkmark.seal", tone: .verified)
-        case .savedSeveral(allSigned: false):
-            StatusLine(
-                text: String(localized: "Photos saved, not all signed", comment: "Watch warning: a bracket of photos was saved on the phone, but some aren't signed."),
-                unsignedReason: unsignedReason)
-        case .notSaved:
-            StatusLine(
-                text: String(localized: "Not saved. Your phone shows why.", comment: "Watch warning: the photo wasn't saved; the reason is on the phone's screen."),
-                symbol: warningSymbol, tone: .warning)
-        case .cancelled:
-            StatusLine(
-                text: String(localized: "Timer canceled. No photo taken.", comment: "Watch result: the self-timer was cancelled, so no photo was taken."),
-                symbol: "timer", tone: .plain)
-        case .busy:
-            StatusLine(
-                text: String(localized: "The camera was busy. No photo taken.", comment: "Watch result: the phone was already taking a photo, counting down or in a burst, so nothing was taken."),
-                symbol: "hourglass", tone: .warning)
-        case .notTaken:
-            StatusLine(
-                text: String(localized: "No photo taken.", comment: "Watch result: nothing was taken because the phone's camera wasn't available; the status line says why."),
-                symbol: "xmark.circle", tone: .warning)
-        case .notUnderstood:
-            StatusLine(
-                text: String(localized: "Update nope. on your phone and watch.", comment: "Watch warning: the phone and watch apps are different versions. Keep \"nope.\" unchanged."),
-                symbol: warningSymbol, tone: .warning)
+    ///   - display: What the watch shows.
+    ///   - delay: The watch's delay.
+    /// - Returns: The instruction, or `nil`.
+    static func instruction(for display: WatchRemote.Display, delay: WatchDelay) -> String? {
+        switch display {
+        case .phoneNotReachable:
+            String(localized: "Unlock it and open the app.", comment: "Watch instruction under the button when the phone can't be reached: unlock the phone and open the app there.")
+        case .phoneNotReachableDuringBurst:
+            String(localized: "The burst ends on your phone if the watch stays out of reach.", comment: "Watch instruction when the phone can't be reached during a burst the watch started: the phone ends the burst after a short wait. Gives no number of seconds on purpose. Draft wording for the Honesty review.")
+        case .unavailable(let problem):
+            instruction(for: problem)
+        case .burstReady where delay != .none:
+            String(localized: "Burst after \(spokenDuration(delay.seconds)). Tap Stop to end.", comment: "Watch instruction in Burst with a delay set: the burst starts after the delay, such as \"10 seconds\", and runs until Stop.")
+        case .connecting, .ready, .burstReady, .countingDown, .countingDownToBurst, .burstRunning, .burstSaving, .waiting,
+            .otherVersion:
+            nil
         }
     }
 
-    /// The warning symbol: a triangle, as on every warning in the app (docs/design/tokens.md,
-    /// "Color": warnings only, with a triangle and words).
-    static let warningSymbol = "exclamationmark.triangle"
-
-    /// Why the phone's camera can't take a photo.
+    /// The status words for a camera problem.
     ///
     /// - Parameter problem: The reason.
     /// - Returns: The words.
     static func text(for problem: WatchCameraProblem) -> String {
         switch problem {
         case .needsPermission:
-            String(localized: "Open nope. on your phone to allow camera access.", comment: "Watch warning: nope. on the phone hasn't asked for camera access yet. Keep \"nope.\" unchanged.")
+            String(localized: "Camera access needed", comment: "Watch warning: the app on the phone hasn't asked for camera access yet.")
         case .permissionDenied:
-            String(localized: "Camera access is off. Turn it on in your phone's Settings app.", comment: "Watch warning: camera access for nope. is declined on the phone. Settings is the system app.")
+            String(localized: "Camera access is off", comment: "Watch warning: camera access for the app is declined on the phone.")
         case .noCamera:
-            String(localized: "Your phone has no camera nope. can use.", comment: "Watch warning: the phone has no usable camera. Keep \"nope.\" unchanged.")
+            String(localized: "No camera to use", comment: "Watch warning: the phone has no camera the app can use.")
         case .notRunning:
-            String(localized: "Camera not available. Open nope. on your phone.", comment: "Watch warning: the camera isn't running on the phone, for example because nope. isn't open there. Keep \"nope.\" unchanged.")
+            String(localized: "Camera not available", comment: "Watch warning: the camera isn't running on the phone, for example because the app isn't open there.")
         }
     }
+
+    /// The instruction for a camera problem.
+    ///
+    /// - Parameter problem: The reason.
+    /// - Returns: The words.
+    static func instruction(for problem: WatchCameraProblem) -> String {
+        switch problem {
+        case .needsPermission:
+            String(localized: "Open the app on your phone to allow it.", comment: "Watch instruction: open the app on the phone to allow camera access.")
+        case .permissionDenied:
+            String(localized: "Turn it on in your phone's Settings app.", comment: "Watch instruction: camera access can be turned on in the phone's Settings app, the system app.")
+        case .noCamera:
+            String(localized: "Your phone has no camera the app can use.", comment: "Watch instruction under \"No camera to use\".")
+        case .notRunning:
+            String(localized: "Open the app on your phone.", comment: "Watch instruction: open the app on the phone so its camera runs.")
+        }
+    }
+
+    // MARK: The main button
+
+    /// The main button's label.
+    ///
+    /// - Parameter action: What the button does.
+    /// - Returns: The words.
+    static func label(for action: WatchRemote.MainAction) -> String {
+        switch action {
+        case .takePhoto: String(localized: "Take Photo", comment: "Watch button that takes a photo with the phone's camera.")
+        case .startBurst: String(localized: "Start Burst", comment: "Watch button in Burst that starts a burst on the phone, which runs until Stop.")
+        case .stopBurst: String(localized: "Stop", comment: "Watch button that stops the burst running on the phone. VoiceOver reads it as \"Stop Burst\".")
+        case .cancelTimer: String(localized: "Cancel Timer", comment: "Watch button that stops the phone's self-timer countdown, so no photo is taken.")
+        }
+    }
+
+    /// The main button's VoiceOver name, where it says more than the label: "Stop Burst".
+    ///
+    /// - Parameter action: What the button does.
+    /// - Returns: The words.
+    static func spokenLabel(for action: WatchRemote.MainAction) -> String {
+        guard action == .stopBurst else { return label(for: action) }
+        return String(localized: "Stop Burst", comment: "VoiceOver name of the watch's Stop button while a burst runs on the phone.")
+    }
+
+    /// The main button's SF Symbol.
+    ///
+    /// - Parameter action: What the button does.
+    /// - Returns: The symbol's name.
+    static func symbol(for action: WatchRemote.MainAction) -> String {
+        switch action {
+        case .takePhoto, .startBurst: "camera.circle.fill"
+        case .stopBurst: "stop.fill"
+        case .cancelTimer: "xmark.circle.fill"
+        }
+    }
+
+    // MARK: Countdowns, durations and Delay
 
     /// The countdown, for example "Photo in 3 seconds", with the seconds in the system's unit
     /// format.
@@ -152,18 +183,279 @@ enum WatchText {
     /// - Parameter seconds: The seconds left.
     /// - Returns: The words.
     static func countdown(_ seconds: Int) -> String {
-        let duration = Duration.seconds(seconds).formatted(.units(allowed: [.seconds], width: .wide))
-        return String(localized: "Photo in \(duration)", comment: "Watch status while the phone's self-timer counts down. The placeholder is a duration such as \"3 seconds\".")
+        String(localized: "Photo in \(spokenDuration(seconds))", comment: "Watch status while the phone's self-timer counts down. The placeholder is a duration such as \"3 seconds\".")
     }
 
-    /// The name of a delay in the delay picker: "Off", or a duration such as "3 seconds".
+    /// The countdown before a burst the watch started, "Burst in 7 seconds".
+    ///
+    /// - Parameter seconds: The seconds left.
+    /// - Returns: The words.
+    static func burstCountdown(_ seconds: Int) -> String {
+        String(localized: "Burst in \(spokenDuration(seconds))", comment: "Watch status while the phone's self-timer counts down before a burst. The placeholder is a duration such as \"7 seconds\".")
+    }
+
+    /// A number of seconds in words, such as "3 seconds", from the system's formatter.
+    ///
+    /// - Parameter seconds: The seconds.
+    /// - Returns: The words.
+    static func spokenDuration(_ seconds: Int) -> String {
+        Duration.seconds(seconds).formatted(.units(allowed: [.seconds], width: .wide))
+    }
+
+    /// The name of a delay in the Delay list: "Off", or a duration such as "3 seconds".
     ///
     /// - Parameter delay: The delay.
     /// - Returns: The words.
     static func name(of delay: WatchDelay) -> String {
-        guard delay != .none else {
-            return String(localized: "Off", comment: "Watch delay picker: no delay before the photo.")
+        guard delay != .none else { return off }
+        return spokenDuration(delay.seconds)
+    }
+
+    /// The delay's short value in the bottom bar: "Off", or "3s".
+    ///
+    /// - Parameter delay: The delay.
+    /// - Returns: The words.
+    static func shortName(of delay: WatchDelay) -> String {
+        guard delay != .none else { return off }
+        return Duration.seconds(delay.seconds).formatted(.units(allowed: [.seconds], width: .narrow))
+    }
+
+    /// "Off": no delay.
+    static var off: String {
+        String(localized: "Off", comment: "Watch Delay: no delay before the photo.")
+    }
+
+    /// "Delay": the control that sets how long the phone waits before the photo or burst.
+    static var delay: String {
+        String(localized: "Delay", comment: "Watch control: how long the phone waits before taking the photo or starting the burst.")
+    }
+
+    // MARK: The last result
+
+    /// The words of a result.
+    ///
+    /// - Parameter result: How it ended.
+    /// - Returns: The words.
+    static func words(for result: WatchResult) -> String {
+        switch result {
+        case .saved(isSigned: true):
+            String(localized: "Saved and signed", comment: "Watch result: the photo was saved to Photos on the phone and signed with Content Credentials.")
+        case .saved(isSigned: false):
+            String(localized: "Saved, not signed", comment: "Watch result: the photo was saved on the phone but isn't signed with Content Credentials.")
+        case .savedSeveral(allSigned: true):
+            photosSavedAndSigned
+        case .savedSeveral(allSigned: false):
+            photosSavedNotAllSigned
+        case .savedBurst(let summary):
+            summary.allSigned ? photosSavedAndSigned : photosSavedNotAllSigned
+        case .notSaved:
+            String(localized: "Not saved. Your phone shows why.", comment: "Watch result: the photo wasn't saved; the reason is on the phone's screen.")
+        case .notConfirmed:
+            String(localized: "Can't confirm the photo. Check your phone.", comment: "Watch result: the phone stopped waiting for the photo before it was taken and saved, so the watch can't say whether it was saved; the phone shows it. Draft wording for the Honesty review.")
+        case .cancelled:
+            String(localized: "Timer canceled. No photo taken.", comment: "Watch result: the self-timer was canceled, so no photo was taken.")
+        case .busy:
+            String(localized: "The camera was busy. No photo taken.", comment: "Watch result: the phone was already taking a photo, counting down or in a burst, or was no longer in Burst, so nothing was taken.")
+        case .notTaken, .notInBurst:
+            String(localized: "No photo taken.", comment: "Watch result: nothing was taken because the phone's camera wasn't available, or was no longer in Burst when a burst was asked for; the status line says how the camera is now.")
+        case .notUnderstood:
+            status(for: .otherVersion).text
         }
-        return Duration.seconds(delay.seconds).formatted(.units(allowed: [.seconds], width: .wide))
+    }
+
+    /// "Photos saved and signed": a bracket or a burst, every photo signed.
+    private static var photosSavedAndSigned: String {
+        String(localized: "Photos saved and signed", comment: "Watch result: a bracket or burst of photos was saved on the phone and every one is signed.")
+    }
+
+    /// "Photos saved, not all signed": a bracket or a burst with photos that aren't signed.
+    private static var photosSavedNotAllSigned: String {
+        String(localized: "Photos saved, not all signed", comment: "Watch result: a bracket or burst of photos was saved on the phone, but some aren't signed.")
+    }
+
+    /// The symbol and tone of a result's mark (26.2): the seal in teal, the information mark and
+    /// the timer plain, the warning symbol in amber.
+    ///
+    /// - Parameter mark: The mark.
+    /// - Returns: The symbol's name and the tone.
+    static func style(of mark: WatchResultPresentation.Mark) -> (symbol: String, tone: StatusLine.Tone) {
+        switch mark {
+        case .seal: ("checkmark.seal", .verified)
+        case .info: ("info.circle", .plain)
+        case .timer: ("timer", .plain)
+        case .warning: (warningSymbol, .warning)
+        }
+    }
+
+    /// The age beside the last result: "Just now", or "2 min".
+    ///
+    /// - Parameter age: The age.
+    /// - Returns: The words.
+    static func age(_ age: WatchRemote.ResultAge) -> String {
+        switch age {
+        case .justNow: String(localized: "Just now", comment: "Watch, the last result's age: under a minute.")
+        case .minutes(let minutes): String(localized: "\(minutes) min", comment: "Watch, the last result's age in whole minutes, short, such as \"2 min\".")
+        }
+    }
+
+    /// The chip's words after a burst: its count and age, "12 · 1 min", or "12 · now" under a
+    /// minute, where "Just now" doesn't fit beside the count.
+    ///
+    /// - Parameters:
+    ///   - count: The photos the burst saved.
+    ///   - age: The age.
+    /// - Returns: The words.
+    static func burstChip(count: Int, age: WatchRemote.ResultAge) -> String {
+        let shortAge =
+            switch age {
+            case .justNow: nowAlone
+            case .minutes: self.age(age)
+            }
+        return String(localized: "\(count) · \(shortAge)", comment: "Watch, the chip after a burst: the number of photos saved and the age, such as \"12 · 1 min\" or \"12 · now\".")
+    }
+
+    /// "now": the chip's age under a minute where "Just now" doesn't fit, alone or after a
+    /// burst's count (string 251).
+    static var nowAlone: String {
+        String(localized: "now", comment: "Watch, the chip: the age under a minute where \"Just now\" doesn't fit, alone or after a burst's count, as in \"12 · now\".")
+    }
+
+    /// The age in words for VoiceOver and the sheet, such as "2 minutes".
+    ///
+    /// - Parameter minutes: The whole minutes.
+    /// - Returns: The words.
+    static func spokenMinutes(_ minutes: Int) -> String {
+        Duration.seconds(minutes * 60).formatted(.units(allowed: [.minutes], width: .wide))
+    }
+
+    /// The VoiceOver name of the chip and of the last result row: "Last photo, 2 minutes ago,
+    /// saved and signed", "Last photo, just now, …", or for a burst "Last burst, 12 photos, …".
+    ///
+    /// - Parameters:
+    ///   - result: The last result.
+    ///   - burst: The burst's summary, or `nil` for a photo.
+    ///   - age: The age.
+    /// - Returns: The words.
+    static func spokenLastResult(_ result: WatchResult, burst: WatchBurstSummary?, age: WatchRemote.ResultAge) -> String {
+        let words = words(for: result)
+        switch (burst, age) {
+        case (nil, .justNow):
+            return String(localized: "Last photo, just now, \(words)", comment: "VoiceOver name of the watch's last result under a minute old. The placeholder is the result, such as \"Saved and signed\".")
+        case (nil, .minutes(let minutes)):
+            return String(localized: "Last photo, \(spokenMinutes(minutes)) ago, \(words)", comment: "VoiceOver name of the watch's last result: its age, such as \"2 minutes\", and the result, such as \"Saved and signed\".")
+        case (let burst?, .justNow):
+            return String(localized: "Last burst, \(burst.saved) photos, just now, \(words)", comment: "VoiceOver name of the watch's last result after a burst under a minute old: the photos saved and the result.")
+        case (let burst?, .minutes(let minutes)):
+            return String(localized: "Last burst, \(burst.saved) photos, \(spokenMinutes(minutes)) ago, \(words)", comment: "VoiceOver name of the watch's last result after a burst: the photos saved, the age, such as \"2 minutes\", and the result.")
+        }
+    }
+
+    /// The last result row's title at the largest text sizes: "Last photo" or "Last burst".
+    ///
+    /// - Parameter isBurst: Whether the result is a burst's.
+    /// - Returns: The words.
+    static func lastResultRowTitle(isBurst: Bool) -> String {
+        isBurst
+            ? String(localized: "Last burst", comment: "Watch, at the largest text sizes: the title of the row with the last burst's result.")
+            : String(localized: "Last photo", comment: "Watch, at the largest text sizes: the title of the row with the last photo's result.")
+    }
+
+    /// The age with "ago" in the row and the sheet: "2 min ago" in the row, "2 minutes ago" in the
+    /// sheet, or "Just now".
+    ///
+    /// - Parameters:
+    ///   - age: The age.
+    ///   - isSpelledOut: Whether the minutes are in words ("2 minutes"), as in the sheet.
+    /// - Returns: The words.
+    static func ago(_ age: WatchRemote.ResultAge, isSpelledOut: Bool) -> String {
+        guard case .minutes(let minutes) = age else { return self.age(age) }
+        let time = isSpelledOut ? spokenMinutes(minutes) : self.age(age)
+        return String(localized: "\(time) ago", comment: "Watch, the last result's age, such as \"2 minutes ago\" or \"2 min ago\".")
+    }
+
+    // MARK: The Last Photo sheet
+
+    /// The sheet's title: "Last Photo", or "Last Burst" after a burst.
+    ///
+    /// - Parameter isBurst: Whether the result is a burst's.
+    /// - Returns: The words.
+    static func sheetTitle(isBurst: Bool) -> String {
+        isBurst
+            ? String(localized: "Last Burst", comment: "Title of the watch's sheet with the last burst's result.")
+            : String(localized: "Last Photo", comment: "Title of the watch's sheet with the last photo's result.")
+    }
+
+    /// A line of the sheet after the result's words.
+    ///
+    /// - Parameter line: The line.
+    /// - Returns: The words.
+    static func sheetLine(_ line: WatchResultPresentation.Line) -> String {
+        switch line {
+        case .summary(let summary): burstSummary(summary)
+        case .unsignedReason(let reason): text(for: reason)
+        case .lostLink:
+            String(localized: "The burst ended because the watch lost its connection.", comment: "Watch, the Last Burst sheet: the phone ended the burst because the watch was out of reach for a short time. Draft wording for the Honesty review.")
+        }
+    }
+
+    /// The burst's summary, "12 photos saved · 4.9 seconds · 2.4 a second", as the phone's burst
+    /// card gives it; without the rate under three photos.
+    ///
+    /// - Parameter summary: The summary.
+    /// - Returns: The words.
+    static func burstSummary(_ summary: WatchBurstSummary) -> String {
+        let time = Duration.seconds(summary.seconds).formatted(
+            .units(allowed: [.minutes, .seconds], width: .wide, maximumUnitCount: 2, fractionalPart: .show(length: 1)))
+        guard let rate = summary.rate else {
+            return String(localized: "\(summary.saved) photos saved · \(time)", comment: "Watch, the Last Burst sheet: the photos saved and the time from the first to the last, such as \"4.9 seconds\", from the phone. Used for a burst of two photos, which has no rate. Draft wording for the Honesty review.")
+        }
+        let perSecond = rate.formatted(.number.precision(.fractionLength(1)))
+        return String(localized: "\(summary.saved) photos saved · \(time) · \(perSecond) a second", comment: "Watch, the Last Burst sheet: the photos saved, the time from the first to the last, such as \"4.9 seconds\", and the rate measured from the photos, such as 2.4, from the phone. A measurement, not a promise. Draft wording for the Honesty review.")
+    }
+
+    /// Why a photo isn't signed, as the phone reported it (string 166).
+    ///
+    /// - Parameter reason: The reason.
+    /// - Returns: The words.
+    static func text(for reason: SignatureStatus.UnsignedReason) -> String {
+        switch reason {
+        case .turnedOff:
+            String(localized: "Sign Each Photo is off in the app's settings on your phone.", comment: "Watch, the Last Photo sheet: the photo isn't signed because the person turned signing off. \"Sign Each Photo\" is the setting's name in the app. Draft wording for the Honesty review.")
+        case .unavailable:
+            String(localized: "Signing wasn't available for this photo. Open the photo on your phone for details.", comment: "Watch, the Last Photo sheet: signing was on but couldn't be used for this photo. Says no more than the phone reported. Draft wording for the Honesty review.")
+        case .failed, .signedFileFailedCheck:
+            String(localized: "Signing failed, so the photo was saved without a signature. Open the photo on your phone for details.", comment: "Watch, the Last Photo sheet: signing was on and failed, so the photo was saved unsigned. Draft wording for the Honesty review.")
+        }
+    }
+
+    // MARK: VoiceOver announcements
+
+    /// "Burst started": announced when a burst the watch started begins.
+    static var burstStarted: String {
+        String(localized: "Burst started", comment: "VoiceOver announcement on the watch when the burst it started begins on the phone.")
+    }
+
+    /// What VoiceOver announces when a result arrives: the result's words, or for a burst "Burst
+    /// ended. 12 photos saved."
+    ///
+    /// - Parameter result: The result.
+    /// - Returns: The words.
+    static func announcement(for result: WatchResult) -> String {
+        guard case .savedBurst(let summary) = result else { return words(for: result) }
+        return String(localized: "Burst ended. \(summary.saved) photos saved.", comment: "VoiceOver announcement on the watch when a burst ends: the phone's count of photos saved. Draft wording for the Honesty review.")
+    }
+
+    // MARK: Helpers
+
+    /// The warning symbol: a triangle, as on every warning in the app (docs/design/tokens.md,
+    /// "Color": warnings only, with a triangle and words).
+    static let warningSymbol = "exclamationmark.triangle"
+
+    /// A warning status line: amber, with the warning symbol (26.2).
+    ///
+    /// - Parameter text: The words.
+    /// - Returns: The line.
+    private static func warning(_ text: String) -> StatusLine {
+        StatusLine(text: text, symbol: warningSymbol, tone: .warning)
     }
 }

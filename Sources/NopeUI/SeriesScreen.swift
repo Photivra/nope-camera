@@ -162,7 +162,7 @@ struct BrightenScreenButton: View {
         ZStack {
             // Nearly clear, so the series' progress stays visible, but hit-testable. The button
             // below is the accessible way to do the same.
-            Color.black.opacity(0.01)
+            NopeColor.hitArea
                 .contentShape(.rect)
                 .onTapGesture(perform: action)
                 .accessibilityHidden(true)

@@ -113,6 +113,9 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case focusOnFaces = "settings.focusOnFaces"
     /// The Pinch menu (issue #95), on devices with two or more rear lenses.
     case pinch = "settings.pinch"
+    /// The Shutter Sound switch (issue #128), after Pinch; a value, "Always On", where the
+    /// system doesn't allow silence.
+    case shutterSound = "settings.shutterSound"
     /// The Burst Limit menu (issue #121), last in the Camera group.
     case burstLimit = "settings.burstLimit"
 
@@ -157,12 +160,18 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case howToUse = "settings.howToUse"
     /// The Accessibility row and page.
     case accessibility = "settings.accessibility"
+    /// The Shutter Sound row on the Accessibility page (issue #128), which opens the switch in
+    /// Settings › Camera. Search doesn't list it: the switch has the keywords.
+    case accessibilityShutterSound = "settings.accessibility.shutterSound"
     /// The Honesty row and page.
     case honesty = "settings.honesty"
     /// The entry Lenses Never Switch on Their Own, on the Honesty page, which the camera's
     /// close-up hint opens (docs/design/device-feedback-1.0.md, section 3). Search doesn't list
     /// it: the Honesty row has its keywords.
     case honestyCloseUpFocus = "settings.honesty.closeUpFocus"
+    /// The entry The Shutter Sound, last in What iOS May Still Do on the Honesty page (issue
+    /// #128). Search lists it, by "sound" and "silent" among others.
+    case honestyShutterSound = "settings.honesty.shutterSound"
     /// The About and Licenses row and page.
     case about = "settings.about"
     /// The License page, under About and Licenses.
@@ -203,12 +212,13 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     var page: SettingsPage? {
         switch self {
         case .photos, .privacy, .camera, .screen, .more, .presets, .formats, .copies, .photoSize, .mirrorFrontCamera,
-            .details, .signEachPhoto, .assistantAccess, .fastShutter, .focusOnFaces, .pinch, .burstLimit, .startInCleanView,
-            .overlays, .showProcessedMarker, .nightMode, .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn,
+            .details, .signEachPhoto, .assistantAccess, .fastShutter, .focusOnFaces, .pinch, .shutterSound, .burstLimit,
+            .startInCleanView, .overlays, .showProcessedMarker, .nightMode, .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn,
             .dimAfter, .liveActivity, .howToUse, .accessibility, .honesty, .about:
             nil
         case .assistantAccessSwitch, .assistantAsk: .assistantAccess
-        case .honestyCloseUpFocus: .honesty
+        case .honestyCloseUpFocus, .honestyShutterSound: .honesty
+        case .accessibilityShutterSound: .accessibility
         case .factoryDefaults, .saveCurrentSettings: .presets
         case .pairedWithRAW: .formats
         case .copiesLook, .heifCompression, .heifBitDepth, .jpegCompression, .colorSpace, .copySize, .copiesRestoreDefaults:
@@ -242,14 +252,14 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .detailsAppNameAndVersion, .detailsStandardFileTags, .detailsAlwaysSaved, .signEachPhoto, .assistantAccess,
             .assistantAccessSwitch, .assistantAsk:
             .privacy
-        case .camera, .fastShutter, .focusOnFaces, .pinch, .burstLimit: .camera
+        case .camera, .fastShutter, .focusOnFaces, .pinch, .shutterSound, .burstLimit: .camera
         case .screen, .startInCleanView, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
             .overlaysFocusPeaking, .overlaysHistogram, .overlaysLiveReadout, .overlaysKeepReadout,
             .showProcessedMarker, .nightMode, .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn, .dimAfter,
             .liveActivity:
             .screen
-        case .more, .howToUse, .accessibility, .honesty, .honestyCloseUpFocus, .about, .license, .noticesAndTrademarks,
-            .rateOrReview, .aboutHowToUse:
+        case .more, .howToUse, .accessibility, .accessibilityShutterSound, .honesty, .honestyCloseUpFocus,
+            .honestyShutterSound, .about, .license, .noticesAndTrademarks, .rateOrReview, .aboutHowToUse:
             .more
         case .presets, .factoryDefaults, .saveCurrentSettings: nil
         }
@@ -527,6 +537,9 @@ enum SettingsText {
     static let focusOnFaces = LocalizedStringResource("Focus on Faces", bundle: bundle, comment: "Switch: autofocus and auto exposure follow faces the camera finds. Replaces Face Detection; also the name of the Shortcuts action Set Focus on Faces.")
     /// "Pinch".
     static let pinch = LocalizedStringResource("Pinch", bundle: bundle, comment: "Setting in Settings › Camera: what a pinch on the camera picture does (Switch Lenses or Off). The gesture of two fingers moving apart or together; not zoom.")
+    /// "Shutter Sound" (issue #128): the switch in Settings › Camera and the row on the
+    /// Accessibility page (strings 1 and 7).
+    static let shutterSound = LocalizedStringResource("Shutter Sound", bundle: bundle, comment: "Switch in Settings › Camera, its Voice Control name, and the row on the Accessibility page that opens it: whether iOS plays its shutter sound for each photo (issue #128).")
     /// "Burst Limit" (issue #121).
     static let burstLimit = LocalizedStringResource("Burst Limit", bundle: bundle, comment: "Menu in Settings › Camera and its Voice Control name: how many photos one press of the shutter takes in Burst (Off, 3, 5, 10, 20 or 50). Burst is the drive mode's name; use its translation. Draft wording for the Honesty review (issue #121).")
     /// "Start in Clean View".
@@ -629,6 +642,7 @@ enum SettingsText {
         case .fastShutter: fastShutter
         case .focusOnFaces: focusOnFaces
         case .pinch: pinch
+        case .shutterSound, .accessibilityShutterSound: shutterSound
         case .burstLimit: burstLimit
         case .startInCleanView: startInCleanView
         case .overlays: overlays
@@ -649,6 +663,7 @@ enum SettingsText {
         case .accessibility: accessibility
         case .honesty: honesty
         case .honestyCloseUpFocus: honestyCloseUpFocus
+        case .honestyShutterSound: ShutterSoundText.honestyTitle
         case .about: about
         case .license: license
         case .noticesAndTrademarks: noticesAndTrademarks
@@ -696,6 +711,10 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Focus on Faces", defaultValue: "face detection, people, portrait", bundle: bundle, comment: "Settings search keywords for Focus on Faces, separated by commas. Not shown on screen.")
         case .pinch:
             LocalizedStringResource("Search keywords: Pinch", defaultValue: "zoom, lens, lenses, gesture, two fingers", bundle: bundle, comment: "Settings search keywords for the Pinch setting, separated by commas. Not shown on screen. Zoom is listed so people who look for it find the setting and read that nope. has no zoom; keep a word for zoom.")
+        case .shutterSound, .accessibilityShutterSound:
+            LocalizedStringResource("Search keywords: Shutter Sound", defaultValue: "sound, shutter, silent, quiet, mute, click, noise", bundle: bundle, comment: "Settings search keywords for the Shutter Sound switch, separated by commas. Not shown on screen: list the words people in your language would type to make photos silent or to hear the shutter (issue #128).")
+        case .honestyShutterSound:
+            LocalizedStringResource("Search keywords: The Shutter Sound", defaultValue: "sound, silent, shutter, mute, country, region", bundle: bundle, comment: "Settings search keywords for the Honesty entry The Shutter Sound, separated by commas. Not shown on screen: list the words people in your language would type to find why the camera sometimes makes a sound (issue #128).")
         case .burstLimit:
             LocalizedStringResource("Search keywords: Burst Limit", defaultValue: "burst, limit, count, frames, series, continuous", bundle: bundle, comment: "Settings search keywords for Burst Limit, separated by commas. Not shown on screen: list the words people in your language would type to find how many photos one press takes in Burst.")
         case .nightMode, .redViewfinder:
@@ -985,7 +1004,8 @@ enum SettingsSearch {
 
     /// The items search lists: every row and page, without the group headers.
     static let searchable: [SettingsID] = SettingsID.allCases.filter {
-        ![.photos, .privacy, .camera, .screen, .more, .honestyCloseUpFocus, .aboutHowToUse].contains($0)
+        ![.photos, .privacy, .camera, .screen, .more, .honestyCloseUpFocus, .aboutHowToUse, .accessibilityShutterSound]
+            .contains($0)
     }
 
     /// The words of a search, split at white space.
@@ -1132,7 +1152,7 @@ struct SettingsSearchResults: View {
                 // Its own background, so the sheet's, which night mode's red can't reach, doesn't
                 // show through in Night Mode (issue #88).
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(.background)
+                .background(NopeColor.pageStyle)
         } else {
             NopeForm {
                 if !pointers.isEmpty {
