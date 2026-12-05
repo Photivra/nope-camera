@@ -3430,6 +3430,66 @@ lists. Compare it with the downloaded container (Xcode, Devices and Simulators, 
 Container), whose `Library/Saved Application State`, `Library/Caches` and `tmp` the scan also
 reads.
 
+### The status bar, Night Mode's time and battery, and Settings over the camera (issues #175, #176, #177)
+
+Clean view hides the status bar and asks the Home indicator to hide; Night Mode does the same on
+the camera and draws the app's own red time and battery in the band the bar leaves. One rule,
+`SystemBarsRule` in `NopeCore`, decides both bars for the camera, the Last Photo viewer and the
+camera screen's pages before the camera is ready (first run, camera access declined, no camera),
+which keep the bar. `SystemBarsRuleTests` covers every row of the design's table
+(`docs/design/release-1.1.md`, 30.2) and the top inset the camera keeps while the bar is hidden
+(`KeptTopInset`: the larger of the inset measured with the bar in this window size and the current
+one, forgotten when the window's size changes). The camera hides the bar only once that inset is
+known for the window, so on a device whose safe area shrinks when the bar hides, the first layout
+of Start in Clean View, and the first after a turn in clean view, still shows the bar. An inset
+that is still there with the bar hidden is the island's or the notch's, not the bar's, so a window
+size first seen with the bar hidden keeps it at once and the bar doesn't come back. Night Mode's
+time and battery are drawn only once the bar is hidden, so the time is never shown twice.
+`NightStatusTests` covers the time (12- and 24-hour locales, the hour cycle overriding the locale,
+the locale's digits), the level in steps of 5%, a level that rounds to 0 shown as 5, charging,
+plugged in at 100, the time alone when the level is unknown, the battery outline's bar and where
+the two parts sit.
+
+`SystemBarsUITests` sees the status bar by asking SpringBoard for it
+(`XCUIApplication(bundleIdentifier: "com.apple.springboard").statusBars`), which the iOS 27.2
+Simulator reports reliably as shown or hidden. The Home indicator can't be seen by a UI test; the
+rule's unit tests and device check 31 cover it. Two Debug launch arguments fix what the indicator
+shows:
+
+| Argument | What it does |
+| --- | --- |
+| `-NopeSimulatedClock <HH:mm>` | Today at that time in place of the clock (`App/NopeApp/DebugTools/SimulatedClock.swift`) |
+| `-NopeSimulatedDeviceStatus battery45`, `battery80Charging`, `fullPluggedIn`, `batteryUnknown` | 45% unplugged; 80% charging; 100% plugged in; a level the system doesn't report (`SimulatedDeviceStatus.swift`, besides the storage and low battery states) |
+
+The camera's Night Mode screenshot checks in `LightAndNightModeUITests` count the status bar's
+band too (`nonRedPixelsWithTheTopBand`); the checks of other screens still leave it out, and the
+viewer's check will count it once the viewer hides the bar (group O, wave 3).
+`SystemBarsUITests` also counts the pixels inside the indicator's frame: none may be other than
+black or red.
+
+**Settings over the camera on iPad (issue #177).** On iPad Settings is a popover beside the
+camera. An accessibility audit run there made the camera lay itself out again: a log of the
+camera's layout rule's inputs (window size, size classes, text size) on the iPad Air 11-inch (M4)
+Simulator, iOS 27.2, showed the audit's text checks stepping the text size through every size,
+the accessibility sizes included, even with the Dynamic Type check left out, and the camera
+behind the popover switching from its column layout to its scrolling layout and back. The camera
+now keeps the text size it had when Settings opened until Settings closes (`CameraScreen`), and
+the same log shows it staying in the column layout through the audit. Settings' own list also
+moves under the audit's sweep, by about 330 points, the same with and without the change
+(measured twice without it and once with it), so its scroll position isn't compared;
+`testAuditBehindIPadSettingsLeavesTheCameraInPlace` checks that the row stays in view and takes a
+tap after the audit, and that the camera's picture and shutter are where they were.
+`testProcessedMarkerSwitchHidesOnlyTheMarker` runs its audit before the tap again. The camera's
+layout switch during the audit isn't visible to a UI test (the camera exposes no layout
+identifier), so neither test fails without the change; the log is the evidence for it.
+
+On a device, device check 31 (clean view: the bars hidden and back by eye, the picture not moving,
+Split View and Stage Manager, the Home indicator's fade and the first swipe Home, the system's
+edge gestures with VoiceOver on, Settings over clean view) and device check 32 (Night Mode in a
+dark room, 12- and 24-hour time, charging and not, plugged in at 100, Low Power Mode, held
+sideways, the largest text size and the Large Content Viewer, a sheet over the camera, and
+whether the Lock Screen camera can hide its bar) of `docs/plans/1.1.0.md`.
+
 ## The C2PA library and the networking check
 
 `NopeSigning` links the C2PA library built from source with every network feature off

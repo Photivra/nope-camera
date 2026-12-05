@@ -282,6 +282,8 @@ struct NopeApp: App {
         .environment(\.lensPinchLabelSeconds, SimulatedPinch.labelSeconds)
         // UI tests only: `-NopeSimulatedAppStoreID <digits>` shows the Rate or Review row on About.
         .modifier(SimulatedAppStore.Override())
+        // UI tests only: `-NopeSimulatedClock <HH:mm>` fixes the time Night Mode's indicator shows.
+        .modifier(SimulatedClock.Override())
         // UI tests only: `-NopeSimulatedSceneInactive` draws the privacy cover on the test's
         // request, as if the scene weren't active (issue #136).
         .modifier(SimulatedSceneInactive.Override())
