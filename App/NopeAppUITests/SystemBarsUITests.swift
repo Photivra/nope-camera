@@ -313,9 +313,9 @@ extension NopeAppUITests {
     /// the audit instead of `.0` (iPad Air 11-inch (M4) Simulator, iOS 27.2).
     ///
     /// Settings' own list moves under the same sweep, with and without the held text size (the
-    /// row 332 and 405 points higher after the audit in the same run), so its exact scroll
-    /// position isn't compared: the row is checked to be still inside the popover instead
-    /// (docs/TESTING.md, "Settings over the camera on iPad").
+    /// row 332 and 405 points higher after the audit in the same run), at times past the
+    /// popover's top edge, so its scroll position isn't compared: the test scrolls back to the
+    /// row and taps it (docs/TESTING.md, "Settings over the camera on iPad").
     @MainActor
     func testAuditBehindIPadSettingsLeavesTheCameraInPlace() throws {
         guard isPad else { throw XCTSkip("Settings is a sheet on iPhone, not a popover beside the camera.") }
@@ -333,10 +333,12 @@ extension NopeAppUITests {
         XCTAssertEqual(row.value as? String, "1")
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: false)
         settle()
-        let popover = app.popovers.firstMatch
-        XCTAssertTrue(popover.exists, "Settings left its popover")
-        XCTAssertTrue(popover.frame.contains(row.frame), "the row left the popover during the audit")
-        XCTAssertTrue(row.isHittable, "the row left the view during the audit")
+        XCTAssertTrue(app.popovers.firstMatch.exists, "Settings left its popover")
+        // Settings' own list moves under the audit's text-size sweep, by about 330 to 400 points,
+        // which sometimes takes the row past the popover's top edge (1 run in 3): scroll back to
+        // it. The camera's layout is what this test is about.
+        scrollSettings(app, to: row)
+        XCTAssertTrue(row.isHittable, "the row can't be scrolled back into view after the audit")
         row.switches.firstMatch.tap()
         XCTAssertEqual(row.value as? String, "0", "the tap after the audit missed the switch")
         app.buttons["Done"].tap()
