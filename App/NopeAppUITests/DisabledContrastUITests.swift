@@ -216,9 +216,11 @@ extension NopeAppUITests {
     }
 
     /// Settings, Formats on a device without RAW: RAW can't be chosen and the one format left can't be
-    /// turned off. Each row's name is measured at 3:1 or more in the light appearance and in Night
-    /// Mode; the caption under RAW is the reason and keeps its own color. In the dark appearance
-    /// it is measured and logged only for now (see the note in the loop).
+    /// turned off. Each row's name is measured at 3:1 or more in the light and dark appearances
+    /// (the pair worked out on the system's rows) and in Night Mode; the caption under RAW is the
+    /// reason and keeps its own color. On iPad in the dark appearance Settings is a popover whose
+    /// rows are the system's gray glass, on which no gray reaches 3:1; it is measured and logged
+    /// only until the owner decides (docs/plans/notes-1.1/R.md).
     @MainActor
     func testDisabledPhotoFormatRowsMeetTheFloor() throws {
         defer { useAppearance(.light) }
@@ -249,12 +251,9 @@ extension NopeAppUITests {
             for row in disabledRows {
                 let name = try XCTUnwrap(["RAW (DNG)", "HEIF", "JPEG"].first { row.label.hasPrefix($0) })
                 let text = row.staticTexts[name]
-                // Open question (docs/plans/notes-1.1/R.md): the system's sheet rows in the dark
-                // appearance are #2C2C2E, on which the design's #6B6B6B measures 2.62:1. Until
-                // the owner decides, the dark appearance is measured and logged, not held to
-                // the floor.
+                let isGlassPopover = appearance == .dark && UIDevice.current.userInterfaceIdiom == .pad
                 try assertDisabledMeetsTheFloor(
-                    app, text.exists ? text : row, floor: appearance == .dark ? nil : Self.disabledFloor,
+                    app, text.exists ? text : row, floor: isGlassPopover ? nil : Self.disabledFloor,
                     isNightMode: isNight, checksEnabled: false)
             }
             app.terminate()

@@ -67,11 +67,15 @@ The design (18.1, "The audit helpers") removes the unconditional exemption. Plan
 
 The gallery measures every kind of control. On the camera itself, still to add when resumed: a Q tile that can't be used; Start in the Interval sheet when a series can't start; the bracket type on a lens with one kind (normal and the accessibility-size row); Try Again while the camera can't take a photo; the shutter while the camera can't take a photo. All Auto is a system menu item and keeps the system's drawing (design: system surfaces unchanged).
 
-## Open question for the owner
+## Owner decision: the dark sheet rows of Standard (option (a), 2026-12-05)
 
-**The dark sheet rows of Standard.** The design's "3.20:1 on a row" is worked out on `#1C1C1C`. With Standard outside Night Mode the app keeps the system's rows, and in a sheet in the dark appearance the system draws rows in `#2C2C2E`, on which `#6B6B6B` is 2.62:1, below the decided 3:1 (`#878787` with Increase Contrast is 3.88:1, below 4.5:1). In the light appearance the system's white rows give 5.33:1, but `#878787` is 3.59:1, below 4.5:1. This affects only the names of disabled rows in Settings sheets with Standard (Photo Format, Interval Start, the bracket type, Pro Tools' locks); the camera, Night Mode and every other theme pass. Options:
+With Standard outside night mode the app keeps the system's rows, on which the design's values fell short (`#6B6B6B` 2.62:1 on a dark sheet row `#2C2C2E`; `#878787` 3.59:1 with Increase Contrast in the light appearance). The owner chose (a): a settings row's name only takes a light and dark pair worked out with the same function on the system's own grounds (light: white, `#F2F2F7`; dark: black, `#1C1C1E`, `#2C2C2E`): light `#878787` (Increase Contrast `#6B6B6B`), dark `#787878` (`#969696`). `NopeThemePalette.systemRowDisabledLabel(isDark:increaseContrast:)`, `NopeColor.rowDisabledLabel(...)`, read by `NopeRowLabel`. The camera, night mode and the other themes keep the palette's values. `testDisabledPhotoFormatRowsMeetTheFloor` now holds the dark appearance to 3:1.
 
-- (a) **Recommended:** for a settings row's name only, with Standard outside Night Mode, use the same function on the system's own rows: in the dark appearance the share that keeps 3.15:1 (4.65:1) on `#1C1C1E` and `#2C2C2E`, in the light appearance on `#FFFFFF` and `#F2F2F7`, as a light and dark pair. The camera keeps the design's values.
-- (b) Keep the design's values for rows too, and record the shortfall.
+## Open question for the owner: the iPad Settings popover in the dark appearance
 
-Until decided, rows use the design's `disabledLabel`.
+On iPad, Settings opens as a popover. In the dark appearance its rows are the system's gray glass, measured at about `#7F7F7F` to `#8A8A8A` (light appearance: `#F0F0F0`, where `#878787` measures 3.15:1 and passes). On that glass the dark pair's `#787878` measures 1.29:1, and no gray can reach 3:1 next to white text: even the system's enabled white text is about 3.4:1 there. Options:
+
+- (a) **Recommended:** give the Settings popover on iPad an opaque background in the dark appearance (the system's grouped background, `#1C1C1E` with `#2C2C2E` rows, as on iPhone), so the dark pair applies and enabled text gains contrast too. It changes the look of a system surface, and the file is not R's (Settings presentation), so it would be handed over.
+- (b) Treat the iPad glass as a system surface outside the floor, and record it.
+
+Until decided, `testDisabledPhotoFormatRowsMeetTheFloor` measures and logs the iPad dark case without holding it to 3:1; every other case is held.

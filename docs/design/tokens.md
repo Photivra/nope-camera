@@ -244,6 +244,17 @@ Each kind of control, disabled (`NopeControlAppearance.disabled`; with Increase 
 | The shutter | None | Ring and disc in `disabledLabel` | None |
 | A destructive button (Stop) that cannot be used | `disabledFill` | `disabledLabel`, not red | As the first row |
 | Night Mode's own switch (`NightModeSwitch`), and the switch a theme draws | Track in the disabled fill | Label, knob and track outline in the disabled color | The track's outline |
-| A row of a settings page or sheet that the system draws | The row, unchanged | The name in `disabledLabel` (`nopeRowLabel()`); the explanation under it keeps the secondary color, because it is the reason. The system's switch, menu arrows and chevron keep the system's disabled drawing; a row the app draws as a button uses `NopeRowButtonStyle`, which, unlike `.plain`, doesn't fade a disabled row | None |
+| A row of a settings page or sheet that the system draws | The row, unchanged | The name in the row disabled color below (`nopeRowLabel()`); the explanation under it keeps the secondary color, because it is the reason. The system's switch, menu arrows and chevron keep the system's disabled drawing; a row the app draws as a button uses `NopeRowButtonStyle`, which, unlike `.plain`, doesn't fade a disabled row | None |
+
+**Settings rows with Standard** (owner decision on #142, option (a)). With Standard outside night mode the app keeps the system's rows, which are not the design's `#1C1C1C`: white and `#F2F2F7` in the light appearance, and black, `#1C1C1E` and `#2C2C2E` (a sheet's rows) in the dark one. On those, `#6B6B6B` measures 2.62:1 on a dark sheet row and `#878787` 3.59:1 in the light appearance with Increase Contrast, below the floors. So a disabled row's name, and only that, takes a light and dark pair worked out the same way on the system's own grounds (`NopeColor.rowDisabledLabel`, from `NopeThemePalette.systemRowDisabledLabel`): the page's background mixed toward the text color by the smallest share that keeps 3.15:1, or 4.65:1, on every ground of that appearance.
+
+| Appearance | Name | With Increase Contrast |
+| --- | --- | --- |
+| Light | `#878787`: 3.59:1 on white, 3.22:1 on `#F2F2F7` | `#6B6B6B`: 5.33:1 and 4.78:1 |
+| Dark | `#787878`: 4.76:1 on black, 3.85:1 on `#1C1C1E`, 3.16:1 on `#2C2C2E` | `#969696`: 7.10:1, 5.75:1 and 4.71:1 |
+
+In night mode and in every other theme, rows are drawn by the app and their names take the camera's disabled color above.
+
+Not yet covered: on iPad, in the dark appearance, Settings is a popover whose rows are the system's gray glass (about `#7F7F7F` to `#8A8A8A`). No gray reaches 3:1 there (even the system's white text is about 3.4:1), so this case is open (see the notes for group R).
 
 Nothing else about a disabled control changes: its trait, its reason, its size and place, and the delay before the lens buttons dim during a short wait (`busyDimDelay`). Never disabled: warnings and the filled chips, Show Controls, and the theme tiles. The UI tests measure every disabled state (`DisabledContrastUITests`) against these floors.

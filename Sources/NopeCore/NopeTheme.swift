@@ -405,6 +405,36 @@ public struct NopeThemePalette: Hashable, Sendable {
         return share
     }
 
+    /// The colors the system draws a settings page's rows on, and the rows, in the light
+    /// appearance: `#FFFFFF` and `#F2F2F7`. With Standard outside night mode the app keeps the
+    /// system's rows (release-1.1.md, 18.1; owner decision on #142, option (a)).
+    public static let systemRowGroundsLight = [NopeRGB.white, NopeRGB(hex: 0xF2F2F7)]
+
+    /// The same in the dark appearance: black, and the rows of a page (`#1C1C1E`) and of a sheet
+    /// (`#2C2C2E`).
+    public static let systemRowGroundsDark = [NopeRGB.black, NopeRGB(hex: 0x1C1C1E), NopeRGB(hex: 0x2C2C2E)]
+
+    /// The name of a disabled settings row with Standard outside night mode, drawn on the
+    /// system's own rows: the page's background mixed toward the text color (black toward white
+    /// in the dark appearance, white toward black in the light one) by the smallest share that
+    /// keeps ``disabledMinimum``, or ``disabledHighContrastMinimum`` with Increase Contrast, on
+    /// every one of the system's grounds for that appearance. Light `#878787` (Increase Contrast
+    /// `#6B6B6B`), dark `#787878` (`#969696`). The camera and every other theme keep the
+    /// palette's disabled colors.
+    ///
+    /// - Parameters:
+    ///   - isDark: Whether the dark appearance is drawn.
+    ///   - increaseContrast: Whether Increase Contrast is on.
+    /// - Returns: The color.
+    public static func systemRowDisabledLabel(isDark: Bool, increaseContrast: Bool) -> NopeRGB {
+        let background: NopeRGB = isDark ? .black : .white
+        let foreground: NopeRGB = isDark ? .white : .black
+        let share = smallestShare(
+            from: background, toward: foreground, on: isDark ? systemRowGroundsDark : systemRowGroundsLight,
+            keeping: increaseContrast ? disabledHighContrastMinimum : disabledMinimum)
+        return background.mixed(toward: foreground, by: Double(share) / 100)
+    }
+
     /// The colors secondary text is drawn on in this palette (``secondaryGrounds``).
     public var secondaryGrounds: [NopeRGB] {
         Self.secondaryGrounds(background: background, row: row, controlFill: controlFill, panel: panel)

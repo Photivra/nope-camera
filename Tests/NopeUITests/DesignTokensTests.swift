@@ -631,16 +631,38 @@ struct NopeControlAppearanceTests {
         #expect(!NopeDrawnEnabled.isDrawnEnabled(isEnabled: false, drawsDisabledDimmed: true))
     }
 
-    /// A settings row's name: the disabled color while disabled, its own color otherwise.
+    /// A settings row's name: the disabled color while disabled, its own color otherwise. With
+    /// Standard outside night mode the pair worked out on the system's rows (#142, option (a)).
     @Test func aDisabledRowsNameTakesTheDisabledColor() {
-        #expect(NopeRowLabel.color(isEnabled: true, isNightMode: false, increaseContrast: true) == nil)
-        #expect(NopeRowLabel.color(isEnabled: false, isNightMode: false, increaseContrast: false) == NopeColor.disabledLabel)
+        #expect(NopeThemeState.drawn.theme == .standard)
+        #expect(NopeRowLabel.color(isEnabled: true, isNightMode: false, increaseContrast: true, isDark: true) == nil)
+        for (isDark, increaseContrast, hex) in [
+            (false, false, 0x878787), (false, true, 0x6B6B6B), (true, false, 0x787878), (true, true, 0x969696),
+        ] as [(Bool, Bool, UInt32)] {
+            #expect(
+                NopeRowLabel.color(isEnabled: false, isNightMode: false, increaseContrast: increaseContrast, isDark: isDark)
+                    == NopeColor.swatch(NopeRGB(hex: hex)))
+        }
         #expect(
-            NopeRowLabel.color(isEnabled: false, isNightMode: false, increaseContrast: true)
-                == NopeColor.disabledLabelHighContrast)
-        #expect(
-            NopeRowLabel.color(isEnabled: false, isNightMode: true, increaseContrast: true)
+            NopeRowLabel.color(isEnabled: false, isNightMode: true, increaseContrast: true, isDark: false)
                 == NopeColor.nightDisabledLabelUnderMultiply)
+    }
+
+    /// In a theme other than Standard, and in night mode, a row's name takes the disabled color
+    /// of the camera, whatever the appearance.
+    @Test func aDisabledRowInAThemeTakesThePalettesColor() {
+        let theme = (theme: NopeTheme.hotPink, palette: NopeTheme.hotPink.palette)
+        for isDark in [false, true] {
+            #expect(
+                NopeColor.rowDisabledLabel(isNightMode: false, increaseContrast: false, isDark: isDark, drawing: theme)
+                    == NopeColor.swatch(theme.palette.disabledLabel))
+            #expect(
+                NopeColor.rowDisabledLabel(isNightMode: false, increaseContrast: true, isDark: isDark, drawing: theme)
+                    == NopeColor.swatch(theme.palette.disabledLabelHighContrast))
+            #expect(
+                NopeColor.rowDisabledLabel(isNightMode: true, increaseContrast: false, isDark: isDark)
+                    == NopeColor.nightDisabledLabelUnderMultiply)
+        }
     }
 
     /// The switch the app draws, disabled: in night mode the night values, in a theme the

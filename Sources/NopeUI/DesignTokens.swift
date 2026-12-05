@@ -522,6 +522,29 @@ enum NopeColor {
         return increaseContrast ? disabledLabelHighContrast : disabledLabel
     }
 
+    /// The color of a disabled settings row's name: in night mode and in a theme other than
+    /// Standard, ``disabledLabel(isNightMode:increaseContrast:)``; with Standard outside night
+    /// mode, where the app keeps the system's rows, the light and dark pair worked out on those
+    /// rows (``NopeThemePalette/systemRowDisabledLabel(isDark:increaseContrast:)``): `#878787`
+    /// light and `#787878` dark, `#6B6B6B` and `#969696` with Increase Contrast.
+    ///
+    /// - Parameters:
+    ///   - isNightMode: Whether night mode is on.
+    ///   - increaseContrast: Whether Increase Contrast is on.
+    ///   - isDark: Whether the dark appearance is drawn.
+    ///   - drawn: The theme drawn and its palette; the theme drawn now by default.
+    /// - Returns: The color.
+    static func rowDisabledLabel(
+        isNightMode: Bool, increaseContrast: Bool, isDark: Bool,
+        drawing drawn: (theme: NopeTheme, palette: NopeThemePalette) = NopeThemeState.drawn
+    ) -> Color {
+        if isNightMode { return nightDisabledLabelUnderMultiply }
+        guard drawn.theme.isStandard else {
+            return swatch(increaseContrast ? drawn.palette.disabledLabelHighContrast : drawn.palette.disabledLabel)
+        }
+        return swatch(NopeThemePalette.systemRowDisabledLabel(isDark: isDark, increaseContrast: increaseContrast))
+    }
+
     /// The fill of a disabled control for the mode: ``nightDisabledFillUnderMultiply`` in night
     /// mode, otherwise ``disabledFill``.
     ///

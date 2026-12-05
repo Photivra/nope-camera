@@ -454,3 +454,31 @@ struct NopeThemeTests {
         #expect(NopeThemeState.shared.drawn == NopeThemeState.drawn)
     }
 }
+
+/// The disabled row names drawn on the system's own rows with Standard (#142, option (a)).
+struct SystemRowDisabledLabelTests {
+    /// Each appearance and setting gives the worked-out color.
+    @Test(arguments: [
+        (false, false, 0x878787), (false, true, 0x6B6B6B), (true, false, 0x787878), (true, true, 0x969696),
+    ] as [(Bool, Bool, UInt32)])
+    func theValues(isDark: Bool, increaseContrast: Bool, hex: UInt32) {
+        #expect(NopeThemePalette.systemRowDisabledLabel(isDark: isDark, increaseContrast: increaseContrast) == NopeRGB(hex: hex))
+    }
+
+    /// Every value keeps its floor, with the margin, on every one of the system's grounds.
+    @Test(arguments: [false, true], [false, true])
+    func theFloorsHold(isDark: Bool, increaseContrast: Bool) {
+        let color = NopeThemePalette.systemRowDisabledLabel(isDark: isDark, increaseContrast: increaseContrast)
+        let floor = increaseContrast ? NopeThemePalette.disabledHighContrastMinimum : NopeThemePalette.disabledMinimum
+        let grounds = isDark ? NopeThemePalette.systemRowGroundsDark : NopeThemePalette.systemRowGroundsLight
+        for ground in grounds {
+            #expect(color.contrast(with: ground) >= floor)
+        }
+    }
+
+    /// The grounds are the system's colors.
+    @Test func theGrounds() {
+        #expect(NopeThemePalette.systemRowGroundsLight == [.white, NopeRGB(hex: 0xF2F2F7)])
+        #expect(NopeThemePalette.systemRowGroundsDark == [.black, NopeRGB(hex: 0x1C1C1E), NopeRGB(hex: 0x2C2C2E)])
+    }
+}

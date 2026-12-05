@@ -79,6 +79,9 @@ struct NopeRowLabel: ViewModifier {
     /// Whether Increase Contrast is on.
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// The light or dark appearance.
+    @Environment(\.colorScheme) private var colorScheme
+
     /// Creates the modifier.
     ///
     /// - Parameter enabledStyle: The style while the row is enabled, or `nil` to keep the
@@ -93,16 +96,23 @@ struct NopeRowLabel: ViewModifier {
     ///   - isEnabled: Whether the row is enabled.
     ///   - isNightMode: Whether night mode is on.
     ///   - increaseContrast: Whether Increase Contrast is on.
-    /// - Returns: ``NopeColor/disabledLabel(isNightMode:increaseContrast:)`` when disabled.
-    static func color(isEnabled: Bool, isNightMode: Bool, increaseContrast: Bool) -> Color? {
-        isEnabled ? nil : NopeColor.disabledLabel(isNightMode: isNightMode, increaseContrast: increaseContrast)
+    ///   - isDark: Whether the dark appearance is drawn.
+    /// - Returns: ``NopeColor/rowDisabledLabel(isNightMode:increaseContrast:isDark:drawing:)``
+    ///   when disabled.
+    static func color(isEnabled: Bool, isNightMode: Bool, increaseContrast: Bool, isDark: Bool) -> Color? {
+        isEnabled
+            ? nil
+            : NopeColor.rowDisabledLabel(isNightMode: isNightMode, increaseContrast: increaseContrast, isDark: isDark)
     }
 
     /// The name, in the disabled color while the row is disabled.
     ///
     /// - Parameter content: The row's name.
     func body(content: Content) -> some View {
-        if let color = Self.color(isEnabled: isEnabled, isNightMode: isNightMode, increaseContrast: contrast == .increased) {
+        if let color = Self.color(
+            isEnabled: isEnabled, isNightMode: isNightMode, increaseContrast: contrast == .increased,
+            isDark: colorScheme == .dark)
+        {
             content.foregroundStyle(color)
         } else if let enabledStyle {
             content.foregroundStyle(enabledStyle)
