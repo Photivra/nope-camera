@@ -1888,6 +1888,26 @@
       "comment" : "VoiceOver announcement when an exposure bracket's photos were taken and are still being checked and added to the photo library a second later. The result is announced after it. Honesty wording: says only that the photos were taken, never that they are saved (issue #129).",
       "extractionState" : "manual"
     },
+    "The light reflected from the scene, as the camera's own exposure meter reads it through the selected lens. It assumes an average scene: snow, backlight or a dark stage can mislead it. It is not an incident meter and is not calibrated against a reference. Flash isn't measured." : {
+      "comment" : "Light Meter page, What This Measures, and the Honesty screen's Light Meter entry. A reflected-light meter measures light coming from the subject; an incident meter measures light falling on it. Never claim more accuracy than this. Draft wording for the Honesty review (issue #184).",
+      "extractionState" : "manual"
+    },
+    "Readings are approximate." : {
+      "comment" : "Light Meter page and the Honesty screen's Light Meter entry: the accuracy sentence. No number until the readings are checked against a reference meter. Draft wording for the Honesty review (issue #184).",
+      "extractionState" : "manual"
+    },
+    "Too dark to meter" : {
+      "comment" : "Light Meter page, in place of the exposure value: the camera is at its brightest exposure and the scene is darker still, so there is no reading. Draft wording for the Honesty review (issue #184).",
+      "extractionState" : "manual"
+    },
+    "Too bright to meter" : {
+      "comment" : "Light Meter page, in place of the exposure value: the camera is at its darkest exposure and the scene is brighter still, so there is no reading. Draft wording for the Honesty review (issue #184).",
+      "extractionState" : "manual"
+    },
+    "The meter is at the end of its range, so no value is shown." : {
+      "comment" : "Light Meter page, under Too dark to meter or Too bright to meter. Draft wording for the Honesty review (issue #184).",
+      "extractionState" : "manual"
+    },
     "Saving %lld photos" : {
       "comment" : "VoiceOver name and Large Content Viewer words of the small picture beside the shutter while several photos just taken are still being checked and added to the photo library; the number, at least 2, is how many. None of them can be opened yet. Honesty wording: never says they are saved (issue #129, design string 10).",
       "extractionState" : "manual"

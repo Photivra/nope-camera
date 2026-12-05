@@ -140,6 +140,16 @@ enum SimulatedCameraLaunch {
         /// background (``HeldStartBackend``), so the UI tests see the first start's indicator
         /// for as long as they need (docs/design/LAUNCH-SCREEN.md, 6.3). No picture.
         case slowStart
+        /// As `manual`, with the Light Meter's readings (issue #184): ISO 400 at 1/250 s on the
+        /// wide lens, 1.3 stops over the meter for two seconds, then 0.7 under for two, in turn
+        /// for five minutes (``SimulatedMeterReading``).
+        case lightMeter
+        /// As `manual`, with the wide lens at its highest ISO and longest shutter and the scene
+        /// 3 stops darker still: the Light Meter's "Too dark to meter".
+        case lightMeterDark
+        /// As `lightMeter`, and the camera then reports another app using it, so the Light Meter
+        /// page shows the camera's message and no reading.
+        case lightMeterInterrupted
         /// Access declined.
         case denied
         /// Access allowed, but no camera.
@@ -430,6 +440,8 @@ enum SimulatedCameraLaunch {
             return SimulatedCaptureBackend(
                 permission: .authorized, capabilities: DeviceCapabilities(lenses: aidLenses),
                 readingSequence: closeUpSweepReadings, readingInterval: readingInterval)
+        case .lightMeter, .lightMeterDark, .lightMeterInterrupted:
+            return SimulatedMeterReading.backend(for: scenario, lenses: manualLenses)
         case .slowStart:
             return HeldStartBackend(simulated: SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities))
         case .denied:

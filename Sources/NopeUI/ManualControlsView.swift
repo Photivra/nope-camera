@@ -37,10 +37,18 @@ struct ManualReadoutRow: View {
 
     /// The row, or two rows when the readouts don't fit side by side at an equal width (narrow
     /// screens, larger text, long values). Values never break inside a number.
+    ///
+    /// With the shutter or ISO set by hand, the meter scale shows under the readouts
+    /// (``MeterScale``; release-1.1.md, 36.2).
     var body: some View {
-        ReadoutRowLayout(spacing: NopeSpace.xxs) {
-            readouts(ManualControl.allCases)
-            optionsMenu
+        VStack(spacing: NopeSpace.xxs) {
+            ReadoutRowLayout(spacing: NopeSpace.xxs) {
+                readouts(ManualControl.allCases)
+                optionsMenu
+            }
+            if model.manual.showsMeterScale, let reading = model.manual.reading {
+                MeterScale(offset: reading.exposureOffset)
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Manual Controls", bundle: .module, comment: "Switch that shows manual exposure controls on the camera screen."))

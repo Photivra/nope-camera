@@ -1,8 +1,8 @@
 import NopeCore
 import SwiftUI
 
-/// The exposure mode, metering, AE and AF locks and the live aids, in a standard form, opened
-/// from More at the end of the manual readout row (docs/design/BUILD-SPEC.md, 3.4).
+/// The exposure mode, metering, the Light Meter, AE and AF locks and the live aids, in a standard
+/// form, opened from More at the end of the manual readout row (docs/design/BUILD-SPEC.md, 3.4).
 ///
 /// Interval shooting and exposure bracketing are not here: the drive strip and its cards are
 /// their one home, so no second control behaves differently (docs/design/SETTINGS-PLAN.md,
@@ -38,16 +38,16 @@ struct ProToolsSheet: View {
     var body: some View {
         NavigationStack {
             NopeForm {
-                if manual.exposureModes.count > 1 || manual.capabilities.meteringModes.count > 1 {
-                    // One group, as drawn (docs/design/screens/manual-pro-tools).
-                    Section {
-                        if manual.exposureModes.count > 1 {
-                            exposureModePicker
-                        }
-                        if manual.capabilities.meteringModes.count > 1 {
-                            meteringPicker
-                        }
+                // One group, as drawn (docs/design/screens/manual-pro-tools), with the Light
+                // Meter row after Metering (release-1.1.md, 36.5).
+                Section {
+                    if manual.exposureModes.count > 1 {
+                        exposureModePicker
                     }
+                    if manual.capabilities.meteringModes.count > 1 {
+                        meteringPicker
+                    }
+                    lightMeterRow
                 }
                 if manual.capabilities.supportsExposureLock || manual.capabilities.supportsFocusLock {
                     locksSection
@@ -106,6 +106,17 @@ struct ProToolsSheet: View {
         } label: {
             Text("Metering", bundle: .module, comment: "Picker for how auto exposure measures the scene.")
         }
+    }
+
+    /// The Light Meter row (issue #184): pushes the Light Meter page inside this sheet. Q has
+    /// no tile for it (plan, decision 59).
+    private var lightMeterRow: some View {
+        NavigationLink {
+            LightMeterSheet(model: model)
+        } label: {
+            LightMeterText.title
+        }
+        .accessibilityIdentifier("lightMeterRow")
     }
 
     /// The AE-L and AF-L switches.
