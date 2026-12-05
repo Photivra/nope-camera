@@ -32,6 +32,17 @@ public struct SessionPhoto: Identifiable, Equatable, Sendable {
     /// never says a preview was released when none could be made (third review of 1.0.0, L8).
     public internal(set) var previewWasReleased: Bool
 
+    /// The saved files exactly as they were added to Photos, held so the photo can be shared
+    /// (issue #132), or empty when the app no longer holds them, or never did. ``SessionPhotos``
+    /// holds the files of the newest photos only, and releases them (decision 36 (a) of
+    /// docs/plans/1.1.0.md). Internal: an interface reads ``holdsFiles``.
+    var files: [PhotoFile] = []
+
+    /// Whether the app holds this photo's saved files, so Share… can share them. When `false`
+    /// an interface shows Share… unavailable, with the reason and a pointer to Photos (string
+    /// 106).
+    public var holdsFiles: Bool { !files.isEmpty }
+
     /// Creates a record.
     ///
     /// - Parameters:
@@ -92,6 +103,11 @@ public struct SessionPhoto: Identifiable, Equatable, Sendable {
 /// - The records (``SessionPhoto/photo`` with the 156-pixel thumbnail and the details, the lens
 ///   and the time) stay in memory until the app quits, as the thumbnail and Photo Details always
 ///   have.
+/// - The saved files of the newest photos are held so they can be shared (issue #132; decision
+///   36 (a) of docs/plans/1.1.0.md): in memory only, never on disk, at most
+///   ``maximumHeldFileBytes`` in all; holding a newer photo's files releases the oldest held
+///   files beyond the limit. They are released with the previews when the app leaves the
+///   foreground and on a memory warning (``releasePreviews()``).
 @MainActor
 @Observable
 public final class SessionPhotos {
@@ -108,6 +124,17 @@ public final class SessionPhotos {
 
     /// How many of the newest photos keep a preview: 20 (decision V6).
     nonisolated public static let maximumPreviews = 20
+
+    /// The most bytes of saved files held for sharing at once: 128 MiB.
+    ///
+    /// Decision 36 (a) sets the limit by memory, expecting the newest photo always for HEIF and
+    /// JPEG and a RAW where there is room. A 12 MP photo, the size the app takes by default, is
+    /// about 25 MB as a DNG and a few MB as a HEIF or JPEG, so the newest few photos fit, a RAW
+    /// pair included; a 48 MP DNG (about 100 MB) fits alone. A photo whose files are larger than
+    /// the limit isn't held, and Share… says so. The value is provisional, an assumption until
+    /// device check 15 measures memory with the files held (plan, 4.5, row R9); the app's memory
+    /// warning releases them whatever the limit.
+    nonisolated public static let maximumHeldFileBytes = 128 * 1024 * 1024
 
     /// How many records are kept: 100. A long interval or astro series can save hundreds of
     /// photos; each record holds a 156-pixel thumbnail (about 73 KB) and the photo's details, so
@@ -130,16 +157,24 @@ public final class SessionPhotos {
     /// Decodes previews, or `nil` when this model makes none.
     @ObservationIgnored let decoder: (any PhotoPreviewing)?
 
+    /// The most bytes of files held; ``maximumHeldFileBytes`` unless a test sets another.
+    @ObservationIgnored let heldFileLimit: Int
+
     /// Creates an empty list.
     ///
     /// - Parameters:
     ///   - decoder: Decodes previews, or `nil`.
     ///   - countLimit: The most records kept; at least 1.
     ///   - previewLimit: How many of the newest photos keep a preview.
-    init(decoder: (any PhotoPreviewing)?, countLimit: Int, previewLimit: Int) {
+    ///   - heldFileLimit: The most bytes of saved files held for sharing.
+    init(
+        decoder: (any PhotoPreviewing)?, countLimit: Int, previewLimit: Int,
+        heldFileLimit: Int = SessionPhotos.maximumHeldFileBytes
+    ) {
         self.decoder = decoder
         self.countLimit = max(1, countLimit)
         self.previewLimit = previewLimit
+        self.heldFileLimit = heldFileLimit
     }
 
     /// Creates an empty list with the standard limits, ``maximumCount`` and
@@ -161,6 +196,48 @@ public final class SessionPhotos {
     /// The compressed bytes of the previews held now.
     public var previewBytes: Int {
         photos.reduce(0) { $0 + ($1.preview?.data.count ?? 0) }
+    }
+
+    /// The bytes of the saved files held for sharing now.
+    public var heldFileBytes: Int {
+        photos.reduce(0) { $0 + Self.bytes(of: $1.files) }
+    }
+
+    /// The saved files held for a photo, or empty when none are held or the photo was dropped.
+    ///
+    /// - Parameter id: A ``SessionPhoto/id``.
+    /// - Returns: The files, in the order they were built.
+    func heldFiles(of id: Int) -> [PhotoFile] {
+        photo(id: id)?.files ?? []
+    }
+
+    /// Holds a photo's saved files for sharing, then releases the oldest held files until the
+    /// total is within ``heldFileLimit`` again. Files larger than the limit on their own aren't
+    /// held. Privacy: the files stay in memory only (AGENTS.md, "Photos never linger", as decision
+    /// 37 of docs/plans/1.1.0.md amends it).
+    ///
+    /// - Parameters:
+    ///   - files: The files exactly as they were added to Photos.
+    ///   - id: The photo's ``SessionPhoto/id``; nothing happens for a photo that was dropped.
+    func hold(_ files: [PhotoFile], of id: Int) {
+        guard let index = photos.firstIndex(where: { $0.id == id }), Self.bytes(of: files) <= heldFileLimit else { return }
+        var kept = photos
+        kept[index].files = files
+        var total = kept.reduce(0) { $0 + Self.bytes(of: $1.files) }
+        for older in kept.indices where total > heldFileLimit && older != index && kept[older].holdsFiles {
+            total -= Self.bytes(of: kept[older].files)
+            kept[older].files = []
+        }
+        // One assignment, so an observer sees one change.
+        photos = kept
+    }
+
+    /// The bytes of some files.
+    ///
+    /// - Parameter files: The files.
+    /// - Returns: The sum of their sizes.
+    private static func bytes(of files: [PhotoFile]) -> Int {
+        files.reduce(0) { $0 + $1.data.count }
     }
 
     /// The photo with an identifier, or `nil` if it was dropped.
@@ -210,9 +287,11 @@ public final class SessionPhotos {
         photos = kept
     }
 
-    /// Releases every preview, keeping the records.
+    /// Releases every preview and every held file, keeping the records. The model calls it when
+    /// the app leaves the foreground and on a memory warning (``CameraIntent/releasePhotoPreviews``):
+    /// the held files go then too (decision 36 (a) of docs/plans/1.1.0.md).
     func releasePreviews() {
-        guard photos.contains(where: { $0.preview != nil }) else { return }
+        guard photos.contains(where: { $0.preview != nil || $0.holdsFiles }) else { return }
         photos = photos.map {
             SessionPhoto(
                 id: $0.id, photo: $0.photo, lens: $0.lens, takenAt: $0.takenAt, preview: nil,

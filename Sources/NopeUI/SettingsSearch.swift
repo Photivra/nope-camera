@@ -94,10 +94,14 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case detailsAppNameAndVersion = "settings.details.appNameAndVersion"
     /// Standard File Tags.
     case detailsStandardFileTags = "settings.details.standardFileTags"
+    /// The Neutral File Names switch (issue #133), under Date and Time (decision 40).
+    case detailsNeutralFileNames = "settings.details.neutralFileNames"
     /// The Always Saved section.
     case detailsAlwaysSaved = "settings.details.alwaysSaved"
     /// The Sign Each Photo switch.
     case signEachPhoto = "settings.signEachPhoto"
+    /// The When Sharing row and page (issue #132), after Sign Each Photo.
+    case whenSharing = "settings.whenSharing"
     /// The Assistant Access row and page (issue #82).
     case assistantAccess = "settings.assistantAccess"
     /// The Assistant Access switch, on its page.
@@ -216,7 +220,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     var page: SettingsPage? {
         switch self {
         case .photos, .privacy, .camera, .screen, .more, .presets, .formats, .copies, .photoSize, .mirrorFrontCamera,
-            .details, .signEachPhoto, .assistantAccess, .fastShutter, .focusOnFaces, .pinch, .shutterSound, .burstLimit,
+            .details, .signEachPhoto, .whenSharing, .assistantAccess, .fastShutter, .focusOnFaces, .pinch, .shutterSound, .burstLimit,
             .startInCleanView, .overlays, .showProcessedMarker, .nightMode, .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn,
             .dimAfter, .liveActivity, .howToUse, .accessibility, .honesty, .about:
             nil
@@ -230,7 +234,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime, .detailsTimeZone,
             .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel, .detailsLensCorrections,
             .detailsExposureSettings, .detailsSystemVersion, .detailsMakerNotes, .detailsAppNameAndVersion,
-            .detailsStandardFileTags, .detailsAlwaysSaved:
+            .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved:
             .details
         case .overlaysGrid, .overlaysGridStyle, .overlaysLevel, .overlaysFocusPeaking, .overlaysHistogram,
             .overlaysLiveReadout, .overlaysKeepReadout:
@@ -253,8 +257,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .privacy, .details, .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime,
             .detailsTimeZone, .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel,
             .detailsLensCorrections, .detailsExposureSettings, .detailsSystemVersion, .detailsMakerNotes,
-            .detailsAppNameAndVersion, .detailsStandardFileTags, .detailsAlwaysSaved, .signEachPhoto, .assistantAccess,
-            .assistantAccessSwitch, .assistantAsk:
+            .detailsAppNameAndVersion, .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved,
+            .signEachPhoto, .whenSharing, .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             .privacy
         case .camera, .fastShutter, .focusOnFaces, .pinch, .shutterSound, .burstLimit: .camera
         case .screen, .startInCleanView, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
@@ -305,6 +309,8 @@ enum SettingsPage: String, Hashable, CaseIterable {
     case photoSize = "settings.photoSize"
     /// Details in Each Photo.
     case details = "settings.details"
+    /// When Sharing (issue #132).
+    case whenSharing = "settings.whenSharing"
     /// Assistant Access.
     case assistantAccess = "settings.assistantAccess"
     /// Fast Shutter.
@@ -532,6 +538,10 @@ enum SettingsText {
     static let alwaysSaved = LocalizedStringResource("Always Saved", table: "Honesty", bundle: bundle, comment: "Section header above the details every photo keeps.")
     /// "Sign Each Photo".
     static let signEachPhoto = LocalizedStringResource("Sign Each Photo", table: "Honesty", bundle: bundle, comment: "Switch that adds a Content Credentials signature to each photo.")
+    /// "When Sharing" (string 101).
+    static let whenSharing = LocalizedStringResource("When Sharing", bundle: bundle, comment: "Settings › Privacy row, its page title and its Voice Control name: what Share… in nope. shares, the file as saved or a copy without optional details (issue #132). A name in nope.'s Settings. Draft wording for the string review.")
+    /// "Neutral File Names" (string 110).
+    static let neutralFileNames = LocalizedStringResource("Neutral File Names", table: "Honesty", bundle: bundle, comment: "Switch on Details in Each Photo, under Date and Time: when on, every name nope. gives a file is random, also when the file holds its date and time (issue #133). A name in nope.'s Settings. Draft wording for the Honesty review.")
     /// "Assistant Access" (issue #82).
     static let assistantAccess = LocalizedStringResource("Assistant Access", table: "Honesty", bundle: bundle, comment: "Settings row, page title and switch: whether Siri, Shortcuts and other assistants can use nope.'s actions. A name in nope.'s Settings.")
     /// "Ask First", on the Assistant Access page.
@@ -644,8 +654,10 @@ enum SettingsText {
         case .detailsMakerNotes: PrivacySettingsView.title(of: .makerNotes)
         case .detailsAppNameAndVersion: PrivacySettingsView.title(of: .appNameAndVersion)
         case .detailsStandardFileTags: standardFileTags
+        case .detailsNeutralFileNames: neutralFileNames
         case .detailsAlwaysSaved: alwaysSaved
         case .signEachPhoto: signEachPhoto
+        case .whenSharing: whenSharing
         case .assistantAccess, .assistantAccessSwitch: assistantAccess
         case .assistantAsk: askFirst
         case .fastShutter: fastShutter
@@ -714,6 +726,10 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Remove All Optional Details", defaultValue: "metadata, EXIF, strip", bundle: bundle, comment: "Settings search keywords for Remove All Optional Details, separated by commas. Not shown on screen.")
         case .signEachPhoto:
             LocalizedStringResource("Search keywords: Sign Each Photo", defaultValue: "Content Credentials, C2PA, signature", bundle: bundle, comment: "Settings search keywords for Sign Each Photo, separated by commas. Not shown on screen. Content Credentials and C2PA are names; keep them unchanged.")
+        case .whenSharing:
+            LocalizedStringResource("Search keywords: When Sharing", defaultValue: "share, sharing, send, export, details, metadata, location, strip, remove, clean, AirDrop", bundle: bundle, comment: "Settings search keywords for When Sharing, separated by commas. Not shown on screen: list the words people in your language would type to find how to share a photo without its details (issue #132). AirDrop is Apple's name; keep it.")
+        case .detailsNeutralFileNames:
+            LocalizedStringResource("Search keywords: Neutral File Names", defaultValue: "name, file name, filename, random, rename", bundle: bundle, comment: "Settings search keywords for Neutral File Names, separated by commas. Not shown on screen: list the words people in your language would type to find how files are named (issue #133).")
         case .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             LocalizedStringResource("Search keywords: Assistant Access", defaultValue: "siri, shortcuts, assistant, voice, automation, AI, intelligence, ask, confirm", bundle: bundle, comment: "Settings search keywords for Assistant Access, separated by commas. Not shown on screen. Siri and Shortcuts are Apple's names.")
         case .fastShutter:

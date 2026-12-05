@@ -820,11 +820,11 @@ public final class CameraModel {
         let ticket = saveQueue.enqueue(dimensions: photo.dimensions, pending: pendingPhoto)
         captureStatus = .saving
         await saveQueue.waitForTurnToSave(ticket)
-        let result: Result<(saved: SavedPhoto, preview: PhotoPreview?), CaptureError>
+        let result: Result<(saved: SavedPhoto, files: [PhotoFile], preview: PhotoPreview?), CaptureError>
         if let saver {
             do {
                 result = .success(
-                    try await saver.saveWithPreview(
+                    try await saver.saveReturningFiles(
                         photo, settings: settings, captureDuration: captureDuration,
                         distortionCorrection: distortionCorrection(of: photo)))
             } catch {
@@ -841,7 +841,9 @@ public final class CameraModel {
             saveQueue.reportedSaved(ticket)
             // Each photo is its own press: Last Photo, its badge and the watch read this photo.
             lastPressPhotos = []
-            keepInSession(saved, lens: lens, takenAt: takenAt)
+            keepInSession((saved.saved, saved.preview), lens: lens, takenAt: takenAt)
+            // The saved files stay in memory so the photo can be shared (issue #132).
+            holdSavedFiles(saved.files)
             captureStatus = .saved(saved.saved)
             await reportHeldFailure(afterReporting: true)
         case .failure(let error):

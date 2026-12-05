@@ -154,3 +154,42 @@ struct PhotoKitRequestShapeTests {
         #expect(PhotoKitMapping.shapeDescription(of: change) == "com.adobe.raw-image+public.heic(file), public.jpeg")
     }
 }
+
+/// The names given to Photos (issue #133; docs/plans/1.1.0.md, 3.10): every resource of an asset
+/// gets the asset's base name with its own extension, staged or from memory.
+struct PhotoKitFileNameTests {
+    private let name = ExportFileName(base: "2026-11-22 14.03.07", isDated: true)
+
+    @Test func aPairSharesOneBaseNameWithItsOwnExtensions() {
+        let raw = PhotoFile(format: .raw, data: Data([1]))
+        let jpeg = PhotoFile(format: .jpeg, data: Data([2]))
+        let change = PhotoKitMapping.prepare([PhotoLibraryAsset(primary: raw, alternate: jpeg, name: name)]) { _ in
+            URL(fileURLWithPath: "/staged/a.jpg")
+        }
+        #expect(change.requests.flatMap { $0.map(\.fileName) } == ["2026-11-22 14.03.07.dng", "2026-11-22 14.03.07.jpg"])
+    }
+
+    @Test func aSplitPairKeepsItsNames() {
+        let assets = PhotoLibraryAsset.assets(
+            for: [PhotoFile(format: .raw, data: Data([1])), PhotoFile(format: .heif, data: Data([2]))],
+            name: ExportFileName(base: "8F3K2QXD", isDated: false))
+        let change = PhotoKitMapping.prepare(assets) { _ throws -> URL in throw CocoaError(.fileWriteNoPermission) }
+        #expect(change.unpairedBecauseStagingFailed)
+        #expect(change.requests.flatMap { $0.map(\.fileName) } == ["8F3K2QXD.dng", "8F3K2QXD.heic"])
+    }
+
+    @Test func everyAssetOfOnePhotoGetsTheName() {
+        let files = [PhotoFormat.raw, .heif, .jpeg].map { PhotoFile(format: $0, data: Data([1])) }
+        let assets = PhotoLibraryAsset.assets(for: files, name: name)
+        #expect(assets.allSatisfy { $0.name == name })
+        #expect(PhotoKitMapping.resources(for: assets[1]).map(\.fileName) == ["2026-11-22 14.03.07.jpg"])
+    }
+
+    @Test func withoutANameNoneIsGiven() {
+        let assets = PhotoLibraryAsset.assets(for: [PhotoFile(format: .heif, data: Data([1]))])
+        #expect(assets.map(\.name) == [nil])
+        #expect(PhotoKitMapping.prepare(assets) { _ in URL(fileURLWithPath: "/x") }.requests == [
+            [PhotoKitMapping.PreparedResource(type: .photo, typeIdentifier: "public.heic", source: .data(Data([1])))]
+        ])
+    }
+}

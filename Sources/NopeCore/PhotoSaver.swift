@@ -19,8 +19,9 @@ import Foundation
 ///    which passed, is saved instead, and the status says it isn't signed
 ///    (``SignatureStatus/UnsignedReason/signedFileFailedCheck``).
 /// 4. Add the files to Photos with add-only access (``PhotoLibrary``), a RAW and its processed
-///    file as one asset (``PhotoLibraryAsset/assets(for:pairing:)``, with the person's
-///    ``SaveSettings/rawPairing``).
+///    file as one asset (``PhotoLibraryAsset/assets(for:pairing:name:)``, with the person's
+///    ``SaveSettings/rawPairing``), named by the files' read-back (``ExportFileName``, issue
+///    #133).
 /// 5. Make the last-photo thumbnail (``PhotoThumbnailing``), the compressed screen-size preview
 ///    for ``SessionPhotos`` (``PhotoPreviewing``), and the "What's in this photo" details (``PhotoDetails``) from the
 ///    saved files, in memory.
@@ -40,6 +41,15 @@ public struct PhotoSaver: Sendable {
     let previewer: (any PhotoPreviewing)?
     /// Reads the monotonic clock, for the timings in the details.
     private let now: @Sendable () -> ContinuousClock.Instant
+
+    /// Writes the files a share hands to the share sheet, and removes them (issue #132), or
+    /// `nil` when this pipeline can't share: then Share… is not offered.
+    public let shareStaging: (any SharedFileStaging)?
+
+    /// Checks that a copy's image data is the saved file's and every byte is accounted for:
+    /// ``ShareWithoutDetails/imageDataMatches(saved:copy:)``, unless a Debug build's simulated
+    /// pipeline, whose files aren't images, gives its own, as it gives its own reader.
+    private let copyImageDataCheck: @Sendable (_ saved: PhotoFile, _ copy: PhotoFile) -> Bool
 
     /// Whether a save makes the preview for ``SessionPhotos`` at all: `true`, except in a
     /// Debug build launched to measure what previews cost a burst (issue #104; docs/TESTING.md,
@@ -63,12 +73,22 @@ public struct PhotoSaver: Sendable {
     ///   - now: Reads the clock for the timings. Tests pass a scripted one.
     ///   - makesPreviews: Whether a save makes the preview; `false` only to measure what
     ///     previews cost (issue #104).
+    ///   - shareStaging: Writes the files a share hands to the share sheet, or `nil` for a
+    ///     pipeline that doesn't share.
+    ///   - copyImageDataCheck: Checks a copy's image data against the saved file's. Defaults to
+    ///     ``ShareWithoutDetails/imageDataMatches(saved:copy:)``; only a simulated pipeline gives
+    ///     another.
     public init(
         developer: any PhotoDeveloping, signer: (any PhotoSigning)?, reader: any MetadataReading,
         library: any PhotoLibrary, appVersion: String, thumbnailer: (any PhotoThumbnailing)? = nil,
         previewer: (any PhotoPreviewing)? = nil,
-        now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }, makesPreviews: Bool = true
+        now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }, makesPreviews: Bool = true,
+        shareStaging: (any SharedFileStaging)? = nil,
+        copyImageDataCheck: @escaping @Sendable (_ saved: PhotoFile, _ copy: PhotoFile) -> Bool =
+            ShareWithoutDetails.imageDataMatches
     ) {
+        self.shareStaging = shareStaging
+        self.copyImageDataCheck = copyImageDataCheck
         self.makesPreviews = makesPreviews
         self.developer = developer
         self.signer = signer
@@ -173,8 +193,11 @@ public struct PhotoSaver: Sendable {
             if let reason = result.unsignedReason, status == .signed { status = .unsigned(reason) }
             finished.append(result.checked)
         }
+        // The name comes from the files as written, never from the settings (issue #133).
+        let name = ExportFileName.name(for: finished.map(\.readBack.file.inventory), neutral: settings.neutralFileNames)
         let start = now()
-        try await library.add(PhotoLibraryAsset.assets(for: finished.map(\.file), pairing: settings.rawPairing))
+        try await library.add(
+            PhotoLibraryAsset.assets(for: finished.map(\.file), pairing: settings.rawPairing, name: name))
         timings.save = now() - start
         var metadata: [PhotoFormat: MetadataInventory] = [:]
         for checked in finished { metadata[checked.file.format] = checked.readBack.file.inventory }
@@ -193,6 +216,48 @@ public struct PhotoSaver: Sendable {
         let savedFiles = finished.map(\.file)
         let preview = makesPreview && makesPreviews ? previewer.flatMap { maker in quickest(of: savedFiles).flatMap(maker.preview(of:)) } : nil
         return (saved, savedFiles, preview)
+    }
+
+    /// Makes the copies without optional details of one photo's saved files, and checks each
+    /// one (issue #132; docs/design/release-1.1.md, 7.4).
+    ///
+    /// Each copy is made by the developer (``DetailFreeCopying``) for the plan of
+    /// ``ShareWithoutDetails/settings(from:)``, then read back with the project's own reader. It
+    /// passes only when the read-back has no violation of that plan's unsigned allowlist (for a
+    /// DNG, with the saved file's RAW image data unchanged), holds no optional detail, and its
+    /// image data equals the saved file's byte for byte with every byte accounted for
+    /// (``ShareWithoutDetails/imageDataMatches(saved:copy:)``) and is in the same format. One
+    /// file that fails fails the photo: nothing is shared (AGENTS.md, "Fail closed").
+    ///
+    /// The work is synchronous and can take a moment for a large DNG: call it off the main
+    /// actor.
+    ///
+    /// - Parameters:
+    ///   - files: The saved files, as they were added to Photos.
+    ///   - metadata: The person's metadata choices now; only Standard File Tags is taken.
+    /// - Returns: The copies, or why there are none.
+    public func detailFreeCopies(of files: [PhotoFile], metadata: MetadataSettings) -> ShareWithoutDetails.Outcome {
+        guard let copier = developer as? any DetailFreeCopying, !files.isEmpty else { return .failed(.couldNotMake) }
+        let plan = plan(for: ShareWithoutDetails.settings(from: metadata))
+        var copies: [ShareWithoutDetails.Copy] = []
+        for file in files {
+            guard let saved = try? reader.readBack(file), let copy = copier.detailFreeCopy(of: file, plan: plan) else {
+                return .failed(.couldNotMake)
+            }
+            guard copy.format == file.format else { return .failed(.readBackFailed) }
+            guard let readBack = try? reader.readBack(copy),
+                MetadataVerifier.violations(
+                    in: readBack, allowlist: plan.allowlist(for: copy.format, signed: false),
+                    expectedRawImageData: saved.file.rawImageData
+                ).isEmpty,
+                !ShareWithoutDetails.holdsAnOptionalDetail(readBack.file.inventory),
+                copyImageDataCheck(file, copy)
+            else { return .failed(.readBackFailed) }
+            copies.append(
+                ShareWithoutDetails.Copy(
+                    saved: file, savedInventory: saved.file.inventory, copy: copy, copyInventory: readBack.file.inventory))
+        }
+        return .copies(copies)
     }
 
     /// Checks, signs and checks again one built file, giving a DNG its preview first.

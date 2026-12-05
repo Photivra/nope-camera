@@ -53,6 +53,8 @@ public struct PhotoKitLibrary: PhotoLibrary {
                     for resource in resources {
                         let options = PHAssetResourceCreationOptions()
                         options.uniformTypeIdentifier = resource.typeIdentifier
+                        // Without a name, Photos gives the file one of its own (issue #133).
+                        if let fileName = resource.fileName { options.originalFilename = fileName }
                         switch resource.source {
                         case .data(let data):
                             request.addResource(with: resource.type, data: data, options: options)

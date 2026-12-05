@@ -752,6 +752,9 @@ struct PhotoViewerScreen: View {
     /// Whether Photo Details is shown.
     @State private var showsDetails = false
 
+    /// The share started from Share…, while its screens are shown (issue #132).
+    @State private var shareSession: ShareSession
+
     /// Whether a photo taken while the viewer was open couldn't be saved.
     @State private var showsFailure = false
 
@@ -788,6 +791,7 @@ struct PhotoViewerScreen: View {
         self.model = model
         self.openPhoto = openPhoto
         self.close = close
+        _shareSession = State(initialValue: ShareSession(model: model))
         let newest = model.sessionPhotos.newest?.id
         _shownID = State(initialValue: newest)
         _lastSeenNewestID = State(initialValue: newest)
@@ -811,6 +815,15 @@ struct PhotoViewerScreen: View {
 
     /// Whether the controls are shown.
     private var showsControls: Bool { !hidesControls }
+
+    /// Share… for the photo shown, or `nil` where the app can't share (the Lock Screen camera).
+    private var share: PhotoViewerActions.Share? {
+        guard model.canShare else { return nil }
+        let id = shown?.id
+        return PhotoViewerActions.Share(session: shareSession, isAvailable: id.map(model.canShare) ?? false) {
+            if let id { shareSession.begin(id) }
+        }
+    }
 
     /// Whether New Photo shows.
     private var showsNewPhoto: Bool {
@@ -839,6 +852,18 @@ struct PhotoViewerScreen: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .sheet(
+                isPresented: Binding(get: { shareSession.showsSheet }, set: { _ in }),
+                onDismiss: shareSession.sheetDidDismiss
+            ) {
+                // The step and the summary are sheets of the size Photo Details uses (issue #132).
+                ShareFlowSheet(session: shareSession)
+                    .nightModeStyle(isNightMode)
+                    .persistentSystemOverlays(isNightMode ? .hidden : .automatic)
+                    .presentationBackground(NopeColor.pageStyle)
+                    .presentationSizing(.page)
+                    .presentationDetents([.large])
+            }
             .opacity(isVisible ? 1 : 0)
             .scaleEffect(reduceMotion || isVisible ? 1 : Self.openingScale)
             .offset(y: dismissOffset)
@@ -855,6 +880,8 @@ struct PhotoViewerScreen: View {
         // "Photos never linger"; issue #136).
         .privacyCover(.viewer, isNightMode: isNightMode)
         .accessibilityAction(.escape, closeAnimated)
+        // A share under way ends with the viewer, and its files are removed.
+        .onDisappear { shareSession.end() }
         .onAppear {
             isPhotoFocused = true
             withAnimation(reduceMotion ? NopeMotion.fade : NopeMotion.panel) { isVisible = true }
@@ -918,7 +945,7 @@ struct PhotoViewerScreen: View {
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bottomFactsHeight = $0 }
                 }
             }
-            PhotoViewerActions(arrangement: .stacked, openPhoto: openPhoto, showDetails: { showsDetails = true }, close: closeAnimated)
+            PhotoViewerActions(arrangement: .stacked, openPhoto: openPhoto, share: share, showDetails: { showsDetails = true }, close: closeAnimated)
                 .padding(.horizontal, NopeSpace.xl)
                 .frame(minHeight: NopeSize.shutterRowMin)
                 .controlsVisibility(showsControls)
@@ -944,7 +971,7 @@ struct PhotoViewerScreen: View {
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topFactsHeight = $0 }
                     }
             }
-            PhotoViewerActions(arrangement: .column, openPhoto: openPhoto, showDetails: { showsDetails = true }, close: closeAnimated)
+            PhotoViewerActions(arrangement: .column, openPhoto: openPhoto, share: share, showDetails: { showsDetails = true }, close: closeAnimated)
                 .frame(width: NopeSize.column)
                 .frame(maxHeight: .infinity)
                 .controlsVisibility(showsControls)
@@ -972,7 +999,7 @@ struct PhotoViewerScreen: View {
                             .frame(height: max(NopeSize.scrollingPicture, size.height - topFactsHeight - scrollingRowsHeight - 2 * NopeSpace.xs))
                     }
                 }
-                PhotoViewerActions(arrangement: .scrolling, openPhoto: openPhoto, showDetails: { showsDetails = true }, close: closeAnimated)
+                PhotoViewerActions(arrangement: .scrolling, openPhoto: openPhoto, share: share, showDetails: { showsDetails = true }, close: closeAnimated)
                     .padding(.horizontal, NopeSpace.m)
                     .controlsVisibility(showsControls)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { scrollingRowsHeight = $0 }
@@ -1096,6 +1123,9 @@ struct PhotoViewerScreen: View {
     /// The photo's accessibility actions.
     @ViewBuilder private var photoActions: some View {
         Button { showsDetails = true } label: { PhotoViewerText.photoDetails }
+        if let share, share.isAvailable {
+            Button(action: share.begin) { ShareText.share }
+        }
         if let openPhoto {
             Button(action: openPhoto) { PhotoViewerText.openInPhotos }
         }
@@ -1754,9 +1784,21 @@ struct PhotoViewerHint: View {
     }
 }
 
-/// Close, Photo Details and Open in Photos. Open in Photos is left out where the app can't open
-/// Photos (the Lock Screen camera).
+/// Close, Photo Details, Share… and Open in Photos. Open in Photos is left out where the app can't
+/// open Photos, and Share… where it can't share (the Lock Screen camera). While the photo shown
+/// has no held file, Share… is dimmed in place and string 106 is a line under the controls
+/// (issue #132; docs/design/release-1.1.md, 7.7).
 struct PhotoViewerActions: View {
+    /// Share… for the photo shown.
+    struct Share {
+        /// The share session.
+        let session: ShareSession
+        /// Whether the app holds the photo's files.
+        let isAvailable: Bool
+        /// Starts the share.
+        let begin: () -> Void
+    }
+
     /// Where the actions are drawn.
     enum Arrangement {
         /// Close leading where Last Photo is, the two actions trailing (iPhone in portrait).
@@ -1779,6 +1821,9 @@ struct PhotoViewerActions: View {
     /// Opens Photos, or `nil`.
     let openPhoto: (() -> Void)?
 
+    /// Share… for the photo shown, or `nil` to leave it out.
+    let share: Share?
+
     /// Opens Photo Details for the photo shown.
     let showDetails: () -> Void
 
@@ -1790,17 +1835,32 @@ struct PhotoViewerActions: View {
     /// - Parameters:
     ///   - arrangement: Where the actions are drawn.
     ///   - openPhoto: Opens Photos, or `nil` to leave Open in Photos out.
+    ///   - share: Share… for the photo shown, or `nil` to leave it out.
     ///   - showDetails: Opens Photo Details for the photo shown.
     ///   - close: Closes the viewer.
-    init(arrangement: Arrangement, openPhoto: (() -> Void)?, showDetails: @escaping () -> Void, close: @escaping () -> Void) {
+    init(
+        arrangement: Arrangement, openPhoto: (() -> Void)?, share: Share? = nil, showDetails: @escaping () -> Void,
+        close: @escaping () -> Void
+    ) {
         self.arrangement = arrangement
         self.openPhoto = openPhoto
+        self.share = share
         self.showDetails = showDetails
         self.close = close
     }
 
-    /// The actions.
+    /// The actions, and the line that says why Share… is unavailable.
     var body: some View {
+        VStack(spacing: NopeSpace.xs) {
+            arranged
+            if let share, !share.isAvailable {
+                ShareUnavailableLine()
+            }
+        }
+    }
+
+    /// The actions in their arrangement.
+    @ViewBuilder private var arranged: some View {
         switch arrangement {
         case .stacked:
             HStack(spacing: NopeSpace.m) {
@@ -1814,6 +1874,14 @@ struct PhotoViewerActions: View {
         case .column:
             VStack(spacing: NopeSpace.m) {
                 columnButton(PhotoViewerText.photoDetails, systemImage: "info.circle", sortPriority: 2, action: showDetails)
+                if let share {
+                    ShareButton(session: share.session, isAvailable: share.isAvailable, begin: share.begin) {
+                        columnLabel(ShareText.share, systemImage: "square.and.arrow.up")
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(ShareText.share)
+                    .accessibilitySortPriority(1.5)
+                }
                 if let openPhoto {
                     columnButton(PhotoViewerText.openInPhotos, systemImage: "photo", sortPriority: 1, action: openPhoto)
                 }
@@ -1822,6 +1890,15 @@ struct PhotoViewerActions: View {
         case .scrolling:
             VStack(spacing: NopeSize.targetGap) {
                 rowButton(PhotoViewerText.photoDetails, sortPriority: 2, action: showDetails)
+                if let share {
+                    ShareButton(session: share.session, isAvailable: share.isAvailable, begin: share.begin) {
+                        ShareText.share
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .buttonStyle(NopeCapsuleStyle(size: NopeSize.capsuleLarge))
+                    .accessibilitySortPriority(1.5)
+                }
                 if let openPhoto {
                     rowButton(PhotoViewerText.openInPhotos, sortPriority: 1, action: openPhoto)
                 }
@@ -1850,6 +1927,11 @@ struct PhotoViewerActions: View {
         Button(action: showDetails) { PhotoViewerText.photoDetails }
             .buttonStyle(NopeCapsuleStyle(isCompact: true))
             .accessibilitySortPriority(2)
+        if let share {
+            ShareButton(session: share.session, isAvailable: share.isAvailable, begin: share.begin) { ShareText.share }
+                .buttonStyle(NopeCapsuleStyle(isCompact: true))
+                .accessibilitySortPriority(1.5)
+        }
         if let openPhoto {
             Button(action: openPhoto) { PhotoViewerText.openInPhotos }
                 .buttonStyle(NopeCapsuleStyle(isCompact: true))
@@ -1866,31 +1948,41 @@ struct PhotoViewerActions: View {
     ///   - action: What it does.
     private func columnButton(_ title: Text, systemImage: String, sortPriority: Double, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(spacing: NopeSpace.xxs) {
-                Image(systemName: systemImage)
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(NopeColor.label)
-                    .frame(width: NopeSize.iconButton, height: NopeSize.iconButton)
-                    .background(Circle().fill(isNightMode ? NopeColor.controlFillNight : NopeColor.controlFill))
-                    .overlay {
-                        if isNightMode || contrast == .increased {
-                            Circle().strokeBorder(
-                                isNightMode ? NopeColor.nightOutlineUnderMultiply : NopeColor.labelSecondary,
-                                lineWidth: NopeSize.outline)
-                        }
-                    }
-                title
-                    .font(NopeFont.tileName)
-                    .foregroundStyle(NopeColor.label)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity)
-            .contentShape(.rect)
+            columnLabel(title, systemImage: systemImage)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
         .accessibilitySortPriority(Double(sortPriority))
+    }
+
+    /// The look of a column button: the 44-point symbol with its name below.
+    ///
+    /// - Parameters:
+    ///   - title: The name.
+    ///   - systemImage: The symbol.
+    /// - Returns: The label.
+    private func columnLabel(_ title: Text, systemImage: String) -> some View {
+        VStack(spacing: NopeSpace.xxs) {
+            Image(systemName: systemImage)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(NopeColor.label)
+                .frame(width: NopeSize.iconButton, height: NopeSize.iconButton)
+                .background(Circle().fill(isNightMode ? NopeColor.controlFillNight : NopeColor.controlFill))
+                .overlay {
+                    if isNightMode || contrast == .increased {
+                        Circle().strokeBorder(
+                            isNightMode ? NopeColor.nightOutlineUnderMultiply : NopeColor.labelSecondary,
+                            lineWidth: NopeSize.outline)
+                    }
+                }
+            title
+                .font(NopeFont.tileName)
+                .foregroundStyle(NopeColor.label)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity)
+        .contentShape(.rect)
     }
 
     /// A full-width row.
