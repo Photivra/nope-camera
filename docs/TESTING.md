@@ -85,9 +85,9 @@ scripts/test-count-design-screens.sh   # the design screen counts (docs/design/R
 scripts/test-owner-mac-proof.sh   # the content key, the proof check and the proof dry run
 scripts/test-ci-scope.sh   # which changes run which build jobs, and build.yml's scope rule
 scripts/test-run-all-tests.sh   # scripts/run-all-tests.sh has a step for every CI job, and runs
-scripts/test-workflows.sh   # the release workflows' rules, and the archive and upload scripts
+scripts/test-workflows.sh   # the release workflows' rules, and the archive, source commit and upload scripts
 scripts/test-check-store.sh   # the store page check
-scripts/test-check-archive.sh   # the archive check
+scripts/test-check-archive.sh   # the archive check, the source commit in every bundle included
 scripts/test-check-manual.sh && scripts/check-manual.sh   # the user manual ("The manual" below)
 ```
 
@@ -969,6 +969,7 @@ each test checks, with `performAccessibilityAudit()` in every state:
 | `-NopeSimulatedViewfinder white` or `yellow` | The camera with a photo, the manual readout and an open dial over a pure white and a pure yellow picture |
 | `-NopeSimulatedViewfinderImage <path>` | The simulated picture is the still at that path on the Mac (HEIF, JPEG or PNG), shown whole on black, for store screenshots taken on the Simulator (`SimulatedViewfinderImage.swift`; `ViewfinderStillUITests.swift` checks a white still replaces the gray). Only the picture changes: the histogram, focus peaking and zebras still measure the simulated frame, so screenshots with those overlays on don't describe the still. Use only a photo taken with the app and saved unedited |
 | `-NopeSimulatedAppStoreID <digits>` or `none` | `none` simulates an app with no App Store ID (the row and its search entry are absent; the real id is set from 1.0.0). Otherwise an App Store ID, so About shows its Rate or Review row (`RateOrReviewUITests.swift`): a link with its App Store header and footer, last on the page; found by search ("rating", "feedback"); audited at the default and largest text sizes, right to left and in night mode (no non-red pixel). Without the argument the app uses its own id (`AboutScreen.appStoreID`), so the row shows. The link is never tapped: the Simulator has no App Store |
+| `-NopeSimulatedSourceCommit <hash>`, `modified` or `none` | About's first section (issue #203, `AboutBuildUITests.swift`): the Version row reads "<version> (build <number>)". A hash simulates a build from a clean tree: Built from Commit is a link (not a button) labeled "Built from Commit" with the short hash as its value, the full hash under it is one selectable text element (touch and hold offers the system's Copy), and the footer says the commit is not proof of what is installed. `modified` simulates `0123456789abcdef0123456789abcdef01234567` from a tree with uncommitted changes ("0123456, with uncommitted changes", still a link). `none` simulates a build that recorded no commit, as one started from Xcode: plain text, "Not recorded", no hash, the other footer; an upper-case hash is not recorded either. Audited at the default and largest text sizes, right to left and in night mode (no non-red pixel). It simulates a build and turns nothing on or off. The link is never tapped; opening the commit, VoiceOver's spelled-out hash and the hint "Opens in your browser." are device check 42 |
 | `metadataRejected` | Every file carries a simulated future system tag: "Not saved: nope. couldn't confirm that the photo holds only the details you chose."; also at the largest accessibility text size |
 | `photosDenied` | Adding to Photos isn't allowed: the "isn't allowed to add photos" banner with Open Settings |
 | `signingFails` | The signer fails: the photo is saved unsigned, the last-photo slot and the "Not Signed" chip say "Saved. Not signed: the signature couldn't be created.", shutter still enabled; also right-to-left, with the bottom row mirrored |
@@ -1208,10 +1209,10 @@ runners at all ("Which changes run which jobs", below). Jobs:
 | `ui-tests-watch 1/1` | The Apple Watch app's UI tests with accessibility audits on the Apple Watch Series 12 (46mm) Simulator (`NopeWatch` scheme) |
 | `ui-tests-watch 1/1 (second runner)` | The same, only when the first job's runner was lost before the job ended |
 | `ui-tests-watch` | Passes when the watch tests passed on the first runner or on the second, when the scope said the change doesn't need them, or else with a valid proof from the owner's Mac (below); a required status check |
-| `unit-tests (iOS 26)` | The NopeKit unit tests on an iPhone 17 Pro Simulator with iOS 26.5 (no coverage gate: `unit-tests` has it) |
+| `unit-tests (iOS 26)` | The NopeKit unit tests on an iPhone 17 Pro Simulator with iOS 26.5 (no coverage gate: `unit-tests` has it), with `scripts/run-unit-tests-oldest-os.sh` |
 | `ui-tests 1/6 (iOS 26)` | The first iPhone UI test shard on the same iOS 26.5 Simulator, from the `ui-build` build, with `scripts/run-ui-test-shard.sh` and `SIMULATOR_OS=26.5` |
 | `ui-tests-watch (watchOS 26)` | The watch UI tests on an Apple Watch Series 11 (46mm) Simulator with watchOS 26.5 |
-| `oldest-os` | Passes when the three iOS and watchOS 26 jobs passed, or when the scope said the change doesn't need them; advisory, not a required check (read by eye before a release merge: its runtime download depends on Apple's servers) |
+| `oldest-os` | Passes when the three iOS and watchOS 26 jobs passed, or when the scope said the change doesn't need them. On an ordinary pull request it also passes, with a warning, when a job's Simulator could not be made ready and no test started ("A runner problem on the oldest-OS jobs", below); advisory, not a required check (read by eye before a release merge: its runtime download depends on Apple's servers) |
 | `docs-run` | `scripts/check-docs.sh` |
 | `docs` | Passes when `docs-run` passed, or when the scope said the change doesn't need it; a required status check |
 
@@ -1242,8 +1243,10 @@ the app needs (it uses iOS 27 APIs behind `#available(iOS 27, *)` checks). So th
 and watchOS 26 jobs run on the `xcode-27` image and first add the runtime they need with
 `scripts/add-simulator-runtime.sh <iOS|watchOS> 26.5 <device type> <name>`: when the runtime
 isn't installed it downloads Apple's with `xcodebuild -downloadPlatform <platform>
--buildVersion 26.5 -architectureVariant arm64` (once more if that fails), then creates the
-Simulator when it isn't there, and prints its identifier. Its simctl calls each have a
+-buildVersion 26.5 -architectureVariant arm64` (once more if that fails), waits until the
+runtime is ready (its disk image Ready and the runtime available, up to 300 seconds), then
+creates the Simulator when it isn't there, confirms that simctl lists it as available, and prints
+its identifier. Its simctl calls each have a
 two-minute limit and are tried once more; when both tries fail it says so and fails the step. 26.5 (iOS 23F77, watchOS 23T570) is
 the newest 26.x runtime in Apple's Simulator runtime index as of 2026-11-18; the version is
 `OLDEST_OS` in `build.yml`. The runtimes (8.5 GB for iOS, 4 GB for watchOS) aren't cached:
@@ -1601,6 +1604,53 @@ as Ready and `simctl list runtimes` as available. When it isn't ready by then, t
 its state and returns; preparing then fails, and the next try adds the runtime again (issue
 #163). The shard and watch scripts read the same record to add a runtime and device back before
 they prepare a Simulator once more.
+
+#### A runner problem on the oldest-OS jobs (issue #211)
+
+The 1.0.0 release run and the runs on `main` after it failed in the iOS and watchOS 26 jobs
+before any test ran: in run 46260866839 the watchOS 26 job downloaded its runtime in 90 seconds,
+created the watch one second later, failed to install the app ten minutes later and found no
+Simulator on its second try, and the `unit-tests (iOS 26)` job reported "iOS Simulator (null)
+doesn't match" for its Simulator. In build 46229564115 the runner unmounted the iOS 26.5 runtime
+under the running unit tests ("The unit-test run on iOS 26 that stopped", above). So the setup
+is checked and retried; the tests are not.
+
+- **Ready before a device is made.** `scripts/add-simulator-runtime.sh` waits until the runtime
+  is ready before `simctl create`: a runtime that has just been downloaded is often listed but
+  not yet available. After creating the device it confirms that `simctl list devices` shows it
+  available with no availability error, and otherwise deletes that device and creates it once
+  more. The readiness test is one function, `scripts/wait-for-simulator-runtimes.sh --not-ready`
+  (and `--until-ready`, which waits), used by both scripts.
+- **The unit tests on iOS 26** (`scripts/run-unit-tests-oldest-os.sh`, also the
+  `unit-tests-ios26` step of `scripts/run-all-tests.sh`) check before the tests that the runtime
+  is ready and the Simulator listed, and add both again when not. The tests run on the
+  Simulator's identifier, never its name and OS. When `xcodebuild` fails before any test started
+  because it couldn't use the Simulator (no matching destination, the Simulator or runtime not
+  available), the runtime and Simulator are added again and the tests run once more. A run in
+  which a test started is never run again (unit tests have no retry); after such a failure the
+  log says whether the runtime is still ready, so an unmount under the tests shows.
+  A Simulator that `xcodebuild` lists as ineligible because its OS is lower than the deployment
+  target is a failure of the change, not of the runner: it isn't run again and isn't "setup
+  failed".
+- **The UI shard and the watch tests on 26** keep their own recovery: a preparation that fails
+  adds the runtime and device again and prepares once more (`scripts/ui-test-run-lib.sh`).
+- **"Setup failed" is recorded** by each of the three jobs in its last step
+  (`scripts/ci-required.sh --setup-outcome`, the job output `setup`): when the step that adds the
+  Simulator failed; when the unit-test script said so (its second try couldn't use the
+  Simulator, or adding it again failed); or, for the UI jobs, when the tests step failed and left
+  no result bundle and no per-test result, which happens only when the Simulator couldn't be
+  prepared on the second try before any test started. A build error or a test that started and
+  failed is never "setup failed".
+- **What `oldest-os` does with it** (decision 86): when every job that didn't pass recorded
+  "setup failed" and the others passed, the check passes with a warning that names the runner
+  problem on an ordinary pull request, and fails on a release pull request (to `main` from
+  `release-*`, `release/*` or `int-*`), on a push to `main` and on any other event, because a
+  release isn't made without the oldest supported OS tested. A test failure in any job always
+  fails the check. `scripts/test-ci-scope.sh` covers each outcome, and
+  `scripts/test-ui-test-shards.sh` the runtime, device and unit-test steps with stand-ins for
+  `simctl` and `xcodebuild`.
+
+This has not yet run on a GitHub runner: the first run is the release run of 1.1.0 (decision 85).
 
 #### A Simulator that dies on the runner
 
@@ -3557,7 +3607,23 @@ one, forgotten when the window's size changes). The camera hides the bar only on
 known for the window, so on a device whose safe area shrinks when the bar hides, the first layout
 of Start in Clean View, and the first after a turn in clean view, still shows the bar. An inset
 that is still there with the bar hidden is the island's or the notch's, not the bar's, so a window
-size first seen with the bar hidden keeps it at once and the bar doesn't come back. Night Mode's
+size first seen with the bar hidden keeps it at once and the bar doesn't come back. Night Mode
+never shows the bar to measure it: in a window size not measured yet (an iPad turned or resized)
+it borrows the inset last measured with the bar in a window of the same height class, since the
+bar's height doesn't change with the window's width or orientation and iOS hides the bar in a
+vertically compact window (`UIViewController.prefersStatusBarHidden`). A borrowed inset is
+replaced by the first measurement with the bar in that size; clean view alone keeps measuring.
+Each screen keeps its own insets, so a screen opened later (the Last Photo viewer over the camera)
+starts with the insets the screens before it measured with the bar to borrow, and in Night Mode
+doesn't show the bar for its first layout either; it adds nothing for a borrowed inset until its
+own window is measured (`aLaterScreenBorrows`).
+Before this, a recording of the iPad Air 11-inch (M4) Simulator, iOS 27.2, showed the system's
+white Wi-Fi symbol for about two frames at the start of the turn to landscape in Night Mode.
+`testTurningIPadInNightModeNeverShowsTheStatusBar` samples SpringBoard's bar through three turns,
+and the top band once the turn animation is over, and checks the turned picture against a fresh
+launch; a moment of two frames is shorter than either sample, so the rule itself is unit tested
+(`hidesStatusBarAfterATurn`). The first layout after the app starts in Night Mode still shows the
+bar while it measures, as the launch screen does. Night Mode's
 time and battery are drawn only once the bar is hidden, so the time is never shown twice.
 `NightStatusTests` covers the time (12- and 24-hour locales, the hour cycle overriding the locale,
 the locale's digits), the level in steps of 5%, a level that rounds to 0 shown as 5, charging,
@@ -3587,15 +3653,24 @@ camera's layout rule's inputs (window size, size classes, text size) on the iPad
 Simulator, iOS 27.2, showed the audit's text checks stepping the text size through every size,
 the accessibility sizes included, even with the Dynamic Type check left out, and the camera
 behind the popover switching from its column layout to its scrolling layout and back. The camera
-now keeps the text size it had when Settings opened until Settings closes (`CameraScreen`), and
-the same log shows it staying in the column layout through the audit. Settings' own list also
-moves under the audit's sweep, by about 330 points, the same with and without the change
-(measured twice without it and once with it), so its scroll position isn't compared;
-`testAuditBehindIPadSettingsLeavesTheCameraInPlace` checks that the row stays in view and takes a
-tap after the audit, and that the camera's picture and shutter are where they were.
-`testProcessedMarkerSwitchHidesOnlyTheMarker` runs its audit before the tap again. The camera's
-layout switch during the audit isn't visible to a UI test (the camera exposes no layout
-identifier), so neither test fails without the change; the log is the evidence for it.
+now keeps the text size it had when Settings opened until Settings closes (`CameraScreen`). The
+viewfinder's accessibility identifier names the camera's layout and counts its changes since the
+camera appeared (`camera.layout.column.0`; counted without view state, so counting redraws
+nothing), so
+`testAuditBehindIPadSettingsLeavesTheCameraInPlace` sees a switch and back during the audit:
+without the held text size it read `camera.layout.column.2` after the audit; with it, `.0`.
+Settings' own list also moves under the audit's sweep: the row the test scrolled to was 332
+points higher after the audit with the held text size and 405 without it (one run each), so its
+exact scroll position isn't compared; the test checks that the row is still inside the popover
+and takes a tap, and that the camera's picture and shutter are where they were.
+`testProcessedMarkerSwitchHidesOnlyTheMarker` runs its audit before the tap again.
+
+**The Details in Each Photo text at every size on a 375-point iPhone.**
+`testChooseDetailsTextGrowsAtEveryTextSize` failed on an iPhone SE (3rd generation) Simulator at
+the largest text size: "Location" not found. The header was below the sheet's lower edge (the
+Remove All Optional Details row is 280 points high there), and the list makes no element for a row
+it hasn't laid out; one drag brought it into view, whole, 83.5 points high. The test now drags the
+list a short step at a time until the text exists.
 
 On a device, device check 31 (clean view: the bars hidden and back by eye, the picture not moving,
 Split View and Stage Manager, the Home indicator's fade and the first swipe Home, the system's

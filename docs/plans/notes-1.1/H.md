@@ -10,7 +10,7 @@ No flag and no hidden switch. `-NopeSimulatedHandOff` (Debug builds only) simula
 
 - New `LockScreenCopyStatus.swift`:
   - `LockScreenCopyHandOff` (`@MainActor` protocol): `send(_:)` and `readBack()`, the boundary to the system's app context.
-  - `LockScreenCopyOutcome.handOver(_:using:)`: makes the copy, refuses one over the limit (decision 43: nothing sent, not even in part), hands it over, reads it back and compares. Outcomes: `confirmed`, `unconfirmed` (sent without an error, read-back threw: the R8 fallback, which shows nothing), `notReceived(cause)` with `handOffFailed`, `tooLarge`, `readBackDiffers`, `readBackEmpty`.
+  - `LockScreenCopyOutcome.handOver(_:using:)`: makes the copy, refuses one over the limit (decision 43: nothing sent, not even in part), hands it over, reads it back and compares. Outcomes: `confirmed`, `unconfirmed` (sent without an error, read-back threw: the R8 fallback, which shows nothing), `notReceived(cause)` with `handOffFailed`, `tooLarge`, `readBackDiffers`, `noUsableCopy` (H2, below).
   - `LockScreenCopyStatus` (`@Observable`): `state` (`current`, `sentUnconfirmed`, `notReceived(cause)`), `isChecking`, `isTryingAgain`, `announcement` (`received`, string 113; `stillNotReceived`, string 193, once per Try Again that fails), `showsNotice`. `settingsDidChange()`, `returnedToForeground()`, `tryAgain()`. Hand-offs run one at a time: a newer one waits for the one still running, then sends the settings as they are, and only the newest decides; one replaced before it began sends nothing (so an older copy can't arrive after a newer one was read back). The state changes only when a hand-off has finished, so no notice flashes up on a change; a failed or oversized hand-off is never reported as current.
   - `NopeSettings.applyLockScreenCopy(_:)`: the Lock Screen camera applies its copy, or with none or an unreadable one the first-launch settings (every optional detail removed, signing off). Fail closed: no older value stays.
   - `LockScreenSettingsCopy`: the app context's encoding (see "Size" below).
@@ -60,6 +60,19 @@ The size test, `NopeSettingsSnapshotTests.theFullCopyIsAtMostHalfTheAppContextLi
 ## Open questions
 
 1. **The compressed app context** (above). Recommended: keep it. The alternative is to keep the uncompressed copy and raise the test's threshold, which the plan rules out ("half the limit"), or to drop photo sizes from the copy, which changes what the Lock Screen camera saves.
+
+## Follow-up H2: the first-launch form of string 111
+
+Owner decision, 2026-12-05: when the Lock Screen camera has no copy it can use (it never received one, or its copy is damaged or fails the checksum), so it uses its first-launch settings, the notice reads "The Lock Screen camera hasn't received your settings. It is using its first-launch settings." with Try Again. String 111 is unchanged otherwise. Branch `n110-H2`, from `int-1.1.0` at `875a409`.
+
+- `NopeCore`: `Cause.readBackEmpty` became `noUsableCopy`: nothing read back, or a read-back that throws `LockScreenSettingsCopy.Unreadable` (now public), after a hand-off. A hand-off that throws now reads back what the Lock Screen camera has: none or damaged gives `noUsableCopy`, an earlier copy (or a read-back that fails too) `handOffFailed`.
+- App: `SystemLockScreenCopyHandOff.readBack()` turns a `DecodingError` into `Unreadable`. Device check 14 should also confirm that a damaged app context reaches the app as a decoding error; if the system wraps it, the hand-off counts as unconfirmed and Settings shows nothing.
+- Simulated hand-off: new `damaged` and `noCopy`. The simulated Lock Screen camera now starts with an earlier copy except with `noCopy` and `tooLargeNoCopy`; `empty` and `damaged` read back nothing or a damaged copy whatever it holds.
+- `NopeUI`: `LockScreenCopyText.noUsableCopy` in `Honesty.xcstrings`, chosen for `noUsableCopy`. The VoiceOver label is "Warning. " + the sentence, so it needs no new string; 193 ("still hasn't received your settings") holds for both.
+- Tests: `LockScreenCopyTests` (the new outcomes), new `LockScreenCopyTextTests` (the sentence for each cause), new UI test `testLockScreenCopyNoticeWhenTheLockScreenCameraHasNoUsableCopy` (`noCopy`, `empty`, `damaged`); `empty` left `testLockScreenCopyNoticeForEachCause`.
+- Results (iOS 27.2 SDK and Simulators), with the 112 form: unit tests 2,053 passed after the review (349, 58, 50, 1,444 and 152), coverage 100% of lines and regions; H's 9 UI tests passed on iPhone and on iPad; architecture, security and localization checks pass.
+- String 112, first-launch form (owner decision, 2026-12-05): a copy over the limit now reads back what the Lock Screen camera has too; with no usable copy the cause is `tooLargeNoUsableCopy` and the notice reads "The Lock Screen camera can't receive these settings: together they are too large for iOS to pass on. It is using its first-launch settings." with Try Again. 112 is unchanged otherwise. Simulated as `tooLargeNoCopy`; unit tests for the outcome and the sentence; a case in the no-usable-copy UI test.
+- Review: a hand-off that throws, or a copy over the limit, while the read-back shows the Lock Screen camera already has this very copy (the settings didn't change since a hand-off that arrived) is `confirmed`, so no notice says "hasn't received this change" about settings it has. The simulated Lock Screen camera's earlier copy is now a fixed one that is never the current settings. Unit test `aFailedHandOffWhenTheCopyThereIsTheCurrentOneShowsNoNotice`.
 
 ## Results
 

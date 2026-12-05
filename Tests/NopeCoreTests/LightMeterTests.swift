@@ -1,0 +1,476 @@
+import Foundation
+import Testing
+
+@testable import NopeCore
+
+/// The Light Meter's arithmetic (issue #184; `docs/design/release-1.1.md`, section 36) against a
+/// table of known exposures, its out-of-range rule, its suggestions and For Another Camera.
+@MainActor
+struct LightMeterTests {
+    typealias Fixtures = ManualFixtures
+
+    /// A reading on the fixtures' wide lens.
+    static func reading(iso: Double = 400, shutter: Double = 1.0 / 250, offset: Double = 0, aperture: Double = 1.5)
+        -> ExposureReading
+    {
+        ExposureReading(
+            iso: iso, exposureDuration: shutter, exposureOffset: offset, lensPosition: 0.5, aperture: aperture,
+            whiteBalance: nil)
+    }
+
+    // MARK: - The equation
+
+    /// Known exposures: (ISO, f-number, seconds, EV at ISO 100). The sunny 16 rule gives EV 15 at
+    /// ISO 100, f/16 and 1/125 s; the marked values are rounded, so EV is within
+    /// ``markedRounding`` of the nominal number.
+    static let knownExposures: [(iso: Double, aperture: Double, shutter: Double, exposureValue: Double)] = [
+        (100, 16, 1.0 / 125, 15),
+        (100, 1, 1, 0),
+        (100, 1.4, 1, 1),
+        (100, 2, 1, 2),
+        (400, 8, 1.0 / 125, 11),
+        (3200, 2, 1.0 / 30, 2),
+        (25, 5.6, 1.0 / 60, 13),
+        (100, 2.8, 2, 2),
+    ]
+
+    /// How far the marked values' rounding moves an exposure value, in EV: at most an eighth of
+    /// a stop for these values (f/5.6 is 2^2.5 = 5.66; 1/30 s stands for 1/32 s).
+    static let markedRounding = 0.13
+
+    @Test("ISO 100, f/16, 1/125 s is EV 15, and the other known exposures")
+    func knownExposureValues() {
+        for exposure in Self.knownExposures {
+            let value = LightMeter.exposureValue(
+                iso: exposure.iso, shutter: exposure.shutter, aperture: exposure.aperture, offset: 0)
+            #expect(abs(value - exposure.exposureValue) < Self.markedRounding, "\(exposure)")
+        }
+    }
+
+    @Test("The offset and the bias add to the exposure value")
+    func offsetAndBias() {
+        let base = LightMeter.exposureValue(iso: 100, shutter: 1.0 / 125, aperture: 16, offset: 0)
+        #expect(abs(LightMeter.exposureValue(iso: 100, shutter: 1.0 / 125, aperture: 16, offset: 1) - (base + 1)) < 1e-9)
+        #expect(abs(LightMeter.exposureValue(iso: 100, shutter: 1.0 / 125, aperture: 16, offset: -0.7) - (base - 0.7)) < 1e-9)
+        #expect(
+            abs(LightMeter.exposureValue(iso: 100, shutter: 1.0 / 125, aperture: 16, offset: -1, bias: 1) - base) < 1e-9)
+    }
+
+    @Test("A third-stop series of exposures gives values a third of a stop apart")
+    func thirdStopSeries() {
+        let values = [100.0, 125, 160, 200, 250, 320, 400].map {
+            LightMeter.exposureValue(iso: $0, shutter: 1.0 / 125, aperture: 8, offset: 0)
+        }
+        for (first, second) in zip(values, values.dropFirst()) {
+            #expect(abs(first - second - 1.0 / 3) < 0.04)
+        }
+    }
+
+    @Test("The shutter and the aperture worked out give back the exposure value")
+    func inverseEquations() {
+        for exposure in Self.knownExposures {
+            let shutter = LightMeter.shutter(
+                forExposureValue: exposure.exposureValue, iso: exposure.iso, aperture: exposure.aperture)
+            let aperture = LightMeter.aperture(
+                forExposureValue: exposure.exposureValue, iso: exposure.iso, shutter: exposure.shutter)
+            #expect(abs(log2(shutter / exposure.shutter)) < Self.markedRounding, "\(exposure)")
+            #expect(abs(2 * log2(aperture / exposure.aperture)) < Self.markedRounding, "\(exposure)")
+        }
+    }
+
+    @Test("Rounding to the nearest third of a stop")
+    func nearestThird() {
+        #expect(LightMeter.nearest(to: 1 / 29.9, in: LightMeter.otherCameraShutterValues) == 1.0 / 30)
+        #expect(LightMeter.nearest(to: 1 / 615.6, in: LightMeter.otherCameraShutterValues) == 1.0 / 640)
+        // Halfway in stops between 1/30 and 1/40 is 1/34.6: 1/35 is nearer 1/40.
+        #expect(LightMeter.nearest(to: 1.0 / 35, in: LightMeter.otherCameraShutterValues) == 1.0 / 40)
+        #expect(LightMeter.nearest(to: 1.0 / 34, in: LightMeter.otherCameraShutterValues) == 1.0 / 30)
+        #expect(LightMeter.nearest(to: 162, in: LightMeter.otherCameraISOValues) == 160)
+        #expect(LightMeter.nearest(to: 5.53, in: LightMeter.otherCameraApertureValues) == 5.6)
+        #expect(LightMeter.nearest(to: 100, in: LightMeter.otherCameraApertureValues) == 32)
+    }
+
+    @Test("For Another Camera offers ISO 25 to 6400, f/1 to f/32 and 1/8000 s to 30 s in thirds")
+    func otherCameraSeries() {
+        #expect(LightMeter.otherCameraISOValues.first == 25)
+        #expect(LightMeter.otherCameraISOValues.last == 6400)
+        #expect(LightMeter.otherCameraISOValues.count == 25)
+        #expect(LightMeter.otherCameraApertureValues.first == 1)
+        #expect(LightMeter.otherCameraApertureValues.last == 32)
+        #expect(LightMeter.otherCameraApertureValues.count == 31)
+        #expect(LightMeter.otherCameraShutterValues.first == 1.0 / 8000)
+        #expect(LightMeter.otherCameraShutterValues.last == 30)
+        // Every step is a third of a stop, within the rounding of the marked values.
+        for series in [LightMeter.otherCameraISOValues, LightMeter.otherCameraShutterValues] {
+            for (first, second) in zip(series, series.dropFirst()) {
+                #expect(abs(log2(second / first) - 1.0 / 3) < 0.13, "\(first) to \(second)")
+            }
+        }
+        for (first, second) in zip(LightMeter.otherCameraApertureValues, LightMeter.otherCameraApertureValues.dropFirst()) {
+            // The marked f-numbers are rounded harder: f/11 to f/13 is 0.48 of a stop.
+            #expect(abs(2 * log2(second / first) - 1.0 / 3) < 0.16, "f/\(first) to f/\(second)")
+        }
+    }
+
+    @Test("Matching is within a sixth of a stop; the scale stops at 3 stops")
+    func matchAndScale() {
+        #expect(LightMeter.matches(0))
+        #expect(LightMeter.matches(0.16))
+        #expect(LightMeter.matches(-0.16))
+        #expect(!LightMeter.matches(1.0 / 6))
+        #expect(!LightMeter.matches(-0.2))
+        #expect(LightMeter.scalePosition(of: 1.3) == 1.3)
+        #expect(LightMeter.scalePosition(of: 4.7) == 3)
+        #expect(LightMeter.scalePosition(of: -5) == -3)
+        #expect(!LightMeter.isBeyondScale(3))
+        #expect(LightMeter.isBeyondScale(3.1))
+        #expect(LightMeter.isBeyondScale(-4.7))
+    }
+
+    // MARK: - A reading
+
+    @Test("A reading within range has the scene's exposure value")
+    func readingWithinRange() throws {
+        let reading = try #require(
+            LightMeter.reading(from: Self.reading(iso: 100, shutter: 1.0 / 125, offset: 0, aperture: 16), lens: Fixtures.wide, bias: 0))
+        #expect(reading.range == .within)
+        let exposureValue = try #require(reading.exposureValue)
+        #expect(abs(exposureValue - 15) < 0.05)
+        #expect(reading.iso == 100)
+        #expect(reading.shutter == 1.0 / 125)
+        #expect(reading.aperture == 16)
+        #expect(reading.offset == 0)
+        #expect(reading.bias == 0)
+    }
+
+    @Test("A reading without a positive ISO, shutter or aperture gives none")
+    func readingWithoutValues() {
+        #expect(LightMeter.reading(from: Self.reading(iso: 0), lens: Fixtures.wide, bias: 0) == nil)
+        #expect(LightMeter.reading(from: Self.reading(shutter: 0), lens: Fixtures.wide, bias: 0) == nil)
+        #expect(LightMeter.reading(from: Self.reading(aperture: 0), lens: Fixtures.wide, bias: 0) == nil)
+    }
+
+    @Test("Too dark at the top of the lens's ranges, too bright at the bottom, and no number")
+    func outOfRange() throws {
+        // The wide lens: ISO 50 to 6400, 1/10,000 s to 1 s.
+        let dark = try #require(
+            LightMeter.reading(from: Self.reading(iso: 6400, shutter: 1, offset: -2), lens: Fixtures.wide, bias: 0))
+        #expect(dark.range == .tooDark)
+        #expect(dark.exposureValue == nil)
+        // Within a sixth of a stop of the ends counts as at them.
+        let nearlyDark = try #require(
+            LightMeter.reading(from: Self.reading(iso: 6000, shutter: 0.95, offset: -0.5), lens: Fixtures.wide, bias: 0))
+        #expect(nearlyDark.range == .tooDark)
+        let bright = try #require(
+            LightMeter.reading(from: Self.reading(iso: 50, shutter: 0.0001, offset: 3), lens: Fixtures.wide, bias: 0))
+        #expect(bright.range == .tooBright)
+        #expect(bright.exposureValue == nil)
+    }
+
+    @Test("In auto, the dark end is auto exposure's longest shutter when it is shorter than the lens's")
+    func darkEndInAuto() async throws {
+        // The wide lens goes to 1 s; auto exposure stops at 1/4 s.
+        let atAutoLimit = ExposureReading(
+            iso: 6400, exposureDuration: 0.25, exposureOffset: -2, lensPosition: 0.5, aperture: 1.5, whiteBalance: nil,
+            longestAutoShutter: 0.25)
+        let auto = try #require(LightMeter.reading(from: atAutoLimit, lens: Fixtures.wide, bias: 0, autoExposes: true))
+        #expect(auto.range == .tooDark)
+        // Not while the person sets the exposure: a longer shutter can still reach the meter.
+        let manual = try #require(LightMeter.reading(from: atAutoLimit, lens: Fixtures.wide, bias: 0))
+        #expect(manual.range == .within)
+        // A limit longer than the lens's, or none, leaves the lens's end.
+        for longest in [2.0, nil] {
+            let reading = ExposureReading(
+                iso: 6400, exposureDuration: 0.25, exposureOffset: -2, lensPosition: 0.5, aperture: 1.5, whiteBalance: nil,
+                longestAutoShutter: longest)
+            let meter = try #require(LightMeter.reading(from: reading, lens: Fixtures.wide, bias: 0, autoExposes: true))
+            #expect(meter.range == .within, "\(String(describing: longest))")
+        }
+        // Through the model: full auto uses the limit; a manual shutter doesn't.
+        let backend = ScriptedManualBackend(lenses: [Fixtures.wide])
+        let model = CameraModel(backend: backend, saver: CameraModelTests.saver())
+        await model.send(.start)
+        await model.send(.manual(.setEnabled(true)))
+        backend.emit(atAutoLimit)
+        backend.finishReadings()
+        await model.manual.observeReadings()
+        #expect(model.manual.meterReading?.range == .tooDark)
+        // The exposure lock and ISO priority keep the lens's end.
+        await model.send(.manual(.setExposureLock(true)))
+        #expect(model.manual.settings.exposureLocked)
+        #expect(model.manual.meterReading?.range == .within)
+        await model.send(.manual(.setExposureLock(false)))
+        #expect(model.manual.meterReading?.range == .tooDark)
+        await model.send(.manual(.setValue(.iso, 6400)))
+        #expect(model.manual.settings.iso == 6400)
+        #expect(model.manual.meterReading?.range == .within)
+        await model.send(.manual(.setAuto(.iso)))
+        await model.send(.manual(.setValue(.shutter, 0.25)))
+        #expect(model.manual.meterReading?.range == .within)
+
+        // AE/AF lock at a point holds the exposure too, on a lens that meters a point; a tap
+        // that doesn't lock leaves auto exposure running.
+        let aidsBackend = ScriptedManualBackend(lenses: [AutoFixtures.wide])
+        let aids = CameraModel(backend: aidsBackend, saver: CameraModelTests.saver())
+        await aids.send(.start)
+        await aids.send(.manual(.setEnabled(true)))
+        aidsBackend.emit(atAutoLimit)
+        aidsBackend.finishReadings()
+        await aids.manual.observeReadings()
+        #expect(aids.manual.meterReading?.range == .tooDark)
+        await aids.send(.auto(.focusAndExpose(at: .center)))
+        #expect(aids.manual.meterReading?.range == .tooDark)
+        await aids.send(.auto(.lockFocusAndExposure(at: nil)))
+        #expect(aids.manual.focusTarget?.isLocked == true)
+        #expect(aids.manual.meterReading?.range == .within)
+        await aids.send(.auto(.unlockFocusAndExposure))
+        #expect(aids.manual.meterReading?.range == .tooDark)
+    }
+
+    @Test("At an end with the meter reached, or short of the ends, the reading is within range")
+    func notOutOfRange() throws {
+        let cases = [
+            Self.reading(iso: 6400, shutter: 1, offset: 0),  // at the top, matching
+            Self.reading(iso: 6400, shutter: 1, offset: 1),  // at the top, brighter
+            Self.reading(iso: 6400, shutter: 1.0 / 30, offset: -2),  // ISO at the top only
+            Self.reading(iso: 400, shutter: 1, offset: -2),  // shutter at the top only
+            Self.reading(iso: 50, shutter: 0.0001, offset: -1),  // at the bottom, darker
+            Self.reading(iso: 50, shutter: 0.01, offset: 2),  // ISO at the bottom only
+            Self.reading(iso: 400, shutter: 0.0001, offset: 2),  // shutter at the bottom only
+        ]
+        for reading in cases {
+            let meter = try #require(LightMeter.reading(from: reading, lens: Fixtures.wide, bias: 0))
+            #expect(meter.range == .within, "\(reading)")
+        }
+        // A lens without ISO and shutter ranges has no ends.
+        let bare = try #require(LightMeter.reading(from: Self.reading(offset: -8), lens: Fixtures.bare, bias: 0))
+        #expect(bare.range == .within)
+    }
+
+    @Test("The bias is the compensation the settings apply")
+    func appliedBias() {
+        var settings = ManualSettings.automatic
+        settings.exposureCompensation = 1
+        #expect(LightMeter.appliedBias(settings, lens: Fixtures.wide) == 1)
+        // Shutter priority keeps the compensation.
+        settings.shutter = 1.0 / 60
+        #expect(LightMeter.appliedBias(settings, lens: Fixtures.wide) == 1)
+        // ISO and shutter both set: the camera has nothing to adjust and drops it.
+        settings.iso = 200
+        #expect(LightMeter.appliedBias(settings, lens: Fixtures.wide) == 0)
+        // A lock keeps the compensation set before it, within the lens's range.
+        var locked = ManualSettings.automatic
+        locked.exposureLocked = true
+        locked.exposureCompensation = 12
+        #expect(LightMeter.appliedBias(locked, lens: Fixtures.wide) == 8)
+        let noCompensation = Lens(
+            id: "locks", kind: .wide, bayerRAWFormat: "bgg4",
+            manualControls: ManualCapabilities(
+                supportsManualExposure: false, supportsShutterPriority: false, supportsISOPriority: false,
+                supportsAperturePriority: false, exposureCompensationRange: nil, supportsExposureLock: true,
+                supportsAutoFocus: true, supportsFocusLock: false, supportsManualFocus: false,
+                supportsManualWhiteBalance: false, meteringModes: [.center]))
+        #expect(LightMeter.appliedBias(locked, lens: noCompensation) == 0)
+    }
+
+    // MARK: - For This Photo
+
+    @Test("One suggestion per manual value, each bringing the offset to 0")
+    func suggestionsReturnTheOffsetToZero() throws {
+        var settings = ManualSettings.automatic
+        settings.shutter = 1.0 / 250
+        settings.iso = 400
+        let meter = try #require(
+            LightMeter.reading(from: Self.reading(iso: 400, shutter: 1.0 / 250, offset: 1.3), lens: Fixtures.wide, bias: 0))
+        let suggestions = LightMeter.suggestions(for: meter, settings: settings, lens: Fixtures.wide)
+        #expect(suggestions.map(\.control) == [.shutter, .iso])
+        #expect(suggestions.allSatisfy { $0.isReachable })
+        #expect(suggestions.map(\.id) == [.shutter, .iso])
+        // As in the design's figure: 1/640 s at ISO 400, and ISO 160 at 1/250 s.
+        #expect(suggestions[0].value == 1.0 / 640)
+        #expect(suggestions[1].value == 160)
+        let exposureValue = try #require(meter.exposureValue)
+        let afterShutter = LightMeter.exposureValue(iso: 400, shutter: suggestions[0].value, aperture: 1.5, offset: 0)
+        let afterISO = LightMeter.exposureValue(iso: suggestions[1].value, shutter: 1.0 / 250, aperture: 1.5, offset: 0)
+        // Each leaves the meter within a sixth of a stop of 0, the step's rounding.
+        #expect(abs(afterShutter - exposureValue) <= LightMeter.matchTolerance)
+        #expect(abs(afterISO - exposureValue) <= LightMeter.matchTolerance)
+    }
+
+    @Test("A manual aperture on a variable lens gets a suggestion; a fixed one doesn't")
+    func apertureSuggestion() throws {
+        var settings = ManualSettings.automatic
+        settings.aperture = 2
+        let meter = try #require(
+            LightMeter.reading(from: Self.reading(offset: 1, aperture: 2), lens: Fixtures.wide, bias: 0))
+        let suggestions = LightMeter.suggestions(for: meter, settings: settings, lens: Fixtures.wide)
+        #expect(suggestions.map(\.control) == [.aperture])
+        // One stop brighter: f/2 × √2 = f/2.8, a recommended stop.
+        #expect(suggestions[0].value == 2.8)
+        #expect(suggestions[0].isReachable)
+        #expect(LightMeter.suggestions(for: meter, settings: settings, lens: Fixtures.basicLens).isEmpty)
+    }
+
+    @Test("A value the lens can't reach is the nearest marked third, without Use")
+    func unreachableSuggestions() throws {
+        var settings = ManualSettings.automatic
+        settings.shutter = 1.0 / 2000
+        settings.iso = 6400
+        // Five stops under: the shutter would be 1/62 s (reachable) and ISO 204,800 (not).
+        let meter = try #require(
+            LightMeter.reading(from: Self.reading(iso: 6400, shutter: 1.0 / 2000, offset: -5), lens: Fixtures.wide, bias: 0))
+        let suggestions = LightMeter.suggestions(for: meter, settings: settings, lens: Fixtures.wide)
+        #expect(suggestions[0] == MeterSuggestion(control: .shutter, value: 1.0 / 60, isReachable: true))
+        #expect(suggestions[1] == MeterSuggestion(control: .iso, value: 25_600, isReachable: false))
+        // Brighter than the lens's fastest shutter.
+        var fast = ManualSettings.automatic
+        fast.shutter = 1.0 / 2000
+        let bright = try #require(
+            LightMeter.reading(from: Self.reading(iso: 400, shutter: 1.0 / 2000, offset: 4), lens: Fixtures.wide, bias: 0))
+        #expect(
+            LightMeter.suggestions(for: bright, settings: fast, lens: Fixtures.wide)
+                == [MeterSuggestion(control: .shutter, value: 1.0 / 16_000, isReachable: false)])
+        // Within a sixth of a stop of an end is reachable, at the end.
+        var slow = ManualSettings.automatic
+        slow.shutter = 0.5
+        let nearEnd = try #require(
+            LightMeter.reading(from: Self.reading(iso: 400, shutter: 0.5, offset: -1.1), lens: Fixtures.wide, bias: 0))
+        #expect(
+            LightMeter.suggestions(for: nearEnd, settings: slow, lens: Fixtures.wide)
+                == [MeterSuggestion(control: .shutter, value: 1, isReachable: true)])
+    }
+
+    @Test("A lens without a range for a manual value can't reach it")
+    func suggestionWithoutRange() throws {
+        var settings = ManualSettings.automatic
+        settings.iso = 400
+        let meter = try #require(LightMeter.reading(from: Self.reading(offset: 1), lens: Fixtures.bare, bias: 0))
+        #expect(
+            LightMeter.suggestions(for: meter, settings: settings, lens: Fixtures.bare)
+                == [MeterSuggestion(control: .iso, value: 200, isReachable: false)])
+    }
+
+    @Test("Out of range there are no suggestions")
+    func noSuggestionsOutOfRange() throws {
+        var settings = ManualSettings.automatic
+        settings.iso = 6400
+        settings.shutter = 1
+        let dark = try #require(
+            LightMeter.reading(from: Self.reading(iso: 6400, shutter: 1, offset: -3), lens: Fixtures.wide, bias: 0))
+        #expect(LightMeter.suggestions(for: dark, settings: settings, lens: Fixtures.wide).isEmpty)
+    }
+
+    // MARK: - For Another Camera
+
+    @Test("The session starts at ISO 100, f/8 and Shutter worked out")
+    func calculatorStart() {
+        let calculator = LightMeterCalculator()
+        #expect(calculator.choices == .start)
+        #expect(calculator.choices.iso == 100)
+        #expect(calculator.choices.aperture == 8)
+        #expect(calculator.choices.calculates == .shutter)
+        #expect(LightMeterCalculator.session.choices.calculates == .shutter)
+        #expect(LightMeterCalculator.Calculated.allCases == [.shutter, .aperture])
+    }
+
+    @Test("Shutter worked out: the nearest third and the exact value")
+    func calculateShutter() throws {
+        let calculator = LightMeterCalculator()
+        calculator.choices.iso = 400
+        // EV 8.9 at ISO 100, ISO 400, f/8: 1/29.9 s, nearest third 1/30 s (the design's figure).
+        let result = calculator.result(for: 8.9)
+        #expect(abs(1 / result.exact - 29.9) < 0.1)
+        #expect(result.nearestThird == 1.0 / 30)
+    }
+
+    @Test("Aperture worked out: the nearest third and the exact value")
+    func calculateAperture() throws {
+        let calculator = LightMeterCalculator()
+        calculator.choices.calculates = .aperture
+        calculator.choices.shutter = 1.0 / 125
+        let result = calculator.result(for: 15)
+        #expect(abs(result.exact - 16) < 0.3)
+        #expect(result.nearestThird == 16)
+    }
+
+    @Test("A result outside 30 s to 1/8000 s or f/1 to f/32 has no nearest third")
+    func resultsOutsideTheSeries() {
+        let calculator = LightMeterCalculator()
+        // EV −4 at ISO 100 and f/8: 1024 s.
+        #expect(calculator.result(for: -4).nearestThird == nil)
+        // EV 20 at ISO 100 and f/1: 1/1,048,576 s.
+        calculator.choices.aperture = 1
+        #expect(calculator.result(for: 20).nearestThird == nil)
+        calculator.choices.calculates = .aperture
+        calculator.choices.shutter = 30
+        // EV 20 at 30 s: f/5,600.
+        #expect(calculator.result(for: 20).nearestThird == nil)
+        // EV −10 at 1/8000 s: f/0.001.
+        calculator.choices.shutter = 1.0 / 8000
+        #expect(calculator.result(for: -10).nearestThird == nil)
+        // Within a sixth of a stop of an end rounds to the end.
+        calculator.choices.calculates = .shutter
+        calculator.choices.aperture = 1
+        let nearFastest = LightMeter.exposureValue(iso: 100, shutter: 1.0 / 8500, aperture: 1, offset: 0)
+        #expect(calculator.result(for: nearFastest).nearestThird == 1.0 / 8000)
+    }
+
+    // MARK: - Through the model
+
+    @Test("The model's reading, scale and suggestions follow the camera and the settings")
+    func throughTheModel() async throws {
+        let backend = ScriptedManualBackend(lenses: [Fixtures.wide])
+        let model = CameraModel(backend: backend, saver: CameraModelTests.saver())
+        // Before the lens is known.
+        let early = MeterReading(iso: 100, shutter: 0.01, aperture: 2, offset: 1, bias: 0, range: .within)
+        #expect(model.manual.meterSuggestions(for: early).isEmpty)
+        #expect(model.manual.meterReading == nil)
+        await model.send(.start)
+        await model.send(.manual(.setEnabled(true)))
+        #expect(model.manual.meterReading == nil)
+        #expect(!model.manual.showsMeterScale)
+        backend.emit(Self.reading(iso: 400, shutter: 1.0 / 250, offset: 1.3))
+        backend.finishReadings()
+        await model.manual.observeReadings()
+        let meter = try #require(model.manual.meterReading)
+        #expect(meter.range == .within)
+        #expect(meter.offset == 1.3)
+        // Full auto: the camera already exposes to the meter, so no scale and no suggestion.
+        #expect(!model.manual.showsMeterScale)
+        #expect(model.manual.meterSuggestions(for: meter).isEmpty)
+        await model.send(.manual(.setValue(.shutter, 1.0 / 250)))
+        #expect(model.manual.showsMeterScale)
+        #expect(model.manual.meterSuggestions(for: meter).map(\.control) == [.shutter])
+        // Compensation the camera applies is in the bias.
+        await model.send(.manual(.setAuto(.shutter)))
+        await model.send(.manual(.setValue(.exposureCompensation, 1)))
+        let biased = try #require(model.manual.meterReading)
+        #expect(biased.bias == 1)
+        await model.send(.manual(.setValue(.iso, 400)))
+        #expect(model.manual.showsMeterScale)
+    }
+
+    // MARK: - The metered area
+
+    @Test("The metered area follows the Metering setting, and a tapped point while auto exposure follows it")
+    func meteredArea() async throws {
+        let backend = ScriptedManualBackend(lenses: [AutoFixtures.wide])
+        let model = CameraModel(backend: backend, saver: CameraModelTests.saver())
+        #expect(model.manual.meteredArea == nil)
+        await model.send(.start)
+        #expect(model.manual.meteredArea == .region(at: .center, isSmallest: false))
+        await model.send(.manual(.setEnabled(true)))
+        await model.send(.manual(.setMetering(.spot)))
+        #expect(model.manual.meteredArea == .region(at: .center, isSmallest: true))
+        await model.send(.manual(.setMetering(.wholeFrame)))
+        #expect(model.manual.meteredArea == .wholeFrame)
+        // A tap replaces the region while auto exposure follows it.
+        let point = FramePoint(x: 0.3, y: 0.6)
+        await model.send(.auto(.focusAndExpose(at: point)))
+        #expect(model.manual.meteredArea == .region(at: point, isSmallest: false))
+        // With a manual shutter and ISO the tap only focuses; the camera meters the region.
+        await model.send(.manual(.setValue(.shutter, 1.0 / 250)))
+        await model.send(.manual(.setValue(.iso, 400)))
+        #expect(model.manual.meteredArea == .wholeFrame)
+    }
+}

@@ -4125,6 +4125,114 @@
         }
       }
     },
+    "What This Measures" : {
+      "comment" : "Light Meter page: heading over what the meter measures and its limits.",
+      "extractionState" : "manual"
+    },
+    "at ISO 100 · reflected light" : {
+      "comment" : "Light Meter page, under the exposure value: the value is given for ISO 100 and measures the light reflected from the scene.",
+      "extractionState" : "manual"
+    },
+    "Held" : {
+      "comment" : "Light Meter page: beside the exposure value while Hold keeps it.",
+      "extractionState" : "manual"
+    },
+    "Hold" : {
+      "comment" : "Light Meter page: button that keeps the current reading on the page.",
+      "extractionState" : "manual"
+    },
+    "Resume" : {
+      "comment" : "Light Meter page: button that returns from a held reading to the live one.",
+      "extractionState" : "manual"
+    },
+    "Now" : {
+      "comment" : "Light Meter page, For This Photo: the row with the shutter, ISO and meter offset the camera uses now.",
+      "extractionState" : "manual"
+    },
+    "For This Photo" : {
+      "comment" : "Light Meter page: heading over the values that would bring this photo's exposure to the meter.",
+      "extractionState" : "manual"
+    },
+    "Each line changes one manual value so the meter reads 0. A value this lens can't reach is shown without Use." : {
+      "comment" : "Light Meter page: footer under the suggestions of For This Photo. Use is the button on each line.",
+      "extractionState" : "manual"
+    },
+    "Use" : {
+      "comment" : "Light Meter page: button that sets the suggested manual value.",
+      "extractionState" : "manual"
+    },
+    "Film or Sensor ISO" : {
+      "comment" : "Light Meter page, For Another Camera: picker for the ISO of the film or the other camera's sensor.",
+      "extractionState" : "manual"
+    },
+    "Calculate" : {
+      "comment" : "Light Meter page, For Another Camera: the choice of which value is worked out, Shutter or Aperture.",
+      "extractionState" : "manual"
+    },
+    "For Another Camera" : {
+      "comment" : "Light Meter page: heading over the settings worked out for another camera or a film camera from this reading.",
+      "extractionState" : "manual"
+    },
+    "Nearest third of a stop. Exact: %@." : {
+      "comment" : "Light Meter page, For Another Camera: under the worked-out value, which is rounded to the nearest third of a stop; then the exact value, such as 1/29.9 s or f/5.53.",
+      "extractionState" : "manual"
+    },
+    "Light Meter" : {
+      "comment" : "Row in Pro Tools, and the title of the page it opens: a reflected-light meter that uses the camera's own exposure reading.",
+      "extractionState" : "manual"
+    },
+    "%@ · ISO %@ · %@" : {
+      "comment" : "Light Meter page, For This Photo, the Now row: the shutter time, the ISO and how far the exposure is from the meter in stops, such as 1/250 s · ISO 400 · +1.3.",
+      "extractionState" : "manual"
+    },
+    "%@ at ISO %@" : {
+      "comment" : "Light Meter page, For This Photo: a suggested shutter time, with the ISO kept, such as 1/640 s at ISO 400.",
+      "extractionState" : "manual"
+    },
+    "ISO %@ at %@" : {
+      "comment" : "Light Meter page, For This Photo: a suggested ISO, with the shutter time kept, such as ISO 160 at 1/250 s.",
+      "extractionState" : "manual"
+    },
+    "%@ at %@ · ISO %@" : {
+      "comment" : "Light Meter page, For This Photo: a suggested aperture, with the shutter time and ISO kept, such as f/2.8 at 1/250 s · ISO 400.",
+      "extractionState" : "manual"
+    },
+    "Use %@" : {
+      "comment" : "VoiceOver name of a Use button on the Light Meter page: sets the suggested value, spoken in full, such as Use 1/640 second or Use ISO 160.",
+      "extractionState" : "manual"
+    },
+    "Matches the meter" : {
+      "comment" : "VoiceOver for the meter scale on the camera when the exposure matches the camera's meter, within a sixth of a stop.",
+      "extractionState" : "manual"
+    },
+    "Meter, %@ stops over" : {
+      "comment" : "VoiceOver for the meter scale on the camera: the exposure is brighter than the camera's meter by a number of stops, with one decimal, such as 1.3.",
+      "extractionState" : "manual"
+    },
+    "Meter, %@ stops under" : {
+      "comment" : "VoiceOver for the meter scale on the camera: the exposure is darker than the camera's meter by a number of stops, with one decimal, such as 2.0.",
+      "extractionState" : "manual"
+    },
+    "%@ second" : {
+      "comment" : "VoiceOver: a fraction of a second as a shutter time, such as 1/640 second. The fraction is written as on a camera.",
+      "extractionState" : "manual"
+    },
+    "%@ s" : {
+      "comment" : "A shutter time that is a fraction of a second, such as 1/640 s. s is the symbol for seconds.",
+      "extractionState" : "manual"
+    },
+    "Light Meter exposure value" : {
+      "comment" : "Light Meter: the scene's exposure value, such as EV 8.9. EV means exposure value; the number has one decimal.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EV %@"
+          }
+        }
+      }
+    },
     "Reason: the camera is paused." : {
       "comment" : "The reason after the colon in \"2 of 3 photos were not saved: …\": the camera was paused when a photo was to be taken. Lowercase, it continues the sentence.",
       "extractionState" : "manual",

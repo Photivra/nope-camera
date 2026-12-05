@@ -17,6 +17,14 @@ extension NopeAppUITests {
     static let lockScreenCopyNotReceived =
         "The Lock Screen camera hasn't received this change. It is still using your earlier settings."
 
+    /// String 111's first-launch form: the Lock Screen camera has no copy it can use.
+    static let lockScreenCopyFirstLaunch =
+        "The Lock Screen camera hasn't received your settings. It is using its first-launch settings."
+
+    /// String 112's first-launch form: too large, and no usable copy on the Lock Screen camera.
+    static let lockScreenCopyTooLargeFirstLaunch =
+        "The Lock Screen camera can't receive these settings: together they are too large for iOS to pass on. It is using its first-launch settings."
+
     /// String 112.
     static let lockScreenCopyTooLarge =
         "The Lock Screen camera can't receive these settings: together they are too large for iOS to pass on. It is still using your earlier settings."
@@ -87,7 +95,7 @@ extension NopeAppUITests {
     func testLockScreenCopyNoticeForEachCause() throws {
         for (behavior, sentence) in [
             ("fails", Self.lockScreenCopyNotReceived), ("differs", Self.lockScreenCopyNotReceived),
-            ("empty", Self.lockScreenCopyNotReceived), ("tooLarge", Self.lockScreenCopyTooLarge),
+            ("tooLarge", Self.lockScreenCopyTooLarge),
         ] {
             let app = launchWithHandOff(behavior)
             changeASetting(app)
@@ -99,6 +107,23 @@ extension NopeAppUITests {
             assertLockScreenCopyNotice(app, says: sentence)
             app.navigationBars.buttons.element(boundBy: 0).tap()
             assertLockScreenCopyNotice(app, says: sentence)
+            app.terminate()
+        }
+    }
+
+    /// With no copy the Lock Screen camera can use, never received or damaged, the notice says it
+    /// uses its first-launch settings (the first-launch form of 111, or of 112 for a copy over the
+    /// limit), with Try Again.
+    @MainActor
+    func testLockScreenCopyNoticeWhenTheLockScreenCameraHasNoUsableCopy() throws {
+        for (behavior, sentence) in [
+            ("noCopy", Self.lockScreenCopyFirstLaunch), ("empty", Self.lockScreenCopyFirstLaunch),
+            ("damaged", Self.lockScreenCopyFirstLaunch), ("tooLargeNoCopy", Self.lockScreenCopyTooLargeFirstLaunch),
+        ] {
+            let app = launchWithHandOff(behavior)
+            changeASetting(app)
+            assertLockScreenCopyNotice(app, says: sentence)
+            if behavior == "noCopy" { try audit(app, checksDynamicType: false, checksContrast: !isPad) }
             app.terminate()
         }
     }

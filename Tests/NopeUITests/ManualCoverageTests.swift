@@ -54,6 +54,8 @@ struct ManualCoverageTests {
     /// reader). Group MW claims each, then removes it here.
     static let awaitingScreens: Set<String> = [
         "screen.cameraAccess", "screen.comparison", "screen.everyTag", "screen.warning",
+        // The Light Meter page (#184, group LM): its topic, light-meter, is behind its gate.
+        "sheet.lightMeter",
     ]
 
     /// Screens that have no "?" on purpose (20.4): the guide itself, and its last page, whose
