@@ -599,3 +599,12 @@
 1 2 NopeAppUITests/testAuditBehindIPadSettingsLeavesTheCameraInPlace 4e 76e
 1 3 NopeAppUITests/testTurnedIPadInCleanViewMatchesAFreshLaunch 4e 42e
 1 2 NopeAppUITests/testTurningIPadInNightModeNeverShowsTheStatusBar 4e 42e
+1 1 NopeAppUITests/testViewerCloseIsWhereLastPhotoWas 158e 189e
+2 3 NopeAppUITests/testPhotosCouldNotBeOpenedInTheViewerAndOnTheCamera 103e 106e
+5 3 NopeAppUITests/testViewerNightModeHidesTheStatusBarAndShowsTheNightStatus 70e 83e
+2 4 NopeAppUITests/testViewerCanceledSwipeReturnsTheViewerAndItsDimming 53e 61e
+1 1 NopeAppUITests/testLockScreenViewerCloseIsWhereLastPhotoWas 49e 46e
+2 2 NopeAppUITests/testPhotosCouldNotBeOpenedInNightModeIsRed 47e 48e
+5 4 NopeAppUITests/testViewerSwipeInterruptedByAPinchStaysInPlace 42e 45e
+1 1 NopeAppUITests/testViewerSidewaysDragStaysInPlace 42e 44e
+5 3 NopeAppUITests/testIPadDetailsHidesTheViewersFactsAndButtons 4e 120e
