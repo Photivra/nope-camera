@@ -562,3 +562,11 @@
 1 5 NopeAppUITests/testAsSavedConfirmsAPairThatHoldsItsLocation 45e 45e
 6 2 NopeAppUITests/testNeutralFileNamesGivesTheSavedFilesARandomName 39e 39e
 2 1 NopeAppUITests/testTheLockScreenCameraHasNoShare 31e 31e
+1 1 NopeAppUITests/testBuiltFromCommitLinksTheCommit 98e 86e
+2 3 NopeAppUITests/testBuiltFromCommitWithUncommittedChanges 82e 76e
+3 2 NopeAppUITests/testBuiltFromCommitNotRecorded 86e 78e
+5 5 NopeAppUITests/testAnUpperCaseCommitIsNotRecorded 76e 94e
+6 1 NopeAppUITests/testTheFullCommitCanBeSelected 78e 68e
+2 3 NopeAppUITests/testBuiltFromCommitAtTheLargestTextSize 282e 246e
+1 2 NopeAppUITests/testBuiltFromCommitRightToLeft 82e 76e
+3 5 NopeAppUITests/testBuiltFromCommitInNightModeIsAllRed 102e 94e

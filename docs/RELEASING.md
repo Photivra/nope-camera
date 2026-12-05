@@ -85,16 +85,24 @@ workflow sets the build number by itself, so with it step 3 is only a check that
    `CURRENT_PROJECT_VERSION` is the build number: raise it by one, in a pull request, before every
    upload after the first one, since App Store Connect refuses a build number it already has for
    that version.
-4. **Archive.** In Xcode, open `App/NopeCamera.xcodeproj`, choose the `NopeApp` scheme and the
-   destination "Any iOS Device (arm64)", then Product › Archive. Or, in Terminal:
+4. **Archive.** In Terminal, from a tree with no uncommitted changes (`git status` lists
+   nothing), so the archive records the commit it was built from (issue #203):
 
    ```sh
+   scripts/source-commit.sh
    xcodebuild archive -project App/NopeCamera.xcodeproj -scheme NopeApp -configuration Release \
-     -destination 'generic/platform=iOS' -archivePath build/nope.xcarchive -allowProvisioningUpdates
+     -destination 'generic/platform=iOS' -archivePath build/nope.xcarchive -allowProvisioningUpdates \
+     $(scripts/source-commit.sh)
    ```
 
+   The first line prints the two settings the second passes: `NOPE_SOURCE_COMMIT`, the commit,
+   and `NOPE_SOURCE_MODIFIED`, which must say `NO`. They go into the Info.plist of the app, the
+   Lock Screen camera, the controls and the watch app, and About shows the commit. Product ›
+   Archive in Xcode records no commit (no build phase runs `git`), so its archive fails the
+   check in step 5 and isn't used for a release.
+
 5. **Check the archive.** The bundle identifier and versions, the launch screen, the App Store
-   ID, and every embedded framework (issue #165):
+   ID, the source commit in every bundle (issue #203) and every embedded framework (issue #165):
 
    ```sh
    plutil -p build/nope.xcarchive/Products/Applications/nope.app/Info.plist \
@@ -103,12 +111,16 @@ workflow sets the build number by itself, so with it step 3 is only a check that
    scripts/check-app-store-id.sh
    xcrun dsymutil build/nope.xcarchive/Products/Applications/nope.app/Frameworks/C2PAC.framework/C2PAC \
      -o build/nope.xcarchive/dSYMs/C2PAC.framework.dSYM
-   scripts/check-archive.sh build/nope.xcarchive
+   scripts/check-archive.sh build/nope.xcarchive --commit "$(git rev-parse HEAD)"
    ```
 
    The first command shows `com.photivra.nope`, the release version and the build number.
-   `scripts/check-archive.sh` fails unless every embedded framework's `MinimumOSVersion` equals
-   the one of the bundle that embeds it, and each has a dSYM with matching UUIDs. App Store
+   `scripts/check-archive.sh` fails unless every bundle (the app, both extensions and the watch
+   app) records the same commit, 40 lowercase hexadecimal characters, from a tree with no
+   uncommitted changes, and that commit is the one given with `--commit`: for a release, the
+   commit the release tag points to. It also fails unless every embedded framework's
+   `MinimumOSVersion` equals the one of the bundle that embeds it, and each has a dSYM with
+   matching UUIDs. App Store
    Connect refuses an export when a framework's `MinimumOSVersion` differs from the app's: the
    1.0.0 archive's `C2PAC.framework` said 15.0 and the app 26.0, and the value was set by hand
    in that archive. Never edit an archive by hand to pass this check; rebuild the library
@@ -136,7 +148,8 @@ build (for example `v1.1.0`, `main` or `int-1.1.0`). Two jobs:
 
 1. `archive`, with no secrets: checks out that ref, builds the C2PA library from source as
    `build.yml` does, archives `NopeApp` in Release with `NOPE_BUNDLE_IDENTIFIER = com.photivra.nope`
-   and signing off (`scripts/archive-app.sh`), and runs the checks of step 5 on the archive. The
+   and signing off (`scripts/archive-app.sh`, which refuses a tree with uncommitted changes and
+   records the commit), and runs the checks of step 5 on the archive. The
    run's summary shows the ref, the commit, the build number and the archive's SHA-256.
 2. `upload`, in the `app-store` environment: waits for your approval. **Approve it only if the
    summary's ref and commit are the ones you meant to build.** It checks out `main` only, checks
@@ -191,6 +204,12 @@ set it above the newest uploaded build, which App Store Connect lists under Test
    environment's branch rule is widened to `main`, `int-*` and `release-*` (plan, section 3.35).
 
 **If a run fails.** The archive job's logs show the build and the checks; nothing was uploaded.
+"archive: the tree has uncommitted changes" means a step before the archive left a file in the
+checkout that git doesn't ignore; the lines after the message name it. The fix is a line
+in `.gitignore` (as for `c2pa-lib-work/`), in a pull request, never a weaker check. The upload job
+checks the archive again with the `scripts/check-archive.sh` of `main`: once `main` has issue
+#203, an archive of a branch or tag from before it (one whose bundles record no commit) is
+refused there, so an older version is built from a branch that has the change.
 In the upload job, an SHA-256 mismatch means the artifact isn't the archive the first job made:
 don't retry, run the workflow again. A signing or upload error is reported by `xcodebuild`; the
 Organizer route above still works with the same archive (download the `nope-xcarchive` artifact

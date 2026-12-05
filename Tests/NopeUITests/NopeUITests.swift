@@ -108,11 +108,17 @@ struct AboutScreenTests {
         #expect(LegalTextView.paragraphs(of: "  \(wrapped)\n  end") == ["\(wrapped.trimmingCharacters(in: .whitespaces)) end"])
     }
 
-    @Test func versionReadsTheInfoDictionary() {
-        #expect(AboutScreen.version(from: ["CFBundleShortVersionString": "0.1.0", "CFBundleVersion": "7"]) == "0.1.0 (7)")
-        #expect(AboutScreen.version(from: ["CFBundleShortVersionString": "0.1.0"]) == "0.1.0")
-        #expect(AboutScreen.version(from: ["CFBundleVersion": "7"]) == "(7)")
-        #expect(AboutScreen.version(from: [:]).isEmpty)
+    @Test func versionTextNamesTheBuildNumber() {
+        #expect(AboutScreen.versionText(BuildInfo(info: ["CFBundleShortVersionString": "1.1.0", "CFBundleVersion": "7"])) == "1.1.0 (build 7)")
+        #expect(AboutScreen.versionText(BuildInfo(info: ["CFBundleShortVersionString": "1.1.0"])) == "1.1.0")
+        #expect(AboutScreen.versionText(BuildInfo(info: ["CFBundleVersion": "7"])) == "7")
+        #expect(AboutScreen.versionText(BuildInfo(info: [:])).isEmpty)
+    }
+
+    @Test func commitWithChangesNamesTheShortHash() {
+        #expect(String(localized: AboutScreen.commitWithChanges("1a2b3c4")) == "1a2b3c4, with uncommitted changes")
+        #expect(String(localized: AboutScreen.commitTitle) == "Built from Commit")
+        #expect(String(localized: AboutScreen.commitNotRecorded) == "Not recorded")
     }
 }
 
