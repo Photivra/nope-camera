@@ -207,6 +207,16 @@ nonisolated let liveHardware: (any LiveViewHardware)?
 
 The live view calls, or `nil` when the hardware has none.
 
+## `AVFoundationCaptureBackend/previewRateHardware`
+
+internal, declared in `Sources/NopeCapture/AVFoundationCaptureBackend.swift`
+
+```swift
+nonisolated let previewRateHardware: (any PreviewRateHardware)?
+```
+
+The viewfinder rate call (plan 3.56, part 6), or `nil` when the hardware has none.
+
 ## `AVFoundationCaptureBackend/previewSource`
 
 public, declared in `Sources/NopeCapture/AVFoundationCaptureBackend.swift`
@@ -266,6 +276,18 @@ func setFrameAnalysis(_ needs: LiveAnalysisNeeds) async
 Starts, changes or stops the live frame analysis.
 
 - Parameter needs: What to measure; empty stops it.
+
+## `AVFoundationCaptureBackend/setPreviewRate(_:)`
+
+public, declared in `Sources/NopeCapture/PreviewFrameRate.swift`
+
+```swift
+func setPreviewRate(_ rate: PreviewRate) async
+```
+
+Asks the hardware for a viewfinder rate. Does nothing with hardware that can't change it.
+
+- Parameter rate: The rate `PreviewRateRule` gave.
 
 ## `AVFoundationCaptureBackend/setStatsReadingsEnabled(_:)`
 
@@ -1072,6 +1094,39 @@ The format of the file a plan produces: DNG for RAW, otherwise the processed for
 - Parameter plan: The photo plan.
 - Returns: The file's format, which chooses its metadata allowlist.
 
+## `CapturePolicy/isSingleUnprocessedFrame(_:plan:bracketFrameCount:)`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+static func isSingleUnprocessedFrame(_ photo: DeliveredPhotoReport, plan: PhotoSettingsPlan, bracketFrameCount: Int?) -> Bool
+```
+
+Whether a delivered photo is what the app asked for: one unmerged, unprocessed Bayer RAW
+frame (design 37.4, rule 3; AGENTS.md, rule 3, "single-frame Bayer RAW, never ProRAW or
+multi-frame capture"). Checked for every photo of a RAW plan, with zero shutter lag on or
+off, before the photo is accepted. A photo that fails is not saved (the capture fails
+closed, as for an unexpected tag) and zero shutter lag is turned off for that camera
+(``ZeroShutterLagRefusals``).
+
+The photo must be a RAW photo whose buffer is a Bayer format (not Apple ProRAW), with no
+processed companion image (`photoDimensions` resolves to 0 × 0 "If you request a RAW
+capture with no processed companion image"), no deferred proxy, no virtual-device fusion,
+no content-aware distortion correction and no fast capture prioritization; and the request
+must deliver exactly one photo (`expectedPhotoCount`), or one for each bracket frame with
+this photo's place in the bracket (`sequenceCount`, which is 0 outside a bracket).
+
+A plan for the processed fallback isn't checked here: zero shutter lag is never asked for
+on that path (``ProcessingSwitches/leastProcessing``), and its file is the phone's own by
+design (docs/PRIVACY.md, "Processing").
+
+- Parameters:
+  - photo: What the camera reported for the photo.
+  - plan: The photo's plan.
+  - bracketFrameCount: The number of frames of the bracket the photo belongs to, or `nil`
+    for a single photo.
+- Returns: `true` when the photo may be accepted.
+
 ## `CapturePolicy/photoSettings(_:flashMode:)`
 
 internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
@@ -1105,6 +1160,27 @@ RAW (capability survey, item 12), or one processed image for the fallback.
 - Parameter format: The format the model chose.
 - Returns: The plan, or `nil` if a Bayer pixel format isn't a valid four-character code.
 
+## `CapturePolicy/responsiveCapture(requested:zeroShutterLagOn:supported:)`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+static func responsiveCapture(requested: Bool, zeroShutterLagOn: Bool, supported: Bool) -> Bool
+```
+
+Whether the photo output's responsive capture is turned on (plan 3.56, part 1): only with
+zero shutter lag on, which Apple requires ("Responsive capture is only supported when zero
+shutter lag is enabled"), when the session asks for it and the output reports it supported.
+The output's support is read after zero shutter lag is set, because enabling zero shutter
+lag may change it (`AVCapturePhotoOutput.h`, `responsiveCaptureSupported`).
+
+- Parameters:
+  - requested: The session's ``ProcessingSwitches/responsiveCapture``.
+  - zeroShutterLagOn: The value ``zeroShutterLag(requested:supported:refused:)`` gave.
+  - supported: The output's `isResponsiveCaptureSupported`, read after zero shutter lag
+    was set.
+- Returns: The value for `isResponsiveCaptureEnabled`.
+
 ## `CapturePolicy/sessionConfiguration(for:)`
 
 internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
@@ -1124,6 +1200,51 @@ by the camera's pipeline, and 24 MP needs deferred delivery, which the app turns
 
 - Parameter request: The lens and format.
 - Returns: The configuration, or `nil` if the request's RAW format code is invalid.
+
+## `CapturePolicy/zeroShutterLag(requested:supported:refused:)`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+static func zeroShutterLag(requested: Bool, supported: Bool, refused: Bool) -> Bool
+```
+
+Whether the photo output's zero shutter lag is turned on (design 37.4, rule 1): only when
+the session asks for it (``ProcessingSwitches/bayerRAWSession``), the output reports it
+supported for the session as configured (`isZeroShutterLagSupported`; setting it otherwise
+"throws an NSInvalidArgumentException"), and no photo of this camera has been refused
+since the app started (rule 3, ``ZeroShutterLagRefusals``).
+
+- Parameters:
+  - requested: The session's ``ProcessingSwitches/zeroShutterLag``.
+  - supported: The output's `isZeroShutterLagSupported`.
+  - refused: Whether this camera has had a photo refused (``ZeroShutterLagRefusals``).
+- Returns: The value for `isZeroShutterLagEnabled`.
+
+## `CapturePolicy/zeroShutterLagMayApply(outputEnabled:plan:isBracketFrame:exposureIsCustom:flashFired:)`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+static func zeroShutterLagMayApply(outputEnabled: Bool, plan: PhotoSettingsPlan, isBracketFrame: Bool, exposureIsCustom: Bool, flashFired: Bool) -> Bool
+```
+
+Whether zero shutter lag can have chosen a photo's frame, for the timing signposts that
+device check 39 reads (design 37.4, rule 2). It can't when the output has it off, for the
+processed fallback, for a bracket frame or a manual exposure ("Zero shutter lag isn't
+available when using manual exposure or bracketed capture", `AVCapturePhotoOutput.h`), or
+when the flash fired. The flash is an assumption from Apple's WWDC23 session "Create a more
+responsive camera experience", not the header; device check 39 confirms it. Nothing else
+depends on this value: the guard that keeps every photo a single frame is
+``isSingleUnprocessedFrame(_:plan:bracketFrameCount:)``, for every photo.
+
+- Parameters:
+  - outputEnabled: The output's `isZeroShutterLagEnabled` when the photo was asked for.
+  - plan: The photo's plan.
+  - isBracketFrame: Whether the photo is a frame of a bracket.
+  - exposureIsCustom: Whether the camera's exposure mode was custom (manual) at the request.
+  - flashFired: The resolved settings' `isFlashEnabled`.
+- Returns: Whether zero shutter lag may have applied.
 
 ## `CaptureReadiness`
 
@@ -1371,6 +1492,130 @@ switches, and the app's photo just taken, are unchanged.
 - Throws: `CaptureError.notRunning` if the session isn't running or the attached camera
   isn't the plan's (`CapturePolicy.camera(_:matches:)`), or
   `CaptureError.captureFailed` if the system reports an error or no file.
+
+## `DeliveredPhotoReport`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+struct DeliveredPhotoReport
+```
+
+What the camera reported for one delivered photo, as plain values, for
+``CapturePolicy/isSingleUnprocessedFrame(_:plan:bracketFrameCount:)``. ``SystemCaptureHardware``
+reads them from `AVCapturePhoto` and its `resolvedSettings`; tests build them by hand.
+
+## `DeliveredPhotoReport/contentAwareDistortionCorrection`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+var contentAwareDistortionCorrection: Bool
+```
+
+`resolvedSettings.isContentAwareDistortionCorrectionEnabled`.
+
+## `DeliveredPhotoReport/expectedPhotoCount`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+var expectedPhotoCount: Int
+```
+
+`resolvedSettings.expectedPhotoCount`.
+
+## `DeliveredPhotoReport/fastCapturePrioritization`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+var fastCapturePrioritization: Bool
+```
+
+`resolvedSettings.isFastCapturePrioritizationEnabled`.
+
+## `DeliveredPhotoReport/hasDeferredProxy`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+var hasDeferredProxy: Bool
+```
+
+Whether `resolvedSettings.deferredPhotoProxyDimensions` is other than 0 × 0.
+
+## `DeliveredPhotoReport/hasProcessedImage`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+var hasProcessedImage: Bool
+```
+
+Whether `resolvedSettings.photoDimensions` is other than 0 × 0: a processed image was made.
+
+## `DeliveredPhotoReport/init(isRAW:isBayerRAW:hasProcessedImage:hasDeferredProxy:virtualDeviceFusion:contentAwareDistortionCorrection:fastCapturePrioritization:expectedPhotoCount:sequenceCount:)`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+init(isRAW: Bool = true, isBayerRAW: Bool = true, hasProcessedImage: Bool = false, hasDeferredProxy: Bool = false, virtualDeviceFusion: Bool = false, contentAwareDistortionCorrection: Bool = false, fastCapturePrioritization: Bool = false, expectedPhotoCount: Int = 1, sequenceCount: Int = 0)
+```
+
+Creates a report. The defaults describe a single, unprocessed Bayer RAW photo.
+
+- Parameters:
+  - isRAW: Whether the photo is a RAW photo.
+  - isBayerRAW: Whether its buffer is a Bayer RAW format.
+  - hasProcessedImage: Whether a processed image was made.
+  - hasDeferredProxy: Whether a deferred proxy was made.
+  - virtualDeviceFusion: Whether virtual-device fusion was used.
+  - contentAwareDistortionCorrection: Whether content-aware distortion correction was used.
+  - fastCapturePrioritization: Whether fast capture prioritization was used.
+  - expectedPhotoCount: The number of photos the request delivers.
+  - sequenceCount: The photo's place in a bracket, or 0.
+
+## `DeliveredPhotoReport/isBayerRAW`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+var isBayerRAW: Bool
+```
+
+Whether the photo's pixel buffer is a Bayer RAW format
+(`AVCapturePhotoOutput.isBayerRAWPixelFormat(_:)`), not Apple ProRAW.
+
+## `DeliveredPhotoReport/isRAW`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+var isRAW: Bool
+```
+
+`AVCapturePhoto.isRawPhoto`.
+
+## `DeliveredPhotoReport/sequenceCount`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+var sequenceCount: Int
+```
+
+`AVCapturePhoto.sequenceCount`: the photo's place in a bracket from 1, or 0 outside one.
+
+## `DeliveredPhotoReport/virtualDeviceFusion`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+var virtualDeviceFusion: Bool
+```
+
+`resolvedSettings.isVirtualDeviceFusionEnabled`.
 
 ## `FlashMode/captureFlashMode`
 
@@ -2277,12 +2522,12 @@ Receives one capture's callbacks (one photo, or every frame of a bracket) and re
 `@unchecked Sendable`: AVFoundation calls the delegate methods one after another for a
 capture, and `result` is only touched in them.
 
-## `PhotoCaptureDelegate/init(exposureDuration:iso:metadata:format:events:completion:)`
+## `PhotoCaptureDelegate/init(exposureDuration:iso:metadata:plan:bracketFrameCount:zeroShutterLagOn:exposureIsCustom:signpost:onExposureStarted:onRefused:completion:)`
 
 internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
 
 ```swift
-init(exposureDuration: Double, iso: Double, metadata: MetadataPlan, format: PhotoFormat, events: AsyncStream<CaptureEvent>.Continuation, completion: @escaping @Sendable (Result<[HardwarePhoto], CaptureError>) -> Void)
+init(exposureDuration: Double, iso: Double, metadata: MetadataPlan, plan: PhotoSettingsPlan, bracketFrameCount: Int?, zeroShutterLagOn: Bool, exposureIsCustom: Bool, signpost: OSSignpostIntervalState, onExposureStarted: @escaping @Sendable () -> Void, onRefused: @escaping @Sendable () -> Void, completion: @escaping @Sendable (Result<[HardwarePhoto], CaptureError>) -> Void)
 ```
 
 Creates a delegate for one capture.
@@ -2291,8 +2536,13 @@ Creates a delegate for one capture.
   - exposureDuration: The exposure duration before the capture, in seconds.
   - iso: The ISO before the capture.
   - metadata: The plan the file's metadata is built from.
-  - format: The file's format.
-  - events: Where `CaptureEvent.exposureStarted` is sent when the capture begins.
+  - plan: The photo's plan.
+  - bracketFrameCount: The number of bracket frames, or `nil` for a single photo.
+  - zeroShutterLagOn: The output's `isZeroShutterLagEnabled` at the request.
+  - exposureIsCustom: Whether the exposure mode was custom at the request.
+  - signpost: The capture's signpost interval, ended when the capture finishes.
+  - onExposureStarted: Called for each photo when its exposure starts.
+  - onRefused: Called once if any photo was refused.
   - completion: Called once with the result.
 
 ## `PhotoCaptureDelegate/photoOutput(_:didFinishCaptureFor:error:)`
@@ -2325,6 +2575,11 @@ read-back compares with; that DNG is dropped at once. The bytes stay in memory. 
 frame reports the exposure it was asked for; a single photo the exposure read before the
 capture.
 
+Before anything is written, the photo must be what was asked for: one unmerged,
+unprocessed Bayer RAW frame for a RAW plan (``CapturePolicy/isSingleUnprocessedFrame(_:plan:bracketFrameCount:)``,
+design 37.4, rule 3). A photo that isn't is dropped, the capture fails closed, and zero
+shutter lag is turned off for the camera (`onRefused`).
+
 ## `PhotoCaptureDelegate/photoOutput(_:willCapturePhotoFor:)`
 
 internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
@@ -2333,9 +2588,8 @@ internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
 func photoOutput(_ output: AVCapturePhotoOutput, willCapturePhotoFor resolvedSettings: AVCaptureResolvedPhotoSettings)
 ```
 
-Sends `CaptureEvent.exposureStarted` at the camera's "will capture" moment
-(`AVCapturePhotoCaptureDelegate.photoOutput(_:willCapturePhotoFor:)`), so the interface
-can dim the picture for the exposure (issue #129, design 3.2).
+Reports that a photo's exposure started: the system's own "will capture" moment, sent once
+for each photo, a bracket's frames included (`CaptureEvent.exposureStarted`, issue #129).
 
 ## `PhotoKitLibrary`
 
@@ -3058,6 +3312,102 @@ How many places in the buffer are sampled. An assumption, not a platform value: 
 places spread over the whole buffer can't all land in one flat region of a real scene
 with sensor noise.
 
+## `PreviewFrameRate`
+
+internal, declared in `Sources/NopeCapture/PreviewFrameRate.swift`
+
+```swift
+enum PreviewFrameRate
+```
+
+The camera's frame durations for a `PreviewRate` (plan 3.56, part 6), as plain values, so
+``SystemCaptureHardware`` only applies them.
+
+The lower rate is set with `AVCaptureDevice.activeVideoMinFrameDuration`, "the reciprocal of
+its active maximum frame rate", to a value inside one of the active format's
+`videoSupportedFrameRateRanges` (any other value "throws an NSInvalidArgumentException"). The
+full rate is `kCMTimeInvalid`, which returns it "to its default value for the given
+activeFormat" (`AVCaptureDevice.h`). The camera's longest frame duration
+(`activeVideoMaxFrameDuration`), which bounds auto exposure, is never changed.
+
+## `PreviewFrameRate/applied(_:isAdjusting:)`
+
+internal, declared in `Sources/NopeCapture/PreviewFrameRate.swift`
+
+```swift
+static func applied(_ requested: PreviewRate, isAdjusting: Bool) -> PreviewRate
+```
+
+The rate the hardware applies: the asked-for rate, except that it stays full while the
+camera reports that it is adjusting exposure or focus, which is how the camera says that
+something in the picture moved or changed (`AVCaptureDevice.isAdjustingExposure`, "whether
+the camera exposure is stable or is being automatically adjusted", and
+`isAdjustingFocus`).
+
+- Parameters:
+  - requested: The rate the model asked for (`PreviewRateBackend.setPreviewRate(_:)`).
+  - isAdjusting: Whether the camera is adjusting exposure or focus now.
+- Returns: The rate to apply.
+
+## `PreviewFrameRate/minimumFrameDuration(for:defaultMinimum:currentMaximum:supportedRanges:)`
+
+internal, declared in `Sources/NopeCapture/PreviewFrameRate.swift`
+
+```swift
+static func minimumFrameDuration(for rate: PreviewRate, defaultMinimum: Double, currentMaximum: Double, supportedRanges: [ClosedRange<Double>]) -> Double?
+```
+
+The shortest frame duration to set for a rate, in seconds.
+
+- Parameters:
+  - rate: The rate to apply.
+  - defaultMinimum: The format's default `activeVideoMinFrameDuration`, in seconds.
+  - currentMaximum: The camera's `activeVideoMaxFrameDuration`, in seconds; the shortest
+    duration may not be longer than it.
+  - supportedRanges: The active format's `videoSupportedFrameRateRanges`, each as its
+    shortest to longest frame duration, in seconds.
+- Returns: `nil` for the format's default (`kCMTimeInvalid`): for `PreviewRate.full`, and
+  for `PreviewRate.reduced` when no supported, longer duration exists. Otherwise the
+  duration ``reductionFactor`` times the default, shortened to fit the longest frame
+  duration and the supported ranges.
+
+## `PreviewFrameRate/reductionFactor`
+
+internal, declared in `Sources/NopeCapture/PreviewFrameRate.swift`
+
+```swift
+static let reductionFactor: Double
+```
+
+How many times longer a frame lasts at the lower rate: half the format's default rate, so
+30 frames a second become 15. A tool setting, provisional: device check 28 (plan,
+section 7) measures the power saved and may change it.
+
+## `PreviewRateHardware`
+
+internal, declared in `Sources/NopeCapture/PreviewFrameRate.swift`
+
+```swift
+protocol PreviewRateHardware : Sendable
+```
+
+The hardware call behind ``AVFoundationCaptureBackend``'s viewfinder rate. A separate protocol
+from ``CaptureHardware``, so a fake without it needs nothing extra.
+
+``SystemCaptureHardware`` implements it and is verified on a device.
+
+## `PreviewRateHardware/setPreviewRate(_:)`
+
+internal, declared in `Sources/NopeCapture/PreviewFrameRate.swift`
+
+```swift
+func setPreviewRate(_ rate: PreviewRate) async
+```
+
+Asks for a viewfinder rate; the hardware applies it as ``PreviewFrameRate`` decides.
+
+- Parameter rate: The rate.
+
 ## `PreviewRotation`
 
 internal, declared in `Sources/NopeCapture/PreviewRotation.swift`
@@ -3168,6 +3518,21 @@ let appleProRAW: Bool
 
 Apple ProRAW: demosaiced and possibly multi-frame, so always off.
 
+## `ProcessingSwitches/bayerRAWSession`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+static let bayerRAWSession: ProcessingSwitches
+```
+
+The session switches for a lens with Bayer RAW: ``leastProcessing`` with zero shutter lag
+and responsive capture asked for (decision 58, decided by the owner on 2026-11-29; plan
+3.56, part 1). They change when the next photo can start, never what a photo is: every
+photo still asks for one Bayer RAW frame at `.speed`, fast capture prioritization stays
+off, and each delivered photo is checked to be one unmerged, unprocessed Bayer frame before
+it is accepted (``CapturePolicy/isSingleUnprocessedFrame(_:plan:bracketFrameCount:)``).
+
 ## `ProcessingSwitches/constantColor`
 
 internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
@@ -3198,6 +3563,19 @@ let deferredDelivery: Bool
 
 Deferred photo delivery (processing later). Off.
 
+## `ProcessingSwitches/fastCapturePrioritization`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+let fastCapturePrioritization: Bool
+```
+
+Fast capture prioritization: always off. With it the output may "automatically reduce
+capture quality from the selected AVCapturePhotoQualityPrioritization" during rapid
+captures (`AVCapturePhotoOutput.h`, `fastCapturePrioritizationEnabled`); the app never
+lowers anything about a photo to go faster (plan 3.56; design 37.4, rule 4).
+
 ## `ProcessingSwitches/flashMode`
 
 internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
@@ -3221,12 +3599,12 @@ let geometricDistortionCorrection: Bool
 
 The device's geometric distortion correction. Off where it can be turned off.
 
-## `ProcessingSwitches/init(qualityPrioritization:appleProRAW:zeroShutterLag:responsiveCapture:deferredDelivery:constantColor:contentAwareDistortionCorrection:geometricDistortionCorrection:videoZoomFactor:flashMode:)`
+## `ProcessingSwitches/init(qualityPrioritization:appleProRAW:zeroShutterLag:responsiveCapture:fastCapturePrioritization:deferredDelivery:constantColor:contentAwareDistortionCorrection:geometricDistortionCorrection:videoZoomFactor:flashMode:)`
 
 internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
 
 ```swift
-init(qualityPrioritization: AVCapturePhotoOutput.QualityPrioritization, appleProRAW: Bool, zeroShutterLag: Bool, responsiveCapture: Bool, deferredDelivery: Bool, constantColor: Bool, contentAwareDistortionCorrection: Bool, geometricDistortionCorrection: Bool, videoZoomFactor: Double, flashMode: AVCaptureDevice.FlashMode)
+init(qualityPrioritization: AVCapturePhotoOutput.QualityPrioritization, appleProRAW: Bool, zeroShutterLag: Bool, responsiveCapture: Bool, fastCapturePrioritization: Bool = false, deferredDelivery: Bool, constantColor: Bool, contentAwareDistortionCorrection: Bool, geometricDistortionCorrection: Bool, videoZoomFactor: Double, flashMode: AVCaptureDevice.FlashMode)
 ```
 
 Creates a set of switches. The app uses only ``leastProcessing``.
@@ -3236,6 +3614,8 @@ Creates a set of switches. The app uses only ``leastProcessing``.
   - appleProRAW: Whether Apple ProRAW is enabled.
   - zeroShutterLag: Whether zero shutter lag is enabled.
   - responsiveCapture: Whether responsive capture is enabled.
+  - fastCapturePrioritization: Whether fast capture prioritization is enabled. Defaults to
+    `false`, the only value the app uses.
   - deferredDelivery: Whether deferred photo delivery is enabled.
   - constantColor: Whether constant color is enabled.
   - contentAwareDistortionCorrection: Whether content-aware distortion correction is on.
@@ -3251,7 +3631,8 @@ internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
 static let leastProcessing: ProcessingSwitches
 ```
 
-The switches the app uses.
+The switches of every photo, and of a session for the processed fallback: nothing that
+processes, merges or buffers frames is asked for.
 
 ## `ProcessingSwitches/phoneProcessing`
 
@@ -3263,9 +3644,11 @@ static let phoneProcessing: ProcessingSwitches
 
 The switches for the comparison shot's second photo: the phone's processing at its
 highest setting for apps, `.quality` prioritization, which lets the system combine several
-frames where the device does that. Every other switch is the session's
-(``leastProcessing``): they are configured once for the session, so the app's own photos
-stay exactly as they are. This photo is never saved (issue #55).
+frames where the device does that. Every other switch is ``leastProcessing``'s. Zero
+shutter lag and responsive capture, which a Bayer RAW session has on where the device
+offers them (``bayerRAWSession``), are turned off for this photo and put back after it
+(docs/design/release-1.1.md, 37.4: off wherever iOS would merge or process frames), so the
+app's own photos stay exactly as they are. This photo is never saved (issue #55).
 
 ## `ProcessingSwitches/qualityPrioritization`
 
@@ -3286,7 +3669,11 @@ internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
 let responsiveCapture: Bool
 ```
 
-Responsive capture (overlapping captures). Off; it requires zero shutter lag.
+Responsive capture: buffering between capture and processing, so the next capture can
+start while the previous photo is processed (`AVCapturePhotoOutput.h`,
+`responsiveCaptureEnabled`). Nothing about the photo changes; "Processed photos continue to
+be delivered in the order they were captured". "Responsive capture is only supported when
+zero shutter lag is enabled", so it follows ``zeroShutterLag``.
 
 ## `ProcessingSwitches/videoZoomFactor`
 
@@ -3319,10 +3706,14 @@ internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
 let zeroShutterLag: Bool
 ```
 
-Zero shutter lag: takes the photo from a buffer of earlier frames. Off, so the photo is
-the frame exposed after the shutter, and because it is meant for `.balanced` and
-`.quality` (`AVCapturePhotoOutput.isZeroShutterLagEnabled`). It is on by default for
-apps built for iOS 17 or later.
+Zero shutter lag: the photo output keeps its most recent frames, so the photo can be the
+frame from the moment of the press. Still one exposure: the frames not used are never
+delivered. Off in ``leastProcessing``; asked for in ``bayerRAWSession`` only (decision 58,
+docs/design/release-1.1.md, 37.4), and applied only where the output reports it supported
+(``CapturePolicy/zeroShutterLag(requested:supported:refused:)``).
+`AVCapturePhotoOutput.isZeroShutterLagEnabled`: "Zero shutter lag isn't available when
+using manual exposure or bracketed capture", and it is on by default for apps built for
+iOS 17 or later, so the app always sets it explicitly.
 
 ## `RAWClippingMeter`
 
@@ -4389,8 +4780,9 @@ func captureComparison(_ plan: PhotoSettingsPlan, restoring sessionPlan: PhotoSe
 ```
 
 Waits until the output is ready, raises its maximum prioritization for one `.quality`
-photo, takes it, then sets the maximum back and prepares the session's own photo settings
-again, all on `queue`, before returning.
+photo with zero shutter lag and responsive capture off, takes it, then sets the session's
+own switches back and prepares the session's own photo settings again, all on `queue`,
+before returning.
 
 ## `SystemCaptureHardware/configure(_:)`
 
@@ -4498,6 +4890,19 @@ Adds, changes or removes the analysis video output, on the session queue.
 
 - Parameter needs: What to measure; empty removes the output.
 
+## `SystemCaptureHardware/setPreviewRate(_:)`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
+
+```swift
+func setPreviewRate(_ rate: PreviewRate) async
+```
+
+Asks for a viewfinder rate on `queue`, and follows the camera's adjusting while the lower
+rate is asked for.
+
+- Parameter rate: The rate.
+
 ## `SystemCaptureHardware/setReadingsEnabled(_:)`
 
 internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
@@ -4546,6 +4951,20 @@ after ``discoverCameras()``, which attaches the output. `NopeCore` publishes it 
 `DeviceCapabilities.allowsSilentCapture`.
 
 - Returns: The output's answer.
+
+## `SystemCaptureHardware/signposter`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
+
+```swift
+static let signposter: OSSignposter
+```
+
+Marks each stage of a capture for Instruments' Points of Interest (docs/TESTING.md,
+"Capture timing"; plan 3.56 and device checks 28 and 39). Privacy: a signpost records only
+a stage's name and time, and whether zero shutter lag was on, under the app's subsystem, on
+the device; no photo data, metadata or setting value. Nothing leaves the device unless the
+person records it with Instruments.
 
 ## `SystemCaptureHardware/statsReadings`
 
@@ -5028,3 +5447,63 @@ let red: Double
 ```
 
 The red gain.
+
+## `ZeroShutterLagRefusals`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+struct ZeroShutterLagRefusals
+```
+
+The cameras whose zero shutter lag is off for as long as the app runs, because a photo taken
+with it was not a single unprocessed Bayer frame (design 37.4, rule 3). ``SystemCaptureHardware``
+keeps one, consults it each time it configures a camera
+(``CapturePolicy/zeroShutterLag(requested:supported:refused:)``), and turns zero shutter lag
+off on the running session the first time a camera is added.
+
+## `ZeroShutterLagRefusals/cameraIDs`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+var cameraIDs: Set<String> { get }
+```
+
+The refused cameras' `uniqueID`s.
+
+## `ZeroShutterLagRefusals/init()`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+init()
+```
+
+Creates an empty set: no camera refused.
+
+## `ZeroShutterLagRefusals/isRefused(_:)`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+func isRefused(_ cameraID: String) -> Bool
+```
+
+Whether a camera has had a photo refused.
+
+- Parameter cameraID: The camera's `uniqueID`.
+
+## `ZeroShutterLagRefusals/refuse(_:)`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+mutating func refuse(_ cameraID: String) -> Bool
+```
+
+Records that a photo of a camera was refused.
+
+- Parameter cameraID: The camera's `uniqueID`.
+- Returns: `true` the first time the camera is refused, when zero shutter lag must be
+  turned off on the running session; `false` if it already was.

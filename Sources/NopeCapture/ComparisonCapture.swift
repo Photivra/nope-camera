@@ -30,9 +30,11 @@ protocol ComparisonHardware: Sendable {
 extension ProcessingSwitches {
     /// The switches for the comparison shot's second photo: the phone's processing at its
     /// highest setting for apps, `.quality` prioritization, which lets the system combine several
-    /// frames where the device does that. Every other switch is the session's
-    /// (``leastProcessing``): they are configured once for the session, so the app's own photos
-    /// stay exactly as they are. This photo is never saved (issue #55).
+    /// frames where the device does that. Every other switch is ``leastProcessing``'s. Zero
+    /// shutter lag and responsive capture, which a Bayer RAW session has on where the device
+    /// offers them (``bayerRAWSession``), are turned off for this photo and put back after it
+    /// (docs/design/release-1.1.md, 37.4: off wherever iOS would merge or process frames), so the
+    /// app's own photos stay exactly as they are. This photo is never saved (issue #55).
     static let phoneProcessing = ProcessingSwitches(
         qualityPrioritization: .quality,
         appleProRAW: false,

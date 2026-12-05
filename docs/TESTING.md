@@ -2845,6 +2845,65 @@ Results (fill in; none yet):
 | | Ultra Wide | | | |
 | | Telephoto | | | |
 
+### Capture timing (issue #179)
+
+Device check 28 (the timing and energy of 1.1.0's capture speed work, plan 3.56) and device
+check 39 (zero shutter lag) read the capture's stages from signposts. Every build has them,
+Release included, because the check compares the build from the Mac with the released 1.0.0.
+`SystemCaptureHardware` marks them in Instruments' Points of Interest (subsystem
+`com.photivra.nope`). Privacy: a signpost records only a stage's name and time, and whether zero
+shutter lag was on; no photo data, metadata or setting value. Nothing leaves the device unless
+the person records it with Instruments.
+
+| Signpost | Kind | From and to |
+| --- | --- | --- |
+| Capture readiness | Interval | The wait for the photo output's `captureReadiness` to be `.ready` before a request (at most 2 s) |
+| Capture | Interval | `capturePhoto(with:delegate:)` to `didFinishCaptureFor`; ends with "zero shutter lag on" or "zero shutter lag off" |
+| Exposure started | Event | `photoOutput(_:willCapturePhotoFor:)`, once for each photo, a bracket's frames included |
+| Photo delivered | Event | `didFinishProcessingPhoto`, once for each photo |
+| File with metadata | Interval | The file written with the allowlisted metadata (`fileDataRepresentation(with:)`) |
+| Reference RAW data | Interval | The system's own DNG, flattened once to keep its RAW image data for the read-back |
+| RAW clipping | Interval | The clipped photosites counted from the sensor buffer (`RAWClippingMeter`) |
+| Save preview | Interval | Debug builds only: the Last Photo viewer's preview (see "Burst rate") |
+
+"zero shutter lag on" means the output had it on and the photo was an ordinary RAW photo it can
+apply to (`CapturePolicy.zeroShutterLagMayApply`): not a bracket frame, not a manual exposure,
+and no flash. Whether it chose an earlier frame is not reported by iOS; device check 39 measures
+it with a clock in the picture.
+
+**Method.** On each test device, nothing else running, signing off and then on, RAW only, with
+Instruments' Points of Interest instrument attached to the app on the phone:
+
+1. Single: ten photos of a still scene, one tap each. Record, from each "Capture" interval, the
+   time from its start to "Exposure started" (request to exposure) and to its end, and the time
+   between two taps' "Capture" starts when tapping as fast as the shutter allows.
+2. Burst at Fast, 20 photos, on each rear lens, at 1/1000 s and 1/60 s (Manual shutter): the
+   summary card's rate, the time between successive "Exposure started" events, and the median
+   and longest of each interval above.
+3. With zero shutter lag in the log: count the "Capture" intervals that end "zero shutter lag on"
+   for a RAW photo, a burst frame, a bracket, a flash photo and a manual exposure. The last three
+   must always end "off".
+4. Record the results in `docs/design/BURST.md` (the rate and the stage times) and the energy in
+   `docs/POWER.md`, against 1.0.0's numbers measured the same day.
+
+**Zero shutter lag (device check 39).** On a tripod, of a still scene with a running millisecond
+clock in the picture: take a RAW photo, a RAW pair, a burst frame and a signed RAW, each with the
+log showing "zero shutter lag on" where the device offers it. For each, compare the saved DNG
+with one taken on a device or a path where it is off: one image, Bayer, the same size, the same
+tag set by `exiftool -a -G1 -u`, the signature verified, and the noise in a flat dark patch not
+lower than the single frame's. Note how long before the press the clock in the photo reads. Any
+file that is not the same single Bayer frame fails the check: that path has it off in code. The
+app also checks every RAW photo itself before accepting it
+(`CapturePolicy.isSingleUnprocessedFrame`): a photo that fails is not saved, and zero shutter lag
+is off for that camera until the app is closed; the log then says "a photo was not a single
+unprocessed frame".
+
+Compare's second photo is processed by the phone, so zero shutter lag and responsive capture are
+turned off for it and put back afterwards (`SystemCaptureHardware.setPhotoPipeline`). Check: take
+a comparison shot, then a RAW photo; the RAW photo's "Capture" interval ends "zero shutter lag
+on" again where the device offers it, and the comparison shot's own RAW photo passes the
+comparison above.
+
 ### Holding the shutter on a device (issues #100, #101)
 
 The order of a press and its release, the numbered presses, the hold of each source and the
