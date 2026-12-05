@@ -35,11 +35,15 @@ extension NopeAppUITests {
     /// The page's audit at the default size: every check but Dynamic Type (see above).
     ///
     /// Scrolled to the page's end, the audit reports "Text clipped" on the What This Measures
-    /// heading and its text in each of three audits on the iPhone Simulator, while the screen
-    /// recording shows them whole: the audit enlarges text in place, and at the end of the list
-    /// it has nowhere to grow (as `audit` sets aside for the lower fifth). Those findings on that
-    /// section alone are set aside there (`auditSettingAside`, `measured`);
-    /// `testLightMeterAtTheLargestTextSize` audits the section at the largest size instead.
+    /// heading and its text on the iPhone Simulator, while the screen recording shows them
+    /// whole: the audit enlarges text in place, and at the end of the list it has nowhere to
+    /// grow (as `audit` sets aside for the lower fifth). The finding comes and goes between
+    /// audits of the same unchanged screen (the two tests that scroll, seven runs on iPhone with
+    /// `audit`: no finding in one, two of three audits in two, three of three in four, always
+    /// the heading at the same place; four runs on iPad: none), which a real clipping would not. Those findings on that section alone are set aside
+    /// there (`auditSettingAside`, `measured`); `testLightMeterAtTheLargestTextSize` audits the
+    /// section at the largest size instead, with its heading above the list's lower fifth, where
+    /// no "Text clipped" finding is set aside.
     @MainActor
     private func pageAudit(_ app: XCUIApplication, afterScrolling: Bool = false, file: StaticString = #filePath, line: UInt = #line) throws {
         if afterScrolling {
@@ -319,6 +323,7 @@ extension NopeAppUITests {
         // EV 6.4 at ISO 100 and f/8: 0.76 s, the nearest third 0.8 s.
         XCTAssertTrue(result.label.contains("Nearest third of a stop. Exact:"), result.label)
         XCTAssertTrue(result.label.contains("0.8"), result.label)
+        XCTAssertTrue(result.label.contains("Exact: 0.76"), result.label)
         let calculate = app.segmentedControls["lightMeterCalculate"]
         XCTAssertTrue(calculate.exists)
         calculate.buttons["Aperture"].tap()
@@ -389,12 +394,28 @@ extension NopeAppUITests {
         try audit(app)
         // The What This Measures section, whole at this size (see `pageAudit`): its heading, then
         // the page's end.
-        for identifier in ["lightMeterWhatThisMeasures", "lightMeterAccuracy"] {
-            let element = app.descendants(matching: .any)[identifier]
-            scrollUntilHittable(app, element)
-            XCTAssertTrue(element.isHittable, "\(identifier) can't be reached")
-            try audit(app, afterScrolling: true)
+        let heading = app.descendants(matching: .any)["lightMeterWhatThisMeasures"]
+        scrollUntilHittable(app, heading)
+        XCTAssertTrue(heading.isHittable, "the heading can't be reached")
+        // The heading comes into view at the lower edge, where `audit` sets "Text clipped" aside;
+        // it is moved up, a third of the window at a time, until it is above the lower fifth.
+        let list = settingsListFrame(app)
+        var drags = 0
+        while heading.frame.maxY > list.maxY - list.height / 5, drags < 4 {
+            // Held at the end, so the list doesn't coast on.
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+                .press(
+                    forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)),
+                    withVelocity: .slow, thenHoldForDuration: 0.3)
+            drags += 1
         }
+        XCTAssertLessThanOrEqual(heading.frame.maxY, list.maxY - list.height / 5, "the heading is still in the lower fifth")
+        XCTAssertGreaterThan(heading.frame.minY, list.minY, "the heading is scrolled out at the top")
+        try audit(app, afterScrolling: true)
+        let accuracy = app.descendants(matching: .any)["lightMeterAccuracy"]
+        scrollUntilHittable(app, accuracy)
+        XCTAssertTrue(accuracy.isHittable, "the accuracy sentence can't be reached")
+        try audit(app, afterScrolling: true)
     }
 
     /// The privacy cover is drawn over the page while the scene isn't active: the live picture

@@ -98,7 +98,8 @@ struct CameraPreviewView: UIViewRepresentable {
 final class PreviewHostView: UIView {
     /// The preview handle whose layer to show.
     var source: CaptureSessionPreviewSource {
-        didSet { SharedPreviewLayer.hostsChanged(for: source) }
+        // Every SwiftUI update sets it; only a new handle changes who shows the layer.
+        didSet { if oldValue !== source { SharedPreviewLayer.hostsChanged(for: source) } }
     }
 
     /// Creates a host.

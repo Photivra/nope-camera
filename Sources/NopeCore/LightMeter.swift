@@ -7,7 +7,8 @@ import Observation
 ///
 /// It adds no measurement of its own. The camera already reports the exposure it uses and how far
 /// that is from its meter (``ExposureReading/exposureOffset``, `AVCaptureDevice.exposureTargetOffset`);
-/// the rest is the standard exposure equation (ISO 2720, as every reflected-light meter uses it):
+/// the rest is the exposure equation photographers use for exposure values. No calibration
+/// constant is applied and no standard's accuracy is claimed:
 ///
 /// EV at ISO 100 = log2(N² / t) − log2(ISO / 100) + offset + bias
 ///

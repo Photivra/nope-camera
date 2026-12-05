@@ -225,13 +225,20 @@ enum MeterText {
         return fraction(value)
     }
 
-    /// An exact shutter time with its unit, to a tenth: "1/29.9 s" or "2.4 s".
+    /// The longest exact time written to a hundredth of a second, in seconds; longer times are
+    /// written to a tenth.
+    static let longestToAHundredth = 10.0
+
+    /// An exact shutter time with its unit: "1/29.9 s", "0.76 sec" or "12.7 sec". Under ten
+    /// seconds it has two decimals, so it differs from the nearest third it is shown under
+    /// (0.76 s under "0.8 sec"), as the fractions do.
     ///
     /// - Parameter seconds: The exposure time.
     static func exactShutter(_ seconds: Double) -> String {
         guard seconds < shortestWholeSeconds - 0.001 else {
+            let decimals = seconds < longestToAHundredth ? 2 : 1
             return Measurement(value: seconds, unit: UnitDuration.seconds)
-                .formatted(.measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0...1))))
+                .formatted(.measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0...decimals))))
         }
         // The fraction notation is the same in every launch language.
         return fraction("1/" + (1 / seconds).formatted(.number.precision(.fractionLength(0...1))))
