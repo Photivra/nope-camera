@@ -215,12 +215,19 @@ extension NopeAppUITests {
         }
     }
 
+    /// INTEGRATOR: set to `true` when the hand-off in docs/plans/notes-1.1/R.md ("iPad Settings
+    /// popover: opaque in the dark appearance") is merged into `CameraScreen.swift`. Then the iPad
+    /// dark case of ``testDisabledPhotoFormatRowsMeetTheFloor`` is held to 3:1 like every other
+    /// case (owner decision on #142, 2026-12-05, option (a)). Until then it is measured and logged.
+    static let iPadSettingsPopoverIsOpaque = false
+
     /// Settings, Formats on a device without RAW: RAW can't be chosen and the one format left can't be
     /// turned off. Each row's name is measured at 3:1 or more in the light and dark appearances
     /// (the pair worked out on the system's rows) and in Night Mode; the caption under RAW is the
     /// reason and keeps its own color. On iPad in the dark appearance Settings is a popover whose
-    /// rows are the system's gray glass, on which no gray reaches 3:1; it is measured and logged
-    /// only until the owner decides (docs/plans/notes-1.1/R.md).
+    /// rows are the system's gray glass, on which no gray reaches 3:1; the owner chose an opaque
+    /// background there, handed over, and until ``iPadSettingsPopoverIsOpaque`` is turned on that
+    /// case is measured and logged only.
     @MainActor
     func testDisabledPhotoFormatRowsMeetTheFloor() throws {
         defer { useAppearance(.light) }
@@ -253,7 +260,8 @@ extension NopeAppUITests {
                 let text = row.staticTexts[name]
                 let isGlassPopover = appearance == .dark && UIDevice.current.userInterfaceIdiom == .pad
                 try assertDisabledMeetsTheFloor(
-                    app, text.exists ? text : row, floor: isGlassPopover ? nil : Self.disabledFloor,
+                    app, text.exists ? text : row,
+                    floor: isGlassPopover && !Self.iPadSettingsPopoverIsOpaque ? nil : Self.disabledFloor,
                     isNightMode: isNight, checksEnabled: false)
             }
             app.terminate()

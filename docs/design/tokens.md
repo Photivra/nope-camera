@@ -255,6 +255,6 @@ Each kind of control, disabled (`NopeControlAppearance.disabled`; with Increase 
 
 In night mode and in every other theme, rows are drawn by the app and their names take the camera's disabled color above.
 
-Not yet covered: on iPad, in the dark appearance, Settings is a popover whose rows are the system's gray glass (about `#7F7F7F` to `#8A8A8A`). No gray reaches 3:1 there (even the system's white text is about 3.4:1), so this case is open (see the notes for group R).
+On iPad, in the dark appearance, Settings is a popover whose rows are the system's gray glass (about `#7F7F7F` to `#8A8A8A`). No gray reaches 3:1 there (even the system's white text is about 3.4:1), so the popover gets an opaque background in the dark appearance (owner decision, option (a)), the system's grouped colors as on iPhone; handed over in the notes for group R.
 
 Nothing else about a disabled control changes: its trait, its reason, its size and place, and the delay before the lens buttons dim during a short wait (`busyDimDelay`). Never disabled: warnings and the filled chips, Show Controls, and the theme tiles. The UI tests measure every disabled state (`DisabledContrastUITests`) against these floors.
