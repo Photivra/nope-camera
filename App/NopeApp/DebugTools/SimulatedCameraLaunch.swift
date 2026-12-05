@@ -389,11 +389,12 @@ enum SimulatedCameraLaunch {
     /// The simulated backend for the scenario in the launch arguments, or `nil` without one.
     static func backend() -> (any CaptureBackend)? {
         guard let scenario else { return nil }
-        let capabilities = DeviceCapabilities(lenses: lenses)
+        let capabilities = DeviceCapabilities(lenses: lenses, allowsSilentCapture: !SimulatedShutterSound.isRequired)
         switch scenario {
         case .allow:
             return SimulatedCaptureBackend(
-                permission: .notDetermined, permissionAfterRequest: .authorized, capabilities: capabilities)
+                permission: .notDetermined, permissionAfterRequest: .authorized, capabilities: capabilities,
+                requestLog: SimulatedShutterSound.requestLog)
         case .interrupted:
             return SimulatedCaptureBackend(
                 permission: .authorized, capabilities: capabilities, eventsAfterStart: [.interrupted(.inUseElsewhere)])
@@ -415,7 +416,8 @@ enum SimulatedCameraLaunch {
         case .comparisonFails:
             return SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, comparisonError: .captureFailed)
         case .metadataRejected, .photosDenied, .firstSaveOnly, .signingFails, .signedFileRejected, .slowSaving:
-            return SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities)
+            return SimulatedCaptureBackend(
+                permission: .authorized, capabilities: capabilities, deliversPreview: SimulatedCameraPreview.isDelivered)
         case .burst:
             return SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, captureSeconds: 0.4)
         case .slowCapture:

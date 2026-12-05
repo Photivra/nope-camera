@@ -399,8 +399,10 @@ case_host no-crash "no crash reports" none newer
 # checks: CASE_JOB_FIRST_RUN_ARGS and CASE_JOB_NOT_IN_FIRST_RUN (text in, or not in, the first
 # run's arguments), CASE_JOB_SECOND_RUN_ARGS and CASE_JOB_NOT_IN_SECOND_RUN (the same for the
 # second), CASE_JOB_OUTPUT (text in the job's output), CASE_JOB_READDS (how often readd ran),
-# CASE_JOB_FLAKY (the step output flaky=<n>, which build.yml's result bundle upload reads).
-case_job() { # case_job "name" "want exit" "want runs" "want summary text" "prepare: ok|once|fails" "run 1 status" "run 1 log" ["run 2 status" "run 2 log"]
+# CASE_JOB_FLAKY (the step output flaky=<n>, which build.yml's result bundle upload reads),
+# CASE_JOB_SETUP (the step output setup=<state> after preparing failed twice), CASE_JOB_SETUP_STATE
+# (the job's own setup_state answer, instead of the lib's, which the stand-in xcrun makes "failed").
+case_job() { # case_job "name" "want exit" "want runs" "want summary text" "prepare: ok|once|first|fails" "run 1 status" "run 1 log" ["run 2 status" "run 2 log"]
   local name=$1 want_exit=$2 want_runs=$3 want_text=$4 prepare=$5 d got_exit=0 runs readds
   d=$(mktemp -d); mkdir "$d/bin" "$d/reports"
   printf '%s\n' '#!/usr/bin/env bash' 'echo "xcrun stand-in: $*"' >"$d/bin/xcrun"; chmod +x "$d/bin/xcrun"
@@ -414,16 +416,19 @@ cat "$d/run\$n.log"
 exit "\$(cat "$d/run\$n.status")"
 STUB
   chmod +x "$d/bin/xcodebuild"
+  local override=""
+  [[ -z ${CASE_JOB_SETUP_STATE:-} ]] || override="setup_state() { echo $CASE_JOB_SETUP_STATE; }"
   cat >"$d/job.sh" <<JOB
 #!/usr/bin/env bash
 set -euo pipefail
 source "$lib"
 prepare() {
   echo x >>"$d/prepares"
-  case $prepare in ok) true ;; once) [[ \$(wc -l <"$d/prepares") -gt 1 ]] ;; *) false ;; esac
+  case $prepare in ok) true ;; once) [[ \$(wc -l <"$d/prepares") -gt 1 ]] ;; first) [[ \$(wc -l <"$d/prepares") -eq 1 ]] ;; *) false ;; esac
 }
 reboot() { :; }
 readd() { echo x >>"$d/readds"; }
+$override
 tests=(-only-testing:T/C/testOne -only-testing:T/C/testTwo -only-testing:T/C/testThree)
 xcodebuild_args=(-xctestrun x)
 result="$d/out.xcresult" job_label="ui-tests 1/3" device_label="iPhone" shard_label="1/3"
@@ -439,7 +444,8 @@ JOB
       && { [[ -z ${CASE_JOB_NOT_IN_SECOND_RUN:-} ]] || ! grep -q -- "$CASE_JOB_NOT_IN_SECOND_RUN" "$d/args2"; } \
       && { [[ -z ${CASE_JOB_OUTPUT:-} ]] || grep -q -- "$CASE_JOB_OUTPUT" "$d/out"; } \
       && { [[ -z ${CASE_JOB_READDS:-} ]] || [[ ${readds:-0} == "$CASE_JOB_READDS" ]]; } \
-      && { [[ -z ${CASE_JOB_FLAKY:-} ]] || grep -qx "flaky=$CASE_JOB_FLAKY" "$d/github-output"; }; then
+      && { [[ -z ${CASE_JOB_FLAKY:-} ]] || grep -qx "flaky=$CASE_JOB_FLAKY" "$d/github-output"; } \
+      && { [[ -z ${CASE_JOB_SETUP:-} ]] || grep -qx "setup=$CASE_JOB_SETUP" "$d/github-output"; }; then
     echo "ok   $name"
   else
     echo "FAIL $name (exit $got_exit, $runs run(s), ${readds:-0} readd(s)): $(cat "$d/summary" 2>/dev/null) $(cat "$d/args1" "$d/args2" 2>/dev/null)"; failures=$((failures + 1))
@@ -524,8 +530,14 @@ case_job "an infrastructure failure twice fails the job as one" 1 2 "ui-tests 1/
 case_job "a test failure in the second run is a test failure" 1 2 "ui-tests 1/3: Test failure" ok 65 "Testing started" 65 "$one
 Test Case '-[T.C testTwo]' started.
 Test Case '-[T.C testTwo]' failed (1.0 seconds)."
-CASE_JOB_OUTPUT="xcrun stand-in: simctl list devices" CASE_JOB_READDS=1 \
+CASE_JOB_OUTPUT="xcrun stand-in: simctl list devices" CASE_JOB_READDS=1 CASE_JOB_SETUP=failed \
   case_job "preparing the Simulator fails twice: no test runs, and the Simulator's state is logged" 1 0 "Preparing the Simulator failed twice" fails 0 ""
+CASE_JOB_SETUP_STATE=ready CASE_JOB_SETUP=ready \
+  case_job "preparing fails twice with the Simulator ready: the app didn't install, a test failure" 1 0 "ui-tests 1/3: Test failure" fails 0 ""
+CASE_JOB_SETUP_STATE=failed CASE_JOB_SETUP=failed \
+  case_job "preparing fails twice with the Simulator not ready: setup failed" 1 0 "ui-tests 1/3: Infrastructure failure" fails 0 ""
+CASE_JOB_SETUP_STATE=ready CASE_JOB_SETUP=ready \
+  case_job "preparing for the second run fails with the Simulator ready: a test failure" 1 1 "ui-tests 1/3: Test failure" first 65 "Testing started"
 CASE_JOB_OUTPUT="xcrun stand-in: simctl runtime list" CASE_JOB_READDS=1 \
   case_job "preparing the Simulator fails once: the state is logged, the runtime added back, and the tests run" 0 1 "Preparing the Simulator failed once" once 0 "$one
 $two

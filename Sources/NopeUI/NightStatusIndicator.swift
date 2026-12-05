@@ -1,24 +1,24 @@
 import NopeCore
 import SwiftUI
 
-/// Applies ``SystemBarsRule`` to a screen: hides the status bar and asks the Home indicator to
+/// Applies `SystemBarsRule` to a screen: hides the status bar and asks the Home indicator to
 /// hide as the rule says, keeps the top inset the screen had with the bar so nothing moves, and
 /// draws Night Mode's own time and battery (``NightStatusIndicator``) in the band the bar leaves
 /// (issues #175, #176; `docs/design/release-1.1.md`, sections 30.2 and 31).
 ///
 /// Apply it inside ``NightModeStyle``, so the indicator is drawn in the night red. The camera
-/// screen applies it with ``SystemBarsRule/Screen/camera``; the Last Photo viewer applies it with
-/// ``SystemBarsRule/Screen/viewer``.
+/// screen applies it with `SystemBarsRule.Screen.camera`; the Last Photo viewer applies it with
+/// `SystemBarsRule.Screen.viewer`.
 ///
 /// - The Home indicator is only asked to hide (`persistentSystemOverlays(.hidden)`): iOS fades it
 ///   after the last touch, and the system's edge gestures are never deferred.
 /// - The status bar hides only once the top inset it takes is known for the window
-///   (``KeptTopInset/knowsInsetWithStatusBar``), so on a device whose safe area shrinks when the
+///   (`KeptTopInset.knowsInsetWithStatusBar`), so on a device whose safe area shrinks when the
 ///   bar hides, the first layout of Start in Clean View and the first after a turn in clean view
 ///   keep the bar for the one layout that measures it.
 /// - Night Mode never shows the bar to measure it, so no pixel that isn't red appears: after a
 ///   turn or a resize to a window size not measured yet it borrows the inset measured with the
-///   bar in a window of the same height class (``KeptTopInset/insetWithStatusBar(borrowing:)``).
+///   bar in a window of the same height class (`KeptTopInset.insetWithStatusBar(borrowing:)`).
 ///   The first layout after the app starts still measures it, as the launch screen shows the
 ///   system's bar.
 /// - A sheet over the screen doesn't set the bars itself; on iPhone the system keeps the
@@ -29,6 +29,16 @@ struct SystemBarsModifier: ViewModifier {
 
     /// The battery for the night status, or `nil` when unknown.
     let battery: BatteryReading?
+
+    /// Creates the modifier.
+    ///
+    /// - Parameters:
+    ///   - bars: What the screen does with the bars.
+    ///   - battery: The battery for the night status, or `nil` when unknown.
+    init(bars: SystemBarsRule.Bars, battery: BatteryReading?) {
+        self.bars = bars
+        self.battery = battery
+    }
 
     /// The top inset kept while the status bar is hidden. A screen starts with the insets the
     /// screens before it measured with the bar to borrow (``MeasuredStatusBarInsets``).
@@ -121,10 +131,10 @@ private struct WindowInsets: Equatable {
 }
 
 extension View {
-    /// Applies ``SystemBarsRule`` to the screen (``SystemBarsModifier``).
+    /// Applies `SystemBarsRule` to the screen (`SystemBarsModifier`).
     ///
     /// - Parameters:
-    ///   - bars: What the screen does with the bars, from ``SystemBarsRule/bars(on:isCleanView:isNightMode:)``.
+    ///   - bars: What the screen does with the bars, from `SystemBarsRule.bars(on:isCleanView:isNightMode:)`.
     ///   - battery: The battery for Night Mode's indicator, or `nil` when unknown.
     func systemBars(_ bars: SystemBarsRule.Bars, battery: BatteryReading?) -> some View {
         modifier(SystemBarsModifier(bars: bars, battery: battery))
@@ -143,7 +153,7 @@ extension EnvironmentValues {
 ///
 /// The time is at the leading side and the battery at the trailing side, where the system showed
 /// them: on a phone with a Dynamic Island or a notch each part is centered in the outer third of
-/// its side, otherwise each is 16 points from its edge (``NightStatus/placement(topInset:isPhone:)``).
+/// its side, otherwise each is 16 points from its edge (`NightStatus.placement(topInset:isPhone:)`).
 /// Right to left the two sides swap, as in the system's bar. The parts are vertically centered in
 /// the band, never cover the picture, a warning or a control, and never wrap: a part that would be
 /// wider than its share or taller than the band is scaled down to fit.
@@ -157,17 +167,29 @@ extension EnvironmentValues {
 ///
 /// The time is drawn by `TimelineView(.everyMinute)` only while the indicator is on screen, and
 /// drawn again when the system's clock, time zone or 12- or 24-hour setting changes; the battery
-/// is the reading the camera already keeps (``DeviceStatus``), refreshed on the system's change
+/// is the reading the camera already keeps (`DeviceStatus`), refreshed on the system's change
 /// notifications. Nothing polls (AGENTS.md, "Battery").
 struct NightStatusIndicator: View {
     /// The battery as the device reports it, or `nil` when unknown.
     let battery: BatteryReading?
 
-    /// The band's height: the window's kept top inset (``KeptTopInset``), in points.
+    /// The band's height: the window's kept top inset (`KeptTopInset`), in points.
     let bandHeight: CGFloat
 
     /// Whether the window is a phone's, for the placement.
     let isPhone: Bool
+
+    /// Creates the indicator.
+    ///
+    /// - Parameters:
+    ///   - battery: The battery as the device reports it, or `nil` when unknown.
+    ///   - bandHeight: The band's height, in points.
+    ///   - isPhone: Whether the window is a phone's.
+    init(battery: BatteryReading?, bandHeight: CGFloat, isPhone: Bool) {
+        self.battery = battery
+        self.bandHeight = bandHeight
+        self.isPhone = isPhone
+    }
 
     /// A fixed moment from the Debug builds' UI tests, or `nil` for the clock.
     @Environment(\.nightStatusDate) private var fixedDate

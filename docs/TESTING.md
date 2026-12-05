@@ -88,6 +88,7 @@ scripts/test-run-all-tests.sh   # scripts/run-all-tests.sh has a step for every 
 scripts/test-workflows.sh   # the release workflows' rules, and the archive, source commit and upload scripts
 scripts/test-check-store.sh   # the store page check
 scripts/test-check-archive.sh   # the archive check, the source commit in every bundle included
+scripts/test-check-manual.sh && scripts/check-manual.sh   # the user manual ("The manual" below)
 ```
 
 Before the release build, `scripts/check-app-store-id.sh` must pass: it fails while
@@ -367,6 +368,14 @@ decisions are in `PhotoKitMapping` (resource types and access), and `RAWDevelope
   reproducible): every injected file is rejected and nothing crashes.
 - `PhotoSaverTests` runs the whole save pipeline with fakes: nothing that fails the read-back
   reaches the library, and a signer that changes the RAW data is rejected.
+- The DNG preview (issue #131): `DNGPreviewTests` (`ReadBack` and `Save`) checks the reader, every
+  rule of `DNGPreviewRules` (the preview's directory and the segments and tags its JPEG may hold),
+  the exact tag set for 222 switch combinations, damaged previews, and the save order (the
+  preview, its read-back, then the signature; a preview that fails the read-back is dropped and
+  the DNG saved as the camera wrote it); `DNGPreviewWriterTests` (`NopeDevelop`) checks that the
+  writer adds the preview and changes nothing else, refuses what it can't place, and survives
+  damaged files; `DNGPreviewSigningTests` (`NopeSigning`) checks that a signed DNG with its
+  preview verifies and that one changed bit in the preview fails the signature.
 - `ImageIOReadBackTests` and `RAWDeveloperTests` (`NopeDevelop`) encode real HEIF and JPEG files
   in the Simulator and read them back clean for the first-launch and all-on settings. `NopeUI` is not part of
 the coverage gate: it is covered by UI tests and accessibility audits instead.
@@ -485,7 +494,9 @@ bundle (the artifact `unit-tests-oldest-os-xcresult`) shows that no test hung:
 
 So the cause is the runner's Simulator runtime being unmounted under the running Simulator, the
 same kind of event as "a downloaded runtime that went away" (#164). It is not in the tests or
-the app, and nothing in the job can prevent it; it is left to the job's retry. Reading the code
+the app, and nothing in the job can prevent it; it can't be retried (unit tests have no retry).
+`scripts/run-unit-tests-oldest-os.sh` logs after a failed run whether the runtime is still
+ready, so the cause shows in the log. Reading the code
 found nothing that blocks the main actor either: `waitUntil` yields and then sleeps (the main
 actor is free while it sleeps), and `FakeClock` resumes its sleeps outside its lock.
 
@@ -555,6 +566,13 @@ Each saved file must:
   when unsigned, carry no manifest.
 
 If a photo isn't saved at all, the test records each file's read-back violations.
+
+Every DNG of the matrix holds a preview placed by the app's writer (`DNGPreviewWriter`, issue
+#131), with a stand-in picture because ImageIO doesn't decode a hand-built DNG; HEIF and JPEG
+hold none. A preview DNG's bit depth is read from IFD0's `BitsPerSample` with the project's
+reader, because the iOS Simulator's ImageIO reports `Depth` 8 (the preview's) for a DNG with a
+preview. What other apps do with the preview is device check 19 ("The preview inside RAW files
+on a device" below).
 
 **What it found.** With "Lens make and model" on and a HEIF or JPEG selected, no photo was
 saved: ImageIO reports a DNG's `LensSpecification` and `LensModel` again under `{ExifAux}`, the
@@ -961,6 +979,10 @@ each test checks, with `performAccessibilityAudit()` in every state:
 | `interrupted` | The "in use by another app or a call" message, shutter disabled; also at the largest accessibility text size |
 | `hot` | The "cool down" message, shutter disabled |
 | `captureFails` | The capture failure banner: Try Again, Dismiss |
+| `slowCapture` | Each photo takes 25 seconds to take, longer than a Siri or Shortcuts request waits for it (issue #149: 15 seconds for one photo on these lenses, which report no exposure range): `ShortcutUITests.testAPhotoNotConfirmedInTimeClaimsNothing` and `testAPhotoNotConfirmedInTimeSaysSoAndFreesTheNextRequest` check that the request says it couldn't confirm the photo, claims no photo saved and frees the next request, while the camera goes on taking and saving the photo |
+| `-NopeSimulatedShutterSoundRequired` | A device where iOS always plays the shutter sound (`DeviceCapabilities.allowsSilentCapture` is `false` for the scenarios' shared lenses; `SimulatedShutterSound.swift`): `testShutterSoundIsAlwaysOnWhereTheSystemRequiresIt` checks that Shutter Sound shows Always On, not a switch, with its reason, and that the Accessibility page's row reads Always On. It simulates hardware and turns nothing on or off |
+| `-NopeSimulatedSilenceLog` | With `allow`, the top of the camera screen shows each simulated photo request's `CaptureRequest.silent` in order ("silent: yes, no"): `testTheShutterSoundSwitchChangesTheCapture` checks that a photo taken with Shutter Sound off asks for silence and one taken with it on does not |
+| `-NopeSimulatedNoPreview` | `slowSaving` and the save-failure scenarios return their photos without a preview (`SimulatedCameraPreview.swift`), as a camera does when the app asks for none: `testASinglePhotoWithoutAPreviewShowsTheNeutralTile` checks the neutral Saving tile for a single photo |
 | `noRAW`, `signingFails`, `allow`, `firstSaveOnly` | The Last Photo viewer (`PhotoViewerUITests.swift`; docs/design/BUILD-SPEC.md, 3.14): a tap on Last Photo opens it on the newest photo with the status and caption facts in the photo's VoiceOver value; Close, Escape and a swipe down close it; swipes and the arrow keys page, oldest first; the three status variants; double tap and pinch zoom with the preview hint (the simulated read-back reports HEIF and JPEG at 4032 × 3024, larger than the 30 × 40 simulated preview); tap hides and shows the controls; Photo Details and Open in Photos; a photo from a running interval series gives New Photo; with `firstSaveOnly` (the first photo is saved, every later save fails) the Photo Not Saved chip, which closes the viewer to the banner; after the background the viewer is closed and shows "Preview Not Kept"; Space closes it and takes no photo; the largest text size, right to left, night mode (no pixel other than red or black), iPhone sideways, iPad in both orientations, and `-NopeSimulatedLockScreenCamera` (no Open in Photos and no previews, as in the Lock Screen camera, so each photo shows "No Preview" and never "has released this one") |
 | `blankPicture` | Every photo is blank: after the shutter, one automatic restart and retry, then "The camera isn't sending a picture.", the blank-picture capture message, shutter disabled |
 | `denied`, `noCamera` | The access-off screen with Open Settings, and the no-camera screen |
@@ -1617,10 +1639,13 @@ is checked and retried; the tests are not.
 - **"Setup failed" is recorded** by each of the three jobs in its last step
   (`scripts/ci-required.sh --setup-outcome`, the job output `setup`): when the step that adds the
   Simulator failed; when the unit-test script said so (its second try couldn't use the
-  Simulator, or adding it again failed); or, for the UI jobs, when the tests step failed and left
-  no result bundle and no per-test result, which happens only when the Simulator couldn't be
-  prepared on the second try before any test started. A build error or a test that started and
-  failed is never "setup failed".
+  Simulator, or adding it again failed); or, for the UI jobs, when the Simulator couldn't be
+  prepared on the second try before any test started. The UI test lib then writes the tests
+  step's output `setup` itself: `failed` when the Simulator's device isn't listed as available or
+  its runtime isn't ready, `ready` when both are, so preparing failed in installing or launching
+  the app, which is a test failure. Without that output, a tests step that failed and left no
+  result bundle and no per-test result counts as "setup failed". A build error, an app that
+  can't be installed or launched, or a test that started and failed is never "setup failed".
 - **What `oldest-os` does with it** (decision 86): when every job that didn't pass recorded
   "setup failed" and the others passed, the check passes with a warning that names the runner
   problem on an ordinary pull request, and fails on a release pull request (to `main` from
@@ -2081,8 +2106,10 @@ no UI test ran there ("Failed to load the test bundle"). Run them with
 `-only-testing:NopeAppIntentsUITests` on an iOS 27 Simulator; no CI job runs them, so they are a
 release gate, run by hand on a signed build before the release CI run. Last run: 2026-11-22, on
 `int-1.0.0` with the final review's fixes, iPhone 18 Pro Simulator with iOS 27.2, Simulator
-signing: all 5 passed. They cover: access off, on with Never, on with Every Action (the runner confirms the question), a
-40-second delay answered when the timer starts, and the app closed. The runner refuses an app
+signing: all 5 passed. There are now six; they cover: access off, on with Never, on with Every Action (the runner confirms the question), a
+40-second delay answered when the timer starts, the app closed, and a photo not confirmed in time
+(`testAPhotoNotConfirmedInTimeIsAResultWithNoPhotoSaved`, `slowCapture`: a result with Photos
+Saved 0, issue #149). The runner refuses an app
 built with `CODE_SIGNING_ALLOWED=NO` ("Unable to run internal tests on a Customer build"), so
 these tests are skipped in such a build and run with the Simulator's own signing (leave the
 setting out). `AssistantAccessUITests.swift` covers the Settings page
@@ -2316,7 +2343,9 @@ and one on 27, the oldest and newest supported versions (issue #78):
   frame passes the read-back and is its own photo in Photos; memory stays flat over three bursts
   of 50 frames at 12 MP and at 48 MP (Instruments, Allocations); the picture between photos stays
   live (record any stutter); focus and exposure follow a moving subject in full auto and hold with
-  AE/AF lock; the light tap for each photo is felt and the shutter sound follows the system;
+  AE/AF lock; the light tap for each photo is felt; with Shutter Sound off (the default) each
+  photo asks iOS for silence, with it on iOS plays its shutter sound for each photo, and where
+  iOS requires the sound it always plays (see "Shutter Sound on a device" below);
   leaving the app during a burst saves every photo and the Live Activity counts them; with
   VoiceOver, a double tap takes one photo, a double tap and hold a burst, and the action Start
   Burst one with no hold; with Voice Control ("Tap Start Burst", "Tap Stop Burst") and Switch
@@ -2713,6 +2742,22 @@ what needs no hardware, the watchOS Simulator.
   scrolling.
 - App Privacy Report on the iPhone lists no domain for the app after these checks.
 - iPad: the app runs as before (WatchConnectivity isn't supported there and stays off).
+- Connecting and one status at a time (issues #170, #171; group V, device check 29 of the 1.1.0
+  plan, not done yet; its timing part in the first sitting): open the watch app first, 10 times,
+  and record the time to the camera's status (the target is 2 seconds). Every status the watch
+  can show (`WatchStatusUITests` lists them) by eye on the smallest and the largest watch available; the
+  last result's age over several minutes; the result sheet for a signed photo, one unsigned by
+  choice and one unsigned otherwise; VoiceOver, including how it reads the main button when it
+  can't be used (dimmed); Always On during a countdown and a burst; the largest watch text size
+  by eye; the haptics.
+- Start Burst (issue #181; group V, device check 30, not done yet): first, whether lowering the
+  wrist or the watch app going to the background during a burst makes the phone report the watch
+  out of reach, and how soon (`WCSession.isReachable`); the 5-second grace period is provisional
+  until then. In Burst: Start Burst and Stop from the watch; Stop from the phone and by a
+  hardware button; a Delay of 3 and 10 seconds with Cancel Timer; the watch taken out of range
+  during a burst (the burst ends after the grace period, the photos are saved, the watch's result
+  sheet says why) and brought back within it; the watch's words while out of reach; a phone and
+  watch of different versions.
 
 ### Low storage
 
@@ -2722,6 +2767,26 @@ RAW + HEIF + JPEG photo with each lens, compare the file sizes in Photos with th
 record them here. Then fill the device until fewer than 25 photos fit and check that "Storage
 Low" shows about the right number, that "Storage Full" shows before a save would fail, and that a
 burst stops with "Burst stopped: storage is full." before it fails.
+
+### Capture status and shooting during a save on a device (issue #129)
+
+Groups D and E; device checks 4 and 12 of the 1.1.0 plan, not done yet. The rules are
+unit-tested (`CaptureStatusTests`, `SaveQueueTests`) and the screens UI-tested
+(`CaptureStatusUITests`, `SaveQueueUITests`) with the simulated camera.
+
+- Check 4 (steps 1 and 2): the capture timing table again; the picture's dimming by eye for one
+  photo, a 1 s exposure and an interval series (no more than twice a second), and none at all
+  during a Fast and a Slow burst; the Last Photo spot from the press to "Saved" in RAW at the
+  largest text size (record whether it shows the photo's preview or the neutral Saving tile); a
+  save made to fail (Photos access removed): the mark on the spot, the message, and the last
+  saved photo back once the message is dismissed; with VoiceOver, one announcement for a quick
+  save and two for a slow one ("Photo taken. Saving." first); with Reduce Motion, the dimming as one
+  short hold with no animation, and the system ring's reduced form.
+- Check 12 (step 3): with two photos waiting at 12 MP and one at the largest size, 50 photos at
+  each, pressing as fast as the shutter allows: no memory warning, no ended app, every photo in
+  Photos in the order taken, each "Saved" once. By eye: the count in the ring from two photos,
+  the shutter dimmed at the limit, and a failure of several photos ("Open Settings", with Photos
+  access turned off part-way through a run).
 
 ### Burst rate
 
@@ -2796,6 +2861,26 @@ and `ShutterTouchesTests`. A real touch and the real capture events need a phone
   the system ends the touch first (then `onChange(of: isPressed)` already ends the burst) or the
   shutter view goes away with the finger down (then `onDisappear` does). On the iPhone Duo
   Simulator a fold can't be made with a finger held down, so this is not checked there.
+
+### Shutter Sound on a device (issue #128)
+
+Group C; device checks 1 and 2 of the 1.1.0 plan, not done yet. The rule is unit-tested
+(`ShutterSoundTests` in `NopeCoreTests` and `NopeCaptureTests`): with Shutter Sound off each photo
+asks for silence (`isShutterSoundSuppressionEnabled`) only where the photo output reports
+`isShutterSoundSuppressionSupported`. Only a device can say what is heard. On each test iPhone and
+iPad, with the ringer on and with it off:
+
+1. Check 1, Shutter Sound off (the default): take a photo and record whether iOS plays a sound.
+   Off must be silent wherever the output reports support. On a device whose output reports no
+   support, Settings › Camera shows Shutter Sound: Always On with "On this iPhone, iOS always
+   plays the shutter sound. The app can't turn it off." (iPad: "On this iPad, …"), and the sound
+   plays. Record the device, iOS version and region. If "off" still sounds anywhere, the
+   Settings and Honesty sentences are cut back to what was heard.
+2. Check 2, off and on: off is silent where iOS allows it, and on plays iOS's shutter sound for
+   each photo, for a single photo, a burst (each photo), a bracket (each frame), an interval
+   photo, the Lock Screen camera, the Apple Watch remote, Siri, and with headphones connected.
+   Where iOS requires the sound, it plays in every case. VoiceOver reads the Settings row and the
+   Accessibility page's Shutter Sound row with their values.
 
 ### Headphones as a remote shutter on a device (issue #81)
 
@@ -2922,6 +3007,38 @@ Simulator (`FileOptionsEncodingTests`). On a device:
   Precise Location off, the approximate location is written; Instruments shows no location
   activity with Location off.
 
+### The preview inside RAW files on a device (issue #131)
+
+Group L; device check 19 of the 1.1.0 plan, a hard release gate, not done yet. Made on a build of
+the integrated branch from the Mac: a RAW, a RAW pair, a burst frame, a bracket frame, a Lock
+Screen camera RAW and a signed RAW, taken in each of the four orientations and with the front
+camera mirrored, and a control: the same scene saved by a build without the preview.
+
+1. Moved to a Mac (macOS 27): Finder's icon view and Quick Look show the preview as the
+   thumbnail (and not for the control); Preview and `sips` open the file; `exiftool -a -G1 -u`
+   lists exactly the allowlist with the preview's directory, and nothing in its JPEG beyond
+   `DNGPreviewRules`.
+2. On the iPhone and an iPad: Files shows the preview as the thumbnail (and not for the control).
+3. ImageIO on the device: `PixelWidth` and `PixelHeight` of the app's DNG equal the RAW's
+   (`DefaultCropSize`), with and without the preview. (In the Simulator a hand-built DNG reads at
+   the preview's size, and every DNG with a preview reads `Depth` 8.)
+4. Photos on the iPhone and the Mac at 100%: the photo shows RAW detail, not the 1024-pixel
+   preview, compared with the control.
+5. The file-compatibility checks (#58) on those files: `scripts/check-file-compat.sh` with
+   `exiftool`, `dng_validate` and `c2patool`.
+6. The signature verifies; the preview is upright for every orientation and for the mirrored
+   front camera.
+7. What it costs: the preview's size in bytes (within 300,000), its long side, and which quality
+   and size it took; the time from Photo Details › Timing › Making the Preview; the burst rate
+   with it against the control build ("Burst rate" above); the Lock Screen camera's memory during
+   the step.
+
+**Pass:** all of the above; in particular 3 and 4 hold, Finder and Files show the preview where
+the control has none, the tag set is the allowlist's, the signature verifies, the preview is
+upright, and the burst rate drops by less than a tenth. **Fail:** fixed, or the preview removed.
+If Finder ignores the preview, there is no preview in 1.1.0. If only Files or only Finder shows
+it, the Photo Details footer, the Honesty entry and `docs/PRIVACY.md` say only what was seen.
+
 ### Processing disclosure and new defaults on a device (issue #80)
 
 The defaults, Factory Defaults and preset decoding are unit-tested (`NopeSettingsTests`,
@@ -2975,7 +3092,9 @@ The geometry, level, analysis and rate rules are unit-tested; these checks cover
   relative to the horizon when the phone turns; lines stay visible over white, yellow and dark
   scenes;
 - level: the bar matches a real horizon (or a spirit level) within about 1 degree in portrait
-  and both landscape orientations; pointing straight down shows the top-down level;
+  and both landscape orientations; pointing straight down shows the top-down level; pointing
+  straight up shows the up level, and raising each edge toward you moves the inner circle toward
+  that edge (device check 21);
   Instruments shows no motion updates while the level is off, and none added by the tap;
 - level tap (`docs/design/level-haptic.md`, section 10; the rule is unit-tested in
   `LevelTapTests`, the path and wording by the `testLevel…` UI tests with

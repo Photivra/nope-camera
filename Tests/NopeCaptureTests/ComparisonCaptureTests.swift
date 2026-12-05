@@ -24,6 +24,7 @@ actor FakeComparisonHardware: CaptureHardware, ComparisonHardware {
     }
 
     func discoverCameras() async -> [CameraDeviceDescription] { await camera.discoverCameras() }
+    func shutterSoundSuppressionSupported() async -> Bool { await camera.shutterSoundSuppressionSupported() }
     func configure(_ configuration: SessionConfiguration) async throws(CaptureError) { try await camera.configure(configuration) }
     func stop() async { await camera.stop() }
     func capture(_ plan: PhotoSettingsPlan, metadata: MetadataPlan) async throws(CaptureError) -> HardwarePhoto {

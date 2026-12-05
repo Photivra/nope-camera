@@ -98,3 +98,41 @@ struct ShutterSoundCaptureTests {
         #expect(silent == sound)
     }
 }
+
+/// Shutter Sound through the backend (issue #128): each photo's plan asks for silence exactly as
+/// its request does, and the capabilities carry the photo output's answer.
+struct ShutterSoundBackendTests {
+    @Test(arguments: [true, false])
+    func aSinglePhotosPlanFollowsTheRequest(silent: Bool) async throws {
+        let hardware = FakeHardware(cameras: AVFoundationCaptureBackendTests.cameras)
+        let backend = AVFoundationCaptureBackendTests.makeBackend(hardware)
+        let wide = try await AVFoundationCaptureBackendTests.lens(backend, "wide")
+        try await backend.startSession(CaptureRequest(lens: wide))
+        _ = try await backend.capturePhoto(CaptureRequest(lens: wide, flashMode: .on, silent: silent))
+        let plan = try #require(await hardware.plans.last)
+        #expect(plan.silent == silent)
+        // Only the silence changes; the flash path is kept.
+        let expected = try #require(CapturePolicy.sessionConfiguration(for: CaptureRequest(lens: wide)))
+        #expect(plan == CapturePolicy.photoSettings(expected.photoSettings, flashMode: .on).askingForSilence(silent))
+    }
+
+    @Test(arguments: [true, false])
+    func aBracketsPlanFollowsTheRequest(silent: Bool) async throws {
+        let hardware = FakeHardware(cameras: [ManualCaptureBackendTests.manualCamera])
+        let backend = AVFoundationCaptureBackendTests.makeBackend(hardware)
+        let wide = try await AVFoundationCaptureBackendTests.lens(backend, "wide")
+        try await backend.startSession(CaptureRequest(lens: wide))
+        _ = try await backend.captureBracket(
+            CaptureRequest(lens: wide, silent: silent), frames: ManualCaptureBackendTests.frames)
+        let plan = try #require(await hardware.plans.last)
+        #expect(plan.silent == silent)
+    }
+
+    @Test(arguments: [true, false])
+    func theCapabilitiesCarryTheOutputsAnswer(supported: Bool) async {
+        let hardware = FakeHardware(cameras: AVFoundationCaptureBackendTests.cameras)
+        await hardware.setSilentCaptureSupported(supported)
+        let backend = AVFoundationCaptureBackendTests.makeBackend(hardware)
+        #expect(await backend.deviceCapabilities().allowsSilentCapture == supported)
+    }
+}

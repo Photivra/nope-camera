@@ -70,7 +70,7 @@ enum PhotoSettingsFactory {
         plan.silent && supported
     }
 
-    /// Creates settings for a manual exposure bracket: the same format as ``makeSettings(for:maxPhotoDimensions:)``,
+    /// Creates settings for a manual exposure bracket: the same format as `makeSettings(for:maxPhotoDimensions:)`,
     /// with one `AVCaptureManualExposureBracketedStillImageSettings` per frame. Each frame is
     /// delivered as its own photo; nothing is merged. Lens stabilization during the bracket
     /// stays at its default, off (`AVCapturePhotoBracketSettings.isLensStabilizationEnabled`).

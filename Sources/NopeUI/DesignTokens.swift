@@ -190,6 +190,10 @@ enum NopeSize {
     /// (``NopeControlProminence/quiet``; release-1.1.md, 1.2).
     static let quietOutline: CGFloat = 1.5
 
+    /// 16 points: how far a scrolling row's edge fade reaches into the row (``EdgeFadeRule``;
+    /// release-1.1.md, 25.2).
+    static let edgeFade: CGFloat = 16
+
     /// Every size token whose name is a row of docs/design/tokens.md, with its value, in the order
     /// of the table, for the tests and the gallery. The values named only in the table's notes
     /// (``shutterRing``, ``shutterDisc``, ``capsuleLarge``, ``lensItemMinWidth``) and those not in
@@ -202,7 +206,7 @@ enum NopeSize {
             ("statusRow", statusRow), ("lensRow", lensRow), ("driveRow", driveRow),
             ("shutterRowMin", shutterRowMin), ("column", column), ("scrollingPicture", scrollingPicture),
             ("panelMaxWidth", panelMaxWidth), ("focusSquare", focusSquare), ("startMark", startMark),
-            ("quietOutline", quietOutline),
+            ("quietOutline", quietOutline), ("edgeFade", edgeFade),
         ]
     }
 
@@ -496,17 +500,17 @@ enum NopeColor {
 
     // MARK: Fixed in every theme
 
-    /// The fill of a filled warning mark, `#FF9F0A` (``NopeMarkColors/warningFill``), drawn on
+    /// The fill of a filled warning mark, `#FF9F0A` (`NopeMarkColors.warningFill`), drawn on
     /// every theme but Standard with ``markInk`` words and an outline in ``label``
     /// (release-1.1.md, 13.11). A fixed sRGB value, unlike ``warning``, which is the system's
     /// orange. Not in tokens.md.
     static var warningFill: Color { Color(NopeMarkColors.warningFill) }
 
-    /// The fill of a filled Stop or destructive mark, `#FF7169` (``NopeMarkColors/stopFill``),
+    /// The fill of a filled Stop or destructive mark, `#FF7169` (`NopeMarkColors.stopFill`),
     /// the same color as ``destructive``. Not in tokens.md.
     static var stopFill: Color { Color(NopeMarkColors.stopFill) }
 
-    /// Black (``NopeMarkColors/ink``): the words and symbol on ``warningFill`` (10.22:1) and on
+    /// Black (`NopeMarkColors.ink`): the words and symbol on `warningFill` (10.22:1) and on
     /// ``stopFill`` (7.82:1). Not in tokens.md.
     static var markInk: Color { Color(NopeMarkColors.ink) }
 
