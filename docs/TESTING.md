@@ -1608,6 +1608,9 @@ is checked and retried; the tests are not.
   available), the runtime and Simulator are added again and the tests run once more. A run in
   which a test started is never run again (unit tests have no retry); after such a failure the
   log says whether the runtime is still ready, so an unmount under the tests shows.
+  A Simulator that `xcodebuild` lists as ineligible because its OS is lower than the deployment
+  target is a failure of the change, not of the runner: it isn't run again and isn't "setup
+  failed".
 - **The UI shard and the watch tests on 26** keep their own recovery: a preparation that fails
   adds the runtime and device again and prepares once more (`scripts/ui-test-run-lib.sh`).
 - **"Setup failed" is recorded** by each of the three jobs in its last step

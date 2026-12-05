@@ -17,7 +17,9 @@
 #    matching destination or that the Simulator or its runtime isn't available, the Simulator is
 #    a runner problem: its runtimes and devices are logged, the runtime and Simulator are added
 #    again, and the tests run once more. A run in which a test started is never run again: unit
-#    tests have no retry (docs/TESTING.md, "Flaky tests").
+#    tests have no retry (docs/TESTING.md, "Flaky tests"). A Simulator that xcodebuild found but
+#    lists as ineligible because its OS is lower than the deployment target is not a runner
+#    problem either: the package no longer supports the oldest OS, so the run fails as it is.
 # 4. When the second run also fails that way, or adding the Simulator again fails, the Simulator
 #    could not be made ready: the script says so, writes "setup=failed" to the step's outputs
 #    (GITHUB_OUTPUT), and exits 1. The `oldest-os` check reads that (scripts/ci-required.sh,
@@ -49,7 +51,11 @@ log_state() { # log_state <why>
 
 # Whether simctl lists the Simulator as available.
 listed() {
-  "$scripts/with-timeout.sh" 120 xcrun simctl list devices available 2>/dev/null | grep -qF "($udid)"
+  # Read in full first: grep -q ends at its first match, and simctl ended by the closed pipe
+  # would fail the pipeline (pipefail) though the Simulator is listed.
+  local list
+  list=$("$scripts/with-timeout.sh" 120 xcrun simctl list devices available 2>/dev/null) || return 1
+  grep -qF "($udid)" <<<"$list"
 }
 
 # Adds the runtime and the Simulator again; sets udid to the identifier it prints.
@@ -66,12 +72,15 @@ readd() {
 
 # Whether the log shows a test that started.
 test_started() {
-  grep -qE "^Test [Cc]ase '.*' (started|passed|failed)|^Test Suite '.*' started|^[◇✔✘] Test |^Test .* (started|passed|failed)" "$1"
+  grep -qE "^Test [Cc]ase '.*' (started|passed|failed)|^Test Suite '.*' started|^(◇|✔|✘) Test |^Test .* (started|passed|failed)" "$1"
 }
 
 # Whether the log shows that the Simulator was the problem: no matching destination, or the
-# Simulator or its runtime not available.
+# Simulator or its runtime not available. Not when xcodebuild lists this Simulator as ineligible
+# for its OS being lower than the deployment target: that is the package's, and adding the
+# Simulator again can't change it.
 simulator_problem() {
+  ! grep -iE "deployment target" "$1" | grep -qF "id:$udid" || return 1
   grep -qiE "unable to find a (destination|device) matching|Simulator.*doesn't match|simulator runtime is not available|unable to boot (the )?simulator|device is not available|Failed to prepare device|\(ipc/mig\) server died" "$1"
 }
 

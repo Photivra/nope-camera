@@ -937,7 +937,8 @@ rm -rf "$d"
 # The iOS 26 unit tests (scripts/run-unit-tests-oldest-os.sh, issue #211). Stand-ins: the runtime
 # scripts record their calls; xcodebuild takes its outcome for each run from a list, one per line:
 # nodest (no matching destination, no test started), pass, testfail (a test started and failed),
-# builderr (a build error, no test started).
+# builderr (a build error, no test started), unmount (a test started, then the runtime went away),
+# ineligible (the Simulator's OS is lower than the deployment target, no test started).
 case_unit() { # case_unit "name" "want exit" "want calls" "want setup output" "runs" [not ready before: 0|1]
   local name=$1 want=$2 calls=$3 setup=$4 d status=0 got
   d=$(mktemp -d); mkdir -p "$d/scripts" "$d/bin"
@@ -957,6 +958,14 @@ case \$outcome in
   pass) echo "Test Case '-[NopeCoreTests.A testB]' started."; echo "Test Case '-[NopeCoreTests.A testB]' passed (0.1 seconds)." ;;
   testfail) echo "◇ Test theSettingIsStored() started."; echo "✘ Test theSettingIsStored() failed"; exit 65 ;;
   builderr) echo "error: cannot find 'x' in scope"; exit 65 ;;
+  unmount) echo "◇ Test theSettingIsStored() started."; echo "The iOS 26.5 simulator runtime is not available."; exit 65 ;;
+  ineligible)
+    id=\$(sed -n 's/.*-destination id=\([^ ]*\).*/\1/p' <<<"\$*")
+    echo "xcodebuild: error: Unable to find a destination matching the provided destination specifier:"
+    echo "		{ id:\$id }"
+    echo "	Ineligible destinations for the \"NopeKit-Package\" scheme:"
+    echo "		{ platform:iOS Simulator, id:\$id, OS:26.5, name:iPhone 17 Pro, error:iOS 26.5 is lower than deployment target of 27.0 }"
+    exit 70 ;;
 esac
 STUB
   chmod +x "$d/scripts/"*.sh "$d/bin/"*
@@ -981,6 +990,10 @@ case_unit "iOS 26 unit tests: a test failure after a missing destination isn't a
   "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;xcodebuild id=OLD-1;add;wait;xcodebuild id=NEW-2;wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;" "" "$(printf 'nodest\ntestfail')"
 case_unit "iOS 26 unit tests: a build error isn't run again and isn't a setup failure" 65 \
   "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;xcodebuild id=OLD-1;wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;" "" builderr
+case_unit "iOS 26 unit tests: a runtime that goes away after a test started isn't run again and isn't a setup failure" 65 \
+  "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;xcodebuild id=OLD-1;wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;" "" unmount
+case_unit "iOS 26 unit tests: a deployment target above the Simulator's OS isn't run again and isn't a setup failure" 70 \
+  "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;xcodebuild id=OLD-1;wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;" "" ineligible
 case_unit "iOS 26 unit tests: a runtime not ready before the tests is added again first" 0 \
   "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;add;xcodebuild id=NEW-2;" "" pass 1
 CASE_UNIT_ADD_FAILS=1 case_unit "iOS 26 unit tests: adding the Simulator again failing records setup failed" 1 \
