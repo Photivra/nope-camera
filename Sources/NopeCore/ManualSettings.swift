@@ -28,6 +28,12 @@ public struct ExposureReading: Equatable, Sendable {
     /// Whether autofocus is moving the lens to find focus (`AVCaptureDevice.isAdjustingFocus`).
     public let isAdjustingFocus: Bool
 
+    /// The longest shutter auto exposure may use now, in seconds
+    /// (`AVCaptureDevice.activeMaxExposureDuration`), or `nil` when the camera doesn't say. Auto
+    /// exposure raises ISO rather than go past it, so the Light Meter's dark end in auto is here,
+    /// not at the lens's longest shutter (issue #184).
+    public let longestAutoShutter: Double?
+
     /// Creates a reading.
     ///
     /// - Parameters:
@@ -38,9 +44,10 @@ public struct ExposureReading: Equatable, Sendable {
     ///   - aperture: The aperture in use, as an f-number.
     ///   - whiteBalance: The white balance in use, or `nil`.
     ///   - isAdjustingFocus: Whether autofocus is moving the lens. Defaults to `false`.
+    ///   - longestAutoShutter: The longest shutter auto exposure may use, in seconds, or `nil`.
     public init(
         iso: Double, exposureDuration: Double, exposureOffset: Double, lensPosition: Double, aperture: Double,
-        whiteBalance: WhiteBalance?, isAdjustingFocus: Bool = false
+        whiteBalance: WhiteBalance?, isAdjustingFocus: Bool = false, longestAutoShutter: Double? = nil
     ) {
         self.iso = iso
         self.exposureDuration = exposureDuration
@@ -49,6 +56,7 @@ public struct ExposureReading: Equatable, Sendable {
         self.aperture = aperture
         self.whiteBalance = whiteBalance
         self.isAdjustingFocus = isAdjustingFocus
+        self.longestAutoShutter = longestAutoShutter
     }
 }
 

@@ -167,6 +167,66 @@ struct LightMeterTests {
         #expect(bright.exposureValue == nil)
     }
 
+    @Test("In auto, the dark end is auto exposure's longest shutter when it is shorter than the lens's")
+    func darkEndInAuto() async throws {
+        // The wide lens goes to 1 s; auto exposure stops at 1/4 s.
+        let atAutoLimit = ExposureReading(
+            iso: 6400, exposureDuration: 0.25, exposureOffset: -2, lensPosition: 0.5, aperture: 1.5, whiteBalance: nil,
+            longestAutoShutter: 0.25)
+        let auto = try #require(LightMeter.reading(from: atAutoLimit, lens: Fixtures.wide, bias: 0, autoExposes: true))
+        #expect(auto.range == .tooDark)
+        // Not while the person sets the exposure: a longer shutter can still reach the meter.
+        let manual = try #require(LightMeter.reading(from: atAutoLimit, lens: Fixtures.wide, bias: 0))
+        #expect(manual.range == .within)
+        // A limit longer than the lens's, or none, leaves the lens's end.
+        for longest in [2.0, nil] {
+            let reading = ExposureReading(
+                iso: 6400, exposureDuration: 0.25, exposureOffset: -2, lensPosition: 0.5, aperture: 1.5, whiteBalance: nil,
+                longestAutoShutter: longest)
+            let meter = try #require(LightMeter.reading(from: reading, lens: Fixtures.wide, bias: 0, autoExposes: true))
+            #expect(meter.range == .within, "\(String(describing: longest))")
+        }
+        // Through the model: full auto uses the limit; a manual shutter doesn't.
+        let backend = ScriptedManualBackend(lenses: [Fixtures.wide])
+        let model = CameraModel(backend: backend, saver: CameraModelTests.saver())
+        await model.send(.start)
+        await model.send(.manual(.setEnabled(true)))
+        backend.emit(atAutoLimit)
+        backend.finishReadings()
+        await model.manual.observeReadings()
+        #expect(model.manual.meterReading?.range == .tooDark)
+        // The exposure lock and ISO priority keep the lens's end.
+        await model.send(.manual(.setExposureLock(true)))
+        #expect(model.manual.settings.exposureLocked)
+        #expect(model.manual.meterReading?.range == .within)
+        await model.send(.manual(.setExposureLock(false)))
+        #expect(model.manual.meterReading?.range == .tooDark)
+        await model.send(.manual(.setValue(.iso, 6400)))
+        #expect(model.manual.settings.iso == 6400)
+        #expect(model.manual.meterReading?.range == .within)
+        await model.send(.manual(.setAuto(.iso)))
+        await model.send(.manual(.setValue(.shutter, 0.25)))
+        #expect(model.manual.meterReading?.range == .within)
+
+        // AE/AF lock at a point holds the exposure too, on a lens that meters a point; a tap
+        // that doesn't lock leaves auto exposure running.
+        let aidsBackend = ScriptedManualBackend(lenses: [AutoFixtures.wide])
+        let aids = CameraModel(backend: aidsBackend, saver: CameraModelTests.saver())
+        await aids.send(.start)
+        await aids.send(.manual(.setEnabled(true)))
+        aidsBackend.emit(atAutoLimit)
+        aidsBackend.finishReadings()
+        await aids.manual.observeReadings()
+        #expect(aids.manual.meterReading?.range == .tooDark)
+        await aids.send(.auto(.focusAndExpose(at: .center)))
+        #expect(aids.manual.meterReading?.range == .tooDark)
+        await aids.send(.auto(.lockFocusAndExposure(at: nil)))
+        #expect(aids.manual.focusTarget?.isLocked == true)
+        #expect(aids.manual.meterReading?.range == .within)
+        await aids.send(.auto(.unlockFocusAndExposure))
+        #expect(aids.manual.meterReading?.range == .tooDark)
+    }
+
     @Test("At an end with the meter reached, or short of the ends, the reading is within range")
     func notOutOfRange() throws {
         let cases = [

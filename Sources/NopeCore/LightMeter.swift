@@ -134,12 +134,16 @@ public enum LightMeter {
     ///   - reading: The camera's reading.
     ///   - lens: The lens it was taken through, for the ends of its ISO and shutter ranges.
     ///   - bias: The exposure compensation the camera applies, in EV.
+    ///   - autoExposes: Whether the camera's auto exposure sets the exposure, so its longest
+    ///     shutter (``ExposureReading/longestAutoShutter``) is the dark end. Defaults to `false`.
     /// - Returns: The reading, or `nil` when a value of the camera's reading isn't positive.
-    public static func reading(from reading: ExposureReading, lens: Lens, bias: Double) -> MeterReading? {
+    public static func reading(
+        from reading: ExposureReading, lens: Lens, bias: Double, autoExposes: Bool = false
+    ) -> MeterReading? {
         guard reading.iso > 0, reading.exposureDuration > 0, reading.aperture > 0 else { return nil }
         return MeterReading(
             iso: reading.iso, shutter: reading.exposureDuration, aperture: reading.aperture,
-            offset: reading.exposureOffset, bias: bias, range: range(of: reading, lens: lens))
+            offset: reading.exposureOffset, bias: bias, range: range(of: reading, lens: lens, autoExposes: autoExposes))
     }
 
     /// Whether the camera is at an end of its range with the meter beyond it (section 36.3, "Out
@@ -147,14 +151,21 @@ public enum LightMeter {
     /// offset still more than ``matchTolerance`` darker (or brighter). Then the camera can't
     /// reach the meter, and its offset is no reading of the scene.
     ///
+    /// While auto exposure sets the exposure, its longest shutter is the dark end when the camera
+    /// reports one shorter than the lens's: auto exposure raises ISO rather than go past it
+    /// (`AVCaptureDevice.activeMaxExposureDuration`).
+    ///
     /// - Parameters:
     ///   - reading: The camera's reading.
     ///   - lens: The lens.
+    ///   - autoExposes: Whether the camera's auto exposure sets the exposure.
     /// - Returns: The range.
-    static func range(of reading: ExposureReading, lens: Lens) -> MeterReading.Range {
+    static func range(of reading: ExposureReading, lens: Lens, autoExposes: Bool = false) -> MeterReading.Range {
         guard let isoRange = lens.isoRange, let shutterRange = lens.exposureDurationRange else { return .within }
         let margin = pow(2, rangeEndTolerance)
-        let atTop = reading.iso * margin >= isoRange.upperBound && reading.exposureDuration * margin >= shutterRange.upperBound
+        let autoLongest = autoExposes ? reading.longestAutoShutter : nil
+        let longest = min(shutterRange.upperBound, autoLongest ?? shutterRange.upperBound)
+        let atTop = reading.iso * margin >= isoRange.upperBound && reading.exposureDuration * margin >= longest
         let atBottom =
             reading.iso <= isoRange.lowerBound * margin && reading.exposureDuration <= shutterRange.lowerBound * margin
         if atTop, reading.exposureOffset <= -matchTolerance { return .tooDark }
@@ -436,7 +447,18 @@ extension ManualControlsModel {
     /// the first reading, while manual controls are off, or before the lens is known.
     public var meterReading: MeterReading? {
         guard let reading, let lens else { return nil }
-        return LightMeter.reading(from: reading, lens: lens, bias: LightMeter.appliedBias(settings, lens: lens))
+        // Continuous auto exposure only: a lock at a point (AE/AF lock) holds the exposure, as the
+        // exposure lock does, so the lens's end stays the dark end.
+        let controls = DeviceControls(settings: settings, lens: lens, assist: assist)
+        let locksAtPoint = controls.pointOfInterest.map { $0.exposes && $0.locks } ?? false
+        let autoExposes: Bool
+        if case .automatic = controls.exposure {
+            autoExposes = !locksAtPoint
+        } else {
+            autoExposes = false
+        }
+        return LightMeter.reading(
+            from: reading, lens: lens, bias: LightMeter.appliedBias(settings, lens: lens), autoExposes: autoExposes)
     }
 
     /// Whether the meter scale shows under the readouts (section 36.2): manual controls are on,
