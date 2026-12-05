@@ -56,6 +56,8 @@ struct ManualCoverageTests {
         "screen.cameraAccess", "screen.comparison", "screen.everyTag", "screen.warning",
         // The When Sharing page and the share step of group G (#132): no topic claims them yet.
         "settings.whenSharing", "sheet.shareFlow",
+        // The Light Meter page (#184, group LM): its topic, light-meter, is behind its gate.
+        "sheet.lightMeter",
     ]
 
     /// Screens that have no "?" on purpose (20.4): the guide itself, and its last page, whose

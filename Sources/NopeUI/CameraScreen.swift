@@ -52,6 +52,13 @@ public struct CameraScreen<Viewfinder: View>: View {
     /// scrolling content under the first start's indicator (``QuickMenuListIsOpen``).
     @State private var quickMenuListIsOpen = false
 
+    /// The text size the camera keeps while Settings is open, or `nil` while it is closed (issue
+    /// #177).
+    @State private var heldTextSize: DynamicTypeSize?
+
+    /// The window's text size.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     /// Makes the live viewfinder for the model's preview source.
     private let viewfinder: (any CameraPreviewSource) -> Viewfinder
 
@@ -103,6 +110,11 @@ public struct CameraScreen<Viewfinder: View>: View {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        // Clean view and Night Mode hide the status bar and ask the Home indicator to hide, the
+        // picture keeps its place, and Night Mode draws its own time and battery in the band the
+        // bar leaves (issues #175, #176; ``SystemBarsModifier``). Inside night mode's style
+        // below, so the indicator is the night red and nothing else.
+        .systemBars(bars, battery: model.deviceStatus.battery)
         // The camera's first start: the launch screen's mark at the same point until the picture
         // arrives, then a fade (docs/design/LAUNCH-SCREEN.md, 6.3). Inside night mode's style, so
         // it is red from the first frame. In the scrolling layout it is told where the pinned row
@@ -121,6 +133,9 @@ public struct CameraScreen<Viewfinder: View>: View {
         // Nothing turns upright in a window that rotates with the device (iPad, or the inner
         // display of a foldable iPhone).
         .modifier(WindowUprightRotation())
+        // The Light Meter page shows the same live picture (issue #184); the app's viewfinder
+        // shares its one preview layer, so the page adds nothing to the capture session.
+        .environment(\.livePicture, LivePicture { AnyView(viewfinder($0)) })
         // The live viewfinder is always drawn here, behind the interface, in the frame the ready
         // camera reserves for it (``ViewfinderFrame``), so night mode's red multiply reaches only
         // nope.'s own interface. It is the same view in every mode: on a device a new viewfinder
@@ -179,6 +194,7 @@ public struct CameraScreen<Viewfinder: View>: View {
         }
         .onChange(of: showsSettings) { _, isPresenting in
             presentsSheet(isPresenting)
+            heldTextSize = isPresenting ? dynamicTypeSize : nil
             // Settings opens at its list again next time.
             if !isPresenting { settingsNavigation.reset() }
         }
@@ -208,9 +224,6 @@ public struct CameraScreen<Viewfinder: View>: View {
         }
         // Dark for the camera; first run, camera access declined and no camera follow the system.
         .windowAppearance(ScreenAppearance.of(model.state), isNightMode: settings.isNightModeOn)
-        // Night mode: the home indicator, a white system bar, fades away until the screen is
-        // touched.
-        .persistentSystemOverlays(settings.isNightModeOn ? .hidden : .automatic)
         // After a relaunch during Astro, night mode stays as it was and becomes the person's
         // (owner decision, 2026-11-18). The app does that at its own launch
         // (`CameraModel.forgetNightModeFromAstroAtLaunch`), not this screen, which the Lock Screen
@@ -233,6 +246,12 @@ public struct CameraScreen<Viewfinder: View>: View {
         // (starting and ready): first run, camera access declined and no camera show no photo
         // and are not covered.
         .privacyCover(PrivacyCoverRule.screen(for: model.state), isNightMode: settings.isNightModeOn)
+    }
+
+    /// What the screen does with the status bar and the Home indicator (``SystemBarsRule``).
+    private var bars: SystemBarsRule.Bars {
+        SystemBarsRule.bars(
+            on: SystemBarsRule.screen(for: model.state), isCleanView: model.isCleanView, isNightMode: settings.isNightModeOn)
     }
 
     /// Whether the viewfinder is drawn in night mode's red: night mode with Red Viewfinder on.
@@ -309,6 +328,13 @@ public struct CameraScreen<Viewfinder: View>: View {
                 presets: presets)
             // Settings over the camera holds the level's tap back.
             .environment(\.cameraIsCovered, showsSettings)
+            // While Settings is open the camera keeps the text size it had when Settings opened,
+            // so its layout rule's input doesn't change behind Settings (issue #177): an
+            // accessibility audit of Settings steps the text size through every size, and at the
+            // accessibility sizes the camera behind the iPad popover switched to its scrolling
+            // layout and back (docs/TESTING.md). A text size changed while Settings is open
+            // applies when it closes.
+            .environment(\.dynamicTypeSize, heldTextSize ?? dynamicTypeSize)
         }
     }
 }

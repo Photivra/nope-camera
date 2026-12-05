@@ -62,10 +62,10 @@ struct LockedCameraView: View {
             Color.black
                 .ignoresSafeArea()
                 .task {
-                    // No copy yet (the app hasn't run since it was installed): the defaults.
-                    if let snapshot = try? await OpenCameraIntent.appContext {
-                        settings.apply(snapshot)
-                    }
+                    // No copy yet (the app hasn't run since it was installed), or one that
+                    // can't be read: the first-launch settings, every optional detail removed and
+                    // signing off (issue #134).
+                    settings.applyLockScreenCopy(try? await OpenCameraIntent.appContext?.snapshot)
                     hasSettings = true
                 }
         }

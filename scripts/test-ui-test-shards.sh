@@ -759,19 +759,36 @@ case_runtime_add() { # case_runtime_add "name" "want exit" "want output text" "i
   [[ $4 == installed ]] && touch "$d/installed"
   [[ $6 == present ]] && touch "$d/device"
   [[ $4 == unanswered ]] && touch "$d/unanswered"
+  # A runtime with a file "$d/mounting" holding n is listed but not available or Ready for its
+  # first n reads after the download; a device created while "$d/bad-creates" holds n > 0 is
+  # unavailable (n counts down with each create).
   cat >"$d/xcrun" <<STUB
 #!/usr/bin/env bash
 echo "\$*" >>"$d/calls"
+ready=true state=Ready
+if [[ -e "$d/installed" && -s "$d/mounting" ]] && (( \$(cat "$d/mounting") > 0 )); then
+  ready=false state=Mounting
+  [[ \$* != *"list runtimes -j" ]] || echo \$(( \$(cat "$d/mounting") - 1 )) >"$d/mounting"
+fi
 case "\$*" in
   *"list runtimes -j")
     if [[ -e "$d/unanswered" ]]; then exit 1
     elif [[ -e "$d/installed" ]]; then
-      echo '{"runtimes": [{"platform": "iOS", "version": "26.5", "isAvailable": true, "identifier": "com.apple.CoreSimulator.SimRuntime.iOS-26-5"}]}'
+      echo '{"runtimes": [{"platform": "iOS", "version": "26.5", "isAvailable": '\$ready', "identifier": "com.apple.CoreSimulator.SimRuntime.iOS-26-5"}]}'
     else echo '{"runtimes": []}'; fi ;;
+  *"runtime list -j")
+    if [[ -e "$d/installed" ]]; then echo '{"X": {"runtimeIdentifier": "com.apple.CoreSimulator.SimRuntime.iOS-26-5", "state": "'\$state'"}}'
+    else echo '{}'; fi ;;
   *"list devices available -j")
     if [[ -e "$d/device" ]]; then echo '{"devices": {"com.apple.CoreSimulator.SimRuntime.iOS-26-5": [{"name": "iPhone 17 Pro", "udid": "OLD-1"}]}}'
     else echo '{"devices": {}}'; fi ;;
-  *"simctl create"*) touch "$d/device"; echo NEW-1 ;;
+  *"list devices -j")
+    if [[ -e "$d/unavailable" ]]; then a=false e='"availabilityError": "runtime profile not found", '; else a=true e=; fi
+    echo '{"devices": {"com.apple.CoreSimulator.SimRuntime.iOS-26-5": [{"name": "iPhone 17 Pro", '\$e'"isAvailable": '\$a', "udid": "NEW-1"}]}}' ;;
+  *"simctl create"*)
+    n=\$(cat "$d/bad-creates" 2>/dev/null || echo 0)
+    if (( n > 0 )); then touch "$d/unavailable"; echo \$(( n - 1 )) >"$d/bad-creates"; else rm -f "$d/unavailable"; fi
+    echo NEW-1 ;;
 esac
 STUB
   cat >"$d/xcodebuild" <<STUB
@@ -782,12 +799,16 @@ echo "xcodebuild \$*" >>"$d/calls"
 STUB
   chmod +x "$d/xcrun" "$d/xcodebuild"
   [[ -z ${CASE_RUNTIME_FIRST_USE:-} ]] || echo "$CASE_RUNTIME_FIRST_USE" >"$d/first-use"
+  [[ -z ${CASE_RUNTIME_MOUNTING:-} ]] || echo "$CASE_RUNTIME_MOUNTING" >"$d/mounting"
+  [[ -z ${CASE_RUNTIME_BAD_CREATES:-} ]] || echo "$CASE_RUNTIME_BAD_CREATES" >"$d/bad-creates"
   got=$(PATH="$d:$PATH" GITHUB_OUTPUT= SIMULATOR_FIRST_USE_FILE="$d/first-use" \
+    SIMULATOR_RUNTIME_READY_SECONDS=3 SIMULATOR_RUNTIME_POLL_SECONDS=1 \
     "$add_runtime" iOS 26.5 iPhone-17-Pro "iPhone 17 Pro" 2>&1) || status=$?
   # The first use of simctl is noted for the runtime wait, and an earlier note is kept.
   if [[ $status == "$want" ]] && grep -q "$text" <<<"$got" \
       && grep -Eq "^${CASE_RUNTIME_FIRST_USE:-[0-9]+}$" "$d/first-use" \
-      && { [[ -z ${CASE_RUNTIME_NEVER:-} ]] || ! grep -q -- "$CASE_RUNTIME_NEVER" "$d/calls"; }; then
+      && { [[ -z ${CASE_RUNTIME_NEVER:-} ]] || ! grep -q -- "$CASE_RUNTIME_NEVER" "$d/calls"; } \
+      && { [[ -z ${CASE_RUNTIME_CALLS:-} ]] || [[ $(grep -oE 'downloadPlatform|runtime list -j|simctl create|simctl delete' "$d/calls" | uniq | tr '\n' ';') == "$CASE_RUNTIME_CALLS" ]]; }; then
     echo "ok   $name"
   else
     echo "FAIL $name (exit $status): $got"; failures=$((failures + 1))
@@ -801,6 +822,16 @@ case_runtime_add "a download that fails twice fails the step" 1 "no iOS 26.5 Sim
 CASE_RUNTIME_FIRST_USE=1000 case_runtime_add "an earlier first use of simctl is kept" 0 "udid=OLD-1" installed works present
 CASE_RUNTIME_NEVER="downloadPlatform" case_runtime_add "a simctl call that fails twice says so and stops" 1 \
   "simctl list runtimes -j failed twice" unanswered works absent
+# Issue #211: the runtime is listed but not Ready when the download returns. The device is created
+# only after the wait, and a device created unavailable is deleted and created once more.
+CASE_RUNTIME_MOUNTING=2 CASE_RUNTIME_CALLS="downloadPlatform;runtime list -j;simctl create;" case_runtime_add \
+  "a runtime not ready after the download is waited for before the device is created" 0 "Simulator runtime ready after" missing works absent
+CASE_RUNTIME_MOUNTING=99 CASE_RUNTIME_NEVER="simctl create" case_runtime_add \
+  "a runtime that never becomes ready fails the step, with its state, and creates nothing" 1 "disk image Mounting; not available" missing works absent
+CASE_RUNTIME_BAD_CREATES=1 CASE_RUNTIME_CALLS="runtime list -j;simctl create;simctl delete;simctl create;" case_runtime_add \
+  "a device created unavailable is deleted and created once more" 0 "udid=NEW-1" installed works absent
+CASE_RUNTIME_BAD_CREATES=2 case_runtime_add "a device unavailable after two creates fails the step" 1 \
+  "is not available: runtime profile not found after it was created twice" installed works absent
 # The runtime and device the job added are recorded, and run again after the runtime went away
 # (issue #163) the script downloads it again and creates the device, instead of looking it up.
 d=$(mktemp -d)
@@ -811,15 +842,20 @@ case "\$*" in
     if [[ -e "$d/installed" ]]; then
       echo '{"runtimes": [{"platform": "watchOS", "version": "26.5", "isAvailable": true, "identifier": "com.apple.CoreSimulator.SimRuntime.watchOS-26-5"}]}'
     else echo '{"runtimes": [{"platform": "watchOS", "version": "26.5", "isAvailable": false, "identifier": "com.apple.CoreSimulator.SimRuntime.watchOS-26-5"}]}'; fi ;;
+  *"runtime list -j")
+    if [[ -e "$d/installed" ]]; then echo '{"X": {"runtimeIdentifier": "com.apple.CoreSimulator.SimRuntime.watchOS-26-5", "state": "Ready"}}'
+    else echo '{}'; fi ;;
   *"list devices available -j")
     if [[ -e "$d/device" ]]; then echo '{"devices": {"com.apple.CoreSimulator.SimRuntime.watchOS-26-5": [{"name": "Watch 11", "udid": "OLD-1"}]}}'
     else echo '{"devices": {}}'; fi ;;
-  *"simctl create"*) touch "$d/device"; echo "NEW-\$(date +%s%N)" ;;
+  *"list devices -j") echo '{"devices": {"com.apple.CoreSimulator.SimRuntime.watchOS-26-5": [{"name": "Watch 11", "isAvailable": true, "udid": "'\$(cat "$d/created")'"}]}}' ;;
+  *"simctl create"*) touch "$d/device"; echo "NEW-\$(date +%s%N)" | tee "$d/created" ;;
 esac
 STUB
 printf '%s\n' '#!/usr/bin/env bash' "echo download >>'$d/downloads'; touch '$d/installed'" >"$d/xcodebuild"
 chmod +x "$d/xcrun" "$d/xcodebuild"
 add() { PATH="$d:$PATH" GITHUB_OUTPUT= SIMULATOR_FIRST_USE_FILE="$d/first-use" SIMULATOR_ADDED_RUNTIMES_FILE="$d/record" \
+  SIMULATOR_RUNTIME_READY_SECONDS=3 SIMULATOR_RUNTIME_POLL_SECONDS=1 \
   "$add_runtime" watchOS 26.5 Apple-Watch-Series-11-46mm "Watch 11" 2>&1; }
 add >/dev/null
 check "the added runtime is recorded, with its download" "$(cat "$d/record")" \
@@ -897,6 +933,71 @@ check "the watch job adds the runtime and watch back before preparing again" "$(
 check "the watch job logs the Simulator's runtimes and devices" "$(grep -c 'xcrun stand-in: simctl \(runtime list\|list devices\)$' <<<"$out")" 2
 check "the watch job runs on the watch it added back" "$(grep -o 'id=W-2' "$d/xcodebuild-args")" id=W-2
 rm -rf "$d"
+
+# The iOS 26 unit tests (scripts/run-unit-tests-oldest-os.sh, issue #211). Stand-ins: the runtime
+# scripts record their calls; xcodebuild takes its outcome for each run from a list, one per line:
+# nodest (no matching destination, no test started), pass, testfail (a test started and failed),
+# builderr (a build error, no test started), unmount (a test started, then the runtime went away),
+# ineligible (the Simulator's OS is lower than the deployment target, no test started).
+case_unit() { # case_unit "name" "want exit" "want calls" "want setup output" "runs" [not ready before: 0|1]
+  local name=$1 want=$2 calls=$3 setup=$4 d status=0 got
+  d=$(mktemp -d); mkdir -p "$d/scripts" "$d/bin"
+  cp "$here/run-unit-tests-oldest-os.sh" "$here/with-timeout.sh" "$d/scripts/"
+  printf '%s\n' '#!/usr/bin/env bash' "echo add >>'$d/calls'; [[ ! -e '$d/add-fails' ]] || exit 1; echo udid=NEW-2" >"$d/scripts/add-simulator-runtime.sh"
+  printf '%s\n' '#!/usr/bin/env bash' "echo \"wait \$*\" | sed 's/ *\$//' >>'$d/calls'" \
+    "[[ \$1 != --not-ready || ! -s '$d/not-ready' ]] || { n=\$(cat '$d/not-ready'); echo \$((n - 1)) >'$d/not-ready'; (( n <= 0 )) || { echo 'iOS-26-5: disk image Mounting; not available'; exit 1; }; }" \
+    >"$d/scripts/wait-for-simulator-runtimes.sh"
+  printf '%s\n' '#!/usr/bin/env bash' 'case "$*" in *"list devices available"*) echo "    iPhone 17 Pro (OLD-1) (Shutdown)" ;; *) echo "xcrun stand-in: $*" ;; esac' >"$d/bin/xcrun"
+  printf '%s\n' "$5" >"$d/runs"
+  cat >"$d/bin/xcodebuild" <<STUB
+#!/usr/bin/env bash
+echo "xcodebuild \$(sed -n 's/.*-destination \([^ ]*\).*/\1/p' <<<"\$*")" >>"$d/calls"
+outcome=\$(head -1 "$d/runs"); sed -i '' 1d "$d/runs" 2>/dev/null || sed -i 1d "$d/runs"
+case \$outcome in
+  nodest) echo "xcodebuild: error: Unable to find a destination matching the provided destination specifier:"; exit 70 ;;
+  pass) echo "Test Case '-[NopeCoreTests.A testB]' started."; echo "Test Case '-[NopeCoreTests.A testB]' passed (0.1 seconds)." ;;
+  testfail) echo "◇ Test theSettingIsStored() started."; echo "✘ Test theSettingIsStored() failed"; exit 65 ;;
+  builderr) echo "error: cannot find 'x' in scope"; exit 65 ;;
+  unmount) echo "◇ Test theSettingIsStored() started."; echo "The iOS 26.5 simulator runtime is not available."; exit 65 ;;
+  ineligible)
+    id=\$(sed -n 's/.*-destination id=\([^ ]*\).*/\1/p' <<<"\$*")
+    echo "xcodebuild: error: Unable to find a destination matching the provided destination specifier:"
+    echo "		{ id:\$id }"
+    echo "	Ineligible destinations for the \"NopeKit-Package\" scheme:"
+    echo "		{ platform:iOS Simulator, id:\$id, OS:26.5, name:iPhone 17 Pro, error:iOS 26.5 is lower than deployment target of 27.0 }"
+    exit 70 ;;
+esac
+STUB
+  chmod +x "$d/scripts/"*.sh "$d/bin/"*
+  [[ ${6:-0} == 0 ]] || echo 1 >"$d/not-ready"
+  [[ -z ${CASE_UNIT_ADD_FAILS:-} ]] || touch "$d/add-fails"
+  : >"$d/output"
+  got=$(cd "$d" && PATH="$d/bin:$PATH" GITHUB_OUTPUT="$d/output" scripts/run-unit-tests-oldest-os.sh 26.5 iPhone-17-Pro "iPhone 17 Pro" OLD-1 \
+    "$d/DD" "$d/u.xcresult" 2>&1) || status=$?
+  local seen; seen=$(tr '\n' ';' <"$d/calls")
+  if [[ $status == "$want" && $seen == "$calls" && $(cat "$d/output") == "$setup" ]]; then echo "ok   $name"
+  else echo "FAIL $name (exit $status, calls $seen, output $(cat "$d/output")): $got"; failures=$((failures + 1)); fi
+  rm -rf "$d"
+}
+case_unit "iOS 26 unit tests: a pass runs once on the Simulator's identifier" 0 "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;xcodebuild id=OLD-1;" "" pass
+case_unit "iOS 26 unit tests: no destination first, found after the Simulator is added again" 0 \
+  "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;xcodebuild id=OLD-1;add;wait;xcodebuild id=NEW-2;" "" "$(printf 'nodest\npass')"
+case_unit "iOS 26 unit tests: no destination twice records setup failed" 1 \
+  "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;xcodebuild id=OLD-1;add;wait;xcodebuild id=NEW-2;" "setup=failed" "$(printf 'nodest\nnodest')"
+case_unit "iOS 26 unit tests: a test that started and failed isn't run again and isn't a setup failure" 65 \
+  "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;xcodebuild id=OLD-1;wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;" "" testfail
+case_unit "iOS 26 unit tests: a test failure after a missing destination isn't a setup failure" 65 \
+  "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;xcodebuild id=OLD-1;add;wait;xcodebuild id=NEW-2;wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;" "" "$(printf 'nodest\ntestfail')"
+case_unit "iOS 26 unit tests: a build error isn't run again and isn't a setup failure" 65 \
+  "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;xcodebuild id=OLD-1;wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;" "" builderr
+case_unit "iOS 26 unit tests: a runtime that goes away after a test started isn't run again and isn't a setup failure" 65 \
+  "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;xcodebuild id=OLD-1;wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;" "" unmount
+case_unit "iOS 26 unit tests: a deployment target above the Simulator's OS isn't run again and isn't a setup failure" 70 \
+  "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;xcodebuild id=OLD-1;wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;" "" ineligible
+case_unit "iOS 26 unit tests: a runtime not ready before the tests is added again first" 0 \
+  "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;add;xcodebuild id=NEW-2;" "" pass 1
+CASE_UNIT_ADD_FAILS=1 case_unit "iOS 26 unit tests: adding the Simulator again failing records setup failed" 1 \
+  "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;add;" "setup=failed" pass 1
 
 if [[ $failures -ne 0 ]]; then echo "$failures case(s) failed"; exit 1; fi
 echo "all UI test shard tests passed"
