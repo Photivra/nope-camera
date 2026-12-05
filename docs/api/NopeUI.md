@@ -6810,6 +6810,18 @@ How long, in seconds, the lens label of a pinch stays on the picture after the f
 lift: `LensPinchSwitcher.labelSeconds` (0.8 s). The app's UI tests lengthen it, so the
 accessibility audit can run with the label showing.
 
+## `EnvironmentValues/lockScreenCopyStatus`
+
+public, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+var lockScreenCopyStatus: LockScreenCopyStatus? { get set }
+```
+
+Whether the Lock Screen camera has the current settings copy (issue #134), for the notice in
+Settings; `nil` in the Lock Screen camera itself, which can't know a newer copy exists, and
+in previews.
+
 ## `EnvironmentValues/manualAvailability`
 
 internal, declared in `Sources/NopeUI/ManualHomeView.swift`
@@ -6843,6 +6855,18 @@ var manualOpenedFrom: String? { get set }
 The screen identifier whose "?" or Learn More opened the topic at the root of Help, or
 `nil` when Help was opened at its home page (5.2): such a topic has the All Help Topics row,
 and no button for the setting it was opened from.
+
+## `EnvironmentValues/nightStatusDate`
+
+public, declared in `Sources/NopeUI/NightStatusIndicator.swift`
+
+```swift
+var nightStatusDate: Date? { get set }
+```
+
+A fixed moment for the Night Mode indicator to show in place of the clock, or `nil` for
+the clock. Only the app's Debug builds set it, for the UI tests (`-NopeSimulatedClock`), so
+the indicator's label and its screenshot don't change with the minute.
 
 ## `EnvironmentValues/nopeSecondaryLabel`
 
@@ -10385,6 +10409,118 @@ internal, declared in `Sources/NopeUI/GuideView.swift`
 Called with a page of Settings when a link is chosen: the presenter closes the guide and
 opens Settings there.
 
+## `HeightCap`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor struct HeightCap
+```
+
+Lays out its content at its own height, but never taller than ``maxHeight``: a
+`frame(maxHeight:)` would take the whole height it is offered, so the notice would grow to half
+the page even for one line.
+
+## `HeightCap/body(content:)`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The content in the capped layout.
+
+- Parameter content: The content.
+
+## `HeightCap/init(maxHeight:)`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor init(maxHeight: CGFloat)
+```
+
+Creates the cap.
+
+- Parameter maxHeight: The most height, in points.
+
+## `HeightCap/maxHeight`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor let maxHeight: CGFloat
+```
+
+The most height, in points.
+
+## `HeightCapLayout`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+struct HeightCapLayout
+```
+
+The layout behind ``HeightCap``: offers its one subview at most ``maxHeight`` and takes the
+size the subview asks for.
+
+## `HeightCapLayout/init(maxHeight:)`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+init(maxHeight: CGFloat)
+```
+
+Creates the layout.
+
+- Parameter maxHeight: The most height, in points.
+
+## `HeightCapLayout/maxHeight`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+let maxHeight: CGFloat
+```
+
+The most height, in points.
+
+## `HeightCapLayout/placeSubviews(in:proposal:subviews:cache:)`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ())
+```
+
+Places the subview in the bounds.
+
+- Parameters:
+  - bounds: Where to place it.
+  - proposal: The size offered.
+  - subviews: The one subview.
+  - cache: Unused.
+
+## `HeightCapLayout/sizeThatFits(proposal:subviews:cache:)`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize
+```
+
+The subview's size for a height of at most ``maxHeight``.
+
+- Parameters:
+  - proposal: The size offered.
+  - subviews: The one subview.
+  - cache: Unused.
+- Returns: The size.
+
 ## `HiddenValueRow`
 
 internal, declared in `Sources/NopeUI/PhotoDetailsPrivacy.swift`
@@ -12499,6 +12635,255 @@ internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
 ```
 
 The lines.
+
+## `LockScreenCopyAnnouncements`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor struct LockScreenCopyAnnouncements
+```
+
+What VoiceOver says about the Lock Screen copy, once for the whole Settings stack rather than
+once a page (design, 9.4): the notice when it appears (at low priority), string 113 when a
+change is confirmed after it, and string 193 when Try Again didn't get through.
+
+## `LockScreenCopyAnnouncements/body(content:)`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The Settings stack, announcing.
+
+- Parameter content: The navigation stack.
+
+## `LockScreenCopyAnnouncements/init()`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the modifier; the status comes from the environment.
+
+## `LockScreenCopyNotice`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor struct LockScreenCopyNotice
+```
+
+The notice at the top of a Settings page while the Lock Screen camera hasn't received a change
+(issue #134; design, release-1.1.md, 9.2 to 9.4; figure `settings-copy-and-cover.svg`, panel A).
+
+An amber triangle and the sentence, then Try Again, on the row fill of Settings with the
+warning chip's outline. It is not an alert and can't be dismissed: it goes when a hand-off is
+confirmed. It takes at most ``maxHeight``; when the words need more, the sentence scrolls
+inside it and the button stays in view, so a Settings row can always be reached. VoiceOver
+reads it as one element, "Warning." then the sentence, followed by the button.
+
+## `LockScreenCopyNotice/body`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The triangle, the sentence and the button.
+
+## `LockScreenCopyNotice/cause`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor let cause: LockScreenCopyStatus.Cause
+```
+
+Why the copy wasn't received.
+
+## `LockScreenCopyNotice/init(status:cause:maxHeight:)`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor init(status: LockScreenCopyStatus, cause: LockScreenCopyStatus.Cause, maxHeight: CGFloat)
+```
+
+Creates the notice.
+
+- Parameters:
+  - status: The status to show.
+  - cause: Why the copy wasn't received.
+  - maxHeight: The most height the notice may take, in points.
+
+## `LockScreenCopyNotice/maxHeight`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor let maxHeight: CGFloat
+```
+
+The most height the notice may take, in points: half the page under the bar.
+
+## `LockScreenCopyNotice/status`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor let status: LockScreenCopyStatus
+```
+
+The status to show.
+
+## `LockScreenCopyNoticeInset`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor struct LockScreenCopyNoticeInset
+```
+
+Pins the Lock Screen copy notice under the navigation bar of a Settings page while it shows
+(design, 9.3, "Where it sits"), above the page, which scrolls below it; the page's own file is
+not changed. It fades in and out, at once with Reduce Motion, and never slides the page.
+
+## `LockScreenCopyNoticeInset/body(content:)`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The page, with the notice above it while it shows.
+
+- Parameter content: The page.
+
+## `LockScreenCopyNoticeInset/init()`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the modifier; the status comes from the environment.
+
+## `LockScreenCopyText`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+enum LockScreenCopyText
+```
+
+The words of the Lock Screen copy notice (design, release-1.1.md, 9 and 39.1: strings 111,
+112, 113, 191, 192 and 193).
+
+## `LockScreenCopyText/notReceived`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+static let notReceived: LocalizedStringResource
+```
+
+String 111: a change that hasn't arrived.
+
+## `LockScreenCopyText/received`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+static let received: LocalizedStringResource
+```
+
+String 113: said once when a hand-off is confirmed while the notice shows.
+
+## `LockScreenCopyText/sentence(for:)`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+static func sentence(for cause: LockScreenCopyStatus.Cause) -> LocalizedStringResource
+```
+
+The notice's sentence for a cause.
+
+- Parameter cause: Why the copy wasn't received.
+- Returns: String 112 for a copy over the limit, string 111 otherwise.
+
+## `LockScreenCopyText/stillNotReceived`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+static let stillNotReceived: LocalizedStringResource
+```
+
+String 193: said once when Try Again didn't get through.
+
+## `LockScreenCopyText/tooLarge`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+static let tooLarge: LocalizedStringResource
+```
+
+String 112: a copy over the system's limit.
+
+## `LockScreenCopyText/tryAgain`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+static let tryAgain: LocalizedStringResource
+```
+
+The button that hands the copy over again.
+
+## `LockScreenCopyText/tryAgainHint`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+static let tryAgainHint: LocalizedStringResource
+```
+
+String 192: Try Again's VoiceOver hint.
+
+## `LockScreenCopyText/trying`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+static let trying: LocalizedStringResource
+```
+
+String 191: the button while its retry runs.
+
+## `LockScreenCopyText/warning(_:)`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+static func warning(_ sentence: String) -> String
+```
+
+The notice's VoiceOver label: the warning first, then the sentence (design, 9.4).
+
+- Parameter sentence: String 111 or 112.
+- Returns: The label.
 
 ## `MagnifierText`
 
@@ -16681,6 +17066,104 @@ internal, declared in `Sources/NopeUI/NightSearchField.swift`
 ```
 
 The search text.
+
+## `NightStatusIndicator`
+
+internal, declared in `Sources/NopeUI/NightStatusIndicator.swift`
+
+```swift
+@MainActor struct NightStatusIndicator
+```
+
+Night Mode's own time and battery, drawn in red in the band the hidden status bar leaves
+(issue #176; `docs/design/release-1.1.md`, section 31; figure `release-1.1/night-status.html`).
+
+The time is at the leading side and the battery at the trailing side, where the system showed
+them: on a phone with a Dynamic Island or a notch each part is centered in the outer third of
+its side, otherwise each is 16 points from its edge (`NightStatus.placement(topInset:isPhone:)`).
+Right to left the two sides swap, as in the system's bar. The parts are vertically centered in
+the band, never cover the picture, a warning or a control, and never wrap: a part that would be
+wider than its share or taller than the band is scaled down to fit.
+
+It draws in the foreground style night mode sets (white, shown as the night red by
+``NightModeStyle``), so nothing in it can be another color, whatever theme is chosen.
+
+VoiceOver reads one static element (string 175), with no value, hint or action, and isn't told
+when the minute changes. At the accessibility text sizes a touch and hold shows the same words
+in the Large Content Viewer.
+
+The time is drawn by `TimelineView(.everyMinute)` only while the indicator is on screen, and
+drawn again when the system's clock, time zone or 12- or 24-hour setting changes; the battery
+is the reading the camera already keeps (`DeviceStatus`), refreshed on the system's change
+notifications. Nothing polls (AGENTS.md, "Battery").
+
+## `NightStatusIndicator/bandHeight`
+
+internal, declared in `Sources/NopeUI/NightStatusIndicator.swift`
+
+```swift
+@MainActor let bandHeight: CGFloat
+```
+
+The band's height: the window's kept top inset (`KeptTopInset`), in points.
+
+## `NightStatusIndicator/battery`
+
+internal, declared in `Sources/NopeUI/NightStatusIndicator.swift`
+
+```swift
+@MainActor let battery: BatteryReading?
+```
+
+The battery as the device reports it, or `nil` when unknown.
+
+## `NightStatusIndicator/body`
+
+internal, declared in `Sources/NopeUI/NightStatusIndicator.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The indicator.
+
+## `NightStatusIndicator/init(battery:bandHeight:isPhone:)`
+
+internal, declared in `Sources/NopeUI/NightStatusIndicator.swift`
+
+```swift
+@MainActor init(battery: BatteryReading?, bandHeight: CGFloat, isPhone: Bool)
+```
+
+Creates the indicator.
+
+- Parameters:
+  - battery: The battery as the device reports it, or `nil` when unknown.
+  - bandHeight: The band's height, in points.
+  - isPhone: Whether the window is a phone's.
+
+## `NightStatusIndicator/isPhone`
+
+internal, declared in `Sources/NopeUI/NightStatusIndicator.swift`
+
+```swift
+@MainActor let isPhone: Bool
+```
+
+Whether the window is a phone's, for the placement.
+
+## `NightStatusIndicator/label(for:)`
+
+internal, declared in `Sources/NopeUI/NightStatusIndicator.swift`
+
+```swift
+@MainActor static func label(for status: NightStatus) -> String
+```
+
+The VoiceOver label (string 175): the time with the battery and whether it is charging,
+or the time alone while the level is unknown.
+
+- Parameter status: What the indicator shows.
 
 ## `NightStyle`
 
@@ -31410,6 +31893,79 @@ internal, declared in `Sources/NopeUI/PhotoDetailsSummary.swift`
 
 The words.
 
+## `SystemBarsModifier`
+
+internal, declared in `Sources/NopeUI/NightStatusIndicator.swift`
+
+```swift
+@MainActor struct SystemBarsModifier
+```
+
+Applies `SystemBarsRule` to a screen: hides the status bar and asks the Home indicator to
+hide as the rule says, keeps the top inset the screen had with the bar so nothing moves, and
+draws Night Mode's own time and battery (``NightStatusIndicator``) in the band the bar leaves
+(issues #175, #176; `docs/design/release-1.1.md`, sections 30.2 and 31).
+
+Apply it inside ``NightModeStyle``, so the indicator is drawn in the night red. The camera
+screen applies it with `SystemBarsRule.Screen.camera`; the Last Photo viewer applies it with
+`SystemBarsRule.Screen.viewer`.
+
+- The Home indicator is only asked to hide (`persistentSystemOverlays(.hidden)`): iOS fades it
+  after the last touch, and the system's edge gestures are never deferred.
+- The status bar hides only once the top inset it takes is known for the window
+  (`KeptTopInset.knowsInsetWithStatusBar`), so on a device whose safe area shrinks when the
+  bar hides, the first layout of Start in Clean View and the first after a turn in clean view
+  keep the bar for the one layout that measures it.
+- A sheet over the screen doesn't set the bars itself; on iPhone the system keeps the
+  screen's choice while a sheet is over it (`SystemBarsUITests`).
+
+## `SystemBarsModifier/bars`
+
+internal, declared in `Sources/NopeUI/NightStatusIndicator.swift`
+
+```swift
+@MainActor let bars: SystemBarsRule.Bars
+```
+
+What the screen does with the bars.
+
+## `SystemBarsModifier/battery`
+
+internal, declared in `Sources/NopeUI/NightStatusIndicator.swift`
+
+```swift
+@MainActor let battery: BatteryReading?
+```
+
+The battery for the night status, or `nil` when unknown.
+
+## `SystemBarsModifier/body(content:)`
+
+internal, declared in `Sources/NopeUI/NightStatusIndicator.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The screen with the bars applied.
+
+- Parameter content: The screen.
+
+## `SystemBarsModifier/init(bars:battery:)`
+
+internal, declared in `Sources/NopeUI/NightStatusIndicator.swift`
+
+```swift
+@MainActor init(bars: SystemBarsRule.Bars, battery: BatteryReading?)
+```
+
+Creates the modifier.
+
+- Parameters:
+  - bars: What the screen does with the bars.
+  - battery: The battery for the night status, or `nil` when unknown.
+
 ## `TagNumberContent`
 
 internal, declared in `Sources/NopeUI/PhotoDetailsTags.swift`
@@ -32152,6 +32708,33 @@ and gives it the busy hint during a series.
   - hint: The control's own VoiceOver hint, such as the reason for "No RAW", or `nil`.
 - Returns: The view.
 
+## `View/lockScreenCopyAnnouncements()`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor func lockScreenCopyAnnouncements() -> some View
+
+```
+
+The Lock Screen copy announcements on the Settings stack
+(``LockScreenCopyAnnouncements``).
+
+- Returns: The stack, announcing.
+
+## `View/lockScreenCopyNotice()`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor func lockScreenCopyNotice() -> some View
+
+```
+
+The Lock Screen copy notice on a Settings page (``LockScreenCopyNoticeInset``).
+
+- Returns: The page with the notice.
+
 ## `View/manualDestinations(_:)`
 
 internal, declared in `Sources/NopeUI/ManualHomeView.swift`
@@ -32353,6 +32936,21 @@ Adds what the shutter does in the current drive mode, or with the astro helper o
 its VoiceOver value.
 
 - Parameter model: The camera model.
+
+## `View/systemBars(_:battery:)`
+
+internal, declared in `Sources/NopeUI/NightStatusIndicator.swift`
+
+```swift
+@MainActor func systemBars(_ bars: SystemBarsRule.Bars, battery: BatteryReading?) -> some View
+
+```
+
+Applies `SystemBarsRule` to the screen (`SystemBarsModifier`).
+
+- Parameters:
+  - bars: What the screen does with the bars, from `SystemBarsRule.bars(on:isCleanView:isNightMode:)`.
+  - battery: The battery for Night Mode's indicator, or `nil` when unknown.
 
 ## `View/tracksLensBusy(_:)`
 

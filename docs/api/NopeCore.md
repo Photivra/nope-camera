@@ -15771,6 +15771,179 @@ static let standard: KeepScreenOnRule
 
 The times of the design: 1, 2 or 5 minutes, 30 seconds and 30 minutes.
 
+## `KeptTopInset`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+struct KeptTopInset
+```
+
+The top inset the camera keeps while the status bar is hidden, so the picture does not move
+(issue #175; `docs/design/release-1.1.md`, section 30.2, "The picture does not move").
+
+On a device whose safe area shrinks when the status bar hides, the camera would otherwise lay
+itself out higher in clean view and lower again when the controls return. The camera keeps the
+larger of the inset it remembered with the bar showing and the current one. A remembered
+inset belongs to one window size, so an inset from another size is never kept: a rotation or a
+resized window to a size not measured yet has none until the bar is shown in it, and a size
+measured before keeps its own (turning an iPhone and back in clean view). Sizes are compared in
+whole points, so a fraction of a point from layout is the same window. On a device whose safe
+area does not change (a Dynamic Island or a notch), the two are equal and nothing is added.
+
+An inset that is still there while the bar is hidden is not the bar's (it is the island's or
+the notch's), so it is remembered as it is. Otherwise a window size first seen with the bar
+hidden would wait for the bar to change the inset, which on such a device it never does, and
+the bar would stay.
+
+```swift
+var kept = KeptTopInset()
+kept.update(windowSize: Size(width: 820, height: 1180), inset: 24, isStatusBarHidden: false)
+kept.update(windowSize: Size(width: 820, height: 1180), inset: 0, isStatusBarHidden: true)
+kept.extraInset  // 24: the camera adds what the hidden bar took away
+```
+
+## `KeptTopInset/Size`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+struct Size
+```
+
+A window's size, in points.
+
+## `KeptTopInset/Size/height`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+let height: Double
+```
+
+The height, in points.
+
+## `KeptTopInset/Size/init(width:height:)`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+init(width: Double, height: Double)
+```
+
+Creates a size.
+
+- Parameters:
+  - width: The width, in points.
+  - height: The height, in points.
+
+## `KeptTopInset/Size/width`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+let width: Double
+```
+
+The width, in points.
+
+## `KeptTopInset/currentInset`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+var currentInset: Double { get }
+```
+
+The current top inset of the safe area, in points.
+
+## `KeptTopInset/extraInset`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+var extraInset: Double { get }
+```
+
+What the camera adds above its content to keep ``keptInset``, in points: zero while the
+bar shows, or on a device whose safe area does not change.
+
+## `KeptTopInset/init()`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+init()
+```
+
+Creates the rule with nothing remembered.
+
+## `KeptTopInset/keptInset`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+var keptInset: Double { get }
+```
+
+The top inset the camera lays itself out with: the larger of the remembered inset and the
+current one, in points.
+
+## `KeptTopInset/knowsInsetWithStatusBar`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+var knowsInsetWithStatusBar: Bool { get }
+```
+
+Whether the inset with the status bar showing is known for the current window size, so the
+bar may hide without moving the picture. Until it is (the first layout of Start in Clean
+View, or the first in a window size not measured yet), the camera keeps the bar for the one
+layout that measures it.
+
+## `KeptTopInset/rememberedInset`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+var rememberedInset: Double? { get }
+```
+
+The top inset measured with the status bar showing in ``windowSize``, in points, or `nil`
+while none was measured in this window size.
+
+## `KeptTopInset/update(windowSize:inset:isStatusBarHidden:)`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+mutating func update(windowSize: Size, inset: Double, isStatusBarHidden: Bool)
+```
+
+Takes a new measurement of the window and its safe area.
+
+The window size is rounded to whole points. With the status bar showing, the inset is
+remembered for this window size, never smaller than one remembered before in it. With the
+bar hidden, in a window size with none remembered yet, an inset above zero is remembered:
+hiding the bar left it, so the bar would not add to it. An inset of zero with the bar
+hidden says nothing about the bar.
+
+- Parameters:
+  - windowSize: The window's size, in points.
+  - inset: The safe area's top inset now, in points.
+  - isStatusBarHidden: Whether the status bar is hidden now.
+
+## `KeptTopInset/windowSize`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+var windowSize: Size? { get }
+```
+
+The current window size, in whole points, or `nil` before the first update.
+
 ## `Lens`
 
 public, declared in `Sources/NopeCore/Lens.swift`
@@ -18840,6 +19013,540 @@ access is allowed; otherwise they stop and ``latestLocation`` is cleared.
 - Parameters:
   - isOn: Whether the Location switch is on.
   - cameraIsRunning: Whether the camera session is running.
+
+## `LockScreenCopyHandOff`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+@MainActor protocol LockScreenCopyHandOff
+```
+
+Hands the Lock Screen camera its copy of the settings, and reads back what it holds
+(issue #134).
+
+The app's implementation writes and reads the `appContext` of its `CameraCaptureIntent`
+(App Intents, iOS 18), which the Lock Screen camera reads when it opens; Debug builds can
+replace it for the UI tests (`-NopeSimulatedHandOff`). Tests use a fake.
+
+## `LockScreenCopyHandOff/readBack()`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+@MainActor func readBack() async throws -> NopeSettingsSnapshot?
+```
+
+Reads back the copy the Lock Screen camera would open with.
+
+- Returns: The copy, or `nil` when there is none.
+- Throws: When the copy can't be read back at all, so the hand-off can't be confirmed.
+
+## `LockScreenCopyHandOff/send(_:)`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+@MainActor func send(_ snapshot: NopeSettingsSnapshot) async throws
+```
+
+Hands the copy over, replacing the one the Lock Screen camera had.
+
+- Parameter snapshot: The copy, already checked against
+  ``NopeSettingsSnapshot/appContextLimit`` in its ``LockScreenSettingsCopy`` encoding.
+- Throws: Any error from the system; the Lock Screen camera then keeps the copy it had.
+
+## `LockScreenCopyOutcome`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+enum LockScreenCopyOutcome
+```
+
+How one hand-off of the settings copy ended (issue #134; docs/plans/1.1.0.md, 3.11).
+
+## `LockScreenCopyOutcome/confirmed`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+case confirmed
+```
+
+The copy was read back and is what was sent.
+
+## `LockScreenCopyOutcome/handOver(_:using:)`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+@MainActor static func handOver(_ makeSnapshot: @MainActor () throws -> NopeSettingsSnapshot, using handOff: any LockScreenCopyHandOff) async -> LockScreenCopyOutcome
+```
+
+Makes a copy of the settings, checks its size, hands it over and reads it back.
+
+A copy over ``NopeSettingsSnapshot/appContextLimit`` is never sent, not even in part
+(the plan's decision 43): a partial copy is another out-of-date copy.
+
+- Parameters:
+  - makeSnapshot: Makes the copy (``NopeSettings/makeSnapshot()``).
+  - handOff: Sends it and reads it back.
+- Returns: How the hand-off ended.
+
+## `LockScreenCopyOutcome/notReceived(_:)`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+case notReceived(LockScreenCopyStatus.Cause)
+```
+
+The Lock Screen camera doesn't have this copy.
+
+## `LockScreenCopyOutcome/unconfirmed`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+case unconfirmed
+```
+
+The copy was sent without an error, but it can't be read back, so nothing is known
+about whether it arrived. Settings shows nothing for it: a notice would follow every
+change, and "hasn't received" is said only when a read-back showed it (design,
+release-1.1.md, 9.3 and 40).
+
+## `LockScreenCopyStatus`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+@MainActor final class LockScreenCopyStatus
+```
+
+Whether the Lock Screen camera has the person's current settings, as far as the app knows
+(issue #134; docs/plans/1.1.0.md, 3.11; design, release-1.1.md, 9.3).
+
+The Lock Screen camera can't read the App Group, so the app hands it a copy after every
+change (``settingsDidChange()``), each time the app returns to the foreground
+(``returnedToForeground()``) and when the person taps Try Again (``tryAgain()``). Each
+hand-off is read back and compared with what was sent. Settings shows a notice while
+``state`` is ``State/notReceived(_:)``; the notice is drawn from this object and holds no
+rule of its own.
+
+- Hand-offs run one at a time. One that is still running when the next one starts is
+  replaced: the next waits for it, then sends the settings as they are, and only the newest
+  decides the state. One replaced before it began sends nothing.
+- The state changes only when a hand-off has finished, never while it runs, so no notice
+  flashes up on a change (``isChecking``).
+- A failed or oversized hand-off is never reported as current.
+
+```swift
+let status = LockScreenCopyStatus(settings: settings, handOff: handOff)
+status.settingsDidChange()
+```
+
+## `LockScreenCopyStatus/Announcement`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+struct Announcement
+```
+
+Something VoiceOver says once, beyond the notice itself, which the interface announces
+when it appears.
+
+## `LockScreenCopyStatus/Announcement/Kind`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+enum Kind
+```
+
+What to say.
+
+## `LockScreenCopyStatus/Announcement/Kind/received`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+case received
+```
+
+A hand-off was confirmed while the notice was shown (string 113).
+
+## `LockScreenCopyStatus/Announcement/Kind/stillNotReceived`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+case stillNotReceived
+```
+
+Try Again ended with the copy still not received (string 193).
+
+## `LockScreenCopyStatus/Announcement/kind`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+let kind: Kind
+```
+
+What to say.
+
+## `LockScreenCopyStatus/Announcement/sequence`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+let sequence: Int
+```
+
+Counts announcements, so the same kind twice in a row is still a change.
+
+## `LockScreenCopyStatus/Cause`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+enum Cause
+```
+
+Why the Lock Screen camera doesn't have the current copy.
+
+## `LockScreenCopyStatus/Cause/handOffFailed`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+case handOffFailed
+```
+
+The copy couldn't be made or handed over: the system threw.
+
+## `LockScreenCopyStatus/Cause/readBackDiffers`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+case readBackDiffers
+```
+
+The copy read back isn't what was sent.
+
+## `LockScreenCopyStatus/Cause/readBackEmpty`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+case readBackEmpty
+```
+
+Nothing was read back after the hand-off.
+
+## `LockScreenCopyStatus/Cause/tooLarge`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+case tooLarge
+```
+
+The copy is over the system's limit (``NopeSettingsSnapshot/appContextLimit``), so
+nothing was sent.
+
+## `LockScreenCopyStatus/State`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+enum State
+```
+
+What Settings shows.
+
+## `LockScreenCopyStatus/State/current`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+case current
+```
+
+The last hand-off was confirmed, or none was made yet in this launch. Settings shows
+nothing.
+
+## `LockScreenCopyStatus/State/notReceived(_:)`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+case notReceived(Cause)
+```
+
+The Lock Screen camera doesn't have the current copy. Settings shows the notice with
+Try Again.
+
+## `LockScreenCopyStatus/State/sentUnconfirmed`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+case sentUnconfirmed
+```
+
+The last hand-off returned without an error and couldn't be read back
+(``LockScreenCopyOutcome/unconfirmed``). Settings shows nothing.
+
+## `LockScreenCopyStatus/announcement`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+@MainActor var announcement: Announcement? { get set }
+```
+
+The last announcement, or `nil` before the first.
+
+## `LockScreenCopyStatus/init(handOff:makeSnapshot:)`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+@MainActor init(handOff: any LockScreenCopyHandOff, makeSnapshot: @escaping @MainActor () throws -> NopeSettingsSnapshot)
+```
+
+Creates the status.
+
+- Parameters:
+  - handOff: Sends the copy and reads it back.
+  - makeSnapshot: Makes the copy to hand over.
+
+## `LockScreenCopyStatus/init(settings:handOff:)`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+@MainActor convenience init(settings: NopeSettings, handOff: any LockScreenCopyHandOff)
+```
+
+Creates the status for a settings object.
+
+- Parameters:
+  - settings: The settings to copy.
+  - handOff: Sends the copy and reads it back.
+
+## `LockScreenCopyStatus/isChecking`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+@MainActor var isChecking: Bool { get set }
+```
+
+Whether a hand-off or its read-back is running. Nothing on screen changes for it.
+
+## `LockScreenCopyStatus/isTryingAgain`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+@MainActor var isTryingAgain: Bool { get set }
+```
+
+Whether a hand-off started by Try Again is running: the button reads "Trying…" and is
+disabled.
+
+## `LockScreenCopyStatus/returnedToForeground()`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+@discardableResult @MainActor func returnedToForeground() -> Task<Void, Never>
+```
+
+Hands the copy over again when the app returns to the foreground: a retry while the notice
+shows, and the confirmation of a change a Control Center control handed over itself.
+
+- Returns: The hand-off's task.
+
+## `LockScreenCopyStatus/settingsDidChange()`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+@discardableResult @MainActor func settingsDidChange() -> Task<Void, Never>
+```
+
+Hands the copy over after a settings change, in the app or in a control.
+
+- Returns: The hand-off's task, which tests can wait for.
+
+## `LockScreenCopyStatus/showsNotice`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+@MainActor var showsNotice: Bool { get }
+```
+
+Whether Settings shows the notice.
+
+## `LockScreenCopyStatus/state`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+@MainActor var state: State { get set }
+```
+
+What Settings shows.
+
+## `LockScreenCopyStatus/tryAgain()`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+@discardableResult @MainActor func tryAgain() -> Task<Void, Never>?
+```
+
+Try Again: hands the copy over again. Ignored while a Try Again is already running.
+
+- Returns: The hand-off's task, or `nil` when one is already running.
+
+## `LockScreenSettingsCopy`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+struct LockScreenSettingsCopy
+```
+
+The settings copy as the Lock Screen camera's `appContext` holds it: the snapshot's values
+compressed with zlib (Foundation, `NSData.compressed(using:)`), with their length and a
+checksum, so the full copy stays well under half of Apple's four KB (issue #134). Uncompressed,
+every setting at its longest value was about 2.5 KB once encoded, over the half the size test
+allows.
+
+Foundation's zlib form is a bare deflate stream with no checksum of its own, and a damaged
+stream can still decompress to a property list with other values. So the copy carries the
+length and a checksum of the values, and one that doesn't match is unreadable: the Lock Screen
+camera then uses its first-launch settings (``NopeSettings/applyLockScreenCopy(_:)``), never
+values nobody chose. The checksum finds damage; it is not a signature.
+
+It reads the uncompressed form of 1.0.0 too (a ``NopeSettingsSnapshot`` encoded as is), so after
+an update the Lock Screen camera keeps the copy it had until the app hands it a new one. The
+two forms share no key: a copy with `CodingKeys.compressed` is the compressed form, and any
+other is read as 1.0.0's or not at all. 1.0.0's Lock Screen camera finds no key it knows in
+the compressed form, so it would use its first-launch settings. What the copy holds is
+unchanged: the same values as ``NopeSettings/makeSnapshot()``.
+
+## `LockScreenSettingsCopy/Unreadable`
+
+internal, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+struct Unreadable
+```
+
+The error for compressed values that can't be decompressed, or that don't have the length
+and checksum the copy states.
+
+## `LockScreenSettingsCopy/Unreadable/init()`
+
+internal, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+init()
+```
+
+Creates the error.
+
+## `LockScreenSettingsCopy/checksum(_:)`
+
+internal, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+static func checksum(_ values: Data) -> Int64
+```
+
+A checksum of the values: 64-bit FNV-1a, as a signed number so every encoder can hold it.
+
+- Parameter values: The values before compression.
+- Returns: The checksum.
+
+## `LockScreenSettingsCopy/encode(to:)`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+func encode(to encoder: any Encoder) throws
+```
+
+Writes the compressed form.
+
+- Parameter encoder: The encoder.
+- Throws: An error from the compression or the encoder.
+
+## `LockScreenSettingsCopy/encodedSize()`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+func encodedSize() throws -> Int
+```
+
+The size once encoded as JSON, the larger of the two encodings an `appContext` may use,
+in bytes: the compressed values, their length and checksum, as they are sent. Compare it
+with ``NopeSettingsSnapshot/appContextLimit``.
+
+- Returns: The size in bytes.
+- Throws: An `EncodingError` if the copy can't be encoded.
+
+## `LockScreenSettingsCopy/init(_:)`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+init(_ snapshot: NopeSettingsSnapshot)
+```
+
+Wraps a snapshot.
+
+- Parameter snapshot: The settings to carry.
+
+## `LockScreenSettingsCopy/init(from:)`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+init(from decoder: any Decoder) throws
+```
+
+Reads the compressed form, or the uncompressed form of 1.0.0.
+
+The compressed values are at most ``NopeSettingsSnapshot/appContextLimit`` bytes, as
+nothing larger is ever sent; more is refused before it is decompressed, which bounds what
+decompression can produce (deflate expands at most about 1,000 times, so about 4 MB).
+
+- Parameter decoder: The decoder.
+- Throws: A `DecodingError` when neither form is there, or ``Unreadable`` when the
+  compressed values are too large, can't be decompressed, or don't match their length and
+  checksum.
+
+## `LockScreenSettingsCopy/snapshot`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+let snapshot: NopeSettingsSnapshot
+```
+
+The settings it carries.
 
 ## `LockedMetadata`
 
@@ -24941,6 +25648,259 @@ case wholeFrame
 
 The whole frame.
 
+## `NightStatus`
+
+public, declared in `Sources/NopeCore/NightStatus.swift`
+
+```swift
+struct NightStatus
+```
+
+What the app's own Night Mode indicator shows in place of the status bar: the time and the
+battery, in red (issue #176; `docs/design/release-1.1.md`, section 31).
+
+Night Mode hides the status bar on the camera and in the Last Photo viewer
+(``SystemBarsRule``), because the system draws it white. The indicator gives back the two
+things a person reads there at night:
+
+- the time, with hour and minute, in the locale's short time, following the person's 12- or
+  24-hour setting even where it differs from the locale's default, and in the locale's own
+  digits; no seconds and no date;
+- the battery as the reported level rounded to the nearest 5%, with whether the device is
+  plugged in. A level above 0 that would round to 0 shows 5%. Where the level is unknown (the
+  Simulator, the Lock Screen camera, which reads no battery) or the device has no battery,
+  only the time is shown.
+
+No signal strength: an app cannot read it. Low Power Mode has no sign of its own, because the
+system marks it in yellow, which Night Mode cannot show; the Battery Low warning is separate.
+
+The values are read on the device and only drawn; nothing is stored (AGENTS.md, "Nothing
+tracks you").
+
+```swift
+let status = NightStatus(
+    date: .now, battery: BatteryReading(level: 0.45, isCharging: false, isLowPowerMode: false),
+    locale: .autoupdatingCurrent, timeZone: .autoupdatingCurrent)
+status.time            // "10:42 PM"
+status.batteryPercent  // 45
+```
+
+## `NightStatus/Placement`
+
+public, declared in `Sources/NopeCore/NightStatus.swift`
+
+```swift
+enum Placement
+```
+
+Where the two parts of the indicator sit across the band.
+
+## `NightStatus/Placement/margins`
+
+public, declared in `Sources/NopeCore/NightStatus.swift`
+
+```swift
+case margins
+```
+
+The time a margin from the leading edge and the battery a margin from the trailing edge
+(`NopeSpace.m`, 16 points): on iPad, and on a phone without an island or notch.
+
+## `NightStatus/Placement/outerThirds`
+
+public, declared in `Sources/NopeCore/NightStatus.swift`
+
+```swift
+case outerThirds
+```
+
+Each part centered in the outer third of the width on its side, clear of the Dynamic
+Island or notch and of the screen's rounded corners.
+
+## `NightStatus/Spoken`
+
+public, declared in `Sources/NopeCore/NightStatus.swift`
+
+```swift
+enum Spoken
+```
+
+Which of the three forms of its VoiceOver label (string 175) the indicator reads.
+
+## `NightStatus/Spoken/battery(time:percent:)`
+
+public, declared in `Sources/NopeCore/NightStatus.swift`
+
+```swift
+case battery(time: String, percent: Int)
+```
+
+"10:42 PM, battery 45 percent".
+
+## `NightStatus/Spoken/charging(time:percent:)`
+
+public, declared in `Sources/NopeCore/NightStatus.swift`
+
+```swift
+case charging(time: String, percent: Int)
+```
+
+"22:42, battery 80 percent, charging".
+
+## `NightStatus/Spoken/time(_:)`
+
+public, declared in `Sources/NopeCore/NightStatus.swift`
+
+```swift
+case time(String)
+```
+
+"10:42 PM": the level is unknown, so the time alone.
+
+## `NightStatus/barWidth(percent:insideWidth:minimumWidth:)`
+
+public, declared in `Sources/NopeCore/NightStatus.swift`
+
+```swift
+static func barWidth(percent: Int, insideWidth: Double, minimumWidth: Double = minimumBarWidth) -> Double
+```
+
+The width of the battery outline's inner bar: the level's share of the inside, never
+narrower than ``minimumBarWidth`` (scaled with the outline) while the level is above 0.
+
+- Parameters:
+  - percent: The level shown, in percent.
+  - insideWidth: The width inside the outline's inset, in points.
+  - minimumWidth: The narrowest bar for a level above 0, in points: ``minimumBarWidth``
+    scaled as the outline is.
+- Returns: The bar's width, in points; 0 for a level of 0.
+
+## `NightStatus/batteryPercent`
+
+public, declared in `Sources/NopeCore/NightStatus.swift`
+
+```swift
+let batteryPercent: Int?
+```
+
+The battery level shown, in percent and in steps of ``percentStep``, or `nil` when it is
+unknown or the device has no battery: then only the time is shown.
+
+## `NightStatus/init(date:battery:locale:timeZone:)`
+
+public, declared in `Sources/NopeCore/NightStatus.swift`
+
+```swift
+init(date: Date, battery: BatteryReading?, locale: Locale, timeZone: TimeZone)
+```
+
+Creates what the indicator shows at a moment.
+
+- Parameters:
+  - date: The moment to show, from the wall clock.
+  - battery: The battery as the system reports it, or `nil` on a device without a battery
+    or where the app reads none.
+  - locale: The locale for the time: its short time, digits and 12- or 24-hour cycle,
+    which includes the person's 12- or 24-hour setting when it is the current locale.
+  - timeZone: The time zone the time is shown in.
+
+## `NightStatus/isCharging`
+
+public, declared in `Sources/NopeCore/NightStatus.swift`
+
+```swift
+let isCharging: Bool
+```
+
+Whether the device is plugged in: charging, or full while plugged in. Drawn as a bolt, as
+the system's bar does. Always `false` while the level is unknown.
+
+## `NightStatus/islandTopInset`
+
+public, declared in `Sources/NopeCore/NightStatus.swift`
+
+```swift
+static let islandTopInset: Double
+```
+
+The smallest top inset of an upright window that marks a phone with a Dynamic Island or a
+notch, in points: such phones have a top inset of 44 points or more, other phones 20 and
+iPads 24 (the design's section 31, "Where it sits").
+
+## `NightStatus/minimumBarWidth`
+
+public, declared in `Sources/NopeCore/NightStatus.swift`
+
+```swift
+static let minimumBarWidth: Double
+```
+
+The narrowest the battery outline's inner bar is drawn while the level is above 0, in
+points at the default text size (the design's section 31, "The battery outline").
+
+## `NightStatus/percent(level:)`
+
+public, declared in `Sources/NopeCore/NightStatus.swift`
+
+```swift
+static func percent(level: Double) -> Int
+```
+
+The level shown for a reported level: the percentage rounded to the nearest
+``percentStep``, with a level above 0 that would round to 0 shown as one step, and the
+result kept between 0 and 100.
+
+- Parameter level: The charge from 0 to 1, as the system reports it.
+- Returns: The percentage to show.
+
+## `NightStatus/percentStep`
+
+public, declared in `Sources/NopeCore/NightStatus.swift`
+
+```swift
+static let percentStep: Int
+```
+
+The step the battery level is shown in, in percent: iOS reports the level in steps of 5%
+(`UIDevice.batteryLevel`), so the rounding only makes the rule exact.
+
+## `NightStatus/placement(topInset:isPhone:)`
+
+public, declared in `Sources/NopeCore/NightStatus.swift`
+
+```swift
+static func placement(topInset: Double, isPhone: Bool) -> Placement
+```
+
+Where the parts sit for a band: the outer thirds on a phone with a Dynamic Island or a
+notch, the margins otherwise.
+
+- Parameters:
+  - topInset: The band's height: the kept top inset of the window, in points.
+  - isPhone: Whether the window is a phone's (both size classes not regular). An iPad's
+    band is never an island's, whatever its height.
+- Returns: The placement.
+
+## `NightStatus/spoken`
+
+public, declared in `Sources/NopeCore/NightStatus.swift`
+
+```swift
+var spoken: Spoken { get }
+```
+
+The form of the VoiceOver label for this status.
+
+## `NightStatus/time`
+
+public, declared in `Sources/NopeCore/NightStatus.swift`
+
+```swift
+let time: String
+```
+
+The time, formatted for the locale and time zone.
+
 ## `NopeClock`
 
 public, declared in `Sources/NopeCore/NopeClock.swift`
@@ -25612,6 +26572,25 @@ the astro helper no longer turns it off when it ends (``isNightModeFromAstro``).
 
 - Parameter snapshot: The snapshot, from ``makeSnapshot()``.
 - Returns: `true` when the snapshot could be read.
+
+## `NopeSettings/applyLockScreenCopy(_:)`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+@discardableResult @MainActor func applyLockScreenCopy(_ snapshot: NopeSettingsSnapshot?) -> Bool
+```
+
+Applies the copy the Lock Screen camera was handed, or its first-launch settings when it
+has none or the copy can't be read: every optional detail removed and signing off, as
+on a new install (design, release-1.1.md, 9.2).
+
+Only the Lock Screen camera calls this, on its own store, which the system erases when it
+closes. Fail closed (AGENTS.md): a copy that can't be read never leaves an older one's
+values in place.
+
+- Parameter snapshot: The copy from the `appContext`, or `nil` when there is none.
+- Returns: `true` when the copy was applied, `false` when the first-launch settings were.
 
 ## `NopeSettings/assistantAccess`
 
@@ -37928,6 +38907,170 @@ internal, declared in `Sources/NopeCore/ShortcutInbox.swift`
 ```
 
 The queued request, once the call has queued it.
+
+## `SystemBarsRule`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+enum SystemBarsRule
+```
+
+Which of the system's bars a screen hides: the status bar and the Home indicator (issues #175
+and #176; `docs/design/release-1.1.md`, sections 30.2 and 31).
+
+One pure rule decides both, for clean view and Night Mode together. On the camera screen the
+bars are hidden while clean view or Night Mode is on; in the Last Photo viewer, while Night Mode
+is on. Wherever Night Mode hides the status bar, the app draws its own red time and battery in
+the band the bar leaves (``NightStatus``), so the person still has them without a white bar.
+
+The Home indicator is only asked to hide (SwiftUI's `persistentSystemOverlays(.hidden)`): iOS
+fades it after the last touch and shows it again on the next one, and the system's edge
+gestures are never deferred, so one swipe up from the bottom edge still goes Home.
+
+```swift
+let bars = SystemBarsRule.bars(on: .camera, isCleanView: true, isNightMode: false)
+bars.hidesStatusBar      // true
+bars.showsNightStatus    // false: in clean view without Night Mode nothing replaces the bar
+```
+
+## `SystemBarsRule/Bars`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+struct Bars
+```
+
+What a screen does with the system's bars.
+
+## `SystemBarsRule/Bars/hidesHomeIndicator`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+let hidesHomeIndicator: Bool
+```
+
+Whether the Home indicator is asked to hide (`persistentSystemOverlays(.hidden)`).
+
+## `SystemBarsRule/Bars/hidesStatusBar`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+let hidesStatusBar: Bool
+```
+
+Whether the status bar is hidden (SwiftUI's `statusBarHidden`).
+
+## `SystemBarsRule/Bars/init(hidesStatusBar:hidesHomeIndicator:showsNightStatus:)`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+init(hidesStatusBar: Bool, hidesHomeIndicator: Bool, showsNightStatus: Bool)
+```
+
+Creates the bars' state.
+
+- Parameters:
+  - hidesStatusBar: Whether the status bar is hidden.
+  - hidesHomeIndicator: Whether the Home indicator is asked to hide.
+  - showsNightStatus: Whether the app's own time and battery are drawn.
+
+## `SystemBarsRule/Bars/showsNightStatus`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+let showsNightStatus: Bool
+```
+
+Whether the app's own Night Mode time and battery are drawn where the status bar was
+(``NightStatus``).
+
+## `SystemBarsRule/Screen`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+enum Screen
+```
+
+A screen of the app, as far as the system's bars are concerned.
+
+## `SystemBarsRule/Screen/camera`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+case camera
+```
+
+The camera screen while the camera starts or is ready.
+
+## `SystemBarsRule/Screen/cameraAccess`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+case cameraAccess
+```
+
+The camera screen's pages that show no camera: first run, camera access declined and no
+camera. Outside the rule: the status bar shows, and the Home indicator is hidden in
+Night Mode as in 1.0.0.
+
+## `SystemBarsRule/Screen/viewer`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+case viewer
+```
+
+The Last Photo viewer.
+
+## `SystemBarsRule/bars(on:isCleanView:isNightMode:)`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+static func bars(on screen: Screen, isCleanView: Bool, isNightMode: Bool) -> Bars
+```
+
+The bars for a screen (the table of the design's section 30.2).
+
+| Screen | Clean view | Night Mode | Status bar | Home indicator |
+| --- | --- | --- | --- | --- |
+| Camera | off | off | shown | shown |
+| Camera | on | off | hidden | hidden |
+| Camera | off | on | hidden, with the night status | hidden |
+| Camera | on | on | hidden, with the night status | hidden |
+| Viewer | either | off | shown | shown |
+| Viewer | either | on | hidden, with the night status | hidden |
+
+- Parameters:
+  - screen: The screen.
+  - isCleanView: Whether clean view is on. Only the camera reads it.
+  - isNightMode: Whether Night Mode is on.
+- Returns: Whether each bar is hidden, and whether the night status is drawn.
+
+## `SystemBarsRule/screen(for:)`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+static func screen(for state: CameraState) -> Screen
+```
+
+Which screen the camera screen is in a camera state: ``Screen/camera`` while the camera
+starts or is ready; ``Screen/cameraAccess`` on first run, with camera access declined and
+with no camera.
+
+- Parameter state: The camera's state.
+- Returns: The screen, for ``bars(on:isCleanView:isNightMode:)``.
 
 ## `SystemPressureReading`
 

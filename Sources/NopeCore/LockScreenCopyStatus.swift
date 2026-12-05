@@ -143,6 +143,16 @@ public final class LockScreenCopyStatus {
 
         /// Counts announcements, so the same kind twice in a row is still a change.
         public let sequence: Int
+
+        /// Creates an announcement.
+        ///
+        /// - Parameters:
+        ///   - kind: What to say.
+        ///   - sequence: The announcement's count.
+        init(kind: Kind, sequence: Int) {
+            self.kind = kind
+            self.sequence = sequence
+        }
     }
 
     /// What Settings shows.
@@ -312,7 +322,7 @@ extension NopeSettings {
 ///
 /// It reads the uncompressed form of 1.0.0 too (a ``NopeSettingsSnapshot`` encoded as is), so after
 /// an update the Lock Screen camera keeps the copy it had until the app hands it a new one. The
-/// two forms share no key: a copy with ``CodingKeys/compressed`` is the compressed form, and any
+/// two forms share no key: a copy with `CodingKeys.compressed` is the compressed form, and any
 /// other is read as 1.0.0's or not at all. 1.0.0's Lock Screen camera finds no key it knows in
 /// the compressed form, so it would use its first-launch settings. What the copy holds is
 /// unchanged: the same values as ``NopeSettings/makeSnapshot()``.
@@ -332,7 +342,10 @@ public struct LockScreenSettingsCopy: Codable, Sendable, Equatable {
 
     /// The error for compressed values that can't be decompressed, or that don't have the length
     /// and checksum the copy states.
-    struct Unreadable: Error {}
+    struct Unreadable: Error {
+        /// Creates the error.
+        init() {}
+    }
 
     /// Wraps a snapshot.
     ///
