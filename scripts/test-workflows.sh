@@ -476,7 +476,18 @@ dirty "a staged change is refused"
 repo_git reset -q --hard
 touch "$repo/scripts/new-file.sh"
 dirty "a file git doesn't ignore is refused"
+if grep -q 'scripts/new-file.sh' "$work/out"; then pass "the refusal names the file"; else fail "the refusal names the file"; fi
 rm "$repo/scripts/new-file.sh"
+# What the testflight workflow writes into its checkout before the archive step (the library's
+# work folder and its unpacked copy), and Finder's file on a Mac, must be ignored by the
+# repository's own .gitignore, or archive-app.sh refuses the tree. A person's own git settings
+# are left out, so the result is the runner's.
+for made in c2pa-lib-work/C2PAC.xcframework.zip c2pa-lib-work/c2pa-rs/Cargo.lock build/c2pa-lib/C2PAC.xcframework/Info.plist \
+            build/nope.xcarchive/Info.plist .DS_Store docs/.DS_Store; do
+  if GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git -C "$here" -c core.excludesFile=/dev/null check-ignore -q "$made"; then
+    pass ".gitignore ignores $made"
+  else fail ".gitignore ignores $made"; fi
+done
 if (cd "$repo" && scripts/source-commit.sh) >"$work/out" 2>&1 \
   && [[ "$(cat "$work/out")" == "NOPE_SOURCE_COMMIT=$repo_commit"$'\n'"NOPE_SOURCE_MODIFIED=NO" ]]; then
   pass "source-commit.sh prints the two settings for a clean tree"

@@ -204,6 +204,12 @@ set it above the newest uploaded build, which App Store Connect lists under Test
    environment's branch rule is widened to `main`, `int-*` and `release-*` (plan, section 3.35).
 
 **If a run fails.** The archive job's logs show the build and the checks; nothing was uploaded.
+"archive: the tree has uncommitted changes" means a step before the archive left a file in the
+checkout that git doesn't ignore; the lines after the message name it. The fix is a line
+in `.gitignore` (as for `c2pa-lib-work/`), in a pull request, never a weaker check. The upload job
+checks the archive again with the `scripts/check-archive.sh` of `main`: once `main` has issue
+#203, an archive of a branch or tag from before it (one whose bundles record no commit) is
+refused there, so an older version is built from a branch that has the change.
 In the upload job, an SHA-256 mismatch means the artifact isn't the archive the first job made:
 don't retry, run the workflow again. A signing or upload error is reported by `xcodebuild`; the
 Organizer route above still works with the same archive (download the `nope-xcarchive` artifact

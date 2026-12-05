@@ -40,6 +40,8 @@ commit=$(sed -n 's/^NOPE_SOURCE_COMMIT=//p' <<<"$source_settings")
 modified=$(sed -n 's/^NOPE_SOURCE_MODIFIED=//p' <<<"$source_settings")
 if [[ "$modified" != NO ]]; then
   echo "archive: the tree has uncommitted changes (git status --porcelain); commit or remove them, then archive"
+  # The files, so a CI log names what to commit, remove or ignore.
+  ${GIT:-git} status --porcelain || true
   exit 1
 fi
 [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "archive: no source commit"; exit 1; }

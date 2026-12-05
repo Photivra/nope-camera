@@ -83,6 +83,10 @@ tags-report.json
 build/
 c2pa-lib-work/
 
+# Finder's folder settings, which macOS writes by itself. Ignored here, not only in a person's
+# own git settings, so one never makes a release tree count as changed (scripts/source-commit.sh).
+.DS_Store
+
 # The public site's build output and its build tools (scripts/build-site.py; site/package.json).
 _site/
 site/node_modules/

@@ -38,3 +38,10 @@ All on the iOS 27.2 Simulator, slot 6, each test once (no retry, no second run):
 - UI tests, iPhone: the 8 new tests pass. `testBuiltFromCommitAtTheLargestTextSize` failed on the first run (the footer is out of view at that size; the test now scrolls to it) and passed after the fix. The 13 tests of `FeedbackUITests` and `RateOrReviewUITests` pass.
 - UI tests, iPad: the 8 new tests and 9 of the 13 About tests pass. Four `FeedbackUITests` fail at the same line each (`sendFeedbackFooter`, the iPadOS variant of string 136), which exists only in the catalog at integration (group M's notes say the same); not caused by this group.
 - Not run: the full shards, the watch tests, an archive or upload, the `testflight` workflow.
+
+## Review
+
+- `.gitignore`: `.DS_Store`, so Finder's file never makes a release tree count as changed on a Mac without that line in the person's own git settings.
+- `scripts/archive-app.sh` lists the changed files after its refusal; `docs/RELEASING.md`, "If a run fails", explains that refusal and that the upload job's check (the one on `main`) refuses an archive of a ref from before #203.
+- `scripts/test-workflows.sh`: 79 pass (7 new: the refusal names the file; the repository's `.gitignore` ignores what the `testflight` workflow writes before the archive step, and `.DS_Store`).
+- Checked on Release builds without signing: the watch app's Info.plist before and after differs only by the two new keys; the app, both extensions and the watch app carry the commit passed, and `scripts/check-archive.sh --commit` reads all four.
