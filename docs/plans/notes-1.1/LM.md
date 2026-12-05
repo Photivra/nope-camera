@@ -61,3 +61,22 @@ Second round, after the live picture was added (coordinator, 2026-12-05):
 - The 11 `LightMeterUITests` (10 + `testLightMeterPageShowsTheLivePicture`), iPhone: the first run failed 3. Two were "Text clipped" on What This Measures at the page's end, now that the taller page scrolls. Those findings on that section are set aside in the default-size audit after scrolling, and the section is audited at the largest size instead. The third was the privacy test: the cover's mark now sits over the reading, so the test checks the picture instead. All 3 fixed; on the rerun all passed. iPad: all 11 passed.
 - The shared preview layer can only be exercised on a device (see "The live picture on the page").
 
+
+## Code review (2026-12-05)
+
+Checked: the EV arithmetic, its signs, the compensation term, the rounding to thirds and the exact value; the wording against strings 180 and 293; the shared preview layer; the audit exception; accessibility; the tests.
+
+- **The arithmetic is correct** for the convention Apple documents: a positive `exposureTargetOffset` means the exposure is brighter than the target, so the scene's EV is the settings' EV plus the offset, plus the bias when the target is biased. The suggestions divide the shutter and the ISO by 2^offset and multiply the f-number by 2^(offset/2).
+- **Changed: the exact shutter time under ten seconds has two decimals.** With one decimal, 0.76 s was written "Exact: 0.8 sec." under the nearest third "0.8 sec", so the exact value read as the rounded one.
+- **Changed: a comment in `LightMeter.swift` named a calibration standard.** It now says that no calibration constant is applied and no standard's accuracy is claimed.
+- **Changed: a preview host recounts the hosts only when its handle changes,** not on every SwiftUI update.
+- **The shared preview layer.** Every close path returns the layer: the page's host leaves its window when the page is popped or Pro Tools closes, and the camera screen's host takes the layer when it is back in the window. Nothing changes a capture connection, so the rotation and the mirroring stay. The page's picture has the camera screen's shape, so a point converted while the page is open is the same point. No strong reference cycle: hosts are held weakly, and a layer view goes with its handle.
+- **The audit exception stays, with its evidence in the test file.** With the standard audit the only finding is "Text clipped" on the What This Measures heading at the page's end on iPhone. It comes and goes between audits of the same unchanged screen, and never shows on iPad. The screen recording shows the heading whole. `testLightMeterAtTheLargestTextSize` now moves the heading above the list's lower fifth before its audit, because where the heading first comes into view the audit sets "Text clipped" aside, and the test passed there for the wrong reason.
+
+**For device check 33 (added):**
+
+- **"Too dark to meter" in full auto.** The rule needs the shutter within a sixth of a stop of the lens's longest time. Auto exposure's own longest time may be shorter than that, so in a dark room in full auto the page may show a number where the design expects the message. Record what the page shows there. If it shows a number, the rule needs the camera's own longest auto exposure time, which is a new read in `NopeCapture`.
+- **Compensation:** with compensation set in auto, the reading should not move (already listed above as the bias assumption).
+- **Night Mode:** the picture on the page is red on a device, as the rest of the page.
+
+**Tests after the review's changes (Mac, iOS 27.2):** build for testing passes. Unit tests: 1,977 pass (NopeCore 1,372, NopeCapture 345, NopeDevelop 152, NopeSigning 58, NopeUI 50); `check-coverage.sh` 100% of lines and regions. The 11 `LightMeterUITests`: 11 pass on iPhone and 11 on iPad. `check-localization`, `check-architecture`, `check-security`: pass.
