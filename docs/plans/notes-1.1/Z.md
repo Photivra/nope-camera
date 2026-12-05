@@ -231,3 +231,14 @@ bar hides with the controls.
 
 None for the owner. The narrowest iPhone (plan 6, #176) was not run: the slots have an iPhone 18
 Pro and an iPad Air 11-inch (M4); the test asserts the band on whatever device runs it.
+
+## Z3: the #177 test's flaky check (branch `n110-Z3`, from `int-1.1.0` edbee091)
+
+`testAuditBehindIPadSettingsLeavesTheCameraInPlace` failed 1 run in 3 on iPad at "the row left
+the popover during the audit": Settings' own list, which moves 330 to 400 points under the audit's
+text-size sweep, at times carried the row past the popover's top edge. The camera's layout check,
+after it, was never the failing one. The test now scrolls back to the row before its tap; the
+layout identifier, picture and shutter checks are unchanged. The test no longer checks where
+Settings' list is after the audit (the "row stays in the popover" check of Z2 is gone), only that
+the row can be reached again and takes the tap. Run alone 10 times in a row on the
+iPad Air 11-inch (M4) Simulator (slot 5): 10 passed, no retries.

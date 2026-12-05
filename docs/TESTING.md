@@ -3547,8 +3547,9 @@ nothing), so
 without the held text size it read `camera.layout.column.2` after the audit; with it, `.0`.
 Settings' own list also moves under the audit's sweep: the row the test scrolled to was 332
 points higher after the audit with the held text size and 405 without it (one run each), so its
-exact scroll position isn't compared; the test checks that the row is still inside the popover
-and takes a tap, and that the camera's picture and shutter are where they were.
+exact scroll position isn't compared. At times the move takes the row past the popover's top
+edge (the test failed on that check 1 run in 3), so the test scrolls back to the row before its
+tap, and checks that the camera's layout identifier, picture and shutter are as they were.
 `testProcessedMarkerSwitchHidesOnlyTheMarker` runs its audit before the tap again.
 
 **The Details in Each Photo text at every size on a 375-point iPhone.**
