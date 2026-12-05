@@ -10,8 +10,9 @@ import XCTest
 /// stages no file (`SimulatedPhotoLibrary`); the staged file of a RAW pair is covered by
 /// `LeftBehindTests` and by the scan on a device (docs/TESTING.md, "Container scan").
 ///
-/// Group G (issue #132) adds the scan after a share and after a canceled share, and the check
-/// that the share sheet offers no Copy, to this file.
+/// The share (issue #132): the scan finds nothing after a share of the saved files and of a copy
+/// without optional details, each closed from the share sheet, and after a share canceled before
+/// the sheet; and the share sheet offers no Copy.
 extension NopeAppUITests {
     /// The format choices saved in turn: each format alone and both RAW pairs.
     static let leftoverFormatSets = [["raw"], ["heif"], ["jpeg"], ["raw", "heif"], ["raw", "jpeg"]]
@@ -88,5 +89,47 @@ extension NopeAppUITests {
         XCTAssertEqual(found.filter { $0.hasPrefix("tmp/NopeStaging/") && $0.hasSuffix(".dng") }.count, 1, "\(found)")
         XCTAssertEqual(found.filter { $0.hasPrefix("tmp/NopeShare/") && $0.hasSuffix(".dng") }.count, 1, "\(found)")
         XCTAssertEqual(scanTheContainer(), [])
+    }
+
+    /// A share writes its files to the share folder for the share sheet and removes them when
+    /// the sheet closes: nothing is left after As Saved or after the copy. The share sheet's
+    /// record also shows Copy removed (decision 38), and no Copy action is on screen.
+    @MainActor
+    func testNothingIsLeftAfterAShare() throws {
+        for choice in ["asSaved", "withoutOptionalDetails"] {
+            let app = launch("manual", extraArguments: Self.shareNothingKept + Self.whenSharing(choice))
+            takeAPhotoAndOpenTheViewer(app)
+            tapShare(app)
+            if choice == "withoutOptionalDetails" {
+                XCTAssertTrue(shareElement(app, "share.summary.title").waitForExistence(timeout: 15))
+                revealShareElement(app, "share.continue").tap()
+            }
+            let record = shareSheetRecord(app)
+            XCTAssertTrue(record.label.contains("excluded: com.apple.UIKit.activity.CopyToPasteboard"), record.label)
+            XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label == %@", "Copy")).firstMatch.exists, "the sheet offers no Copy")
+            XCTAssertFalse(app.cells.matching(NSPredicate(format: "label == %@", "Copy")).firstMatch.exists, "the sheet offers no Copy")
+            closeShareSheet(app)
+            XCTAssertEqual(scanTheContainer(), [], "after a share \(choice)")
+        }
+    }
+
+    /// A share canceled on the summary, after the copy was made but before the sheet, leaves
+    /// nothing; nor does one canceled at the step.
+    @MainActor
+    func testNothingIsLeftAfterACanceledShare() throws {
+        for choice in ["withoutOptionalDetails", "askEachTime"] {
+            let app = launch("manual", extraArguments: Self.shareNothingKept + Self.whenSharing(choice))
+            takeAPhotoAndOpenTheViewer(app)
+            tapShare(app)
+            if choice == "withoutOptionalDetails" {
+                XCTAssertTrue(shareElement(app, "share.summary.title").waitForExistence(timeout: 15))
+            } else {
+                XCTAssertTrue(shareElement(app, "share.step.withoutOptionalDetails").waitForExistence(timeout: 5))
+                shareElement(app, "share.step.withoutOptionalDetails").tap()
+            }
+            revealShareElement(app, "share.cancel").tap()
+            waitForTheShareToClose(app)
+            XCTAssertEqual(scanTheContainer(), [], "after a share canceled from \(choice)")
+        }
     }
 }

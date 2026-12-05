@@ -289,6 +289,10 @@
       "comment" : "Button beside the Night Mode search field: ends the search and closes the keyboard. Use the word iOS shows beside its own search fields (issue #88).",
       "extractionState" : "manual"
     },
+    "Choose one to continue." : {
+      "comment" : "Under the dimmed Continue button of the share step before an option is chosen, and its VoiceOver hint (issue #132, string 240).",
+      "extractionState" : "manual"
+    },
     "Clear text" : {
       "comment" : "VoiceOver and Voice Control name of the button in the Night Mode search field that empties it. Use the name iOS gives the same button in its search fields (issue #88).",
       "extractionState" : "manual"
@@ -404,6 +408,14 @@
           }
         }
       }
+    },
+    "Share a Copy" : {
+      "comment" : "Title of the share step, where the person chooses what to share (issue #132, string 108).",
+      "extractionState" : "manual"
+    },
+    "Share…" : {
+      "comment" : "Button in the Last Photo viewer that shares the photo shown, as the When Sharing setting says (issue #132, string 104).",
+      "extractionState" : "manual"
     },
     "Shutter Sound" : {
       "comment" : "Switch in Settings › Camera, its Voice Control name, and the row on the Accessibility page that opens it: whether iOS plays its shutter sound for each photo (issue #128).",

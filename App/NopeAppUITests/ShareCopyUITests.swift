@@ -1,0 +1,484 @@
+import XCTest
+
+/// UI tests for Share… in the Last Photo viewer (issues #132 and #133; docs/design/release-1.1.md,
+/// section 7): each When Sharing choice; the share step with nothing chosen and Continue
+/// unavailable; the summary of a copy without optional details; "Making the copy…" and the two
+/// failures (`-NopeSimulatedShare slow`, `fails` and `readBackFails`, Debug builds only); the
+/// location confirmation for one file and for a pair; Share… unavailable once the app no longer
+/// holds the files; no Share… in the Lock Screen camera; the names given to the shared files.
+///
+/// The system's share sheet isn't driven: in a Debug build it holds a hidden element,
+/// `share.sheet.record`, whose label lists the file names and the actions removed from the sheet
+/// (`ShareSheetAnchor`), so a test asserts what was presented and then closes the sheet.
+extension NopeAppUITests {
+    /// The launch argument that simulates a share condition.
+    static func simulatedShare(_ condition: String) -> [String] {
+        ["-NopeSimulatedShare", condition]
+    }
+
+    /// RAW and HEIF with nothing optional kept and signing off: the saved files hold no date, so
+    /// their name is random.
+    static let shareNothingKept = detailsSettings(formats: ["raw", "heif"], items: [], signs: false)
+
+    /// A file name the app makes at random: eight characters from the neutral name's alphabet.
+    static let randomNamePattern = "[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{8}"
+
+    /// The dated name of the simulated full tags' date, 2026:11:18 14:41:07.
+    static let simulatedDatedName = "2026-11-18 14.41.07"
+
+    /// Takes a photo, waits until it is saved, and opens the viewer.
+    @MainActor
+    func takeAPhotoAndOpenTheViewer(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        takeAPhotoAndWait(app, for: "Saved", file: file, line: line)
+        let thumbnail = app.buttons["Last Photo"]
+        XCTAssertTrue(thumbnail.waitForExistence(timeout: 10), file: file, line: line)
+        thumbnail.tap()
+        let photo = app.descendants(matching: .any)["ViewerPhoto"]
+        XCTAssertTrue(photo.waitForExistence(timeout: 10), "the viewer didn't open", file: file, line: line)
+        settle()
+    }
+
+    /// Share… in the viewer, scrolled into view where the controls scroll.
+    @MainActor
+    func shareButton(_ app: XCUIApplication) -> XCUIElement {
+        let share = app.buttons["viewer.share"]
+        var swipes = 0
+        while share.exists && !share.isHittable && swipes < 6 {
+            app.swipeUp()
+            swipes += 1
+        }
+        return share
+    }
+
+    /// Taps Share….
+    @MainActor
+    func tapShare(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let share = shareButton(app)
+        XCTAssertTrue(share.waitForExistence(timeout: 5), "the viewer has Share…", file: file, line: line)
+        XCTAssertTrue(share.isEnabled, "Share… is available", file: file, line: line)
+        share.tap()
+    }
+
+    /// An element of the share's screens by its identifier.
+    @MainActor
+    func shareElement(_ app: XCUIApplication, _ identifier: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    /// An element of the share's screens, scrolled into view. The step and the summary are lists
+    /// that draw only the rows on screen, so a row further down exists only once it is scrolled
+    /// to. The sheet scrolls down only: a swipe down at the top would close it.
+    @MainActor @discardableResult
+    func revealShareElement(_ app: XCUIApplication, _ identifier: String) -> XCUIElement {
+        let element = shareElement(app, identifier)
+        var swipes = 0
+        while !(element.exists && element.isHittable) && swipes < 12 {
+            app.swipeUp(velocity: .slow)
+            swipes += 1
+        }
+        return element
+    }
+
+    /// The share sheet's debug record, once the sheet is shown.
+    @MainActor
+    func shareSheetRecord(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let record = shareElement(app, "share.sheet.record")
+        XCTAssertTrue(record.waitForExistence(timeout: 15), "the share sheet wasn't shown", file: file, line: line)
+        return record
+    }
+
+    /// The file names in the share sheet's record, in order.
+    @MainActor
+    func sharedFileNames(_ record: XCUIElement) -> [String] {
+        let names = record.label.components(separatedBy: " | ").first ?? ""
+        return names.components(separatedBy: ", ")
+    }
+
+    /// Checks the share sheet's record: the file names match the patterns, in order, and Copy,
+    /// Save Image, Assign to Contact and Print are removed from the sheet (decision 38).
+    @MainActor
+    func checkShareSheet(
+        _ app: XCUIApplication, names patterns: [String], file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let record = shareSheetRecord(app, file: file, line: line)
+        let names = sharedFileNames(record)
+        XCTAssertEqual(names.count, patterns.count, record.label, file: file, line: line)
+        for (name, pattern) in zip(names, patterns) {
+            XCTAssertNotNil(name.range(of: "^\(pattern)$", options: .regularExpression), "\(name) isn't \(pattern)", file: file, line: line)
+        }
+        for excluded in [
+            "com.apple.UIKit.activity.CopyToPasteboard", "com.apple.UIKit.activity.SaveToCameraRoll",
+            "com.apple.UIKit.activity.AssignToContact", "com.apple.UIKit.activity.Print",
+        ] {
+            XCTAssertTrue(record.label.contains(excluded), "\(excluded) isn't removed: \(record.label)", file: file, line: line)
+        }
+    }
+
+    /// Closes the share sheet without sharing, as a person does by tapping outside it, and waits
+    /// until it is gone.
+    @MainActor
+    func closeShareSheet(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let record = shareElement(app, "share.sheet.record")
+        // The sheet is a card over the lower part of the screen (a popover on iPad): a tap on the
+        // photo above it closes it. The status bar's strip doesn't reach the app, and a drag
+        // could close the viewer, so neither is used.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.22)).tap()
+        if !waitUntil(timeout: .seconds(5), { !record.exists }) {
+            app.typeKey(XCUIKeyboardKey.escape, modifierFlags: [])
+        }
+        XCTAssertTrue(waitUntil(timeout: .seconds(10)) { !record.exists }, "the share sheet didn't close", file: file, line: line)
+        XCTAssertTrue(app.buttons["viewer.share"].waitForExistence(timeout: 10), "back in the viewer", file: file, line: line)
+    }
+
+    /// A button of the location confirmation: by its identifier, or by its title where the
+    /// system's dialog doesn't keep the identifier.
+    @MainActor
+    func locationButton(_ app: XCUIApplication, _ identifier: String, title: String) -> XCUIElement {
+        let byIdentifier = app.buttons.matching(identifier: identifier).firstMatch
+        return byIdentifier.exists ? byIdentifier : app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
+    }
+
+    /// Waits until the share's screens have closed.
+    @MainActor
+    func waitForTheShareToClose(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        for identifier in ["share.continue", "share.close", "share.sheet.record"] {
+            let element = shareElement(app, identifier)
+            XCTAssertTrue(waitUntil(timeout: .seconds(10)) { !element.exists }, "\(identifier) is still shown", file: file, line: line)
+        }
+    }
+
+    // MARK: - As Saved
+
+    @MainActor
+    func testShareAsSavedSharesTheSavedFilesUnderARandomName() throws {
+        let app = launch("manual", extraArguments: Self.shareNothingKept)
+        takeAPhotoAndOpenTheViewer(app)
+        let share = shareButton(app)
+        XCTAssertTrue(share.exists && share.isEnabled)
+        XCTAssertEqual(share.label, "Share…")
+        XCTAssertFalse(shareElement(app, "viewer.share.unavailable").exists)
+        try audit(app, checksContrast: !isPad)
+        share.tap()
+        // As Saved, the default, and no location: straight to the sheet, both files, one name.
+        checkShareSheet(app, names: ["\(Self.randomNamePattern)\\.dng", "\(Self.randomNamePattern)\\.heic"])
+        let names = sharedFileNames(shareSheetRecord(app))
+        XCTAssertEqual(Set(names.map { $0.prefix(8) }).count, 1, "a pair shares one name: \(names)")
+        XCTAssertFalse(shareElement(app, "share.continue").exists, "no step for As Saved")
+        closeShareSheet(app)
+    }
+
+    @MainActor
+    func testShareAsSavedNamesTheFilesByTheDateTheyHold() throws {
+        let app = launch("manual", extraArguments: Self.detailsKept + Self.signingOn)
+        takeAPhotoAndOpenTheViewer(app)
+        tapShare(app)
+        let name = NSRegularExpression.escapedPattern(for: Self.simulatedDatedName)
+        checkShareSheet(app, names: ["\(name)\\.dng", "\(name)\\.heic"])
+        closeShareSheet(app)
+    }
+
+    @MainActor
+    func testNeutralFileNamesGivesTheSavedFilesARandomName() throws {
+        let app = launch("manual", extraArguments: Self.detailsKept + Self.signingOn + ["-NopeSettings.neutralFileNames", "YES"])
+        takeAPhotoAndOpenTheViewer(app)
+        tapShare(app)
+        checkShareSheet(app, names: ["\(Self.randomNamePattern)\\.dng", "\(Self.randomNamePattern)\\.heic"])
+        closeShareSheet(app)
+    }
+
+    // MARK: - The location confirmation
+
+    @MainActor
+    func testAsSavedConfirmsAFileThatHoldsItsLocation() throws {
+        let app = launch("manual", extraArguments: Self.locationKept)
+        takeAPhotoAndOpenTheViewer(app)
+        tapShare(app)
+        let title = element(app, containing: "This file includes its location.")
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "the confirmation wasn't shown")
+        let confirm = locationButton(app, "share.location.share", title: "Share")
+        // The dialog is the system's: not audited here (its text has no element of the app's).
+        XCTAssertTrue(confirm.exists)
+
+        // Cancel shares nothing. On iPad the dialog is a popover without Cancel: a tap outside
+        // cancels it.
+        let cancel = locationButton(app, "share.location.cancel", title: "Cancel")
+        if cancel.exists && cancel.isHittable {
+            cancel.tap()
+        } else {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.22)).tap()
+        }
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { !title.exists })
+        XCTAssertFalse(shareElement(app, "share.sheet.record").exists, "a canceled confirmation shares nothing")
+
+        // Share shares the file as saved.
+        tapShare(app)
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        locationButton(app, "share.location.share", title: "Share").tap()
+        checkShareSheet(app, names: ["\(Self.randomNamePattern)\\.dng"])
+        closeShareSheet(app)
+    }
+
+    @MainActor
+    func testAsSavedConfirmsAPairThatHoldsItsLocation() throws {
+        let app = launch(
+            "manual",
+            extraArguments: Self.detailsSettings(formats: ["raw", "heif"], items: ["location"], signs: false) + ["-NopeSimulatedFileTags", "full"])
+        takeAPhotoAndOpenTheViewer(app)
+        tapShare(app)
+        let title = element(app, containing: "These files include their location.")
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "the pair's confirmation wasn't shown")
+        locationButton(app, "share.location.share", title: "Share").tap()
+        checkShareSheet(app, names: ["\(Self.randomNamePattern)\\.dng", "\(Self.randomNamePattern)\\.heic"])
+        closeShareSheet(app)
+    }
+
+    // MARK: - Without Optional Details
+
+    @MainActor
+    func testWithoutOptionalDetailsShowsTheSummaryAndSharesTheCopy() throws {
+        let app = launch(
+            "manual", extraArguments: Self.detailsKept + Self.signingOn + Self.whenSharing("withoutOptionalDetails"))
+        takeAPhotoAndOpenTheViewer(app)
+        tapShare(app)
+        let title = shareElement(app, "share.summary.title")
+        XCTAssertTrue(title.waitForExistence(timeout: 15), "the summary wasn't shown")
+        XCTAssertEqual(title.label, "Without Optional Details")
+        XCTAssertTrue(shareElement(app, "share.note").exists || element(app, containing: "keeps its own copy").exists)
+
+        // One row per optional detail: what the saved file held is removed.
+        // Location is the first row.
+        let location = revealShareElement(app, "share.summary.location")
+        XCTAssertTrue(location.exists)
+        XCTAssertTrue(self.row(location, shows: "Not in the file"), location.label)
+        XCTAssertLessThan(location.frame.minY, revealShareElement(app, "share.summary.dateAndTime").frame.minY)
+        // In the order of Details in Each Photo.
+        let removed = ["dateAndTime", "cameraMakeAndModel", "lensMakeAndModel", "exposureSettings", "appNameAndVersion"]
+        for item in removed {
+            let row = revealShareElement(app, "share.summary.\(item)")
+            XCTAssertTrue(row.exists, "\(item) has a row")
+            XCTAssertTrue(self.row(row, shows: "Removed"), "\(item): \(row.label)")
+        }
+        let signature = revealShareElement(app, "share.summary.signature")
+        XCTAssertTrue(self.row(signature, shows: "Removed"), signature.label)
+        XCTAssertTrue(
+            self.row(signature, shows: "The copy is not signed: a signature does not survive a change to the file."), signature.label)
+
+        // The copy holds no date, so its name is random; VoiceOver reads which kind it is.
+        let name = revealShareElement(app, "share.fileName")
+        XCTAssertTrue(name.exists)
+        XCTAssertEqual(name.label, "File name, random")
+        let value = name.value as? String ?? ""
+        XCTAssertNotNil(
+            value.range(of: "^\(Self.randomNamePattern)\\.dng, \(Self.randomNamePattern)\\.heic$", options: .regularExpression), value)
+        let stays = revealShareElement(app, "share.summary.whatStays")
+        XCTAssertTrue(stays.exists)
+        XCTAssertTrue(stays.label.hasSuffix("The picture itself is not changed."), stays.label)
+        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+
+        // Continue shares the copies under the summary's name.
+        let proceed = revealShareElement(app, "share.continue")
+        XCTAssertTrue(proceed.isEnabled)
+        proceed.tap()
+        let names = value.components(separatedBy: ", ").map(NSRegularExpression.escapedPattern(for:))
+        checkShareSheet(app, names: names)
+        closeShareSheet(app)
+    }
+
+    @MainActor
+    func testCancelOnTheSummarySharesNothing() throws {
+        let app = launch("manual", extraArguments: Self.shareNothingKept + Self.whenSharing("withoutOptionalDetails"))
+        takeAPhotoAndOpenTheViewer(app)
+        tapShare(app)
+        XCTAssertTrue(shareElement(app, "share.summary.title").waitForExistence(timeout: 15))
+        // Nothing optional was saved, and the photo wasn't signed: every row says so.
+        let location = revealShareElement(app, "share.summary.location")
+        XCTAssertTrue(self.row(location, shows: "Not in the file"), location.label)
+        let signature = revealShareElement(app, "share.summary.signature")
+        XCTAssertTrue(self.row(signature, shows: "Not in the file"), signature.label)
+        XCTAssertFalse(self.row(signature, shows: "The copy is not signed"), signature.label)
+        let cancel = revealShareElement(app, "share.cancel")
+        cancel.tap()
+        waitForTheShareToClose(app)
+        XCTAssertTrue(app.buttons["viewer.share"].exists, "back in the viewer")
+    }
+
+    @MainActor
+    func testMakingTheCopyShowsProgressWithContinueUnavailable() throws {
+        let app = launch(
+            "manual",
+            extraArguments: Self.shareNothingKept + Self.whenSharing("withoutOptionalDetails") + Self.simulatedShare("slow"))
+        takeAPhotoAndOpenTheViewer(app)
+        tapShare(app)
+        let making = shareElement(app, "share.making")
+        XCTAssertTrue(making.waitForExistence(timeout: 5), "\"Making the copy…\" wasn't shown")
+        XCTAssertTrue(making.label.contains("Making the copy…"), making.label)
+        XCTAssertFalse(shareElement(app, "share.continue").isEnabled, "Continue waits for the copy")
+        XCTAssertTrue(shareElement(app, "share.cancel").isEnabled)
+        try audit(app, checksDynamicType: false, checksContrast: !isPad)
+        // Then the summary.
+        XCTAssertTrue(shareElement(app, "share.summary.title").waitForExistence(timeout: 15))
+        XCTAssertFalse(making.exists)
+        XCTAssertTrue(revealShareElement(app, "share.continue").isEnabled)
+    }
+
+    @MainActor
+    func testACopyThatCantBeMadeOrCheckedSharesNothing() throws {
+        let failures = [
+            ("fails", "Not shared: the copy couldn't be made."),
+            ("readBackFails", "Not shared: nope. couldn't confirm that the copy holds only the details listed."),
+        ]
+        for (condition, message) in failures {
+            let app = launch(
+                "manual",
+                extraArguments: Self.shareNothingKept + Self.whenSharing("withoutOptionalDetails") + Self.simulatedShare(condition))
+            takeAPhotoAndOpenTheViewer(app)
+            tapShare(app)
+            let failed = shareElement(app, "share.failed")
+            XCTAssertTrue(failed.waitForExistence(timeout: 15), "\(condition): no failure shown")
+            XCTAssertTrue(failed.label.contains(message), "\(condition): \(failed.label)")
+            // Close is the only action: no Continue, no summary.
+            XCTAssertTrue(shareElement(app, "share.close").exists)
+            XCTAssertFalse(shareElement(app, "share.continue").exists)
+            XCTAssertFalse(shareElement(app, "share.summary.title").exists)
+            try audit(app, checksDynamicType: false, checksContrast: !isPad)
+            shareElement(app, "share.close").tap()
+            waitForTheShareToClose(app)
+            XCTAssertFalse(shareElement(app, "share.sheet.record").exists, "\(condition): nothing was shared")
+            app.terminate()
+        }
+    }
+
+    // MARK: - Ask Each Time
+
+    @MainActor
+    func testAskEachTimeOffersBothWithNeitherChosen() throws {
+        let app = launch("manual", extraArguments: Self.detailsKept + Self.signingOn + Self.whenSharing("askEachTime"))
+        takeAPhotoAndOpenTheViewer(app)
+        tapShare(app)
+        XCTAssertTrue(app.navigationBars["Share a Copy"].waitForExistence(timeout: 5), "the share step wasn't shown")
+        let without = shareElement(app, "share.step.withoutOptionalDetails")
+        let asSaved = shareElement(app, "share.step.asSaved")
+        XCTAssertTrue(without.exists && asSaved.exists)
+        XCTAssertTrue(without.label.hasPrefix("Share Without Optional Details"), without.label)
+        XCTAssertTrue(without.label.contains("It has no date and no signature."), without.label)
+        XCTAssertTrue(asSaved.label.hasPrefix("As Saved"), asSaved.label)
+        XCTAssertTrue(asSaved.label.contains("Every detail in the file, and its signature."), asSaved.label)
+        XCTAssertLessThan(without.frame.minY, asSaved.frame.minY, "Without Optional Details comes first")
+        XCTAssertFalse(without.isSelected || asSaved.isSelected, "neither is chosen")
+        let proceed = shareElement(app, "share.continue")
+        XCTAssertFalse(proceed.isEnabled, "Continue waits for a choice")
+        XCTAssertTrue(shareElement(app, "share.chooseOne").exists || element(app, containing: "Choose one to continue.").exists)
+        XCTAssertFalse(shareElement(app, "share.fileName").exists, "no name before a choice")
+        try audit(app, checksDynamicType: false, checksContrast: !isPad)
+
+        // As Saved: the saved files' dated name.
+        asSaved.tap()
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { asSaved.isSelected })
+        XCTAssertFalse(without.isSelected)
+        XCTAssertTrue(proceed.isEnabled)
+        let name = shareElement(app, "share.fileName")
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        XCTAssertEqual(name.label, "File name, with the date and time")
+        XCTAssertEqual(name.value as? String, "\(Self.simulatedDatedName).dng, \(Self.simulatedDatedName).heic")
+
+        // Without Optional Details: a random name, since a copy holds no date.
+        without.tap()
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { without.isSelected })
+        XCTAssertEqual(name.label, "File name, random")
+        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+
+        // Cancel closes the step and shares nothing.
+        shareElement(app, "share.cancel").tap()
+        waitForTheShareToClose(app)
+
+        // Again, with the copy: Continue makes it, the summary follows, then the sheet.
+        tapShare(app)
+        XCTAssertTrue(without.waitForExistence(timeout: 5))
+        XCTAssertFalse(without.isSelected, "each share starts with neither chosen")
+        without.tap()
+        proceed.tap()
+        let summary = shareElement(app, "share.summary.title")
+        XCTAssertTrue(summary.waitForExistence(timeout: 15))
+        let continueAgain = revealShareElement(app, "share.continue")
+        continueAgain.tap()
+        checkShareSheet(app, names: ["\(Self.randomNamePattern)\\.dng", "\(Self.randomNamePattern)\\.heic"])
+        closeShareSheet(app)
+
+        // As Saved from the step: the saved files, straight to the sheet.
+        tapShare(app)
+        XCTAssertTrue(asSaved.waitForExistence(timeout: 5))
+        asSaved.tap()
+        proceed.tap()
+        let dated = NSRegularExpression.escapedPattern(for: Self.simulatedDatedName)
+        checkShareSheet(app, names: ["\(dated)\\.dng", "\(dated)\\.heic"])
+        closeShareSheet(app)
+    }
+
+    // MARK: - Unavailable, and the Lock Screen camera
+
+    @MainActor
+    func testShareIsUnavailableOnceTheAppLeavesTheForeground() throws {
+        let app = launch("manual", extraArguments: Self.shareNothingKept)
+        takeAPhotoAndWait(app, for: "Saved")
+        // Leaving the foreground releases the held files (decision 36).
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.wait(for: .runningBackgroundSuspended, timeout: 5))
+        app.activate()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+        let thumbnail = app.buttons["Last Photo"]
+        XCTAssertTrue(thumbnail.waitForExistence(timeout: 10))
+        thumbnail.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["ViewerPhoto"].waitForExistence(timeout: 10))
+        settle()
+        let share = shareButton(app)
+        XCTAssertTrue(share.exists, "Share… stays in place, dimmed")
+        XCTAssertFalse(share.isEnabled)
+        let line = shareElement(app, "viewer.share.unavailable")
+        XCTAssertTrue(line.exists)
+        XCTAssertTrue(line.label.contains("Share it from Photos; When Sharing does not apply there."), line.label)
+        try audit(app, checksContrast: !isPad)
+    }
+
+    @MainActor
+    func testTheLockScreenCameraHasNoShare() throws {
+        let app = launch("manual", extraArguments: Self.shareNothingKept + ["-NopeSimulatedLockScreenCamera"])
+        takeAPhotoAndOpenTheViewer(app)
+        XCTAssertTrue(app.buttons["Photo Details"].exists)
+        XCTAssertFalse(app.buttons["viewer.share"].exists)
+        XCTAssertFalse(shareElement(app, "viewer.share.unavailable").exists)
+    }
+
+    // MARK: - Night Mode, the largest text size, right to left
+
+    @MainActor
+    func testShareScreensInNightModeAtTheLargestTextSizeAndRightToLeft() throws {
+        for arguments in [Self.nightModeOn, Self.largestTextSize, Self.rightToLeft] {
+            let app = launch(
+                "manual", extraArguments: arguments + Self.detailsKept + Self.signingOn + Self.whenSharing("askEachTime"))
+            takeAPhotoAndOpenTheViewer(app)
+            let isLargest = arguments == Self.largestTextSize
+            try audit(app, checksDynamicType: isLargest, checksContrast: !isPad)
+            tapShare(app)
+            let without = shareElement(app, "share.step.withoutOptionalDetails")
+            XCTAssertTrue(without.waitForExistence(timeout: 5))
+            XCTAssertTrue(without.label.contains("It has no date and no signature."), "the option isn't cut: \(without.label)")
+            if arguments == Self.nightModeOn {
+                settle()
+                XCTAssertEqual(nonRedPixels(app, outside: .zero), 0, "the share step isn't red")
+            }
+            try audit(app, afterScrolling: isLargest, checksDynamicType: isLargest, checksContrast: !isPad)
+            without.tap()
+            let proceed = revealShareElement(app, "share.continue")
+            proceed.tap()
+            XCTAssertTrue(shareElement(app, "share.summary.title").waitForExistence(timeout: 15))
+            let stays = revealShareElement(app, "share.summary.whatStays")
+            XCTAssertTrue(stays.label.hasSuffix("The picture itself is not changed."), "the summary isn't cut: \(stays.label)")
+            if arguments == Self.nightModeOn {
+                settle()
+                XCTAssertEqual(nonRedPixels(app, outside: .zero), 0, "the summary isn't red")
+            }
+            try audit(app, afterScrolling: true, checksDynamicType: isLargest, checksContrast: !isPad)
+            app.terminate()
+        }
+    }
+}

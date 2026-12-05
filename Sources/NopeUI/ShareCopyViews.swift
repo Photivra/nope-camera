@@ -1,0 +1,380 @@
+import NopeCore
+import SwiftUI
+
+/// One share from the Last Photo viewer while its screens are shown: the ``ShareCopy`` and the
+/// effects it asks for, run through ``CameraModel/perform(_:)`` (issue #132).
+///
+/// The viewer holds one. Share… starts a share for the photo shown; each screen sends the
+/// person's actions; ``end()`` ends whatever is under way when the viewer closes. The staging of
+/// files that follows a sheet waits until the sheet has gone, so the system's share sheet can be
+/// presented.
+@MainActor
+@Observable
+final class ShareSession {
+    /// The camera model.
+    @ObservationIgnored let model: CameraModel
+
+    /// The share under way, or `nil`.
+    private(set) var share: ShareCopy?
+
+    /// Effects held until the step or summary sheet has gone (``sheetDidDismiss()``).
+    @ObservationIgnored private var held: [ShareCopy.Effect] = []
+
+    /// Creates a session.
+    ///
+    /// - Parameter model: The camera model.
+    init(model: CameraModel) {
+        self.model = model
+    }
+
+    /// What the share shows now, or ``ShareCopy/Screen/ended`` without one.
+    var screen: ShareCopy.Screen { share?.screen ?? .ended }
+
+    /// Whether the step or the summary sheet is shown.
+    var showsSheet: Bool {
+        switch screen {
+        case .step, .makingCopy, .summary, .failed: true
+        case .confirmLocation, .staging, .sheet, .ended: false
+        }
+    }
+
+    /// The staged files while the system's share sheet is wanted, or `nil`.
+    var sheetURLs: [URL]? {
+        if case .sheet(let shared) = screen { return shared.urls }
+        return nil
+    }
+
+    /// Starts a share of a photo.
+    ///
+    /// - Parameter id: The photo's ``SessionPhoto/id``.
+    func begin(_ id: Int) {
+        end()
+        guard let started = model.beginShare(of: id) else { return }
+        share = started.share
+        run(started.effects)
+    }
+
+    /// Sends an event to the share.
+    ///
+    /// - Parameter event: What happened.
+    func send(_ event: ShareCopy.Event) {
+        guard var share else {
+            // Files written after the share ended are removed at once.
+            if case .staged(let urls) = event { run([.remove(urls)]) }
+            return
+        }
+        let wasSheet = showsSheet
+        let effects = share.handle(event)
+        self.share = share.screen == .ended ? nil : share
+        if wasSheet && !showsSheet && share.screen != .ended {
+            held += effects
+        } else {
+            run(effects)
+        }
+    }
+
+    /// Runs the effects held while the sheet went away.
+    func sheetDidDismiss() {
+        let effects = held
+        held = []
+        run(effects)
+        // Swiping the sheet down is a Cancel.
+        if showsSheet { send(.cancel) }
+    }
+
+    /// Ends the share, removing its files: the viewer is closing.
+    func end() {
+        held = []
+        guard share != nil else { return }
+        send(.cancel)
+    }
+
+    /// Runs effects, each sending its event back when it finishes.
+    ///
+    /// - Parameter effects: The effects.
+    private func run(_ effects: [ShareCopy.Effect]) {
+        for effect in effects {
+            Task {
+                if let event = await model.perform(effect) { send(event) }
+            }
+        }
+    }
+}
+
+/// Share… in the viewer, with what hangs on it: the location confirmation and the system's share
+/// sheet, both anchored to the button on iPad (docs/design/release-1.1.md, 7.7). Dimmed in place,
+/// with string 106 as its hint, when the app no longer holds the photo's file.
+struct ShareButton<Content: View>: View {
+    /// The share session.
+    let session: ShareSession
+
+    /// Whether the photo shown can be shared now.
+    let isAvailable: Bool
+
+    /// Starts the share.
+    let begin: () -> Void
+
+    /// The button's look.
+    let label: () -> Content
+
+    /// The button.
+    var body: some View {
+        Button(action: begin, label: label)
+            .disabled(!isAvailable)
+            .accessibilityHint(isAvailable ? Text(verbatim: "") : ShareText.unavailable)
+            .accessibilityIdentifier("viewer.share")
+            .background {
+                ShareSheetAnchor(urls: session.sheetURLs) { session.send(.sheetClosed) }
+                    .accessibilityHidden(true)
+            }
+            .confirmationDialog(
+                ShareText.locationTitle(fileCount: locationFileCount ?? 1),
+                isPresented: Binding(
+                    get: { locationFileCount != nil },
+                    set: { isShown in if !isShown, locationFileCount != nil { session.send(.cancel) } }),
+                titleVisibility: .visible
+            ) {
+                Button { session.send(.confirmLocation) } label: { ShareText.shareAction }
+                    .accessibilityIdentifier("share.location.share")
+                Button(role: .cancel) { session.send(.cancel) } label: { ShareText.cancel }
+                    .accessibilityIdentifier("share.location.cancel")
+            }
+    }
+
+    /// The number of files the location confirmation is about while it is shown, or `nil`.
+    private var locationFileCount: Int? {
+        if case .confirmLocation(let count) = session.screen { return count }
+        return nil
+    }
+}
+
+/// The step and the summary sheet: the share step (Ask Each Time), "Making the copy…", the
+/// summary, or why nothing was shared (docs/design/release-1.1.md, 7.3, 7.4 and 7.7; figure
+/// `release-1.1/share-copy.svg`, panels B and C).
+///
+/// Continue and Close are rows at the end of the content, never pinned over it, as Done is in
+/// the other sheets. The step has no default action, so Return and the VoiceOver magic tap
+/// choose nothing; Escape cancels.
+struct ShareFlowSheet: View {
+    /// The share session.
+    let session: ShareSession
+
+    /// Whether VoiceOver focus is on the summary's title, once the rows appear.
+    @AccessibilityFocusState private var isTitleFocused: Bool
+
+    /// The sheet.
+    var body: some View {
+        NavigationStack {
+            NopeForm {
+                switch session.screen {
+                case .step(let selection): step(selection)
+                case .makingCopy: making
+                case .summary(let summary): summaryContent(summary)
+                case .failed(let failure): failed(failure)
+                default: EmptyView()
+                }
+            }
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+        }
+        .accessibilityAction(.escape) { session.send(.cancel) }
+        .onChange(of: isSummary) { _, isSummary in
+            if isSummary { isTitleFocused = true }
+        }
+    }
+
+    /// Whether the summary's rows are shown.
+    private var isSummary: Bool {
+        if case .summary = session.screen { return true }
+        return false
+    }
+
+    /// The navigation title: Share a Copy for the step, Without Optional Details otherwise.
+    private var title: Text {
+        if case .step = session.screen { return ShareText.stepTitle }
+        return ShareText.summaryTitle
+    }
+
+    // MARK: - The step
+
+    /// The share step: both options with neither selected until one is chosen, the name, the
+    /// note, Continue and Cancel.
+    ///
+    /// - Parameter selection: The option chosen, or `nil`.
+    /// - Returns: The step's sections.
+    @ViewBuilder private func step(_ selection: ShareCopy.Choice?) -> some View {
+        Section {
+            ForEach(ShareCopy.Choice.allCases, id: \.self) { choice in
+                ShareOptionRow(
+                    title: choice == .asSaved ? ShareText.asSaved : ShareText.withoutOptionalDetails,
+                    explanation: choice == .asSaved ? ShareText.asSavedExplanation : ShareText.withoutOptionalDetailsExplanation,
+                    isSelected: selection == choice
+                ) {
+                    session.send(.choose(choice))
+                }
+                .accessibilityIdentifier(choice == .asSaved ? "share.step.asSaved" : "share.step.withoutOptionalDetails")
+            }
+        } footer: {
+            ShareText.note
+                .accessibilityIdentifier("share.note")
+        }
+        if let selection, let share = session.share {
+            Section {
+                ShareFileNameRow(
+                    name: share.name(for: selection),
+                    formats: share.files.map(\.format))
+            }
+        }
+        Section {
+            Button { session.send(.proceed) } label: { ShareText.proceed }
+                .disabled(selection == nil)
+                .accessibilityHint(selection == nil ? ShareText.chooseOne : Text(verbatim: ""))
+                .accessibilityIdentifier("share.continue")
+            Button(role: .cancel) { session.send(.cancel) } label: { ShareText.cancel }
+                .accessibilityIdentifier("share.cancel")
+        } footer: {
+            if selection == nil {
+                ShareText.chooseOne
+                    .accessibilityHidden(true)
+                    .accessibilityIdentifier("share.chooseOne")
+            }
+        }
+    }
+
+    // MARK: - The summary
+
+    /// "Making the copy…" with a progress ring, in place of the rows, and Continue unavailable.
+    @ViewBuilder private var making: some View {
+        Section {
+            HStack(spacing: NopeSpace.s) {
+                ProgressView()
+                    .accessibilityHidden(true)
+                ShareText.makingCopy
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("share.making")
+        }
+        actions(canContinue: false)
+    }
+
+    /// The summary, the note, Continue and Cancel.
+    ///
+    /// - Parameter summary: The summary.
+    /// - Returns: The sections.
+    @ViewBuilder private func summaryContent(_ summary: ShareWithoutDetails.Summary) -> some View {
+        Section {
+            ShareText.summaryTitle
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityFocused($isTitleFocused)
+                .accessibilityIdentifier("share.summary.title")
+        } footer: {
+            ShareText.note
+        }
+        ShareWithoutDetailsSummary(summary: summary)
+        actions(canContinue: true)
+    }
+
+    /// Continue and Cancel.
+    ///
+    /// - Parameter canContinue: Whether Continue is available.
+    /// - Returns: The section.
+    private func actions(canContinue: Bool) -> some View {
+        Section {
+            Button { session.send(.proceed) } label: { ShareText.proceed }
+                .disabled(!canContinue)
+                .accessibilityIdentifier("share.continue")
+            Button(role: .cancel) { session.send(.cancel) } label: { ShareText.cancel }
+                .accessibilityIdentifier("share.cancel")
+        }
+    }
+
+    // MARK: - Failure
+
+    /// Why nothing was shared, with the warning symbol, and Close as the only action.
+    ///
+    /// - Parameter failure: Why.
+    /// - Returns: The sections.
+    @ViewBuilder private func failed(_ failure: ShareWithoutDetails.Failure) -> some View {
+        Section {
+            Label {
+                ShareText.failure(failure)
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(CameraStyle.warning)
+                    .accessibilityHidden(true)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("share.failed")
+        }
+        Section {
+            Button { session.send(.cancel) } label: { ShareText.close }
+                .accessibilityIdentifier("share.close")
+        }
+    }
+}
+
+/// One option of the share step: its name and what it shares, with a checkmark and the selected
+/// trait once chosen, never color alone (docs/design/release-1.1.md, 7.6). The name wraps at the
+/// largest text sizes and never truncates.
+struct ShareOptionRow: View {
+    /// The option's name.
+    let title: Text
+
+    /// What it shares.
+    let explanation: Text
+
+    /// Whether it is chosen.
+    let isSelected: Bool
+
+    /// Chooses it.
+    let choose: () -> Void
+
+    /// The row.
+    var body: some View {
+        Button(action: choose) {
+            HStack(alignment: .firstTextBaseline, spacing: NopeSpace.s) {
+                VStack(alignment: .leading, spacing: NopeSpace.xxs) {
+                    title
+                        .foregroundStyle(NopeColor.label)
+                        .fixedSize(horizontal: false, vertical: true)
+                    explanation
+                        .font(.footnote)
+                        .foregroundStyle(CameraStyle.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: NopeSpace.xs)
+                Image(systemName: "checkmark")
+                    .font(.body.weight(.semibold))
+                    .opacity(isSelected ? 1 : 0)
+                    .accessibilityHidden(true)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+/// String 106 under the viewer's controls while the photo shown has no held file, in the place
+/// and style of the viewer's own messages (docs/design/release-1.1.md, 7.7).
+struct ShareUnavailableLine: View {
+    /// The line.
+    var body: some View {
+        Label {
+            ShareText.unavailable
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "info.circle")
+        }
+        .font(NopeFont.status)
+        .foregroundStyle(NopeColor.label)
+        .padding(.horizontal, NopeSpace.s)
+        .padding(.vertical, NopeSpace.xs)
+        .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("viewer.share.unavailable")
+    }
+}

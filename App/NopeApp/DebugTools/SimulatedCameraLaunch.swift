@@ -3,6 +3,7 @@
 // Debug configuration; Release builds always use the device's cameras.
 
 import Foundation
+import NopeCapture
 import NopeCore
 import SwiftUI
 
@@ -257,8 +258,16 @@ enum SimulatedCameraLaunch {
                 allowsAdding: scenario != .photosDenied, addSeconds: [.slowSaving, .astro, .focusShort, .burst].contains(scenario) ? 0.5 : 0,
                 successfulAdds: [.firstSaveOnly, .manualFirstSaveOnly].contains(scenario) ? 1 : nil),
             appVersion: appVersion, thumbnailer: SimulatedThumbnailer(),
-            // The Lock Screen camera's pipeline makes no previews (`NopeCaptureExtension`).
-            previewer: ProcessInfo.processInfo.arguments.contains("-NopeSimulatedLockScreenCamera") ? nil : SimulatedPreviewer())
+            // The Lock Screen camera's pipeline makes no previews (`NopeCaptureExtension`), and
+            // shares nothing (issue #132).
+            previewer: isLockScreenCamera ? nil : SimulatedPreviewer(),
+            shareStaging: isLockScreenCamera ? nil : ShareStaging(),
+            copyImageDataCheck: SimulatedDeveloper.copyImageDataMatches)
+    }
+
+    /// Whether this launch simulates the Lock Screen camera: `-NopeSimulatedLockScreenCamera`.
+    private static var isLockScreenCamera: Bool {
+        ProcessInfo.processInfo.arguments.contains("-NopeSimulatedLockScreenCamera")
     }
     /// Every manual control, as on a recent rear wide camera with iOS 27.
     static let fullManual = ManualCapabilities(

@@ -54,8 +54,8 @@ struct ManualCoverageTests {
     /// reader). Group MW claims each, then removes it here.
     static let awaitingScreens: Set<String> = [
         "screen.cameraAccess", "screen.comparison", "screen.everyTag", "screen.warning",
-        // The When Sharing page of group G (#132): no topic claims it yet.
-        "settings.whenSharing",
+        // The When Sharing page and the share step of group G (#132): no topic claims them yet.
+        "settings.whenSharing", "sheet.shareFlow",
     ]
 
     /// Screens that have no "?" on purpose (20.4): the guide itself, and its last page, whose
