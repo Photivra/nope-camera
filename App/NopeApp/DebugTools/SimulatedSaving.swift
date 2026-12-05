@@ -303,12 +303,15 @@ struct SimulatedPhotoLibrary: PhotoLibrary {
     }
 
     /// Does nothing, or throws `CaptureError.photosAccessDenied`, or `saveFailed` past
-    /// ``successfulAdds``. Each add takes ``addSeconds``, or ``heldSaveSeconds`` when longer.
+    /// ``successfulAdds``. Each add takes ``addSeconds``, or ``heldSaveSeconds`` when longer; a
+    /// held add fails only at its end, so the UI tests can take the next photo while a save that
+    /// will fail is still running (issue #129, step 3).
     func add(_ assets: [PhotoLibraryAsset]) async throws(CaptureError) {
+        let held = Self.heldSaveSeconds
+        if held > addSeconds { try? await Task.sleep(for: .seconds(held)) }
         guard allowsAdding else { throw .photosAccessDenied }
         if let successfulAdds, adds.next() > successfulAdds { throw .saveFailed }
-        let seconds = max(addSeconds, Self.heldSaveSeconds)
-        if seconds > 0 { try? await Task.sleep(for: .seconds(seconds)) }
+        if addSeconds > 0, held <= addSeconds { try? await Task.sleep(for: .seconds(addSeconds)) }
     }
 }
 

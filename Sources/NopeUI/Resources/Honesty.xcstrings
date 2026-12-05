@@ -1871,6 +1871,56 @@
     "Photos taken. Saving." : {
       "comment" : "VoiceOver announcement when an exposure bracket's photos were taken and are still being checked and added to the photo library a second later. The result is announced after it. Honesty wording: says only that the photos were taken, never that they are saved (issue #129).",
       "extractionState" : "manual"
+    },
+    "Saving %lld photos" : {
+      "comment" : "VoiceOver name and Large Content Viewer words of the small picture beside the shutter while several photos just taken are still being checked and added to the photo library; the number, at least 2, is how many. None of them can be opened yet. Honesty wording: never says they are saved (issue #129, design string 10).",
+      "extractionState" : "manual"
+    },
+    "%lld of %lld photos were not saved: %@" : {
+      "comment" : "Shown when several photos were waiting to be saved and some of them could not be saved (issue #129, design string 12). The first number is how many were not saved, the second how many were waiting; the placeholder is the reason for the first one, a clause such as \"the photo library couldn't add the photo.\". Honesty wording: never implies the other photos were not saved.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld photos %#@verb@ not saved: %3$@"
+          },
+          "substitutions" : {
+            "verb" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "was"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "were"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Reason: nope. couldn't confirm the details." : {
+      "comment" : "The reason after the colon in \"2 of 3 photos were not saved: …\": a finished photo file contained a metadata detail that is not on the privacy list, or couldn't be checked, so the app saved nothing of it. Honesty and privacy wording. Keep the name nope. unchanged, lowercase with its period.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nope. couldn't confirm that the photo holds only the details you chose."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

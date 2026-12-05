@@ -899,8 +899,10 @@ struct CameraReadyView: View {
             ThumbnailSlot(
                 photos: sessionPhotos,
                 image: sessionPhotos?.last?.thumbnail.flatMap(Image.photo),
-                // Unchanged from the press until the camera returns the photo (design 3.2).
-                isBusy: LastPhotoSpot.showsSaving(model.captureStatus, runsFrames: runsFrames),
+                // Unchanged from the press until the camera returns the photo (design 3.2), and
+                // saving while earlier photos save behind the next one (step 3).
+                isBusy: LastPhotoSpot.showsSaving(
+                    model.captureStatus, runsFrames: runsFrames, photosSaving: model.saveQueue.photoCount),
                 openViewer: { Task { await model.send(.setViewerOpen(true)) } },
                 openPhoto: openPhotosApp.map { open in { open() } },
                 showDetails: { showsPhotoDetails = true },
@@ -908,7 +910,8 @@ struct CameraReadyView: View {
                 // The photo not saved yet, or not saved: dimmed, and never a button (issue #129).
                 pending: model.pendingPhoto,
                 showsFailure: bannerError != nil,
-                isCapturing: model.captureStatus == .capturing && !runsFrames
+                isCapturing: model.captureStatus == .capturing && !runsFrames,
+                photosSaving: model.saveQueue.photoCount
             )
             .accessibilityFocused($isLastPhotoFocused)
             .uprightUnit()
@@ -1135,7 +1138,7 @@ struct CameraReadyView: View {
             FailureBanner(
                 error: bannerError, canCapture: model.canCapture,
                 tryAgain: { Task { await model.send(.capture) } },
-                dismiss: { self.bannerError = nil }, failedBracket: model.failedBracket)
+                dismiss: { self.bannerError = nil }, failedBracket: model.failedBracket, saveFailures: model.saveFailures)
         }
     }
 

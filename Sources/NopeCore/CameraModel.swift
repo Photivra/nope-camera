@@ -48,7 +48,12 @@ public final class CameraModel {
     public internal(set) var captureStatus: CaptureStatus = .idle {
         didSet {
             // A new photo, burst or bracket starts afresh.
-            if captureStatus == .capturing { failedBracket = nil }
+            if captureStatus == .capturing {
+                failedBracket = nil
+                saveFailures = nil
+            }
+            // Earlier photos' results wait while the camera takes the next one (issue #129, step 3).
+            saveQueue.isCameraBusy = captureStatus == .capturing
             settlePendingPhoto()
         }
     }
@@ -67,9 +72,27 @@ public final class CameraModel {
     /// frames, a focus bracket's and an astro run's set none: the spot shows the neutral Saving
     /// tile while they run, as the design says for a burst.
     ///
+    /// While several single photos save (``saveQueue``), it is the newest one the camera
+    /// returned: an earlier photo's confirmed save leaves it. A failure reported for several
+    /// photos at once (``saveFailures``) shows the newest of them that was not saved.
+    ///
     /// It never stands for a saved photo: ``sessionPhotos`` and ``lastPressPhotos`` hold saved
     /// photos only, and ``captureStatus`` keeps its meaning for interfaces that ignore this.
     public internal(set) var pendingPhoto: PendingPhoto?
+
+    /// The single photos the camera has returned whose results aren't reported yet, saved one at
+    /// a time in capture order while the next photo can be taken (issue #129, step 3; design
+    /// release-1.1.md, 3.4). An interface shows ``SaveQueue/photoCount`` on the Last Photo spot
+    /// from 2. Brackets, bursts, series and the comparison shot never wait in it: they start only
+    /// when it is empty (``canCapture``).
+    public let saveQueue = SaveQueue()
+
+    /// How many photos were not saved of those waiting together, when a failure was reported
+    /// while other photos were still saving (issue #129, step 3), or `nil`. It goes with
+    /// ``captureStatus`` ``CaptureStatus/failed(_:)``, whose error is the first failure's: an
+    /// interface says "2 of 3 photos were not saved: …" with it. `nil` for a failure of one photo
+    /// on its own, which is reported as in 1.0.0. Cleared when the next capture starts.
+    public internal(set) var saveFailures: SaveFailureCount?
 
     /// The photos the camera has returned since the model was created, for
     /// ``PendingPhoto/number``.
@@ -344,11 +367,36 @@ public final class CameraModel {
         selectedLens.map(CaptureFormat.init(for:))
     }
 
-    /// Whether the shutter should be enabled: the camera is running, no photo is being taken
-    /// or saved, and the compare view isn't open.
+    /// Whether any capture can start now: the camera is running, no photo is being taken or
+    /// saved, and the compare view isn't open. Siri, Shortcuts, the Apple Watch, the self-timer,
+    /// brackets, bursts and series start only while it is `true`; a single photo from the shutter
+    /// may also start while earlier photos save (``canTakeNextPhoto``).
     public var canCapture: Bool {
-        sessionStatus.canCapture && captureStatus != .capturing && captureStatus != .saving
+        sessionStatus.canCapture && captureStatus != .capturing && captureStatus != .saving && saveQueue.isEmpty
             && !comparison.isPresented
+    }
+
+    /// Whether the shutter's next photo can be taken now (issue #129, step 3): whenever a capture
+    /// can start (``canCapture``), and also while earlier single photos save, as soon as the
+    /// camera has returned the last one, when the next press takes one photo and the photos
+    /// waiting are under the limit (``SaveQueue/hasRoom(nextPhotoSize:)``, decision 10). Not after
+    /// a failure until the photos behind it have their results.
+    ///
+    /// An interface enables the shutter while it is `true` (``canPressShutter``). At the limit
+    /// the shutter looks and reads as it does during a save in 1.0.0 (design release-1.1.md, 3.4).
+    public var canTakeNextPhoto: Bool {
+        if saveQueue.isEmpty { return canCapture }
+        guard sessionStatus.canCapture, captureStatus != .capturing, !comparison.isPresented, nextPressTakesOnePhoto
+        else { return false }
+        return saveQueue.hasRoom(nextPhotoSize: selectedLens.flatMap { $0.photoSize(for: photoSizes[$0.id]) })
+    }
+
+    /// Whether the shutter's next press takes one plain photo, the only capture that may wait in
+    /// ``saveQueue``: the Single drive mode, with no bracket, focus bracket, comparison shot,
+    /// astro helper, series or countdown.
+    private var nextPressTakesOnePhoto: Bool {
+        drive.mode == .single && !drive.isBusy && manual.bracket == nil && manual.intervalProgress == nil
+            && !isFocusBracketOn && !bracketing.isRunning && !astro.isOn && !comparisonAppliesToNextPhoto
     }
 
     /// Handles one intent from the interface and updates the model's state.
@@ -404,11 +452,14 @@ public final class CameraModel {
                 isViewerOpen = false
                 sessionPhotos.releasePreviews()
                 pendingPhoto?.preview = nil
+                saveQueue.dropPreviews()
                 // A shutter held down as the app left may never report coming up (issue #101).
                 cancelShutterHolds()
             }
         case .releasePhotoPreviews:
             sessionPhotos.releasePreviews()
+            // Fewer photos wait to be saved while memory is low (decision 10).
+            saveQueue.memoryIsLow()
         case .setViewerOpen(let isOpen):
             isViewerOpen = isOpen
         }
@@ -657,7 +708,11 @@ public final class CameraModel {
     ///     (``PhotoShortcut/appliesBracketInApp``). The flash stays off while a bracket is on
     ///     either way, as the flash control is hidden then.
     func capture(onceBracket: BracketSettings? = nil, appliesBracketInApp: Bool = true) async {
-        guard canCapture, let lens = selectedLens else { return }
+        let bracket = onceBracket ?? (manual.intervalProgress == nil && appliesBracketInApp ? manual.bracket : nil)
+        // Only a single photo may start while earlier ones save (issue #129, step 3); a bracket
+        // or comparison shot waits for every save, as in 1.0.0.
+        let mayStart = bracket == nil && comparisonBackendForNextPhoto == nil ? canTakeNextPhoto : canCapture
+        guard mayStart, let lens = selectedLens else { return }
         deviceStatus.refresh()
         lastPressPhotos = []
         captureStatus = .capturing
@@ -665,7 +720,6 @@ public final class CameraModel {
         var plan = saver?.plan(for: settings.metadata) ?? MetadataPlan(settings: settings.metadata)
         plan.location = location?.location(isOn: settings.metadata.isOn(.location))
         plan.mirrorsHorizontally = lens.kind == .front && settings.mirrorsFrontCamera
-        let bracket = onceBracket ?? (manual.intervalProgress == nil && appliesBracketInApp ? manual.bracket : nil)
         // The flash is hidden while a bracket is on (issue #92), so no photo fires it then.
         let usesFlash = bracket == nil && manual.bracket == nil
         let request = CaptureRequest(lens: lens, metadata: plan, flashMode: usesFlash ? light.flashModeForCapture : .off)
@@ -694,7 +748,7 @@ public final class CameraModel {
         } catch .blankPicture {
             await recoverFromBlankPicture(request, settings: settings)
         } catch {
-            captureStatus = .failed(error)
+            await reportCaptureFailure(error)
         }
     }
 
@@ -718,7 +772,17 @@ public final class CameraModel {
         return manual.bracketPlan(once: bracket)
     }
 
-    /// Saves a captured photo through the ``PhotoSaver``, and records the result.
+    /// Saves a captured single photo through the ``PhotoSaver`` and records the result, in turn
+    /// with the photos before it (``saveQueue``; issue #129, step 3).
+    ///
+    /// The photo waits in the queue from the moment the camera returned it, so the next photo can
+    /// be taken while it saves. Its save starts when the save before it has finished, and its
+    /// result is reported when every earlier result has been and the camera isn't taking a photo:
+    /// a confirmed save adds it to ``sessionPhotos`` and ``lastPressPhotos`` and reports
+    /// ``CaptureStatus/saved(_:)``; a failure is held until the photos behind it have their
+    /// results, then reported once for all of them (`reportFailure(_:error:)`). The call returns
+    /// once this photo's own result has been reported, so a caller that reads ``captureStatus``
+    /// then reads it.
     ///
     /// Side effects: may show the add-only Photos prompt; adds the photo to Photos.
     ///
@@ -731,21 +795,89 @@ public final class CameraModel {
     private func save(
         _ photo: CapturedPhoto, lens: Lens, takenAt: Date, settings: SaveSettings, captureDuration: Duration
     ) async {
-        guard let saver else {
-            captureStatus = .failed(.savingUnavailable)
+        let ticket = saveQueue.enqueue(dimensions: photo.dimensions, pending: pendingPhoto)
+        captureStatus = .saving
+        await saveQueue.waitForTurnToSave(ticket)
+        let result: Result<(saved: SavedPhoto, preview: PhotoPreview?), CaptureError>
+        if let saver {
+            do {
+                result = .success(
+                    try await saver.saveWithPreview(
+                        photo, settings: settings, captureDuration: captureDuration,
+                        distortionCorrection: distortionCorrection(of: photo)))
+            } catch {
+                result = .failure(error)
+            }
+        } else {
+            result = .failure(.savingUnavailable)
+        }
+        saveQueue.saveFinished(ticket)
+        deviceStatus.refresh()
+        await saveQueue.waitForTurnToReport(ticket)
+        switch result {
+        case .success(let saved):
+            saveQueue.reportedSaved(ticket)
+            // Each photo is its own press: Last Photo, its badge and the watch read this photo.
+            lastPressPhotos = []
+            keepInSession(saved, lens: lens, takenAt: takenAt)
+            captureStatus = .saved(saved.saved)
+            await reportHeldFailure(afterReporting: true)
+        case .failure(let error):
+            await reportFailure(ticket, error: error)
+        }
+    }
+
+    /// Reports a capture that failed before the camera returned a photo: at once when no photo
+    /// waits, as in 1.0.0; otherwise in turn after the photos before it, as one of them.
+    ///
+    /// - Parameter error: What went wrong.
+    private func reportCaptureFailure(_ error: CaptureError) async {
+        guard !saveQueue.isEmpty else {
+            captureStatus = .failed(error)
             return
         }
+        let ticket = saveQueue.enqueue(dimensions: nil, pending: nil)
+        // The camera is free again; the photos before it are still saving.
         captureStatus = .saving
-        do {
-            let result = try await saver.saveWithPreview(
-                photo, settings: settings, captureDuration: captureDuration,
-                distortionCorrection: distortionCorrection(of: photo))
-            keepInSession(result, lens: lens, takenAt: takenAt)
-            captureStatus = .saved(result.saved)
-        } catch {
-            captureStatus = .failed(error)
+        await saveQueue.waitForTurnToReport(ticket)
+        await reportFailure(ticket, error: error)
+    }
+
+    /// Reports a failure in its turn: it is held while photos behind it still wait, then reported
+    /// once for all of them, and the call returns once it has been.
+    ///
+    /// - Parameters:
+    ///   - ticket: The failed photo's ticket in ``saveQueue``.
+    ///   - error: What went wrong.
+    private func reportFailure(_ ticket: Int, error: CaptureError) async {
+        var notSaved = saveQueue.entries.first { $0.ticket == ticket }?.pending
+        // A file that failed the metadata check leaves nothing of the photo behind (design 3.2).
+        notSaved?.fail(dropsPreview: error == .metadataNotAllowed)
+        saveQueue.reportedFailure(ticket, error: error, notSavedPhoto: notSaved)
+        if saveQueue.isEmpty {
+            await reportHeldFailure(afterReporting: false)
+        } else {
+            await saveQueue.waitForFailureReport()
         }
-        deviceStatus.refresh()
+    }
+
+    /// Reports the held failure once nothing waits any more (design release-1.1.md, 3.4): the
+    /// first failure's error, with how many of the photos waiting together were not saved when
+    /// there were several (``saveFailures``), and the newest photo not saved in the spot.
+    ///
+    /// - Parameter afterReporting: Whether a saved photo was reported just before, so an
+    ///   interface gets a turn to read that result first: an interface that reads the status
+    ///   after it changes would otherwise see only the failure.
+    private func reportHeldFailure(afterReporting: Bool) async {
+        // Nothing can be added while a failure is held (``SaveQueue/hasRoom(nextPhotoSize:)``), so
+        // the failure read here is still the one reported after the yield.
+        guard saveQueue.isEmpty, let failure = saveQueue.heldFailure else { return }
+        if afterReporting { await Task.yield() }
+        saveFailures = failure.total > 1 ? SaveFailureCount(notSaved: failure.notSaved, total: failure.total) : nil
+        lastPressPhotos = []
+        pendingPhoto = failure.newestNotSaved
+        captureStatus = .failed(failure.firstError)
+        saveQueue.failureReported()
     }
 
     /// Handles a blank photo: stops the camera, starts it again, and retries the photo once.
@@ -765,7 +897,7 @@ public final class CameraModel {
         await backend.stopSession()
         await startSession()
         guard sessionStatus == .running else {
-            captureStatus = .failed(.blankPicture)
+            await reportCaptureFailure(.blankPicture)
             return
         }
         do {
@@ -776,9 +908,9 @@ public final class CameraModel {
             await save(photo, lens: request.lens, takenAt: takenAt, settings: settings, captureDuration: now() - start)
         } catch .blankPicture {
             sessionStatus = .noPicture
-            captureStatus = .failed(.blankPicture)
+            await reportCaptureFailure(.blankPicture)
         } catch {
-            captureStatus = .failed(error)
+            await reportCaptureFailure(error)
         }
     }
 
@@ -872,13 +1004,19 @@ public final class CameraModel {
         switch captureStatus {
         case .saving:
             return
+        case .capturing:
+            // Photos saving while the next is taken stay shown until the camera returns it.
+            if saveQueue.isEmpty { pendingPhoto = nil }
         case .failed(let error) where lastPressPhotos.isEmpty:
-            pendingPhoto?.fail(dropsPreview: error == .metadataNotAllowed)
+            // A failure held for the photos behind it arrives already marked (`reportFailure`).
+            if pendingPhoto?.phase == .saving { pendingPhoto?.fail(dropsPreview: error == .metadataNotAllowed) }
         case .failed:
             // A bracket that stopped part-way shows the frames it saved, as in 1.0.0
             // (docs/design/BRACKETING.md, section 4): nothing of the press stands as not saved.
             pendingPhoto = nil
-        case .idle, .capturing, .saved, .savedBracket, .savedBurst:
+        case .idle, .saved, .savedBracket, .savedBurst:
+            // A newer photo still saving stays shown (issue #129, step 3).
+            if let number = pendingPhoto?.number, saveQueue.contains(number: number) { return }
             pendingPhoto = nil
         }
     }

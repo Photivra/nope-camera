@@ -56,7 +56,8 @@ extension NopeAppUITests {
         XCTAssertFalse(app.buttons["Last Photo"].exists, "nothing can be opened yet")
         XCTAssertTrue(spotShowsThePreview(app, saving), "the photo's own preview, not the neutral tile")
         XCTAssertEqual(savedTexts(app).count, 0, "nothing says Saved while the photo saves")
-        XCTAssertFalse(app.buttons["Take Photo"].isEnabled, "the shutter waits for the save, as in 1.0.0")
+        XCTAssertTrue(
+            waitUntilEnabled(app.buttons["Take Photo"]), "the next photo can be taken while this one saves (step 3)")
         try audit(app)
         XCTAssertTrue(saving.exists, "still saving after the audit")
         XCTAssertEqual(savedTexts(app).count, 0)
