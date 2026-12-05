@@ -465,6 +465,44 @@ What a setting of 0 means is Apple's (`CIRAWFilter.h`); demosaicing itself smoot
 reduction turned off means none is added. A device check compares one HEIF of a flat gray card with a
 plain development of the same DNG (still to be done).
 
+### The unit-test run on iOS 26 that stopped (issue #199)
+
+In build 46229564115 (pull request #89) the `unit-tests (iOS 26)` job failed with 27 tests
+"crashed with signal kill": ten `LevelTapHeldBackTests`, eight `WatchTests`, six
+`IntervalScheduleTests`, two `MetadataFailClosedFuzzTests` and
+`StandardFileTagsTests.theSettingIsStored()`, every test running at that moment. Its result
+bundle (the artifact `unit-tests-oldest-os-xcresult`) shows that no test hung:
+
+- `NopeCoreTests` started at 05:53:50. At 05:53:56.494 the disk image service (`simdiskimaged`)
+  ejected `disk15` while removing a duplicate watchOS 27.0 runtime image it had failed to
+  unmount three times; at 05:53:56.572 it logged "Disk unmount requested at
+  …/mnt/iOS_23F73", the iOS 26.5 runtime, which had been attached at 05:45:00 under the same
+  name, `disk15`. 50 ms later the Simulator's `launchd_sim` began a system shutdown; the test
+  process got signal 9 at 05:53:58.
+- `xcodebuild` then waited 120 seconds for the Simulator to boot again ("Timed out waiting 120
+  seconds for simulator to boot"), marked every test that had started as crashed and restarted
+  the run, which is the stop of about six minutes. The tests in the restart passed.
+
+So the cause is the runner's Simulator runtime being unmounted under the running Simulator, the
+same kind of event as "a downloaded runtime that went away" (#164). It is not in the tests or
+the app, and nothing in the job can prevent it; it is left to the job's retry. Reading the code
+found nothing that blocks the main actor either: `waitUntil` yields and then sleeps (the main
+actor is free while it sleeps), and `FakeClock` resumes its sleeps outside its lock.
+
+Changes (1.1.0): `DriveTests`, `IntervalScheduleTests`, `StandardFileTagsTests` and the new
+`WaitUntilTests` have a time limit of one minute, as the signing and develop suites have, so a
+test that does hang fails with its name instead of stalling the run. A time limit would not have
+changed build 46229564115, where the process was killed. `waitUntil` returns as soon as its
+condition holds (it went on checking the condition 10,500 times), and `WaitUntilTests` shows
+that a condition that never holds ends the wait and that `waitOrFail` then fails. Those tests
+pass small bounds (`yields:`, `sleeps:`) and check the number of checks, not an upper time: in
+the parallel run on a busy Mac a wait with the helpers' own bounds took 21 to 24 seconds, and
+one with the small bounds 11 seconds, most of it waiting for the main actor. The other suites that use `waitUntil` or `FakeClock` (in `BracketDriveTests`, `CaptureStatusTests`,
+`IntervalTimeTests`, `LightModelTests`, `LiveActivityStaleTests`, `LiveActivityTests`,
+`ManualControlsModelTests`, `NopeClockTests`, `SaveQueueTests`, `ViewfinderOverlayTests`,
+`WatchBurstTests`, `WatchRetryTests` and `WatchTests`) get the same limit with their groups'
+changes.
+
 ## File compatibility (issue #58)
 
 Every file the app can save must open (AGENTS.md, "Every setting the device allows"). This has two

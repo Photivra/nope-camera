@@ -5,6 +5,8 @@ import Testing
 
 /// The Standard File Tags option (owner decision 2026-11-16): the Exif standard's required,
 /// non-identifying tags, on by default and outside the master switch; off is the minimal set.
+/// A time limit, so a hang fails with the test's name instead of stalling the run (issue #199).
+@Suite(.timeLimit(.minutes(1)))
 struct StandardFileTagsTests {
     static func settings(standardTags: Bool, _ items: [MetadataItem] = []) -> MetadataSettings {
         var settings = MetadataSettings()
