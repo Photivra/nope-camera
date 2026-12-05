@@ -323,9 +323,9 @@ step_unit_tests_ios26() {
   oldest iPhone unit-tests-ios26 || status=$?
   (( status != 2 )) || return 0
   (( status == 0 )) || return 1
-  rm -rf "$out/unit-tests-ios26.xcresult"
-  part unit-tests-ios26 "$out/unit-tests-ios26.xcresult" xcodebuild test -scheme NopeKit-Package -destination "id=$udid" \
-    -derivedDataPath "$out/DerivedData-unit-ios26" -resultBundlePath "$out/unit-tests-ios26.xcresult" CODE_SIGNING_ALLOWED=NO
+  # The same script as build.yml's unit-tests (iOS 26) job.
+  part unit-tests-ios26 "$out/unit-tests-ios26.xcresult" "$scripts/run-unit-tests-oldest-os.sh" "$(device iPhone 26 os)" \
+    "$(device iPhone 26 type)" "$(device iPhone 26 name)" "$udid" "$out/DerivedData-unit-ios26" "$out/unit-tests-ios26.xcresult"
 }
 step_ui_tests_ios26() {
   local status=0 udid

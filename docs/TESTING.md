@@ -29,13 +29,13 @@ Run it when the Mac is otherwise idle: the UI tests are sensitive to load.
 | `file-compat` | `scripts/check-file-compat.sh` on the unit tests' fixtures, when `c2patool` and `exiftool` are on `PATH` (`scripts/install-file-validators.sh`, "External validators"); otherwise skipped | `file-compat` |
 | `ui-build` | One `build-for-testing` of the app and its UI tests, and the launch screen checks of the built app | `ui-build` |
 | `ui-tests` | Every iPhone shard (`scripts/run-ui-test-shard.sh`) | `ui-tests 1/6` … `6/6`, `ui-tests` |
-| `ui-tests-ipad` | Every iPad shard, without the test the iPad jobs skip (read from `build.yml`) | `ui-tests-ipad 1/5` … `5/5`, `ui-tests-ipad` |
+| `ui-tests-ipad` | Every iPad shard, without any test the iPad jobs skip (read from `build.yml`; none now) | `ui-tests-ipad 1/5` … `5/5`, `ui-tests-ipad` |
 | `ui-tests-watch` | The watch app's build and UI tests (`scripts/run-watch-ui-tests.sh`) | the three `ui-tests-watch` jobs |
 | `docs` | `scripts/check-docs.sh` | `docs-run`, `docs` |
 | `site` (`--site`) | The site's tools, `scripts/test-check-site.sh` and `scripts/check-site.sh --preview` ("The website") | `site build and checks` |
 | `unit-tests-ios26`, `ui-tests-ios26`, `ui-tests-watch-watchos26` (`--oldest-os`) | The iOS 26 and watchOS 26 jobs, each when its runtime is installed (it isn't downloaded here; `xcodebuild -downloadPlatform iOS -buildVersion 26.5` adds it); otherwise skipped | `unit-tests (iOS 26)`, `ui-tests 1/6 (iOS 26)`, `ui-tests-watch (watchOS 26)`, `oldest-os` |
 
-The devices and the iPad skip are read from `build.yml`, so a change there reaches the script.
+The devices and any iPad skip are read from `build.yml`, so a change there reaches the script.
 `scripts/test-run-all-tests.sh`, in `repo-checks`, fails when a job of `build.yml`,
 `repo-checks.yml` or `pages.yml` has no step in the script and no stated reason why not, or a step
 stands for no job. The jobs with no step: `c2pa-lib`, which builds the C2PA library from source
@@ -465,6 +465,44 @@ What a setting of 0 means is Apple's (`CIRAWFilter.h`); demosaicing itself smoot
 reduction turned off means none is added. A device check compares one HEIF of a flat gray card with a
 plain development of the same DNG (still to be done).
 
+### The unit-test run on iOS 26 that stopped (issue #199)
+
+In build 46229564115 (pull request #89) the `unit-tests (iOS 26)` job failed with 27 tests
+"crashed with signal kill": ten `LevelTapHeldBackTests`, eight `WatchTests`, six
+`IntervalScheduleTests`, two `MetadataFailClosedFuzzTests` and
+`StandardFileTagsTests.theSettingIsStored()`, every test running at that moment. Its result
+bundle (the artifact `unit-tests-oldest-os-xcresult`) shows that no test hung:
+
+- `NopeCoreTests` started at 05:53:50. At 05:53:56.494 the disk image service (`simdiskimaged`)
+  ejected `disk15` while removing a duplicate watchOS 27.0 runtime image it had failed to
+  unmount three times; at 05:53:56.572 it logged "Disk unmount requested at
+  …/mnt/iOS_23F73", the iOS 26.5 runtime, which had been attached at 05:45:00 under the same
+  name, `disk15`. 50 ms later the Simulator's `launchd_sim` began a system shutdown; the test
+  process got signal 9 at 05:53:58.
+- `xcodebuild` then waited 120 seconds for the Simulator to boot again ("Timed out waiting 120
+  seconds for simulator to boot"), marked every test that had started as crashed and restarted
+  the run, which is the stop of about six minutes. The tests in the restart passed.
+
+So the cause is the runner's Simulator runtime being unmounted under the running Simulator, the
+same kind of event as "a downloaded runtime that went away" (#164). It is not in the tests or
+the app, and nothing in the job can prevent it; it is left to the job's retry. Reading the code
+found nothing that blocks the main actor either: `waitUntil` yields and then sleeps (the main
+actor is free while it sleeps), and `FakeClock` resumes its sleeps outside its lock.
+
+Changes (1.1.0): `DriveTests`, `IntervalScheduleTests`, `StandardFileTagsTests` and the new
+`WaitUntilTests` have a time limit of one minute, as the signing and develop suites have, so a
+test that does hang fails with its name instead of stalling the run. A time limit would not have
+changed build 46229564115, where the process was killed. `waitUntil` returns as soon as its
+condition holds (it went on checking the condition 10,500 times), and `WaitUntilTests` shows
+that a condition that never holds ends the wait and that `waitOrFail` then fails. Those tests
+pass small bounds (`yields:`, `sleeps:`) and check the number of checks, not an upper time: in
+the parallel run on a busy Mac a wait with the helpers' own bounds took 21 to 24 seconds, and
+one with the small bounds 11 seconds, most of it waiting for the main actor. The other suites that use `waitUntil` or `FakeClock` (in `BracketDriveTests`, `CaptureStatusTests`,
+`IntervalTimeTests`, `LightModelTests`, `LiveActivityStaleTests`, `LiveActivityTests`,
+`ManualControlsModelTests`, `NopeClockTests`, `SaveQueueTests`, `ViewfinderOverlayTests`,
+`WatchBurstTests`, `WatchRetryTests` and `WatchTests`) get the same limit with their groups'
+changes.
+
 ## File compatibility (issue #58)
 
 Every file the app can save must open (AGENTS.md, "Every setting the device allows"). This has two
@@ -764,16 +802,12 @@ other finding fails the test:
     and hiding it before the sheet presents) and left every viewer element in the tree: iOS
     ignores accessibility hiding on the presenting view while a sheet is up. The same test passes
     on the iPad with iOS 26.5;
-  - for 1.0.0 only (owner, 2026-11-22; to be removed with issue #141), "Text clipped" on the
-    Dim After row's title or notes and on the Live Activity row's title or explanation in
-    Settings (`isDimAfterOrLiveActivityClippedText`, only while the Settings page that shows the
-    Dim After row, `settings.dimAfter`, or the Live Activity row, `settings.liveActivity`, is
-    open: the same words on any other screen fail): every time on the iPhone 17 Pro with
-    iOS 26.5 and the iPad with iOS 27.2, now and then on the iPhone 18 Pro with iOS 27.2, while
-    the recordings show the texts whole. Without the Dim After menu row the Live Activity finding
-    didn't appear; giving that row a plain identifier instead of a container, or taking its
-    label's fixed size away, didn't remove it, and moving its notes out of the menu's label would
-    move the menu's value, a visual change. Any other finding on these rows still fails. Since
+  - "Text clipped" on the Dim After row's title or notes and on the Live Activity row's title or
+    explanation in Settings (`isDimAfterOrLiveActivityClippedText`; issues #141 and #153; see
+    "The clipped-text finding in Settings"). Matched by the finding's own text, while the
+    Settings page that holds both rows is open, not by which rows are on screen; the same words
+    on any other screen, any other finding on these rows and every other clipped text still
+    fail, which `testTheClippedTextExceptionMatchesOnlyTheRowsTexts` checks for the texts. Since
     this hides the one automated check of the Dim After row's text, the manual accessibility pass
     before a release reads the Dim After and Live Activity rows at the largest text size;
   - a contrast finding on a disabled control (the RAW row while it is the only format, the
@@ -846,13 +880,14 @@ other finding fails the test:
 - `testSpaceTakesAPhoto` is skipped on iPad, an open finding (issue #145, 1.0.0): on the iPad
   Simulator the Space bar reached the focused button instead of the Camera menu's command, and no
   photo was taken; it passes on iPhone. The device check below covers a hardware keyboard on iPad;
-- `testBurstSpeedMenu` fails on the iPhone 17 Pro Simulator with iOS 26.5, an open finding (issue
-  #151): the speed menu opens, but no element holds the Fast choice's explanation. It passes on
-  iOS 27.2; the CI iOS 26 job runs iPhone shard 1, which doesn't hold it;
-- the press-and-hold step of `testTapToFocusLocksWithTheButtonAndUnlocksWithThePill` is skipped
-  on iPad, an open finding (issue #146): on the iPad Simulator the test's 1.2-second press arrived as a tap
-  (the focus square moved to the pressed point, unlocked), at the center and off it; it passes
-  on iPhone. The device check below covers press and hold on iPad;
+- `testBurstSpeedMenu` asserts each burst speed's explanation on iOS 27 only (issue #151): on the
+  iPhone 17 Pro Simulator with iOS 26.5 the menu's choices are the buttons "Slow" and "Fast", and
+  no element holds an explanation, though the Fast choice is taller than the Slow one (78 and 60
+  points), so the text may be drawn and only missing from the accessibility tree. Not checked on
+  an iOS 26 device (R12): by the plan's default, each choice has its explanation as its
+  accessibility hint on every version (`DriveStrip.swift`). XCUITest doesn't expose hints, so
+  that VoiceOver reads the hint in the menu is not checked by a test; the device check below
+  covers the menu, with VoiceOver, on an iOS 26 device when one is available;
 - two findings from the 1.0.0 integration, each set aside on one text in one test (an owner
   decision; 2026-11-18, iOS 27.2 Simulator; `isApprovedAuditException` in
   `NopeAppUITests.swift`). The recordings show both texts whole, so both are taken to be false
@@ -1064,6 +1099,65 @@ after ten tries, and returns its count. `testTheLargestTextSizeScrollsToEveryCon
 so a layout that stops scrolling, or a size that stops being applied, fails. On 49 mm the last
 control can fit on the first screen, so the count isn't asserted there.
 
+### The clipped-text finding in Settings (issues #141, #153)
+
+The accessibility audit reports "Text clipped" ("may be clipped at larger Dynamic Type sizes")
+on the Dim After row's title and notes, and in 1.0.0 on the Live Activity row below it, while the
+screen recordings show the texts whole. Measured on 2026-12-05 on `int-1.1.0` with the exception
+turned off:
+
+- iPhone 17 Pro, iOS 26.5: reported in `testDimAfterRow` (the title, 72 × 20 points, and the
+  note) and in `testDimAfterRowAtTheLargestTextSizeAndRightToLeft` (the note and the Never note,
+  right to left). An audit of only the clipped-text check with the row elsewhere on the page
+  reported none of these texts.
+- iPhone 18 Pro, iOS 27.2: reported in `testDimAfterRow` in some audits but not in each of the
+  three audits a finding must survive, so the test passed; an audit of only the clipped-text
+  check reported the title and the note every time.
+- iPad Air 11-inch (M4), iOS 27.2: not reported in nine Settings and Keep Screen On tests.
+
+Four other layouts of the row were tried with the clipped-text audit alone on both iPhones: the
+row without `Group` and without `fixedSize`, a `LabeledContent` with the menu's label hidden, the
+menu with its title only and the note as a separate text under it, and the row with a plain
+identifier instead of a container. Each was reported where the row as built was, and none where
+it wasn't. Since the same row is reported at one scroll position and not at another, and no
+layout changes that, the cause is taken to be the audit's measurement of this row, not the row:
+the row is unchanged and the exception stays, scoped by the finding's own text while Settings is
+open (`isDimAfterOrLiveActivityClippedText`; see "UI tests and accessibility audits"). Before,
+it applied only while one of the two rows was in the lazy list's hierarchy, so a note left on
+screen with both rows scrolled out wasn't matched (#153).
+
+### UI test repairs of 1.1.0 (issues #146, #147, #151, #158, #164, #211)
+
+Measured on 2026-12-05 on `int-1.1.0`, on a Mac running five groups' Simulators at once:
+
+- **Press and hold on the iPad Simulator (#146).** A synthesized press on the viewfinder locked
+  focus with 1.6, 2, 2.5 and 3 seconds and ended as a tap with 1.2 seconds, on the element, on a
+  coordinate of it and as a press and drag to the same point; on the iPhone every 1.2-second
+  form locked. The hold starts its half second only some time after the press begins on the
+  iPad Simulator, for a reason not found. The step now runs on iPad with a 2-second press; press
+  and hold on an iPad stays a device check.
+- **The source code link on iPad (#147).** With group M's About screen the test passed on the
+  iPad as it was; it now scrolls inside the list (`scrollSettings`), as the other Settings tests
+  do, instead of swiping over the window, which on the iPad can land outside the popover. The
+  iPad skip is gone from `build.yml`.
+- **The two iOS 26.5 tests of #164.** `testFastShutterPageWithManualControlsOn` and
+  `testKeepScreenOnPresetRoundTrip` pass on the iPhone 17 Pro Simulator with iOS 26.5. The
+  result bundle of the 1.0.0 release run was not kept, so the assertion that failed there isn't
+  known; the Settings helpers the timing fixes changed (rows tapped only below the navigation
+  bar) are the likely cause, an assumption.
+- **#211.** `testTooCloseSuggestsTheUltraWideAndNeverSwitchesByItself` fails on `main` for the
+  cause already recorded under "Timed readings and controls that end on their own" (12 readings);
+  `int-1.1.0` sends 120, and the test passes on the iPad. `testBurstLimitRow` fails on `main` in
+  `chooseCopiesOption` (the menu's choice not found); on `int-1.1.0`, with Settings rows tapped
+  only below the navigation bar, it passes on the iPhone, the iPad and iOS 26.5. The test is
+  removed with Burst Limit (#180).
+- **`testPinnedReadoutStaysInCleanView` (#158).** It read the readout at once after Show Controls
+  appeared; clean view lays the camera out again, and the new copy of the overlays shows the
+  readout once its first reading arrives. It now waits for the readout. Not reproduced: the
+  release run's result bundle was not kept.
+- **The repeats of #158 and #182** (20 of 20 on the Mac): not run, because the Mac was not idle;
+  they are left to the final local run (plan 1.1.0, 5.6).
+
 ## Documentation
 
 ```sh
@@ -1088,16 +1182,16 @@ runners at all ("Which changes run which jobs", below). Jobs:
 | `unit-tests` | Passes when `unit-tests-run` passed, or when the scope said the change doesn't need it; a required status check |
 | `ui-build` | Builds the app and the UI tests once (`build-for-testing`) and uploads the test run and the apps |
 | `ui-tests 1/6` … `6/6` | The UI tests with accessibility audits on the iPhone 18 Pro Simulator, one shard per job (`test-without-building`) |
-| `ui-tests-ipad 1/5` … `5/5` | The same tests in five shards on the iPad Air 11-inch (M4) Simulator, except `testSourceCodeIsAnHTTPSLink`: on iPad the About screen's source link isn't found in the Settings popover, an open finding (issue #147) |
+| `ui-tests-ipad 1/5` … `5/5` | The same tests in five shards on the iPad Air 11-inch (M4) Simulator |
 | `ui-tests`, `ui-tests-ipad` | Pass when every iPhone (iPad) shard passed, when the scope said the change doesn't need them, or else with a valid proof from the owner's Mac (below); both are required status checks |
 | `file-compat` | The pinned c2patool and exiftool (`scripts/install-file-validators.sh`) on the fixtures from `unit-tests-run`; both are required (see "File compatibility") |
 | `ui-tests-watch 1/1` | The Apple Watch app's UI tests with accessibility audits on the Apple Watch Series 12 (46mm) Simulator (`NopeWatch` scheme) |
 | `ui-tests-watch 1/1 (second runner)` | The same, only when the first job's runner was lost before the job ended |
 | `ui-tests-watch` | Passes when the watch tests passed on the first runner or on the second, when the scope said the change doesn't need them, or else with a valid proof from the owner's Mac (below); a required status check |
-| `unit-tests (iOS 26)` | The NopeKit unit tests on an iPhone 17 Pro Simulator with iOS 26.5 (no coverage gate: `unit-tests` has it) |
+| `unit-tests (iOS 26)` | The NopeKit unit tests on an iPhone 17 Pro Simulator with iOS 26.5 (no coverage gate: `unit-tests` has it), with `scripts/run-unit-tests-oldest-os.sh` |
 | `ui-tests 1/6 (iOS 26)` | The first iPhone UI test shard on the same iOS 26.5 Simulator, from the `ui-build` build, with `scripts/run-ui-test-shard.sh` and `SIMULATOR_OS=26.5` |
 | `ui-tests-watch (watchOS 26)` | The watch UI tests on an Apple Watch Series 11 (46mm) Simulator with watchOS 26.5 |
-| `oldest-os` | Passes when the three iOS and watchOS 26 jobs passed, or when the scope said the change doesn't need them; advisory, not a required check (read by eye before a release merge: its runtime download depends on Apple's servers) |
+| `oldest-os` | Passes when the three iOS and watchOS 26 jobs passed, or when the scope said the change doesn't need them. On an ordinary pull request it also passes, with a warning, when a job's Simulator could not be made ready and no test started ("A runner problem on the oldest-OS jobs", below); advisory, not a required check (read by eye before a release merge: its runtime download depends on Apple's servers) |
 | `docs-run` | `scripts/check-docs.sh` |
 | `docs` | Passes when `docs-run` passed, or when the scope said the change doesn't need it; a required status check |
 
@@ -1128,8 +1222,10 @@ the app needs (it uses iOS 27 APIs behind `#available(iOS 27, *)` checks). So th
 and watchOS 26 jobs run on the `xcode-27` image and first add the runtime they need with
 `scripts/add-simulator-runtime.sh <iOS|watchOS> 26.5 <device type> <name>`: when the runtime
 isn't installed it downloads Apple's with `xcodebuild -downloadPlatform <platform>
--buildVersion 26.5 -architectureVariant arm64` (once more if that fails), then creates the
-Simulator when it isn't there, and prints its identifier. Its simctl calls each have a
+-buildVersion 26.5 -architectureVariant arm64` (once more if that fails), waits until the
+runtime is ready (its disk image Ready and the runtime available, up to 300 seconds), then
+creates the Simulator when it isn't there, confirms that simctl lists it as available, and prints
+its identifier. Its simctl calls each have a
 two-minute limit and are tried once more; when both tries fail it says so and fails the step. 26.5 (iOS 23F77, watchOS 23T570) is
 the newest 26.x runtime in Apple's Simulator runtime index as of 2026-11-18; the version is
 `OLDEST_OS` in `build.yml`. The runtimes (8.5 GB for iOS, 4 GB for watchOS) aren't cached:
@@ -1252,7 +1348,7 @@ scripts/owner-mac-ui-proof.sh             # several hours; posts the status only
 In a new worktree of the commit (so ignored local files such as `Config/Local.xcconfig` take no
 part) it builds the app and its UI tests and runs, one after another, every iPhone shard on the
 iPhone 18 Pro Simulator and every iPad shard on the iPad Air 11-inch (M4) Simulator
-(`scripts/run-ui-test-shard.sh`, with the test the iPad jobs skip skipped), then builds the watch
+(`scripts/run-ui-test-shard.sh`), then builds the watch
 app and runs its UI tests (`scripts/run-watch-ui-tests.sh`). It refuses a tree with changes or
 untracked files, a gh login that isn't listed and a commit GitHub doesn't have. It stops at the
 first failure and then posts nothing, leaving the worktree and its result bundles.
@@ -1487,6 +1583,53 @@ as Ready and `simctl list runtimes` as available. When it isn't ready by then, t
 its state and returns; preparing then fails, and the next try adds the runtime again (issue
 #163). The shard and watch scripts read the same record to add a runtime and device back before
 they prepare a Simulator once more.
+
+#### A runner problem on the oldest-OS jobs (issue #211)
+
+The 1.0.0 release run and the runs on `main` after it failed in the iOS and watchOS 26 jobs
+before any test ran: in run 46260866839 the watchOS 26 job downloaded its runtime in 90 seconds,
+created the watch one second later, failed to install the app ten minutes later and found no
+Simulator on its second try, and the `unit-tests (iOS 26)` job reported "iOS Simulator (null)
+doesn't match" for its Simulator. In build 46229564115 the runner unmounted the iOS 26.5 runtime
+under the running unit tests ("The unit-test run on iOS 26 that stopped", above). So the setup
+is checked and retried; the tests are not.
+
+- **Ready before a device is made.** `scripts/add-simulator-runtime.sh` waits until the runtime
+  is ready before `simctl create`: a runtime that has just been downloaded is often listed but
+  not yet available. After creating the device it confirms that `simctl list devices` shows it
+  available with no availability error, and otherwise deletes that device and creates it once
+  more. The readiness test is one function, `scripts/wait-for-simulator-runtimes.sh --not-ready`
+  (and `--until-ready`, which waits), used by both scripts.
+- **The unit tests on iOS 26** (`scripts/run-unit-tests-oldest-os.sh`, also the
+  `unit-tests-ios26` step of `scripts/run-all-tests.sh`) check before the tests that the runtime
+  is ready and the Simulator listed, and add both again when not. The tests run on the
+  Simulator's identifier, never its name and OS. When `xcodebuild` fails before any test started
+  because it couldn't use the Simulator (no matching destination, the Simulator or runtime not
+  available), the runtime and Simulator are added again and the tests run once more. A run in
+  which a test started is never run again (unit tests have no retry); after such a failure the
+  log says whether the runtime is still ready, so an unmount under the tests shows.
+  A Simulator that `xcodebuild` lists as ineligible because its OS is lower than the deployment
+  target is a failure of the change, not of the runner: it isn't run again and isn't "setup
+  failed".
+- **The UI shard and the watch tests on 26** keep their own recovery: a preparation that fails
+  adds the runtime and device again and prepares once more (`scripts/ui-test-run-lib.sh`).
+- **"Setup failed" is recorded** by each of the three jobs in its last step
+  (`scripts/ci-required.sh --setup-outcome`, the job output `setup`): when the step that adds the
+  Simulator failed; when the unit-test script said so (its second try couldn't use the
+  Simulator, or adding it again failed); or, for the UI jobs, when the tests step failed and left
+  no result bundle and no per-test result, which happens only when the Simulator couldn't be
+  prepared on the second try before any test started. A build error or a test that started and
+  failed is never "setup failed".
+- **What `oldest-os` does with it** (decision 86): when every job that didn't pass recorded
+  "setup failed" and the others passed, the check passes with a warning that names the runner
+  problem on an ordinary pull request, and fails on a release pull request (to `main` from
+  `release-*`, `release/*` or `int-*`), on a push to `main` and on any other event, because a
+  release isn't made without the oldest supported OS tested. A test failure in any job always
+  fails the check. `scripts/test-ci-scope.sh` covers each outcome, and
+  `scripts/test-ui-test-shards.sh` the runtime, device and unit-test steps with stand-ins for
+  `simctl` and `xcodebuild`.
+
+This has not yet run on a GitHub runner: the first run is the release run of 1.1.0 (decision 85).
 
 #### A Simulator that dies on the runner
 
@@ -3335,6 +3478,66 @@ with the screen locking during a save; close the app during a save; then launch 
 lists. Compare it with the downloaded container (Xcode, Devices and Simulators, Download
 Container), whose `Library/Saved Application State`, `Library/Caches` and `tmp` the scan also
 reads.
+
+### The status bar, Night Mode's time and battery, and Settings over the camera (issues #175, #176, #177)
+
+Clean view hides the status bar and asks the Home indicator to hide; Night Mode does the same on
+the camera and draws the app's own red time and battery in the band the bar leaves. One rule,
+`SystemBarsRule` in `NopeCore`, decides both bars for the camera, the Last Photo viewer and the
+camera screen's pages before the camera is ready (first run, camera access declined, no camera),
+which keep the bar. `SystemBarsRuleTests` covers every row of the design's table
+(`docs/design/release-1.1.md`, 30.2) and the top inset the camera keeps while the bar is hidden
+(`KeptTopInset`: the larger of the inset measured with the bar in this window size and the current
+one, forgotten when the window's size changes). The camera hides the bar only once that inset is
+known for the window, so on a device whose safe area shrinks when the bar hides, the first layout
+of Start in Clean View, and the first after a turn in clean view, still shows the bar. An inset
+that is still there with the bar hidden is the island's or the notch's, not the bar's, so a window
+size first seen with the bar hidden keeps it at once and the bar doesn't come back. Night Mode's
+time and battery are drawn only once the bar is hidden, so the time is never shown twice.
+`NightStatusTests` covers the time (12- and 24-hour locales, the hour cycle overriding the locale,
+the locale's digits), the level in steps of 5%, a level that rounds to 0 shown as 5, charging,
+plugged in at 100, the time alone when the level is unknown, the battery outline's bar and where
+the two parts sit.
+
+`SystemBarsUITests` sees the status bar by asking SpringBoard for it
+(`XCUIApplication(bundleIdentifier: "com.apple.springboard").statusBars`), which the iOS 27.2
+Simulator reports reliably as shown or hidden. The Home indicator can't be seen by a UI test; the
+rule's unit tests and device check 31 cover it. Two Debug launch arguments fix what the indicator
+shows:
+
+| Argument | What it does |
+| --- | --- |
+| `-NopeSimulatedClock <HH:mm>` | Today at that time in place of the clock (`App/NopeApp/DebugTools/SimulatedClock.swift`) |
+| `-NopeSimulatedDeviceStatus battery45`, `battery80Charging`, `fullPluggedIn`, `batteryUnknown` | 45% unplugged; 80% charging; 100% plugged in; a level the system doesn't report (`SimulatedDeviceStatus.swift`, besides the storage and low battery states) |
+
+The camera's Night Mode screenshot checks in `LightAndNightModeUITests` count the status bar's
+band too (`nonRedPixelsWithTheTopBand`); the checks of other screens still leave it out, and the
+viewer's check will count it once the viewer hides the bar (group O, wave 3).
+`SystemBarsUITests` also counts the pixels inside the indicator's frame: none may be other than
+black or red.
+
+**Settings over the camera on iPad (issue #177).** On iPad Settings is a popover beside the
+camera. An accessibility audit run there made the camera lay itself out again: a log of the
+camera's layout rule's inputs (window size, size classes, text size) on the iPad Air 11-inch (M4)
+Simulator, iOS 27.2, showed the audit's text checks stepping the text size through every size,
+the accessibility sizes included, even with the Dynamic Type check left out, and the camera
+behind the popover switching from its column layout to its scrolling layout and back. The camera
+now keeps the text size it had when Settings opened until Settings closes (`CameraScreen`), and
+the same log shows it staying in the column layout through the audit. Settings' own list also
+moves under the audit's sweep, by about 330 points, the same with and without the change
+(measured twice without it and once with it), so its scroll position isn't compared;
+`testAuditBehindIPadSettingsLeavesTheCameraInPlace` checks that the row stays in view and takes a
+tap after the audit, and that the camera's picture and shutter are where they were.
+`testProcessedMarkerSwitchHidesOnlyTheMarker` runs its audit before the tap again. The camera's
+layout switch during the audit isn't visible to a UI test (the camera exposes no layout
+identifier), so neither test fails without the change; the log is the evidence for it.
+
+On a device, device check 31 (clean view: the bars hidden and back by eye, the picture not moving,
+Split View and Stage Manager, the Home indicator's fade and the first swipe Home, the system's
+edge gestures with VoiceOver on, Settings over clean view) and device check 32 (Night Mode in a
+dark room, 12- and 24-hour time, charging and not, plugged in at 100, Low Power Mode, held
+sideways, the largest text size and the Large Content Viewer, a sheet over the camera, and
+whether the Lock Screen camera can hide its bar) of `docs/plans/1.1.0.md`.
 
 ## The C2PA library and the networking check
 

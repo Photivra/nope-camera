@@ -39,14 +39,16 @@ actor StatusBackend: ManualCaptureBackend, ComparisonCaptureBackend {
     let capabilities: DeviceCapabilities
     let deliversPreview: Bool
     private var captureErrors: [CaptureError?]
+    private var startErrors: [CaptureError?]
     /// Holds each photo after its exposure starts until it opens, or `nil` for no hold.
     let hold: Gate?
     private(set) var captures = 0
 
     init(
         lenses: [Lens] = [ManualFixtures.wide], deliversPreview: Bool = true, captureErrors: [CaptureError?] = [],
-        hold: Gate? = nil
+        startErrors: [CaptureError?] = [], hold: Gate? = nil
     ) {
+        self.startErrors = startErrors
         capabilities = DeviceCapabilities(lenses: lenses)
         self.deliversPreview = deliversPreview
         self.captureErrors = captureErrors
@@ -69,7 +71,10 @@ actor StatusBackend: ManualCaptureBackend, ComparisonCaptureBackend {
     func currentPermission() async -> CameraPermission { .authorized }
     func requestPermission() async -> CameraPermission { .authorized }
     func deviceCapabilities() async -> DeviceCapabilities { capabilities }
-    func startSession(_ request: CaptureRequest) async throws(CaptureError) {}
+    func startSession(_ request: CaptureRequest) async throws(CaptureError) {
+        let error = startErrors.isEmpty ? nil : startErrors.removeFirst()
+        if let error { throw error }
+    }
     func stopSession() async {}
     func applyControls(_ controls: DeviceControls) async throws(CaptureError) {}
     func setExposureReadingsEnabled(_ enabled: Bool) async {}

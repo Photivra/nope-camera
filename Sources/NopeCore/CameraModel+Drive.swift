@@ -2,16 +2,17 @@ import Foundation
 
 /// The shutter's drive modes: single, the self-timer and bursts (issues #37, #39 and #46).
 extension CameraModel {
-    /// Whether the shutter should be enabled: a photo can be taken now, or a countdown, burst,
-    /// interval series or astro run runs, which pressing the shutter stops. Not while a burst's
-    /// last photos are being saved: a new burst waits for them (docs/design/BURST.md, decision 9).
-    /// In the Interval drive mode, not while the interval is as long as the series' time or
-    /// longer (``IntervalBlocker/intervalNotShorterThanTime``): the shutter would start nothing.
+    /// Whether the shutter should be enabled: a photo can be taken now, also while earlier single
+    /// photos save (``canTakeNextPhoto``, issue #129), or a countdown, burst, interval series or
+    /// astro run runs, which pressing the shutter stops. Not while a burst's last photos are
+    /// being saved: a new burst waits for them (docs/design/BURST.md, decision 9). In the
+    /// Interval drive mode, not while the interval is as long as the series' time or longer
+    /// (``IntervalBlocker/intervalNotShorterThanTime``): the shutter would start nothing.
     public var canPressShutter: Bool {
         if drive.burstProgress?.isSaving == true { return false }
         if drive.isBusy || astro.isRunning || manual.intervalProgress != nil || bracketing.isRunning { return true }
         let startsNoSeries = drive.mode == .interval && intervalBlocker == .intervalNotShorterThanTime
-        return canCapture && !startsNoSeries
+        return canTakeNextPhoto && !startsNoSeries
     }
 
     /// Whether the shutter's photos can fire the flash. Not in Burst (docs/design/BURST.md,
@@ -308,6 +309,11 @@ extension CameraModel {
     func startTimer(seconds: Int, shot: (@MainActor () async -> Void)? = nil) {
         guard canCapture, !drive.isBusy else { return }
         drive.countdown.start(seconds: seconds) { [weak self] in
+            // The timer's photo reports its own result (its Live Activity; a Siri, Shortcuts or
+            // watch request that started it): no shutter photo joins it in the save queue
+            // (issue #129, step 3).
+            self?.ownResultCaptures += 1
+            defer { self?.ownResultCaptures -= 1 }
             if let shot {
                 await shot()
             } else {

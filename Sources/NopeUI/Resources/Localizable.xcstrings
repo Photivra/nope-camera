@@ -341,6 +341,42 @@
         }
       }
     },
+    "Lock Screen copy notice, VoiceOver: %@" : {
+      "comment" : "VoiceOver label of the notice at the top of Settings while the Lock Screen camera hasn't received a change: the word Warning, then the notice's sentence (issue #134).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warning. %@"
+          }
+        }
+      }
+    },
+    "Lock Screen copy: Try Again" : {
+      "comment" : "Button on the notice at the top of Settings while the Lock Screen camera hasn't received a change: hands the settings to it again (issue #134).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try Again"
+          }
+        }
+      }
+    },
+    "Lock Screen copy: Trying…" : {
+      "comment" : "The Try Again button on the Lock Screen camera notice in Settings while its retry runs; the button is disabled (issue #134).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trying…"
+          }
+        }
+      }
+    },
     "Making the Preview" : {
       "comment" : "Timing in the photo details: making the small preview picture inside the RAW file that file browsers show, and placing it in the file.",
       "extractionState" : "manual"
@@ -372,6 +408,10 @@
           }
         }
       }
+    },
+    "Sends your settings to the Lock Screen camera again." : {
+      "comment" : "VoiceOver hint of the Try Again button on the Lock Screen camera notice in Settings (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS.",
+      "extractionState" : "manual"
     },
     "Shutter Sound" : {
       "comment" : "Switch in Settings › Camera, its Voice Control name, and the row on the Accessibility page that opens it: whether iOS plays its shutter sound for each photo (issue #128).",
@@ -4201,6 +4241,102 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "EV %@"
+          }
+        }
+      }
+    },
+    "Reason: the camera is paused." : {
+      "comment" : "The reason after the colon in \"2 of 3 photos were not saved: …\": the camera was paused when a photo was to be taken. Lowercase, it continues the sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the camera is paused."
+          }
+        }
+      }
+    },
+    "Reason: a photo wasn't taken." : {
+      "comment" : "The reason after the colon in \"2 of 3 photos were not saved: …\": taking one of the photos failed. Lowercase, it continues the sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a photo wasn't taken."
+          }
+        }
+      }
+    },
+    "Reason: the camera sent a blank picture." : {
+      "comment" : "The reason after the colon in \"2 of 3 photos were not saved: …\": the camera delivered a completely blank picture, so the app discarded it. Lowercase, it continues the sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the camera sent a blank picture."
+          }
+        }
+      }
+    },
+    "Reason: the photo couldn't be developed." : {
+      "comment" : "The reason after the colon in \"2 of 3 photos were not saved: …\": the app couldn't turn a RAW photo into a HEIF or JPEG file. Lowercase, it continues the sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the photo couldn't be developed."
+          }
+        }
+      }
+    },
+    "Reason: nope. isn't allowed to add photos." : {
+      "comment" : "The reason after the colon in \"2 of 3 photos were not saved: …\": the person hasn't allowed the app to add photos to their photo library. Keep the name nope. unchanged, lowercase with its period.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nope. isn't allowed to add photos. You can allow it in the Settings app."
+          }
+        }
+      }
+    },
+    "Reason: the photo library couldn't add the photo." : {
+      "comment" : "The reason after the colon in \"2 of 3 photos were not saved: …\": the system photo library reported an error while adding a photo. Lowercase, it continues the sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the photo library couldn't add the photo."
+          }
+        }
+      }
+    },
+    "Reason: the camera wasn't ready for the bracket." : {
+      "comment" : "The reason after the colon in \"2 of 3 photos were not saved: …\": the camera had not measured the exposure an exposure bracket is planned around. Lowercase, it continues the sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the camera wasn't ready for the bracket."
+          }
+        }
+      }
+    },
+    "Reason: this version of the app can't save photos." : {
+      "comment" : "The reason after the colon in \"2 of 3 photos were not saved: …\": this build of the app has no way to save photos, for example a preview. Lowercase, it continues the sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "this version of the app can't save photos."
           }
         }
       }

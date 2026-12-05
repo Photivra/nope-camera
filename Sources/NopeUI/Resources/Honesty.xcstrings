@@ -1224,6 +1224,22 @@
       "comment" : "Keep \"nope.\" unchanged. RAW, HEIF and JPEG are file format names. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.",
       "extractionState" : "manual"
     },
+    "The Lock Screen camera can't receive these settings: together they are too large for iOS to pass on. It is still using your earlier settings." : {
+      "comment" : "Notice at the top of Settings when the copy of the settings is over the size iOS passes to the Lock Screen camera, so nothing was sent (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "The Lock Screen camera has your settings." : {
+      "comment" : "Said by VoiceOver when the app read back that the Lock Screen camera received the settings, after the notice in Settings said it hadn't (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "The Lock Screen camera hasn't received this change. It is still using your earlier settings." : {
+      "comment" : "Notice at the top of Settings while the Lock Screen camera's copy of the settings is out of date: the app handed it the change and read back that it didn't arrive (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "The Lock Screen camera still hasn't received your settings." : {
+      "comment" : "Said by VoiceOver when Try Again on the Lock Screen camera notice in Settings didn't get the settings through (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
     "The phone's camera processes this file before nope. receives it. nope. can't turn that processing off." : {
       "comment" : "Processing note of a lens that can't save RAW. Must not name any processing step: it says only that the phone processes the file and that nope. can't turn it off. Keep \"nope.\" unchanged. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent human must review every translation before release. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.",
       "extractionState" : "manual",
@@ -1891,6 +1907,56 @@
     "The meter is at the end of its range, so no value is shown." : {
       "comment" : "Light Meter page, under Too dark to meter or Too bright to meter. Draft wording for the Honesty review (issue #184).",
       "extractionState" : "manual"
+    },
+    "Saving %lld photos" : {
+      "comment" : "VoiceOver name and Large Content Viewer words of the small picture beside the shutter while several photos just taken are still being checked and added to the photo library; the number, at least 2, is how many. None of them can be opened yet. Honesty wording: never says they are saved (issue #129, design string 10).",
+      "extractionState" : "manual"
+    },
+    "%lld of %lld photos were not saved: %@" : {
+      "comment" : "Shown when several photos were waiting to be saved and some of them could not be saved (issue #129, design string 12). The first number is how many were not saved, the second how many were waiting; the placeholder is the reason for the first one, a clause such as \"the photo library couldn't add the photo.\". Honesty wording: never implies the other photos were not saved.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld photos %#@verb@ not saved: %3$@"
+          },
+          "substitutions" : {
+            "verb" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "was"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "were"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Reason: nope. couldn't confirm the details." : {
+      "comment" : "The reason after the colon in \"2 of 3 photos were not saved: …\": a finished photo file contained a metadata detail that is not on the privacy list, or couldn't be checked, so the app saved nothing of it. Honesty and privacy wording. Keep the name nope. unchanged, lowercase with its period.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nope. couldn't confirm that the photo holds only the details you chose."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

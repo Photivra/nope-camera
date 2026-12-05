@@ -88,6 +88,10 @@ extension CameraModel {
         let deadline = shortcutDeadline
         if let problem = await prepareCamera(lensKind: photo.lensKind, inbox: inbox) { return problem }
         guard canCapture, !isRunningSeries else { return .busy }
+        // The answer is read from the capture status once the photo has its result, so no
+        // shutter photo joins it in the save queue until then (issue #129, step 3).
+        ownResultCaptures += 1
+        defer { ownResultCaptures -= 1 }
         // How many photos were planned, for an answer after a part-way failure: the burst's
         // count, or the frames of the app's bracket when it applied.
         let planned = { photo.count > 1 ? photo.count : (self.failedBracket?.total ?? 1) }

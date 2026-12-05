@@ -31,6 +31,52 @@ enum CaptureMessages {
         }
     }
 
+    /// The message for a failure reported for several photos that were waiting to be saved
+    /// together (issue #129, step 3; design release-1.1.md, 3.4, string 12): how many of them
+    /// were not saved, then the first failure's reason after the colon, such as "2 of 3 photos
+    /// were not saved: the photo library couldn't add the photo.". One sentence with placeholders,
+    /// with plural forms in the catalog ("1 of 3 photos was not saved: …").
+    ///
+    /// - Parameters:
+    ///   - count: How many were not saved, of how many.
+    ///   - error: The first failure's error.
+    /// - Returns: The message.
+    static func message(for count: SaveFailureCount, firstError error: CaptureError) -> String {
+        String(
+            localized: "\(count.notSaved) of \(count.total) photos were not saved: \(reason(for: error))", table: "Honesty",
+            bundle: .module,
+            comment: "Shown when several photos were waiting to be saved and some of them could not be saved (issue #129, design string 12). The first number is how many were not saved, the second how many were waiting; the placeholder is the reason for the first one, a clause such as \"the photo library couldn't add the photo.\". Honesty wording: never implies the other photos were not saved.")
+    }
+
+    /// The reason for a failure, as the clause after the colon of the message for several photos
+    /// (``message(for:firstError:)``): the reason of the error's own message, without "Not
+    /// saved:" and without its advice.
+    ///
+    /// - Parameter error: What went wrong.
+    /// - Returns: The clause, ending with a period.
+    static func reason(for error: CaptureError) -> String {
+        switch error {
+        case .notRunning:
+            String(localized: "Reason: the camera is paused.", defaultValue: "the camera is paused.", bundle: .module, comment: "The reason after the colon in \"2 of 3 photos were not saved: …\": the camera was paused when a photo was to be taken. Lowercase, it continues the sentence.")
+        case .configurationFailed, .captureFailed:
+            String(localized: "Reason: a photo wasn't taken.", defaultValue: "a photo wasn't taken.", bundle: .module, comment: "The reason after the colon in \"2 of 3 photos were not saved: …\": taking one of the photos failed. Lowercase, it continues the sentence.")
+        case .blankPicture:
+            String(localized: "Reason: the camera sent a blank picture.", defaultValue: "the camera sent a blank picture.", bundle: .module, comment: "The reason after the colon in \"2 of 3 photos were not saved: …\": the camera delivered a completely blank picture, so the app discarded it. Lowercase, it continues the sentence.")
+        case .developmentFailed:
+            String(localized: "Reason: the photo couldn't be developed.", defaultValue: "the photo couldn't be developed.", bundle: .module, comment: "The reason after the colon in \"2 of 3 photos were not saved: …\": the app couldn't turn a RAW photo into a HEIF or JPEG file. Lowercase, it continues the sentence.")
+        case .metadataNotAllowed:
+            String(localized: "Reason: nope. couldn't confirm the details.", defaultValue: "nope. couldn't confirm that the photo holds only the details you chose.", table: "Honesty", bundle: .module, comment: "The reason after the colon in \"2 of 3 photos were not saved: …\": a finished photo file contained a metadata detail that is not on the privacy list, or couldn't be checked, so the app saved nothing of it. Honesty and privacy wording. Keep the name nope. unchanged, lowercase with its period.")
+        case .photosAccessDenied:
+            String(localized: "Reason: nope. isn't allowed to add photos.", defaultValue: "nope. isn't allowed to add photos. You can allow it in the Settings app.", bundle: .module, comment: "The reason after the colon in \"2 of 3 photos were not saved: …\": the person hasn't allowed the app to add photos to their photo library. Keep the name nope. unchanged, lowercase with its period.")
+        case .saveFailed:
+            String(localized: "Reason: the photo library couldn't add the photo.", defaultValue: "the photo library couldn't add the photo.", bundle: .module, comment: "The reason after the colon in \"2 of 3 photos were not saved: …\": the system photo library reported an error while adding a photo. Lowercase, it continues the sentence.")
+        case .bracketNotReady:
+            String(localized: "Reason: the camera wasn't ready for the bracket.", defaultValue: "the camera wasn't ready for the bracket.", bundle: .module, comment: "The reason after the colon in \"2 of 3 photos were not saved: …\": the camera had not measured the exposure an exposure bracket is planned around. Lowercase, it continues the sentence.")
+        case .savingUnavailable:
+            String(localized: "Reason: this version of the app can't save photos.", defaultValue: "this version of the app can't save photos.", bundle: .module, comment: "The reason after the colon in \"2 of 3 photos were not saved: …\": this build of the app has no way to save photos, for example a preview. Lowercase, it continues the sentence.")
+        }
+    }
+
     /// The message for saved photos: how many were saved and signed, or, when one isn't signed,
     /// why, as for a single photo. A missing signature is never hidden.
     ///
@@ -133,6 +179,11 @@ struct FailureBanner: View {
     /// (docs/design/BRACKETING.md, section 4).
     let failedBracket: BracketProgress?
 
+    /// How many of the photos waiting together were not saved, or `nil` for one photo on its own
+    /// (`CameraModel.saveFailures`; issue #129, step 3): the sentence then says "2 of 3 photos
+    /// were not saved: …" with the first failure's reason.
+    let saveFailures: SaveFailureCount?
+
     /// Opens Settings, or `nil` when the app can't.
     @Environment(\.openAppSettings) private var openAppSettings
 
@@ -150,10 +201,12 @@ struct FailureBanner: View {
     ///   - tryAgain: Takes the photo again.
     ///   - dismiss: Hides the banner.
     ///   - failedBracket: How far a bracket got when a frame couldn't be saved, or `nil`.
+    ///   - saveFailures: How many of several photos were not saved, or `nil`.
     init(
         error: CaptureError, canCapture: Bool, tryAgain: @escaping () -> Void, dismiss: @escaping () -> Void,
-        failedBracket: BracketProgress? = nil
+        failedBracket: BracketProgress? = nil, saveFailures: SaveFailureCount? = nil
     ) {
+        self.saveFailures = saveFailures
         self.error = error
         self.canCapture = canCapture
         self.tryAgain = tryAgain
@@ -163,6 +216,7 @@ struct FailureBanner: View {
 
     /// The banner's sentence: what went wrong, after how far a bracket got.
     private var message: String {
+        if let saveFailures { return CaptureMessages.message(for: saveFailures, firstError: error) }
         let reason = CaptureMessages.message(for: error)
         guard let failedBracket else { return reason }
         return "\(BracketText.stopped(failedBracket)) \(reason)"
@@ -290,16 +344,30 @@ enum LastPhotoSpot: Equatable {
     /// neutral tile). From the press until the camera returns a photo, or a bracket's frames,
     /// the spot is unchanged (design release-1.1.md, 3.2 and 3.4): nothing is saving yet.
     ///
+    /// While single photos save behind the one the camera is taking, or after an earlier one's
+    /// result (issue #129, step 3), the spot shows them saving: `photosSaving` is above 0.
+    ///
     /// - Parameters:
     ///   - status: The model's capture status.
     ///   - runsFrames: Whether a burst, focus bracket or astro run is taking its frames.
+    ///   - photosSaving: How many single photos are still saving (`SaveQueue.photoCount`).
     /// - Returns: Whether the spot shows saving.
-    static func showsSaving(_ status: CaptureStatus, runsFrames: Bool) -> Bool {
-        switch status {
+    static func showsSaving(_ status: CaptureStatus, runsFrames: Bool, photosSaving: Int = 0) -> Bool {
+        if photosSaving > 0 { return true }
+        return switch status {
         case .saving: true
         case .capturing: runsFrames
         case .idle, .saved, .savedBracket, .savedBurst, .failed: false
         }
+    }
+
+    /// The count drawn in the spot's ring, or `nil` for none: from 2 photos saving (design
+    /// release-1.1.md, 3.4, panel 3b); with one the spot is the plain saving state.
+    ///
+    /// - Parameter photosSaving: How many single photos are still saving.
+    /// - Returns: The count to show, or `nil`.
+    static func savingCount(_ photosSaving: Int) -> Int? {
+        photosSaving >= 2 ? photosSaving : nil
     }
 
     /// What the spot holds.
@@ -379,6 +447,10 @@ struct ThumbnailSlot: View {
     /// but Open Photos waits, because leaving the app then would stop the camera mid-capture.
     let isCapturing: Bool
 
+    /// How many single photos are still saving (`SaveQueue.photoCount`): from 2 the spot shows
+    /// the count in its ring (issue #129, step 3).
+    let photosSaving: Int
+
     /// The slot's side, in points: larger than the 44-point minimum, smaller than the shutter
     /// (``NopeSize/thumbnail``).
     static var side: CGFloat { NopeSize.thumbnail }
@@ -419,11 +491,13 @@ struct ThumbnailSlot: View {
     ///   - pending: The photo that isn't saved yet, or whose save just failed. Defaults to `nil`.
     ///   - showsFailure: Whether the failure's message is shown. Defaults to `false`.
     ///   - isCapturing: Whether a photo is being taken and not returned yet. Defaults to `false`.
+    ///   - photosSaving: How many single photos are still saving. Defaults to 0.
     init(
         photos: [SavedPhoto]?, image: Image? = nil, isBusy: Bool, openViewer: (() -> Void)? = nil,
         openPhoto: (() -> Void)? = nil, showDetails: (() -> Void)? = nil, isSeriesRunning: Bool = false,
-        pending: PendingPhoto? = nil, showsFailure: Bool = false, isCapturing: Bool = false
+        pending: PendingPhoto? = nil, showsFailure: Bool = false, isCapturing: Bool = false, photosSaving: Int = 0
     ) {
+        self.photosSaving = photosSaving
         self.isCapturing = isCapturing
         self.pending = pending
         self.showsFailure = showsFailure
@@ -449,9 +523,10 @@ struct ThumbnailSlot: View {
         case .openPhotos:
             if let openPhoto { OpenPhotosButton(action: openPhoto).disabled(isCapturing) }
         case .saving:
-            PendingPhotoTile(preview: nil, isNotSaved: false)
+            PendingPhotoTile(preview: nil, isNotSaved: false, count: LastPhotoSpot.savingCount(photosSaving))
         case .savingPreview:
-            PendingPhotoTile(preview: pending?.preview.flatMap(Image.photo), isNotSaved: false)
+            PendingPhotoTile(
+                preview: pending?.preview.flatMap(Image.photo), isNotSaved: false, count: LastPhotoSpot.savingCount(photosSaving))
         case .notSaved:
             PendingPhotoTile(preview: pending?.preview.flatMap(Image.photo), isNotSaved: true)
         case .lastPhoto:
@@ -560,6 +635,22 @@ struct PendingPhotoTile: View {
     /// Whether the save failed: the warning mark in place of the ring.
     let isNotSaved: Bool
 
+    /// How many photos are saving, drawn in the ring, or `nil` for one (issue #129, step 3;
+    /// design release-1.1.md, 3.4, panel 3b).
+    let count: Int?
+
+    /// Creates the tile.
+    ///
+    /// - Parameters:
+    ///   - preview: The camera's preview of the photo, or `nil` for the neutral tile.
+    ///   - isNotSaved: Whether the save failed.
+    ///   - count: How many photos are saving, from 2, or `nil`.
+    init(preview: Image?, isNotSaved: Bool, count: Int? = nil) {
+        self.preview = preview
+        self.isNotSaved = isNotSaved
+        self.count = count
+    }
+
     /// How dark the black over the preview is: 60% (design, 3.2), so the white ring keeps at
     /// least 4.5:1 on it (3.3).
     static let previewDimming: Double = 0.6
@@ -596,15 +687,52 @@ struct PendingPhotoTile: View {
                 ProgressView()
                     // White on the dimmed photo in every theme (3.3: at least 4.5:1 there); the
                     // theme's text color on the neutral tile's own fill.
-                    .tint(preview == nil ? NopeColor.label : NopeColor.pictureGuide)
+                    .tint(ringColor)
+                    .overlay {
+                        if let count {
+                            // The count in the ring, in the system's number format (3.4).
+                            Text(count, format: .number)
+                                .font(.caption2.weight(.bold).monospacedDigit())
+                                .foregroundStyle(ringColor)
+                                // The numeral stays inside the ring, which can't grow.
+                                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                        }
+                    }
             }
         }
         .frame(width: ThumbnailSlot.side, height: ThumbnailSlot.side)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(isNotSaved ? Self.notSavedLabel : Self.savingLabel)
+        .accessibilityLabel(label)
+        // The count's words for the Large Content Viewer: the spot can't grow (3.4).
+        .accessibilityShowsLargeContentViewer {
+            if let count { Label { Self.countLabel(count) } icon: { Image(systemName: "photo.stack") } }
+        }
         // The saving tile keeps 1.0.0's spinner identifier, which the UI tests wait on before a
         // test ends (`NopeAppUITests.tearDown`).
         .accessibilityIdentifier(isNotSaved ? "lastPhotoNotSaved" : "Saving…")
+    }
+
+    /// The ring's color, and the count's: white on the dimmed photo, the theme's text color on
+    /// the neutral tile.
+    private var ringColor: Color {
+        preview == nil ? NopeColor.label : NopeColor.pictureGuide
+    }
+
+    /// The tile's VoiceOver name: not saved, saving several, or saving.
+    private var label: Text {
+        if isNotSaved { return Self.notSavedLabel }
+        return count.map(Self.countLabel) ?? Self.savingLabel
+    }
+
+    /// The spot's VoiceOver name, and its Large Content Viewer's words, while several photos save
+    /// (design string 10).
+    ///
+    /// - Parameter count: How many photos are saving, at least 2.
+    /// - Returns: The name.
+    static func countLabel(_ count: Int) -> Text {
+        Text(
+            "Saving \(count) photos", tableName: "Honesty", bundle: .module,
+            comment: "VoiceOver name and Large Content Viewer words of the small picture beside the shutter while several photos just taken are still being checked and added to the photo library; the number, at least 2, is how many. None of them can be opened yet. Honesty wording: never says they are saved (issue #129, design string 10).")
     }
 
     /// The spot's VoiceOver name while the photo saves (design string 8).
