@@ -494,8 +494,10 @@ Changes (1.1.0): `DriveTests`, `IntervalScheduleTests`, `StandardFileTagsTests` 
 test that does hang fails with its name instead of stalling the run. A time limit would not have
 changed build 46229564115, where the process was killed. `waitUntil` returns as soon as its
 condition holds (it went on checking the condition 10,500 times), and `WaitUntilTests` shows
-that a condition that never holds ends the wait and that `waitOrFail` then fails. The other
-suites that use `waitUntil` or `FakeClock` (in `BracketDriveTests`, `CaptureStatusTests`,
+that a condition that never holds ends the wait and that `waitOrFail` then fails. Those tests
+pass small bounds (`yields:`, `sleeps:`) and check the number of checks, not an upper time: in
+the parallel run on a busy Mac a wait with the helpers' own bounds took 21 to 24 seconds, and
+one with the small bounds 11 seconds, most of it waiting for the main actor. The other suites that use `waitUntil` or `FakeClock` (in `BracketDriveTests`, `CaptureStatusTests`,
 `IntervalTimeTests`, `LightModelTests`, `LiveActivityStaleTests`, `LiveActivityTests`,
 `ManualControlsModelTests`, `NopeClockTests`, `SaveQueueTests`, `ViewfinderOverlayTests`,
 `WatchBurstTests`, `WatchRetryTests` and `WatchTests`) get the same limit with their groups'
