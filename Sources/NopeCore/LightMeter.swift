@@ -1,0 +1,444 @@
+import Foundation
+import Observation
+
+/// The Light Meter's arithmetic (issue #184; `docs/design/release-1.1.md`, section 36): the
+/// scene's exposure value from the camera's own exposure reading, the suggestions that bring the
+/// meter to 0, and the settings for another camera.
+///
+/// It adds no measurement of its own. The camera already reports the exposure it uses and how far
+/// that is from its meter (``ExposureReading/exposureOffset``, `AVCaptureDevice.exposureTargetOffset`);
+/// the rest is the standard exposure equation (ISO 2720, as every reflected-light meter uses it):
+///
+/// EV at ISO 100 = log2(N² / t) − log2(ISO / 100) + offset + bias
+///
+/// where N is the f-number, t the exposure time in seconds and bias the exposure compensation the
+/// camera applies. The bias is added because the camera measures the offset from its target, and
+/// the target includes the bias (`AVCaptureDevice.exposureTargetBias`: "the bias to be applied to
+/// the target exposure value"); without it, compensation would move the scene's reading.
+///
+/// Honesty: the reading is only as good as the camera's meter. It assumes an average scene, is not
+/// an incident meter, and is not calibrated against a reference by Apple or by the project; the
+/// interface says so (``ManualControlsModel/meterReading``). Nothing is written to a photo.
+public enum LightMeter {
+    /// The ISO the exposure value is given at: 100, as light meters state EV.
+    public static let referenceISO = 100.0
+
+    /// How close to 0 the offset is when the exposure matches the meter, in EV: a sixth of a
+    /// stop, half of the third-stop step the controls use, so a value that rounds to 0 matches.
+    public static let matchTolerance = 1.0 / 6.0
+
+    /// How far the meter scale reaches either way, in EV: −3 to +3 (section 36.2).
+    public static let scaleLimit = 3.0
+
+    /// How close to an end of the lens's range ISO or the shutter is when it counts as at that
+    /// end, in EV: a sixth of a stop.
+    static let rangeEndTolerance = 1.0 / 6.0
+
+    /// The film or sensor ISO values For Another Camera offers: 25 to 6400 in thirds of a stop.
+    public static let otherCameraISOValues: [Double] = ControlScale.nominalISOValues.filter { (25...6400).contains($0) }
+
+    /// The one-third-stop f-numbers marked on lenses, f/1 to f/32, as For Another Camera offers
+    /// them. The marked numbers are rounded values of √2 raised to thirds of a stop.
+    public static let otherCameraApertureValues: [Double] = [
+        1, 1.1, 1.2, 1.4, 1.6, 1.8, 2, 2.2, 2.5, 2.8, 3.2, 3.5, 4, 4.5, 5, 5.6, 6.3, 7.1, 8, 9, 10, 11, 13, 14, 16, 18,
+        20, 22, 25, 29, 32,
+    ]
+
+    /// The shutter times For Another Camera offers, in seconds: 1/8000 s to 30 s in thirds.
+    public static let otherCameraShutterValues: [Double] =
+        ControlScale.nominalShutterValues.filter { $0 >= 1.0 / 8000 - 1e-9 && $0 <= 30 }.sorted()
+
+    // MARK: - The equation
+
+    /// The scene's exposure value at ISO 100.
+    ///
+    /// - Parameters:
+    ///   - iso: The ISO in use.
+    ///   - shutter: The exposure time in use, in seconds.
+    ///   - aperture: The f-number in use.
+    ///   - offset: How far the exposure is from the meter, in EV (negative: darker).
+    ///   - bias: The exposure compensation the camera applies, in EV. Defaults to 0.
+    /// - Returns: The exposure value, in EV at ISO 100.
+    public static func exposureValue(iso: Double, shutter: Double, aperture: Double, offset: Double, bias: Double = 0)
+        -> Double
+    {
+        log2(aperture * aperture / shutter) - log2(iso / referenceISO) + offset + bias
+    }
+
+    /// The exposure time that gives an exposure value at an ISO and f-number.
+    ///
+    /// - Parameters:
+    ///   - exposureValue: The scene's exposure value, in EV at ISO 100.
+    ///   - iso: The ISO.
+    ///   - aperture: The f-number.
+    /// - Returns: The exposure time, in seconds.
+    public static func shutter(forExposureValue exposureValue: Double, iso: Double, aperture: Double) -> Double {
+        aperture * aperture / pow(2, exposureValue + log2(iso / referenceISO))
+    }
+
+    /// The f-number that gives an exposure value at an ISO and exposure time.
+    ///
+    /// - Parameters:
+    ///   - exposureValue: The scene's exposure value, in EV at ISO 100.
+    ///   - iso: The ISO.
+    ///   - shutter: The exposure time, in seconds.
+    /// - Returns: The f-number.
+    public static func aperture(forExposureValue exposureValue: Double, iso: Double, shutter: Double) -> Double {
+        sqrt(shutter * pow(2, exposureValue + log2(iso / referenceISO)))
+    }
+
+    /// The marked value nearest to a value, in stops: the nearest third of a stop when the values
+    /// are a third-stop series.
+    ///
+    /// - Parameters:
+    ///   - value: Any positive value.
+    ///   - series: Marked values, all positive; not empty.
+    /// - Returns: The nearest marked value.
+    public static func nearest(to value: Double, in series: [Double]) -> Double {
+        var nearest = series[0]
+        for marked in series where abs(log2(marked / value)) < abs(log2(nearest / value)) {
+            nearest = marked
+        }
+        return nearest
+    }
+
+    /// Whether an offset counts as matching the meter (``matchTolerance``).
+    ///
+    /// - Parameter offset: The offset, in EV.
+    public static func matches(_ offset: Double) -> Bool {
+        abs(offset) < matchTolerance
+    }
+
+    /// Where the meter scale's marker stands: the offset held within ±``scaleLimit``.
+    ///
+    /// - Parameter offset: The offset, in EV.
+    /// - Returns: The marker's position, in EV, from −3 to +3.
+    public static func scalePosition(of offset: Double) -> Double {
+        min(max(offset, -scaleLimit), scaleLimit)
+    }
+
+    /// Whether an offset is beyond the scale's ends, so the marker stops at the end and the number
+    /// keeps counting.
+    ///
+    /// - Parameter offset: The offset, in EV.
+    public static func isBeyondScale(_ offset: Double) -> Bool {
+        abs(offset) > scaleLimit
+    }
+
+    // MARK: - A reading
+
+    /// The Light Meter's reading from one of the camera's exposure readings on a lens.
+    ///
+    /// - Parameters:
+    ///   - reading: The camera's reading.
+    ///   - lens: The lens it was taken through, for the ends of its ISO and shutter ranges.
+    ///   - bias: The exposure compensation the camera applies, in EV.
+    /// - Returns: The reading, or `nil` when a value of the camera's reading isn't positive.
+    public static func reading(from reading: ExposureReading, lens: Lens, bias: Double) -> MeterReading? {
+        guard reading.iso > 0, reading.exposureDuration > 0, reading.aperture > 0 else { return nil }
+        return MeterReading(
+            iso: reading.iso, shutter: reading.exposureDuration, aperture: reading.aperture,
+            offset: reading.exposureOffset, bias: bias, range: range(of: reading, lens: lens))
+    }
+
+    /// Whether the camera is at an end of its range with the meter beyond it (section 36.3, "Out
+    /// of range"): ISO and the shutter both at the lens's highest (or lowest) values and the
+    /// offset still more than ``matchTolerance`` darker (or brighter). Then the camera can't
+    /// reach the meter, and its offset is no reading of the scene.
+    ///
+    /// - Parameters:
+    ///   - reading: The camera's reading.
+    ///   - lens: The lens.
+    /// - Returns: The range.
+    static func range(of reading: ExposureReading, lens: Lens) -> MeterReading.Range {
+        guard let isoRange = lens.isoRange, let shutterRange = lens.exposureDurationRange else { return .within }
+        let margin = pow(2, rangeEndTolerance)
+        let atTop = reading.iso * margin >= isoRange.upperBound && reading.exposureDuration * margin >= shutterRange.upperBound
+        let atBottom =
+            reading.iso <= isoRange.lowerBound * margin && reading.exposureDuration <= shutterRange.lowerBound * margin
+        if atTop, reading.exposureOffset <= -matchTolerance { return .tooDark }
+        if atBottom, reading.exposureOffset >= matchTolerance { return .tooBright }
+        return .within
+    }
+
+    /// The exposure compensation the camera applies with some settings on a lens: what the
+    /// settings send (``DeviceControls``), which drops it when ISO and the shutter are both set.
+    ///
+    /// - Parameters:
+    ///   - settings: The person's settings.
+    ///   - lens: The lens.
+    /// - Returns: The bias, in EV.
+    static func appliedBias(_ settings: ManualSettings, lens: Lens) -> Double {
+        switch DeviceControls(settings: settings, lens: lens).exposure {
+        case .automatic(let compensation), .custom(_, _, _, let compensation):
+            compensation
+        case .locked:
+            // A lock keeps the bias set before it, which is the person's compensation.
+            lens.manualControls.exposureCompensationRange.map { settings.exposureCompensation.limited(to: $0) } ?? 0
+        }
+    }
+
+    // MARK: - For This Photo
+
+    /// The suggestions for this photo (section 36.3): for each value the person set by hand
+    /// (shutter, ISO, then aperture), the value that brings the meter to 0 when only it changes.
+    ///
+    /// Each is the control's nearest step on the lens when the lens can reach it (within
+    /// ``rangeEndTolerance`` of its range); otherwise the nearest marked third of a stop, which
+    /// the interface shows without Use. None when the reading is out of range.
+    ///
+    /// - Parameters:
+    ///   - reading: The Light Meter's reading.
+    ///   - settings: The person's settings.
+    ///   - lens: The lens.
+    /// - Returns: The suggestions, in the order shutter, ISO, aperture.
+    public static func suggestions(for reading: MeterReading, settings: ManualSettings, lens: Lens) -> [MeterSuggestion] {
+        guard reading.range == .within else { return [] }
+        var suggestions: [MeterSuggestion] = []
+        // The offset is measured against the biased target, so the change that brings the meter
+        // to 0 is the offset alone.
+        let factor = pow(2, -reading.offset)
+        if settings.shutter != nil {
+            suggestions.append(
+                suggestion(.shutter, needed: reading.shutter * factor, lens: lens, series: ControlScale.nominalShutterValues))
+        }
+        if settings.iso != nil {
+            suggestions.append(
+                suggestion(.iso, needed: reading.iso * factor, lens: lens, series: ControlScale.nominalISOValues))
+        }
+        if settings.aperture != nil, lens.aperture?.isVariable == true {
+            // An f-number changes by √2 per stop.
+            suggestions.append(
+                suggestion(.aperture, needed: reading.aperture / sqrt(factor), lens: lens, series: otherCameraApertureValues))
+        }
+        return suggestions
+    }
+
+    /// One suggestion.
+    ///
+    /// - Parameters:
+    ///   - control: The control it changes.
+    ///   - needed: The exact value that brings the meter to 0.
+    ///   - lens: The lens.
+    ///   - series: The marked values to show when the lens can't reach it.
+    /// - Returns: The suggestion.
+    private static func suggestion(_ control: ManualControl, needed: Double, lens: Lens, series: [Double])
+        -> MeterSuggestion
+    {
+        guard let scale = ControlScale.scale(for: control, on: lens) else {
+            return MeterSuggestion(control: control, value: nearest(to: needed, in: series), isReachable: false)
+        }
+        // An f-number covers half as many stops as its ratio.
+        let stops = control == .aperture ? 2.0 : 1.0
+        let margin = pow(2, rangeEndTolerance / stops)
+        let reachable = needed * margin >= scale.range.lowerBound && needed <= scale.range.upperBound * margin
+        guard reachable else {
+            return MeterSuggestion(control: control, value: nearest(to: needed, in: series), isReachable: false)
+        }
+        return MeterSuggestion(control: control, value: scale.values[scale.nearestIndex(to: needed)], isReachable: true)
+    }
+
+    // MARK: - For Another Camera
+
+    /// The value For Another Camera works out from the reading and the person's other two values.
+    ///
+    /// - Parameters:
+    ///   - exposureValue: The scene's exposure value, in EV at ISO 100.
+    ///   - calculator: The ISO, the value given, and which value is worked out.
+    /// - Returns: The worked-out value.
+    public static func otherCamera(exposureValue: Double, calculator: LightMeterCalculator.Choices) -> OtherCameraResult {
+        switch calculator.calculates {
+        case .shutter:
+            let exact = shutter(forExposureValue: exposureValue, iso: calculator.iso, aperture: calculator.aperture)
+            return OtherCameraResult(exact: exact, series: otherCameraShutterValues, stopsPerRatio: 1)
+        case .aperture:
+            let exact = aperture(forExposureValue: exposureValue, iso: calculator.iso, shutter: calculator.shutter)
+            return OtherCameraResult(exact: exact, series: otherCameraApertureValues, stopsPerRatio: 2)
+        }
+    }
+}
+
+/// The Light Meter's reading (issue #184): the exposure the camera used, its offset from the
+/// meter, and the scene's exposure value worked out from them (``LightMeter``).
+public struct MeterReading: Equatable, Sendable {
+    /// Whether the reading is within the camera's range.
+    public enum Range: Equatable, Sendable {
+        /// Within the range: the exposure value is known.
+        case within
+        /// The camera is at its brightest exposure and the scene is darker still: "Too dark to
+        /// meter".
+        case tooDark
+        /// The camera is at its darkest exposure and the scene is brighter still: "Too bright to
+        /// meter".
+        case tooBright
+    }
+
+    /// The ISO the camera used.
+    public let iso: Double
+
+    /// The exposure time the camera used, in seconds.
+    public let shutter: Double
+
+    /// The f-number the camera used.
+    public let aperture: Double
+
+    /// How far that exposure is from the meter, in EV (negative: darker).
+    public let offset: Double
+
+    /// The exposure compensation the camera applied, in EV.
+    public let bias: Double
+
+    /// Whether the reading is within the camera's range.
+    public let range: Range
+
+    /// Creates a reading.
+    ///
+    /// - Parameters:
+    ///   - iso: The ISO the camera used.
+    ///   - shutter: The exposure time, in seconds.
+    ///   - aperture: The f-number.
+    ///   - offset: The offset from the meter, in EV.
+    ///   - bias: The exposure compensation applied, in EV.
+    ///   - range: Whether the reading is within the camera's range.
+    public init(iso: Double, shutter: Double, aperture: Double, offset: Double, bias: Double, range: Range) {
+        self.iso = iso
+        self.shutter = shutter
+        self.aperture = aperture
+        self.offset = offset
+        self.bias = bias
+        self.range = range
+    }
+
+    /// The scene's exposure value at ISO 100, or `nil` when the reading is out of range.
+    public var exposureValue: Double? {
+        guard range == .within else { return nil }
+        return LightMeter.exposureValue(iso: iso, shutter: shutter, aperture: aperture, offset: offset, bias: bias)
+    }
+}
+
+/// A value that brings the meter to 0 when only it changes (section 36.3, For This Photo).
+public struct MeterSuggestion: Equatable, Sendable, Identifiable {
+    /// The control it changes: ``ManualControl/shutter``, ``ManualControl/iso`` or
+    /// ``ManualControl/aperture``.
+    public let control: ManualControl
+
+    /// The value, in the control's unit: the step Use sets, or, when the lens can't reach it, the
+    /// nearest marked third of a stop.
+    public let value: Double
+
+    /// Whether the lens can set it, so the interface offers Use.
+    public let isReachable: Bool
+
+    /// Creates a suggestion.
+    ///
+    /// - Parameters:
+    ///   - control: The control it changes.
+    ///   - value: The value, in the control's unit.
+    ///   - isReachable: Whether the lens can set it.
+    public init(control: ManualControl, value: Double, isReachable: Bool) {
+        self.control = control
+        self.value = value
+        self.isReachable = isReachable
+    }
+
+    /// The control: one suggestion per control.
+    public var id: ManualControl { control }
+}
+
+/// The value For Another Camera works out (section 36.5).
+public struct OtherCameraResult: Equatable, Sendable {
+    /// The exact value: seconds or an f-number.
+    public let exact: Double
+
+    /// The nearest marked third of a stop, or `nil` when the exact value is outside the series
+    /// (30 s to 1/8000 s, or f/1 to f/32), where only the exact value is shown.
+    public let nearestThird: Double?
+
+    /// Works out the nearest third.
+    ///
+    /// - Parameters:
+    ///   - exact: The exact value.
+    ///   - series: The marked values, smallest first.
+    ///   - stopsPerRatio: How many stops a doubling of the value is: 1 for time, 2 for an
+    ///     f-number.
+    init(exact: Double, series: [Double], stopsPerRatio: Double) {
+        self.exact = exact
+        let margin = pow(2, LightMeter.matchTolerance / stopsPerRatio)
+        let first = series[0]
+        let last = series[series.count - 1]
+        nearestThird = exact * margin >= first && exact <= last * margin ? LightMeter.nearest(to: exact, in: series) : nil
+    }
+}
+
+/// The choices of For Another Camera (section 36.5): the film or sensor ISO, the value given and
+/// which value is worked out. Kept for the session only, as the design asks: never stored, so a
+/// new launch starts again at ISO 100, f/8 and Shutter worked out.
+@MainActor
+@Observable
+public final class LightMeterCalculator {
+    /// Which value For Another Camera works out.
+    public enum Calculated: String, CaseIterable, Sendable {
+        /// The shutter, from the ISO and the aperture.
+        case shutter
+        /// The aperture, from the ISO and the shutter.
+        case aperture
+    }
+
+    /// The choices, as one value.
+    public struct Choices: Equatable, Sendable {
+        /// The film or sensor ISO.
+        public var iso: Double
+        /// The f-number given, used when the shutter is worked out.
+        public var aperture: Double
+        /// The exposure time given, in seconds, used when the aperture is worked out.
+        public var shutter: Double
+        /// Which value is worked out.
+        public var calculates: Calculated
+
+        /// The start of a session: ISO 100, f/8, 1/125 s and Shutter worked out.
+        public static let start = Choices(iso: 100, aperture: 8, shutter: 1.0 / 125, calculates: .shutter)
+    }
+
+    /// The session's calculator, which the Light Meter page uses each time it opens.
+    public static let session = LightMeterCalculator()
+
+    /// The choices.
+    public var choices = Choices.start
+
+    /// Creates a calculator at ``Choices/start``.
+    public init() {}
+
+    /// The worked-out value for a reading.
+    ///
+    /// - Parameter exposureValue: The scene's exposure value, in EV at ISO 100.
+    /// - Returns: The result.
+    public func result(for exposureValue: Double) -> OtherCameraResult {
+        LightMeter.otherCamera(exposureValue: exposureValue, calculator: choices)
+    }
+}
+
+extension ManualControlsModel {
+    /// The Light Meter's reading from the camera's latest reading (issue #184), or `nil` before
+    /// the first reading, while manual controls are off, or before the lens is known.
+    public var meterReading: MeterReading? {
+        guard let reading, let lens else { return nil }
+        return LightMeter.reading(from: reading, lens: lens, bias: LightMeter.appliedBias(settings, lens: lens))
+    }
+
+    /// Whether the meter scale shows under the readouts (section 36.2): manual controls are on,
+    /// the shutter or ISO is set by hand, and the camera has reported a reading. In full auto the
+    /// camera already exposes to the meter.
+    public var showsMeterScale: Bool {
+        isEnabled && (settings.iso != nil || settings.shutter != nil) && reading != nil
+    }
+
+    /// The suggestions for this photo from a reading (``LightMeter/suggestions(for:settings:lens:)``),
+    /// or none before the lens is known.
+    ///
+    /// - Parameter reading: The reading, live or held.
+    /// - Returns: The suggestions.
+    public func meterSuggestions(for reading: MeterReading) -> [MeterSuggestion] {
+        guard let lens else { return [] }
+        return LightMeter.suggestions(for: reading, settings: settings, lens: lens)
+    }
+}
