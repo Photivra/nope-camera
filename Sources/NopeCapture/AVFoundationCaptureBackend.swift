@@ -35,6 +35,9 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
     /// The comparison shot's camera call (issue #55), or `nil` when the hardware has none.
     nonisolated let comparisonHardware: (any ComparisonHardware)?
 
+    /// The viewfinder rate call (plan 3.56, part 6), or `nil` when the hardware has none.
+    nonisolated let previewRateHardware: (any PreviewRateHardware)?
+
     /// Camera permission.
     private let authorization: any CameraAuthorizing
 
@@ -54,6 +57,7 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
         self.authorization = authorization
         liveHardware = hardware as? any LiveViewHardware
         comparisonHardware = hardware as? any ComparisonHardware
+        previewRateHardware = hardware as? any PreviewRateHardware
         events = hardware.events
         exposureReadings = hardware.exposureReadings
         previewSource = hardware.previewSource
