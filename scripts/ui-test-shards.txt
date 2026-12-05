@@ -259,6 +259,7 @@
 3 1 NopeAppUITests/testLockScreenCopyNoticeGoesAfterTryAgainConfirms 70e 70e
 6 5 NopeAppUITests/testLockScreenCopyNoticeInNightModeAndRightToLeft 120e 120e
 3 5 NopeAppUITests/testLockScreenCopyNoticeStaysWhenSettingsIsOpenedAgainAndAboveSearch 120e 120e
+1 1 NopeAppUITests/testLockScreenCopyNoticeWhenTheLockScreenCameraHasNoUsableCopy 160e 160e
 3 5 NopeAppUITests/testLockScreenCopyRetriesOnReturnToTheForeground 60e 60e
 6 3 NopeAppUITests/testLockScreenCopyTryAgainShowsTryingWhileItRuns 80e 80e
 2 1 NopeAppUITests/testLockScreenViewerHasNoOpenInPhotos 50e 46e

@@ -19,7 +19,9 @@ public protocol LockScreenCopyHandOff {
     /// Reads back the copy the Lock Screen camera would open with.
     ///
     /// - Returns: The copy, or `nil` when there is none.
-    /// - Throws: When the copy can't be read back at all, so the hand-off can't be confirmed.
+    /// - Throws: ``LockScreenSettingsCopy/Unreadable`` when the copy is there but damaged or fails
+    ///   its checksum, so the Lock Screen camera would use its first-launch settings; any other
+    ///   error when the copy can't be read back at all, so the hand-off can't be confirmed.
     func readBack() async throws -> NopeSettingsSnapshot?
 }
 
@@ -58,16 +60,36 @@ public enum LockScreenCopyOutcome: Equatable, Sendable {
             }
             try await handOff.send(snapshot)
         } catch {
-            return .notReceived(.handOffFailed)
+            return await failedHandOff(using: handOff)
         }
         let readBack: NopeSettingsSnapshot?
         do {
             readBack = try await handOff.readBack()
+        } catch is LockScreenSettingsCopy.Unreadable {
+            return .notReceived(.noUsableCopy)
         } catch {
             return .unconfirmed
         }
-        guard let readBack else { return .notReceived(.readBackEmpty) }
+        guard let readBack else { return .notReceived(.noUsableCopy) }
         return readBack == snapshot ? .confirmed : .notReceived(.readBackDiffers)
+    }
+
+    /// After a hand-off that threw: reads back what the Lock Screen camera has instead, so the
+    /// notice says "earlier settings" only when it has some.
+    ///
+    /// - Parameter handOff: Reads the copy back.
+    /// - Returns: ``LockScreenCopyStatus/Cause/noUsableCopy`` when it has no copy or a damaged
+    ///   one; ``LockScreenCopyStatus/Cause/handOffFailed`` when it has one, or when that can't be
+    ///   read back either.
+    @MainActor
+    private static func failedHandOff(using handOff: any LockScreenCopyHandOff) async -> LockScreenCopyOutcome {
+        do {
+            return try await handOff.readBack() == nil ? .notReceived(.noUsableCopy) : .notReceived(.handOffFailed)
+        } catch is LockScreenSettingsCopy.Unreadable {
+            return .notReceived(.noUsableCopy)
+        } catch {
+            return .notReceived(.handOffFailed)
+        }
     }
 }
 
@@ -97,7 +119,8 @@ public enum LockScreenCopyOutcome: Equatable, Sendable {
 public final class LockScreenCopyStatus {
     /// Why the Lock Screen camera doesn't have the current copy.
     public enum Cause: Equatable, Sendable {
-        /// The copy couldn't be made or handed over: the system threw.
+        /// The copy couldn't be made or handed over: the system threw. The Lock Screen camera
+        /// still has an earlier copy, or what it has can't be read back.
         case handOffFailed
 
         /// The copy is over the system's limit (``NopeSettingsSnapshot/appContextLimit``), so
@@ -107,8 +130,10 @@ public final class LockScreenCopyStatus {
         /// The copy read back isn't what was sent.
         case readBackDiffers
 
-        /// Nothing was read back after the hand-off.
-        case readBackEmpty
+        /// The Lock Screen camera has no copy it can use: nothing was read back, or the copy read
+        /// back is damaged or fails its checksum, after a hand-off or one that threw. It opens with
+        /// its first-launch settings (``NopeSettings/applyLockScreenCopy(_:)``).
+        case noUsableCopy
     }
 
     /// What Settings shows.
@@ -331,8 +356,11 @@ public struct LockScreenSettingsCopy: Codable, Sendable, Equatable {
     }
 
     /// The error for compressed values that can't be decompressed, or that don't have the length
-    /// and checksum the copy states.
-    struct Unreadable: Error {}
+    /// and checksum the copy states. The Lock Screen camera then uses its first-launch settings.
+    public struct Unreadable: Error {
+        /// Creates the error.
+        public init() {}
+    }
 
     /// Wraps a snapshot.
     ///

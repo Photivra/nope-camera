@@ -17,6 +17,10 @@ extension NopeAppUITests {
     static let lockScreenCopyNotReceived =
         "The Lock Screen camera hasn't received this change. It is still using your earlier settings."
 
+    /// String 111's first-launch form: the Lock Screen camera has no copy it can use.
+    static let lockScreenCopyFirstLaunch =
+        "The Lock Screen camera hasn't received your settings. It is using its first-launch settings."
+
     /// String 112.
     static let lockScreenCopyTooLarge =
         "The Lock Screen camera can't receive these settings: together they are too large for iOS to pass on. It is still using your earlier settings."
@@ -87,7 +91,7 @@ extension NopeAppUITests {
     func testLockScreenCopyNoticeForEachCause() throws {
         for (behavior, sentence) in [
             ("fails", Self.lockScreenCopyNotReceived), ("differs", Self.lockScreenCopyNotReceived),
-            ("empty", Self.lockScreenCopyNotReceived), ("tooLarge", Self.lockScreenCopyTooLarge),
+            ("tooLarge", Self.lockScreenCopyTooLarge),
         ] {
             let app = launchWithHandOff(behavior)
             changeASetting(app)
@@ -99,6 +103,19 @@ extension NopeAppUITests {
             assertLockScreenCopyNotice(app, says: sentence)
             app.navigationBars.buttons.element(boundBy: 0).tap()
             assertLockScreenCopyNotice(app, says: sentence)
+            app.terminate()
+        }
+    }
+
+    /// With no copy the Lock Screen camera can use, never received or damaged, the notice says it
+    /// uses its first-launch settings (111's first-launch form), with Try Again.
+    @MainActor
+    func testLockScreenCopyNoticeWhenTheLockScreenCameraHasNoUsableCopy() throws {
+        for behavior in ["noCopy", "empty", "damaged"] {
+            let app = launchWithHandOff(behavior)
+            changeASetting(app)
+            assertLockScreenCopyNotice(app, says: Self.lockScreenCopyFirstLaunch)
+            if behavior == "noCopy" { try audit(app, checksDynamicType: false, checksContrast: !isPad) }
             app.terminate()
         }
     }
