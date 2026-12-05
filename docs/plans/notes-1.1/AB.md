@@ -33,7 +33,7 @@ All on the iOS 27.2 Simulator, slot 6, each test once (no retry, no second run):
 
 - `build-for-testing` of `NopeApp` (generic iOS Simulator): passes.
 - Unit tests (`NopeKit-Package`, coverage on): 2,054 tests pass (`BuildInfoTests` 12 tests, 23 cases; `versionTextNamesTheBuildNumber`, `commitWithChangesNamesTheShortHash`); `scripts/check-coverage.sh`: 100% of lines and regions.
-- `scripts/test-check-archive.sh`: 30 cases pass (21 new). `scripts/test-workflows.sh`: 72 pass (11 new: the source settings passed, the watch app's other commit refused, a changed, staged and untracked file each refused before `xcodebuild`, `source-commit.sh` on a clean tree and outside a repository).
+- `scripts/test-check-archive.sh`: 26 cases pass (17 new). `scripts/test-workflows.sh`: 72 pass (11 new: the source settings passed, the watch app's other commit refused, a changed, staged and untracked file each refused before `xcodebuild`, `source-commit.sh` on a clean tree and outside a repository).
 - `check-architecture`, `check-security`, `check-localization`, `check-manual`, `ui-test-shards.sh check` for the new tests: pass. `check-repo`: fails only on `llms.txt` not listing the notes files, as before.
 - UI tests, iPhone: the 8 new tests pass. `testBuiltFromCommitAtTheLargestTextSize` failed on the first run (the footer is out of view at that size; the test now scrolls to it) and passed after the fix. The 13 tests of `FeedbackUITests` and `RateOrReviewUITests` pass.
 - UI tests, iPad: the 8 new tests and 9 of the 13 About tests pass. Four `FeedbackUITests` fail at the same line each (`sendFeedbackFooter`, the iPadOS variant of string 136), which exists only in the catalog at integration (group M's notes say the same); not caused by this group.
