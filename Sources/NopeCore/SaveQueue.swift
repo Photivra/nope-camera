@@ -160,13 +160,20 @@ public final class SaveQueue {
         return sizes.contains(where: Self.isLarge) ? Self.mostLargePhotos : Self.mostSmallPhotos
     }
 
-    /// Whether another photo may be taken now: fewer photos wait than the limit, and no failure
-    /// is held back.
+    /// Whether a press whose photo the camera never returned waits to report its failure in
+    /// order. No photo is taken until it has: after a failure the shutter stays unavailable until
+    /// the photos still waiting have their results (design release-1.1.md, 3.4).
+    public var holdsFailedPress: Bool {
+        entries.contains { $0.dimensions == nil }
+    }
+
+    /// Whether another photo may be taken now: fewer photos wait than the limit, no failure is
+    /// held back, and no failed press waits to be reported.
     ///
     /// - Parameter nextPhotoSize: The size the next photo will have, or `nil` when unknown.
     /// - Returns: Whether there is room.
     public func hasRoom(nextPhotoSize: PhotoDimensions?) -> Bool {
-        !holdsFailure && photoCount < limit(nextPhotoSize: nextPhotoSize)
+        !holdsFailure && !holdsFailedPress && photoCount < limit(nextPhotoSize: nextPhotoSize)
     }
 
     /// Whether the photo with this number waits in the queue.
@@ -209,10 +216,15 @@ public final class SaveQueue {
     /// Waits until the entry's result may be reported: every earlier result has been, and the
     /// camera isn't taking a photo.
     ///
+    /// The turn is checked again after each wake: the caller runs a moment after it is woken, and
+    /// the camera may have started the next photo in between. The result then waits for that
+    /// photo too, so no result is ever reported while the camera is taking one.
+    ///
     /// - Parameter ticket: The entry's ticket.
     func waitForTurnToReport(_ ticket: Int) async {
-        guard !mayReport(ticket) else { return }
-        await withCheckedContinuation { reportWaiters[ticket] = $0 }
+        while !mayReport(ticket) {
+            await withCheckedContinuation { reportWaiters[ticket] = $0 }
+        }
     }
 
     /// Removes an entry whose photo was saved and is being reported now.

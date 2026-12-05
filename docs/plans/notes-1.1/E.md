@@ -61,6 +61,17 @@ All on the Mac, Xcode with the iOS 27.2 SDK, Simulator slot 2:
   - iPad: 70 passed, 4 skipped (iPhone-only tests), 0 failed.
 - `check-architecture.sh`, `check-security.sh`, `check-localization.sh`, `check-manual.sh`, `ui-test-shards.sh check`: pass.
 
+## Review fixes (2026-12-05)
+
+Found in the review before the merge, fixed on this branch:
+
+- **A result reported while the camera takes a photo.** `SaveQueue.waitForTurnToReport` checks its turn again after each wake. A woken result runs a moment later; when the next capture began in between, it reported during that capture, and `captureStatus` left `.capturing` with the camera still busy.
+- **A capture starting under a held failure's report.** `canCapture` is false while `SaveQueue.holdsFailure`. Between the last photo's "saved" and the failure's report the queue is empty, so a capture could start and the failure then landed on it.
+- **The shutter after a failed press.** While a press whose photo the camera never returned waits to report (`SaveQueue.holdsFailedPress`), no photo is taken: the design's "after a failure the shutter stays unavailable until the photos still pending have their results".
+- **Time to finish in the background.** `isFinishingPhotos` is also true while photos wait in the queue. After an earlier photo's result the status is `.saved` while the next still saves; leaving the app then asked iOS for no time.
+- **Siri, Shortcuts, the watch and the self-timer report their own photo.** While a photo one of them took is being taken or saved (`CameraModel.ownResultCaptures`), the shutter's next photo waits for the save, as in 1.0.0. Before, a shutter photo taken during that save could put its own result in `captureStatus` when the request read its answer (a request's photo that was saved answered "not saved" when the shutter's photo failed). This is the other half of the owner's decision of 2026-12-05 (question 1 below: as built): requests and the shutter's waiting photos never mix. Files outside the row: `CameraModel+Shortcuts.swift` and `CameraModel+LiveActivity.swift`, a few lines each.
+- Tests: five new ones in `SaveQueueTests` and three more checks in `aCaptureFailureBehindASaveIsReportedAfterIt`.
+
 ## Strings added (for the owner's Honesty review)
 
 | Design string | Key | Table | Where |
@@ -89,4 +100,4 @@ The design gives string 12 with "the first failure's reason after the colon" and
 
 ## Questions for the owner
 
-1. **Siri, Shortcuts and the watch while a shutter photo saves.** Recommended: keep them as built, busy until every save is done, as in 1.0.0; the design's wording ("at the limit … answered as a press during a save is today") also allows letting them take a photo below the limit. Letting them would need their result to be read from their own photo while another photo's result may arrive first; the conservative choice avoids that in 1.1.0.
+1. **Decided by the owner on 2026-12-05: as built.** **Siri, Shortcuts and the watch while a shutter photo saves.** Recommended: keep them as built, busy until every save is done, as in 1.0.0; the design's wording ("at the limit … answered as a press during a save is today") also allows letting them take a photo below the limit. Letting them would need their result to be read from their own photo while another photo's result may arrive first; the conservative choice avoids that in 1.1.0.

@@ -137,6 +137,41 @@ struct SaveQueueTests {
         #expect(queue.isEmpty)
     }
 
+    @Test func aResultWokenAsTheCameraStartsTheNextPhotoWaitsForThatPhotoToo() async {
+        let queue = SaveQueue()
+        let first = queue.enqueue(dimensions: PhotoDimensions(width: 4, height: 3), pending: nil)
+        queue.isCameraBusy = true
+        var reported = false
+        let report = Task {
+            await queue.waitForTurnToReport(first)
+            reported = true
+        }
+        await settle()
+        // The camera returns its photo, which wakes the result, and starts the next photo before
+        // the woken task has run.
+        queue.isCameraBusy = false
+        queue.isCameraBusy = true
+        await settle()
+        #expect(!reported, "no result is reported while the camera is taking a photo")
+        queue.isCameraBusy = false
+        await report.value
+        #expect(reported)
+    }
+
+    @Test func aFailedPressLeavesNoRoomUntilItIsReported() {
+        let queue = SaveQueue()
+        let small = PhotoDimensions(width: 4032, height: 3024)
+        _ = queue.enqueue(dimensions: small, pending: nil)
+        #expect(!queue.holdsFailedPress)
+        #expect(queue.hasRoom(nextPhotoSize: small))
+        let failedPress = queue.enqueue(dimensions: nil, pending: nil)
+        #expect(queue.holdsFailedPress)
+        #expect(!queue.hasRoom(nextPhotoSize: small), "one photo waits, under the limit, but a press failed")
+        queue.reportedFailure(failedPress, error: .captureFailed, notSavedPhoto: nil)
+        #expect(!queue.holdsFailedPress)
+        #expect(!queue.hasRoom(nextPhotoSize: small), "the failure is held")
+    }
+
     @Test func aFailureIsHeldUntilThePhotosBehindItHaveTheirResults() async {
         let queue = SaveQueue()
         #expect(queue.heldFailure == nil)
@@ -347,6 +382,87 @@ struct SaveQueueTests {
         await camera.finish()
     }
 
+    @Test func noCaptureStartsBetweenTheLastResultAndTheHeldFailuresReport() async {
+        let library = QueueLibrary(holding: [1], failing: [1])
+        let camera = await makeModel(library: library)
+        let model = camera.model
+        let first = await press(model, until: 1)
+        let second = await press(model, until: 2)
+        // What an interface, Siri or the watch would find at each change of the status.
+        var atSaved: [Bool] = []
+        let watcher = Task {
+            while model.captureStatus != .failed(.saveFailed) {
+                await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                    withObservationTracking {
+                        _ = model.captureStatus
+                    } onChange: {
+                        continuation.resume()
+                    }
+                }
+                // Runs when the model next gives way: for "saved", before the failure's report.
+                if case .saved = model.captureStatus { atSaved.append(model.canCapture || model.canPressShutter) }
+            }
+        }
+        await library.release(1)
+        await first.value
+        await second.value
+        await watcher.value
+        // The second photo's "saved" was there to read, with the first one's failure still to
+        // come: nothing could start then, so the failure never lands on a running capture.
+        #expect(atSaved == [false])
+        #expect(model.captureStatus == .failed(.saveFailed))
+        #expect(model.canCapture)
+        await camera.finish()
+    }
+
+    @Test func photosStillWaitingAfterAnEarlierResultAreStillBeingFinished() async {
+        let library = QueueLibrary(holding: [1, 2])
+        let camera = await makeModel(library: library)
+        let model = camera.model
+        let first = await press(model, until: 1)
+        let second = await press(model, until: 2)
+        await library.release(1)
+        await first.value
+        guard case .saved = model.captureStatus else {
+            Issue.record("expected the first photo saved, got \(model.captureStatus)")
+            return
+        }
+        // Leaving the app now must still ask iOS for time to finish the second save.
+        #expect(model.isFinishingPhotos)
+        await waitForActor { await library.isHolding(2) }
+        await library.release(2)
+        await second.value
+        #expect(!model.isFinishingPhotos)
+        await camera.finish()
+    }
+
+    @Test func aPhotoSiriAskedForIsNotJoinedByAShutterPhoto() async {
+        let library = QueueLibrary(holding: [1])
+        let backend = StatusBackend()
+        let camera = await makeModel(backend, library: library)
+        let model = camera.model
+        let inbox = ShortcutInbox(sleep: ShortcutTests.neverTimesOut)
+        let server = Task { await model.serveShortcuts(from: inbox) }
+        defer { server.cancel() }
+        await waitUntil { inbox.isServed }
+        let request = Task { await inbox.submit(.takePhoto(PhotoShortcut())) }
+        await waitOrFail("the request's photo returned") { model.saveQueue.photoCount == 1 && model.captureStatus == .saving }
+        // The request reads its own photo's result from the capture status, so the shutter waits
+        // for the save, as in 1.0.0.
+        #expect(!model.canTakeNextPhoto)
+        #expect(!model.canPressShutter)
+        await model.send(.capture)
+        #expect(await backend.captures == 1)
+        await waitForActor { await library.isHolding(1) }
+        await library.release(1)
+        #expect(await request.value == .saved(isSigned: false))
+        #expect(model.sessionPhotos.photos.count == 1)
+        // Once the request is answered, the shutter's photos may wait together again.
+        await waitOrFail("the request ended") { model.ownResultCaptures == 0 }
+        #expect(model.canPressShutter)
+        await camera.finish()
+    }
+
     @Test func twoFailuresShowTheNewestAndCountBoth() async {
         let library = QueueLibrary(holding: [1], failing: [1, 2])
         let camera = await makeModel(library: library)
@@ -395,6 +511,11 @@ struct SaveQueueTests {
         #expect(model.saveQueue.photoCount == 1, "a press with no photo isn't counted as saving")
         #expect(model.captureStatus == .saving)
         #expect(model.pendingPhoto?.number == 1)
+        // After a failure no photo is taken until the photos waiting have their results.
+        #expect(!model.canTakeNextPhoto)
+        #expect(!model.canPressShutter)
+        await model.send(.capture)
+        #expect(await backend.captures == 1, "the press is refused: only the first photo was returned")
         await library.release(1)
         await first.value
         await second.value

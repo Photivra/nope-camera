@@ -94,6 +94,14 @@ public final class CameraModel {
     /// on its own, which is reported as in 1.0.0. Cleared when the next capture starts.
     public internal(set) var saveFailures: SaveFailureCount?
 
+    /// How many captures are under way whose own result something reads from ``captureStatus``
+    /// when they end: a photo Siri, Shortcuts or the Apple Watch asked for, and the self-timer's
+    /// photo, whose Live Activity reports it. While it is above 0 the shutter's next photo waits
+    /// for every save, as in 1.0.0 (``canTakeNextPhoto``), so no other photo's result stands in
+    /// ``captureStatus`` when theirs is read: each reports its own photo after its save
+    /// (docs/plans/1.1.0.md, 3.5, step 3).
+    var ownResultCaptures = 0
+
     /// The photos the camera has returned since the model was created, for
     /// ``PendingPhoto/number``.
     @ObservationIgnored var returnedPhotoCount = 0
@@ -371,22 +379,29 @@ public final class CameraModel {
     /// saved, and the compare view isn't open. Siri, Shortcuts, the Apple Watch, the self-timer,
     /// brackets, bursts and series start only while it is `true`; a single photo from the shutter
     /// may also start while earlier photos save (``canTakeNextPhoto``).
+    ///
+    /// Also `false` for the moment between the last waiting photo's result and the report of a
+    /// failure held for the photos before it (``SaveQueue/holdsFailure``), so no capture starts
+    /// under that report.
     public var canCapture: Bool {
         sessionStatus.canCapture && captureStatus != .capturing && captureStatus != .saving && saveQueue.isEmpty
-            && !comparison.isPresented
+            && !saveQueue.holdsFailure && !comparison.isPresented
     }
 
     /// Whether the shutter's next photo can be taken now (issue #129, step 3): whenever a capture
     /// can start (``canCapture``), and also while earlier single photos save, as soon as the
     /// camera has returned the last one, when the next press takes one photo and the photos
     /// waiting are under the limit (``SaveQueue/hasRoom(nextPhotoSize:)``, decision 10). Not after
-    /// a failure until the photos behind it have their results.
+    /// a failure until the photos behind it have their results, and not while a photo that Siri,
+    /// Shortcuts, the Apple Watch or the self-timer took is being taken or saved: those report
+    /// their own photo's result, so no other photo joins it.
     ///
     /// An interface enables the shutter while it is `true` (``canPressShutter``). At the limit
     /// the shutter looks and reads as it does during a save in 1.0.0 (design release-1.1.md, 3.4).
     public var canTakeNextPhoto: Bool {
         if saveQueue.isEmpty { return canCapture }
-        guard sessionStatus.canCapture, captureStatus != .capturing, !comparison.isPresented, nextPressTakesOnePhoto
+        guard sessionStatus.canCapture, captureStatus != .capturing, !comparison.isPresented, nextPressTakesOnePhoto,
+            ownResultCaptures == 0
         else { return false }
         return saveQueue.hasRoom(nextPhotoSize: selectedLens.flatMap { $0.photoSize(for: photoSizes[$0.id]) })
     }

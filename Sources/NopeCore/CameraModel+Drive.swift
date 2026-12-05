@@ -309,6 +309,11 @@ extension CameraModel {
     func startTimer(seconds: Int, shot: (@MainActor () async -> Void)? = nil) {
         guard canCapture, !drive.isBusy else { return }
         drive.countdown.start(seconds: seconds) { [weak self] in
+            // The timer's photo reports its own result (its Live Activity; a Siri, Shortcuts or
+            // watch request that started it): no shutter photo joins it in the save queue
+            // (issue #129, step 3).
+            self?.ownResultCaptures += 1
+            defer { self?.ownResultCaptures -= 1 }
             if let shot {
                 await shot()
             } else {
