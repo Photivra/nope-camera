@@ -520,3 +520,8 @@
 2 3 NopeAppUITests/testHelpTopicOpenedAsFromAHelpButton 53e 56e
 2 1 NopeAppUITests/testHelpTopicOpensAtItsHeading 29e 24e
 6 5 NopeAppUITests/testHelpSearchIsGoneWhenNightModeChanges 39e 39e
+3 5 NopeAppUITests/testSettingsSearchFindsTheFeedbackRows 118e 128e
+6 5 NopeAppUITests/testTheShutterSoundSwitchChangesTheCapture 92e 90e
+6 5 NopeAppUITests/testShutterSoundIsAlwaysOnWhereTheSystemRequiresIt 72e 70e
+3 5 NopeAppUITests/testSignEachPhotoExplanationSaysCryptographic 70e 70e
+6 5 NopeAppUITests/testASinglePhotoWithoutAPreviewShowsTheNeutralTile 48e 52e

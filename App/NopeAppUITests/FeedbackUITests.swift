@@ -289,7 +289,8 @@ extension NopeAppUITests {
             openSettingsScreen(app)
             let row = settingsElement(app, "settings.signEachPhoto")
             XCTAssertTrue(self.row(row, shows: explanation), row.debugDescription)
-            try audit(app, afterScrolling: true, checksContrast: !isPad)
+            // The Settings list's Dynamic Type findings are other rows' (AssistantAccessUITests).
+            try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
             app.terminate()
         }
     }

@@ -281,8 +281,14 @@ extension NopeAppUITests {
         XCTAssertTrue(self.row(row, shows: reason), row.debugDescription)
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
         open(app, row: "Accessibility")
+        XCTAssertTrue(app.navigationBars["Accessibility"].waitForExistence(timeout: 5))
         let pointer = app.buttons["settings.accessibility.shutterSound"]
-        XCTAssertTrue(pointer.waitForExistence(timeout: 5))
+        var swipes = 0
+        while !(pointer.exists && pointer.isHittable) && swipes < 10 {
+            app.swipeUp()
+            swipes += 1
+        }
+        XCTAssertTrue(pointer.exists, "the row is on the Accessibility page")
         XCTAssertTrue(pointer.label.contains("Always On"), pointer.label)
     }
 
