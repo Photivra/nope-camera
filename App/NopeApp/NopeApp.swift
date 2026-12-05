@@ -235,10 +235,17 @@ struct NopeApp: App {
             // actor in the order the system made them (issue #100).
             model.shutter(phase, from: .hardware)
         }
-        // A press that is down as the buttons are given back may never report its end (S6).
+        // A press that is down as the buttons are given back may never report its end (S6). A
+        // light press's lock ends with it (issue #130).
         .onChange(of: model.handlesHardwareButtons) { _, isOn in
             if !isOn { model.hardwareButtonsTurnedOff() }
         }
+        // Half-Press (issue #130): what a light press of the Camera Control locks, and whether the
+        // device has one. The light press itself reaches the model through `lightPress(_:)`; the
+        // Lock Screen camera doesn't use it in 1.1.0 (docs/design/release-1.1.md, section 40).
+        .onChange(of: settings.halfPress, initial: true) { _, choice in model.halfPress.choice = choice }
+        .task { model.halfPress.deviceHasCameraControl = Self.hasCameraControl }
+        .announcesHalfPress(model)
         // After a relaunch during Astro (off at every launch), night mode stays as it was, so the
         // screen opens red in the dark; it becomes the person's (owner decision, 2026-11-18). Only
         // the app does this, never the Lock Screen camera, whose camera screen must leave the
@@ -277,6 +284,9 @@ struct NopeApp: App {
         // UI tests only: `-NopeSimulatedHardwareButton` takes a hardware shutter press from the
         // test, which the Simulator can't make (issue #109).
         .task { await SimulatedHardwareButton.run(model: model) }
+        // UI tests only: `-NopeSimulatedLightPress` takes the Camera Control's light press and its
+        // release from the test (issue #130).
+        .task { await SimulatedLightPress.run(model: model) }
         .overlay(alignment: .center) { SimulatedShortcut.ResultView() }
         // UI tests only: `-NopeSimulatedPinchLabelSeconds <seconds>` keeps a pinch's lens label up.
         .environment(\.lensPinchLabelSeconds, SimulatedPinch.labelSeconds)
@@ -382,6 +392,17 @@ struct NopeApp: App {
         #else
         return SeriesScreenKeeper(screen: SystemScreen())
         #endif
+    }
+
+    /// Whether the device has a Camera Control (Half-Press, issue #130): `AVCaptureSession`'s
+    /// `supportsControls`, which Apple documents as "only supported on platforms with necessary
+    /// hardware" (iOS 18). In Debug builds launched by the UI tests, a Camera Control unless the
+    /// test says otherwise (``SimulatedLightPress``), because the Simulator has none.
+    private static var hasCameraControl: Bool {
+        #if DEBUG
+        if let simulated = SimulatedLightPress.hasCameraControl { return simulated }
+        #endif
+        return AVCaptureSession().supportsControls
     }
 
     /// The storage and battery reader: fixed values for a UI test in Debug builds, otherwise

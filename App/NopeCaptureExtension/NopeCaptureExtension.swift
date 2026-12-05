@@ -96,6 +96,11 @@ struct LockedCameraView: View {
         .onChange(of: model.handlesHardwareButtons) { _, isOn in
             if !isOn { model.hardwareButtonsTurnedOff() }
         }
+        // Half-Press (issue #130) isn't used here in 1.1.0: no light press reaches the model, so
+        // the buttons work as in 1.0.0 (docs/design/release-1.1.md, section 40). Settings still
+        // shows the row as in the app, or "Not Available" where the device has no Camera Control
+        // (`AVCaptureSession.supportsControls`).
+        .task { model.halfPress.deviceHasCameraControl = AVCaptureSession().supportsControls }
         .onChange(of: settings.save, initial: true) { _, save in
             model.saveSettings = save
         }
