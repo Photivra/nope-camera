@@ -698,11 +698,11 @@ struct CameraReadyView: View {
             VStack(spacing: NopeSpace.xs) {
                 if showsControls {
                     SettingsButton(action: openSettings)
-                        .excludedFromCleanViewSwipe("column.settings", in: swipeEdges)
+                        .excludedFromCleanViewSwipe(in: swipeEdges)
                     ScrollView {
                         VStack(spacing: NopeSpace.xs) {
                             LensButtons(lenses: LensButtons.rear(lenses), selectedID: shownLensID, isVertical: true) { select($0) }
-                                .excludedFromCleanViewSwipe("column.lenses", in: swipeEdges)
+                                .excludedFromCleanViewSwipe(in: swipeEdges)
                             manualControlsButton(.compactCapsule)
                         }
                     }
@@ -718,7 +718,7 @@ struct CameraReadyView: View {
                 Spacer(minLength: 0)
                 if showsControls, let flip = flipTarget {
                     CameraFlipButton { select(flip) }
-                        .excludedFromCleanViewSwipe("column.flip", in: swipeEdges)
+                        .excludedFromCleanViewSwipe(in: swipeEdges)
                 }
             }
             .frame(maxHeight: .infinity, alignment: .bottom)
@@ -823,11 +823,11 @@ struct CameraReadyView: View {
         CenteredRowLayout(spacing: NopeSpace.xs) {
             manualControlsButton(manualPresentation)
             LensButtons(lenses: LensButtons.rear(lenses), selectedID: shownLensID) { select($0) }
-                .excludedFromCleanViewSwipe("lensRow.lenses.\(manualPresentation)", in: swipeEdges)
+                .excludedFromCleanViewSwipe(in: swipeEdges)
             if let flip = flipTarget {
                 CameraFlipButton { select(flip) }
                     .uprightUnit()
-                    .excludedFromCleanViewSwipe("lensRow.flip.\(manualPresentation)", in: swipeEdges)
+                    .excludedFromCleanViewSwipe(in: swipeEdges)
             } else {
                 Color.clear.frame(width: 0, height: 0)
             }
@@ -845,7 +845,7 @@ struct CameraReadyView: View {
             let isOn = !model.manual.isEnabled
             Task { await model.setManualControls(isOn, settings: settings) }
         }
-        .excludedFromCleanViewSwipe("manual.\(presentation)", in: swipeEdges)
+        .excludedFromCleanViewSwipe(in: swipeEdges)
     }
 
     /// The drive strip.
@@ -857,7 +857,7 @@ struct CameraReadyView: View {
             openIntervalSettings: { showsIntervalSettings = true },
             openAstroSettings: { showsAstroSettings = true },
             openBracketSettings: { showsBracketSettings = true })
-            .excludedFromCleanViewSwipe("drive.\(presentation)", in: swipeEdges)
+            .excludedFromCleanViewSwipe(in: swipeEdges)
     }
 
     /// The shutter row: the last photo (or Show Controls) on the leading side, the shutter in
@@ -891,7 +891,7 @@ struct CameraReadyView: View {
             // Escape (or Command-Period) on a hardware keyboard closes the open menu.
             .keyboardShortcut(showsQuickMenu ? .cancelAction : nil)
             .accessibilityFocused($isQuickButtonFocused)
-            .excludedFromCleanViewSwipe("quick.\(size)", in: swipeEdges)
+            .excludedFromCleanViewSwipe(in: swipeEdges)
     }
 
     /// Whether Q's panel is open over the camera (not the scrolling layout's list).
@@ -925,7 +925,7 @@ struct CameraReadyView: View {
         }
         // The clean-view swipe of the empty area never starts on the shutter, also while the
         // shutter is unavailable and takes no touch of its own (issue #166).
-        .excludedFromCleanViewSwipe("shutter", in: swipeEdges)
+        .excludedFromCleanViewSwipe(in: swipeEdges)
         .shutterDriveValue(model)
         .accessibilityActions {
             if isBurstShutter, !isSeriesRunning {
@@ -959,7 +959,7 @@ struct CameraReadyView: View {
         if model.isCleanView {
             ShowControlsButton { Task { await model.send(.setCleanView(false)) } }
                 .uprightUnit()
-                .excludedFromCleanViewSwipe("showControls", in: swipeEdges)
+                .excludedFromCleanViewSwipe(in: swipeEdges)
         } else {
             ThumbnailSlot(
                 photos: sessionPhotos,
@@ -980,7 +980,7 @@ struct CameraReadyView: View {
             )
             .accessibilityFocused($isLastPhotoFocused)
             .uprightUnit()
-            .excludedFromCleanViewSwipe("lastPhoto", in: swipeEdges)
+            .excludedFromCleanViewSwipe(in: swipeEdges)
             .transition(reduceMotion ? .opacity : .move(edge: .leading).combined(with: .opacity))
             .animation(reduceMotion ? nil : NopeMotion.panel, value: sessionPhotos)
         }
@@ -1476,7 +1476,7 @@ struct CameraReadyView: View {
 ///
 /// It takes nothing that starts above the picture's top edge (the status line, and the system's
 /// swipes from the top edge) or in the bottom ``bottomMargin`` of the window (the system's Home
-/// gesture), and nothing that starts on a control's frame (``View/excludedFromCleanViewSwipe(_:in:)``),
+/// gesture), and nothing that starts on a control's frame (``View/excludedFromCleanViewSwipe(in:)``),
 /// enabled or not: an unavailable control (the shutter while the camera is paused, a lens while
 /// the lens can't change, Q or a drive word while disabled) takes no touch of its own, so the
 /// layer behind it would get the swipe. It is a shortcut only: hidden from assistive
@@ -1557,9 +1557,9 @@ final class CleanViewSwipeEdges {
     /// it is measured.
     var bottomEdge: CGFloat = .greatestFiniteMagnitude
 
-    /// The frames of the controls shown, by a name for each place a control is drawn; a control
-    /// leaves when it is no longer shown.
-    var controls: [String: CGRect] = [:]
+    /// The frames of the controls shown, each under its own view's key
+    /// (``CleanViewSwipeExclusion``); a control leaves when it is no longer shown.
+    var controls: [ObjectIdentifier: CGRect] = [:]
 
     /// Creates the edges, not yet measured.
     init() {}
@@ -1569,12 +1569,48 @@ extension View {
     /// Leaves this control's frame out of the clean-view swipe's area (``CleanViewSwipeArea``),
     /// whether the control is enabled or not, for as long as it is shown.
     ///
-    /// - Parameters:
-    ///   - id: A name for the place the control is drawn, unique among the controls shown at once.
-    ///   - edges: Where the frame is kept.
-    func excludedFromCleanViewSwipe(_ id: String, in edges: CleanViewSwipeEdges) -> some View {
-        onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { edges.controls[id] = $0 }
-            .onDisappear { edges.controls[id] = nil }
+    /// - Parameter edges: Where the frame is kept.
+    func excludedFromCleanViewSwipe(in edges: CleanViewSwipeEdges) -> some View {
+        modifier(CleanViewSwipeExclusion(edges: edges))
+    }
+}
+
+/// Keeps one control's frame in ``CleanViewSwipeEdges/controls`` while the control is shown
+/// (``View/excludedFromCleanViewSwipe(in:)``).
+///
+/// The frame is kept under a key of this view's own, not under a name for its place: when the
+/// layout changes (an iPad window resized between the stacked and the column layout), the new
+/// layout's shutter is measured while the old layout's shutter is still leaving, and a shared
+/// name would let the one that leaves take the new one's frame with it.
+struct CleanViewSwipeExclusion: ViewModifier {
+    /// This view's key, and the frame last measured.
+    @MainActor
+    final class Measured {
+        /// The control's frame in the window; `nil` until it is measured.
+        var frame: CGRect?
+
+        /// Creates the key, with nothing measured.
+        init() {}
+    }
+
+    /// Where the frame is kept.
+    let edges: CleanViewSwipeEdges
+
+    /// This view's key and last frame: a plain reference, so a measurement draws nothing again.
+    @State private var measured = Measured()
+
+    /// The control, measured. A control that comes back with the frame it had (it disappeared
+    /// without being removed) is kept again from the frame last measured.
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                measured.frame = frame
+                edges.controls[ObjectIdentifier(measured)] = frame
+            }
+            .onAppear {
+                if let frame = measured.frame { edges.controls[ObjectIdentifier(measured)] = frame }
+            }
+            .onDisappear { edges.controls[ObjectIdentifier(measured)] = nil }
     }
 }
 

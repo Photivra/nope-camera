@@ -22,8 +22,10 @@ Branch `n110-CV`, from `int-1.1.0` (875a409). Plan sections 3.49, 3.50, 5.4c (CV
     interruption or the save limit; a lens button or Switch Camera during a countdown; a disabled
     drive or Q button) takes no touch, and on the iPad Simulator the swipe then reached the layer
     behind it and hid the controls. Each control's call site carries
-    `.excludedFromCleanViewSwipe(id, in: swipeEdges)`, which records its global frame (and drops
-    it when the control goes away); `CleanViewSwipeArea.accepts` leaves every recorded frame out.
+    `.excludedFromCleanViewSwipe(in: swipeEdges)`, which records its global frame under a key of
+    that view's own (`CleanViewSwipeExclusion`) and drops it when the control goes away, so a
+    control leaving with one layout never removes the frame of the same control in the next;
+    `CleanViewSwipeArea.accepts` leaves every recorded frame out.
     UI tests: `testSwipeStartingOnAnUnavailableShutterDoesntToggle`,
     `testSwipeStartingOnAnUnavailableLensDoesntToggle`.
   - The two edges and the controls' frames are kept in `CleanViewSwipeEdges`, a plain reference read when a swipe ends,
@@ -81,13 +83,32 @@ a steadier check of the list; that is Z's or the integrator's to settle.
 
 ## Hand-offs (integrator)
 
-- `scripts/ui-test-shards.txt`: `testSwipeStartingOnAnUnavailableShutterDoesntToggle` and
-  `testSwipeStartingOnAnUnavailableLensDoesntToggle` are listed. Still to list: the other 7 tests
-  of `CleanViewSwipeUITests.swift`, the 3 new `GuideUITests` tests
-  (`testHideTheControlsPageReadsInOrderAndOpensStartInCleanView`,
-  `testHideTheControlsPageAtTheLargestTextSize`, `testHideTheControlsPageInNightMode`), and the
-  renamed `testGuideHasEightPagesAndOpenAnswersTheCard` in place of the old name.
-- `docs/api/NopeUI.md`: `CleanViewSwipeArea`, `ViewfinderTouches.cleanViewSwipe(_:)`,
+- `scripts/ui-test-shards.txt`: nothing left for this group. The 9 tests of
+  `CleanViewSwipeUITests.swift` and the 3 new `GuideUITests` tests are listed, with twice their
+  local times, and `testGuideHasEightPagesAndOpenAnswersTheCard` is listed under its new name.
+  `scripts/ui-test-shards.sh check` still names the tests of `SystemBarsUITests.swift`, which are
+  group Z's to list.
+- **The guide's drive-modes page links to Settings › Shooting Modes** (owner's decision,
+  2026-12-05). Not built on this branch: the link needs `SettingsID.shootingModes` and
+  `SettingsText.shootingModes`, which are group SE's (`n110-SE`) and not yet in `int-1.1.0`. To
+  add once both groups are merged, with no new string (the link's words are the page's existing
+  title, "Shooting Modes"):
+  - `Sources/NopeUI/GuideView.swift`, `GuidePage.link`: add
+    `case .driveModes: (SettingsText.shootingModes, .shootingModes)` and take `.driveModes` out
+    of the `nil` case; the type's comment says which pages have a link.
+  - `Tests/NopeUITests/GuideTests.swift`: the link's destination (`.shootingModes`) and title
+    ("Shooting Modes"); the pages with links become
+    `[.unprocessed, .privacy, .hideControls, .driveModes]`, and those without
+    `[.takePhoto, .lenses, .autoAndManual, .quickMenu]`.
+  - `App/NopeAppUITests/GuideUITests.swift`, `testGuideLinksOpenSettingsAtTheirPages`: the
+    drive-modes page (page 7 of 8) shows the link "Shooting Modes", and it opens Settings at
+    the Shooting Modes page. `testGuideHasEightPagesAndOpenAnswersTheCard` and the audits read
+    every page, so check them with the link shown, also at the largest text size and in Night
+    Mode.
+  - `docs/TESTING.md` (the guide's entry) and `docs/design/release-1.1.md`, 30.3, if it lists
+    the pages' links.
+- `docs/api/NopeUI.md`: `CleanViewSwipeArea`, `CleanViewSwipeEdges`, `CleanViewSwipeExclusion`,
+  `View.excludedFromCleanViewSwipe(in:)`, `ViewfinderTouches.cleanViewSwipe(_:)`,
   `GuidePage.hideControls`, `GuideText.hideControlsTitle` and `hideControlsText`.
 - `llms.txt`: this file.
 - **The support page:** plan 3.50 says the support page lists the guide's pages; `site/content/`
