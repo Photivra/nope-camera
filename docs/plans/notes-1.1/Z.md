@@ -13,8 +13,8 @@ added files), 5.10 and 6 (#175 to #177); design `docs/design/release-1.1.md`, se
     status bar is hidden, whether the Home indicator is asked to hide, and whether the night
     status is drawn. `screen(for: CameraState)` maps the camera's states.
   - `KeptTopInset`: the top inset kept while the bar is hidden: the larger of the inset measured
-    with the bar in the current window size and the current inset; a new window size forgets it;
-    within one size the remembered inset never drops (a measurement made just after the bar is
+    with the bar in the current window size and the current inset; each window size (in whole
+    points) keeps its own, a size not measured yet has none until the bar shows in it; within one size the remembered inset never drops (a measurement made just after the bar is
     asked back can still see the smaller inset). `knowsInsetWithStatusBar` gates hiding.
 - **`Sources/NopeCore/NightStatus.swift`** (new): the time (`Date.FormatStyle`, hour and minute,
   the locale's hour cycle and digits), the level rounded to 5% (above 0 never shown as 0),
@@ -63,7 +63,25 @@ the ready camera in `CameraReadyView.swift` would let a test assert it (optional
 
 ## Tests
 
-(see "Test results" below)
+Run on slot 3 (iPhone 18 Pro and iPad Air 11-inch (M4), iOS 27.2), with the app built for iOS 27.2:
+
+- Unit tests: 1,976 passed (341, 58, 50, 1,375, 152). Coverage gate: 100% of lines and regions
+  (NopeCore 10,360 lines, 5,536 regions).
+- UI tests: the 52 tests of `SystemBarsUITests` and the existing tests the change can affect
+  (night mode, clean view, Settings over the camera, processed marker). iPhone: 50 passed, 2
+  skipped (iPad only). iPad: 51 passed, 1 failed, then fixed (below) and passed alone on both.
+- Fixed during the run, not rerun to pass:
+  - `testNightModeCameraWithPhotoWarningAndLight` (iPhone): the status bar came back after the
+    Light turned on. A layout pass measured the same window with a fraction of a point of
+    difference, which counted as a new window size and forgot the inset, and on a Dynamic Island
+    phone nothing measured it again. `KeptTopInset` now compares sizes in whole points and keeps
+    an inset per window size (also covers turning an iPhone and back in clean view).
+  - `testWarningStaysWhenTheStatusBarHides` (iPad): the test expected the warning not to move,
+    but clean view hides the format badge above it on iPad, so the warning takes the badge's
+    place on the picture. The test now checks that the picture doesn't move and the warning
+    never goes above the picture.
+- check-architecture, check-security, check-manual, check-localization pass; check-repo fails
+  only on `llms.txt` not listing the notes-1.1 files (integrator).
 
 ## Hand-offs
 

@@ -119,7 +119,7 @@ struct SystemBarsRuleTests {
         #expect(kept.extraInset == 24)
     }
 
-    @Test("A new window size forgets the remembered inset")
+    @Test("A window size not measured yet has no remembered inset")
     func rotationForgets() {
         var kept = KeptTopInset()
         kept.update(windowSize: Self.upright, inset: 24, isStatusBarHidden: false)
@@ -131,5 +131,25 @@ struct SystemBarsRuleTests {
         kept.update(windowSize: Self.turned, inset: 24, isStatusBarHidden: false)
         kept.update(windowSize: Self.turned, inset: 0, isStatusBarHidden: true)
         #expect(kept.extraInset == 24)
+    }
+
+    @Test("Turning back to a measured size keeps the inset remembered for it")
+    func turningBackRemembers() {
+        var kept = KeptTopInset()
+        kept.update(windowSize: Self.upright, inset: 24, isStatusBarHidden: false)
+        kept.update(windowSize: Self.turned, inset: 0, isStatusBarHidden: true)
+        kept.update(windowSize: Self.upright, inset: 0, isStatusBarHidden: true)
+        #expect(kept.knowsInsetWithStatusBar)
+        #expect(kept.extraInset == 24)
+    }
+
+    @Test("A fraction of a point from layout is the same window size")
+    func fractionIsTheSameSize() {
+        var kept = KeptTopInset()
+        kept.update(windowSize: KeptTopInset.Size(width: 402, height: 874), inset: 62, isStatusBarHidden: false)
+        kept.update(windowSize: KeptTopInset.Size(width: 402.000_001, height: 873.999_999), inset: 62, isStatusBarHidden: true)
+        #expect(kept.windowSize == KeptTopInset.Size(width: 402, height: 874))
+        #expect(kept.knowsInsetWithStatusBar)
+        #expect(kept.extraInset == 0)
     }
 }

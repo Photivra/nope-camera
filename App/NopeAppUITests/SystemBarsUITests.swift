@@ -77,21 +77,26 @@ extension NopeAppUITests {
         XCTAssertEqual(pictureFrame(app), clean, "the picture moved when the controls came back")
     }
 
-    /// A warning about the photo stays where it is when the bar hides; it doesn't move into the
-    /// space the bar leaves.
+    /// A warning about the photo stays on the picture when the bar hides; it doesn't move into the
+    /// space the bar leaves. Clean view hides the format badge above it (on iPad), so the warning
+    /// may take the badge's place on the picture, never a place above the picture.
     @MainActor
     func testWarningStaysWhenTheStatusBarHides() throws {
         let app = launch("manual", extraArguments: ["-NopeSimulatedDeviceStatus", "lowBattery"])
         let warning = app.buttons["Battery Low"]
         XCTAssertTrue(warning.waitForExistence(timeout: 20))
         settle()
+        let picture = pictureFrame(app)
         let before = warning.frame
+        XCTAssertGreaterThanOrEqual(before.minY, picture.minY)
         quickControl(app, "Hide Controls")
         XCTAssertTrue(app.buttons["Show Controls"].waitForExistence(timeout: 10))
         XCTAssertTrue(statusBar(isShown: false))
         settle()
         XCTAssertTrue(warning.exists, "the warning shows in clean view")
-        XCTAssertEqual(warning.frame, before, "the warning moved when the bar hid")
+        XCTAssertEqual(pictureFrame(app), picture, "the picture moved when the bar hid")
+        XCTAssertGreaterThanOrEqual(warning.frame.minY, picture.minY, "the warning moved above the picture when the bar hid")
+        XCTAssertEqual(warning.frame.minX, before.minX, "the warning moved sideways when the bar hid")
     }
 
     /// With Settings open as a sheet over the camera, the bar stays hidden when clean view turns

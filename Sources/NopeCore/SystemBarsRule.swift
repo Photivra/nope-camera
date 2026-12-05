@@ -104,10 +104,12 @@ public enum SystemBarsRule {
 ///
 /// On a device whose safe area shrinks when the status bar hides, the camera would otherwise lay
 /// itself out higher in clean view and lower again when the controls return. The camera keeps the
-/// larger of the inset it remembered with the bar showing and the current one. The remembered
-/// inset belongs to one window size: a rotation or a resized window forgets it, so a stale inset
-/// is never kept. On a device whose safe area does not change (a Dynamic Island or a notch), the
-/// two are equal and nothing is added.
+/// larger of the inset it remembered with the bar showing and the current one. A remembered
+/// inset belongs to one window size, so an inset from another size is never kept: a rotation or a
+/// resized window to a size not measured yet has none until the bar is shown in it, and a size
+/// measured before keeps its own (turning an iPhone and back in clean view). Sizes are compared in
+/// whole points, so a fraction of a point from layout is the same window. On a device whose safe
+/// area does not change (a Dynamic Island or a notch), the two are equal and nothing is added.
 ///
 /// ```swift
 /// var kept = KeptTopInset()
@@ -117,7 +119,7 @@ public enum SystemBarsRule {
 /// ```
 public struct KeptTopInset: Equatable, Sendable {
     /// A window's size, in points.
-    public struct Size: Equatable, Sendable {
+    public struct Size: Hashable, Sendable {
         /// The width, in points.
         public let width: Double
 
@@ -135,12 +137,17 @@ public struct KeptTopInset: Equatable, Sendable {
         }
     }
 
-    /// The window size the remembered inset belongs to, or `nil` before the first update.
+    /// The current window size, in whole points, or `nil` before the first update.
     public private(set) var windowSize: Size?
+
+    /// The top inset measured with the status bar showing in each window size, in points.
+    private var rememberedInsets: [Size: Double] = [:]
 
     /// The top inset measured with the status bar showing in ``windowSize``, in points, or `nil`
     /// while none was measured in this window size.
-    public private(set) var rememberedInset: Double?
+    public var rememberedInset: Double? {
+        windowSize.flatMap { rememberedInsets[$0] }
+    }
 
     /// The current top inset of the safe area, in points.
     public private(set) var currentInset: Double = 0
@@ -150,7 +157,7 @@ public struct KeptTopInset: Equatable, Sendable {
 
     /// Takes a new measurement of the window and its safe area.
     ///
-    /// A new window size forgets the remembered inset. With the status bar showing, the inset is
+    /// The window size is rounded to whole points. With the status bar showing, the inset is
     /// remembered for this window size, never smaller than one remembered before in it.
     ///
     /// - Parameters:
@@ -158,19 +165,17 @@ public struct KeptTopInset: Equatable, Sendable {
     ///   - inset: The safe area's top inset now, in points.
     ///   - isStatusBarHidden: Whether the status bar is hidden now.
     public mutating func update(windowSize: Size, inset: Double, isStatusBarHidden: Bool) {
-        if windowSize != self.windowSize {
-            self.windowSize = windowSize
-            rememberedInset = nil
-        }
+        let size = Size(width: windowSize.width.rounded(), height: windowSize.height.rounded())
+        self.windowSize = size
         currentInset = inset
         // The larger of the two: a measurement made just after the bar was asked back can still
         // see the inset without it, for the moment before the system shows the bar.
-        if !isStatusBarHidden { rememberedInset = max(rememberedInset ?? inset, inset) }
+        if !isStatusBarHidden { rememberedInsets[size] = max(rememberedInsets[size] ?? inset, inset) }
     }
 
     /// Whether the inset with the status bar showing is known for the current window size, so the
     /// bar may hide without moving the picture. Until it is (the first layout of Start in Clean
-    /// View, or the first after a rotation in clean view), the camera keeps the bar for the one
+    /// View, or the first in a window size not measured yet), the camera keeps the bar for the one
     /// layout that measures it.
     public var knowsInsetWithStatusBar: Bool {
         rememberedInset != nil
