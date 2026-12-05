@@ -68,5 +68,11 @@
     "decides": "Issue 133 (group G): file names and Neutral File Names",
     "covers": "the topic file-names",
     "draft": "Written from the design (release-1.1.md, sections 8 and 40) before group G was built: confirm against the built group, then ship"
+  },
+  "lock-screen-settings": {
+    "state": "pending",
+    "decides": "Issue 134 (group H): the Lock Screen camera's settings copy and its notice",
+    "covers": "the topic lock-screen-settings",
+    "draft": "Written from the design (release-1.1.md, sections 9 and 40) before group H was built: confirm against the built group, then ship"
   }
 }
