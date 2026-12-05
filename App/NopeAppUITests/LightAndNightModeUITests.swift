@@ -221,7 +221,18 @@ extension NopeAppUITests {
             for label in labels {
                 // "Location" is also the switch's title; the header is the first match, above it.
                 let text = app.staticTexts[label].firstMatch
-                XCTAssertTrue(text.waitForExistence(timeout: 5), "\(label) at \(category)")
+                // At the largest sizes on a 375 by 667 point iPhone (SE, 3rd generation) the
+                // header is below the list's lower edge, and the list makes no element for a row
+                // it hasn't laid out: drag it into view, a short step at a time.
+                var drags = 0
+                while !text.waitForExistence(timeout: 2) && drags < 6 {
+                    let list = app.windows.firstMatch
+                    list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).press(
+                        forDuration: 0.05, thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)),
+                        withVelocity: .slow, thenHoldForDuration: 0.3)
+                    drags += 1
+                }
+                XCTAssertTrue(text.exists, "\(label) at \(category)")
                 // The text's area: a line that wraps gets narrower and taller.
                 let area = text.frame.width * text.frame.height
                 if let before = previous[label] {
@@ -411,6 +422,35 @@ extension NopeAppUITests {
             for x in stride(from: CGFloat(0), to: size.width, by: 4) where !excluded.contains(where: { $0.contains(CGPoint(x: x, y: y)) }) {
                 let (red, green, blue) = pixels.color(x: Int(x * scale), y: Int(y * scale))
                 if test(red, green, blue) { count += 1 }
+            }
+        }
+        return count
+    }
+
+    /// Counts the light pixels in the band along the screen's top edge, as it is now: no wait for
+    /// animations, so a test can sample the screen while it changes (a turn of the iPad in Night
+    /// Mode, issue #176). A light pixel has green and blue above 100, as the system status bar's
+    /// white or gray text and symbols do; Night Mode's red and black and the simulated
+    /// viewfinder's dark gray never do. The screenshot is drawn upright first, so the band is the
+    /// top of the screen as the person holds it. Sampled every point; -1 when the screenshot can't
+    /// be read.
+    ///
+    /// - Parameter height: The band's height, in points.
+    @MainActor
+    func lightPixelsInTheTopBandNow(height: CGFloat) -> Int {
+        let screenshot = XCUIScreen.main.screenshot().image
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = screenshot.scale
+        let image = UIGraphicsImageRenderer(size: screenshot.size, format: format).image { _ in
+            screenshot.draw(at: .zero)
+        }
+        guard let pixels = Pixels(image) else { return -1 }
+        let scale = image.scale
+        var count = 0
+        for y in stride(from: CGFloat(0), to: height, by: 1) {
+            for x in stride(from: CGFloat(0), to: image.size.width, by: 1) {
+                let (_, green, blue) = pixels.color(x: Int(x * scale), y: Int(y * scale))
+                if min(green, blue) > 100 { count += 1 }
             }
         }
         return count

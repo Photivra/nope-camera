@@ -3443,7 +3443,19 @@ one, forgotten when the window's size changes). The camera hides the bar only on
 known for the window, so on a device whose safe area shrinks when the bar hides, the first layout
 of Start in Clean View, and the first after a turn in clean view, still shows the bar. An inset
 that is still there with the bar hidden is the island's or the notch's, not the bar's, so a window
-size first seen with the bar hidden keeps it at once and the bar doesn't come back. Night Mode's
+size first seen with the bar hidden keeps it at once and the bar doesn't come back. Night Mode
+never shows the bar to measure it: in a window size not measured yet (an iPad turned or resized)
+it borrows the inset last measured with the bar in a window of the same height class, since the
+bar's height doesn't change with the window's width or orientation and iOS hides the bar in a
+vertically compact window (`UIViewController.prefersStatusBarHidden`). A borrowed inset is
+replaced by the first measurement with the bar in that size; clean view alone keeps measuring.
+Before this, a recording of the iPad Air 11-inch (M4) Simulator, iOS 27.2, showed the system's
+white Wi-Fi symbol for about two frames at the start of the turn to landscape in Night Mode.
+`testTurningIPadInNightModeNeverShowsTheStatusBar` samples SpringBoard's bar through three turns,
+and the top band once the turn animation is over, and checks the turned picture against a fresh
+launch; a moment of two frames is shorter than either sample, so the rule itself is unit tested
+(`hidesStatusBarAfterATurn`). The first layout after the app starts in Night Mode still shows the
+bar while it measures, as the launch screen does. Night Mode's
 time and battery are drawn only once the bar is hidden, so the time is never shown twice.
 `NightStatusTests` covers the time (12- and 24-hour locales, the hour cycle overriding the locale,
 the locale's digits), the level in steps of 5%, a level that rounds to 0 shown as 5, charging,
@@ -3473,15 +3485,24 @@ camera's layout rule's inputs (window size, size classes, text size) on the iPad
 Simulator, iOS 27.2, showed the audit's text checks stepping the text size through every size,
 the accessibility sizes included, even with the Dynamic Type check left out, and the camera
 behind the popover switching from its column layout to its scrolling layout and back. The camera
-now keeps the text size it had when Settings opened until Settings closes (`CameraScreen`), and
-the same log shows it staying in the column layout through the audit. Settings' own list also
-moves under the audit's sweep, by about 330 points, the same with and without the change
-(measured twice without it and once with it), so its scroll position isn't compared;
-`testAuditBehindIPadSettingsLeavesTheCameraInPlace` checks that the row stays in view and takes a
-tap after the audit, and that the camera's picture and shutter are where they were.
-`testProcessedMarkerSwitchHidesOnlyTheMarker` runs its audit before the tap again. The camera's
-layout switch during the audit isn't visible to a UI test (the camera exposes no layout
-identifier), so neither test fails without the change; the log is the evidence for it.
+now keeps the text size it had when Settings opened until Settings closes (`CameraScreen`). The
+viewfinder's accessibility identifier names the camera's layout and counts its changes since the
+camera appeared (`camera.layout.column.0`; counted without view state, so counting redraws
+nothing), so
+`testAuditBehindIPadSettingsLeavesTheCameraInPlace` sees a switch and back during the audit:
+without the held text size it read `camera.layout.column.2` after the audit; with it, `.0`.
+Settings' own list also moves under the audit's sweep: the row the test scrolled to was 332
+points higher after the audit with the held text size and 405 without it (one run each), so its
+exact scroll position isn't compared; the test checks that the row is still inside the popover
+and takes a tap, and that the camera's picture and shutter are where they were.
+`testProcessedMarkerSwitchHidesOnlyTheMarker` runs its audit before the tap again.
+
+**The Details in Each Photo text at every size on a 375-point iPhone.**
+`testChooseDetailsTextGrowsAtEveryTextSize` failed on an iPhone SE (3rd generation) Simulator at
+the largest text size: "Location" not found. The header was below the sheet's lower edge (the
+Remove All Optional Details row is 280 points high there), and the list makes no element for a row
+it hasn't laid out; one drag brought it into view, whole, 83.5 points high. The test now drags the
+list a short step at a time until the text exists.
 
 On a device, device check 31 (clean view: the bars hidden and back by eye, the picture not moving,
 Split View and Stage Manager, the Home indicator's fade and the first swipe Home, the system's

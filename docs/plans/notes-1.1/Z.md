@@ -104,6 +104,53 @@ Run on slot 3 (iPhone 18 Pro and iPad Air 11-inch (M4), iOS 27.2), with the app 
   still shows the system's bar (each start in Night Mode), so the two times were drawn over each
   other until the bar faded. It is drawn once the bar is hidden.
 
+## Follow-ups from the review (branch `n110-Z2`, from `int-1.1.0` 6d61e1d)
+
+- **No status bar in Night Mode after an iPad turn.** In a window size not measured yet the camera
+  showed the system's bar for one layout to measure its inset. A recording of the iPad Air 11-inch
+  (M4) Simulator (iOS 27.2) shows the system's white Wi-Fi symbol for about two frames at the start
+  of the turn to landscape in Night Mode. `KeptTopInset` now keeps the inset last measured with
+  the bar for each height class, and in Night Mode a size not measured yet borrows it
+  (`insetWithStatusBar(borrowing:)`, `borrows(for:)`, `hidesStatusBar(_:)`); the bar's height
+  doesn't change with width or orientation, and iOS hides the bar in a vertically compact window
+  (`UIViewController.prefersStatusBarHidden`). A borrowed inset is never remembered: the first
+  measurement with the bar replaces it. Clean view and the normal camera are unchanged (clean view
+  still shows the bar for the one layout that measures it). The first layout after a start in
+  Night Mode still measures, as the launch screen shows the system's bar (design 30.2). After the
+  fix, a Simulator recording of three turns has no white pixel. Tests: four new unit tests
+  (`nightModeBorrowsAfterATurn`, `borrowedInsetIsNotRemembered`, `heightClassesAreKeptApart`,
+  `nothingToBorrowAtFirst`) and `hidesStatusBarAfterATurn`; UI test
+  `testTurningIPadInNightModeNeverShowsTheStatusBar` (SpringBoard's bar sampled through three
+  turns, the top band after each animation, and the turned picture equal to a fresh launch's).
+  The UI test's samples are slower than two frames: with the old rule it did not fail, so the
+  unit test of the rule is the guard against the flash itself.
+- **#177, the layout identifier test.** The viewfinder's accessibility identifier is
+  `camera.layout.<stacked|scrolling|column>.<changes>` (`CameraReadyView.swift`; the label
+  "Viewfinder" is unchanged, so `otherElements["Viewfinder"]` still matches). The count is kept in
+  a small reference type updated as the identifier is drawn: a first version that counted in
+  `@State` (`onChange(of: layout)`) made `testProcessedMarkerSwitchHidesOnlyTheMarker` fail on the
+  iPhone SE (3rd generation) Simulator two runs of two (Settings back at its top after the audit),
+  while `int-1.1.0` and the branch without the identifier passed it; with the reference it passes.
+  That the `onChange` ran at all means the iPhone camera behind the Settings sheet still changes
+  layout during the audit on the SE, held text size or not (not investigated further: no test
+  fails, and the iPhone sheet hides the camera). `testAuditBehindIPadSettingsLeavesTheCameraInPlace` compares it before Settings
+  opens and after the audit: with the held text size `column.0`; with the hold turned off (a
+  temporary build) `column.2`, so the test fails without the fix. Settings' scroll position: the
+  row moved 332 points up with the hold and 405 without it, so the exact position is still not
+  compared (see the open question below); the test checks the row is inside the popover and takes
+  a tap.
+- **`testChooseDetailsTextGrowsAtEveryTextSize` on the iPhone SE (3rd generation).** The cause is
+  the test: at AccessibilityXXXL the Location header is below the sheet's lower edge and has no
+  element until it is scrolled to; after one drag it is in view, whole (one line, 83.5 points).
+  The test drags the list a short step at a time until the text exists.
+- **Tests (Z2):** unit tests 2,018 passed (347, 58, 50, 1,411, 152), coverage 100% of lines and
+  regions. UI tests, the 12 of `SystemBarsUITests` and six affected (Night Mode camera and
+  viewfinder, Details text sizes, processed marker), first try: iPad Air 11-inch (M4) 18 passed;
+  iPhone 18 Pro and iPhone SE (3rd generation) 15 passed, 3 skipped (iPad only). check-architecture,
+  check-security, check-localization and check-manual pass.
+- **Files outside the group's list:** `CameraReadyView.swift` (the identifier, for #177, as the
+  notes above suggested).
+
 ## Hand-offs
 
 - **O (wave 3), `PhotoViewer.swift`, the viewer's lines for #176:** on `PhotoViewerScreen` in
@@ -149,6 +196,13 @@ shows the time and battery in red (no signal). Hide Controls / Start in Clean Vi
 bar hides with the controls.
 
 ## Open questions
+
+- **#177, Settings' scroll position (Z2).** Settings' list moves about 330 to 400 points under
+  the audit's text-size sweep whatever the camera does, so the plan's "scroll position unchanged"
+  can't pass without Settings keeping its place across text-size changes (its rows and
+  `SettingsScrollTarget`, other groups' files). Recommended: accept the plan 6 alternative (the
+  finding recorded; the test checks the row stays in the popover and takes a tap) and track a
+  Settings scroll anchor separately if wanted.
 
 None for the owner. The narrowest iPhone (plan 6, #176) was not run: the slots have an iPhone 18
 Pro and an iPad Air 11-inch (M4); the test asserts the band on whatever device runs it.

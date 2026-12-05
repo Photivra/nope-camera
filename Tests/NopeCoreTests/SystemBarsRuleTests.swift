@@ -167,4 +167,86 @@ struct SystemBarsRuleTests {
         #expect(kept.knowsInsetWithStatusBar)
         #expect(kept.extraInset == 0)
     }
+
+    // MARK: - Night Mode borrows the inset (issue #176)
+
+    @Test("Night Mode borrows the inset of the same height class in a size not measured yet")
+    func nightModeBorrowsAfterATurn() {
+        var kept = KeptTopInset()
+        kept.update(windowSize: Self.upright, inset: 24, isStatusBarHidden: false)
+        kept.update(windowSize: Self.upright, inset: 0, isStatusBarHidden: true)
+        // Turned with the bar hidden: the new size has no inset of its own.
+        kept.update(windowSize: Self.turned, inset: 0, isStatusBarHidden: true)
+        #expect(kept.rememberedInset == nil)
+        // Clean view alone shows the bar to measure it, as before.
+        #expect(!kept.knowsInsetWithStatusBar(borrowing: false))
+        #expect(kept.insetWithStatusBar(borrowing: false) == nil)
+        #expect(kept.extraInset(borrowing: false) == 0)
+        // Night Mode keeps the bar hidden and keeps the upright inset.
+        #expect(kept.knowsInsetWithStatusBar(borrowing: true))
+        #expect(kept.insetWithStatusBar(borrowing: true) == 24)
+        #expect(kept.keptInset(borrowing: true) == 24)
+        #expect(kept.extraInset(borrowing: true) == 24)
+    }
+
+    @Test("A borrowed inset is replaced by the first measurement with the bar in that size")
+    func borrowedInsetIsNotRemembered() {
+        var kept = KeptTopInset()
+        kept.update(windowSize: Self.upright, inset: 24, isStatusBarHidden: false)
+        kept.update(windowSize: Self.turned, inset: 0, isStatusBarHidden: true)
+        #expect(kept.insetWithStatusBar(borrowing: true) == 24)
+        // Night Mode off: the bar shows in the turned size and measures 20.
+        kept.update(windowSize: Self.turned, inset: 20, isStatusBarHidden: false)
+        #expect(kept.rememberedInset == 20)
+        #expect(kept.insetWithStatusBar(borrowing: true) == 20)
+        // Back upright, the upright size keeps its own.
+        kept.update(windowSize: Self.upright, inset: 0, isStatusBarHidden: true)
+        #expect(kept.insetWithStatusBar(borrowing: true) == 24)
+    }
+
+    @Test("A vertically compact window doesn't borrow from a regular one")
+    func heightClassesAreKeptApart() {
+        var kept = KeptTopInset()
+        kept.update(windowSize: KeptTopInset.Size(width: 375, height: 667), inset: 20, isStatusBarHidden: false)
+        #expect(!kept.isCompactHeight)
+        kept.update(windowSize: KeptTopInset.Size(width: 667, height: 375), inset: 0, isStatusBarHidden: true, isCompactHeight: true)
+        #expect(kept.isCompactHeight)
+        #expect(!kept.knowsInsetWithStatusBar(borrowing: true))
+        #expect(kept.keptInset(borrowing: true) == 0)
+        // Measured sideways (iOS shows no bar there): the compact class has its own.
+        kept.update(windowSize: KeptTopInset.Size(width: 667, height: 375), inset: 0, isStatusBarHidden: false, isCompactHeight: true)
+        kept.update(windowSize: KeptTopInset.Size(width: 640, height: 360), inset: 0, isStatusBarHidden: true, isCompactHeight: true)
+        #expect(kept.insetWithStatusBar(borrowing: true) == 0)
+        #expect(kept.extraInset(borrowing: true) == 0)
+    }
+
+    @Test("Nothing is borrowed before the first measurement with the bar")
+    func nothingToBorrowAtFirst() {
+        var kept = KeptTopInset()
+        kept.update(windowSize: Self.upright, inset: 0, isStatusBarHidden: true)
+        #expect(!kept.knowsInsetWithStatusBar(borrowing: true))
+        #expect(kept.extraInset(borrowing: true) == 0)
+    }
+
+    @Test("After a turn, Night Mode keeps the bar hidden and clean view alone shows it to measure")
+    func hidesStatusBarAfterATurn() {
+        let night = SystemBarsRule.bars(on: .camera, isCleanView: false, isNightMode: true)
+        let clean = SystemBarsRule.bars(on: .camera, isCleanView: true, isNightMode: false)
+        let plain = SystemBarsRule.bars(on: .camera, isCleanView: false, isNightMode: false)
+        #expect(KeptTopInset.borrows(for: night))
+        #expect(!KeptTopInset.borrows(for: clean))
+        var kept = KeptTopInset()
+        // The first layout after the start: nothing is known, so the bar shows to measure it.
+        kept.update(windowSize: Self.upright, inset: 0, isStatusBarHidden: true)
+        #expect(!kept.hidesStatusBar(night))
+        kept.update(windowSize: Self.upright, inset: 24, isStatusBarHidden: false)
+        #expect(kept.hidesStatusBar(night))
+        #expect(kept.hidesStatusBar(clean))
+        #expect(!kept.hidesStatusBar(plain))
+        // Turned to a size not measured yet.
+        kept.update(windowSize: Self.turned, inset: 0, isStatusBarHidden: true)
+        #expect(kept.hidesStatusBar(night))
+        #expect(!kept.hidesStatusBar(clean))
+        #expect(!kept.hidesStatusBar(plain))
+    }
 }
