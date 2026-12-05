@@ -70,7 +70,7 @@ Found in the review before the merge, fixed on this branch:
 - **The shutter after a failed press.** While a press whose photo the camera never returned waits to report (`SaveQueue.holdsFailedPress`), no photo is taken: the design's "after a failure the shutter stays unavailable until the photos still pending have their results".
 - **Time to finish in the background.** `isFinishingPhotos` is also true while photos wait in the queue. After an earlier photo's result the status is `.saved` while the next still saves; leaving the app then asked iOS for no time.
 - **Siri, Shortcuts, the watch and the self-timer report their own photo.** While a photo one of them took is being taken or saved (`CameraModel.ownResultCaptures`), the shutter's next photo waits for the save, as in 1.0.0. Before, a shutter photo taken during that save could put its own result in `captureStatus` when the request read its answer (a request's photo that was saved answered "not saved" when the shutter's photo failed). This is the other half of the owner's decision of 2026-12-05 (question 1 below: as built): requests and the shutter's waiting photos never mix. Files outside the row: `CameraModel+Shortcuts.swift` and `CameraModel+LiveActivity.swift`, a few lines each.
-- Tests: five new ones in `SaveQueueTests` and three more checks in `aCaptureFailureBehindASaveIsReportedAfterIt`.
+- Tests: five new ones in `SaveQueueTests` (the one for the held failure sets the queue's state step by step, with no waiting on task order) and three more checks in `aCaptureFailureBehindASaveIsReportedAfterIt`.
 
 ## Strings added (for the owner's Honesty review)
 

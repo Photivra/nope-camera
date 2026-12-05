@@ -383,35 +383,34 @@ struct SaveQueueTests {
     }
 
     @Test func noCaptureStartsBetweenTheLastResultAndTheHeldFailuresReport() async {
-        let library = QueueLibrary(holding: [1], failing: [1])
-        let camera = await makeModel(library: library)
+        let backend = StatusBackend()
+        let camera = await makeModel(backend)
         let model = camera.model
-        let first = await press(model, until: 1)
-        let second = await press(model, until: 2)
-        // What an interface, Siri or the watch would find at each change of the status.
-        var atSaved: [Bool] = []
-        let watcher = Task {
-            while model.captureStatus != .failed(.saveFailed) {
-                await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-                    withObservationTracking {
-                        _ = model.captureStatus
-                    } onChange: {
-                        continuation.resume()
-                    }
-                }
-                // Runs when the model next gives way: for "saved", before the failure's report.
-                if case .saved = model.captureStatus { atSaved.append(model.canCapture || model.canPressShutter) }
-            }
-        }
-        await library.release(1)
-        await first.value
-        await second.value
-        await watcher.value
-        // The second photo's "saved" was there to read, with the first one's failure still to
-        // come: nothing could start then, so the failure never lands on a running capture.
-        #expect(atSaved == [false])
-        #expect(model.captureStatus == .failed(.saveFailed))
         #expect(model.canCapture)
+        // The state between the last waiting photo's "saved" and the report of the failure held
+        // for the photo before it, set step by step as `save` does: the first photo failed, the
+        // second was reported saved, nothing waits, and the failure is still to be reported.
+        let queue = model.saveQueue
+        let size = PhotoDimensions(width: 4032, height: 3024)
+        let first = queue.enqueue(dimensions: size, pending: nil)
+        let second = queue.enqueue(dimensions: size, pending: nil)
+        queue.reportedFailure(first, error: .saveFailed, notSavedPhoto: nil)
+        queue.reportedSaved(second)
+        model.captureStatus = .saved(ShortcutTests.photo(.signed))
+        #expect(queue.isEmpty)
+        #expect(queue.holdsFailure)
+        // Nothing can start then, so the failure never lands on a running capture.
+        #expect(!model.canCapture)
+        #expect(!model.canTakeNextPhoto)
+        #expect(!model.canPressShutter)
+        await model.send(.capture)
+        #expect(await backend.captures == 0)
+        #expect(model.captureStatus == .saved(ShortcutTests.photo(.signed)))
+        // Once the failure is reported the shutter is free again.
+        model.captureStatus = .failed(.saveFailed)
+        queue.failureReported()
+        #expect(model.canCapture)
+        #expect(model.canPressShutter)
         await camera.finish()
     }
 
