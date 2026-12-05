@@ -27,9 +27,8 @@ struct ManualCoverageTests {
     /// What the committed manual doesn't cover yet, each with what is missing. Group MW names
     /// each in a topic and the A to Z, and removes it from this list (`docs/plans/notes-1.1/MA.md`).
     static let awaitingTopics: Set<String> = [
-        // A setting no topic names: the Accessibility page (its topic names it as a screen only)
-        // and How to Use nope.
-        "settings.accessibility", "settings.howToUse",
+        // A setting no topic names: How to Use nope.
+        "settings.howToUse",
         // The new namespaces: no topic names them yet.
         "camera.astro", "camera.burst", "camera.closeUp", "camera.compare", "camera.exposure", "camera.farFocus",
         "camera.flash", "camera.grid", "camera.interval", "camera.level", "camera.light", "camera.magnify",
@@ -40,12 +39,8 @@ struct ManualCoverageTests {
         "intent.stopInterval", "intent.switchLens", "intent.takeBracket", "intent.takePhoto", "intent.turnOffLight",
         "intent.turnOnLight",
         "warning.battery", "warning.lightUnavailable", "warning.location", "warning.signing", "warning.storage",
-        // Settings of groups merged after the reader (C, #128): no topic yet (shutter-sound).
-        "settings.shutterSound", "settings.honesty.shutterSound",
-        // Watch controls of group V (#181, #171): no topic yet (the watch topic names them).
-        "watch.screen", "watch.sheetAge", "watch.sheetResult", "watch.sheetTitle", "watch.stopBurst",
         // Named by a topic, with no A to Z entry that carries the identifier.
-        "q.fastShutter", "watch.result", "watch.status",
+        "q.fastShutter",
     ]
 
     /// The Help screens no topic claims yet in its `screens:` (the namespace is new with the

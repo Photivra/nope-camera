@@ -9,7 +9,7 @@ settings: settings.about, settings.about.license, settings.about.notices, settin
 screens: settings.about
 since: 1.0.0
 claims: C4, C12
-related: devices, honesty-screen, no-connections
+related: devices, honesty-screen, no-connections, get-help
 tests: NopeUITests, RateOrReviewUITests/testRateOrReviewIsALinkLastOnAbout, NopeAppUITests/testSourceCodeIsAnHTTPSLink, GuideUITests/testGuideOpensFromSettingsAndAbout
 ---
 
@@ -27,6 +27,8 @@ and where its source code is. Open it in [Settings](settings:settings.about).
 - **{ui:Privacy Policy}**: {ui:Opens in your browser.}
 - **{ui:Source Code}**: the address of the app's source code.
   {ui:Opens in your browser. Photivra Nope Camera itself makes no network connections.}
+- **Send Feedback** and **Report a Problem on GitHub**: write to the project, or report a
+  problem in your browser. See [Report a problem or ask a question](topic:get-help).
 - **{ui:Rate or Review}**, last: {ui:Opens the App Store. Ratings and reviews there are public.}
 
 ## Good to know {#notes}

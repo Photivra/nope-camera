@@ -31,6 +31,8 @@ since the app opened.
 - The viewer keeps the last {fact:lastPhoto.sessionLimit} of this session. Only the newest
   {fact:lastPhoto.previews} keep a preview; older ones show a note instead.
 - If a new photo arrives while you look at an older one, tap **{ui:New Photo}** to go to it.
+- A photo shows in the viewer once it is saved. While it saves, the spot beside the shutter
+  can't be opened. See [Take a photo](topic:take-a-photo).
 - When you leave the app, the viewer closes and the previews are cleared from memory.
   When the app starts again after it has quit, the spot shows **{ui:Open Photos}**. See
   [Where your photos go](topic:where-photos-go).

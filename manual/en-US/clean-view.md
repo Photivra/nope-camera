@@ -10,7 +10,7 @@ controls: q.hideControls
 since: 1.0.0
 claims: C2
 related: quick-menu, camera-screen
-tests: NopeAppUITests/testCleanViewHidesControlsButKeepsTheShutter, NopeAppUITests/testStartInCleanViewSetting, NopeAppUITests/testCleanViewKeepsTheNoRAWWarning, CameraShellUITests/testCleanViewHidesManualControlsButton, OverlayUITests/testPinnedReadoutStaysInCleanView
+tests: NopeAppUITests/testCleanViewHidesControlsButKeepsTheShutter, NopeAppUITests/testStartInCleanViewSetting, NopeAppUITests/testCleanViewKeepsTheNoRAWWarning, CameraShellUITests/testCleanViewHidesManualControlsButton, OverlayUITests/testPinnedReadoutStaysInCleanView, CleanViewContrastUITests
 ---
 
 In clean view the camera shows the picture and the shutter, and hides the other controls,

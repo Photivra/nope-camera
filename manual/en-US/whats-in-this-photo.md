@@ -28,6 +28,8 @@ added to Photos. {ui:Only for photos taken since nope. opened: nope. can't read 
 - **{ui:Photo details: Exposure}**, and **{ui:Lens and Camera}**.
 - **{ui:RAW Sensor Data}**, for a RAW file.
 - **{ui:Files}** and **{ui:Processing}**: each file saved, and what was done to its picture.
+  Under a RAW file, **{ui:Preview for file browsers}**; see
+  [A preview inside RAW files](topic:raw-preview).
 - **{ui:Details in This Photo}**: which optional details the files hold, which were left
   out, and what is always saved. To see the hidden location, tap **{ui:Show Value}**.
 - **{ui:Content Credentials}**: whether the files are signed. See

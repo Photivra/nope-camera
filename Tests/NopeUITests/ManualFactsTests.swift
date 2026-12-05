@@ -189,6 +189,8 @@ struct ManualFactsTests {
         "focusBracket.startDelayDefault": .compare {
             BracketModel().focusStartDelay.map { FactWords.count($0.seconds, "second") } ?? "no delay"
         },
+        "shutterSound.default": .compare { FactWords.onOff(FactWords.newSettings().shutterSound) },
+        "watch.resultShownFor": .compare { try FactWords.count(FactWords.wholeMinutes(WatchRemote.resultShownFor), "minute") },
     ]
 
     /// Every fact in `manual/facts.json` has a case here, and every case here has its fact.

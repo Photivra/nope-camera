@@ -10,8 +10,8 @@
     "covers": "the topic light-meter"
   },
   "raw-preview": {
-    "state": "pending",
-    "decides": "Research step R11 and decision 52, issue 131",
+    "state": "shipped",
+    "decides": "Research step R11 and decision 52, issue 131: built by group L (decision 52 (a), no research phase); device check 19 can still take it out",
     "covers": "the topic raw-preview"
   },
   "camera-paused": {
@@ -35,7 +35,7 @@
     "covers": "shooting during a save, in take-a-photo"
   },
   "watch-status-layout": {
-    "state": "pending",
+    "state": "shipped",
     "decides": "Issue 171 (decision 56), group V",
     "covers": "the status layout in watch-remote and watch-status"
   },
@@ -45,7 +45,7 @@
     "covers": "the headphone remote in buttons"
   },
   "watch-burst": {
-    "state": "pending",
+    "state": "shipped",
     "decides": "Issue 181 (group V): the watch's Start Burst and Stop",
     "covers": "the topic watch-burst, and the Burst sentence in watch-remote"
   },

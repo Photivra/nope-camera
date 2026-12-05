@@ -246,5 +246,13 @@
   "settings.accessibility": {
     "title": "Accessibility",
     "place": "More"
+  },
+  "settings.shutterSound": {
+    "title": "Shutter Sound",
+    "place": "Camera"
+  },
+  "settings.honesty.shutterSound": {
+    "title": "The Shutter Sound",
+    "place": "More › Honesty"
   }
 }

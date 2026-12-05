@@ -4,7 +4,7 @@ title: A photo was not saved
 summary: What each message about a photo that wasn't taken or saved means, and what to do about it.
 kind: problem
 keywords: not saved, failed, error, try again, photos access, photo library, blank, lost photo, missing photo
-index: Not saved, message; Try Again, after a failed photo; Photos access, allowing > #access; Spinner, beside the shutter > #saving
+index: Not saved, message; Try Again, after a failed photo; Photos access, allowing > #access; Saving, beside the shutter > #saving
 since: 1.0.0
 claims: C6, C8
 related: camera-access, warnings, where-photos-go
@@ -35,4 +35,4 @@ A message near the top of the picture says what went wrong, with **{ui:Try Again
 
 ## Good to know {#saving}
 
-While a photo is being taken and saved, the spot beside the shutter shows a spinner.
+A ring by the shutter means a photo is saving; a warning triangle, that it wasn't saved.

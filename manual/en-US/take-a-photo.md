@@ -7,7 +7,7 @@ keywords: shutter, take picture, capture, snap, volume button, camera control, b
 index: Shutter; Take Photo; Volume buttons, as the shutter; Camera Control, as the shutter; Last Photo, beside the shutter
 since: 1.0.0
 related: shoot-raw, last-photo, photo-not-saved, buttons, open-the-camera, watch-remote
-tests: CameraModelTests, ShutterTouchesTests, ThumbnailTests, NopeAppUITests/testCaptureFailureIsExplained
+tests: CameraModelTests, ShutterTouchesTests, ThumbnailTests, NopeAppUITests/testCaptureFailureIsExplained, CaptureStatusTests, CaptureStatusUITests
 ---
 
 The camera is ready as soon as it shows the picture. You don't need to set anything up.
@@ -20,13 +20,17 @@ The camera is ready as soon as it shows the picture. You don't need to set anyth
    ![The bottom of the camera: the Open Photos button, the round shutter and the Q button.](shot:camera-shutter-row)
    The shutter, with Q on one side and the last photo's place on the other.
 
-3. Look beside the shutter. The photo you took appears there once it is saved.
+3. Look beside the shutter. The photo shows there with a ring while it saves, then at full
+   strength.
 4. Tap it to look at the photo. See [Look at the last photo](topic:last-photo).
 
 {ui:The volume buttons, and the Camera Control on iPhones that have one, take a photo.} They
 do so only while the camera is running and the compare view is closed.
 
 ## Good to know {#notes}
+
+- The picture dims for a moment as the camera takes a photo, except in a burst.
+- A photo that is still saving can't be opened.
 
 - Before your first photo since the app opened, the place beside the shutter holds
   **{ui:Open Photos}**, which opens the Photos app. It isn't shown while a series runs, or in

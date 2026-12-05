@@ -21,7 +21,8 @@ On an iPhone held upright, the camera has these parts from top to bottom.
 
 ## The picture {#picture}
 
-What the lens sees. Tap it to set focus and exposure, or touch and hold to lock them. Swipe
+What the lens sees. It dims for a moment when the camera takes a photo. Tap it to set focus
+and exposure, or touch and hold to lock them. Swipe
 down on it to hide the controls, and up to show them. See [Hide the controls](topic:clean-view).
 
 When something affects the photo, an amber warning appears at the top of the picture. Tap it
@@ -36,7 +37,8 @@ See [Switch lenses and cameras](topic:lenses).
 
 What the shutter does: **{ui:Drive strip: Single}**, **{ui:Drive strip: Timer}**,
 **{ui:Burst}**, **{ui:Drive strip: Interval}**, and, where the camera allows them,
-**{ui:Drive strip: Bracket}** and **{ui:Astro}**.
+**{ui:Drive strip: Bracket}** and **{ui:Astro}**. When the words don't fit, the row
+scrolls sideways.
 
 ## The shutter row {#shutter}
 
