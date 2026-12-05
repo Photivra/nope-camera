@@ -311,6 +311,87 @@ struct NopeThemeTests {
         #expect(NopeThemeState.drawn.theme == .standard)
     }
 
+    // MARK: Disabled controls (issue #142; release-1.1.md, 18.1; decision 51)
+
+    /// The design's table for each provided theme: the dimmed fill, the disabled color and its
+    /// share, and the Increase Contrast color and its share.
+    @Test(arguments: [
+        (NopeTheme.standard, "#141414", "#6B6B6B", "#878787"), (.hotPink, "#FF87C3", "#7D3358", "#54233B"),
+        (.green, "#384423", "#9DA58F", "#C2C7B9"), (.red, "#830E0C", "#D69493", "#E5BDBC"),
+        (.blue, "#093070", "#7490BD", "#9DB1D1"), (.orange, "#FFA14C", "#804510", "#59300B"),
+        (.purpleAndYellow, "#331C60", "#9F7C41", "#C29D2D"), (.white, "#EDEDED", "#808081", "#656566"),
+        (.gray, "#3B3B3B", "#9B9B9B", "#BCBCBC"),
+    ])
+    func theDisabledColorsOfTheDesign(theme: NopeTheme, fill: String, label: String, highContrast: String) {
+        let palette = theme.palette
+        #expect(palette.disabledFill.description == fill, "\(theme.identifier)")
+        #expect(palette.disabledLabel.description == label, "\(theme.identifier)")
+        #expect(palette.disabledLabelHighContrast.description == highContrast, "\(theme.identifier)")
+    }
+
+    /// The ratios the design lists, to two decimals: the disabled color on the background, on
+    /// rows and on the dimmed fill, then the same for the Increase Contrast color.
+    @Test(arguments: [
+        (NopeTheme.standard, [3.94, 3.20, 3.46], [5.85, 4.74, 5.13]),
+        (.hotPink, [3.19, 4.21, 3.82], [4.72, 6.23, 5.66]), (.green, [3.16, 4.57, 4.07], [4.69, 6.77, 6.02]),
+        (.red, [3.21, 4.79, 4.19], [4.65, 6.94, 6.07]), (.blue, [3.17, 4.26, 3.88], [4.73, 6.35, 5.78]),
+        (.orange, [3.21, 4.11, 3.77], [4.81, 6.16, 5.64]),
+        (.purpleAndYellow, [3.15, 3.98, 3.68], [4.73, 5.97, 5.53]),
+        (.white, [3.95, 3.16, 3.37], [5.82, 4.67, 4.97]), (.gray, [3.19, 4.48, 4.03], [4.67, 6.56, 5.90]),
+    ])
+    func theDisabledRatiosOfTheDesign(theme: NopeTheme, normal: [Double], increased: [Double]) {
+        let palette = theme.palette
+        let grounds = [palette.background, palette.row, palette.disabledFill]
+        func rounded(_ value: Double) -> Double { (value * 100).rounded() / 100 }
+        #expect(grounds.map { rounded(palette.disabledLabel.contrast(with: $0)) } == normal, "\(theme.identifier)")
+        #expect(
+            grounds.map { rounded(palette.disabledLabelHighContrast.contrast(with: $0)) } == increased,
+            "\(theme.identifier)")
+    }
+
+    /// The floors with their margin, held in every provided theme: 3.15:1, and 4.65:1 with
+    /// Increase Contrast, on the background, on rows and on the dimmed fill. A selected control
+    /// that is disabled is filled with the disabled color under the background color, which has
+    /// the same ratio.
+    @Test(arguments: NopeTheme.provided)
+    func everyProvidedThemeKeepsTheDisabledFloor(theme: NopeTheme) {
+        let palette = theme.palette
+        for ground in [palette.background, palette.row, palette.disabledFill] {
+            #expect(palette.disabledLabel.contrast(with: ground) >= NopeThemePalette.disabledMinimum, "\(theme.identifier)")
+            #expect(
+                palette.disabledLabelHighContrast.contrast(with: ground) >= NopeThemePalette.disabledHighContrastMinimum,
+                "\(theme.identifier)")
+        }
+        #expect(palette.selectedLabel.contrast(with: palette.disabledLabel) >= NopeThemePalette.disabledMinimum)
+        // Disabled stays dimmer than enabled text.
+        #expect(palette.disabledLabel.contrast(with: palette.background) < palette.label.contrast(with: palette.background))
+        #expect(
+            palette.disabledLabelHighContrast.contrast(with: palette.background)
+                < palette.label.contrast(with: palette.background))
+    }
+
+    /// The constants of the design: the fill's share and the two floors with their margin.
+    @Test func theDisabledConstants() {
+        #expect(NopeThemePalette.disabledFillShare == 0.40)
+        #expect(NopeThemePalette.disabledMinimum == 3.15)
+        #expect(NopeThemePalette.disabledHighContrastMinimum == 4.65)
+    }
+
+    /// Two custom colors too close for any share to reach the floor: the share ends at 1.00,
+    /// the text color itself (release-1.1.md, 18.1; custom colors are not checked).
+    @Test func customColorsTooCloseEndAtTheTextColor() {
+        let gray = NopeRGB(hex: 0x777777)
+        let near = NopeRGB(hex: 0x787878)
+        let palette = NopeTheme.custom(background: gray, foreground: near).palette
+        #expect(palette.disabledLabel == near)
+        #expect(palette.disabledLabelHighContrast == near)
+        #expect(
+            NopeThemePalette.smallestShare(from: gray, toward: near, on: [gray], keeping: NopeThemePalette.disabledMinimum)
+                == 100)
+        // A share of 0 when the background itself keeps the floor on every ground.
+        #expect(NopeThemePalette.smallestShare(from: .white, toward: .black, on: [.black], keeping: 3) == 0)
+    }
+
     // MARK: Redrawing without rebuilding (release-1.1.md, 13.12, item 1)
 
     /// Whether an observation's change handler ran. Set from the handler, which may run on

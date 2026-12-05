@@ -7,7 +7,8 @@ import SwiftUI
 ///
 /// While ``blocker`` is not `nil`, every lens control except the lens in use is disabled at once
 /// and stays where it is; nothing is hidden or moved. ``isDrawnDimmed`` says whether the disabled
-/// controls are drawn at ``NopeMotion/disabledOpacity`` yet: at once for a countdown, burst,
+/// controls are drawn with the disabled look yet (the disabled color on the dimmed fill,
+/// ``NopeColor/disabledLabel`` and ``NopeColor/disabledFill``; issue #142): at once for a countdown, burst,
 /// interval series or astro run, and for a single photo or bracket only after
 /// ``NopeMotion/busyDimDelay``, so a normal photo doesn't make the lens row blink.
 struct LensBusyState: Equatable {
@@ -71,9 +72,11 @@ extension EnvironmentValues {
     /// ``SwiftUICore/View/tracksLensBusy(_:)`` and read by each lens control.
     @Entry var lensBusy = LensBusyState.free
 
-    /// Whether a disabled custom button is drawn at ``NopeMotion/disabledOpacity``. `true` by
-    /// default; the lens controls set it `false` while a photo is still too short to dim them
-    /// (``LensBusyState/isDrawnDimmed``), so they are disabled but drawn as before.
+    /// Whether a disabled custom button is drawn with the disabled look: the disabled color on
+    /// the dimmed fill (``NopeControlAppearance/disabled(isSelected:idleFill:isNightMode:increaseContrast:)``),
+    /// never an opacity. `true` by default; the lens controls set it `false` while a photo is
+    /// still too short to dim them (``LensBusyState/isDrawnDimmed``), so they are disabled but
+    /// drawn as before (``NopeDrawnEnabled``).
     @Entry var drawsDisabledDimmed = true
 }
 
@@ -137,7 +140,7 @@ private struct LensBusyControl: ViewModifier {
             .disabled(isDisabled)
             .environment(\.drawsDisabledDimmed, busy.isDrawnDimmed)
             .accessibilityHint((isDisabled ? busy.hint : nil) ?? hint ?? Text(verbatim: ""))
-            // Opacity only, both ways, with or without Reduce Motion.
+            // A fade between the colors, both ways, with or without Reduce Motion: nothing moves.
             .animation(NopeMotion.fade, value: busy)
     }
 }

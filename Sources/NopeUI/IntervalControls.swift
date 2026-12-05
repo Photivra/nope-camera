@@ -149,7 +149,9 @@ struct IntervalSection: View {
                 send(.startInterval)
                 didStart()
             } label: {
+                // The disabled color while a series can't start (issue #142).
                 Text("Start", bundle: .module, comment: "Button that starts interval shooting.")
+                    .nopeRowLabel()
             }
             .disabled(!model.canCapture || model.intervalBlocker != nil)
         } else {

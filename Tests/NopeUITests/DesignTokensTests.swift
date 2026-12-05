@@ -122,6 +122,9 @@ struct DesignTokensTests {
         #expect(Self.hex(NopeColor.primaryActionLabel) == "#000000FF")
         #expect(Self.hex(NopeColor.primaryActionFill, scheme: .light) == "#000000FF")
         #expect(Self.hex(NopeColor.primaryActionLabel, scheme: .light) == "#FFFFFFFF")
+        #expect(Self.hex(NopeColor.disabledLabel) == "#6B6B6BFF")
+        #expect(Self.hex(NopeColor.disabledLabelHighContrast) == "#878787FF")
+        #expect(Self.hex(NopeColor.disabledFill) == "#141414FF")
     }
 
     // MARK: - Themes (issue #138, part 1)
@@ -270,11 +273,13 @@ struct DesignTokensTests {
         _ = NopeMotion.panelTransition(reduceMotion: false)
     }
 
+    /// Pressed fades and scales; disabled is no longer an opacity (issue #142): 0.4 is kept only
+    /// as the share of the disabled fill.
     @Test func pressedAndDisabledStates() {
-        #expect(NopeMotion.opacity(isPressed: false, isEnabled: true) == 1)
-        #expect(NopeMotion.opacity(isPressed: true, isEnabled: true) == 0.7)
-        #expect(NopeMotion.opacity(isPressed: false, isEnabled: false) == 0.4)
-        #expect(NopeMotion.opacity(isPressed: true, isEnabled: false) == 0.4)
+        #expect(NopeMotion.opacity(isPressed: false) == 1)
+        #expect(NopeMotion.opacity(isPressed: true) == 0.7)
+        #expect(NopeMotion.disabledFillShare == 0.4)
+        #expect(NopeMotion.disabledFillShare == NopeThemePalette.disabledFillShare)
         #expect(NopeMotion.scale(isPressed: true, reduceMotion: false) == 0.97)
         #expect(NopeMotion.scale(isPressed: true, reduceMotion: true) == 1)
         #expect(NopeMotion.scale(isPressed: false, reduceMotion: false) == 1)
@@ -348,6 +353,79 @@ struct DesignTokensTests {
         #expect(Self.contrast(NopeColor.nightOutlineUnderMultiply, NopeColor.controlFillNight, multiply: red) >= 3)
         #expect(Self.contrast(NopeColor.nightOutline, .black) >= 3)
         #expect(Self.contrast(NopeColor.night, .black) >= 4.5)
+    }
+
+    // MARK: - Disabled controls (issue #142; release-1.1.md, 18.1; decision 51)
+
+    /// The disabled tokens' values with Standard, equal to Standard's palette, and the night values.
+    @Test func disabledTokensMatchTheDesign() {
+        #expect(Self.hex(NopeColor.disabledLabel) == "#6B6B6BFF")
+        #expect(Self.hex(NopeColor.disabledLabelHighContrast) == "#878787FF")
+        #expect(Self.hex(NopeColor.disabledFill) == "#141414FF")
+        let palette = NopeTheme.standard.palette
+        #expect(Self.hex(NopeColor.disabledLabel) == palette.disabledLabel.description + "FF")
+        #expect(Self.hex(NopeColor.disabledLabelHighContrast) == palette.disabledLabelHighContrast.description + "FF")
+        #expect(Self.hex(NopeColor.disabledFill) == palette.disabledFill.description + "FF")
+        #expect(Self.hex(NopeColor.nightDisabledLabelUnderMultiply) == "#C8C8C8FF")
+        #expect(Self.hex(NopeColor.nightDisabledFillUnderMultiply) == "#080808FF")
+        // The night fill is the night control fill (#141414 under the multiply) at the same share.
+        #expect((Double(0x14) * NopeMotion.disabledFillShare).rounded() == 8)
+        // The same in the light appearance: fixed values, not system colors.
+        #expect(Self.hex(NopeColor.disabledLabel, scheme: .light) == "#6B6B6BFF")
+    }
+
+    /// Which color each mode and setting picks.
+    @Test func disabledColorForEachMode() {
+        #expect(NopeColor.disabledLabel(isNightMode: false, increaseContrast: false) == NopeColor.disabledLabel)
+        #expect(NopeColor.disabledLabel(isNightMode: false, increaseContrast: true) == NopeColor.disabledLabelHighContrast)
+        #expect(NopeColor.disabledLabel(isNightMode: true, increaseContrast: false) == NopeColor.nightDisabledLabelUnderMultiply)
+        #expect(NopeColor.disabledLabel(isNightMode: true, increaseContrast: true) == NopeColor.nightDisabledLabelUnderMultiply)
+        #expect(NopeColor.disabledFill(isNightMode: false) == NopeColor.disabledFill)
+        #expect(NopeColor.disabledFill(isNightMode: true) == NopeColor.nightDisabledFillUnderMultiply)
+    }
+
+    /// The design's ratios, worked out with the WCAG 2.2 formula: 3:1 or more on black, on a row
+    /// and on the dimmed fill (4.5:1 with Increase Contrast), and in night mode under the red
+    /// multiply on black, the night row and the night dimmed fill; and disabled stays dimmer than
+    /// enabled in both modes.
+    @Test func disabledColorsMeetTheirFloor() {
+        func rounded(_ value: Double) -> Double { (value * 100).rounded() / 100 }
+        let row = Color(.sRGB, white: 0x1C / 255)
+        #expect(rounded(Self.contrast(NopeColor.disabledLabel, .black)) == 3.94)
+        #expect(rounded(Self.contrast(NopeColor.disabledLabel, row)) == 3.20)
+        #expect(rounded(Self.contrast(NopeColor.disabledLabel, NopeColor.disabledFill)) == 3.46)
+        #expect(rounded(Self.contrast(NopeColor.disabledLabelHighContrast, .black)) == 5.85)
+        #expect(rounded(Self.contrast(NopeColor.disabledLabelHighContrast, row)) == 4.74)
+        #expect(rounded(Self.contrast(NopeColor.disabledLabelHighContrast, NopeColor.disabledFill)) == 5.13)
+        let red = NopeColor.night
+        let night = NopeColor.nightDisabledLabelUnderMultiply
+        #expect(rounded(Self.contrast(night, .black, multiply: red)) == 3.46)
+        #expect(rounded(Self.contrast(night, NopeColor.nightRowUnderMultiply, multiply: red)) == 3.29)
+        #expect(rounded(Self.contrast(night, NopeColor.nightDisabledFillUnderMultiply, multiply: red)) == 3.42)
+        for ground in [Color.black, NopeColor.nightRowUnderMultiply, NopeColor.nightDisabledFillUnderMultiply] {
+            #expect(Self.contrast(night, ground, multiply: red) >= 3)
+        }
+        // Dimmer than enabled: white (21:1) and the full night red (5.25:1).
+        #expect(Self.contrast(NopeColor.disabledLabelHighContrast, .black) < Self.contrast(NopeColor.labelSecondary, .black))
+        #expect(Self.contrast(night, .black, multiply: red) < Self.contrast(NopeColor.nightInk, .black, multiply: red))
+        // A selected control that is disabled: the background color on the disabled color.
+        #expect(rounded(Self.contrast(NopeColor.selectedLabel, NopeColor.disabledLabel)) == 3.94)
+        #expect(Self.contrast(NopeColor.nightInkDark, night, multiply: red) >= 3)
+    }
+
+    /// The disabled tokens follow a theme: drawn through a store of their own, each is the
+    /// palette's value; Standard again in night mode.
+    @MainActor
+    @Test func disabledTokensReadTheTheme() {
+        let store = NopeThemeState.Store()
+        for theme in NopeTheme.provided where !theme.isStandard {
+            store.draw(theme, isNightMode: false)
+            let palette = store.drawn.palette
+            #expect(palette.disabledLabel == theme.palette.disabledLabel)
+            #expect(NopeColor.swatch(palette.disabledLabel) != NopeColor.disabledLabel, "\(theme)")
+        }
+        store.draw(.hotPink, isNightMode: true)
+        #expect(store.drawn.palette.disabledLabel.description == "#6B6B6B")
     }
 
     // MARK: - The quiet Show Controls button (issue #120)
@@ -457,6 +535,129 @@ struct NopeControlAppearanceTests {
         #expect(appearance.outlineWidth == NopeSize.outline)
     }
 
+    // MARK: Disabled (issue #142; release-1.1.md, 18.1, "Each kind of control, disabled")
+
+    /// Not selected: the dimmed fill and the disabled color, for every fill but words, which
+    /// have none; with Increase Contrast a 1 pt outline in the disabled color. In every mode.
+    @Test(arguments: [NopeIdleFill.control, .tile, .backing, .group], [false, true])
+    func disabledIsTheDisabledColorOnTheDimmedFill(idleFill: NopeIdleFill, isNightMode: Bool) {
+        for increaseContrast in [false, true] {
+            let appearance = NopeControlAppearance.resolve(
+                isSelected: false, idleFill: idleFill, isEnabled: false, isNightMode: isNightMode,
+                increaseContrast: increaseContrast)
+            let color = NopeColor.disabledLabel(isNightMode: isNightMode, increaseContrast: increaseContrast)
+            #expect(appearance.fill == .color(NopeColor.disabledFill(isNightMode: isNightMode)))
+            #expect(appearance.label == color)
+            #expect(appearance.secondaryLabel == color)
+            #expect(appearance.outline == (increaseContrast ? color : nil))
+            #expect(appearance.outlineWidth == NopeSize.outline)
+        }
+    }
+
+    /// Selected or on and disabled: filled with the disabled color, the label in the background
+    /// color.
+    @Test(arguments: [NopeIdleFill.control, .tile, .backing, .none], [false, true])
+    func disabledSelectedIsFilledWithTheDisabledColor(idleFill: NopeIdleFill, isNightMode: Bool) {
+        for increaseContrast in [false, true] {
+            let appearance = NopeControlAppearance.resolve(
+                isSelected: true, idleFill: idleFill, isEnabled: false, isNightMode: isNightMode,
+                increaseContrast: increaseContrast)
+            let color = NopeColor.disabledLabel(isNightMode: isNightMode, increaseContrast: increaseContrast)
+            #expect(appearance.fill == .color(color))
+            #expect(appearance.label == NopeColor.selectedLabel)
+            #expect(appearance.secondaryLabel == NopeColor.selectedLabel)
+            #expect(appearance.outline == (increaseContrast ? color : nil))
+        }
+    }
+
+    /// A lens in the lens group is drawn as a word when enabled: no fill of its own, the idle
+    /// words' color, and in night mode the red outline.
+    @Test(arguments: [false, true])
+    func anEnabledLensInTheGroupIsAWord(isNightMode: Bool) {
+        let lens = NopeControlAppearance.resolve(isSelected: false, idleFill: .group, isNightMode: isNightMode, increaseContrast: false)
+        let word = NopeControlAppearance.resolve(isSelected: false, idleFill: .none, isNightMode: isNightMode, increaseContrast: false)
+        #expect(lens == word)
+        #expect(lens.fill == .none)
+        #expect(NopeIdleFill.group.isUnfilled)
+        #expect(NopeIdleFill.none.isUnfilled)
+        #expect(!NopeIdleFill.control.isUnfilled)
+    }
+
+    /// Words without a fill: the disabled color, no fill and no outline, even with Increase
+    /// Contrast.
+    @Test(arguments: [false, true], [false, true])
+    func disabledWordsHaveNoFill(isNightMode: Bool, increaseContrast: Bool) {
+        let appearance = NopeControlAppearance.resolve(
+            isSelected: false, idleFill: .none, isEnabled: false, isNightMode: isNightMode, increaseContrast: increaseContrast)
+        #expect(appearance.fill == .none)
+        #expect(appearance.label == NopeColor.disabledLabel(isNightMode: isNightMode, increaseContrast: increaseContrast))
+        #expect(appearance.outline == nil)
+    }
+
+    /// A destructive button that can't be used is not red, and a quiet one is drawn as any other.
+    @Test(arguments: [false, true], [false, true])
+    func disabledIgnoresRoleAndProminence(isNightMode: Bool, increaseContrast: Bool) {
+        let plain = NopeControlAppearance.resolve(
+            isSelected: false, idleFill: .control, isEnabled: false, isNightMode: isNightMode, increaseContrast: increaseContrast)
+        let stop = NopeControlAppearance.resolve(
+            isSelected: false, idleFill: .control, isDestructive: true, isEnabled: false, isNightMode: isNightMode,
+            increaseContrast: increaseContrast)
+        let quiet = NopeControlAppearance.resolve(
+            isSelected: false, idleFill: .control, prominence: .quiet, isEnabled: false, isNightMode: isNightMode,
+            increaseContrast: increaseContrast)
+        #expect(stop == plain)
+        #expect(quiet == plain)
+        #expect(stop.label != NopeColor.destructive)
+    }
+
+    /// Enabled is the default, the look of every state before issue #142.
+    @Test(arguments: [NopeIdleFill.control, .tile, .backing, .none], [false, true])
+    func enabledIsTheDefault(idleFill: NopeIdleFill, isSelected: Bool) {
+        for isNightMode in [false, true] {
+            let explicit = NopeControlAppearance.resolve(
+                isSelected: isSelected, idleFill: idleFill, isEnabled: true, isNightMode: isNightMode, increaseContrast: false)
+            let implicit = NopeControlAppearance.resolve(
+                isSelected: isSelected, idleFill: idleFill, isNightMode: isNightMode, increaseContrast: false)
+            #expect(explicit == implicit)
+        }
+    }
+
+    /// A lens control during the first moment of a photo is disabled but drawn as enabled; any
+    /// other disabled button is drawn disabled.
+    @Test func theLensDelayKeepsTheEnabledLook() {
+        #expect(NopeDrawnEnabled.isDrawnEnabled(isEnabled: true, drawsDisabledDimmed: true))
+        #expect(NopeDrawnEnabled.isDrawnEnabled(isEnabled: true, drawsDisabledDimmed: false))
+        #expect(NopeDrawnEnabled.isDrawnEnabled(isEnabled: false, drawsDisabledDimmed: false))
+        #expect(!NopeDrawnEnabled.isDrawnEnabled(isEnabled: false, drawsDisabledDimmed: true))
+    }
+
+    /// A settings row's name: the disabled color while disabled, its own color otherwise.
+    @Test func aDisabledRowsNameTakesTheDisabledColor() {
+        #expect(NopeRowLabel.color(isEnabled: true, isNightMode: false, increaseContrast: true) == nil)
+        #expect(NopeRowLabel.color(isEnabled: false, isNightMode: false, increaseContrast: false) == NopeColor.disabledLabel)
+        #expect(
+            NopeRowLabel.color(isEnabled: false, isNightMode: false, increaseContrast: true)
+                == NopeColor.disabledLabelHighContrast)
+        #expect(
+            NopeRowLabel.color(isEnabled: false, isNightMode: true, increaseContrast: true)
+                == NopeColor.nightDisabledLabelUnderMultiply)
+    }
+
+    /// The switch the app draws, disabled: in night mode the night values, in a theme the
+    /// palette's, and the system's own drawing with Standard outside night mode.
+    @Test func aDisabledSwitchTakesTheDisabledColors() {
+        let night = NightModeSwitch.disabledColors(isNightMode: true, theme: .hotPink, increaseContrast: true)
+        #expect(night?.fill == NopeColor.nightDisabledFillUnderMultiply)
+        #expect(night?.label == NopeColor.nightDisabledLabelUnderMultiply)
+        #expect(NightModeSwitch.disabledColors(isNightMode: false, theme: .standard, increaseContrast: false) == nil)
+        let palette = NopeTheme.green.palette
+        let green = NightModeSwitch.disabledColors(isNightMode: false, theme: .green, increaseContrast: false)
+        #expect(green?.fill == NopeColor.swatch(palette.disabledFill))
+        #expect(green?.label == NopeColor.swatch(palette.disabledLabel))
+        let greenIncreased = NightModeSwitch.disabledColors(isNightMode: false, theme: .green, increaseContrast: true)
+        #expect(greenIncreased?.label == NopeColor.swatch(palette.disabledLabelHighContrast))
+    }
+
     /// The standard look's outline is 1 point unless a width is given.
     @Test func theOutlineIsOnePointByDefault() {
         let appearance = NopeControlAppearance(fill: .none, label: .white, secondaryLabel: .white, outline: .white)
@@ -562,6 +763,14 @@ struct NopeButtonStylesTests {
         _ = NopeButtonGallery(isNightMode: true).body
         _ = QuietIncreasedContrastSample(isNightMode: false).body
         _ = QuietIncreasedContrastSample(isNightMode: true).body
+        for kind in DisabledIncreasedContrastSample.Kind.allCases {
+            for isNightMode in [false, true] {
+                let sample = DisabledIncreasedContrastSample(kind: kind, isNightMode: isNightMode)
+                _ = sample.body
+                #expect(sample.appearance.label != NopeColor.label)
+            }
+        }
+        _ = NopeRowButtonStyle()
     }
 
     /// Show Controls can be drawn and turns clean view off (its quiet look is measured on screen

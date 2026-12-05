@@ -230,6 +230,9 @@ struct NightModeSwitch: View {
     /// Whether the switch can be changed.
     @Environment(\.isEnabled) private var isEnabled
 
+    /// Whether Increase Contrast is on.
+    @Environment(\.colorSchemeContrast) private var contrast
+
     /// Whether Reduce Motion is on: the knob then moves without animation.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -262,6 +265,29 @@ struct NightModeSwitch: View {
         let offKnob: Color
     }
 
+    /// The colors of a disabled switch drawn by the app (issue #142; release-1.1.md, 18.1): the
+    /// track filled with the disabled fill, and the track's outline, the knob and the label in the
+    /// disabled color, on or off; in night mode the night values under the red multiply, in a
+    /// theme the palette's. No opacity. `nil` with Standard outside night mode, where the
+    /// system's switch keeps the system's disabled drawing.
+    ///
+    /// - Parameters:
+    ///   - isNightMode: Whether night mode is on.
+    ///   - theme: The theme drawn now.
+    ///   - increaseContrast: Whether Increase Contrast is on.
+    /// - Returns: The track's fill, the disabled color, or `nil` for the system's switch.
+    static func disabledColors(
+        isNightMode: Bool, theme: NopeTheme, increaseContrast: Bool
+    ) -> (fill: Color, label: Color)? {
+        if isNightMode {
+            return (NopeColor.nightDisabledFillUnderMultiply, NopeColor.nightDisabledLabelUnderMultiply)
+        }
+        guard !theme.isStandard else { return nil }
+        let palette = theme.palette
+        let label = increaseContrast ? palette.disabledLabelHighContrast : palette.disabledLabel
+        return (NopeColor.swatch(palette.disabledFill), NopeColor.swatch(label))
+    }
+
     /// The colors to draw a switch with: night mode's whites and grays under the red multiply;
     /// in a theme other than Standard, the theme's own colors (on: the text color with a knob in
     /// the background color; off: an outline in the secondary text color, 4.5:1 or more on the
@@ -287,19 +313,25 @@ struct NightModeSwitch: View {
 
     /// The system switch, or the drawn one.
     var body: some View {
-        if let colors = Self.colors(isNightMode: isNightMode, theme: NopeThemeState.drawn.theme) {
+        let theme = NopeThemeState.drawn.theme
+        if let colors = Self.colors(isNightMode: isNightMode, theme: theme) {
+            let disabled =
+                isEnabled
+                ? nil
+                : Self.disabledColors(isNightMode: isNightMode, theme: theme, increaseContrast: contrast == .increased)
             Button {
                 configuration.isOn.toggle()
             } label: {
                 HStack(spacing: NopeSpace.s) {
                     configuration.label
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    track(colors)
+                        .nopeRowLabel()
+                    track(colors, disabled: disabled)
                 }
                 .contentShape(.rect)
             }
-            .buttonStyle(.plain)
-            .opacity(isEnabled ? 1 : NopeMotion.disabledOpacity)
+            // Not `.plain`, which fades a disabled button: the disabled colors replace that.
+            .buttonStyle(NopeRowButtonStyle())
             .accessibilityRepresentation {
                 Toggle(isOn: configuration.$isOn) { configuration.label }
             }
@@ -309,19 +341,26 @@ struct NightModeSwitch: View {
     }
 
     /// The track and knob: filled with a knob in the other color when on, outlined when off.
+    /// Disabled, the track is filled with the disabled fill and its outline and the knob are in
+    /// the disabled color, on or off; only the knob's side tells on from off.
     ///
-    /// - Parameter colors: The colors to draw with.
-    private func track(_ colors: Colors) -> some View {
+    /// - Parameters:
+    ///   - colors: The colors to draw with.
+    ///   - disabled: The disabled fill and color, or `nil` while the switch is enabled.
+    private func track(_ colors: Colors, disabled: (fill: Color, label: Color)?) -> some View {
         let isOn = configuration.isOn
         let knob = Self.trackSize.height - Self.knobInset * 2
+        let trackFill = disabled?.fill ?? (isOn ? colors.onTrack : Color.clear)
+        let outline = disabled?.label ?? colors.offOutline
+        let knobFill = disabled?.label ?? (isOn ? colors.onKnob : colors.offKnob)
         return ZStack(alignment: isOn ? .trailing : .leading) {
             Capsule()
-                .fill(isOn ? colors.onTrack : Color.clear)
+                .fill(trackFill)
             Capsule()
-                .strokeBorder(colors.offOutline, lineWidth: NopeSize.warningOutline)
-                .opacity(isOn ? 0 : 1)
+                .strokeBorder(outline, lineWidth: NopeSize.warningOutline)
+                .opacity(isOn && disabled == nil ? 0 : 1)
             Circle()
-                .fill(isOn ? colors.onKnob : colors.offKnob)
+                .fill(knobFill)
                 .frame(width: knob, height: knob)
                 .padding(Self.knobInset)
         }

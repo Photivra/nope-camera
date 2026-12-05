@@ -368,6 +368,43 @@ public struct NopeThemePalette: Hashable, Sendable {
         ]
     }
 
+    /// The share of the way from the background to the fill of unselected buttons for the fill
+    /// of a disabled control: 0.40, 1.0.0's disabled opacity kept as a share of the fill
+    /// (release-1.1.md, 18.1). Standard's `#141414`.
+    public static let disabledFillShare = 0.40
+
+    /// The contrast the disabled color keeps on the background, on rows and on the disabled
+    /// fill: 3.15:1, the decided 3:1 floor with a margin of 0.15, so that a measurement from a
+    /// screenshot, which reads a little lower after anti-aliasing, still passes (release-1.1.md,
+    /// 18.1; decision 51).
+    public static let disabledMinimum = 3.15
+
+    /// The same with Increase Contrast, outside Night Mode: 4.65:1, the 4.5:1 floor with the
+    /// same margin.
+    public static let disabledHighContrastMinimum = 4.65
+
+    /// The smallest share of the way from the background to the text color, in hundredths, at
+    /// which the mixed color keeps `minimum` on every ground; 100, the text color itself, when no
+    /// share reaches it (two custom colors too close to each other, which are not checked).
+    ///
+    /// - Parameters:
+    ///   - background: The background.
+    ///   - foreground: The text color.
+    ///   - grounds: Every color the mixed color is drawn on.
+    ///   - minimum: The contrast to keep on each, 1 to 21.
+    /// - Returns: The share, 0 to 100.
+    static func smallestShare(
+        from background: NopeRGB, toward foreground: NopeRGB, on grounds: [NopeRGB], keeping minimum: Double
+    ) -> Int {
+        var share = 0
+        while share < 100 {
+            let color = background.mixed(toward: foreground, by: Double(share) / 100)
+            if grounds.allSatisfy({ color.contrast(with: $0) >= minimum }) { break }
+            share += 1
+        }
+        return share
+    }
+
     /// The colors secondary text is drawn on in this palette (``secondaryGrounds``).
     public var secondaryGrounds: [NopeRGB] {
         Self.secondaryGrounds(background: background, row: row, controlFill: controlFill, panel: panel)
@@ -409,6 +446,19 @@ public struct NopeThemePalette: Hashable, Sendable {
     /// A tile's name on a selected tile.
     public let selectedLabelSecondary: NopeRGB
 
+    /// The fill of a disabled control: the background mixed ``disabledFillShare`` toward
+    /// ``controlFill``.
+    public let disabledFill: NopeRGB
+
+    /// The text and symbols of a disabled control: the background mixed toward the text color by
+    /// the smallest share that keeps ``disabledMinimum`` on the background, on rows and on
+    /// ``disabledFill``. A selected control that is disabled is filled with it.
+    public let disabledLabel: NopeRGB
+
+    /// ``disabledLabel`` with Increase Contrast: the smallest share that keeps
+    /// ``disabledHighContrastMinimum`` on the same three colors.
+    public let disabledLabelHighContrast: NopeRGB
+
     /// Works out the palette of two colors.
     ///
     /// Rows, fills and panels step the background away from the text color (lighter under dark
@@ -416,6 +466,8 @@ public struct NopeThemePalette: Hashable, Sendable {
     /// room to step away steps toward the text color instead, as 1.0.0 does. Secondary text and
     /// idle words are the text color mixed toward the background, raised in steps of 0.01 until
     /// secondary text keeps 4.5:1 on the background, rows, button fills and the backing over the picture.
+    /// The disabled colors are worked out the same way, from 0, until they keep 3.15:1 (4.65:1
+    /// with Increase Contrast) on the background, rows and the disabled fill (release-1.1.md, 18.1).
     ///
     /// - Parameters:
     ///   - background: The background.
@@ -462,6 +514,15 @@ public struct NopeThemePalette: Hashable, Sendable {
             selectedSecondary -= 1
         }
         selectedLabelSecondary = background.mixed(toward: foreground, by: Double(selectedSecondary) / 100)
+
+        disabledFill = background.mixed(toward: controlFill, by: Self.disabledFillShare)
+        let disabledGrounds = [background, row, disabledFill]
+        let disabled = Self.smallestShare(
+            from: background, toward: foreground, on: disabledGrounds, keeping: Self.disabledMinimum)
+        disabledLabel = background.mixed(toward: foreground, by: Double(disabled) / 100)
+        let highContrast = Self.smallestShare(
+            from: background, toward: foreground, on: disabledGrounds, keeping: Self.disabledHighContrastMinimum)
+        disabledLabelHighContrast = background.mixed(toward: foreground, by: Double(highContrast) / 100)
     }
 }
 

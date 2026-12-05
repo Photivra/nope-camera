@@ -78,6 +78,7 @@ Labels and values are the same. The Manual Controls button shows A or M and the 
 - Differentiate Without Color: no state uses color alone, so nothing changes.
 - Contrast: text at least 4.5:1 and symbols and outlines at least 3:1, in dark, light (forms) and night mode. Values are in [tokens.md](tokens.md). Over the picture, every item has the backing, so contrast does not depend on the scene.
 - Night mode: red on black, 5.3:1. On is filled, off is outlined, in the camera and in form switches.
+- Disabled controls (issue 142, decision 51): never drawn at an opacity. Their text and symbols take the disabled color, at least 3:1 against what is directly behind them (the background, a settings row, or the dimmed fill) in normal colors and night mode, and 4.5:1 with Increase Contrast outside night mode: `#6B6B6B` (3.94:1 on black), `#878787` with Increase Contrast (5.85:1), `#C80000` in night mode (3.46:1); the fill is dimmed (`#141414`, `#080000` in night mode). In a settings row only the name takes the disabled color; the explanation under it is the reason and keeps the secondary color. Every disabled control keeps the not-enabled trait ("dimmed" in VoiceOver) and its reason in words where there is one. Values and each kind of control: [tokens.md](tokens.md), "Disabled controls". The audits no longer set aside a contrast finding on a disabled control unless the control measures at or above its floor; `DisabledContrastUITests` measures each disabled state.
 
 ## Sheets and Settings
 

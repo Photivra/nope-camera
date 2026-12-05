@@ -102,12 +102,15 @@ Forms, sheets, menus and alerts use the system styles unchanged.
 | `primaryActionLabel` | `Color(uiColor: .systemBackground)` | `#000000` dark, `#FFFFFF` light | B | The words on that button |
 | `labelSecondaryLight` | `Color(red: 0x6D / 255, green: 0x6D / 255, blue: 0x72 / 255)` | `#6D6D72` | Secondary text | Secondary text in the light appearance (5.2:1 on white) |
 | `quietControl` | `Color(white: 0x76 / 255)` | `#767676` | Secondary text | The ring and symbol of a quiet icon button, Show Controls in clean view (4.62:1 on black) |
+| `disabledLabel` | `Color(white: 0x6B / 255)` | `#6B6B6B` | Disabled | Text and symbols of a disabled control, and the fill of one that is selected (3.94:1 on black, 3.20:1 on a row, 3.46:1 on `disabledFill`) |
+| `disabledLabelHighContrast` | `Color(white: 0x87 / 255)` | `#878787` | Disabled, Increase Contrast | `disabledLabel` with Increase Contrast, outside night mode (5.85:1, 4.74:1 and 5.13:1) |
+| `disabledFill` | `Color(white: 0x14 / 255)` | `#141414` | Disabled fill | The fill of a disabled control: `controlFill` 0.40 of the way from the background |
 
 Rules: one meaning for each color; never color alone; no yellow as a status color; brand color reaches system controls only through `tint`. Night mode keeps the existing `NightModeStyle` (everything multiplied by pure red); `night` and `nightOutline` are for the custom-drawn parts. Night mode is not affected by any theme: while it is on, the tokens are Standard's.
 
 Colors are written only in `DesignTokens.swift` and `Sources/NopeCore/NopeTheme.swift`. `scripts/check-architecture.sh` ("Color literals") fails on a color written anywhere else in `Sources/NopeUI`: a `Color`, `UIColor`, `CGColor` or `NSColor` initializer, a named system color (`Color.clear` is allowed), a shorthand such as `.white` or `.black`, `#colorLiteral`, or a `NopeRGB` value written by hand. A view that shows a theme in its own colors uses `NopeColor.swatch(_:)`.
 
-The tokens `DesignTokens.swift` adds for the drawing, not in the table: `selectedLabel` (black; B), `selectedLabelSecondary` (`#3A3A3C`; the selected secondary), `hairline` (black; B), `row` and `page` (the system's with Standard; row color and B), `cameraBackground` (`launchBackground` with Standard; B), `pageStyle` (the system's `.background` with Standard; B: the page of every screen and sheet that isn't the camera), `separator` (the system's with Standard; the palette's separator), `tint` and `primaryStyle`, `tertiaryStyle` (the system's with Standard; F and the secondary text); fixed: `nightOutlineUnderMultiply`, `controlFillNight`, `nightRowUnderMultiply`, `nightBackground`, `nightInk` (white under the multiply), `nightInkDark`, `nightTrackUnderMultiply`, `unmultiplied` (the multiply that changes nothing), `pictureGuide` and `pictureGuideEdge` (white and black: the grid, the level, the focus square, the histogram and the Compare divider, drawn on the picture), `pictureEmpty`, `viewfinderPlaceholder`, `privacyCover` and `privacyCoverLabel` (the viewer's and Compare's covers), `hitArea`, and the filled marks of release-1.1.md 13.11: `warningFill` (`#FF9F0A`), `stopFill` (`#FF7169`) and `markInk` (black; 10.22:1 and 7.82:1 on the two fills), from `NopeMarkColors` in `NopeTheme.swift`.
+The tokens `DesignTokens.swift` adds for the drawing, not in the table: `selectedLabel` (black; B), `selectedLabelSecondary` (`#3A3A3C`; the selected secondary), `hairline` (black; B), `row` and `page` (the system's with Standard; row color and B), `cameraBackground` (`launchBackground` with Standard; B), `pageStyle` (the system's `.background` with Standard; B: the page of every screen and sheet that isn't the camera), `separator` (the system's with Standard; the palette's separator), `tint` and `primaryStyle`, `tertiaryStyle` (the system's with Standard; F and the secondary text); fixed: `nightOutlineUnderMultiply`, `controlFillNight`, `nightRowUnderMultiply`, `nightBackground`, `nightInk` (white under the multiply), `nightInkDark`, `nightTrackUnderMultiply`, `unmultiplied` (the multiply that changes nothing), `pictureGuide` and `pictureGuideEdge` (white and black: the grid, the level, the focus square, the histogram and the Compare divider, drawn on the picture), `pictureEmpty`, `viewfinderPlaceholder`, `privacyCover` and `privacyCoverLabel` (the viewer's and Compare's covers), `hitArea`, the filled marks of release-1.1.md 13.11: `warningFill` (`#FF9F0A`), `stopFill` (`#FF7169`) and `markInk` (black; 10.22:1 and 7.82:1 on the two fills), from `NopeMarkColors` in `NopeTheme.swift`, and the night values of the disabled colors, `nightDisabledLabelUnderMultiply` and `nightDisabledFillUnderMultiply` (see "Disabled controls" below).
 
 **Night mode rows.** In night mode every settings page and sheet (`NopeForm` and `NopeList`) draws its rows in `nightRowUnderMultiply`, `Color(white: 0x1C / 255)`, shown as `#1C0000` under the multiply, on a black page (`#000000`), as the dark appearance does outside a sheet (`#1C1C1E` rows on black). Contrast: the night red `#FF0000` is 5.0:1 on `#1C0000`. The system's sheet rows, `#2C2C2E`, showed as `#2C0000`, 4.74:1, which the iOS 26.5 accessibility audit reported as "Contrast nearly passed"; they are no longer used in night mode. Outside night mode the system's rows and page are unchanged with Standard; another theme draws its row color on B.
 
@@ -126,6 +129,9 @@ A theme is two 8-bit sRGB colors, B and F. Standard alone also has an accent, `#
 | Selected secondary | B mixed 0.23 of the way to F, lowered in steps of 0.01 until it is 4.5:1 on F | `#3B3B3B` (1.0.0 draws `#3A3A3C`) |
 | Accent | Standard's accent, otherwise F | `#40C8E0` |
 | Separator | The rows mixed 0.12 of the way to F | `#373737` (not drawn: Standard keeps the system's `#38383A`) |
+| Disabled fill | B mixed 0.40 of the way to the button fill | `#141414` |
+| Disabled | B mixed toward F by the smallest share, in steps of 0.01 from 0, that keeps 3.15:1 on B, the rows and the disabled fill; 1.00 (F itself) when no share does | `#6B6B6B` (0.42) |
+| Disabled, Increase Contrast | The same with 4.65:1 | `#878787` (0.53) |
 
 Mixing is per sRGB component, rounded to the nearest 8-bit step (a half to the even step). The provided themes, each held to the rule of release-1.1.md 13.4 by `NopeThemeTests` (text 7:1 on B and on rows, 4.5:1 on button fills, secondary text 4.5:1, the selected label 7:1 on its fill):
 
@@ -142,6 +148,20 @@ Mixing is per sRGB component, rounded to the nearest 8-bit step (a half to the e
 | Gray | `#4A4A4A` | `#FFFFFF` | 8.86 | 12.45 | 15.33 | 0.69 | 5.24 | 4.62 |
 
 "Secondary anywhere" is the least of secondary text on B, the rows, the button fill and the backing over white and over black (`NopeThemePalette.secondaryGrounds`).
+
+The disabled colors of each provided theme (calculated, not measured; release-1.1.md, 18.1), held by `NopeThemeTests`:
+
+| Theme | Disabled fill | Disabled (share) | On B, rows, disabled fill | Increase Contrast (share) | On B, rows, disabled fill |
+| --- | --- | --- | --- | --- | --- |
+| Standard | `#141414` | `#6B6B6B` (0.42) | 3.94, 3.20, 3.46 | `#878787` (0.53) | 5.85, 4.74, 5.13 |
+| Hot Pink | `#FF87C3` | `#7D3358` (0.51) | 3.19, 4.21, 3.82 | `#54233B` (0.67) | 4.72, 6.23, 5.66 |
+| Green | `#384423` | `#9DA58F` (0.47) | 3.16, 4.57, 4.07 | `#C2C7B9` (0.67) | 4.69, 6.77, 6.02 |
+| Red | `#830E0C` | `#D69493` (0.55) | 3.21, 4.79, 4.19 | `#E5BDBC` (0.72) | 4.65, 6.94, 6.07 |
+| Blue | `#093070` | `#7490BD` (0.43) | 3.17, 4.26, 3.88 | `#9DB1D1` (0.60) | 4.73, 6.35, 5.78 |
+| Orange | `#FFA14C` | `#804510` (0.50) | 3.21, 4.11, 3.77 | `#59300B` (0.65) | 4.81, 6.16, 5.64 |
+| Purple and Yellow | `#331C60` | `#9F7C41` (0.50) | 3.15, 3.98, 3.68 | `#C29D2D` (0.68) | 4.73, 5.97, 5.53 |
+| White | `#EDEDED` | `#808081` (0.56) | 3.95, 3.16, 3.37 | `#656566` (0.68) | 5.82, 4.67, 4.97 |
+| Gray | `#3B3B3B` | `#9B9B9B` (0.45) | 3.19, 4.48, 4.03 | `#BCBCBC` (0.63) | 4.67, 6.56, 5.90 |
 
 Custom colors go through the same function and are not checked. Where words sit on a color that can be anything (the Custom tile's name), `NopeRGB.readableInk` gives black or white, whichever has more contrast: at least 4.58:1 whatever the color. A theme other than Standard also sets the light or dark appearance of every screen (light when F is the darker), and the rows, separators and page of `NopeForm` and `NopeList`. The theme drawn is observable (`NopeThemeState`): a view that reads a token is drawn again when the theme changes, without a new identity, so an open sheet stays open. **Switches.** With Standard outside night mode a switch is the system's. In night mode it is drawn by `NightModeSwitch`: on is a filled track with a dark knob, off an outlined track with a red knob. In a theme other than Standard it is drawn the same way in the theme's colors (owner's decision): on is a track in F with a knob in B; off is a 1.5 pt outline in the secondary text color with a knob in F.
 
@@ -166,6 +186,8 @@ Only Standard can be chosen until the Appearance setting is built (issue 138, pa
 
 Pressed state of every custom button: opacity 0.7 and scale 0.97; opacity only with Reduce Motion.
 
+Disabled fill share, `NopeMotion.disabledFillShare`: 0.40, 1.0.0's disabled opacity kept only as the share of the way from the background to `controlFill` that gives `disabledFill`. No control is drawn at an opacity when disabled (see "Disabled controls").
+
 Busy dimming delay, `NopeMotion.busyDimDelay`: 0.5 s, an assumption until checked on a device: that most single photos are saved within it, so the lens row doesn't blink, and that a longer one is dimmed soon enough to read as busy. While a single photo or bracket is taken or saved, the lens controls are disabled at once and drawn dimmed only once the photo has lasted this long; the change then uses `fade` ([lens-while-busy.md](lens-while-busy.md)).
 
 Focus aid linger, `NopeMotion.focusAidLinger`: 3 s, provisional until device check F1 (2 to 5 s). After a tap the focus square and Lock stay this long, then leave together with `fade`. A locked square never fades, and nothing fades while VoiceOver or Switch Control is on, while Lock is pressed or has the keyboard's focus, or in the scrolling layout ([device-feedback-1.0.md](device-feedback-1.0.md), section 5).
@@ -188,7 +210,7 @@ All through `sensoryFeedback`. Existing: shutter `.impact`; saved `.impact(weigh
 
 A control that has nothing to do because its result is already in place is shown selected (the selected trait, and a check mark or the selected fill), at full contrast; dimming is kept for a control that can't be used now, and is never the only sign. Use the Whole Range in Bracket Settings, Reset on the exposure dial and Auto on a manual dial follow it ([device-feedback-1.0.md](device-feedback-1.0.md), decision 7).
 
-States for every custom type: normal, pressed, selected, disabled (opacity 0.4), night mode (on filled red with black label; off outlined in `nightOutline`), Increase Contrast (outline added to every unselected control), Button Shapes (already shapes; no change), and the largest text sizes (the label wraps or the Large Content Viewer shows it).
+States for every custom type: normal, pressed, selected, disabled (the disabled color on `disabledFill`, below; never an opacity), night mode (on filled red with black label; off outlined in `nightOutline`), Increase Contrast (outline added to every unselected control), Button Shapes (already shapes; no change), and the largest text sizes (the label wraps or the Large Content Viewer shows it).
 
 **Quiet icon button (issue 120, [release-1.1.md](release-1.1.md) section 1).** `NopeIconButtonStyle(prominence: .quiet)`, used only by Show Controls in clean view, where its spot is always on the solid row or column. `NopeControlAppearance.resolve(prominence: .quiet)` gives its four states; pressed is the shared press effect on each.
 
@@ -200,3 +222,28 @@ States for every custom type: normal, pressed, selected, disabled (opacity 0.4),
 | Night mode with Increase Contrast | none | `label` (`#FF0000` under the multiply) | 5.25:1 |
 
 A symbol and its ring are held to 3:1 (WCAG 2.2, 1.4.11). The normal gray keeps 4.5:1, so the measured value in a screenshot stays above 3:1 after anti-aliasing. In a theme other than Standard the ring and symbol are the palette's secondary text, at least 4.5:1 on the theme's background (4.54:1 at the least, in Red); night mode draws with Standard in every theme.
+
+## Disabled controls
+
+Issue 142, decision 51 ([release-1.1.md](release-1.1.md), 18.1; figure [disabled-contrast.svg](release-1.1/disabled-contrast.svg)). A disabled control is never drawn at an opacity. Its text and symbols take one disabled color, which keeps at least **3:1** against whatever is directly behind it (the background, a row of a settings page, or its own dimmed fill), in normal colors and in night mode; with Increase Contrast, outside night mode, at least **4.5:1**. The values are worked out with a margin of 0.15 above each floor (3.15:1 and 4.65:1), so a measurement from a screenshot, which reads a little lower after anti-aliasing, still passes. A disabled control keeps the not-enabled trait and its reason in words where there is one (a caption such as "No RAW", a footer, a VoiceOver hint): never color alone.
+
+| Token | Standard | Night mode, as shown | In a theme |
+| --- | --- | --- | --- |
+| `disabledLabel` | `#6B6B6B`: 3.94:1 on black, 3.20:1 on a row, 3.46:1 on the dimmed fill | `#C80000` (`nightDisabledLabelUnderMultiply`, `Color(white: 0xC8 / 255)` under the red multiply): 3.46:1 on black, 3.29:1 on a night row, 3.42:1 on the night dimmed fill | The palette's disabled color |
+| `disabledLabelHighContrast` | `#878787`: 5.85:1, 4.74:1 and 5.13:1 | `#C80000`, unchanged: in red on black there is no room for both a higher floor and a visible difference from enabled | The palette's Increase Contrast disabled color |
+| `disabledFill` | `#141414`: `controlFill` 0.40 of the way from the background | `#080000` (`nightDisabledFillUnderMultiply`, `Color(white: 0x08 / 255)`): the night fill `#140000`, the same share | The palette's disabled fill |
+
+Each kind of control, disabled (`NopeControlAppearance.disabled`; with Increase Contrast every `disabledLabel` below is `disabledLabelHighContrast`):
+
+| Control | Fill | Text and symbols | Outline |
+| --- | --- | --- | --- |
+| A capsule, an icon button, a lens, a Q tile, a pill, not selected | `disabledFill` | `disabledLabel` | None; with Increase Contrast, 1 pt in the disabled color |
+| The same, selected or on | `disabledLabel` | The background color (`selectedLabel`): the same ratio, 3.94:1 in Standard | As above |
+| Words without a fill (a drive word that is not selected) | None | `disabledLabel` | None |
+| A caption under a control ("No RAW") | None | `disabledLabel` | None |
+| The shutter | None | Ring and disc in `disabledLabel` | None |
+| A destructive button (Stop) that cannot be used | `disabledFill` | `disabledLabel`, not red | As the first row |
+| Night Mode's own switch (`NightModeSwitch`), and the switch a theme draws | Track in the disabled fill | Label, knob and track outline in the disabled color | The track's outline |
+| A row of a settings page or sheet that the system draws | The row, unchanged | The name in `disabledLabel` (`nopeRowLabel()`); the explanation under it keeps the secondary color, because it is the reason. The system's switch, menu arrows and chevron keep the system's disabled drawing; a row the app draws as a button uses `NopeRowButtonStyle`, which, unlike `.plain`, doesn't fade a disabled row | None |
+
+Nothing else about a disabled control changes: its trait, its reason, its size and place, and the delay before the lens buttons dim during a short wait (`busyDimDelay`). Never disabled: warnings and the filled chips, Show Controls, and the theme tiles. The UI tests measure every disabled state (`DisabledContrastUITests`) against these floors.

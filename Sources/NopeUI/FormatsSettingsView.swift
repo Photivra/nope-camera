@@ -102,8 +102,11 @@ struct FormatsSettingsView: View {
         } label: {
             HStack {
                 VStack(alignment: .leading, spacing: NopeSpace.xxs) {
+                    // Disabled (not on this device, or the last format, which can't be turned
+                    // off), the name takes the disabled color; the caption is the reason and
+                    // keeps the secondary color (issue #142).
                     Text(verbatim: Self.name(of: format))
-                        .foregroundStyle(isAvailable ? .primary : .secondary)
+                        .nopeRowLabel()
                     if let caption = caption(for: format, isAvailable: isAvailable) {
                         caption
                             .font(.footnote)
@@ -113,13 +116,14 @@ struct FormatsSettingsView: View {
                 Spacer()
                 if isSelected {
                     Image(systemName: "checkmark")
-                        .foregroundStyle(.tint)
+                        .nopeRowLabel(enabledStyle: AnyShapeStyle(.tint))
                         .accessibilityHidden(true)
                 }
             }
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        // Not `.plain`, which fades a disabled row: the disabled color replaces that.
+        .buttonStyle(NopeRowButtonStyle())
         .disabled(!isAvailable || (isSelected && !settings.canTurnOff(format, deviceSupportsBayerRAW: deviceSupportsBayerRAW)))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
