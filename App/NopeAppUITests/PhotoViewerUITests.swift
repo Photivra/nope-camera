@@ -549,6 +549,37 @@ extension NopeAppUITests {
         XCTAssertFalse(nightStatus(day).exists)
     }
 
+    // MARK: - Photo Details on iPad (issue #140)
+
+    /// On iPad, while Photo Details is open as a sheet beside the viewer, the viewer's facts and
+    /// buttons are hidden and only the photo stays (owner's choice B, 2026-12-05), upright and
+    /// sideways; they return when Photo Details closes. The audit of the open sheet runs without
+    /// the 1.0.0 exception, in testDetailsOnIPad and testDetailsSideways too.
+    @MainActor
+    func testIPadDetailsHidesTheViewersFactsAndButtons() throws {
+        guard isPad else { throw XCTSkip("On iPhone Photo Details covers the viewer.") }
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            let app = launch("noRAW", extraArguments: Self.signingOn)
+            takeViewerPhoto(app)
+            let photo = openViewer(app)
+            let close = app.buttons["Close"]
+            XCTAssertTrue(close.exists, "\(orientation.rawValue): no Close before Photo Details")
+            app.buttons["Photo Details"].tap()
+            XCTAssertTrue(app.navigationBars["What's in This Photo"].waitForExistence(timeout: 10))
+            settle()
+            XCTAssertTrue(photo.exists, "\(orientation.rawValue): the photo left")
+            XCTAssertFalse(close.exists, "\(orientation.rawValue): Close shows beside Photo Details")
+            XCTAssertFalse(app.buttons["Photo Details"].exists, "\(orientation.rawValue): Photo Details shows beside its sheet")
+            XCTAssertFalse(element(app, containing: "Processed · ").exists, "\(orientation.rawValue): the facts show beside Photo Details")
+            try audit(app, checksDynamicType: false, checksContrast: false)
+            app.buttons["Done"].firstMatch.tap()
+            XCTAssertTrue(close.waitForExistence(timeout: 10), "\(orientation.rawValue): Close didn't return")
+            app.terminate()
+        }
+        XCUIDevice.shared.orientation = .portrait
+    }
+
     // MARK: - Close where Last Photo was (issue #143)
 
     /// Asserts that Close in the viewer has Last Photo's frame on the camera, within half a point

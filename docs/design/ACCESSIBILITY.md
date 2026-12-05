@@ -140,6 +140,7 @@ Opening moves focus to the photo. Closing returns it to Last Photo and posts a s
 - The app does not describe what a photo shows. The element has the image trait, so the system's own image descriptions work where a person has them on.
 - A change of page announces the new label and value. A photo that arrives while the viewer is open is announced with its save sentence, as on the camera; the photo's label then reads the new count.
 - With the controls hidden the photo is still the first element, and its action reads Show Controls. Close, Photo Details and Open in Photos are not reachable until the controls are shown; Escape still closes.
+- On iPad (a regular-width window), while Photo Details is open as a sheet beside the viewer, the viewer's facts and buttons are hidden and only the photo stays behind the sheet: iOS ignores accessibility hiding on the view under a sheet, so text left beside it would be text VoiceOver can't reach (issue #140). They return when Photo Details closes.
 - Last Photo on the camera: label Last Photo, value the save sentence, hint "Shows the photo." Actions Open in Photos and Photo Details stay, so both are one action away without opening the viewer. The touch and hold menu is removed.
 
 ### Voice Control

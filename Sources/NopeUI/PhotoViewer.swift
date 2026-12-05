@@ -942,8 +942,12 @@ struct PhotoViewerScreen: View {
             isRegularSize: CameraLayout.isRegularSize(horizontal: horizontalSizeClass, vertical: verticalSizeClass))
     }
 
-    /// Whether the controls are shown.
-    private var showsControls: Bool { !hidesControls }
+    /// Whether the controls are shown: not after a tap hid them, and not while Photo Details is
+    /// open in a regular-width window (iPad), where the system sheet leaves the viewer beside it.
+    /// There only the photo stays behind the sheet: the facts and the buttons are hidden, so no
+    /// text shows beside it that VoiceOver can't reach (iOS ignores accessibility hiding on the
+    /// view under a sheet; issue #140, owner's choice B, 2026-12-05).
+    private var showsControls: Bool { !hidesControls && !(showsDetails && horizontalSizeClass == .regular) }
 
     /// Where Close goes: Last Photo's place on the camera (issue #143), or `nil` for the viewer's
     /// own places (the scrolling arrangement, or before Last Photo's frame is known).

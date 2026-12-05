@@ -35,7 +35,16 @@ Built on the released fix `fff3991`, already in `int-1.1.0`.
 - **`NopeUI/CaptureFeedback.swift`:** `PhotosNotOpenedMessage` (the viewer's line and the camera's banner, with the warning outline and symbol; Night Mode red) and `CameraPhotosNotOpenedBanner`. `\.photosOpenStatus` (public). Each failure is announced once.
 - **`Honesty.xcstrings`:** "Photos couldn't be opened." with its translator comment.
 
-### #140: Photo Details on iPad: not built (see "Open")
+### #140: Photo Details on iPad (owner's choice B, 2026-12-05)
+
+- **`PhotoViewer.swift`:** in a regular-width window, while Photo Details is open as the system sheet, the viewer's facts and buttons are hidden (`hidden()`, as when a tap hides the controls); only the photo stays behind the sheet. iOS ignores accessibility hiding on the view under a sheet, so this is what keeps text VoiceOver can't reach from showing beside it.
+- **The 1.0.0 audit exception is removed:** `isViewerTextBesideIPadDetails` in `NopeAppUITests.swift` and its entry in `docs/TESTING.md`. `testDetailsOnIPad` and `testDetailsSideways` audit the open sheet without it; new `testIPadDetailsHidesTheViewersFactsAndButtons` (upright and sideways: the photo stays, Close, Photo Details and the facts are gone, the audit passes, Close returns after Done).
+- `ACCESSIBILITY.md`, "Last Photo viewer": a line for it.
+
+### The sideways hang (`testDetailsSideways`, on `int-1.1.0` since #175/#176)
+
+- **Cause:** the iPhone camera laid out sideways under the viewer. `SystemBarsModifier` remembered an inset of 62 points for the sideways window size from a measurement taken during the turn ("with the bar showing", so the larger is kept), then added 18 points (62 less the current 44) above the camera. With that padding it measured a different size (874 by 409, top 35), where it remembered 35 and added nothing, which measured 874 by 402 again: one layout pass that never ended. Logged in the app on the iPhone 17 Pro simulator, iOS 27.2; it hung on a build of `edbee091` too.
+- **Fix, `NopeCore/SystemBarsRule.swift`:** `KeptTopInset.keptInset(borrowing:)` keeps no inset in a vertically compact window: iOS shows no status bar there, so there is nothing to keep. Unit test `compactHeightKeepsNothing`. `testDetailsSideways` passes.
 
 ### Night Mode's bars in the viewer (Z's hand-off, #176)
 
@@ -54,21 +63,15 @@ Built on the released fix `fff3991`, already in `int-1.1.0`.
 - **`scripts/ui-test-shards.txt`:** the new UI tests (`PhotoViewerUITests`): `testViewerNightModeHidesTheStatusBarAndShowsTheNightStatus`, `testViewerCloseIsWhereLastPhotoWas`, `testLockScreenViewerCloseIsWhereLastPhotoWas`, `testViewerSwipeInterruptedByAPinchStaysInPlace`, `testViewerCanceledSwipeReturnsTheViewerAndItsDimming`, `testViewerSidewaysDragStaysInPlace`, `testPhotosCouldNotBeOpenedInTheViewerAndOnTheCamera`, `testPhotosCouldNotBeOpenedInNightModeIsRed`.
 - **`docs/TESTING.md`:** the three Debug launch arguments above.
 - **`docs/design/screens/`:** the viewer figures, for the moved Close and the message line.
-- **R:** the audit exception for #140 stays until #140 is decided.
+- **Design pass, `docs/design/release-1.1.md`:** amend section 20 (the system sheet is kept; on iPad the viewer's facts and buttons hide while Photo Details is open, in place of the card); section 21 (the camera's "Photos couldn't be opened." banner has Dismiss); section 7.7 (G's string 106 sits above the actions with the other messages, not under the controls, so Close never moves). All three are owner decisions of 2026-12-05.
 
 ## Open
 
-1. **#140.** A probe on the iPad simulator (iOS 27.2) showed that the audit's "Potentially inaccessible text" finding comes from the viewer's text being visible beside the modal, not from the sheet. The design's card over a dimmed, visible viewer fails the audit the same way; only hiding the viewer's text passes. Options:
-   - **B (recommended):** keep the system sheet, and on iPad hide the viewer's facts and buttons while Photo Details is open. Both audit tests pass. The photo element stays beside the sheet; whether VoiceOver can reach it is a device check.
-   - A: build the card as designed and also hide the viewer's facts and buttons.
-2. The camera's banner has Dismiss (recommended: keep).
-3. In the column the messages sit above the buttons, centered, and the buttons scroll when they don't fit (recommended: as built).
-4. G's share line moved above the actions so Close never moves (recommended: as built).
-5. **The viewer's audit in Night Mode with a battery reading** (iPhone only) reports "Potentially inaccessible text" with no element. The camera's audit with the same reading passes; the viewer's tree shows the indicator as one element with the time and battery in its label. `testViewerNightModeHidesTheStatusBarAndShowsTheNightStatus` doesn't audit for now; `testViewerNightModeIsAllRed` audits the viewer in Night Mode without a battery reading. Recommended: R or Z look at it with the #140 audit exception (the same kind of finding).
-6. **Failing on the base too (not from this group), for the integrator:**
-   - `testDetailsSideways` (iPhone): the app never goes idle after the viewer opens sideways. It hangs the same way on a build of `edbee091` (it passed there twice earlier, then hung). A sample of the hung app shows one layout pass that doesn't end, with the camera's `SystemBarsModifier` setting its `keptTopInset` inside it.
-   - `testAuditBehindIPadSettingsLeavesTheCameraInPlace` (iPad): "the row left the popover during the audit", on this branch and on a build of `edbee091`.
-7. Not testable here: the announcement (XCTest can't hear it); a drag that turns sideways mid-way (XCTest drags in one straight line; unit tests cover the rule); iPhone sideways against the camera's column (the camera turns with the device).
+1. Decided 2026-12-05: #140 option B (built); the banner's Dismiss and G's line above the actions are kept (design amendments above).
+2. In the column the messages sit above the buttons, centered, and the buttons scroll when they don't fit (recommended: as built).
+3. **For R: the viewer's audit in Night Mode with a battery reading** (iPhone only). Test `testViewerNightModeHidesTheStatusBarAndShowsTheNightStatus` (`PhotoViewerUITests.swift`), launched with `noRAW`, signing on, Night Mode in the viewer and `-NopeSimulatedDeviceStatus battery45`; `try audit(night)` with the viewer open failed with "Potentially inaccessible text: no element". Without the battery argument (simulated clock only) the same audit passes, and so does the camera's with both. The viewer's tree shows the indicator as one element, "5:16 PM, battery 45 percent", with the time and "45%" as its children. The test doesn't audit for now (a comment says why); `testViewerNightModeIsAllRed` audits the viewer in Night Mode without a battery reading.
+4. **For R:** `testAuditBehindIPadSettingsLeavesTheCameraInPlace` (iPad, the Settings popover): "the row left the popover during the audit", on this branch and on a build of `edbee091`.
+5. Not testable here: the announcement (XCTest can't hear it); a drag that turns sideways mid-way (XCTest drags in one straight line; unit tests cover the rule); iPhone sideways against the camera's column (the camera turns with the device).
 
 ## Tests
 

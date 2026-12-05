@@ -274,6 +274,12 @@ public struct KeptTopInset: Equatable, Sendable {
         // for an inset borrowed from another screen: on a phone with a Dynamic Island the inset
         // stays with the bar hidden, and adding the borrowed one would move the first layout.
         guard windowSize != nil else { return currentInset }
+        // In a vertically compact window (an iPhone held sideways) iOS shows no status bar, so
+        // there is no bar's inset to keep. An inset remembered there comes from a measurement
+        // taken during a turn, and adding it fed back: the iPhone camera laid out sideways under
+        // the Last Photo viewer measured another size with the inset added, remembered a smaller
+        // one there, dropped it, and so on, and the app never went idle (`testDetailsSideways`).
+        guard !isCompactHeight else { return currentInset }
         return max(insetWithStatusBar(borrowing: borrowing) ?? currentInset, currentInset)
     }
 
