@@ -258,6 +258,19 @@ public enum LightMeter {
     }
 }
 
+/// Where the camera meters, for the outline over the Light Meter page's live picture (issue
+/// #184; `docs/design/release-1.1.md`, 36.3).
+///
+/// It says where, not how large: iOS does not report the size of its default metering region,
+/// and the spot is the smallest region the lens allows, not a one-degree spot (36.1).
+public enum MeteredArea: Equatable, Sendable {
+    /// The whole frame (Metering: Whole Frame).
+    case wholeFrame
+    /// A region at a point of the picture, 0 to 1 across and down as drawn: the center for
+    /// Center and Spot, or the tapped point while auto exposure follows a tap.
+    case region(at: FramePoint, isSmallest: Bool)
+}
+
 /// The Light Meter's reading (issue #184): the exposure the camera used, its offset from the
 /// meter, and the scene's exposure value worked out from them (``LightMeter``).
 public struct MeterReading: Equatable, Sendable {
@@ -440,5 +453,22 @@ extension ManualControlsModel {
     public func meterSuggestions(for reading: MeterReading) -> [MeterSuggestion] {
         guard let lens else { return [] }
         return LightMeter.suggestions(for: reading, settings: settings, lens: lens)
+    }
+
+    /// Where the camera meters now (``MeteredArea``), by the same rule the hardware follows
+    /// (``DeviceControls/init(settings:lens:assist:)``): a tapped point that auto exposure
+    /// follows replaces the metering region; otherwise the Metering setting. `nil` before the
+    /// lens is known.
+    public var meteredArea: MeteredArea? {
+        guard let lens else { return nil }
+        let controls = DeviceControls(settings: settings, lens: lens, assist: assist)
+        if let focusTarget, controls.pointOfInterest?.exposes == true {
+            return .region(at: focusTarget.viewfinderPoint, isSmallest: false)
+        }
+        switch controls.metering {
+        case .wholeFrame: return .wholeFrame
+        case .center: return .region(at: .center, isSmallest: false)
+        case .spot: return .region(at: .center, isSmallest: true)
+        }
     }
 }

@@ -5,8 +5,9 @@ import SwiftUI
 /// `release-1.1/light-meter.html`), pushed inside Pro Tools from its Light Meter row. Q has no
 /// tile for it (plan, decision 59).
 ///
-/// It shows the scene's exposure value from the camera's own exposure reading
-/// (`ManualControlsModel.meterReading`), with Hold; the Metering setting itself; For
+/// It shows the live picture with the metered area outlined (the camera screen's own
+/// viewfinder, ``LivePicture``), and the scene's exposure value from the camera's own exposure
+/// reading (`ManualControlsModel.meterReading`), with Hold; the Metering setting itself; For
 /// This Photo, the manual values that would bring the meter to 0, each with Use; For Another
 /// Camera, a shutter or an aperture worked out for an ISO; and What This Measures, its limits in
 /// plain words. It reads the model's reading and makes no hardware call of its own; it adds no
@@ -16,7 +17,7 @@ import SwiftUI
 /// | --- | --- |
 /// | Full auto (no manual shutter or ISO) | The reading, Metering, For Another Camera, What This Measures |
 /// | A manual shutter or ISO | The same, with For This Photo above For Another Camera |
-/// | Held | The reading and every value from it stay; "Held" beside it; the button reads Resume |
+/// | Held | The reading and every value from it stay; "Held" beside it; the button reads Resume; the picture keeps running |
 /// | Out of range | "Too dark to meter" or "Too bright to meter" with the warning symbol, and no number; neither section |
 /// | The camera is not running | The camera's own message (``SessionStatusView``), no reading, neither section |
 ///
@@ -37,6 +38,13 @@ struct LightMeterSheet: View {
 
     /// Whether night mode is on, for the privacy cover's mark.
     @Environment(\.isNightMode) private var isNightMode
+
+    /// Makes the live picture from the camera's preview source, or `nil` outside the camera
+    /// screen (previews and tests).
+    @Environment(\.livePicture) private var livePicture
+
+    /// The page's size, for the picture's shape and height.
+    @State private var pageSize = CGSize.zero
 
     /// Creates the page.
     ///
@@ -77,11 +85,15 @@ struct LightMeterSheet: View {
             }
             Section {
                 LightMeterText.whatThisMeasures
+                    .accessibilityIdentifier("lightMeterLimits")
                 LightMeterText.accuracy
+                    .accessibilityIdentifier("lightMeterAccuracy")
             } header: {
                 Text("What This Measures", bundle: .module, comment: "Light Meter page: heading over what the meter measures and its limits.")
+                    .accessibilityIdentifier("lightMeterWhatThisMeasures")
             }
         }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { pageSize = $0 }
         .navigationTitle(LightMeterText.title)
         .navigationBarTitleDisplayMode(.inline)
         .privacyCover(.lightMeter, isNightMode: isNightMode)
@@ -99,6 +111,7 @@ struct LightMeterSheet: View {
             }
         } else if let shown {
             Section {
+                picture
                 switch shown.range {
                 case .within:
                     exposureValueRow(shown)
@@ -107,6 +120,26 @@ struct LightMeterSheet: View {
                 }
                 holdButton
             }
+        }
+    }
+
+    /// The live picture with the metered area outlined (36.3). It keeps running while the
+    /// reading is held. The whole frame is shown, upright, in the camera screen's shape, at most
+    /// a third of the page high; night mode's red reaches it with the rest of the page. Hidden
+    /// from assistive technologies, as the camera's viewfinder is.
+    @ViewBuilder private var picture: some View {
+        if let livePicture, let source = model.previewSource {
+            livePicture.make(source)
+                .overlay { MeteredAreaOutline(area: manual.meteredArea) }
+                .aspectRatio(CameraLayout.pictureAspectRatio(in: pageSize), contentMode: .fit)
+                .clipped()
+                .frame(maxWidth: .infinity, maxHeight: max(pageSize.height / 3, 1))
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(NopeColor.viewfinderPlaceholder)
+                // The picture is laid out left to right in every language, as on the camera.
+                .environment(\.layoutDirection, .leftToRight)
+                .accessibilityIgnoresInvertColors()
+                .accessibilityHidden(true)
         }
     }
 
@@ -400,5 +433,52 @@ enum LightMeterText {
     static func use(_ suggestion: MeterSuggestion) -> String {
         let value = MeterText.spokenValue(suggestion.value, of: suggestion.control)
         return String(localized: "Use \(value)", bundle: .module, comment: "VoiceOver name of a Use button on the Light Meter page: sets the suggested value, spoken in full, such as Use 1/640 second or Use ISO 160.")
+    }
+}
+
+/// Makes the live viewfinder from the camera's preview source, for the Light Meter page's
+/// picture (issue #184). ``CameraScreen`` provides its own viewfinder here.
+struct LivePicture {
+    /// Makes the viewfinder.
+    let make: (any CameraPreviewSource) -> AnyView
+}
+
+extension EnvironmentValues {
+    /// The camera screen's live viewfinder, for the Light Meter page; `nil` elsewhere.
+    @Entry var livePicture: LivePicture?
+}
+
+/// The outline of the metered area over the Light Meter page's picture (`MeteredArea`): the
+/// picture's edge for Whole Frame, or a square at the point the camera meters. The square shows
+/// where, not how large: iOS does not report the size of its default region, and Spot, the
+/// smallest region the lens allows, is drawn smaller than Center only to tell them apart.
+struct MeteredAreaOutline: View {
+    /// Where the camera meters, or `nil` before the lens is known.
+    let area: MeteredArea?
+
+    /// The square's side as a share of the picture's shorter side.
+    static func side(isSmallest: Bool) -> CGFloat { isSmallest ? 0.12 : 0.24 }
+
+    /// The outline, white with a dark edge so it shows on any scene.
+    var body: some View {
+        GeometryReader { proxy in
+            let size = proxy.size
+            switch area {
+            case .wholeFrame:
+                Rectangle()
+                    .strokeBorder(NopeColor.pictureGuide, lineWidth: NopeSize.quietOutline)
+                    .padding(NopeSpace.xs)
+            case .region(let point, let isSmallest):
+                let side = min(size.width, size.height) * Self.side(isSmallest: isSmallest)
+                Rectangle()
+                    .stroke(NopeColor.pictureGuide, lineWidth: NopeSize.quietOutline)
+                    .frame(width: side, height: side)
+                    .position(x: point.x * size.width, y: point.y * size.height)
+            case nil:
+                EmptyView()
+            }
+        }
+        .shadow(color: NopeColor.pictureGuideEdge.opacity(0.7), radius: 1)
+        .allowsHitTesting(false)
     }
 }

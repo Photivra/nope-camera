@@ -389,4 +389,28 @@ struct LightMeterTests {
         await model.send(.manual(.setValue(.iso, 400)))
         #expect(model.manual.showsMeterScale)
     }
+
+    // MARK: - The metered area
+
+    @Test("The metered area follows the Metering setting, and a tapped point while auto exposure follows it")
+    func meteredArea() async throws {
+        let backend = ScriptedManualBackend(lenses: [AutoFixtures.wide])
+        let model = CameraModel(backend: backend, saver: CameraModelTests.saver())
+        #expect(model.manual.meteredArea == nil)
+        await model.send(.start)
+        #expect(model.manual.meteredArea == .region(at: .center, isSmallest: false))
+        await model.send(.manual(.setEnabled(true)))
+        await model.send(.manual(.setMetering(.spot)))
+        #expect(model.manual.meteredArea == .region(at: .center, isSmallest: true))
+        await model.send(.manual(.setMetering(.wholeFrame)))
+        #expect(model.manual.meteredArea == .wholeFrame)
+        // A tap replaces the region while auto exposure follows it.
+        let point = FramePoint(x: 0.3, y: 0.6)
+        await model.send(.auto(.focusAndExpose(at: point)))
+        #expect(model.manual.meteredArea == .region(at: point, isSmallest: false))
+        // With a manual shutter and ISO the tap only focuses; the camera meters the region.
+        await model.send(.manual(.setValue(.shutter, 1.0 / 250)))
+        await model.send(.manual(.setValue(.iso, 400)))
+        #expect(model.manual.meteredArea == .wholeFrame)
+    }
 }

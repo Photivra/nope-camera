@@ -59,6 +59,12 @@ struct Viewfinder: View {
 /// (`AVCaptureConnection.automaticallyAdjustsVideoMirroring`); saved photos aren't mirrored.
 /// `CaptureSessionPreviewSource.connect(_:)` attaches the session and rotates the layer with
 /// `AVCaptureDevice.RotationCoordinator`.
+///
+/// Each session has one preview layer (``SharedPreviewLayer``), whatever the number of these
+/// views: the camera screen's viewfinder and the Light Meter page's picture (issue #184) show
+/// the same layer, moved to whichever of them came on screen last. A second layer would add a
+/// connection to the running session, and attaching one on the main thread froze the camera
+/// (see `CameraScreen`).
 struct CameraPreviewView: UIViewRepresentable {
     /// The preview handle whose session to show.
     let source: CaptureSessionPreviewSource
@@ -70,24 +76,123 @@ struct CameraPreviewView: UIViewRepresentable {
         self.source = source
     }
 
-    /// Creates the layer-backed view and connects it to the session.
+    /// Creates a host for the session's shared preview layer.
     ///
     /// - Parameter context: The representable context.
-    func makeUIView(context: Context) -> PreviewLayerView {
+    func makeUIView(context: Context) -> PreviewHostView {
+        PreviewHostView(source: source)
+    }
+
+    /// Follows a new preview handle, and reconnects the layer if the session changed.
+    ///
+    /// - Parameters:
+    ///   - view: The host.
+    ///   - context: The representable context.
+    func updateUIView(_ view: PreviewHostView, context: Context) {
+        view.source = source
+    }
+}
+
+/// A view that shows its session's shared preview layer while it is the newest such view on
+/// screen (``SharedPreviewLayer``).
+final class PreviewHostView: UIView {
+    /// The preview handle whose layer to show.
+    var source: CaptureSessionPreviewSource {
+        didSet { SharedPreviewLayer.hostsChanged(for: source) }
+    }
+
+    /// Creates a host.
+    ///
+    /// - Parameter source: The preview handle whose layer to show.
+    init(source: CaptureSessionPreviewSource) {
+        self.source = source
+        super.init(frame: .zero)
+        backgroundColor = .black
+        clipsToBounds = true
+    }
+
+    /// Not used: the host is made in code.
+    ///
+    /// - Parameter coder: The coder.
+    required init?(coder: NSCoder) {
+        nil
+    }
+
+    /// Takes the layer when it comes on screen, and hands it back when it leaves.
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        SharedPreviewLayer.hostMoved(self)
+    }
+
+    /// Shows the layer's view, filling the host.
+    ///
+    /// - Parameter view: The shared preview layer's view.
+    func adopt(_ view: PreviewLayerView) {
+        // A layer of an earlier handle this host showed is no longer wanted here.
+        for case let other as PreviewLayerView in subviews where other !== view { other.removeFromSuperview() }
+        guard view.superview !== self else { return }
+        view.frame = bounds
+        addSubview(view)
+    }
+}
+
+/// The one preview layer of each capture session, and the hosts that show it.
+///
+/// Moving a layer between views changes no capture connection: the layer keeps its session,
+/// rotation and mirroring. The newest host in a window shows it; when that host leaves, the
+/// layer goes back to the one before (the camera screen's, under a full-screen cover, comes
+/// back with the camera screen).
+@MainActor
+enum SharedPreviewLayer {
+    /// The layer view of each preview handle; an entry goes with its handle.
+    private static let views = NSMapTable<CaptureSessionPreviewSource, PreviewLayerView>.weakToStrongObjects()
+
+    /// The hosts, oldest first; a host moves to the end each time it comes on screen.
+    private static let hosts = NSHashTable<PreviewHostView>.weakObjects()
+
+    /// The order hosts came on screen, for ``hosts``, which keeps none.
+    private static var order: [ObjectIdentifier] = []
+
+    /// The layer view for a preview handle, made and connected the first time.
+    ///
+    /// - Parameter source: The preview handle.
+    /// - Returns: The layer view.
+    static func view(for source: CaptureSessionPreviewSource) -> PreviewLayerView {
+        if let view = views.object(forKey: source) {
+            if view.previewLayer.session !== source.session { source.connect(view.previewLayer) }
+            return view
+        }
         let view = PreviewLayerView()
         view.previewLayer.videoGravity = .resizeAspect
         view.backgroundColor = .black
+        view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         source.connect(view.previewLayer)
+        views.setObject(view, forKey: source)
         return view
     }
 
-    /// Reconnects the layer if the session changed.
+    /// Records that a host came on screen or left, and gives the layer to the newest host on
+    /// screen.
     ///
-    /// - Parameters:
-    ///   - view: The view.
-    ///   - context: The representable context.
-    func updateUIView(_ view: PreviewLayerView, context: Context) {
-        if view.previewLayer.session !== source.session { source.connect(view.previewLayer) }
+    /// - Parameter host: The host.
+    static func hostMoved(_ host: PreviewHostView) {
+        let id = ObjectIdentifier(host)
+        order.removeAll { $0 == id }
+        hosts.add(host)
+        if host.window != nil { order.append(id) }
+        hostsChanged(for: host.source)
+    }
+
+    /// Gives a handle's layer to the newest of its hosts in a window, if any.
+    ///
+    /// - Parameter source: The preview handle.
+    static func hostsChanged(for source: CaptureSessionPreviewSource) {
+        let live = hosts.allObjects.filter { $0.window != nil && $0.source === source }
+        order.removeAll { id in !hosts.allObjects.contains { ObjectIdentifier($0) == id } }
+        let newest = live.max { a, b in
+            (order.firstIndex(of: ObjectIdentifier(a)) ?? -1) < (order.firstIndex(of: ObjectIdentifier(b)) ?? -1)
+        }
+        newest?.adopt(view(for: source))
     }
 }
 

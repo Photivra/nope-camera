@@ -24,9 +24,14 @@ No setting, no flag, no Q tile. Nothing is written to a photo; no metadata chang
 - **`ManualControlsList.swift`:** `MeterRow`, "Meter" with the number, the same VoiceOver words, last in the list at accessibility sizes.
 - **Debug only:** `App/NopeApp/DebugTools/SimulatedMeterReading.swift` (new) and three scenarios in `SimulatedCameraLaunch.swift` (`lightMeter`, `lightMeterDark`, `lightMeterInterrupted`): simulated readings only; the page is reached through its real row.
 
-## Open question (not built)
+## The live picture on the page
 
-**The live picture on the page.** The design draws the reading "over the live picture with the metered area outlined" (36.3). Pro Tools is a full-screen cover over the camera, so the page would need a second `AVCaptureVideoPreviewLayer`. `CaptureSessionPreviewSource` keeps only the last connected layer for rotation and tap-to-focus point conversion, and `CameraScreen` documents that a new preview layer froze the camera; a second layer would need changes in `NopeCapture`, `CameraScreen`/`CameraReadyView` (not LM's files) and a device check. Built without the picture; the privacy cover is still applied to the page. **Recommended:** ship 1.1.0 without the live picture (the reading is the camera's own; no outline), and drop it from the design, or move it to a later release with its own device check.
+Built as designed (36.3): the page shows the live picture above the reading, with the metered area outlined, and it keeps running while the reading is held. The privacy cover is drawn over it.
+
+- **No second preview layer.** Each capture session has one `AVCaptureVideoPreviewLayer` (`SharedPreviewLayer` in `App/NopeApp/Camera/CameraPreviewView.swift`). It moves to whichever host view came on screen last: the Light Meter page while it is open, and the camera screen's viewfinder again when the page closes. Moving a layer between views changes no capture connection. `CaptureSessionPreviewSource`, the session and the outputs are unchanged. `CameraScreen` gives its viewfinder to the page through the environment (`livePicture`, one line).
+- **The outline** (`MeteredArea` in `NopeCore`) follows the rule the hardware follows. A tapped point that auto exposure follows replaces the region. Otherwise the outline follows Metering: the whole frame, or a square at the center for Center and Spot. The square shows where the camera meters, not how large the region is, because iOS does not report the size of its default region. Spot is drawn smaller than Center only to tell the two apart.
+- **Night mode:** the picture on the page is red, like the rest of the page. The camera screen's Red Viewfinder setting does not apply here.
+- **Device check (new):** on a device, open the Light Meter page and close it again several times, in portrait and landscape. The picture runs on the page, and the camera's viewfinder comes back upright, with tap to focus at the right point. The Simulator has no camera, so the UI tests see the simulated picture, not the shared layer.
 
 ## Hand-offs to the integrator
 
@@ -37,7 +42,8 @@ No setting, no flag, no Q tile. Nothing is written to a photo; no metadata chang
 - **docs/api:** not regenerated: `scripts/check-docs.sh --write` stops on DocC warnings in other groups' files (`AboutScreen.swift`, `AccessibilitySettingsView.swift`, `DesignTokens.swift`, `DriveStrip.swift`, `EdgeFade.swift`, `PrivacyCover.swift`). LM's own files have no warnings. Regenerate at integration.
 - **docs/ARCHITECTURE.md** (K's): add `LightMeter`, `MeterReading`, `MeterSuggestion`, `OtherCameraResult`, `LightMeterCalculator` to the `NopeCore` row.
 - **llms.txt:** `scripts/check-repo.sh` already fails on the notes files not listed (S, T1, V, …); add LM.md with them.
-- **`scripts/ui-test-shards.txt`:** the ten new tests are added with estimated times.
+- **`scripts/ui-test-shards.txt`:** the eleven new tests are added with estimated times.
+- **Other groups' files touched for the picture:** `Sources/NopeUI/CameraScreen.swift` (one environment line) and `App/NopeApp/Camera/CameraPreviewView.swift` (the shared preview layer).
 
 ## Tests
 
@@ -48,3 +54,10 @@ Results on the Mac (iOS 27.2 SDK):
 - `check-architecture`, `check-security`, `check-localization`, `check-manual`, `ui-test-shards check`: pass. `check-repo` fails only on notes files missing from llms.txt (see hand-offs).
 - UI tests, iPhone simulator: the 10 `LightMeterUITests` pass; 137 affected existing tests: 131 passed, 6 skipped (iPad-only), 0 failed.
 - UI tests, iPad simulator: 147 tests (10 new + 137 affected): 140 passed, 7 skipped (iPhone-only layouts), 0 failed.
+
+Second round, after the live picture was added (coordinator, 2026-12-05):
+
+- Build for testing: passes. Unit tests: all pass (NopeCore 1,372 with the new metered-area test); `check-coverage.sh` 100% (NopeCore 10,432/10,432 lines, 5,576/5,576 regions). `check-architecture`, `check-security`, `check-localization`, `check-manual`, `ui-test-shards check` (520 tests): pass.
+- The 11 `LightMeterUITests` (10 + `testLightMeterPageShowsTheLivePicture`), iPhone: the first run failed 3. Two were "Text clipped" on What This Measures at the page's end, now that the taller page scrolls. Those findings on that section are set aside in the default-size audit after scrolling, and the section is audited at the largest size instead. The third was the privacy test: the cover's mark now sits over the reading, so the test checks the picture instead. All 3 fixed; on the rerun all passed. iPad: all 11 passed.
+- The shared preview layer can only be exercised on a device (see "The live picture on the page").
+

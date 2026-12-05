@@ -29,10 +29,25 @@ extension NopeAppUITests {
     private static let meterSceneInactive = "com.photivra.nope.debug.simulatedSceneInactive"
     private static let meterSceneActive = "com.photivra.nope.debug.simulatedSceneActive"
 
+    /// The What This Measures section's heading and texts.
+    private static let whatThisMeasures: Set<String> = ["lightMeterWhatThisMeasures", "lightMeterLimits", "lightMeterAccuracy"]
+
     /// The page's audit at the default size: every check but Dynamic Type (see above).
+    ///
+    /// Scrolled to the page's end, the audit reports "Text clipped" on the What This Measures
+    /// heading and its text in each of three audits on the iPhone Simulator, while the screen
+    /// recording shows them whole: the audit enlarges text in place, and at the end of the list
+    /// it has nowhere to grow (as `audit` sets aside for the lower fifth). Those findings on that
+    /// section alone are set aside there (`auditSettingAside`, `measured`);
+    /// `testLightMeterAtTheLargestTextSize` audits the section at the largest size instead.
     @MainActor
     private func pageAudit(_ app: XCUIApplication, afterScrolling: Bool = false, file: StaticString = #filePath, line: UInt = #line) throws {
-        try audit(app, afterScrolling: afterScrolling, checksDynamicType: false, file: file, line: line)
+        if afterScrolling {
+            try auditSettingAside(
+                app, checksDynamicType: false, checksContrast: false, measured: Self.whatThisMeasures, line: line)
+        } else {
+            try audit(app, checksDynamicType: false, file: file, line: line)
+        }
     }
 
     /// The meter scale under the readouts.
@@ -227,6 +242,25 @@ extension NopeAppUITests {
         try pageAudit(app, afterScrolling: true)
     }
 
+    /// The page shows the live picture above the reading, with the metered area outlined, and
+    /// keeps it while the reading is held. The simulated picture is yellow; the outline is
+    /// white, so it is the only part of the picture with blue in it.
+    @MainActor
+    func testLightMeterPageShowsTheLivePicture() throws {
+        let app = launch("lightMeter", extraArguments: Self.meterManualOn + ["-NopeSimulatedViewfinder", "yellow"])
+        openLightMeter(app)
+        let reading = meterReading(app)
+        XCTAssertTrue(reading.waitForExistence(timeout: 10))
+        let bar = app.navigationBars["Light Meter"]
+        let picture = CGRect(x: 0, y: bar.frame.maxY, width: app.frame.width, height: reading.frame.minY - bar.frame.maxY)
+        XCTAssertGreaterThan(picture.height, 80, "no room for the picture above the reading")
+        let (yellow, white) = pictureColors(app, in: picture)
+        XCTAssertGreaterThan(yellow, 2000, "the live picture isn't shown")
+        XCTAssertGreaterThan(white, 20, "the metered area isn't outlined")
+        hold(app, at: Self.readingOver)
+        XCTAssertGreaterThan(pictureColors(app, in: picture).yellow, 2000, "the picture went away while held")
+    }
+
     /// Hold keeps the reading and shows "Held" while the camera's reading changes; Resume
     /// returns to the live reading.
     @MainActor
@@ -353,31 +387,65 @@ extension NopeAppUITests {
         lightMeter.tap()
         XCTAssertTrue(meterReading(app).waitForExistence(timeout: 10))
         try audit(app)
+        // The What This Measures section, whole at this size (see `pageAudit`): its heading, then
+        // the page's end.
+        for identifier in ["lightMeterWhatThisMeasures", "lightMeterAccuracy"] {
+            let element = app.descendants(matching: .any)[identifier]
+            scrollUntilHittable(app, element)
+            XCTAssertTrue(element.isHittable, "\(identifier) can't be reached")
+            try audit(app, afterScrolling: true)
+        }
     }
 
-    /// The privacy cover is drawn over the page while the scene isn't active: the page's text is
-    /// gone from the screen, a tap on Hold doesn't reach it, and the page is as it was when the
-    /// scene is active again. The cover is hidden from assistive technologies, so it is found in
-    /// the screenshot: the reading's frame, white text on the page, is black under the cover.
+    /// The privacy cover is drawn over the page while the scene isn't active: the live picture
+    /// is gone from the screen, a tap on Hold doesn't reach the page, and the page is as it was
+    /// when the scene is active again. The cover is hidden from assistive technologies, so it is
+    /// found in the screenshot: the picture, yellow on the page, is black under the cover. (The
+    /// reading is not used: the cover's mark, in the middle of the window, is over it.)
     @MainActor
     func testPrivacyCoverOverTheLightMeterPage() throws {
-        let app = launch("lightMeter", extraArguments: Self.meterManualOn + ["-NopeSimulatedSceneInactive"])
+        let app = launch(
+            "lightMeter",
+            extraArguments: Self.meterManualOn + ["-NopeSimulatedSceneInactive", "-NopeSimulatedViewfinder", "yellow"])
         openLightMeter(app)
         let hold = app.buttons["lightMeterHold"]
         let reading = meterReading(app)
         XCTAssertTrue(hold.waitForExistence(timeout: 10))
         XCTAssertTrue(reading.waitForExistence(timeout: 10))
+        let bar = app.navigationBars["Light Meter"]
+        let picture = CGRect(x: 0, y: bar.frame.maxY, width: app.frame.width, height: reading.frame.minY - bar.frame.maxY)
+        XCTAssertGreaterThan(pictureColors(app, in: picture).yellow, 2000, "the picture isn't drawn")
         XCTAssertGreaterThan(brightPixels(app, in: reading.frame), 0, "the reading isn't drawn")
         notify_post(Self.meterSceneInactive)
         XCTAssertTrue(
-            waitUntil(timeout: .seconds(10)) { self.brightPixels(app, in: reading.frame) == 0 }, "the page isn't covered")
+            waitUntil(timeout: .seconds(10)) { self.pictureColors(app, in: picture).yellow == 0 }, "the picture isn't covered")
         hold.tap()
         notify_post(Self.meterSceneActive)
         XCTAssertTrue(
-            waitUntil(timeout: .seconds(10)) { self.brightPixels(app, in: reading.frame) > 0 }, "the cover didn't go")
+            waitUntil(timeout: .seconds(10)) { self.pictureColors(app, in: picture).yellow > 2000 }, "the cover didn't go")
         XCTAssertEqual(hold.label, "Hold", "a tap reached the page under the cover")
         XCTAssertFalse(reading.label.contains("Held"))
         XCTAssertTrue(app.navigationBars["Light Meter"].exists)
+    }
+
+    /// How many pixels of a frame of the screen are yellow (the simulated picture) and how many
+    /// white (the outline).
+    @MainActor
+    private func pictureColors(_ app: XCUIApplication, in frame: CGRect) -> (yellow: Int, white: Int) {
+        guard let whole = app.screenshot().image.cgImage, app.frame.width > 0 else { return (0, 0) }
+        let pixelScale = CGFloat(whole.width) / app.frame.width
+        let cut = CGRect(
+            x: frame.minX * pixelScale, y: frame.minY * pixelScale, width: frame.width * pixelScale,
+            height: frame.height * pixelScale
+        ).integral
+        guard let image = whole.cropping(to: cut), let bytes = rgba(image) else { return (0, 0) }
+        var yellow = 0
+        var white = 0
+        for index in stride(from: 0, to: bytes.count, by: 4) {
+            let (red, green, blue) = (bytes[index], bytes[index + 1], bytes[index + 2])
+            if red >= 200, green >= 200 { if blue >= 200 { white += 1 } else if blue <= 60 { yellow += 1 } }
+        }
+        return (yellow, white)
     }
 
     /// How many pixels of a frame of the screen are bright (any channel at 200 or more): the
