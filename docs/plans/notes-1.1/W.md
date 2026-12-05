@@ -42,7 +42,7 @@ Branch `n110-W`, from `int-1.1.0` at `69d2a0b` (groups B, C, D, I, J, L, M, MA, 
 | `testHistogramAndReadoutShowWithTheManualControls`, `testHistogramIsNeverShownInFullAuto` | #182, fixed in 1.0.0 | None |
 | `testKeepNightModeAfterAstroSetting` | Result bundle not kept; the `fix-ui-timing` change (rows tapped below the popover's bar) is the likely cause, unconfirmed | None |
 | `testViewerZoomShowsPreviewHint` | Not found. Ruled out: the photo element is nearly the page's height on the iPad (716 × 1128 in 820 × 1180), so the drag, 65% of it, is well past the third of the page that closes the viewer | None |
-| `testAPhotoNotSavedPointsToThePhone`, `testABusyPhoneTakesNothing` | See "Results" | None |
+| `testAPhotoNotSavedPointsToThePhone`, `testABusyPhoneTakesNothing` | Not run here (load); with the final run's repeats | None |
 | The iOS 26 Simulator preparation failure | Group U's recovery is in; a downloaded runtime that went away is the recorded likely cause (3.38) | None |
 
 **The 20-of-20 repeats (#158, #182) were not run:** the Mac was never idle (all five slots taken, load average about 600). They are deferred to the final local run (plan 5.6, item 6).
@@ -66,6 +66,11 @@ Device check 35 is not recorded, so neither branch of 3.61 can be chosen. The tw
 - **Group R (wave 3):** the audit helpers in `NopeAppUITests.swift` changed here (`isDimAfterOrLiveActivityClippedText`).
 - **The final local run:** the 20-of-20 repeats of 3.33 and 3.60 on the devices named there, and the watch tests' repeats on watchOS 27 and 26.
 
-## Tests
+## Results
 
-See "Results" below.
+- Build for testing (iOS 27.2 SDK, `NopeApp` and `NopeWatch`): succeeds.
+- Unit tests (NopeKit-Package, with `check-coverage.sh`): 1,947 pass, 0 fail; coverage 100%.
+- W's UI tests, once each with the final tree (17 tests: the changed and affected Settings, Burst, Keep Screen On, Live Activity, focus, links and too-close tests, and the new exception test): iPhone 17 Pro, iOS 26.5: 17 pass; iPad Air 11-inch (M4), iOS 27.2: 17 pass; iPhone 18 Pro, iOS 27.2: 17 pass.
+- `OverlayUITests` (pinned readout, the two histogram tests): 3 pass on the iPhone and 3 on the iPad, iOS 27.2.
+- `scripts/ui-test-shards.sh check`, `test-ui-test-shards.sh`, `test-workflows.sh`, `test-run-all-tests.sh`: pass.
+- Not run: the 20-of-20 repeats and the watch tests (deferred to the final run, above); no SE Simulator.
