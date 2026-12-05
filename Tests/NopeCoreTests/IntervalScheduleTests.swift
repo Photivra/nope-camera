@@ -7,6 +7,8 @@ import Testing
 /// interval after the last one started, on the monotonic clock; a photo that takes longer than the
 /// interval makes the next start as soon as the camera is ready, with no catch-up photos; a paused
 /// series takes its next photo when it resumes, and the schedule continues from that photo.
+/// A time limit, so a hang fails with the test's name instead of stalling the run (issue #199).
+@Suite(.timeLimit(.minutes(1)))
 @MainActor
 struct IntervalScheduleTests {
     /// A started camera on `clock`, whose photos take `photoSeconds(n)` seconds each (photo `n`,

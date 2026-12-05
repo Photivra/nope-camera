@@ -34,8 +34,8 @@ struct IdlePauseTests {
         #expect(pause.lastActivity == Self.start + .seconds(100))
     }
 
-    /// Never paused during a countdown, a series, a save, watch use, Compare, the Light Meter or an
-    /// assistive technology; the idle time counts again from the end of the block.
+    /// Never paused during a countdown, a series, a save, watch use, Compare, the Light Meter, or
+    /// with VoiceOver or Switch Control running; the idle time counts again from the end of the block.
     @Test(arguments: [
         IdlePause.Blockers.countdown, .series, .saving, .watchInUse, .compare, .lightMeter, .assistiveTechnology,
     ])
@@ -76,7 +76,7 @@ struct IdlePauseTests {
         #expect(pause.deadline == Self.start + .seconds(10) + Self.period)
     }
 
-    /// Turning on VoiceOver, Switch Control or Voice Control while paused resumes the camera;
+    /// Turning on VoiceOver or Switch Control while paused resumes the camera;
     /// other blockers don't change a paused camera, and activity notes are ignored while paused.
     @Test func anAssistiveTechnologyResumesAPausedCamera() {
         var pause = IdlePause(lastActivity: Self.start)

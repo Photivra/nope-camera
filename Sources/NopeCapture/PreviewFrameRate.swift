@@ -1,7 +1,7 @@
 import Foundation
 import NopeCore
 
-/// The camera's frame durations for a ``PreviewRate`` (plan 3.56, part 6), as plain values, so
+/// The camera's frame durations for a `PreviewRate` (plan 3.56, part 6), as plain values, so
 /// ``SystemCaptureHardware`` only applies them.
 ///
 /// The lower rate is set with `AVCaptureDevice.activeVideoMinFrameDuration`, "the reciprocal of
@@ -23,7 +23,7 @@ enum PreviewFrameRate {
     /// `isAdjustingFocus`).
     ///
     /// - Parameters:
-    ///   - requested: The rate the model asked for (``PreviewRateBackend/setPreviewRate(_:)``).
+    ///   - requested: The rate the model asked for (`PreviewRateBackend.setPreviewRate(_:)`).
     ///   - isAdjusting: Whether the camera is adjusting exposure or focus now.
     /// - Returns: The rate to apply.
     static func applied(_ requested: PreviewRate, isAdjusting: Bool) -> PreviewRate {
@@ -39,8 +39,8 @@ enum PreviewFrameRate {
     ///     duration may not be longer than it.
     ///   - supportedRanges: The active format's `videoSupportedFrameRateRanges`, each as its
     ///     shortest to longest frame duration, in seconds.
-    /// - Returns: `nil` for the format's default (`kCMTimeInvalid`): for ``PreviewRate/full``, and
-    ///   for ``PreviewRate/reduced`` when no supported, longer duration exists. Otherwise the
+    /// - Returns: `nil` for the format's default (`kCMTimeInvalid`): for `PreviewRate.full`, and
+    ///   for `PreviewRate.reduced` when no supported, longer duration exists. Otherwise the
     ///   duration ``reductionFactor`` times the default, shortened to fit the longest frame
     ///   duration and the supported ranges.
     static func minimumFrameDuration(
@@ -71,7 +71,7 @@ protocol PreviewRateHardware: Sendable {
 extension AVFoundationCaptureBackend: PreviewRateBackend {
     /// Asks the hardware for a viewfinder rate. Does nothing with hardware that can't change it.
     ///
-    /// - Parameter rate: The rate ``PreviewRateRule`` gave.
+    /// - Parameter rate: The rate `PreviewRateRule` gave.
     public func setPreviewRate(_ rate: PreviewRate) async {
         await previewRateHardware?.setPreviewRate(rate)
     }

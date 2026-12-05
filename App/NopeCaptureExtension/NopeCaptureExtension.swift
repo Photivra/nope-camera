@@ -62,10 +62,10 @@ struct LockedCameraView: View {
             Color.black
                 .ignoresSafeArea()
                 .task {
-                    // No copy yet (the app hasn't run since it was installed): the defaults.
-                    if let snapshot = try? await OpenCameraIntent.appContext {
-                        settings.apply(snapshot)
-                    }
+                    // No copy yet (the app hasn't run since it was installed), or one that
+                    // can't be read: the first-launch settings, every optional detail removed and
+                    // signing off (issue #134).
+                    settings.applyLockScreenCopy(try? await OpenCameraIntent.appContext?.snapshot)
                     hasSettings = true
                 }
         }
@@ -99,6 +99,8 @@ struct LockedCameraView: View {
         .onChange(of: settings.save, initial: true) { _, save in
             model.saveSettings = save
         }
+        // Shutter Sound from the settings copy; off without one (issue #128).
+        .onChange(of: settings.shutterSound, initial: true) { _, isOn in model.shutterSoundIsOn = isOn }
         .task(id: settings.showsManualControls) {
             await model.send(.manual(.setEnabled(settings.showsManualControls)))
         }

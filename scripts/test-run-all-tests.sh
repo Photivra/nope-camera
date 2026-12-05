@@ -59,9 +59,9 @@ got=$("$runner" --dry-run --only repo-checks | sed -E 's/^repo-checks +//')
 check "the repo-checks step runs repo-checks.yml's commands" "$got" "$want"
 check "repo-checks.yml has only one-line commands" "$(grep -cE '^ +(- )?run: *[|>]' "$root/.github/workflows/repo-checks.yml" || true)" 0
 check "repo-checks runs this test" "$(grep -c 'run: scripts/test-run-all-tests.sh$' "$root/.github/workflows/repo-checks.yml")" 1
-# The iPad shards skip what build.yml's iPad jobs skip.
-want=$(awk '/^  ui-tests-ipad-shard:$/ { on = 1; next } /^  [A-Za-z0-9_-]+:$/ { on = 0 } on' "$root/.github/workflows/build.yml" | grep -oE -- '-skip-testing:[A-Za-z0-9_/]+')
-got=$("$runner" --dry-run --only ui-tests-ipad | sed -n 1p | grep -oE -- '-skip-testing:[A-Za-z0-9_/]+')
+# The iPad shards skip what build.yml's iPad jobs skip: nothing when the job has no skip.
+want=$(awk '/^  ui-tests-ipad-shard:$/ { on = 1; next } /^  [A-Za-z0-9_-]+:$/ { on = 0 } on' "$root/.github/workflows/build.yml" | grep -oE -- '-skip-testing:[A-Za-z0-9_/]+' || true)
+got=$("$runner" --dry-run --only ui-tests-ipad | sed -n 1p | grep -oE -- '-skip-testing:[A-Za-z0-9_/]+' || true)
 check "the iPad shards skip build.yml's iPad skip" "$got" "$want"
 check "the unit tests use build.yml's Simulator" \
   "$("$runner" --dry-run --only unit-tests | grep -cF -- "-destination $(printf '%q' "$(sed -nE 's/^  SIMULATOR: (.*)$/\1/p' "$root/.github/workflows/build.yml")")")" 1
@@ -94,7 +94,8 @@ stub() { # stub <path> [extra shell lines]: records "<name> <args>" and fails wh
   chmod +x "$1"
 }
 for s in check-one.sh check-two.sh test-check-coverage.sh test-dump-tags.sh check-coverage.sh check-file-compat.sh \
-    check-launch-screen.sh run-watch-ui-tests.sh check-docs.sh test-check-site.sh check-site.sh add-simulator-runtime.sh; do
+    check-launch-screen.sh run-watch-ui-tests.sh check-docs.sh test-check-site.sh check-site.sh add-simulator-runtime.sh \
+    run-unit-tests-oldest-os.sh; do
   stub "$d/repo/scripts/$s"
 done
 stub "$d/repo/scripts/add-simulator-runtime.sh" 'echo udid=OLD-1'
@@ -157,9 +158,12 @@ check "--oldest-os without the runtimes: the iOS and watchOS 26 jobs are skipped
 echo '{"runtimes": [{"platform": "iOS", "version": "26.5", "isAvailable": true}, {"platform": "watchOS", "version": "26.5", "isAvailable": true}]}' >"$d/runtimes"
 run --from docs --oldest-os
 check "--oldest-os with the runtimes runs the iOS and watchOS 26 jobs" "$(calls)" \
-  "check-docs.sh $d/out/DerivedData-docs;add-simulator-runtime.sh iOS;xcodebuild test;add-simulator-runtime.sh iOS;run-ui-test-shard.sh 1;add-simulator-runtime.sh watchOS;prepare-simulator.sh --start;xcodebuild build-for-testing;run-watch-ui-tests.sh platform=watchOS;"
+  "check-docs.sh $d/out/DerivedData-docs;add-simulator-runtime.sh iOS;run-unit-tests-oldest-os.sh 26.5;add-simulator-runtime.sh iOS;run-ui-test-shard.sh 1;add-simulator-runtime.sh watchOS;prepare-simulator.sh --start;xcodebuild build-for-testing;run-watch-ui-tests.sh platform=watchOS;"
 check "the iOS 26 shard runs on build.yml's oldest iPhone and OS" "$(grep -c "^run-ui-test-shard.sh 1 iPhone 17 Pro " "$d/calls")/$(grep -c 'SIMULATOR_OS=26.5' "$d/env")" 1/1
-check "the iOS 26 unit tests run on the iPhone the runtime script gave" "$(grep -c '^xcodebuild test .*-destination id=OLD-1' "$d/calls")" 1
+check "the iOS 26 unit tests run with build.yml's job script on the iPhone the runtime script gave" \
+  "$(grep -c "^run-unit-tests-oldest-os.sh 26.5 iPhone-17-Pro iPhone 17 Pro OLD-1 $d/out/DerivedData-unit-ios26 $d/out/unit-tests-ios26.xcresult$" "$d/calls")" 1
+check "build.yml's unit-tests (iOS 26) job runs the same script" \
+  "$(awk '/^  unit-tests-oldest-os:$/ { on = 1; next } /^  [A-Za-z0-9_-]+:$/ { on = 0 } on' "$root/.github/workflows/build.yml" | grep -c 'scripts/run-unit-tests-oldest-os.sh "$OLDEST_OS" "$OLDEST_IPHONE_TYPE" "$OLDEST_IPHONE" "$UDID"')" 1
 
 # Each repo-checks command runs in a shell of its own: a failure in the first part of an `&&`
 # list fails the step, though a later command passes.

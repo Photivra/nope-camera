@@ -134,12 +134,15 @@ target after 0.25 s without change or when the fingers lift, and keeps the lens 
 ```
  AVFoundationCaptureBackend (actor, tested with fakes)
    ├─ LensCatalog: physical cameras only, first Bayer RAW format, labels, order
-   ├─ CapturePolicy: ProcessingSwitches (.speed, no ProRAW, no zero shutter lag, no deferred
-   │                 delivery, constant color or distortion correction, zoom 1.0) and photo plans
+   ├─ CapturePolicy: ProcessingSwitches (.speed, no ProRAW, no deferred delivery, constant
+   │                 color or distortion correction, zoom 1.0; zero shutter lag only for a
+   │                 Bayer RAW session, with each photo checked to be one unprocessed frame)
+   │                 and photo plans
    └─ CaptureHardware protocol
         └─ SystemCaptureHardware (AVCaptureSession on a serial queue; device-only, excluded
            from the coverage gate): applies the plan, prepares the output, waits for
-           captureReadiness, captures, and reports interruptions and thermal state
+           captureReadiness, captures, and reports interruptions and thermal state and
+           whether the photo output can take a photo silently (shutterSoundSuppressionSupported)
 ```
 
 ### Manual controls
@@ -574,7 +577,13 @@ clock changed (`NSSystemClockDidChange`) the coordinator sends content with date
 are local only: no push type, no push token, no network. The coordinator also asks iOS for time to
 finish saving (`BackgroundTimeRequesting`, `UIApplication.beginBackgroundTask`) while photos are
 still being taken or saved out of the foreground. When the app leaves the foreground the camera
-screen cancels a running self-timer, since the camera can't take its photo then.
+screen cancels a running self-timer, since the camera can't take its photo then. Each start and
+update carries a stale date (`LiveActivityContent.staleDate(sentAt:nextChange:leftScreenAt:)`,
+issue #150): 30 seconds after the next expected update or change while a run is going, 30
+seconds after the end of a countdown or of a paused series that stops after a time, 60 seconds
+after each update while saving, and 10 minutes after the app left the screen while otherwise
+paused; an ended activity has none. After it, the activity
+shows a warning triangle with "May be out of date", the last count it knew and no Stop button.
 
 The activity's layouts (Lock Screen and Dynamic Island) are in the `NopeControls` widget
 extension, the app's one WidgetKit extension: a Live Activity is drawn by a widget extension, and
@@ -748,8 +757,8 @@ Nothing they show is written to a photo, stored or logged, and nothing takes tou
 - **Grid** (`GridStyle`): rule of thirds, 4 × 4 or a centered square (the golden ratio and
   golden spiral grids were removed in 1.0.0, issue #76). The lines come from `GridGeometry` in
   unit coordinates; `NopeUI` draws them as thin white lines on a dark outline.
-- **Level** (`LevelModel`, `LevelTracker`): a horizon bar, or a top-down level when the device
-  points straight down, from gravity readings of a `GravitySource`. The app target supplies Core
+- **Level** (`LevelModel`, `LevelTracker`): a horizon bar, a top-down level when the device
+  points straight down, or an up level when it points straight up (issue #152), from gravity readings of a `GravitySource`. The app target supplies Core
   Motion device motion (`MotionGravitySource`, no permission needed) through
   `EnvironmentValues.cameraGravitySource`; updates run only while the level is shown. A tap
   (`NopeHaptic.levelReached`, `.alignment`) and a low-priority VoiceOver announcement ("Level")
@@ -852,9 +861,15 @@ takes VoiceOver focus and offers one action (Try Again or Open Settings, through
    │    replacementMetadata(for:) = MetadataPlan.properties(for:from:)   (built from the allowlist)
    │  RAW only: the system's own DNG is flattened once to copy its RAW image data (reference)
    ▼
+ SaveQueue (NopeCore, single photos; issue #129): saved one at a time, in capture order, and
+   │  each result reported in that order
+   ▼
  PhotoSaver (NopeCore)
    1. files: the DNG, plus HEIF/JPEG from RAWDeveloper (NopeDevelop), as SaveSettings.formats
-      say; a lens without RAW gives its processed fallback file
+      say; a lens without RAW gives its processed fallback file; then the DNG's preview
+      (DNGPreviewing: DNGPreviewWriter, NopeDevelop; issue #131), made from its own RAW data and
+      added in a SubIFDs directory, checked by the read-back below; a DNG whose preview fails it
+      is checked and saved as the camera wrote it
    2. read-back of every file: ImageIOReadBack = MetadataFileReader (every tag, block and XMP
       property) + ImageIO's keys; MetadataVerifier against MetadataPlan.allowlist(for:signed:);
       for the DNG, its RAW image data must equal the reference. Any violation: nothing is saved

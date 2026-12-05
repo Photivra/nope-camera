@@ -38,6 +38,10 @@ struct NopeApp: App {
     /// App Group and in UI tests, whose settings are their own.
     private static let settingsSync = makeSettingsSync()
 
+    /// Whether the Lock Screen camera has the current settings copy (issue #134), which Settings
+    /// shows while it doesn't.
+    private static let lockScreenCopy = makeLockScreenCopyStatus()
+
     /// Whether the app is in the foreground, to read the shared settings again when it returns,
     /// and for the Live Activity.
     @Environment(\.scenePhase) private var scenePhase
@@ -196,6 +200,9 @@ struct NopeApp: App {
         .environment(\.assistantSession, Self.simulatesLockScreenCamera ? nil : Self.assistantSession)
         // The how-to-use guide's invitation card (issue #117). The Lock Screen camera shows none.
         .environment(\.guideInvitation, Self.simulatesLockScreenCamera ? nil : Self.guideInvitation)
+        // The notice in Settings while the Lock Screen camera hasn't received a change (issue
+        // #134). The Lock Screen camera shows none: it can't know a newer copy exists.
+        .environment(\.lockScreenCopyStatus, Self.simulatesLockScreenCamera ? nil : Self.lockScreenCopy)
         .modifier(FollowsWindowSizeClasses())
         // Settings and the screens that aren't the camera follow the system's light or dark setting.
         .modifier(ProvidesSystemAppearance())
@@ -278,10 +285,14 @@ struct NopeApp: App {
         // test, which the Simulator can't make (issue #109).
         .task { await SimulatedHardwareButton.run(model: model) }
         .overlay(alignment: .center) { SimulatedShortcut.ResultView() }
+        // UI tests only: `-NopeSimulatedSilenceLog` shows what each photo asked for (issue #128).
+        .overlay(alignment: .top) { SimulatedShutterSound.LogView(model: model) }
         // UI tests only: `-NopeSimulatedPinchLabelSeconds <seconds>` keeps a pinch's lens label up.
         .environment(\.lensPinchLabelSeconds, SimulatedPinch.labelSeconds)
         // UI tests only: `-NopeSimulatedAppStoreID <digits>` shows the Rate or Review row on About.
         .modifier(SimulatedAppStore.Override())
+        // UI tests only: `-NopeSimulatedClock <HH:mm>` fixes the time Night Mode's indicator shows.
+        .modifier(SimulatedClock.Override())
         // UI tests only: `-NopeSimulatedSceneInactive` draws the privacy cover on the test's
         // request, as if the scene weren't active (issue #136).
         .modifier(SimulatedSceneInactive.Override())
@@ -306,6 +317,8 @@ struct NopeApp: App {
         .onChange(of: settings.save, initial: true) { _, save in
             model.saveSettings = save
         }
+        // Shutter Sound applies from the next photo (issue #128).
+        .onChange(of: settings.shutterSound, initial: true) { _, isOn in model.shutterSoundIsOn = isOn }
         // Location runs only while the Location switch is on and the camera is running
         // (AGENTS.md, "Battery"); LocationTagging holds the rule.
         .task(id: [settings.metadata.isOn(.location), model.sessionStatus == .running]) {
@@ -353,8 +366,12 @@ struct NopeApp: App {
         }
         // A control's change normally arrives at once (`SharedSettingsSync`); reading the store
         // again on return to the foreground also covers a signal sent while the app was suspended.
+        // Without a change, the copy is handed over again: a retry while Settings shows the
+        // notice, and the confirmation of a control's own hand-off (issue #134).
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active, Self.settingsSync != nil, settings.reload() { Self.settingsDidChange() }
+            if phase == .active, Self.settingsSync != nil {
+                if settings.reload() { Self.settingsDidChange() } else { Self.lockScreenCopy.returnedToForeground() }
+            }
             #if DEBUG
             // UI tests: the simulated camera is interrupted in the background, as AVFoundation's is.
             SimulatedCameraLaunch.followScenePhase(phase == .background, backend: Self.backend)
@@ -417,6 +434,15 @@ struct NopeApp: App {
     /// - Returns: The sync, or `nil` without the App Group or in a UI test.
     private static func makeSettingsSync() -> SharedSettingsSync? {
         #if DEBUG
+        // UI tests with `-NopeSimulatedHandOff`: their own changes to a setting run the simulated
+        // hand-off (not the app's own launch writes, so a test starts without a notice), and
+        // nothing reaches the controls.
+        if SimulatedHandOff.behavior != nil {
+            let changed = SimulatedHandOff.settingsChangeFilter(settings: sharedSettings)
+            return SharedSettingsSync(settings: sharedSettings, signal: LocalSettingsChangeSignal()) {
+                if changed() { lockScreenCopy.settingsDidChange() }
+            }
+        }
         if SimulatedCameraLaunch.scenario != nil { return nil }
         #endif
         guard let signal = SharedSettings.changeSignal else { return nil }
@@ -426,10 +452,22 @@ struct NopeApp: App {
     }
 
     /// After a settings change here or in a control: refreshes the Night Mode control and hands the
-    /// settings to the Lock Screen camera. Never called in UI tests, so they can't change either.
+    /// settings to the Lock Screen camera, confirming they arrived (``lockScreenCopy``). Never
+    /// called in UI tests, so they can't change either.
     private static func settingsDidChange() {
         ControlCenter.shared.reloadControls(ofKind: NopeControlKind.nightMode)
-        Task { await SharedSettings.publishToLockScreenCamera(sharedSettings) }
+        lockScreenCopy.settingsDidChange()
+    }
+
+    /// The Lock Screen camera's copy status: the system's hand-off, or in Debug builds launched
+    /// with `-NopeSimulatedHandOff`, a simulated one (``SimulatedHandOff``).
+    ///
+    /// - Returns: The status.
+    private static func makeLockScreenCopyStatus() -> LockScreenCopyStatus {
+        #if DEBUG
+        if let simulated = SimulatedHandOff.status(settings: sharedSettings) { return simulated }
+        #endif
+        return LockScreenCopyStatus(settings: sharedSettings, handOff: SystemLockScreenCopyHandOff())
     }
 
     /// The location service for this launch: a simulated one for a UI test scenario in Debug
@@ -467,7 +505,7 @@ struct NopeApp: App {
                 keyProvider: platformKeyProvider(), generator: ClaimGenerator(version: version)),
             reader: ImageIOReadBack(), library: PhotoKitLibrary(),
             appVersion: version, thumbnailer: ImageIOThumbnailer(),
-            previewer: previewer, makesPreviews: makesPreviews)
+            previewer: previewer, makesPreviews: makesPreviews, shareStaging: ShareStaging())
     }
 
     /// Decodes both photos of the comparison shot for the compare view (issue #55): ImageIO, in

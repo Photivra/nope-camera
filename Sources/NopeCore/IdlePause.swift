@@ -9,13 +9,16 @@ import Foundation
 /// instead of polling (AGENTS.md, "no timers that keep running").
 ///
 /// - **Never paused** during a countdown, a burst, a bracket, a series or a save; while the watch
-///   app is in use; while Compare or the Light Meter page is open; and while VoiceOver, Switch
-///   Control or Voice Control is running (decided by the owner on 2026-11-29; plan, decision 73).
-///   While anything blocks it, the idle time doesn't run: it counts again from the moment the
-///   block ends. Keep Screen On doesn't block it.
-/// - **Resuming:** a touch resumes the camera and does nothing else (the control under it isn't
+///   app is in use; while Compare or the Light Meter page is open; and while VoiceOver or Switch
+///   Control is running (plan, decision 73). Voice Control doesn't block it (changed by the owner
+///   on 2026-12-05): the paused message's button has the Voice Control name "Resume", and iOS
+///   gives apps no way to ask whether Voice Control is running. While anything blocks it, the
+///   idle time doesn't run: it counts again from the moment the block ends. Keep Screen On
+///   doesn't block it.
+/// - **Resuming:** a touch, or the message's button activated another way (Voice Control's
+///   "Resume", a keyboard), resumes the camera and does nothing else (the control under it isn't
 ///   pressed and no photo is taken); a watch, Siri or Shortcuts request resumes it and is then
-///   carried out; an assistive technology turned on while paused resumes it.
+///   carried out; VoiceOver or Switch Control turned on while paused resumes it.
 ///
 /// ```swift
 /// var pause = IdlePause(lastActivity: clock.now())
@@ -48,19 +51,21 @@ public struct IdlePause: Equatable, Sendable {
         public static let compare = Blockers(rawValue: 1 << 4)
         /// The Light Meter page open.
         public static let lightMeter = Blockers(rawValue: 1 << 5)
-        /// VoiceOver, Switch Control or Voice Control running (decision 73).
+        /// VoiceOver or Switch Control running (decision 73). Not Voice Control (changed
+        /// 2026-12-05).
         public static let assistiveTechnology = Blockers(rawValue: 1 << 6)
     }
 
     /// What resumed a paused camera.
     public enum ResumeCause: Equatable, Sendable {
-        /// A touch anywhere on the camera screen.
+        /// A touch anywhere on the camera screen, or the paused message's button activated another
+        /// way (Voice Control's "Resume", a keyboard). It resumes and does nothing else.
         case touch
         /// A request from the watch.
         case watchRequest
         /// A Siri or Shortcuts request.
         case assistantRequest
-        /// VoiceOver, Switch Control or Voice Control turned on.
+        /// VoiceOver or Switch Control turned on.
         case assistiveTechnology
     }
 
@@ -82,6 +87,16 @@ public struct IdlePause: Equatable, Sendable {
         /// presses nothing and takes no photo (design 37.3); `false` for a watch, Siri or
         /// Shortcuts request, which is carried out once the camera runs.
         public let consumesInput: Bool
+
+        /// Creates an outcome.
+        ///
+        /// - Parameters:
+        ///   - startsCamera: Whether the camera must start again.
+        ///   - consumesInput: Whether the input that resumed is used up.
+        init(startsCamera: Bool, consumesInput: Bool) {
+            self.startsCamera = startsCamera
+            self.consumesInput = consumesInput
+        }
     }
 
     /// The time without activity before the camera pauses: 3 minutes (design 37.2; plan,
@@ -122,7 +137,7 @@ public struct IdlePause: Equatable, Sendable {
     ///
     /// - While running: ``Action/pause`` when nothing blocks and ``deadline`` has passed; with
     ///   any blocker the idle time restarts from `instant`.
-    /// - While paused: ``Action/resume`` when an assistive technology is running (turning one on
+    /// - While paused: ``Action/resume`` when VoiceOver or Switch Control is running (turning one on
     ///   while paused resumes, design 37.3); other blockers can't appear while paused, because
     ///   they start with an action that resumes first.
     ///

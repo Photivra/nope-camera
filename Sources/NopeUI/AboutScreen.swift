@@ -8,10 +8,25 @@ extension EnvironmentValues {
     /// app's UI tests set a test id, or simulate none, in Debug builds
     /// (`-NopeSimulatedAppStoreID <digits>` or `none`).
     @Entry public var appStoreID: String? = AboutScreen.appStoreID
+
+    /// The build About describes: the version, the build number and the recorded source commit
+    /// (issue #203). ``AboutScreen/mainBuildInfo``, read from the app's Info.plist, by default;
+    /// the app's UI tests simulate a build's commit in Debug builds
+    /// (`-NopeSimulatedSourceCommit <hash>`, `modified` or `none`).
+    @Entry public var buildInfo: BuildInfo = AboutScreen.mainBuildInfo
 }
 
-/// About and licenses: the version, the How to Use nope. row (issue #117), the GPL-3.0-only license text, the project's notices
+/// About and licenses: the version, the source commit the build was made from (issue #203), the
+/// How to Use nope. row (issue #117), the GPL-3.0-only license text, the project's notices
 /// (including the Adobe DNG notice) and where the source code is.
+///
+/// The first section (`docs/design/release-1.1.md`, section 42) reads "1.1.0 (build 7)" in the
+/// Version row, then Built from Commit with the short commit, a link that hands the commit's
+/// `https` address to the system, and the full hash under it as selectable text, so the system's
+/// own selection copies it (no clipboard code). With uncommitted changes the value says so; with
+/// no commit recorded (a build started from Xcode) the row is plain text, "Not recorded". The
+/// footer says what the value is, and that it is not proof that the app on the device matches
+/// that source (AGENTS.md, "Honesty": the wording never claims more than is true).
 ///
 /// The license and notice texts are bundled copies of the repository's `LICENSE` and `NOTICE`
 /// (`Resources/GPL-3.0.txt` and `Resources/NOTICE.txt`); a unit test keeps them identical. They
@@ -23,7 +38,7 @@ extension EnvironmentValues {
 ///
 /// The Feedback section (issue #144; `docs/design/release-1.1.md`, section 14), between Source
 /// Code and App Store, has two rows. Send Feedback hands the system one mail link to the project's
-/// address (``FeedbackMessage``) when the person taps it: the mail app opens a draft with a subject
+/// address (`FeedbackMessage`) when the person taps it: the mail app opens a draft with a subject
 /// and two lines, the app's version and the system's version, which the person can edit or
 /// delete. The app sends nothing itself and links no mail framework. If the system reports that
 /// the link did not open (no mail app, or none set up to take it), the address appears under the
@@ -108,6 +123,9 @@ struct AboutScreen: View {
     /// not known.
     let lenses: [Lens]
 
+    /// The build the first section describes.
+    @Environment(\.buildInfo) private var buildInfo
+
     /// Hands a link to the system; Send Feedback learns from its completion whether the mail app
     /// opened.
     @Environment(\.openURL) private var openURL
@@ -129,15 +147,19 @@ struct AboutScreen: View {
         NopeForm {
             Section {
                 LabeledContent {
-                    Text(verbatim: Self.version(from: Bundle.main.infoDictionary ?? [:]))
+                    Text(verbatim: Self.versionText(buildInfo))
                 } label: {
                     Text("Version", bundle: .module, comment: "Label for the app's version number.")
                 }
+                .accessibilityIdentifier(Self.versionID)
+                commitRows
                 // The guide's own title, as in Settings › More, so the two rows read the same
                 // (owner decision 6 for issue #117).
                 GuideRow(id: .aboutHowToUse, lenses: lenses)
             } header: {
                 Text(verbatim: "Photivra Nope Camera")
+            } footer: {
+                commitFooter
             }
             Section {
                 NavigationLink {
@@ -220,13 +242,13 @@ struct AboutScreen: View {
     private var feedbackSection: some View {
         Section {
             Button(action: sendFeedback) {
-                Text("Send Feedback", bundle: .module, comment: "Row on the About screen that opens the mail app with a message to the project's address. The app sends nothing itself.")
+                Text(SettingsText.sendFeedback)
             }
             .accessibilityHint(Text("Opens Mail.", bundle: .module, comment: "VoiceOver hint of the Send Feedback row on the About screen: tapping it leaves the app for the mail app. Mail is the name of Apple's mail app; use its name in the language's iOS."))
             .accessibilityValue(Text(verbatim: FeedbackMessage.address))
             .accessibilityAddTraits(.isLink)
             .accessibilityRemoveTraits(.isButton)
-            .accessibilityIdentifier(Self.sendFeedbackID)
+            .settingsRow(.sendFeedback)
             if mailDidNotOpen {
                 // One element, "Email address" with the address as its value, as the source code
                 // row reads, and no button trait; touch and hold selects it, so the system's own
@@ -265,13 +287,13 @@ struct AboutScreen: View {
     private var reportProblemSection: some View {
         Section {
             Link(destination: Self.issuesURL) {
-                Text("Report a Problem on GitHub", bundle: .module, comment: "Row on the About screen that opens the project's issues on GitHub in the browser. GitHub is a product name; keep it unchanged.")
+                Text(SettingsText.reportProblem)
             }
             .accessibilityHint(Text("Opens in your browser.", tableName: "Honesty", bundle: .module, comment: "Footer under the Privacy Policy row on the About screen, and the row's VoiceOver hint: the policy opens in the browser, not in the app. Draft for the Honesty review."))
             .accessibilityValue(Text(verbatim: Self.issuesValue))
             .accessibilityAddTraits(.isLink)
             .accessibilityRemoveTraits(.isButton)
-            .accessibilityIdentifier(Self.reportProblemID)
+            .settingsRow(.reportProblem)
         } footer: {
             Text(
                 "Opens in your browser. Issues are public and need a free GitHub account. Don't include personal information, and attach a photo only if you're willing to make it public: a photo can carry its location and other details.",
@@ -280,14 +302,8 @@ struct AboutScreen: View {
         }
     }
 
-    /// Send Feedback's accessibility identifier.
-    static let sendFeedbackID = "settings.about.sendFeedback"
-
     /// The identifier of the address shown when the mail app did not open.
     static let feedbackAddressID = "settings.about.feedbackAddress"
-
-    /// Report a Problem on GitHub's accessibility identifier.
-    static let reportProblemID = "settings.about.reportProblem"
 
     /// String 141: the sentence in place of the footer's first paragraph, and announced once,
     /// when the system reports that the mail link did not open.
@@ -308,7 +324,7 @@ struct AboutScreen: View {
     }
 
     /// The draft for this app on this system: the subject and the two lines, localized (string
-    /// 140), joined into one mail link by ``FeedbackMessage``.
+    /// 140), joined into one mail link by `FeedbackMessage`.
     ///
     /// - Parameters:
     ///   - info: The app's Info.plist values; the main bundle's by default.
@@ -351,17 +367,129 @@ struct AboutScreen: View {
         }
     }
 
-    /// The version and build number from an Info.plist dictionary, such as "0.1.0 (1)".
+    /// The build of the running app, read once from its Info.plist.
+    nonisolated static let mainBuildInfo = BuildInfo(info: Bundle.main.infoDictionary ?? [:])
+
+    /// The Version row's accessibility identifier.
+    static let versionID = "settings.about.version"
+
+    /// Built from Commit's accessibility identifier, as a link or as plain text.
+    static let commitID = "settings.about.commit"
+
+    /// The identifier of the full hash under Built from Commit.
+    static let fullCommitID = "settings.about.fullCommit"
+
+    /// String 301: the row's title, also its VoiceOver label and its Voice Control name.
+    static let commitTitle = LocalizedStringResource(
+        "Built from Commit", bundle: SettingsText.bundle,
+        comment: "Row on the About screen under Version: the source commit, in the project's Git repository, that this build was made from. Its value is a short code of letters and digits.")
+
+    /// Built from Commit and, with a commit, the full hash under it (strings 301 to 303).
     ///
-    /// - Parameter info: The app's Info.plist values.
-    /// - Returns: `CFBundleShortVersionString` and `CFBundleVersion`, or the parts present.
-    static func version(from info: [String: Any]) -> String {
-        let version = info["CFBundleShortVersionString"] as? String
-        let build = info["CFBundleVersion"] as? String
-        switch (version, build) {
-        case let (version?, build?): return "\(version) (\(build))"
+    /// With a commit the row is a link to the commit's address, drawn and read like the other
+    /// links on About: one element, the title as its label, the short hash spelled out as its
+    /// value (with "with uncommitted changes" after it when the tree had some), the link trait in
+    /// place of the button trait, and the hint "Opens in your browser.". The full hash is one
+    /// selectable element with no button trait. Without a commit the row is plain text, read as
+    /// one element: "Built from Commit, Not recorded".
+    @ViewBuilder private var commitRows: some View {
+        if let short = buildInfo.shortCommit, let hash = buildInfo.commit, let url = buildInfo.commitURL {
+            Link(destination: url) {
+                LabeledContent {
+                    Text(verbatim: commitValue(short: short))
+                        .monospaced()
+                } label: {
+                    Text(Self.commitTitle)
+                }
+            }
+            .accessibilityLabel(Text(Self.commitTitle))
+            .accessibilityValue(commitSpokenValue(short: short))
+            .accessibilityHint(Text("Opens in your browser.", tableName: "Honesty", bundle: .module, comment: "Footer under the Privacy Policy row on the About screen, and the row's VoiceOver hint: the policy opens in the browser, not in the app. Draft for the Honesty review."))
+            .accessibilityInputLabels([Text(Self.commitTitle)])
+            .accessibilityAddTraits(.isLink)
+            .accessibilityRemoveTraits(.isButton)
+            .accessibilityIdentifier(Self.commitID)
+            // Touch and hold selects the hash, so the system's own menu copies it.
+            Text(verbatim: hash)
+                .font(.footnote.monospaced())
+                .foregroundStyle(CameraStyle.secondaryText)
+                .textSelection(.enabled)
+                .accessibilityLabel(Text(verbatim: hash).speechSpellsOutCharacters())
+                .accessibilityIdentifier(Self.fullCommitID)
+        } else {
+            LabeledContent {
+                Text(Self.commitNotRecorded)
+            } label: {
+                Text(Self.commitTitle)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier(Self.commitID)
+        }
+    }
+
+    /// String 303: the row's value when the build recorded no commit.
+    static let commitNotRecorded = LocalizedStringResource(
+        "Not recorded", bundle: SettingsText.bundle,
+        comment: "Value of the Built from Commit row on the About screen when the build recorded no source commit, as for a build made in Xcode.")
+
+    /// The row's visible value: the short hash, or string 302 when the tree had uncommitted
+    /// changes.
+    ///
+    /// - Parameter short: The short hash.
+    /// - Returns: The value.
+    private func commitValue(short: String) -> String {
+        guard buildInfo.isModified else { return short }
+        return String(localized: Self.commitWithChanges(short))
+    }
+
+    /// The row's VoiceOver value: the short hash spelled out character by character, and string
+    /// 302's words after it when the tree had uncommitted changes.
+    ///
+    /// - Parameter short: The short hash.
+    /// - Returns: The value.
+    private func commitSpokenValue(short: String) -> Text {
+        let spelled = Text(verbatim: short).speechSpellsOutCharacters()
+        guard buildInfo.isModified else { return spelled }
+        return Text("\(spelled), with uncommitted changes", tableName: "Honesty", bundle: .module, comment: "Value of the Built from Commit row on the About screen when the build was made from a tree with changes that were not committed: the short commit code, such as \"1a2b3c4\", then these words. The link still opens the commit. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.")
+    }
+
+    /// String 302 for a short hash: "1a2b3c4, with uncommitted changes".
+    ///
+    /// - Parameter short: The short hash.
+    /// - Returns: The string.
+    static func commitWithChanges(_ short: String) -> LocalizedStringResource {
+        LocalizedStringResource("\(short), with uncommitted changes", table: "Honesty", bundle: SettingsText.bundle, comment: "Value of the Built from Commit row on the About screen when the build was made from a tree with changes that were not committed: the short commit code, such as \"1a2b3c4\", then these words. The link still opens the commit. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.")
+    }
+
+    /// The first section's footer: what the commit is and what it is not (string 304), or, with
+    /// no commit, that none was recorded (string 305).
+    @ViewBuilder private var commitFooter: some View {
+        if buildInfo.commit != nil {
+            Text(
+                "The source commit recorded when this build was made. It opens on GitHub in your browser. It is not proof that the app on your device matches that source.",
+                tableName: "Honesty", bundle: .module,
+                comment: "Footer of the first section of the About screen, under Built from Commit. GitHub is a product name; keep it unchanged. Must not claim more than the English: the commit is what the build recorded, not proof of what is installed. Honesty wording: a fluent human must review every translation before release.")
+        } else {
+            Text(
+                "This build did not record a source commit.", tableName: "Honesty", bundle: .module,
+                comment: "Footer of the first section of the About screen when the build recorded no source commit, as for a build made in Xcode. Honesty wording: a fluent human must review every translation before release.")
+        }
+    }
+
+    /// The version and build number for the Version row, such as "1.1.0 (build 7)" (string 300),
+    /// so the second number isn't taken for part of the version.
+    ///
+    /// - Parameter build: The build.
+    /// - Returns: String 300 with both parts, the part present when only one is, or an empty
+    ///   string with neither.
+    static func versionText(_ build: BuildInfo) -> String {
+        switch (build.version, build.build) {
+        case let (version?, number?):
+            return String(
+                localized: "\(version) (build \(number))", bundle: .module,
+                comment: "Value of the Version row on the About screen: the app's version, then its build number, such as \"1.1.0 (build 7)\". The first value is the version, the second the build number.")
         case let (version?, nil): return version
-        case let (nil, build?): return "(\(build))"
+        case let (nil, number?): return number
         case (nil, nil): return ""
         }
     }

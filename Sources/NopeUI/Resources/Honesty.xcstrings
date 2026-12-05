@@ -17,6 +17,14 @@
       "comment" : "In Bracket Settings: the flash doesn't fire for any frame of an exposure bracket. Must not claim more than the English.",
       "extractionState" : "manual"
     },
+    "A copy with the optional details removed. It has no date and no signature." : {
+      "comment" : "Under Share Without Optional Details in the share step (issue #132, string 31). Must not claim more than the English: the copy has no date and no signature. Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "A copy's name includes the date and time only when the file itself holds them. With this on, every shared copy gets a random name, and the app gives each photo it saves to Photos a random name too. Photos may show or keep a name of its own." : {
+      "comment" : "Explains the Neutral File Names switch (issue #133, string 292). Photos is the system photo library app. Must not claim more than the English: the app gives the name; Photos may show or keep its own. Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
     "A photo can't be opened or shown correctly without these. They describe the camera's sensor and color, not you." : {
       "comment" : "Explains why the locked details are always saved. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release. Don't say these details can't identify a device or link photos: whether any value differs between two devices of the same model hasn't been checked. Draft for the Honesty review.",
       "extractionState" : "manual"
@@ -105,6 +113,10 @@
       "comment" : "Honesty heading: the Apple Watch app exchanges only commands and short status with the phone. Apple Watch is Apple's product name.",
       "extractionState" : "manual"
     },
+    "As Saved shares the file as it is, with every detail in it and its signature. Without Optional Details shares a copy with those details removed. The copy has no date and no signature, so it suits publishing, not a record. Every camera sensor also leaves a faint, unique noise pattern in the picture. With enough of your photos, forensic tools can match them to the same camera. No app can fully remove it. This applies to Share in nope., not to sharing from the Photos app." : {
+      "comment" : "Footer of the When Sharing page (issue #132, string 103). As Saved and Without Optional Details are the names of the choices; use their translations. The sensor sentences are the Honesty screen's wording of the same claim; translate them the same way. Share is the name of nope.'s button. Keep \"nope.\" unchanged. Must not claim more than the English: the copy has no date and no signature; the sensor pattern can't be removed by any app; the setting doesn't change sharing from the Photos app. Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
     "As written in the files." : {
       "comment" : "Footer of the Exposure and the Lens and Camera groups in the photo details: the values are exactly what the saved files hold. Draft wording for the Honesty review.",
       "extractionState" : "manual"
@@ -123,6 +135,14 @@
     },
     "Claim generator: %@ %@" : {
       "comment" : "In the photo details: the software the Content Credentials manifest names as its claim generator. The values are a name and a version, such as Photivra Nope Camera 0.2.0.",
+      "extractionState" : "manual"
+    },
+    "Close" : {
+      "comment" : "The only button after a share failed: closes the screen (issue #132, string 239).",
+      "extractionState" : "manual"
+    },
+    "Color and size data that the file needs to open can point to the phone model, and possibly to the individual phone. Every camera sensor also leaves a faint, unique noise pattern in the picture. With enough of your photos, forensic tools can match them to the same camera. No app can fully remove it. The picture itself is not changed." : {
+      "comment" : "Summary, under What Stays in the File (issue #132, string 33). The sensor sentences are the Honesty screen's wording of the same claim; translate them the same way. Must not claim more than the English. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "Color Data and White Balance" : {
@@ -280,6 +300,10 @@
       "comment" : "Claim 9 in docs/research/privacy-claims.md (peer-reviewed). Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.",
       "extractionState" : "manual"
     },
+    "Every detail in the file, and its signature." : {
+      "comment" : "Under As Saved in the share step (issue #132, string 31): the file is shared as it is. Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
     "Every tag, block and property nope. read back from each file before saving it, with its value." : {
       "comment" : "Footer of Every Tag in the photo details. Keep nope. unchanged. Draft wording for the Honesty review.",
       "extractionState" : "manual"
@@ -298,6 +322,18 @@
     },
     "Faces and Autofocus" : {
       "comment" : "Honesty heading: iOS may detect faces to choose where to focus.",
+      "extractionState" : "manual"
+    },
+    "File name" : {
+      "comment" : "Row title in the share step and the summary; its value is the name the shared file will have (issue #132, string 51).",
+      "extractionState" : "manual"
+    },
+    "File name, random" : {
+      "comment" : "VoiceOver label of the file name row when the name is random (issue #133, string 242).",
+      "extractionState" : "manual"
+    },
+    "File name, with the date and time" : {
+      "comment" : "VoiceOver label of the file name row when the name holds the photo's date and time (issue #133, string 242).",
       "extractionState" : "manual"
     },
     "Fixed values the file standard asks for, such as version numbers and the color space. Nothing in them identifies you or your phone." : {
@@ -376,6 +412,10 @@
     },
     "In Photos" : {
       "comment" : "Row in the photo details: how the files were added to the Photos app. Photos is the system photo library app. Draft wording for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "In the Copy" : {
+      "comment" : "Heading of the summary's rows: what the copy without optional details holds (issue #132, string 109).",
       "extractionState" : "manual"
     },
     "In the files" : {
@@ -468,10 +508,6 @@
       "comment" : "Honesty heading: on a lens that can't save RAW, the phone processes the photo. RAW is a file format name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent human must review every translation before release.",
       "extractionState" : "manual"
     },
-    "Lets anyone check that the photo hasn't changed since it was signed. The signature names nope. and its version as the maker. It is not proof: anyone could make a file that says the same." : {
-      "comment" : "Explains the Sign Each Photo switch. No default note. Must not claim more than the English: the signature shows whether the file changed after signing; it names nope. and its version, but each file certifies its own key, so it doesn't prove that nope. made the file or who took the photo. Keep \"nope.\" unchanged. Honesty wording: a fluent human must review every translation before release. Draft for the Honesty review.",
-      "extractionState" : "manual"
-    },
     "Live aids are measured on the preview, a few times a second, only while they show. Nothing is saved." : {
       "comment" : "Note under the focus peaking, histogram and live readout switches. Must not claim more than the English.",
       "extractionState" : "manual"
@@ -520,6 +556,10 @@
       "comment" : "Metadata item: the camera maker's private notes in the file. Honesty wording: a fluent human must review every translation before release.",
       "extractionState" : "manual"
     },
+    "Making the copy…" : {
+      "comment" : "Shown with a progress ring while the copy without optional details is made (issue #132, string 239).",
+      "extractionState" : "manual"
+    },
     "Manual Controls are on, so this choice is not used now." : {
       "comment" : "First row of the Fast Shutter page in Settings while nope.'s Manual Controls are on: the choice is kept, but not used until Manual Controls are off. Manual Controls is the name of nope.'s button; use its translation. Must not claim more than the English. Draft wording for the Honesty review (docs/design/SETTING-SCOPE.md). Honesty wording: a fluent human must review every translation before release.",
       "extractionState" : "manual"
@@ -530,6 +570,10 @@
     },
     "Manifest SHA-256, %@" : {
       "comment" : "Voice Control name of the Manifest SHA-256 row of one file in the photo details. The placeholder is the file's format, such as RAW (DNG). SHA-256 is a standard name; keep it unchanged.",
+      "extractionState" : "manual"
+    },
+    "Neutral File Names" : {
+      "comment" : "Switch on Details in Each Photo, under Date and Time: when on, every name nope. gives a file is random, also when the file holds its date and time (issue #133). A name in nope.'s Settings. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
     "Never uses more battery and can warm the phone. The screen still dims in Low Power Mode and when the phone is hot." : {
@@ -634,6 +678,10 @@
       "comment" : "Compare view, for a metadata item only the phone-processed version holds and that no nope. setting can turn on: nope.'s allowlist never writes it. Keep \"nope.\" unchanged. Must not claim more than the English.",
       "extractionState" : "manual"
     },
+    "nope. no longer holds this photo's file. Share it from Photos; When Sharing does not apply there." : {
+      "comment" : "Under the Last Photo viewer's controls while Share… is dimmed, and its VoiceOver hint (issue #132, string 106). Photos is the system photo library app; When Sharing is the setting's name. Keep \"nope.\" unchanged. Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
     "nope. on Apple Watch sends only your commands, such as the shutter and the delay, to nope. on your iPhone, and gets back only short status, such as \"Saved and signed\". No photos or photo details go to the watch. watchOS and iOS carry these messages between your paired devices in their own way; nope. opens no network connection." : {
       "comment" : "Claim 19 in docs/research/privacy-claims.md; issue #63. Apple Watch, iPhone, watchOS and iOS are Apple's names. \"Saved and signed\" is the watch app's own result text; use its translation. Keep \"nope.\" unchanged. Must not claim more than the English. Don't name a transport: Apple doesn't document how the system carries these messages. Draft for the Honesty review.",
       "extractionState" : "manual"
@@ -648,6 +696,10 @@
     },
     "nope.'s Content Credentials signature." : {
       "comment" : "Compare view: this item of nope.'s file is its Content Credentials signature. Keep \"nope.\" unchanged.",
+      "extractionState" : "manual"
+    },
+    "Not in the file" : {
+      "comment" : "Value of a summary row: the saved file didn't hold this detail, so there was nothing to remove (issue #132, string 109).",
       "extractionState" : "manual"
     },
     "Not in the files" : {
@@ -680,6 +732,14 @@
     },
     "Not saved: nope. couldn't confirm that the photo holds only the details you chose." : {
       "comment" : "Shown when a finished photo file contained a metadata detail that is not on the privacy list, or couldn't be checked, so the app saved nothing. Honesty and privacy wording. Keep the name nope. unchanged, lowercase with its period.",
+      "extractionState" : "manual"
+    },
+    "Not shared: nope. couldn't confirm that the copy holds only the details listed." : {
+      "comment" : "Shown when the copy without optional details failed the app's read-back check, so nothing was shared (issue #132, string 34). Keep \"nope.\" unchanged. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "Not shared: the copy couldn't be made." : {
+      "comment" : "Shown when the copy to share couldn't be made or written, for example with no free space (issue #132, string 239). Nothing was shared.",
       "extractionState" : "manual"
     },
     "Not Signed" : {
@@ -1068,6 +1128,10 @@
       "comment" : "Master switch: when on, photos keep only the details they need to open. Honesty wording: a fluent human must review every translation before release.",
       "extractionState" : "manual"
     },
+    "Removed" : {
+      "comment" : "Value of a summary row: the saved file held this detail and the copy doesn't (issue #132, string 109).",
+      "extractionState" : "manual"
+    },
     "Required by the DNG standard. Editors refuse the file without it." : {
       "comment" : "Why the DNG version is always saved. DNG is a file format name. Honesty wording: a fluent human must review every translation before release.",
       "extractionState" : "manual"
@@ -1100,8 +1164,16 @@
       "comment" : "Explains the Mirror Front Camera switch. No default note. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent human must review every translation before release.",
       "extractionState" : "manual"
     },
+    "Share" : {
+      "comment" : "Button in the confirmation shown before sharing a file that holds its location: shares it as saved (issue #132, string 31b).",
+      "extractionState" : "manual"
+    },
     "Share with App Developers" : {
       "comment" : "Honesty heading. Apple's setting name: use the name iOS shows in this language. Honesty wording: a fluent human must review every translation before release.",
+      "extractionState" : "manual"
+    },
+    "Share Without Optional Details" : {
+      "comment" : "First option of the share step: share a copy with the optional details removed (issue #132, string 31). \"Optional details\" are the details people choose on the Details in Each Photo page; use the same words. Draft for the string review.",
       "extractionState" : "manual"
     },
     "Sharing from Photos" : {
@@ -1138,6 +1210,10 @@
     },
     "Sign Each Photo is off in Settings, so these files have no signature." : {
       "comment" : "In the photo details: the photo isn't signed because the person turned the Sign Each Photo setting off. Not a warning. Draft wording for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "Signature" : {
+      "comment" : "Summary row: the Content Credentials signature of the saved file (issue #132).",
       "extractionState" : "manual"
     },
     "Signed" : {
@@ -1212,8 +1288,16 @@
       "comment" : "Why the color filter pattern is always saved. RAW is a file format name. Honesty wording: a fluent human must review every translation before release.",
       "extractionState" : "manual"
     },
+    "The app or place you send it to keeps its own copy. The photo in Photos is not changed." : {
+      "comment" : "Note in the share step and the summary (issue #132, string 105). Photos is the system photo library app. Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
     "The Comparison Photo Is Never Saved" : {
       "comment" : "Honesty heading: the phone-processed photo of the comparison shot is never saved.",
+      "extractionState" : "manual"
+    },
+    "The copy is not signed: a signature does not survive a change to the file." : {
+      "comment" : "Under the summary's Signature row when the saved file was signed (issue #132, string 32). Must not claim more than the English. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "The files don't record the exposure." : {
@@ -1222,6 +1306,34 @@
     },
     "The HEIF and JPEG look in Settings changes only the copies nope. develops from the RAW. The RAW itself is never changed by it." : {
       "comment" : "Keep \"nope.\" unchanged. RAW, HEIF and JPEG are file format names. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.",
+      "extractionState" : "manual"
+    },
+    "The Lock Screen camera can't receive these settings: together they are too large for iOS to pass on. It is still using your earlier settings." : {
+      "comment" : "Notice at the top of Settings when the copy of the settings is over the size iOS passes to the Lock Screen camera, so nothing was sent (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "The Lock Screen camera can't receive these settings: together they are too large for iOS to pass on. It is using its first-launch settings." : {
+      "comment" : "Notice at the top of Settings when the copy of the settings is over the size iOS passes to the Lock Screen camera, so nothing was sent, and the Lock Screen camera has no copy it can use, so it uses the settings nope. has on a new install (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "The Lock Screen camera has your settings." : {
+      "comment" : "Said by VoiceOver when the app read back that the Lock Screen camera received the settings, after the notice in Settings said it hadn't (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "The Lock Screen camera hasn't received this change. It is still using your earlier settings." : {
+      "comment" : "Notice at the top of Settings while the Lock Screen camera's copy of the settings is out of date: the app handed it the change and read back that it didn't arrive (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "The Lock Screen camera hasn't received your settings. It is using its first-launch settings." : {
+      "comment" : "Notice at the top of Settings while the Lock Screen camera has no copy of the settings it can use (it never received one, or the copy is damaged), so it uses the settings nope. has on a new install (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "The Lock Screen camera still hasn't received your settings." : {
+      "comment" : "Said by VoiceOver when Try Again on the Lock Screen camera notice in Settings didn't get the settings through (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "The name holds the date and time only when the file itself holds them." : {
+      "comment" : "Note under the file name in the share step and the summary (issues #132 and #133, string 51). Must not claim more than the English. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "The phone's camera processes this file before nope. receives it. nope. can't turn that processing off." : {
@@ -1290,6 +1402,10 @@
       "comment" : "Second line of the summary row Not signed in the photo details: a signed file failed the app's read-back check, so the unsigned file, which passed, was saved instead. Shown as a warning. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
+    "These files include their location." : {
+      "comment" : "Confirmation before sharing a RAW pair as saved when its files hold where the photo was taken (issue #132, string 238). Share and Cancel follow.",
+      "extractionState" : "manual"
+    },
     "This Build and the Source" : {
       "comment" : "Honesty heading: whether the installed app matches the public source code. Honesty wording: a fluent human must review every translation before release.",
       "extractionState" : "manual"
@@ -1300,6 +1416,10 @@
     },
     "This device's cameras don't provide unprocessed RAW." : {
       "comment" : "Explains why the RAW format can't be chosen on this device. RAW is a file format name. Honesty wording: a fluent human must review every translation before release.",
+      "extractionState" : "manual"
+    },
+    "This file includes its location." : {
+      "comment" : "Confirmation before sharing a photo as saved when its file holds where the photo was taken (issue #132, string 31b). Share and Cancel follow.",
       "extractionState" : "manual"
     },
     "This lens can't save RAW" : {
@@ -1372,6 +1492,10 @@
     },
     "What nope. Never Does" : {
       "comment" : "Honesty section header. Keep \"nope.\" unchanged. Honesty wording: a fluent human must review every translation before release.",
+      "extractionState" : "manual"
+    },
+    "What Stays in the File" : {
+      "comment" : "Heading in the summary above what no copy can remove (issue #132, string 109).",
       "extractionState" : "manual"
     },
     "What the Phone Does on This Lens" : {
@@ -1468,10 +1592,6 @@
     },
     "Without them, shadows and highlights come out wrong." : {
       "comment" : "Why the black and white levels are always saved. Honesty wording: a fluent human must review every translation before release.",
-      "extractionState" : "manual"
-    },
-    "You can sign each photo, so changes can be detected. Signing is off until you turn it on." : {
-      "comment" : "First-run statement 2 of 3: signing is the person's choice and off by default. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent human must review every translation before release.",
       "extractionState" : "manual"
     },
     "Your Name and Copyright" : {
@@ -1870,6 +1990,126 @@
     },
     "Photos taken. Saving." : {
       "comment" : "VoiceOver announcement when an exposure bracket's photos were taken and are still being checked and added to the photo library a second later. The result is announced after it. Honesty wording: says only that the photos were taken, never that they are saved (issue #129).",
+      "extractionState" : "manual"
+    },
+    "The light reflected from the scene, as the camera's own exposure meter reads it through the selected lens. It assumes an average scene: snow, backlight or a dark stage can mislead it. It is not an incident meter and is not calibrated against a reference. Flash isn't measured." : {
+      "comment" : "Light Meter page, What This Measures, and the Honesty screen's Light Meter entry. A reflected-light meter measures light coming from the subject; an incident meter measures light falling on it. Never claim more accuracy than this. Draft wording for the Honesty review (issue #184).",
+      "extractionState" : "manual"
+    },
+    "Readings are approximate." : {
+      "comment" : "Light Meter page and the Honesty screen's Light Meter entry: the accuracy sentence. No number until the readings are checked against a reference meter. Draft wording for the Honesty review (issue #184).",
+      "extractionState" : "manual"
+    },
+    "Too dark to meter" : {
+      "comment" : "Light Meter page, in place of the exposure value: the camera is at its brightest exposure and the scene is darker still, so there is no reading. Draft wording for the Honesty review (issue #184).",
+      "extractionState" : "manual"
+    },
+    "Too bright to meter" : {
+      "comment" : "Light Meter page, in place of the exposure value: the camera is at its darkest exposure and the scene is brighter still, so there is no reading. Draft wording for the Honesty review (issue #184).",
+      "extractionState" : "manual"
+    },
+    "The meter is at the end of its range, so no value is shown." : {
+      "comment" : "Light Meter page, under Too dark to meter or Too bright to meter. Draft wording for the Honesty review (issue #184).",
+      "extractionState" : "manual"
+    },
+    "Saving %lld photos" : {
+      "comment" : "VoiceOver name and Large Content Viewer words of the small picture beside the shutter while several photos just taken are still being checked and added to the photo library; the number, at least 2, is how many. None of them can be opened yet. Honesty wording: never says they are saved (issue #129, design string 10).",
+      "extractionState" : "manual"
+    },
+    "%lld of %lld photos were not saved: %@" : {
+      "comment" : "Shown when several photos were waiting to be saved and some of them could not be saved (issue #129, design string 12). The first number is how many were not saved, the second how many were waiting; the placeholder is the reason for the first one, a clause such as \"the photo library couldn't add the photo.\". Honesty wording: never implies the other photos were not saved.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld photos %#@verb@ not saved: %3$@"
+          },
+          "substitutions" : {
+            "verb" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "was"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "were"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Reason: nope. couldn't confirm the details." : {
+      "comment" : "The reason after the colon in \"2 of 3 photos were not saved: …\": a finished photo file contained a metadata detail that is not on the privacy list, or couldn't be checked, so the app saved nothing of it. Honesty and privacy wording. Keep the name nope. unchanged, lowercase with its period.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nope. couldn't confirm that the photo holds only the details you chose."
+          }
+        }
+      }
+    },
+    "You can cryptographically sign each photo, so anyone can check that the file hasn't changed since it was signed. Signing is off until you turn it on." : {
+      "comment" : "First-run statement 2 of 3: signing is the person's choice and off by default. \"Cryptographically\" is said here, at the first mention of signing on the screen. Must not claim more than the English: the signature shows whether the file changed after it was signed, not who took the photo. Honesty wording: a fluent human must review every translation before release.",
+      "extractionState" : "manual"
+    },
+    "Help is part of the app. It works without a connection. It describes version %@." : {
+      "comment" : "Help's home page, the last line. The placeholder is the app's version number, such as 1.1.0. Must not claim more than the English: Help is inside the app and needs no internet connection; it describes the version that is installed. Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "Opens Mail with a message to hello@photivra.com. It starts with the app's version and your iOS version; you can edit or delete them. Photivra Nope Camera sends nothing itself." : {
+      "comment" : "Footer under Send Feedback on the About screen. On iPad the English says \"iPadOS\" in place of \"iOS\"; translate each variant. Keep the address, Mail, iOS, iPadOS and \"Photivra Nope Camera\" unchanged. Must not claim more than the English: the app itself sends nothing. Honesty wording: a fluent human must review every translation before release.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Opens Mail with a message to hello@photivra.com. It starts with the app's version and your iPadOS version; you can edit or delete them. Photivra Nope Camera sends nothing itself."
+                }
+              },
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Opens Mail with a message to hello@photivra.com. It starts with the app's version and your iOS version; you can edit or delete them. Photivra Nope Camera sends nothing itself."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Opens Mail with a message to hello@photivra.com. It starts with the app's version and your iOS version; you can edit or delete them. Photivra Nope Camera sends nothing itself."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "If you write, your message and your email address are forwarded to us by Cloudflare Email Routing and stored by our email provider. We use them only to answer you. We delete messages after 1 year, and sooner if you ask." : {
+      "comment" : "Second paragraph of the footer under Send Feedback on the About screen: the support page's sentence, word for word, so one review covers both. Keep Cloudflare Email Routing unchanged. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.",
+      "extractionState" : "manual"
+    },
+    "Opens in your browser. Issues are public and need a free GitHub account. Don't include personal information, and attach a photo only if you're willing to make it public: a photo can carry its location and other details." : {
+      "comment" : "Footer under Report a Problem on GitHub on the About screen: the support page's note. GitHub is a product name; keep it unchanged. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.",
+      "extractionState" : "manual"
+    },
+    "Adds a cryptographic signature to each photo. It lets anyone check that the photo hasn't changed since it was signed. The signature names Photivra Nope Camera and its version as the maker. It is not proof: anyone could make a file that says the same." : {
+      "comment" : "Explains the signing switch (issue #139). Photivra Nope Camera is the app's full name; keep it unchanged. \"Cryptographic\" is the first mention of signing on the screen. Must not claim more than the English: the signature shows changes, it doesn't prove who took the photo; it names the app and its version.",
       "extractionState" : "manual"
     }
   },

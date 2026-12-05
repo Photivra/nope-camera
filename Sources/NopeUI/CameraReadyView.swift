@@ -89,6 +89,10 @@ struct CameraReadyView: View {
     /// The space the screen has.
     @State private var size = CGSize.zero
 
+    /// The arrangements shown since the camera appeared, for the layout identifier
+    /// (``layoutIdentifier``).
+    @State private var layoutHistory = LayoutHistory()
+
     /// The height of the lens row and drive strip, measured with the gap between them: what Q's
     /// panel covers.
     @State private var bandsHeight: CGFloat = 0
@@ -233,6 +237,25 @@ struct CameraReadyView: View {
         CameraLayout.arrangement(
             for: size, isAccessibilitySize: dynamicTypeSize.isAccessibilitySize,
             isRegularSize: CameraLayout.isRegularSize(horizontal: horizontalSizeClass, vertical: verticalSizeClass))
+    }
+
+    /// The viewfinder's accessibility identifier: the arrangement and how many times it has
+    /// changed since the camera appeared, such as `camera.layout.column.0`. A UI test reads it to
+    /// see that the camera kept its layout behind Settings on iPad, also for a moment that ended
+    /// before the test looked (issue #177). Identifiers aren't read by VoiceOver.
+    ///
+    /// The count is kept in a reference (``LayoutHistory``) and updated as the identifier is
+    /// drawn, not in view state: a state change of its own redrew the camera behind the iPhone
+    /// Settings sheet during an audit, and the sheet's list went back to its top (iPhone SE (3rd
+    /// generation) Simulator, iOS 27.2, `testProcessedMarkerSwitchHidesOnlyTheMarker`).
+    private var layoutIdentifier: String {
+        let name =
+            switch layout {
+            case .stacked: "stacked"
+            case .scrolling: "scrolling"
+            case .column: "column"
+            }
+        return "camera.layout.\(name).\(layoutHistory.changes(showing: layout))"
     }
 
     /// Whether the controls are shown: not in clean view.
@@ -389,7 +412,7 @@ struct CameraReadyView: View {
         .task(id: model.pendingPhoto?.number) { await announceSlowSave() }
         // A failed photo goes with its message, whichever way the message closes (decision 9).
         .onChange(of: bannerError == nil) { _, isClosed in
-            if isClosed { model.dropNotSavedPhoto() }
+            if isClosed { Task { await model.send(.dismissFailure) } }
         }
         .onChange(of: model.selectedLensID, initial: true) { _, id in
             openControl = nil
@@ -899,8 +922,10 @@ struct CameraReadyView: View {
             ThumbnailSlot(
                 photos: sessionPhotos,
                 image: sessionPhotos?.last?.thumbnail.flatMap(Image.photo),
-                // Unchanged from the press until the camera returns the photo (design 3.2).
-                isBusy: LastPhotoSpot.showsSaving(model.captureStatus, runsFrames: runsFrames),
+                // Unchanged from the press until the camera returns the photo (design 3.2), and
+                // saving while earlier photos save behind the next one (step 3).
+                isBusy: LastPhotoSpot.showsSaving(
+                    model.captureStatus, runsFrames: runsFrames, photosSaving: model.saveQueue.photoCount),
                 openViewer: { Task { await model.send(.setViewerOpen(true)) } },
                 openPhoto: openPhotosApp.map { open in { open() } },
                 showDetails: { showsPhotoDetails = true },
@@ -908,7 +933,8 @@ struct CameraReadyView: View {
                 // The photo not saved yet, or not saved: dimmed, and never a button (issue #129).
                 pending: model.pendingPhoto,
                 showsFailure: bannerError != nil,
-                isCapturing: model.captureStatus == .capturing && !runsFrames
+                isCapturing: model.captureStatus == .capturing && !runsFrames,
+                photosSaving: model.saveQueue.photoCount
             )
             .accessibilityFocused($isLastPhotoFocused)
             .uprightUnit()
@@ -1135,7 +1161,7 @@ struct CameraReadyView: View {
             FailureBanner(
                 error: bannerError, canCapture: model.canCapture,
                 tryAgain: { Task { await model.send(.capture) } },
-                dismiss: { self.bannerError = nil }, failedBracket: model.failedBracket)
+                dismiss: { self.bannerError = nil }, failedBracket: model.failedBracket, saveFailures: model.saveFailures)
         }
     }
 
@@ -1195,6 +1221,7 @@ struct CameraReadyView: View {
             .accessibilityIgnoresInvertColors()
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Viewfinder", bundle: .module, comment: "VoiceOver name of the live camera view."))
+            .accessibilityIdentifier(layoutIdentifier)
             .accessibilityValue(viewfinderDescription)
             .accessibilityActions { viewfinderActions }
             .overlay {
@@ -1583,5 +1610,26 @@ struct ViewfinderAnchors {
         guard let clip else { return frame }
         let visible = frame.intersection(clip)
         return visible.isNull ? .zero : visible
+    }
+}
+
+/// The arrangements ``CameraReadyView`` has shown, counted for its layout identifier. A reference,
+/// so counting draws nothing again by itself.
+@MainActor
+private final class LayoutHistory {
+    /// The arrangement drawn last, or `nil` before the first.
+    private var last: CameraLayout?
+
+    /// How many times the arrangement has changed.
+    private var count = 0
+
+    /// Records the arrangement being drawn.
+    ///
+    /// - Parameter layout: The arrangement being drawn.
+    /// - Returns: How many times the arrangement has changed since the first one drawn.
+    func changes(showing layout: CameraLayout) -> Int {
+        if let last, last != layout { count += 1 }
+        last = layout
+        return count
     }
 }

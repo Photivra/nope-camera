@@ -76,7 +76,7 @@ struct ShutterSoundSettingRow: View {
     let settings: NopeSettings
 
     /// Whether the system allows silence on this device
-    /// (``DeviceCapabilities/allowsSilentCapture``).
+    /// (`DeviceCapabilities.allowsSilentCapture`).
     let allowsSilentCapture: Bool
 
     /// Creates the row.

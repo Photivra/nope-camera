@@ -44,6 +44,10 @@ struct ManualCoverageTests {
         "settings.shutterSound", "settings.honesty.shutterSound",
         // Watch controls of group V (#181, #171): no topic yet (the watch topic names them).
         "watch.screen", "watch.sheetAge", "watch.sheetResult", "watch.sheetTitle", "watch.stopBurst",
+        // About's feedback rows of group M (#144): no topic yet (about-and-licenses).
+        "settings.about.reportProblem", "settings.about.sendFeedback",
+        // Settings of group G (#132, #133): no topic yet (the share topic names them).
+        "settings.whenSharing", "settings.details.neutralFileNames",
         // Named by a topic, with no A to Z entry that carries the identifier.
         "q.fastShutter", "watch.result", "watch.status",
     ]
@@ -52,6 +56,10 @@ struct ManualCoverageTests {
     /// reader). Group MW claims each, then removes it here.
     static let awaitingScreens: Set<String> = [
         "screen.cameraAccess", "screen.comparison", "screen.everyTag", "screen.warning",
+        // The When Sharing page and the share step of group G (#132): no topic claims them yet.
+        "settings.whenSharing", "sheet.shareFlow",
+        // The Light Meter page (#184, group LM): its topic, light-meter, is behind its gate.
+        "sheet.lightMeter",
     ]
 
     /// Screens that have no "?" on purpose (20.4): the guide itself, and its last page, whose

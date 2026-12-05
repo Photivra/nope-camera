@@ -122,11 +122,19 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     /// rule 3). Queue-confined.
     private var zeroShutterLagRefusals = ZeroShutterLagRefusals()
 
+    /// The switches of the session as configured, which a comparison shot puts back after its one
+    /// processed photo; `nil` with no camera attached. Queue-confined.
+    private var sessionSwitches: ProcessingSwitches?
+
     /// The viewfinder rate the model asked for (``setPreviewRate(_:)``). Queue-confined.
     private var requestedPreviewRate: PreviewRate = .full
 
     /// The viewfinder rate applied to the attached camera. Queue-confined.
     private var appliedPreviewRate: PreviewRate = .full
+
+    /// The attached camera's default shortest frame duration, in seconds, read while the full rate
+    /// is applied; `nil` when the camera reported none. Queue-confined.
+    private var defaultMinFrameDuration: Double?
 
     /// Observes whether the attached camera is adjusting exposure or focus, while the lower rate is
     /// asked for. Queue-confined.
@@ -390,8 +398,10 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         appliedMaxDimensions = nil
         observeReadings()
         live.cameraDidChange(nil)
+        sessionSwitches = nil
         requestedPreviewRate = .full
         applyPreviewRate()
+        observeAdjusting()
     }
 
     /// Runs work on `queue` and returns its result.
@@ -847,7 +857,17 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             iso: Double(device.iso), exposureDuration: device.exposureDuration.seconds,
             exposureOffset: Double(device.exposureTargetOffset), lensPosition: Double(device.lensPosition),
             aperture: Double(device.lensAperture), whiteBalance: whiteBalance,
-            isAdjustingFocus: device.isAdjustingFocus)
+            isAdjustingFocus: device.isAdjustingFocus, longestAutoShutter: longestAutoShutter(of: device))
+    }
+
+    /// The longest shutter auto exposure may use now (`activeMaxExposureDuration`), or `nil` when
+    /// the value isn't a positive time.
+    ///
+    /// - Parameter device: The camera.
+    /// - Returns: The duration, in seconds, or `nil`.
+    private static func longestAutoShutter(of device: AVCaptureDevice) -> Double? {
+        let longest = device.activeMaxExposureDuration
+        return longest.isValid && longest.seconds > 0 ? longest.seconds : nil
     }
 
 
@@ -886,6 +906,7 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         photoOutput.isAppleProRAWEnabled = switches.appleProRAW && photoOutput.isAppleProRAWSupported
         photoOutput.maxPhotoQualityPrioritization = switches.qualityPrioritization
         applyZeroShutterLag(switches, cameraID: device.uniqueID)
+        sessionSwitches = switches
         if photoOutput.isAutoDeferredPhotoDeliverySupported {
             photoOutput.isAutoDeferredPhotoDeliveryEnabled = switches.deferredDelivery
         }
@@ -996,7 +1017,17 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         guard !device.isAutoVideoFrameRateEnabled, (try? device.lockForConfiguration()) != nil else { return }
         defer { device.unlockForConfiguration() }
         let format = device.activeFormat
-        let defaultMinimum = format.videoSupportedFrameRateRanges.map(\.minFrameDuration.seconds).min() ?? 0
+        // At the full rate the camera reports the format's default, which may be slower than the
+        // fastest rate the format supports; the lower rate is measured from that default.
+        if appliedPreviewRate == .full {
+            let current = device.activeVideoMinFrameDuration
+            defaultMinFrameDuration = current.isValid && current.seconds > 0 ? current.seconds : nil
+        }
+        guard let defaultMinimum = defaultMinFrameDuration else {
+            device.activeVideoMinFrameDuration = .invalid
+            appliedPreviewRate = .full
+            return
+        }
         let seconds = PreviewFrameRate.minimumFrameDuration(
             for: rate, defaultMinimum: defaultMinimum, currentMaximum: device.activeVideoMaxFrameDuration.seconds,
             supportedRanges: format.videoSupportedFrameRateRanges.map { $0.minFrameDuration.seconds...$0.maxFrameDuration.seconds })
@@ -1275,7 +1306,7 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unch
     /// Before anything is written, the photo must be what was asked for: one unmerged,
     /// unprocessed Bayer RAW frame for a RAW plan (``CapturePolicy/isSingleUnprocessedFrame(_:plan:bracketFrameCount:)``,
     /// design 37.4, rule 3). A photo that isn't is dropped, the capture fails closed, and zero
-    /// shutter lag is turned off for the camera (``onRefused``).
+    /// shutter lag is turned off for the camera (`onRefused`).
     func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: (any Error)?) {
         let signposter = SystemCaptureHardware.signposter
         signposter.emitEvent("Photo delivered")
@@ -1440,8 +1471,9 @@ final class MetadataCustomizer: NSObject, AVCapturePhotoFileDataRepresentationCu
 
 extension SystemCaptureHardware: ComparisonHardware {
     /// Waits until the output is ready, raises its maximum prioritization for one `.quality`
-    /// photo, takes it, then sets the maximum back and prepares the session's own photo settings
-    /// again, all on `queue`, before returning.
+    /// photo with zero shutter lag and responsive capture off, takes it, then sets the session's
+    /// own switches back and prepares the session's own photo settings again, all on `queue`,
+    /// before returning.
     func captureComparison(_ plan: PhotoSettingsPlan, restoring sessionPlan: PhotoSettingsPlan)
         async throws(CaptureError) -> HardwarePhoto
     {
@@ -1458,7 +1490,7 @@ extension SystemCaptureHardware: ComparisonHardware {
                 self.requestedPreviewRate = .full
                 self.applyPreviewRate()
                 self.observeAdjusting()
-                self.setMaximumQualityPrioritization(plan.switches.qualityPrioritization)
+                self.setPhotoPipeline(plan.switches)
                 let settings = PhotoSettingsFactory.makeSettings(
                     for: plan, maxPhotoDimensions: self.appliedMaxDimensions,
                     shutterSoundSuppressionSupported: self.photoOutput.isShutterSoundSuppressionSupported)
@@ -1467,7 +1499,7 @@ extension SystemCaptureHardware: ComparisonHardware {
                     self.queue.async {
                         self.captureDelegates[id] = nil
                         // nope.'s next photo needs the session exactly as it was.
-                        self.setMaximumQualityPrioritization(sessionPlan.switches.qualityPrioritization)
+                        self.setPhotoPipeline(self.sessionSwitches ?? sessionPlan.switches)
                         self.prepare(sessionPlan) { continuation.resume(returning: result) }
                     }
                 }
@@ -1480,15 +1512,33 @@ extension SystemCaptureHardware: ComparisonHardware {
         return try result.get()
     }
 
-    /// Sets the photo output's maximum prioritization in one configuration transaction, as
-    /// `AVCapturePhotoOutput.h` asks for settings that reconfigure the pipeline. Does nothing
-    /// when it is already that value. Call only on `queue`.
+    /// Sets the photo output's maximum prioritization, zero shutter lag and responsive capture
+    /// in one configuration transaction, as `AVCapturePhotoOutput.h` asks for settings that
+    /// reconfigure the pipeline. Does nothing when nothing would change. Call only on `queue`.
     ///
-    /// - Parameter prioritization: The new maximum.
-    private func setMaximumQualityPrioritization(_ prioritization: AVCapturePhotoOutput.QualityPrioritization) {
-        guard photoOutput.maxPhotoQualityPrioritization != prioritization else { return }
+    /// The comparison photo is processed by the phone and may be made from several frames, so
+    /// zero shutter lag and responsive capture are off for it (``ProcessingSwitches/phoneProcessing``;
+    /// design 37.4: off wherever iOS would merge or process frames), and come back with the
+    /// session's own switches afterwards, by the same rule as when the camera was configured.
+    ///
+    /// - Parameter switches: The switches to apply: the comparison photo's, or the session's.
+    private func setPhotoPipeline(_ switches: ProcessingSwitches) {
+        let cameraID = currentInput?.device.uniqueID
+        let zeroShutterLag = CapturePolicy.zeroShutterLag(
+            requested: switches.zeroShutterLag && cameraID != nil, supported: photoOutput.isZeroShutterLagSupported,
+            refused: cameraID.map(zeroShutterLagRefusals.isRefused) ?? true)
+        guard
+            photoOutput.maxPhotoQualityPrioritization != switches.qualityPrioritization
+                || photoOutput.isZeroShutterLagEnabled != zeroShutterLag
+        else { return }
         session.beginConfiguration()
-        photoOutput.maxPhotoQualityPrioritization = prioritization
+        photoOutput.maxPhotoQualityPrioritization = switches.qualityPrioritization
+        if let cameraID {
+            applyZeroShutterLag(switches, cameraID: cameraID)
+        } else {
+            photoOutput.isResponsiveCaptureEnabled = false
+            photoOutput.isZeroShutterLagEnabled = false
+        }
         session.commitConfiguration()
     }
 }

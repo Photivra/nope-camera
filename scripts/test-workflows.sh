@@ -23,7 +23,8 @@
 #
 # The tests also run scripts/archive-app.sh and scripts/export-and-upload.sh against a fake
 # xcodebuild: the archive's arguments (Release, the App Store bundle identifier, the build number,
-# signing off), and the key file's permissions and its removal after a failed export.
+# the source commit, signing off), the refusal of a tree with uncommitted changes, and the key
+# file's permissions and its removal after a failed export.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -361,33 +362,51 @@ for name in testflight.yml store-page.yml; do
   if grep -q 'environment: app-store' "$here/.github/workflows/$name"; then pass "$name runs its key job in app-store"; else fail "$name has no app-store job"; fi
 done
 
-# 3. scripts/archive-app.sh against a fake xcodebuild, in a copy of the files it reads.
+# 3. scripts/archive-app.sh against a fake xcodebuild, in a copy of the files it reads, in a git
+#    repository of its own (scripts/source-commit.sh reads the commit and the tree's state).
 repo="$work/repo"
 mkdir -p "$repo/scripts" "$repo/Config" "$work/bin"
 printf 'MARKETING_VERSION = 1.1.0\n' >"$repo/Config/Base.xcconfig"
-cp "$here/scripts/archive-app.sh" "$here/scripts/export-and-upload.sh" "$here/scripts/check-archive.sh" "$repo/scripts/"
+cp "$here/scripts/archive-app.sh" "$here/scripts/export-and-upload.sh" "$here/scripts/check-archive.sh" \
+  "$here/scripts/source-commit.sh" "$repo/scripts/"
 for stub in check-launch-screen.sh check-app-store-id.sh; do
   printf '#!/usr/bin/env bash\necho "%s $*" >>"$CALLS"\n' "$stub" >"$repo/scripts/$stub"
 done
 chmod +x "$repo/scripts/"*.sh
+printf 'build/\n' >"$repo/.gitignore"
+repo_git() { git -C "$repo" -c user.name=test -c user.email=test@example.invalid -c commit.gpgsign=false "$@"; }
+repo_git init -q
+repo_git add -A
+repo_git commit -q -m "the files archive-app.sh reads"
+repo_commit=$(repo_git rev-parse HEAD)
 cat >"$work/bin/xcodebuild" <<'SH'
 #!/usr/bin/env bash
-# Records its arguments; for "archive", writes an archive tree; for "-exportArchive", checks the
-# key file's permissions while it exists.
+# Records its arguments; for "archive", writes an archive tree whose bundles (the app, an
+# extension and the watch app) carry the source settings passed, as the Info.plists do
+# (FAKE_WATCH_COMMIT gives the watch app another); for "-exportArchive", checks the key file's
+# permissions while it exists.
 printf '%s\n' "$@" >"$XCODEBUILD_ARGS"
 if [[ "$1" == "archive" ]]; then
-  path="" build=""
+  path="" build="" commit="" modified=""
   for arg in "$@"; do
-    case "$arg" in CURRENT_PROJECT_VERSION=*) build="${arg#*=}" ;; esac
+    case "$arg" in
+      CURRENT_PROJECT_VERSION=*) build="${arg#*=}" ;;
+      NOPE_SOURCE_COMMIT=*) commit="${arg#*=}" ;;
+      NOPE_SOURCE_MODIFIED=*) modified="${arg#*=}" ;;
+    esac
   done
   while [[ $# -gt 0 ]]; do [[ "$1" == "-archivePath" ]] && path="$2"; shift; done
   app="$path/Products/Applications/nope.app"
-  mkdir -p "$app/Frameworks/C2PAC.framework"
-  python3 -I - "$app" "$build" <<'PY'
+  mkdir -p "$app/Frameworks/C2PAC.framework" "$app/PlugIns/NopeControls.appex" "$app/Watch/NopeWatch.app"
+  python3 -I - "$app" "$build" "$commit" "$modified" "${FAKE_WATCH_COMMIT:-$commit}" <<'PY'
 import plistlib, sys
-app, build = sys.argv[1], sys.argv[2]
+app, build, commit, modified, watch_commit = sys.argv[1:]
+source = {"NopeSourceCommit": commit, "NopeSourceModified": modified}
 plistlib.dump({"CFBundleIdentifier": "com.photivra.nope", "CFBundleShortVersionString": "1.1.0",
-               "CFBundleVersion": build, "MinimumOSVersion": "26.0"}, open(app + "/Info.plist", "wb"))
+               "CFBundleVersion": build, "MinimumOSVersion": "26.0", **source}, open(app + "/Info.plist", "wb"))
+plistlib.dump({"MinimumOSVersion": "26.0", **source}, open(app + "/PlugIns/NopeControls.appex/Info.plist", "wb"))
+plistlib.dump({"MinimumOSVersion": "26.0", **source, "NopeSourceCommit": watch_commit},
+              open(app + "/Watch/NopeWatch.app/Info.plist", "wb"))
 plistlib.dump({"CFBundleExecutable": "C2PAC", "MinimumOSVersion": "26.0"},
               open(app + "/Frameworks/C2PAC.framework/Info.plist", "wb"))
 PY
@@ -417,6 +436,7 @@ export XCODEBUILD_ARGS="$work/args" CALLS="$work/calls" KEY_SEEN="$work/key-seen
 if (cd "$repo" && scripts/archive-app.sh build/nope.xcarchive 107) >"$work/out" 2>&1; then
   pass "archive-app.sh archives and checks the archive"
 else fail "archive-app.sh archives and checks the archive"; fi
+cp "$work/out" "$work/out.first"
 for want in archive -configuration Release "generic/platform=iOS" NOPE_BUNDLE_IDENTIFIER=com.photivra.nope \
             CURRENT_PROJECT_VERSION=107 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO; do
   if grep -qxF -- "$want" "$work/args"; then pass "archive argument $want"; else fail "archive argument $want"; fi
@@ -429,6 +449,54 @@ else fail "the launch screen and App Store ID checks run on the archive"; fi
 for bad in 0 -1 abc 1.5 "1 2"; do
   if (cd "$repo" && scripts/archive-app.sh "build/bad.xcarchive" "$bad") >"$work/out" 2>&1; then fail "build number '$bad' refused"; else pass "build number '$bad' refused"; fi
 done
+
+# The source commit (issue #203): passed to xcodebuild from a clean tree, checked in every bundle
+# of the archive; a tree with uncommitted changes is refused before xcodebuild runs.
+for want in "NOPE_SOURCE_COMMIT=$repo_commit" NOPE_SOURCE_MODIFIED=NO; do
+  if grep -qxF -- "$want" "$work/args"; then pass "archive argument $want"; else fail "archive argument $want"; fi
+done
+if grep -q "3 bundle(s) record commit $repo_commit, unmodified" "$work/out.first"; then
+  pass "check-archive.sh checks every bundle's commit against the commit archived"
+else fail "check-archive.sh checks every bundle's commit against the commit archived"; fi
+if (cd "$repo" && FAKE_WATCH_COMMIT=0123456789abcdef0123456789abcdef01234567 \
+  scripts/archive-app.sh build/watch.xcarchive 108) >"$work/out" 2>&1; then
+  fail "an archive whose watch app records another commit is refused"
+else pass "an archive whose watch app records another commit is refused"; fi
+dirty() { # dirty "name": archive-app.sh refuses the tree as it is, before xcodebuild runs
+  rm -f "$work/args"
+  if (cd "$repo" && scripts/archive-app.sh "build/dirty.xcarchive" 109) >"$work/out" 2>&1; then fail "$1"
+  elif ! grep -q "uncommitted changes" "$work/out"; then fail "$1 (message)"
+  elif [[ -e "$work/args" ]]; then fail "$1 (xcodebuild ran)"
+  else pass "$1"; fi
+}
+printf 'MARKETING_VERSION = 1.1.1\n' >"$repo/Config/Base.xcconfig"
+dirty "a changed tracked file is refused"
+repo_git add Config/Base.xcconfig
+dirty "a staged change is refused"
+repo_git reset -q --hard
+touch "$repo/scripts/new-file.sh"
+dirty "a file git doesn't ignore is refused"
+if grep -q 'scripts/new-file.sh' "$work/out"; then pass "the refusal names the file"; else fail "the refusal names the file"; fi
+rm "$repo/scripts/new-file.sh"
+# What the testflight workflow writes into its checkout before the archive step (the library's
+# work folder and its unpacked copy), and Finder's file on a Mac, must be ignored by the
+# repository's own .gitignore, or archive-app.sh refuses the tree. A person's own git settings
+# are left out, so the result is the runner's.
+for made in c2pa-lib-work/C2PAC.xcframework.zip c2pa-lib-work/c2pa-rs/Cargo.lock build/c2pa-lib/C2PAC.xcframework/Info.plist \
+            build/nope.xcarchive/Info.plist .DS_Store docs/.DS_Store; do
+  if GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git -C "$here" -c core.excludesFile=/dev/null check-ignore -q "$made"; then
+    pass ".gitignore ignores $made"
+  else fail ".gitignore ignores $made"; fi
+done
+if (cd "$repo" && scripts/source-commit.sh) >"$work/out" 2>&1 \
+  && [[ "$(cat "$work/out")" == "NOPE_SOURCE_COMMIT=$repo_commit"$'\n'"NOPE_SOURCE_MODIFIED=NO" ]]; then
+  pass "source-commit.sh prints the two settings for a clean tree"
+else fail "source-commit.sh prints the two settings for a clean tree"; fi
+mkdir -p "$work/no-repo/scripts"
+cp "$here/scripts/source-commit.sh" "$work/no-repo/scripts/"
+if (cd "$work/no-repo" && GIT_CEILING_DIRECTORIES="$work" scripts/source-commit.sh) >"$work/out" 2>&1; then
+  fail "source-commit.sh fails outside a git repository"
+else pass "source-commit.sh fails outside a git repository"; fi
 
 # 4. scripts/export-and-upload.sh against the fake: the key file is private while it exists and
 #    removed afterward, after a pass and after a failure; a wrong SHA-256 stops before the key is

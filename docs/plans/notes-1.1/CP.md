@@ -161,7 +161,55 @@ Each item names the file, the change and its tests. "Merged" means in `int-1.1.0
 - **Memory:** zero shutter lag and responsive capture use "additional memory" (Apple). Device check
   28 records the memory peak of a RAW burst with them on.
 
+## Review of the first part (2026-12-05)
+
+Fixed on this branch:
+
+- **Compare's second photo.** It is a `.quality` photo the phone processes, taken on the same
+  photo output, so with the session's zero shutter lag on it would have applied to a processed,
+  possibly multi-frame photo (design 37.4: off wherever iOS would merge or process frames).
+  `SystemCaptureHardware.setPhotoPipeline` turns zero shutter lag and responsive capture off with
+  the prioritization change and puts the session's switches back after the photo, by the same
+  rule as at configure. `CaptureSpeedTests.theComparisonPhotoNeverAsksForZeroShutterLag`.
+- **The viewfinder rate's default.** The lower rate was measured from the fastest rate the format
+  supports; where a format's default is slower than that, "half" could have been the default or
+  faster. It now reads the camera's own default (`activeVideoMinFrameDuration` at the full rate).
+- **The teardown** stops observing the removed camera's adjusting.
+- **Voice Control** (the owner's answer of 2026-12-05): `IdlePause`'s comments and tests say that
+  only VoiceOver and Switch Control block the pause. The rule's code needed no change.
+- **Documents now, not with the second part,** because the behavior changes with this part:
+  `docs/PRIVACY.md` ("Processing"), `docs/ARCHITECTURE.md`,
+  `docs/research/capture-and-file-settings.md` and `CHANGELOG.md` say that zero shutter lag and
+  responsive capture are on for a Bayer RAW session, and what is not checked on a device yet.
+  Item 10 above keeps `BURST.md`, `POWER.md` and string 290.
+
+- **A UI test outside the group's files.** `testComparisonShotShowsBothPicturesAndTheirDetails`
+  failed on the iPhone Simulator, twice, once alone: after the audit the list was below Show
+  Value, and the helper only dragged one way. `ComparisonUITests.swift` now drags back as well.
+  Nothing of this group's runs in the Simulator's Compare view; the change is for the integrator
+  to keep.
+
+For the second part:
+
+- **String 290 before release.** Zero shutter lag is on in this part without its Honesty entry.
+  The second part adds strings 290 and 291 (plan 6, "Accepted when").
+- **The lower viewfinder rate and zero shutter lag together.** With zero shutter lag the photo can
+  be a frame from before the press, exposed while the lower rate was applied, and a longer frame
+  duration lets auto exposure choose a longer shutter. Going back to the full rate at the request
+  doesn't change that frame. Before item 8 wires `setPreviewRate`, device check 28 compares the
+  shutter and ISO of a photo taken at the lower rate with one at the full rate, with zero shutter
+  lag on; if they differ, the lower rate isn't used on a session with zero shutter lag on.
+- **The idle time after a block** counts from the last `update(at:blockers:)` made while blocked,
+  so the model calls `update` when a blocker ends, not only at `deadline`.
+- **Voice Control's "Resume"** and a keyboard activation of the message's button are
+  `ResumeCause.touch`: they resume and are used up.
+- **`AVCapturePhoto.pixelBuffer`.** A RAW photo without one is refused (not Bayer). Device check 39
+  confirms that every Bayer RAW photo has one; otherwise no RAW photo would be accepted.
+
 ## Open questions for the owner
+
+Both were answered by the owner on 2026-12-05: 1 (a) and 2 (a) (plan, decision 73 as changed, and
+3.56, part 4).
 
 1. **Voice Control can't be detected.** iOS lets an app ask whether VoiceOver
    (`UIAccessibility.isVoiceOverRunning`) and Switch Control (`isSwitchControlRunning`) are

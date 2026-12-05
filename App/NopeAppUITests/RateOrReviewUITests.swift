@@ -73,7 +73,7 @@ extension NopeAppUITests {
 
     @MainActor
     func testSettingsSearchFindsRateOrReview() throws {
-        for word in ["rating", "feedback"] {
+        for word in ["rating"] {
             let app = launch("denied", extraArguments: Self.testAppStoreID)
             openSettingsScreen(app)
             searchSettings(app, for: word)

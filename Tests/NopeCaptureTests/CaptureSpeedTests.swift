@@ -46,6 +46,21 @@ struct ZeroShutterLagRuleTests {
         #expect(!CapturePolicy.responsiveCapture(requested: false, zeroShutterLagOn: true, supported: true))
     }
 
+    /// The comparison shot's second photo is processed by the phone and may be made from several
+    /// frames, so its switches never ask for zero shutter lag or responsive capture, whatever the
+    /// output supports (design 37.4: off wherever iOS would merge or process frames).
+    @Test func theComparisonPhotoNeverAsksForZeroShutterLag() {
+        let phone = ProcessingSwitches.phoneProcessing
+        #expect(!phone.zeroShutterLag)
+        #expect(!phone.responsiveCapture)
+        #expect(!phone.fastCapturePrioritization)
+        let zeroShutterLag = CapturePolicy.zeroShutterLag(requested: phone.zeroShutterLag, supported: true, refused: false)
+        #expect(!zeroShutterLag)
+        #expect(
+            !CapturePolicy.responsiveCapture(
+                requested: phone.responsiveCapture, zeroShutterLagOn: zeroShutterLag, supported: true))
+    }
+
     /// Rule 2, for the signposts: only an ordinary RAW photo with the output's zero shutter lag on.
     @Test func zeroShutterLagMayApplyOnlyToAnOrdinaryRAWPhoto() {
         func applies(
@@ -165,6 +180,7 @@ actor FakePreviewRateHardware: CaptureHardware, PreviewRateHardware {
     func setPreviewRate(_ rate: PreviewRate) async { rates.append(rate) }
 
     func discoverCameras() async -> [CameraDeviceDescription] { [] }
+    func shutterSoundSuppressionSupported() async -> Bool { false }
     func configure(_ configuration: SessionConfiguration) async throws(CaptureError) {}
     func stop() async {}
     func capture(_ plan: PhotoSettingsPlan, metadata: MetadataPlan) async throws(CaptureError) -> HardwarePhoto {

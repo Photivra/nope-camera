@@ -870,6 +870,10 @@
     "Bracket stopped: %lld of %lld photos saved" : {
       "comment" : "Live Activity: a focus bracket was stopped before its last frame, as the camera's card says it. Both numbers are counts of photos; the second is how many the bracket was to take.",
       "extractionState" : "manual"
+    },
+    "Warning" : {
+      "comment" : "VoiceOver name of the warning triangle on nope.'s Live Activity when its content may be out of date.",
+      "extractionState" : "manual"
     }
   },
   "version" : "1.0"

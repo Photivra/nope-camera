@@ -53,8 +53,8 @@ struct PrivacyCover: View {
     }
 }
 
-/// Draws ``PrivacyCover`` over its content whenever ``PrivacyCoverRule`` says the screen is
-/// covered: while the scene is not active (``SwiftUICore/EnvironmentValues/scenePhase``), or
+/// Draws `PrivacyCover` over its content whenever `PrivacyCoverRule` says the screen is
+/// covered: while the scene is not active (`EnvironmentValues.scenePhase`), or
 /// while the UI tests simulate that (``SwiftUICore/EnvironmentValues/simulatesInactiveScene``).
 ///
 /// The cover appears and goes with no animation, whatever animation is running around it, so

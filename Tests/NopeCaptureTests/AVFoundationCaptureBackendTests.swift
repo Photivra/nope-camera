@@ -72,6 +72,12 @@ actor FakeHardware: CaptureHardware {
 
     func discoverCameras() async -> [CameraDeviceDescription] { cameras }
 
+    /// The photo output's answer for silent capture; `false` simulates a device where the system
+    /// always plays the shutter sound (issue #128).
+    private(set) var silentCaptureSupported = true
+    func setSilentCaptureSupported(_ supported: Bool) { silentCaptureSupported = supported }
+    func shutterSoundSuppressionSupported() async -> Bool { silentCaptureSupported }
+
     private(set) var torchRequests: [Double?] = []
     /// Whether a camera input is attached, as `SystemCaptureHardware`'s `currentInput`.
     private(set) var isInputAttached = false
