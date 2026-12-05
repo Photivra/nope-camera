@@ -10,6 +10,8 @@ Sections 24 to 38 were added on 2026-11-28 for the issues that joined the milest
 
 Section 39 was added on 2026-11-29, after 1.0.0 reached the App Store, by an audit of every build group against this document: where a group would have had to invent a screen, a state or a sentence, the missing part was added to that group's own section, and the new draft strings are collected in section 39. Issues 196 to 199 joined the milestone the same day.
 
+Sections 41 to 49 were added on 2026-12-05 for the seven issues that joined the milestone after that (issues 203, 209, 211, 213, 214, 215 and 216) and for the owner's wording of 2026-11-30 for HEIF and JPEG copies. Section 41 lists them.
+
 | Section | Issue | What |
 | --- | --- | --- |
 | 1 | 120 | The Show Controls button in clean view, made quieter |
@@ -40,6 +42,7 @@ Section 39 was added on 2026-11-29, after 1.0.0 reached the App Store, by an aud
 | 37.4 | 179 | Zero shutter lag (decision 58) |
 | 40 | | No research phase: what is built and its default (the owner, 2026-11-29) |
 | 39 | 196 to 199, and the gap audit | Added on 2026-11-29: draft strings 191 onward, and the list of what the audit added to the sections above |
+| 41 to 49 | 203, 209, 213 to 216 | Added on 2026-12-05: see the table in section 41; draft strings 300 to 329 in section 49 |
 
 Evidence note: everything about today's behavior was read from the code on branch `n100-H` at `9cef00d`. Nothing here was measured on a device or run on a simulator. Contrast ratios are calculated from the color values with the WCAG 2.2 formula (the same one `MeasuredContrast` uses in the UI tests); they are not measured from a screen. Each statement that needs a device is listed as a device check in the plan, section 7.
 
@@ -1329,6 +1332,7 @@ Figure: [release-1.1/shooting-modes.html](release-1.1/shooting-modes.html).
 - **A mode this device does not offer** (added 2026-11-29). Bracket and Astro are offered only where the device supports them (`DriveWord.offered`). The page lists the modes this device offers, and the value counts those: "All" when none of them is hidden, otherwise "4 of 5". A stored choice for a mode the device does not offer is kept and not shown. The Lock Screen camera reads the same set from its settings copy.
 - **VoiceOver values:** the row reads "Shooting Modes, 5 of 6", then its explanation; nothing is announced when a switch changes beyond the switch's own state. Hiding the current mode from Settings switches the camera silently: the camera is not on screen, and the row says the mode when the person returns.
 - **Largest text size and right to left:** each mode's description wraps under its name and the switch stays on the first line; "Always Shown" moves under Single by the rule of section 28.
+- **Changed 2026-12-05 (issue 214, section 45):** Astro leaves the camera's row and becomes a switch in Interval Shooting, so the page lists five modes at most ("All" or "4 of 5"), and string 170 loses its Astro part. The group that builds this page reads the modes from the row's own list, so nothing in its rule changes.
 
 ## 28. Settings rows: one alignment rule (issue 173)
 
@@ -1827,3 +1831,200 @@ The owner decided on 2026-11-29 that 1.1.0 has no research phase ("Just do them 
 **When the checks are made (plan, decision 81):** in a first sitting with the phone, on a build from the Mac, before the final local run and the one CI run, so that a wording set by a check (the Light Meter's accuracy) and any fix are in the build that is released.
 
 **If a device check fails,** the feature is fixed, or taken out of the release in code with its strings, its Help topic and its line in the store text; the tables of the manual and marketing designs already say what goes with each.
+
+## 41. Sections added on 2026-12-05
+
+Sections 42 to 49 were added on 2026-12-05 for the seven issues that joined the milestone after 2026-11-29 (issues 203, 209, 211, 213, 214, 215 and 216) and for the owner's wording of 2026-11-30 for HEIF and JPEG copies. Issue 211 (CI) has no interface and no section here: see the plan, section 3.69.
+
+Evidence note for these sections: today's behavior was read from the code on `int-1.1.0` at `69d2a0b`. Nothing was built, run or measured. No figure was drawn: each change is a row or a section of an existing form, or a sentence, and is described in words; the screens are redrawn when the designs are built. The three rules of section 24 (names, Q, no Burst Limit) apply. Q is not changed by any of these sections.
+
+| Section | Issue | What | Group |
+| --- | --- | --- | --- |
+| 42 | 203 | About: the version, the build and the source commit | AB |
+| 43 | 209 | The copyright years | K |
+| 44 | 213 | Interval: five options | IV |
+| 45 | 214 | Astro inside Interval Shooting | IV |
+| 46 | 215 | The site: the current page's underline | MS |
+| 47 | 216 | "No AI image processing" | K |
+| 48 | | HEIF and JPEG copies: "from the same single frame, with no frames merged" | K |
+| 49 | | Draft strings 300 to 329 | |
+
+## 42. About: the version, the build and the source commit (issue 203)
+
+- **Today:** the About screen's first section has a Version row whose value is the version and the build number as "1.0.0 (6)", and the How to Use row. Nothing says which source the build was made from.
+- **The Version row** keeps its place and label. Its value becomes "1.1.0 (build 7)" (string 300), so the second number is not taken for part of the version.
+- **A new row, Built from Commit** (string 301), directly under Version. Its value is the short commit: the first seven characters of the hash, in the monospaced system font. The row is a link: tapping it hands `https://github.com/Photivra/nope-camera/commit/<full hash>` to the system, which opens it in the browser, as the Source Code row does. The app makes no request itself.
+- **Under the row, the full hash** on its own line, as selectable text (`textSelection(.enabled)`, as the license text and the feedback address are), in the secondary text style and the monospaced font. It wraps at any character. This is how the commit "can be copied": by the system's own selection. The app has no clipboard code.
+- **The section's footer** (string 304) says what the value is and what it is not: it is the commit recorded when the build was made, and it is not proof that the app on the device matches that source.
+- **The three states:**
+
+  | State | The row's value | Link | Under the row | Footer |
+  | --- | --- | --- | --- | --- |
+  | A commit, from a tree with no uncommitted changes (every App Store and TestFlight build) | `1a2b3c4` | Yes | The full hash | String 304 |
+  | A commit, from a tree with uncommitted changes | "1a2b3c4, with uncommitted changes" (string 302) | Yes, to the commit | The full hash | String 304 |
+  | No commit recorded (a build started from Xcode) | "Not recorded" (string 303) | No: the row is plain text | Nothing | String 305 |
+
+- **Where the value comes from:** two keys of the bundle's Info.plist, filled from two build settings that the release script passes (plan, 3.67). A value that is not 40 lowercase hexadecimal characters is treated as not recorded, so the screen never builds a link from anything else. The Lock Screen camera, the controls and the watch app carry the same two keys, so each binary of a release can be matched; only the app has a screen that shows them.
+- **Accessibility:**
+  - VoiceOver reads the row as one element: label "Built from commit", value the short hash read character by character (the value's speech spells it out), the link trait, hint "Opens in your browser." (the existing string). With uncommitted changes the value ends "with uncommitted changes". Without a commit the row is static text: "Built from commit, not recorded".
+  - The full hash is one element with no button trait; its label is the hash, spelled out.
+  - Voice Control: "Built from Commit".
+  - At the largest text size the value moves under the label by the rule of section 28, and the full hash wraps. Right to left: the hash and the address stay left to right.
+  - Night Mode: red on black, like the rest of About. No state is shown by color.
+- **Not changed:** the Send Feedback draft keeps its two lines (section 14). Settings search finds the row by "commit", "build" and "source" (added to the About entry's keywords at integration).
+- **The manual:** the topic `about-and-licenses` gains two sentences, written by MW after the group is merged.
+
+## 43. The copyright years (issue 209)
+
+- **The rule:** "© 2026" while the last year is 2026; "© 2026–2027" and so on after it, with an en dash and no spaces around it. The first year never changes.
+- **Which year is the last:** in the app, the store text and the repository's notices, the year of the release. It is a committed value that the release steps set and a repository check holds (plan, 3.68), not the date of the build: one commit always builds the same notice. The site alone follows the calendar: its footer is built with the year of the build date, and it is rebuilt each January 1 (pull request 210; [nope-site.md](nope-site.md), 14.4).
+- **On the About screen:** one line at the foot of the first section, under the rows of section 42: "© 2026–2027" and the holder's name as `NOTICE` gives it (string 306). It is shown as written, not translated, as the license and notice texts are. The app reads the years and the holder from its bundled copy of `NOTICE`, whose line is "Copyright (C) 2026-2027" and the holder, with a plain hyphen, because that file is plain text shown exactly as written; the screen draws the sign and the en dash.
+- **In the store text:** `copyright.txt` holds the years and the holder, without the sign, which the App Store adds. It changes only with a new version, which is what the issue asks.
+- **In the README:** the same line as About, in "License".
+- **Accessibility:** VoiceOver reads "Copyright 2026 to 2027" and the holder (an accessibility label; the en dash alone is read unevenly). The line wraps at the largest text size. Night Mode: red on black.
+- **If the bundled line cannot be read** in the expected form, the screen shows the line as `NOTICE` has it, and a unit test over the bundled file fails, so it cannot ship.
+
+## 44. Interval: five options (issue 213)
+
+Interval shooting gets the safeguards Astro has, each as a setting of the Interval Shooting sheet. Astro's own behavior, values and screens are not changed by this section.
+
+- **Today** (`IntervalSection` in `IntervalControls.swift`): Interval, Stop After, then Photos, or Hours, Minutes and the "At most" photo count, then Start or Stop; a footer with the schedule sentence and the Honesty sentences. A photo cut short by a pause is always taken again. Nothing is checked before each photo: a series that runs out of storage ends when a save fails.
+- **The sheet with the options** (the rows marked "new"):
+
+  | Section | Rows |
+  | --- | --- |
+  | (Astro, section 45) | Astro switch, where the device offers it |
+  | Series | Interval · Stop After · Photos, or Hours and Minutes with "At most" · **Start Delay** (new) · the estimate line (new, while Show Estimate is on) · Start or Stop |
+  | The Series' footer | The reason Start is unavailable, if any · the schedule sentence · the existing sentences |
+  | **During the Series** (new; string 308) | **Stop When Battery Is Low** · **Check Storage Before Each Photo** · **Retake Interrupted Photos**, each a switch with its explanation under it |
+  | **In This Sheet** (new) | **Show Estimate**, a switch |
+  | | Done |
+
+  Native controls only: `Picker` rows that push a list, as the sheet's other pickers do, and `Toggle` rows. Each switch's explanation is the row's second line and its VoiceOver hint, in the pattern of `ExplainedToggle`.
+- **While a series runs,** every row but Stop is disabled, as the interval rows are today: the options of a running series do not change under it.
+- **Start Delay** (strings 307, 309): Off, 3 seconds, 10 seconds; Off by default. The countdown is the self-timer's: the same numbers on the camera, the same announcements and haptics, and the shutter or Stop cancels it, which ends the series before its first photo. It counts again before the next photo when a paused series continues, as Astro's does, so returning to the phone does not shake a frame. For a series that stops after a time, the time starts at the first photo, after the delay; a delay on continuing counts inside the time, and if the time is up during it the series ends as finished. The interval card shows the countdown in place of its progress while it counts.
+- **Stop When Battery Is Low** (strings 310, 311): off by default, so a series behaves as in 1.0.0 until the person chooses it. Before each photo, at 10% or less and not charging, the series ends. The level is Astro's (`AstroModel.stopBatteryLevel`), read from the code into the explanation so the number is not typed twice. Charging: no stop.
+- **Check Storage Before Each Photo** (strings 312, 313): on by default. Before each photo, if the next photo's files might not fit (the upper estimate), the series ends, and every photo taken is already saved. This is new behavior for Interval, and is named in the release notes. Off: nothing is checked, and a photo that does not fit fails to save, which ends the series as it does today.
+- **Retake Interrupted Photos** (strings 314, 315): on by default, which is today's behavior. Off: a photo cut short by a pause (a call, another app, leaving the app) is not taken again; it is counted as missed, and the series continues with its next photo on schedule. A missed photo uses its place: a series of 10 with one missed saves 9.
+- **Show Estimate** (strings 316 to 319): on by default. One line above Start, identifier `IntervalEstimate`:
+  - a series that stops after a number of photos: the least time it runs (the interval times one less than the count; longer if a photo takes longer than the interval) and the most storage it can need;
+  - a series that stops after a time: the most photos it can take and the most storage; the existing "At most" row stays;
+  - when the free storage is smaller than the estimate: a second sentence with how many photos fit now (string 318), in the warning style with its symbol, never by color alone; with Check Storage on, the series will stop there, and the sentence says so;
+  - when the free storage or the photo size is not known (before the camera is ready; the Lock Screen camera): no line.
+
+  Off: the line is not shown; nothing else changes. The estimate is the same calculation as Astro's (`PhotoSizeEstimate` for the selected formats and lens), an upper bound, and the words say "up to" and "at least".
+- **How a series can now end, and what is said** (strings 320, 321). The running card, the end announcement, the Live Activity and the watch's last result each carry the reason and the missed count:
+
+  | End | Card and announcement |
+  | --- | --- |
+  | Finished, none missed | As today |
+  | Finished, some missed | The count taken and the count missed |
+  | Stopped: the battery is low | "Interval series stopped: the battery is low." and the photos saved |
+  | Stopped: storage is full | "Interval series stopped: storage is full." and the photos saved |
+  | Canceled during the start delay | As a canceled self-timer today; no photo |
+  | Stopped by the person, the camera stopped, a photo failed | As today |
+
+- **In the Lock Screen camera,** which cannot read the battery or the free storage, Stop When Battery Is Low, Check Storage Before Each Photo and the estimate line are not shown and the two tests are not made (AGENTS.md, "Progressive enhancement"). Start Delay and Retake Interrupted Photos work there.
+- **Presets** store the five options with the series. A preset or stored settings from 1.0.0 read the defaults above. Factory Defaults sets them.
+- **Siri and Shortcuts:** `StartIntervalIntent`'s parameters do not change. A series started from it uses the stored options; with a start delay, Siri's answer is the existing "started" answer, given when the countdown begins.
+- **Q:** not changed.
+- **Accessibility:** each switch reads its title, its state and its explanation as the hint. Start Delay reads its value. The estimate is one element, announced when it changes only if VoiceOver's focus is on it. The countdown is announced as the self-timer's is. At the largest text size every explanation wraps and no value is cut (section 28's rule for the pickers). Right to left, Night Mode and Increase Contrast need nothing more. No state is shown by color alone.
+- **The manual:** the topic `interval` lists each option and its default (MW, after the group is merged).
+
+## 45. Astro inside Interval Shooting (issue 214)
+
+Decided by the owner on the issue: Astro is a switch in Interval Shooting; turning it on shows Astro's settings in place of the interval ones; the sheet's title stays "Interval Shooting".
+
+- **Today:** the camera's row lists Astro beside Single, Timer, Burst, Bracket and Interval, and choosing Astro again opens Astro Settings, a sheet of its own. Astro is not a drive mode: it is the astro helper, which takes its frames back to back from the shutter.
+- **The row** becomes Single, Timer, Burst, Bracket and Interval. Nothing else about it changes.
+- **The switch** (strings 322, 323) is the first row of Interval Shooting, in a section of its own, shown only where the device offers Astro (`deviceOffersAstro`), and disabled with its reason where the selected lens cannot use it. It is first, and not below Start as the issue first proposed, because turning it on replaces the rows below it: a switch placed under them would move away from the finger.
+- **Astro off:** the sheet is section 44's.
+- **Astro on:** under the switch, in place of the Series, During the Series and In This Sheet sections: the Honesty sentence (string 255), Frames and Start Delay, the exposure section, the estimate and the tripod tip, exactly as Astro Settings has them today, then Done. There is no Start: Astro starts from the shutter, and one sentence says so where Start was (string 324).
+- **Turning it on** does what choosing the row's word did: manual controls on, the starting exposure, the light off, Single, bracketing off, Night Mode on. **Turning it off** undoes what the helper did, by today's rules, and the interval rows return with their values untouched. Astro's Start Delay and Interval's Start Delay are two stored values with the same label; each is shown only in its own state.
+- **On the camera while Astro is on:** the row shows Interval as selected; choosing Interval again opens the sheet, which shows Astro's settings. The status line and the mode pill say Astro, as today. The card above the row is Astro's, as today, and its settings action opens the same sheet.
+- **While a series or a run is going,** the switch is disabled, with the reason under it (the existing "can start when" sentences' pattern).
+- **Presets, Siri and Shortcuts, the Live Activity, the watch:** not changed. A preset that turns Astro on shows Interval selected in the row. The Siri answer that says Astro blocks an interval series points to the sheet (string 325). The sentence under a disabled Start, "Turn off Astro to start interval shooting.", is removed: Start is not on screen while Astro is on.
+- **Shooting Modes (section 27)** lists the modes of the row, so it lists five at most, and Astro is no longer one of them; string 170 loses its Astro part. What hiding Interval does to Astro is the plan's decision 87: as recommended, the switch is hidden with Interval, and Interval's description says it includes Astro (string 326).
+- **Help:** the sheet has one "?". It opens the topic `interval`, and `astro` while the switch is on.
+- **Accessibility:** the switch reads "Astro", its state and its explanation. When it changes, the rows below are replaced without moving VoiceOver's focus from the switch, and nothing is announced beyond the switch's state: the person reads on to find the new rows. With Reduce Motion the rows are replaced with a crossfade. Audits run on both states, at the default and the largest text size, in Night Mode and right to left, on iPhone and iPad.
+
+## 46. The site: the current page's underline (issue 215)
+
+- **Today:** `a[aria-current="page"]` is underlined 0.1875em thick with the default `text-decoration-skip-ink: auto`, so the bar is cut at every descender: under "Support" at each "p", under "Accessibility" at the "y".
+- **The design:** for `a[aria-current="page"]` only, `text-decoration-skip-ink: none` and `text-underline-offset: 0.3em`, with the thickness unchanged. The bar is then one piece under the whole word, starts below the descenders (in Inter a descender reaches about a quarter of an em below the baseline; calculated from the font's metrics, and confirmed in the visual check), and stays about three times as thick as an ordinary link's 1 px line at the header's text size. Ordinary links keep `skip-ink: auto` and their 0.2em offset.
+- **Not a border or a shadow:** a text decoration stays with the text when a label wraps and in forced-colors modes, and needs no change to the link's box or its 44 pt target.
+- **States:** hover and focus are unchanged; the focus ring's offset clears the bar. Light and dark use the text color, as now. The home link, which has no underline, is unchanged.
+- **Accessibility:** the current page is still marked by `aria-current="page"`; the bar is the visible sign and does not depend on color.
+
+## 47. "No AI image processing" (issue 216)
+
+- **The headline** (string 327), always with its scope: "No AI image processing in your RAW photos." It may stand in the store's text, on one screenshot's caption and on the site's home page, where the marketing design places claims. It is never shortened to "No AI" or "No AI image processing".
+- **The Honesty entry** (string 328), on the Honesty screen with the entries on what the app never does, and word for word on the site; the manual's Honesty topic quotes it. Its heading is "No AI Image Processing"; in the entry the scope is carried by the first sentence, "adds no AI image processing".
+- **What the entry may say, and why string 328 differs from the issue's draft.** The app saves two kinds of HEIF and JPEG, and the entry speaks of each separately:
+  - **A copy,** on a lens that can save RAW: developed by the app from the same single frame as the RAW, with no frames merged (section 48).
+  - **A photo from a lens that cannot save RAW** (marked Processed): the phone processes it before the app receives it. The app cannot turn that off, and cannot say what that processing includes, so the entry does not call such a photo "one frame".
+
+  The issue's draft says of all JPEG and HEIF photos both that they are one frame and that they go through the phone's processing; each half is true of one kind only. The owner chooses between the two wordings in the plan's decision 88; both are in section 49.
+- **Never claimed:** that a HEIF or JPEG is free of AI processing; that the phone uses no AI; anything about other apps.
+- **Focus on Faces** is the system's focus and exposure following a face, off by default, with its own entry; it is not image processing and the entry does not mention it.
+- **Kept true by a check,** not by memory: the repository check and the archive check of the plan's section 3.73. The claim's row in `docs/store/README.md` names them as its proof.
+- **Accessibility:** the entry is text like the others on the Honesty screen; search finds it by "AI" and "machine learning".
+
+## 48. HEIF and JPEG copies: "from the same single frame, with no frames merged" (the owner, 2026-11-30)
+
+- **The sentence** (string 329) replaces today's "developed by the app from the same RAW" wherever a text says how copies are made: the store description's RAW group, the README's status paragraph, the site's home page (the statement taken from the description), and the Help topics `unprocessed` and `look`.
+- **Its scope:** copies the app develops, on a lens that can save RAW, whether the RAW is saved with them or not. It is not said of a photo from a lens marked Processed; the texts that carry it already say that case separately.
+- **Its proof:** the unit test of the plan's section 3.74. The sentence is written only for the cases the test covers.
+- **With section 47:** the Honesty entry's sentence about copies uses the same words, so one review covers both.
+
+## 49. Draft strings added on 2026-12-05
+
+Drafts for the Honesty review; "H" marks the strings that go in `Honesty.xcstrings`. English only (plan, section 1). Placeholders are whole-sentence placeholders, not joined fragments; durations, sizes and percentages come from the system's formatters.
+
+| # | Where | Text | H |
+| --- | --- | --- | --- |
+| 300 | About, the Version row's value | %1$@ (build %2$@) | |
+| 301 | About, row | Built from Commit | |
+| 302 | About, the row's value from a tree with uncommitted changes | %@, with uncommitted changes | H |
+| 303 | About, the row's value with no commit | Not recorded | |
+| 304 | About, footer under the row | The source commit recorded when this build was made. It opens on GitHub in your browser. It is not proof that the app on your device matches that source. | H |
+| 305 | About, footer with no commit | This build did not record a source commit. | H |
+| 306 | About and the README, the copyright line (shown as written, not translated) | © 2026–2027 and the holder's name, as `NOTICE` gives it | |
+| 307 | Interval Shooting, picker (the label Astro Settings already uses) | Start Delay | |
+| 308 | Interval Shooting, section headers | During the Series · In This Sheet | |
+| 309 | Start Delay, explanation; the choice for none | Counts down before the first photo, and again when a paused series continues. · Off | |
+| 310 | Interval Shooting, switch | Stop When Battery Is Low | |
+| 311 | Its explanation | Stops the series before the next photo when the battery is at %@ or less and not charging. | H |
+| 312 | Interval Shooting, switch | Check Storage Before Each Photo | |
+| 313 | Its explanation | Stops the series before a photo that might not fit. Off: a photo that doesn't fit isn't saved, and the series ends there. | H |
+| 314 | Interval Shooting, switch | Retake Interrupted Photos | |
+| 315 | Its explanation | A photo cut short by a call, or by leaving the app, is taken again when the series continues. Off: it is skipped and counted as missed. | H |
+| 316 | Interval Shooting, switch | Show Estimate | |
+| 317 | The estimate, a series that stops after a number of photos | Runs for at least %1$@. Needs up to %2$@ of storage. | H |
+| 318 | The estimate, a series that stops after a time; the second sentence when the free storage is smaller, with Check Storage on, and with it off | Takes at most %1$lld photos. Needs up to %2$@ of storage. · About %lld photos fit in the free storage now. The series stops there. · About %lld photos fit in the free storage now. | H |
+| 319 | The interval card, progress with missed photos; paused | %1$lld of %2$lld photos taken, %3$lld missed · Paused: %1$lld of %2$lld photos taken, %3$lld missed | H |
+| 320 | The end of a series, VoiceOver and the card: missed photos | Interval series finished. Photos saved: %1$lld. Missed: %2$lld. | H |
+| 321 | The end of a series: the two new reasons | Interval series stopped: the battery is low. Photos saved: %lld · Interval series stopped: storage is full. Photos saved: %lld | H |
+| 322 | Interval Shooting, switch (the existing name) | Astro | |
+| 323 | Its explanation; the reason when the selected lens cannot use it | Long exposures for the night sky, taken back to back. · Astro isn't available on this lens. | |
+| 324 | Interval Shooting with Astro on, where Start was | Astro starts from the shutter button. | |
+| 325 | Siri and Shortcuts, the answer when Astro blocks an interval series (in place of "Astro is on. Turn it off to start interval shooting.") | Astro is on. Turn it off in Interval Shooting to start a series. | |
+| 326 | Shooting Modes, Interval's description (in place of string 170's Interval and Astro parts; by decision 87) | Interval: Takes photos at a set interval, as a series. Includes Astro. | |
+| 327 | The store text, one screenshot caption, the site's home page | No AI image processing in your RAW photos. | H |
+| 328 | Honesty, an entry; the site, word for word | No AI Image Processing · Photivra Nope Camera adds no AI image processing. It has no machine-learning models, no AI enhancement and no generated pixels. A RAW photo is one frame from the sensor. A HEIF or JPEG copy is developed by the app from that same single frame, with no frames merged. On a lens that can't save RAW, the phone processes the photo before the app receives it; the app can't turn that off or say what it includes. The comparison shot is the phone's fully processed photo, on purpose. | H |
+| 329 | The store description, the README, the site's home page, Help (`unprocessed`, `look`) | You can also save HEIF or JPEG, or save them in place of the RAW: the app develops each copy from the same single frame, with no frames merged, and with noise reduction, sharpening and local tone mapping turned off. | H |
+
+Notes:
+
+- **300:** "build" is lowercase inside the value; the number is the build number as stored, not formatted with separators.
+- **302 and 304** are H strings because they say what the screen knows about the build. Neither says "verified", "matches" or "official".
+- **306** is not a catalog string: the years and the holder come from the bundled notice. It is listed so that the Honesty review reads it.
+- **311:** the placeholder is the level formatted as a percentage ("10%"), from the same value the code tests.
+- **313** says "might not fit" because the test uses the upper estimate of a photo's size.
+- **317 and 318:** "at least", "at most", "up to" and "about" are the claims; none is exact. The time in 317 is the interval times one less than the count.
+- **319 to 321** follow the existing interval and Astro strings ("%1$lld of %2$lld photos taken", "Astro stopped: storage is full. Frames saved: %lld"); with no missed photo the existing strings are used unchanged.
+- **323** reuses the description Astro had on the Shooting Modes page (string 170), which no longer lists it.
+- **326** is used only if decision 87 is (a); with (b) or (c), Interval's part of string 170 stays as it is.
+- **328, the issue's own draft,** kept for decision 88, with the app's name by the rule of section 35: "Photivra Nope Camera adds no AI image processing. It has no machine-learning models, no AI enhancement and no generated pixels. RAW photos are one frame from the sensor. JPEG and HEIF photos are one frame too, but they still go through the phone's standard image processing, which the app doesn't control. The comparison shot is the phone's fully processed photo, on purpose."
+- **329** keeps the description's existing sentence and adds the owner's words; it stands in the RAW group, after the statements on lenses that can and cannot save RAW, which give it its scope.
+- **No new string** for issue 215 (the site's style) or issue 211 (CI).
