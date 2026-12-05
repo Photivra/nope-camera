@@ -175,6 +175,9 @@ public struct SettingsScreen: View {
                     }
                 }
             }
+            // Under the bar of the list and the search results while the Lock Screen camera
+            // hasn't received a change (issue #134); the pages get it below.
+            .lockScreenCopyNotice()
             .navigationTitle(Text("Settings", bundle: .module, comment: "Title of the settings screen, and the camera button that opens it."))
             .navigationBarTitleDisplayMode(.inline)
             .modifier(SettingsSearchField(text: $navigation.searchText))
@@ -195,8 +198,10 @@ public struct SettingsScreen: View {
             }
             .navigationDestination(for: SettingsPage.self) { page in
                 destination(page)
+                    .lockScreenCopyNotice()
             }
         }
+        .lockScreenCopyAnnouncements()
         .environment(navigation)
     }
 

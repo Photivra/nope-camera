@@ -253,6 +253,14 @@
 6 3 NopeAppUITests/testLocationAsksThenShowsAPersistentWarning 67 64
 5 1 NopeAppUITests/testLocationStatesAtTheLargestTextSize 39 54
 6 3 NopeAppUITests/testLocationWarningInRightToLeftLayout 42 49
+6 3 NopeAppUITests/testLockScreenCopyNoNoticeAfterAConfirmedChange 80e 80e
+3 5 NopeAppUITests/testLockScreenCopyNoticeAtTheLargestTextSize 200e 200e
+6 5 NopeAppUITests/testLockScreenCopyNoticeForEachCause 240e 240e
+3 1 NopeAppUITests/testLockScreenCopyNoticeGoesAfterTryAgainConfirms 70e 70e
+6 5 NopeAppUITests/testLockScreenCopyNoticeInNightModeAndRightToLeft 120e 120e
+3 5 NopeAppUITests/testLockScreenCopyNoticeStaysWhenSettingsIsOpenedAgainAndAboveSearch 120e 120e
+3 5 NopeAppUITests/testLockScreenCopyRetriesOnReturnToTheForeground 60e 60e
+6 3 NopeAppUITests/testLockScreenCopyTryAgainShowsTryingWhileItRuns 80e 80e
 2 1 NopeAppUITests/testLockScreenViewerHasNoOpenInPhotos 50e 46e
 4 5 NopeAppUITests/testMagnifierEnlargesTheNaturalAndTheRedNightViewfinder 59 167
 3 3 NopeAppUITests/testManualControlsAreHiddenByDefault 21 20
