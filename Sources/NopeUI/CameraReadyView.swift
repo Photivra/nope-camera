@@ -698,9 +698,11 @@ struct CameraReadyView: View {
             VStack(spacing: NopeSpace.xs) {
                 if showsControls {
                     SettingsButton(action: openSettings)
+                        .excludedFromCleanViewSwipe("column.settings", in: swipeEdges)
                     ScrollView {
                         VStack(spacing: NopeSpace.xs) {
                             LensButtons(lenses: LensButtons.rear(lenses), selectedID: shownLensID, isVertical: true) { select($0) }
+                                .excludedFromCleanViewSwipe("column.lenses", in: swipeEdges)
                             manualControlsButton(.compactCapsule)
                         }
                     }
@@ -716,6 +718,7 @@ struct CameraReadyView: View {
                 Spacer(minLength: 0)
                 if showsControls, let flip = flipTarget {
                     CameraFlipButton { select(flip) }
+                        .excludedFromCleanViewSwipe("column.flip", in: swipeEdges)
                 }
             }
             .frame(maxHeight: .infinity, alignment: .bottom)
@@ -820,9 +823,11 @@ struct CameraReadyView: View {
         CenteredRowLayout(spacing: NopeSpace.xs) {
             manualControlsButton(manualPresentation)
             LensButtons(lenses: LensButtons.rear(lenses), selectedID: shownLensID) { select($0) }
+                .excludedFromCleanViewSwipe("lensRow.lenses.\(manualPresentation)", in: swipeEdges)
             if let flip = flipTarget {
                 CameraFlipButton { select(flip) }
                     .uprightUnit()
+                    .excludedFromCleanViewSwipe("lensRow.flip.\(manualPresentation)", in: swipeEdges)
             } else {
                 Color.clear.frame(width: 0, height: 0)
             }
@@ -840,6 +845,7 @@ struct CameraReadyView: View {
             let isOn = !model.manual.isEnabled
             Task { await model.setManualControls(isOn, settings: settings) }
         }
+        .excludedFromCleanViewSwipe("manual.\(presentation)", in: swipeEdges)
     }
 
     /// The drive strip.
@@ -851,6 +857,7 @@ struct CameraReadyView: View {
             openIntervalSettings: { showsIntervalSettings = true },
             openAstroSettings: { showsAstroSettings = true },
             openBracketSettings: { showsBracketSettings = true })
+            .excludedFromCleanViewSwipe("drive.\(presentation)", in: swipeEdges)
     }
 
     /// The shutter row: the last photo (or Show Controls) on the leading side, the shutter in
@@ -884,6 +891,7 @@ struct CameraReadyView: View {
             // Escape (or Command-Period) on a hardware keyboard closes the open menu.
             .keyboardShortcut(showsQuickMenu ? .cancelAction : nil)
             .accessibilityFocused($isQuickButtonFocused)
+            .excludedFromCleanViewSwipe("quick.\(size)", in: swipeEdges)
     }
 
     /// Whether Q's panel is open over the camera (not the scrolling layout's list).
@@ -917,7 +925,7 @@ struct CameraReadyView: View {
         }
         // The clean-view swipe of the empty area never starts on the shutter, also while the
         // shutter is unavailable and takes no touch of its own (issue #166).
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { swipeEdges.shutter = $0 }
+        .excludedFromCleanViewSwipe("shutter", in: swipeEdges)
         .shutterDriveValue(model)
         .accessibilityActions {
             if isBurstShutter, !isSeriesRunning {
@@ -951,6 +959,7 @@ struct CameraReadyView: View {
         if model.isCleanView {
             ShowControlsButton { Task { await model.send(.setCleanView(false)) } }
                 .uprightUnit()
+                .excludedFromCleanViewSwipe("showControls", in: swipeEdges)
         } else {
             ThumbnailSlot(
                 photos: sessionPhotos,
@@ -971,6 +980,7 @@ struct CameraReadyView: View {
             )
             .accessibilityFocused($isLastPhotoFocused)
             .uprightUnit()
+            .excludedFromCleanViewSwipe("lastPhoto", in: swipeEdges)
             .transition(reduceMotion ? .opacity : .move(edge: .leading).combined(with: .opacity))
             .animation(reduceMotion ? nil : NopeMotion.panel, value: sessionPhotos)
         }
@@ -1466,9 +1476,11 @@ struct CameraReadyView: View {
 ///
 /// It takes nothing that starts above the picture's top edge (the status line, and the system's
 /// swipes from the top edge) or in the bottom ``bottomMargin`` of the window (the system's Home
-/// gesture), and nothing that starts on the shutter: an unavailable shutter takes no touch of its
-/// own, so on iPad the layer behind it would get the swipe. It is a shortcut only: hidden from assistive technologies, which keep Hide Controls
-/// and Show Controls.
+/// gesture), and nothing that starts on a control's frame (``View/excludedFromCleanViewSwipe(_:in:)``),
+/// enabled or not: an unavailable control (the shutter while the camera is paused, a lens while
+/// the lens can't change, Q or a drive word while disabled) takes no touch of its own, so the
+/// layer behind it would get the swipe. It is a shortcut only: hidden from assistive
+/// technologies, which keep Hide Controls and Show Controls.
 struct CleanViewSwipeArea: View {
     /// The margin at the window's bottom edge left to the system's Home gesture, in points
     /// (release-1.1.md, 30.1).
@@ -1477,8 +1489,8 @@ struct CleanViewSwipeArea: View {
     /// Whether the layer takes touches now; off, a touch here does nothing, as in 1.0.0.
     let isEnabled: Bool
 
-    /// The picture's top edge, the window's bottom edge and the shutter's frame, read when a swipe
-    /// ends.
+    /// The picture's top edge, the window's bottom edge and the controls' frames, read when a
+    /// swipe ends.
     let edges: CleanViewSwipeEdges
 
     /// Called with the swipe's vertical distance: positive downward.
@@ -1497,16 +1509,16 @@ struct CleanViewSwipeArea: View {
     }
 
     /// Whether a swipe that starts at a point may toggle clean view: at or below the picture's
-    /// top edge, above the bottom margin, and not on the shutter.
+    /// top edge, above the bottom margin, and on no control.
     ///
     /// - Parameters:
     ///   - start: Where the finger landed, in the window's points.
     ///   - pictureTop: The picture's top edge, in points from the window's top.
     ///   - bottomEdge: The window's bottom edge, in the same points.
-    ///   - shutter: The shutter's frame in the window; `.null` before it is measured.
+    ///   - controls: The frames of the controls shown, in the window, enabled or not.
     /// - Returns: Whether the start is in the area.
-    static func accepts(start: CGPoint, pictureTop: CGFloat, bottomEdge: CGFloat, shutter: CGRect) -> Bool {
-        start.y >= pictureTop && start.y < bottomEdge - bottomMargin && !shutter.contains(start)
+    static func accepts(start: CGPoint, pictureTop: CGFloat, bottomEdge: CGFloat, controls: some Collection<CGRect>) -> Bool {
+        start.y >= pictureTop && start.y < bottomEdge - bottomMargin && !controls.contains { $0.contains(start) }
     }
 
     /// The clear layer and its swipe.
@@ -1520,7 +1532,7 @@ struct CleanViewSwipeArea: View {
                         guard
                             Self.accepts(
                                 start: value.startLocation, pictureTop: edges.pictureTop, bottomEdge: edges.bottomEdge,
-                                shutter: edges.shutter),
+                                controls: edges.controls.values),
                             let height = ViewfinderTouches.cleanViewSwipe(value.translation)
                         else { return }
                         swipe(height)
@@ -1545,11 +1557,25 @@ final class CleanViewSwipeEdges {
     /// it is measured.
     var bottomEdge: CGFloat = .greatestFiniteMagnitude
 
-    /// The shutter's frame; `.null`, which contains no point, until it is measured.
-    var shutter = CGRect.null
+    /// The frames of the controls shown, by a name for each place a control is drawn; a control
+    /// leaves when it is no longer shown.
+    var controls: [String: CGRect] = [:]
 
     /// Creates the edges, not yet measured.
     init() {}
+}
+
+extension View {
+    /// Leaves this control's frame out of the clean-view swipe's area (``CleanViewSwipeArea``),
+    /// whether the control is enabled or not, for as long as it is shown.
+    ///
+    /// - Parameters:
+    ///   - id: A name for the place the control is drawn, unique among the controls shown at once.
+    ///   - edges: Where the frame is kept.
+    func excludedFromCleanViewSwipe(_ id: String, in edges: CleanViewSwipeEdges) -> some View {
+        onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { edges.controls[id] = $0 }
+            .onDisappear { edges.controls[id] = nil }
+    }
 }
 
 /// The middle of the stacked layout: the whole picture with the rows below it when they fit,

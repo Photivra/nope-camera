@@ -3585,7 +3585,8 @@ then up in the shutter row's space between the shutter and Q (on iPad, below the
 and shows the controls with the picture in place; a short or sideways drag there does nothing; a
 swipe that starts on Q, the shutter or Last Photo, and in clean view a swipe up that starts on the
 shutter, doesn't change clean view, nor does one that starts on the shutter while the camera is
-paused for heat and the shutter is unavailable; a swipe from the bottom margin doesn't either (if the system
+paused for heat and the shutter is unavailable, or on the Telephoto button or Switch Camera while a
+countdown makes them unavailable; a swipe from the bottom margin doesn't either (if the system
 takes it as the Home gesture, the test brings the app back first); the swipe is off while Q is
 open; a swipe from a drive word's target doesn't toggle, and a sideways drag on the drive strip is
 the strip's; and the scrolling layout still scrolls. The guide's page is covered by `GuideTests`

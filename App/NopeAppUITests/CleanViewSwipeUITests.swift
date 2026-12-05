@@ -155,6 +155,29 @@ extension NopeAppUITests {
         XCTAssertTrue(waitForCleanView(app, true), "a swipe beside the unavailable shutter didn't hide the controls")
     }
 
+    /// A swipe that starts on a lens button or on Switch Camera while they are unavailable (a
+    /// countdown blocks the lens, issue #96) is still theirs: a disabled control takes no touch of
+    /// its own, and the layer behind it leaves its frame out. The countdown is 60 seconds, started
+    /// by a simulated Take Photo request, as in `LensWhileBusyUITests.swift`.
+    @MainActor
+    func testSwipeStartingOnAnUnavailableLensDoesntToggle() throws {
+        let app = launch(
+            "slowSaving",
+            extraArguments: [
+                "-NopeSimulatedShortcut", "60", "-NopeSettings.assistantAccess", "YES", "-NopeSettings.assistantAsk", "never",
+            ])
+        XCTAssertTrue(app.buttons["Cancel Timer"].waitForExistence(timeout: 20))
+        let telephoto = app.buttons.matching(NSPredicate(format: "label == %@", "Telephoto")).firstMatch
+        XCTAssertTrue(telephoto.waitForExistence(timeout: 5))
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { !telephoto.isEnabled }, "Telephoto isn't disabled during the countdown")
+        swipe(app, from: CGPoint(x: telephoto.frame.midX, y: telephoto.frame.midY), dy: 70)
+        XCTAssertTrue(cleanViewStays(app, false), "a swipe from the unavailable Telephoto button hid the controls")
+        let flip = app.buttons["Switch Camera"]
+        XCTAssertFalse(flip.isEnabled)
+        swipe(app, from: CGPoint(x: flip.frame.midX, y: flip.frame.midY), dy: 70)
+        XCTAssertTrue(cleanViewStays(app, false), "a swipe from the unavailable Switch Camera hid the controls")
+    }
+
     /// A swipe that starts in the bottom 24 points of the window does nothing: that margin is the
     /// system's Home gesture's. If the system takes the swipe and leaves the app, the app is
     /// brought back and clean view is still on.
