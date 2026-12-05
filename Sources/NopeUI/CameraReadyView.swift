@@ -194,13 +194,9 @@ struct CameraReadyView: View {
     /// The viewfinder's size, to turn a touch into a point in the picture.
     @State private var viewfinderSize = CGSize.zero
 
-    /// The picture's top edge in the window, in points: the clean-view swipe of the empty area
-    /// starts below it (``CleanViewSwipeArea``).
-    @State private var pictureTop: CGFloat = 0
-
-    /// The window's bottom edge, in points in the window: the view's lower edge plus its bottom
-    /// safe area, for the margin left to the system's Home gesture (``CleanViewSwipeArea``).
-    @State private var bottomEdge: CGFloat = .greatestFiniteMagnitude
+    /// Where the clean-view swipe of the empty area may start (``CleanViewSwipeArea``): read only
+    /// when a swipe ends, so measuring it never draws the screen again.
+    @State private var swipeEdges = CleanViewSwipeEdges()
 
     /// A pinch on the viewfinder that switches lenses (issue #95).
     @State private var pinch = ViewfinderPinch()
@@ -259,7 +255,7 @@ struct CameraReadyView: View {
     /// The layer that takes the clean-view swipe in the empty area: the same action as the
     /// picture's swipe, so its animation and feedback are the picture's.
     private var cleanViewSwipeArea: some View {
-        CleanViewSwipeArea(isEnabled: swipesInEmptyArea, pictureTop: pictureTop, bottomEdge: bottomEdge) { height in
+        CleanViewSwipeArea(isEnabled: swipesInEmptyArea, edges: swipeEdges) { height in
             Task { await model.send(.setCleanView(height > 0)) }
         }
     }
@@ -317,14 +313,18 @@ struct CameraReadyView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
-        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY + $0.safeAreaInsets.bottom } action: { bottomEdge = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY + $0.safeAreaInsets.bottom } action: { swipeEdges.bottomEdge = $0 }
         // The lens controls follow the model's one rule for a lens change (issue #96).
         .tracksLensBusy(model.lensChangeBlocker)
         // While Pro Tools or the Last Photo viewer covers the screen, the camera controls under
         // it are hidden from assistive technologies, so VoiceOver reads only what covers them.
         .accessibilityHidden(showsProTools || model.isViewerOpen)
         // Behind every control: a touch that starts on a control is the control's, and one that
-        // starts in the empty space between them can toggle clean view (issue #166).
+        // starts in the empty space between them can toggle clean view (issue #166). After the
+        // line above: placed inside it, the layer was reported by the complete accessibility
+        // audit as an element without a description although it is hidden. Where the rows
+        // overlay the picture (a 4.7-inch iPhone) they are on the picture, not in the empty area
+        // outside it (release-1.1.md, 30.1), and their backing keeps its touches as in 1.0.0.
         .background { cleanViewSwipeArea }
         .fullScreenCover(isPresented: $showsProTools) {
             ProToolsSheet(model: model, settings: settings)
@@ -775,9 +775,6 @@ struct CameraReadyView: View {
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { driveStripHeight = $0 }
                     .padding(.horizontal, NopeSpace.m)
             }
-            // Where the rows overlay the picture (a 4.7-inch iPhone), their backing would take
-            // the touch before the screen's layer; this one is in front of the backing.
-            .background { cleanViewSwipeArea }
         }
     }
 
@@ -1210,7 +1207,7 @@ struct CameraReadyView: View {
         }
         .clipped()
         .contentShape(.rect)
-        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { pictureTop = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { swipeEdges.pictureTop = $0 }
     }
 
     /// The live picture, magnified when the focus magnifier is on, with the focus square. It
@@ -1452,11 +1449,8 @@ struct CleanViewSwipeArea: View {
     /// Whether the layer takes touches now; off, a touch here does nothing, as in 1.0.0.
     let isEnabled: Bool
 
-    /// The picture's top edge in the window, in points.
-    let pictureTop: CGFloat
-
-    /// The window's bottom edge, in points in the window.
-    let bottomEdge: CGFloat
+    /// The picture's top edge and the window's bottom edge, read when a swipe ends.
+    let edges: CleanViewSwipeEdges
 
     /// Called with the swipe's vertical distance: positive downward.
     let swipe: (CGFloat) -> Void
@@ -1465,13 +1459,11 @@ struct CleanViewSwipeArea: View {
     ///
     /// - Parameters:
     ///   - isEnabled: Whether the layer takes touches now.
-    ///   - pictureTop: The picture's top edge in the window, in points.
-    ///   - bottomEdge: The window's bottom edge, in points in the window.
+    ///   - edges: The picture's top edge and the window's bottom edge, as measured.
     ///   - swipe: Called with the swipe's vertical distance, positive downward.
-    init(isEnabled: Bool, pictureTop: CGFloat, bottomEdge: CGFloat, swipe: @escaping (CGFloat) -> Void) {
+    init(isEnabled: Bool, edges: CleanViewSwipeEdges, swipe: @escaping (CGFloat) -> Void) {
         self.isEnabled = isEnabled
-        self.pictureTop = pictureTop
-        self.bottomEdge = bottomEdge
+        self.edges = edges
         self.swipe = swipe
     }
 
@@ -1495,7 +1487,7 @@ struct CleanViewSwipeArea: View {
             .gesture(
                 DragGesture(coordinateSpace: .global)
                     .onEnded { value in
-                        guard Self.accepts(startY: value.startLocation.y, pictureTop: pictureTop, bottomEdge: bottomEdge),
+                        guard Self.accepts(startY: value.startLocation.y, pictureTop: edges.pictureTop, bottomEdge: edges.bottomEdge),
                             let height = ViewfinderTouches.cleanViewSwipe(value.translation)
                         else { return }
                         swipe(height)
@@ -1505,6 +1497,23 @@ struct CleanViewSwipeArea: View {
             .allowsHitTesting(isEnabled)
             .accessibilityHidden(true)
     }
+}
+
+/// The edges of the area where the clean-view swipe may start, in points in the window
+/// (``CleanViewSwipeArea``). A plain reference, not observed: the camera measures them on every
+/// layout and the swipe reads them when it ends, so a measurement never draws the camera again
+/// (as during the accessibility audit's text-size sweep behind the iPad's Settings popover).
+@MainActor
+final class CleanViewSwipeEdges {
+    /// The picture's top edge; 0 until it is measured.
+    var pictureTop: CGFloat = 0
+
+    /// The window's bottom edge: the camera's lower edge plus its bottom safe area; no limit until
+    /// it is measured.
+    var bottomEdge: CGFloat = .greatestFiniteMagnitude
+
+    /// Creates the edges, not yet measured.
+    init() {}
 }
 
 /// The middle of the stacked layout: the whole picture with the rows below it when they fit,

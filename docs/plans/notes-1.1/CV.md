@@ -10,14 +10,25 @@ Branch `n110-CV`, from `int-1.1.0` (875a409). Plan sections 3.49, 3.50, 5.4c (CV
   picture's rule (at least 60 points, more vertical than horizontal) made callable; the picture's
   own gesture uses it, unchanged in behavior.
 - **#166, `Sources/NopeUI/CameraReadyView.swift`:** new `CleanViewSwipeArea`, a clear layer behind
-  every control (a `background` of the whole ready view, plus one inside the stacked rows so it is
-  in front of their backing where the rows overlay the picture on a 4.7-inch iPhone). It sends
-  the picture's action, `setCleanView(height > 0)`. It takes nothing that starts above the
-  picture's top edge (the status line, the top edge's system swipes) or in the bottom 24 points of
-  the window (`bottomMargin`; the window's bottom is the view's lower edge plus its bottom safe
-  area). It is off in the scrolling layout, while Q is open, while a dial or the exposure control
-  is open, and while a sheet of this screen is presented (`swipesInEmptyArea`). Hidden from
-  assistive technologies. No control, layout or frame changed.
+  every control (a `background` of the whole ready view). It sends the picture's action,
+  `setCleanView(height > 0)`. It takes nothing that starts above the picture's top edge (the
+  status line, the top edge's system swipes) or in the bottom 24 points of the window
+  (`bottomMargin`; the window's bottom is the view's lower edge plus its bottom safe area). It is
+  off in the scrolling layout, while Q is open, while a dial or the exposure control is open, and
+  while a sheet of this screen is presented (`swipesInEmptyArea`). No control, layout or frame
+  changed.
+  - The two edges are kept in `CleanViewSwipeEdges`, a plain reference read when a swipe ends,
+    not in observed state, so measuring them never redraws the camera.
+  - The layer is hidden from assistive technologies, and is placed after the view's
+    `accessibilityHidden(showsProTools || model.isViewerOpen)`: placed inside it (the first
+    build, and a second layer inside the rows), the complete accessibility audit reported it as
+    an element without a description (`testCameraShellSideways`, `testDriveCardsSideways`; both
+    pass on `int-1.1.0` and with the layer outside).
+  - Where the rows overlay the picture (4.7-inch iPhones) they are on the picture, not in the
+    empty area outside it (design 30.1), so their gaps keep 1.0.0's behavior (the backing takes
+    the touch, nothing happens).
+  - On the iPad Simulator, a touch 8 points below the picture went to the picture's own gesture
+    (SwiftUI's hit test for a finger), so the iPad UI tests start 30 points below it.
   - Design 30.1 also says "off while a mode card is open over the rows". Mode cards are drawn on
     the picture's lower edge in every layout, never over the rows, and they are in front of the
     layer, so their touches are already theirs; no extra condition was added for them.
@@ -50,6 +61,15 @@ Branch `n110-CV`, from `int-1.1.0` (875a409). Plan sections 3.49, 3.50, 5.4c (CV
   the link, largest text size, Night Mode, with audits).
 - Results: see the group's report.
 
+## A flaky test found on the base too
+
+`testAuditBehindIPadSettingsLeavesTheCameraInPlace` (group Z's, `SystemBarsUITests.swift`) fails
+now and then on the iPad Air 11-inch (M4) Simulator with "the row left the view during the audit"
+(Settings' list moves under the audit's text-size sweep, as Z's notes say). Run alone on slot 1:
+on `int-1.1.0` (875a409) 2 passed and 1 failed; on this branch, after the edges stopped being
+observed state, 2 passed and 1 failed (before that change, 1 passed and 3 failed). The test needs
+a steadier check of the list; that is Z's or the integrator's to settle.
+
 ## Hand-offs (integrator)
 
 - `scripts/ui-test-shards.txt`: the 7 tests of `CleanViewSwipeUITests.swift`, the 3 new
@@ -68,12 +88,12 @@ Branch `n110-CV`, from `int-1.1.0` (875a409). Plan sections 3.49, 3.50, 5.4c (CV
 ## For group IV
 
 IV removes the Astro sheet's state and presentation from `CameraReadyView.swift` and changes the
-pill's word. CV's lines there are separate: the `pictureTop` and `bottomEdge` state, the
-`swipesInEmptyArea` and `cleanViewSwipeArea` properties after `showsControls`, one `background`
-after `.accessibilityHidden(showsProTools || model.isViewerOpen)`, one inside `rows`, one
-`onGeometryChange` at the end of `picture(showsStatus:)`, and the `CleanViewSwipeArea` type before
-`StackedMiddle`. `presentsOwnSheet` turns the swipe off while any of the screen's sheets is open,
-so when IV removes `showsAstroSettings` from it, the swipe needs nothing else. T2's sheet modifier
+pill's word. CV's lines there are separate: the `swipeEdges` state, the `swipesInEmptyArea` and
+`cleanViewSwipeArea` properties after `showsControls`, one `onGeometryChange` after the size's,
+one `background` after `.accessibilityHidden(showsProTools || model.isViewerOpen)` (keep it after
+that line), one `onGeometryChange` at the end of `picture(showsStatus:)`, and the `CleanViewSwipeArea`
+and `CleanViewSwipeEdges` types before `StackedMiddle`. `presentsOwnSheet` turns the swipe off
+while any of the screen's sheets is open, so when IV removes `showsAstroSettings` from it, the swipe needs nothing else. T2's sheet modifier
 and state go beside the Presets sheet's, as planned; adding its flag to `presentsOwnSheet` (as the
 other sheets are) also turns the swipe off under the Appearance sheet.
 
