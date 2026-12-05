@@ -31,8 +31,9 @@
   },
   "save-while-saving": {
     "state": "pending",
-    "decides": "Research step R3 and decision 8, issue 129 step 3",
-    "covers": "shooting during a save, in take-a-photo"
+    "decides": "Issue 129, step 3 (group E): built by decision 8, with the limit of release-1.1.md, section 40",
+    "covers": "shooting during a save, in take-a-photo",
+    "draft": "Written from the design (release-1.1.md, 3.4 and 40) before group E was built: confirm against the built group, then ship"
   },
   "watch-status-layout": {
     "state": "shipped",

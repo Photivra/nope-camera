@@ -32,6 +32,14 @@ do so only while the camera is running and the compare view is closed.
 - The picture dims for a moment as the camera takes a photo, except in a burst.
 - A photo that is still saving can't be opened.
 
+::: gate save-while-saving
+> **Draft.** Written from the design before group E was built. Confirm against the built group, then ship the gate.
+
+- You can take the next photo while earlier ones save. Up to two photos can wait at sizes up
+  to 12 MP, and one at larger sizes. The spot shows how many are saving, and the shutter is
+  unavailable while that many wait. If some aren't saved, one message says how many.
+:::
+
 - Before your first photo since the app opened, the place beside the shutter holds
   **{ui:Open Photos}**, which opens the Photos app. It isn't shown while a series runs, or in
   the Lock Screen camera.
