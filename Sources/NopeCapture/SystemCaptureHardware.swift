@@ -808,7 +808,17 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             iso: Double(device.iso), exposureDuration: device.exposureDuration.seconds,
             exposureOffset: Double(device.exposureTargetOffset), lensPosition: Double(device.lensPosition),
             aperture: Double(device.lensAperture), whiteBalance: whiteBalance,
-            isAdjustingFocus: device.isAdjustingFocus)
+            isAdjustingFocus: device.isAdjustingFocus, longestAutoShutter: longestAutoShutter(of: device))
+    }
+
+    /// The longest shutter auto exposure may use now (`activeMaxExposureDuration`), or `nil` when
+    /// the value isn't a positive time.
+    ///
+    /// - Parameter device: The camera.
+    /// - Returns: The duration, in seconds, or `nil`.
+    private static func longestAutoShutter(of device: AVCaptureDevice) -> Double? {
+        let longest = device.activeMaxExposureDuration
+        return longest.isValid && longest.seconds > 0 ? longest.seconds : nil
     }
 
 

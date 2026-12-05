@@ -80,3 +80,8 @@ Checked: the EV arithmetic, its signs, the compensation term, the rounding to th
 - **Night Mode:** the picture on the page is red on a device, as the rest of the page.
 
 **Tests after the review's changes (Mac, iOS 27.2):** build for testing passes. Unit tests: 1,977 pass (NopeCore 1,372, NopeCapture 345, NopeDevelop 152, NopeSigning 58, NopeUI 50); `check-coverage.sh` 100% of lines and regions. The 11 `LightMeterUITests`: 11 pass on iPhone and 11 on iPad. `check-localization`, `check-architecture`, `check-security`: pass.
+
+## Follow-up: "Too dark to meter" in full auto (branch `n110-LM2`)
+
+The review found that "Too dark to meter" probably never shows in full auto, because auto exposure stops at its longest shutter (`AVCaptureDevice.activeMaxExposureDuration`), which is usually shorter than the lens's longest. Each camera reading now carries that limit (`ExposureReading.longestAutoShutter`, read in `SystemCaptureHardware`; one property read per reading). While auto exposure sets the exposure, the meter's dark end is that limit when it is shorter than the lens's. With a manual shutter, ISO priority or a lock, the dark end stays at the lens's longest shutter. Unit tested (`darkEndInAuto`). Device check 33 should confirm "Too dark to meter" in a dark room in full auto.
+
