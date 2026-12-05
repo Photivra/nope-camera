@@ -10,8 +10,17 @@ internal, declared in `Sources/NopeUI/AboutScreen.swift`
 @MainActor struct AboutScreen
 ```
 
-About and licenses: the version, the How to Use nope. row (issue #117), the GPL-3.0-only license text, the project's notices
+About and licenses: the version, the source commit the build was made from (issue #203), the
+How to Use nope. row (issue #117), the GPL-3.0-only license text, the project's notices
 (including the Adobe DNG notice) and where the source code is.
+
+The first section (`docs/design/release-1.1.md`, section 42) reads "1.1.0 (build 7)" in the
+Version row, then Built from Commit with the short commit, a link that hands the commit's
+`https` address to the system, and the full hash under it as selectable text, so the system's
+own selection copies it (no clipboard code). With uncommitted changes the value says so; with
+no commit recorded (a build started from Xcode) the row is plain text, "Not recorded". The
+footer says what the value is, and that it is not proof that the app on the device matches
+that source (AGENTS.md, "Honesty": the wording never claims more than is true).
 
 The license and notice texts are bundled copies of the repository's `LICENSE` and `NOTICE`
 (`Resources/GPL-3.0.txt` and `Resources/NOTICE.txt`); a unit test keeps them identical. They
@@ -61,6 +70,49 @@ internal, declared in `Sources/NopeUI/AboutScreen.swift`
 
 The form.
 
+## `AboutScreen/commitID`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static let commitID: String
+```
+
+Built from Commit's accessibility identifier, as a link or as plain text.
+
+## `AboutScreen/commitNotRecorded`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static let commitNotRecorded: LocalizedStringResource
+```
+
+String 303: the row's value when the build recorded no commit.
+
+## `AboutScreen/commitTitle`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static let commitTitle: LocalizedStringResource
+```
+
+String 301: the row's title, also its VoiceOver label and its Voice Control name.
+
+## `AboutScreen/commitWithChanges(_:)`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static func commitWithChanges(_ short: String) -> LocalizedStringResource
+```
+
+String 302 for a short hash: "1a2b3c4, with uncommitted changes".
+
+- Parameter short: The short hash.
+- Returns: The string.
+
 ## `AboutScreen/dngNotice`
 
 internal, declared in `Sources/NopeUI/AboutScreen.swift`
@@ -97,6 +149,16 @@ The draft for this app on this system: the subject and the two lines, localized 
   - info: The app's Info.plist values; the main bundle's by default.
   - system: The system's version; this device's by default.
 - Returns: The draft.
+
+## `AboutScreen/fullCommitID`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static let fullCommitID: String
+```
+
+The identifier of the full hash under Built from Commit.
 
 ## `AboutScreen/init(lenses:)`
 
@@ -162,6 +224,16 @@ internal, declared in `Sources/NopeUI/AboutScreen.swift`
 
 String 141: the sentence in place of the footer's first paragraph, and announced once,
 when the system reports that the mail link did not open.
+
+## `AboutScreen/mainBuildInfo`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+nonisolated static let mainBuildInfo: BuildInfo
+```
+
+The build of the running app, read once from its Info.plist.
 
 ## `AboutScreen/privacyPolicyAddress`
 
@@ -253,18 +325,30 @@ internal, declared in `Sources/NopeUI/AboutScreen.swift`
 
 The source code address as a URL, opened by the system browser when tapped.
 
-## `AboutScreen/version(from:)`
+## `AboutScreen/versionID`
 
 internal, declared in `Sources/NopeUI/AboutScreen.swift`
 
 ```swift
-@MainActor static func version(from info: [String : Any]) -> String
+@MainActor static let versionID: String
 ```
 
-The version and build number from an Info.plist dictionary, such as "0.1.0 (1)".
+The Version row's accessibility identifier.
 
-- Parameter info: The app's Info.plist values.
-- Returns: `CFBundleShortVersionString` and `CFBundleVersion`, or the parts present.
+## `AboutScreen/versionText(_:)`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static func versionText(_ build: BuildInfo) -> String
+```
+
+The version and build number for the Version row, such as "1.1.0 (build 7)" (string 300),
+so the second number isn't taken for part of the version.
+
+- Parameter build: The build.
+- Returns: String 300 with both parts, the part present when only one is, or an empty
+  string with neither.
 
 ## `AccessibilitySettingsView`
 
@@ -6681,6 +6765,19 @@ hint, refusal card and tip and for the This Session list. `nil` where no assista
 reach the app: the Lock Screen camera, whose Settings then show Assistant Access read
 only, and previews. The app sets it.
 
+## `EnvironmentValues/buildInfo`
+
+public, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+var buildInfo: BuildInfo { get set }
+```
+
+The build About describes: the version, the build number and the recorded source commit
+(issue #203). ``AboutScreen/mainBuildInfo``, read from the app's Info.plist, by default;
+the app's UI tests simulate a build's commit in Debug builds
+(`-NopeSimulatedSourceCommit <hash>`, `modified` or `none`).
+
 ## `EnvironmentValues/cameraGravitySource`
 
 public, declared in `Sources/NopeUI/ViewfinderOverlays.swift`
@@ -6809,6 +6906,16 @@ var lensPinchLabelSeconds: Double { get set }
 How long, in seconds, the lens label of a pinch stays on the picture after the fingers
 lift: `LensPinchSwitcher.labelSeconds` (0.8 s). The app's UI tests lengthen it, so the
 accessibility audit can run with the label showing.
+
+## `EnvironmentValues/livePicture`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+var livePicture: LivePicture? { get set }
+```
+
+The camera screen's live viewfinder, for the Light Meter page; `nil` elsewhere.
 
 ## `EnvironmentValues/lockScreenCopyStatus`
 
@@ -12185,6 +12292,194 @@ The level's state in words, such as "Tilted 3° clockwise" or "Level".
 
 - Parameter state: The state, or `nil` before the first reading.
 
+## `LightMeterSheet`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor struct LightMeterSheet
+```
+
+The Light Meter page (issue #184; `docs/design/release-1.1.md`, 36.3 and 36.5; figure
+`release-1.1/light-meter.html`), pushed inside Pro Tools from its Light Meter row. Q has no
+tile for it (plan, decision 59).
+
+It shows the live picture with the metered area outlined (the camera screen's own
+viewfinder, ``LivePicture``), and the scene's exposure value from the camera's own exposure
+reading (`ManualControlsModel.meterReading`), with Hold; the Metering setting itself; For
+This Photo, the manual values that would bring the meter to 0, each with Use; For Another
+Camera, a shutter or an aperture worked out for an ISO; and What This Measures, its limits in
+plain words. It reads the model's reading and makes no hardware call of its own; it adds no
+processing, saves nothing and writes nothing to a photo.
+
+| State | What it shows |
+| --- | --- |
+| Full auto (no manual shutter or ISO) | The reading, Metering, For Another Camera, What This Measures |
+| A manual shutter or ISO | The same, with For This Photo above For Another Camera |
+| Held | The reading and every value from it stay; "Held" beside it; the button reads Resume; the picture keeps running |
+| Out of range | "Too dark to meter" or "Too bright to meter" with the warning symbol, and no number; neither section |
+| The camera is not running | The camera's own message (``SessionStatusView``), no reading, neither section |
+
+Accuracy: the page states no accuracy beyond "Readings are approximate." (string 293) until
+device check 33 gives a measured number (plan, 4.5 and decision 81).
+
+The privacy cover is drawn over it while the scene is not active (`PrivacyCoverRule`,
+`lightMeter`).
+
+## `LightMeterSheet/body`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The page.
+
+## `LightMeterSheet/calculator`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@Bindable @MainActor var calculator: LightMeterCalculator { get set }
+```
+
+The choices of For Another Camera, kept for the session.
+
+## `LightMeterSheet/init(model:calculator:)`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor init(model: CameraModel, calculator: LightMeterCalculator = .session)
+```
+
+Creates the page.
+
+- Parameters:
+  - model: The camera model.
+  - calculator: The choices of For Another Camera. Defaults to the session's.
+
+## `LightMeterSheet/model`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor let model: CameraModel
+```
+
+The camera model.
+
+## `LightMeterText`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor enum LightMeterText
+```
+
+The Light Meter page's sentences and the texts made from its values.
+
+## `LightMeterText/accuracy`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor static var accuracy: Text { get }
+```
+
+The accuracy sentence (string 293) until device check 33 gives a measured number; then
+string 247 by the thresholds of the plan's 4.4.
+
+## `LightMeterText/endOfRange`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor static var endOfRange: Text { get }
+```
+
+Why there is no number out of range (string 182). Honesty wording.
+
+## `LightMeterText/now(_:)`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor static func now(_ reading: MeterReading) -> String
+```
+
+The values the camera uses now: "1/250 s · ISO 400 · +1.3".
+
+- Parameter reading: The reading.
+
+## `LightMeterText/suggestion(_:reading:)`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor static func suggestion(_ suggestion: MeterSuggestion, reading: MeterReading) -> String
+```
+
+A suggestion's line: the changed value first, with the value kept, such as "1/640 s at
+ISO 400" or "ISO 160 at 1/250 s".
+
+- Parameters:
+  - suggestion: The suggestion.
+  - reading: The reading it comes from.
+
+## `LightMeterText/title`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor static var title: Text { get }
+```
+
+"Light Meter": the Pro Tools row and the page's title.
+
+## `LightMeterText/tooBright`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor static var tooBright: Text { get }
+```
+
+"Too bright to meter" (string 182). Honesty wording.
+
+## `LightMeterText/tooDark`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor static var tooDark: Text { get }
+```
+
+"Too dark to meter" (string 182). Honesty wording.
+
+## `LightMeterText/use(_:)`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor static func use(_ suggestion: MeterSuggestion) -> String
+```
+
+Use's VoiceOver name, with the value spoken in full: "Use 1/640 second".
+
+- Parameter suggestion: The suggestion.
+
+## `LightMeterText/whatThisMeasures`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor static var whatThisMeasures: Text { get }
+```
+
+What the meter measures and its limits (string 180). Honesty wording.
+
 ## `LiveAidToggles`
 
 internal, declared in `Sources/NopeUI/OverlaySettingsView.swift`
@@ -12295,6 +12590,39 @@ internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
 ```
 
 The person's settings.
+
+## `LivePicture`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+struct LivePicture
+```
+
+Makes the live viewfinder from the camera's preview source, for the Light Meter page's
+picture (issue #184). ``CameraScreen`` provides its own viewfinder here.
+
+## `LivePicture/init(make:)`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+init(make: @escaping (any CameraPreviewSource) -> AnyView)
+```
+
+Creates the viewfinder maker.
+
+- Parameter make: Makes the viewfinder.
+
+## `LivePicture/make`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+let make: (any CameraPreviewSource) -> AnyView
+```
+
+Makes the viewfinder.
 
 ## `LiveReadoutText`
 
@@ -12789,6 +13117,17 @@ enum LockScreenCopyText
 The words of the Lock Screen copy notice (design, release-1.1.md, 9 and 39.1: strings 111,
 112, 113, 191, 192 and 193).
 
+## `LockScreenCopyText/noUsableCopy`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+static let noUsableCopy: LocalizedStringResource
+```
+
+String 111, first-launch form: the Lock Screen camera has no copy it can use, so it opens
+with its first-launch settings (owner decision, 2026-12-05).
+
 ## `LockScreenCopyText/notReceived`
 
 internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
@@ -12820,7 +13159,8 @@ static func sentence(for cause: LockScreenCopyStatus.Cause) -> LocalizedStringRe
 The notice's sentence for a cause.
 
 - Parameter cause: Why the copy wasn't received.
-- Returns: String 112 for a copy over the limit, string 111 otherwise.
+- Returns: String 112 for a copy over the limit, string 111 otherwise; each in its
+  first-launch form when the Lock Screen camera has no copy it can use.
 
 ## `LockScreenCopyText/stillNotReceived`
 
@@ -12841,6 +13181,17 @@ static let tooLarge: LocalizedStringResource
 ```
 
 String 112: a copy over the system's limit.
+
+## `LockScreenCopyText/tooLargeNoUsableCopy`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+static let tooLargeNoUsableCopy: LocalizedStringResource
+```
+
+String 112, first-launch form: a copy over the system's limit while the Lock Screen camera
+has no copy it can use (owner decision, 2026-12-05).
 
 ## `LockScreenCopyText/tryAgain`
 
@@ -12882,7 +13233,7 @@ static func warning(_ sentence: String) -> String
 
 The notice's VoiceOver label: the warning first, then the sentence (design, 9.4).
 
-- Parameter sentence: String 111 or 112.
+- Parameter sentence: String 111 or 112, or the first-launch form of either.
 - Returns: The label.
 
 ## `MagnifierText`
@@ -13173,7 +13524,8 @@ The manual controls at accessibility text sizes: one row per control, in the rea
 order, with an Auto/Manual switch and a stepper, so nothing is clipped (AGENTS.md, "Larger
 Text"; docs/design/BUILD-SPEC.md, 3.12).
 
-It shows the same values as the readout row and sends the same intents.
+It shows the same values as the readout row and sends the same intents, and the meter scale
+as its last row (``MeterRow``).
 
 ## `ManualControlsList/body`
 
@@ -14102,6 +14454,9 @@ internal, declared in `Sources/NopeUI/ManualControlsView.swift`
 
 The row, or two rows when the readouts don't fit side by side at an equal width (narrow
 screens, larger text, long values). Values never break inside a number.
+
+With the shutter or ISO set by hand, the meter scale shows under the readouts
+(``MeterScale``; release-1.1.md, 36.2).
 
 ## `ManualReadoutRow/init(model:openControl:showsProTools:)`
 
@@ -15295,6 +15650,487 @@ A written item's value: its text, date or place, or what stands for it.
 
 - Parameter receipt: The written item.
 - Returns: The text.
+
+## `MeterLine`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor struct MeterLine
+```
+
+The scale's line: a tick at every third of a stop, a longer one and a label at each whole
+stop, and the marker. Drawn left to right.
+
+## `MeterLine/body`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The ticks and marker over the labels.
+
+## `MeterLine/init(offset:matchColor:)`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor init(offset: Double, matchColor: Color)
+```
+
+Creates the line.
+
+- Parameters:
+  - offset: The offset, in EV.
+  - matchColor: The marker's color when the exposure matches the meter.
+
+## `MeterLine/labeledStops`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor static let labeledStops: [ClosedRange<Int>.Element]
+```
+
+The whole stops labeled under the line.
+
+## `MeterLine/markerHeight`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor static let markerHeight: CGFloat
+```
+
+The marker's height, in points: taller than the ticks, so it reads over them.
+
+## `MeterLine/markerWidth`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor static let markerWidth: CGFloat
+```
+
+The marker's width, in points.
+
+## `MeterLine/matchColor`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor let matchColor: Color
+```
+
+The marker's color when the exposure matches the meter.
+
+## `MeterLine/offset`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor let offset: Double
+```
+
+The offset, in EV.
+
+## `MeterLine/tickHeight`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor static let tickHeight: CGFloat
+```
+
+The height of a third-stop tick, in points.
+
+## `MeterLine/wholeTickHeight`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor static let wholeTickHeight: CGFloat
+```
+
+The height of a whole-stop tick, in points.
+
+## `MeterLine/x(of:width:)`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor static func x(of stop: Double, width: CGFloat) -> CGFloat
+```
+
+Where a stop is on the line, from the left edge.
+
+- Parameters:
+  - stop: The stop, from −3 to +3.
+  - width: The line's width, in points.
+- Returns: The x coordinate, in points.
+
+## `MeterNumber`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor struct MeterNumber
+```
+
+The offset as the scale writes it: "0" when it matches, otherwise one decimal with its sign,
+and a chevron toward the end it is beyond.
+
+## `MeterNumber/body`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The number, with the chevron beyond the scale. The chevron points at the end of the line,
+which is not mirrored, so it is not mirrored either.
+
+## `MeterNumber/init(offset:)`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor init(offset: Double)
+```
+
+Creates the number.
+
+- Parameter offset: The offset, in EV.
+
+## `MeterNumber/offset`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor let offset: Double
+```
+
+The offset, in EV.
+
+## `MeterRow`
+
+internal, declared in `Sources/NopeUI/ManualControlsList.swift`
+
+```swift
+@MainActor struct MeterRow
+```
+
+The meter scale as a row of the list (issue #184; release-1.1.md, 36.5): "Meter" with the
+offset as its value and the scale's VoiceOver words, shown with the shutter or ISO set by hand.
+
+## `MeterRow/body`
+
+internal, declared in `Sources/NopeUI/ManualControlsList.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The row.
+
+## `MeterRow/init(offset:)`
+
+internal, declared in `Sources/NopeUI/ManualControlsList.swift`
+
+```swift
+@MainActor init(offset: Double)
+```
+
+Creates the row.
+
+- Parameter offset: The camera's offset from its meter, in EV.
+
+## `MeterRow/offset`
+
+internal, declared in `Sources/NopeUI/ManualControlsList.swift`
+
+```swift
+@MainActor let offset: Double
+```
+
+The camera's offset from its meter, in EV.
+
+## `MeterScale`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor struct MeterScale
+```
+
+The meter scale under the manual readouts (issue #184; `docs/design/release-1.1.md`, 36.2 and
+36.5): a number line from −3 to +3 stops in thirds, a marker at the camera's offset from its
+meter, and the offset as a number ("+1.3"). Shown only while the shutter or ISO is set by hand
+(`ManualControlsModel.showsMeterScale`); in full auto the camera already exposes to
+the meter.
+
+- **Beyond 3 stops** the marker stays at the end and the number keeps counting, with a chevron
+  toward that end ("+4.7 ›").
+- **Matching** (within a sixth of a stop, `LightMeter.matchTolerance`): the number
+  is "0" and the marker is teal, a fact the app reads from the camera; never the color alone
+  (Differentiate Without Color). In night mode the marker is drawn white, which the night
+  style shows as red, because the night style's multiply turns teal too dark to see.
+- **Right to left:** the line is a number line and is not mirrored, so under is at the left in
+  every language; the label and the number follow the layout direction.
+- **VoiceOver:** one element, "Meter, 1.3 stops over", "Meter, 2.0 stops under" or "Matches
+  the meter" (string 181), read on focus and not announced as it changes.
+
+## `MeterScale/body`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The label, the line and the number on the readouts' backing.
+
+## `MeterScale/init(offset:)`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor init(offset: Double)
+```
+
+Creates the scale.
+
+- Parameter offset: The camera's offset from its meter, in EV.
+
+## `MeterScale/offset`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor let offset: Double
+```
+
+The camera's offset from its meter, in EV.
+
+## `MeterText`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+enum MeterText
+```
+
+The Light Meter's texts that are values: the meter's offset, the scale's labels and the
+spoken words, the exposure value, and shutter times with their unit. Formatted with the
+person's locale (`FormatStyle`); it decides nothing.
+
+## `MeterText/exactAperture(_:)`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+static func exactAperture(_ fNumber: Double) -> String
+```
+
+An exact f-number: "f/5.53".
+
+- Parameter fNumber: The f-number.
+
+## `MeterText/exactShutter(_:)`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+static func exactShutter(_ seconds: Double) -> String
+```
+
+An exact shutter time with its unit: "1/29.9 s", "0.76 sec" or "12.7 sec". Under ten
+seconds it has two decimals, so it differs from the nearest third it is shown under
+(0.76 s under "0.8 sec"), as the fractions do.
+
+- Parameter seconds: The exposure time.
+
+## `MeterText/exposureValue(_:)`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+static func exposureValue(_ exposureValue: Double) -> String
+```
+
+The scene's exposure value: "EV 8.9".
+
+- Parameter exposureValue: The exposure value, in EV at ISO 100.
+
+## `MeterText/longestToAHundredth`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+static let longestToAHundredth: Double
+```
+
+The longest exact time written to a hundredth of a second, in seconds; longer times are
+written to a tenth.
+
+## `MeterText/number(_:)`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+static func number(_ offset: Double) -> String
+```
+
+The offset as the scale shows it: "0" when it matches the meter, otherwise one decimal
+with its sign, such as "+1.3" or "−4.7".
+
+- Parameter offset: The offset, in EV.
+
+## `MeterText/shortestWholeSeconds`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+static let shortestWholeSeconds: Double
+```
+
+The shortest exposure shown as seconds rather than a fraction, as ``ControlText`` does.
+
+## `MeterText/shutter(_:)`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+static func shutter(_ seconds: Double) -> String
+```
+
+A marked shutter time with its unit: "1/640 s" or "2 s".
+
+- Parameter seconds: The exposure time.
+
+## `MeterText/spoken(_:)`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+static func spoken(_ offset: Double) -> String
+```
+
+The scale's VoiceOver words (string 181): "Meter, 1.3 stops over", "Meter, 2.0 stops
+under" or "Matches the meter". One decimal always, so the plural reads correctly.
+
+- Parameter offset: The offset, in EV.
+
+## `MeterText/spokenShutter(_:)`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+static func spokenShutter(_ seconds: Double) -> String
+```
+
+A shutter time spoken in full: "1/640 second", or "2 seconds".
+
+- Parameter seconds: The exposure time.
+
+## `MeterText/spokenValue(_:of:)`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+static func spokenValue(_ value: Double, of control: ManualControl) -> String
+```
+
+A value spoken in full, for Use: "1/640 second", "ISO 160" or "f/2.8".
+
+- Parameters:
+  - value: The value, in the control's unit.
+  - control: The control.
+
+## `MeterText/stop(_:)`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+static func stop(_ stop: Int) -> String
+```
+
+A whole stop under the line, with its sign: "−3" to "+3", and "0".
+
+- Parameter stop: The stop.
+
+## `MeterText/value(_:of:)`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+static func value(_ value: Double, of control: ManualControl) -> String
+```
+
+A value of a control as the Light Meter writes it: shutter times with their unit, ISO
+and f-numbers as the readouts do.
+
+- Parameters:
+  - value: The value, in the control's unit.
+  - control: The control.
+
+## `MeteredAreaOutline`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor struct MeteredAreaOutline
+```
+
+The outline of the metered area over the Light Meter page's picture (`MeteredArea`): the
+picture's edge for Whole Frame, or a square at the point the camera meters. The square shows
+where, not how large: iOS does not report the size of its default region, and Spot, the
+smallest region the lens allows, is drawn smaller than Center only to tell them apart.
+
+## `MeteredAreaOutline/area`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor let area: MeteredArea?
+```
+
+Where the camera meters, or `nil` before the lens is known.
+
+## `MeteredAreaOutline/body`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The outline, white with a dark edge so it shows on any scene.
+
+## `MeteredAreaOutline/init(area:)`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor init(area: MeteredArea?)
+```
+
+Creates the outline.
+
+- Parameter area: Where the camera meters, or `nil` before the lens is known.
+
+## `MeteredAreaOutline/side(isSmallest:)`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor static func side(isSmallest: Bool) -> CGFloat
+```
+
+The square's side as a share of the picture's shorter side.
 
 ## `ModeCard`
 
@@ -24008,8 +24844,8 @@ internal, declared in `Sources/NopeUI/ProToolsSheet.swift`
 @MainActor struct ProToolsSheet
 ```
 
-The exposure mode, metering, AE and AF locks and the live aids, in a standard form, opened
-from More at the end of the manual readout row (docs/design/BUILD-SPEC.md, 3.4).
+The exposure mode, metering, the Light Meter, AE and AF locks and the live aids, in a standard
+form, opened from More at the end of the manual readout row (docs/design/BUILD-SPEC.md, 3.4).
 
 Interval shooting and exposure bracketing are not here: the drive strip and its cards are
 their one home, so no second control behaves differently (docs/design/SETTINGS-PLAN.md,
@@ -31916,6 +32752,11 @@ screen applies it with `SystemBarsRule.Screen.camera`; the Last Photo viewer app
   (`KeptTopInset.knowsInsetWithStatusBar`), so on a device whose safe area shrinks when the
   bar hides, the first layout of Start in Clean View and the first after a turn in clean view
   keep the bar for the one layout that measures it.
+- Night Mode never shows the bar to measure it, so no pixel that isn't red appears: after a
+  turn or a resize to a window size not measured yet it borrows the inset measured with the
+  bar in a window of the same height class (`KeptTopInset.insetWithStatusBar(borrowing:)`).
+  The first layout after the app starts still measures it, as the launch screen shows the
+  system's bar.
 - A sheet over the screen doesn't set the bars itself; on iPhone the system keeps the
   screen's choice while a sheet is over it (`SystemBarsUITests`).
 

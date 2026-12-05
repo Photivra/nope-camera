@@ -3214,6 +3214,276 @@ case focus
 
 Frames at different focus positions, for stacking in other software.
 
+## `BuildInfo`
+
+public, declared in `Sources/NopeCore/BuildInfo.swift`
+
+```swift
+struct BuildInfo
+```
+
+What a build of the app says about itself: its version, its build number, and the source
+commit recorded when it was made (issue #203; `docs/design/release-1.1.md`, section 42).
+
+The values come from a bundle's Info.plist. The commit is in two keys, ``commitKey`` and
+``modifiedKey``, filled from the build settings `NOPE_SOURCE_COMMIT` and
+`NOPE_SOURCE_MODIFIED` (`Config/Base.xcconfig`). `scripts/archive-app.sh` passes them from
+`scripts/source-commit.sh`; no build phase runs `git`, so a build started from Xcode records
+none. The app, the Lock Screen camera, the controls and the watch app carry the same two keys,
+and `scripts/check-archive.sh` checks that they agree.
+
+A recorded commit says which source the build was made from, as the build reported it. It is
+not proof that an installed app matches that source, and an interface must not present it as
+one.
+
+```swift
+let build = BuildInfo(info: Bundle.main.infoDictionary ?? [:])
+if let address = build.commitAddress { /* a link to the commit */ }
+```
+
+## `BuildInfo/Source`
+
+public, declared in `Sources/NopeCore/BuildInfo.swift`
+
+```swift
+enum Source
+```
+
+The source a build records.
+
+## `BuildInfo/Source/commit(_:modified:)`
+
+public, declared in `Sources/NopeCore/BuildInfo.swift`
+
+```swift
+case commit(String, modified: Bool)
+```
+
+A commit, by its full hash, and whether the tree had uncommitted changes when the
+build was made.
+
+## `BuildInfo/Source/notRecorded`
+
+public, declared in `Sources/NopeCore/BuildInfo.swift`
+
+```swift
+case notRecorded
+```
+
+No commit was recorded, or the value was not a full lowercase hash.
+
+## `BuildInfo/build`
+
+public, declared in `Sources/NopeCore/BuildInfo.swift`
+
+```swift
+let build: String?
+```
+
+The build number (`CFBundleVersion`), or `nil` when missing.
+
+## `BuildInfo/commit`
+
+public, declared in `Sources/NopeCore/BuildInfo.swift`
+
+```swift
+var commit: String? { get }
+```
+
+The full commit hash, or `nil` when none was recorded.
+
+## `BuildInfo/commitAddress`
+
+public, declared in `Sources/NopeCore/BuildInfo.swift`
+
+```swift
+var commitAddress: String? { get }
+```
+
+The commit's address on GitHub, `https://github.com/Photivra/nope-camera/commit/<hash>`,
+or `nil` without a commit. It is built only from an accepted hash.
+
+## `BuildInfo/commitKey`
+
+public, declared in `Sources/NopeCore/BuildInfo.swift`
+
+```swift
+static let commitKey: String
+```
+
+The Info.plist key of the source commit: 40 lowercase hexadecimal characters, or empty
+when none was recorded.
+
+## `BuildInfo/commitLength`
+
+public, declared in `Sources/NopeCore/BuildInfo.swift`
+
+```swift
+static let commitLength: Int
+```
+
+The length of a full commit hash: a SHA-1 object name, 40 hexadecimal characters
+(Git's documentation, gitglossary, "object name").
+
+## `BuildInfo/commitURL`
+
+public, declared in `Sources/NopeCore/BuildInfo.swift`
+
+```swift
+var commitURL: URL? { get }
+```
+
+The commit's address as a URL, or `nil` without a commit. The app hands it to the system
+when the person taps the row; it makes no request itself.
+
+## `BuildInfo/init(info:)`
+
+public, declared in `Sources/NopeCore/BuildInfo.swift`
+
+```swift
+init(info: [String : Any])
+```
+
+Reads the build information from an Info.plist dictionary.
+
+A commit is accepted only as exactly 40 lowercase hexadecimal characters; anything else
+(empty, short, upper-case, not hexadecimal, not a string) is ``Source/notRecorded``, so
+no address is ever built from another value. The modified flag counts only with an
+accepted commit: `YES` (any case) or a Boolean `true` marks it modified; anything else
+does not.
+
+- Parameter info: A bundle's Info.plist values, such as `Bundle.main.infoDictionary`.
+
+## `BuildInfo/init(version:build:source:)`
+
+public, declared in `Sources/NopeCore/BuildInfo.swift`
+
+```swift
+init(version: String?, build: String?, source: Source)
+```
+
+Creates the build information from its parts.
+
+- Parameters:
+  - version: The version, or `nil`.
+  - build: The build number, or `nil`.
+  - source: The recorded source.
+
+## `BuildInfo/isFullCommit(_:)`
+
+public, declared in `Sources/NopeCore/BuildInfo.swift`
+
+```swift
+static func isFullCommit(_ value: String) -> Bool
+```
+
+Whether a value is a full commit hash: 40 characters, each `0`–`9` or `a`–`f`.
+
+- Parameter value: The value.
+- Returns: `true` for a full lowercase hash.
+
+## `BuildInfo/isModified`
+
+public, declared in `Sources/NopeCore/BuildInfo.swift`
+
+```swift
+var isModified: Bool { get }
+```
+
+Whether the tree the build was made from had uncommitted changes; `false` without a
+commit.
+
+## `BuildInfo/isModified(_:)`
+
+internal, declared in `Sources/NopeCore/BuildInfo.swift`
+
+```swift
+static func isModified(_ value: Any?) -> Bool
+```
+
+Whether the modified key's value marks the tree as modified.
+
+- Parameter value: The value of ``modifiedKey``, or `nil`.
+- Returns: `true` for the string `YES` in any case, or a Boolean `true`.
+
+## `BuildInfo/modifiedKey`
+
+public, declared in `Sources/NopeCore/BuildInfo.swift`
+
+```swift
+static let modifiedKey: String
+```
+
+The Info.plist key that says whether the tree the build was made from had uncommitted
+changes: `YES` or `NO`.
+
+## `BuildInfo/repositoryAddress`
+
+public, declared in `Sources/NopeCore/BuildInfo.swift`
+
+```swift
+static let repositoryAddress: String
+```
+
+The address of the repository the commits belong to.
+
+## `BuildInfo/shortCommit`
+
+public, declared in `Sources/NopeCore/BuildInfo.swift`
+
+```swift
+var shortCommit: String? { get }
+```
+
+The short commit shown on screen: the hash's first 7 characters, or `nil` without a
+commit.
+
+## `BuildInfo/shortCommitLength`
+
+public, declared in `Sources/NopeCore/BuildInfo.swift`
+
+```swift
+static let shortCommitLength: Int
+```
+
+The length of the short form shown on screen: Git's default abbreviation of 7 characters
+(git-config, `core.abbrev`).
+
+## `BuildInfo/source`
+
+public, declared in `Sources/NopeCore/BuildInfo.swift`
+
+```swift
+let source: Source
+```
+
+The recorded source.
+
+## `BuildInfo/version`
+
+public, declared in `Sources/NopeCore/BuildInfo.swift`
+
+```swift
+let version: String?
+```
+
+The version (`CFBundleShortVersionString`), or `nil` when missing.
+
+## `BuildInfo/withSource(from:)`
+
+public, declared in `Sources/NopeCore/BuildInfo.swift`
+
+```swift
+func withSource(from info: [String : Any]) -> BuildInfo
+```
+
+Returns the same build with another recorded source, for the Debug simulation of a build
+in the UI tests.
+
+- Parameter info: Info.plist values that hold ``commitKey`` and ``modifiedKey``; read as
+  ``init(info:)`` reads them.
+- Returns: This build's version and build number, with the source read from `info`.
+
 ## `BurstEnd`
 
 public, declared in `Sources/NopeCore/DriveMode.swift`
@@ -11617,12 +11887,12 @@ How far the scene's metered exposure is from the camera's target, in EV
 (`AVCaptureDevice.exposureTargetOffset`): 0 when the exposure matches the meter, negative
 when the photo will be darker than the meter's reading.
 
-## `ExposureReading/init(iso:exposureDuration:exposureOffset:lensPosition:aperture:whiteBalance:isAdjustingFocus:)`
+## `ExposureReading/init(iso:exposureDuration:exposureOffset:lensPosition:aperture:whiteBalance:isAdjustingFocus:longestAutoShutter:)`
 
 public, declared in `Sources/NopeCore/ManualSettings.swift`
 
 ```swift
-init(iso: Double, exposureDuration: Double, exposureOffset: Double, lensPosition: Double, aperture: Double, whiteBalance: WhiteBalance?, isAdjustingFocus: Bool = false)
+init(iso: Double, exposureDuration: Double, exposureOffset: Double, lensPosition: Double, aperture: Double, whiteBalance: WhiteBalance?, isAdjustingFocus: Bool = false, longestAutoShutter: Double? = nil)
 ```
 
 Creates a reading.
@@ -11635,6 +11905,7 @@ Creates a reading.
   - aperture: The aperture in use, as an f-number.
   - whiteBalance: The white balance in use, or `nil`.
   - isAdjustingFocus: Whether autofocus is moving the lens. Defaults to `false`.
+  - longestAutoShutter: The longest shutter auto exposure may use, in seconds, or `nil`.
 
 ## `ExposureReading/isAdjustingFocus`
 
@@ -11665,6 +11936,19 @@ let lensPosition: Double
 ```
 
 The relative focus position, from 0 (closest) to 1 (farthest). It is not a distance.
+
+## `ExposureReading/longestAutoShutter`
+
+public, declared in `Sources/NopeCore/ManualSettings.swift`
+
+```swift
+let longestAutoShutter: Double?
+```
+
+The longest shutter auto exposure may use now, in seconds
+(`AVCaptureDevice.activeMaxExposureDuration`), or `nil` when the camera doesn't say. Auto
+exposure raises ISO rather than go past it, so the Light Meter's dark end in auto is here,
+not at the lens's longest shutter (issue #184).
 
 ## `ExposureReading/whiteBalance`
 
@@ -15796,6 +16080,15 @@ the notch's), so it is remembered as it is. Otherwise a window size first seen w
 hidden would wait for the bar to change the inset, which on such a device it never does, and
 the bar would stay.
 
+Night Mode never shows the bar to measure it (issue #176: no pixel that isn't red). In a window
+size not measured yet it borrows the inset last measured with the bar in a window of the same
+height class (``insetWithStatusBar(borrowing:)``): the status bar's height doesn't change with
+the window's width or orientation, and iOS hides the bar in a vertically compact window
+(`UIViewController.prefersStatusBarHidden`), so the two height classes are kept apart. An inset
+borrowed is never remembered: the first measurement with the bar in that size replaces it.
+Clean view without Night Mode doesn't borrow, and shows the bar for the one layout that
+measures it, as before.
+
 ```swift
 var kept = KeptTopInset()
 kept.update(windowSize: Size(width: 820, height: 1180), inset: 24, isStatusBarHidden: false)
@@ -15847,6 +16140,32 @@ let width: Double
 
 The width, in points.
 
+## `KeptTopInset/borrowableInsets`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+var borrowableInsets: [Bool : Double] { get }
+```
+
+The insets a screen opened later may borrow: the top inset last measured with the status
+bar showing, for each height class (`true`: vertically compact), in points.
+
+## `KeptTopInset/borrows(for:)`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+static func borrows(for bars: SystemBarsRule.Bars) -> Bool
+```
+
+Whether a screen's bars borrow an inset in a window size not measured yet
+(``insetWithStatusBar(borrowing:)``): in Night Mode, where showing the system's bar to
+measure it would show pixels that aren't red (issue #176). Clean view alone doesn't.
+
+- Parameter bars: What the screen does with the bars.
+- Returns: `true` when the night status is drawn.
+
 ## `KeptTopInset/currentInset`
 
 public, declared in `Sources/NopeCore/SystemBarsRule.swift`
@@ -15868,6 +16187,35 @@ var extraInset: Double { get }
 What the camera adds above its content to keep ``keptInset``, in points: zero while the
 bar shows, or on a device whose safe area does not change.
 
+## `KeptTopInset/extraInset(borrowing:)`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+func extraInset(borrowing: Bool) -> Double
+```
+
+What the camera adds above its content (``extraInset``), counting a borrowed inset when
+borrowing.
+
+- Parameter borrowing: Whether a borrowed inset counts (``insetWithStatusBar(borrowing:)``).
+- Returns: The added inset, in points.
+
+## `KeptTopInset/hidesStatusBar(_:)`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+func hidesStatusBar(_ bars: SystemBarsRule.Bars) -> Bool
+```
+
+Whether the status bar is hidden now: the rule hides it, and its inset is known for the
+window or, in Night Mode, borrowed (``borrows(for:)``). Otherwise the bar shows for the one
+layout that measures it.
+
+- Parameter bars: What the screen does with the bars.
+- Returns: `true` when the status bar is hidden.
+
 ## `KeptTopInset/init()`
 
 public, declared in `Sources/NopeCore/SystemBarsRule.swift`
@@ -15877,6 +16225,48 @@ init()
 ```
 
 Creates the rule with nothing remembered.
+
+## `KeptTopInset/init(borrowableInsets:)`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+init(borrowableInsets: [Bool : Double])
+```
+
+Creates the rule with nothing remembered for any window size, and the insets another
+screen measured with the status bar to borrow (``insetWithStatusBar(borrowing:)``): a
+screen opened in Night Mode over the camera (the Last Photo viewer) then never shows the
+bar to measure it either.
+
+- Parameter borrowableInsets: Another screen's ``borrowableInsets``.
+
+## `KeptTopInset/insetWithStatusBar(borrowing:)`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+func insetWithStatusBar(borrowing: Bool) -> Double?
+```
+
+The top inset with the status bar showing in the current window, in points: the one
+remembered for this window size, or, when borrowing and none is remembered, the one last
+measured with the bar in a window of the same height class. `nil` when neither is known.
+
+- Parameter borrowing: Whether an inset from another window size of the same height class
+  may stand in: `true` in Night Mode, which never shows the bar to measure it.
+- Returns: The inset, in points, or `nil`.
+
+## `KeptTopInset/isCompactHeight`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+var isCompactHeight: Bool { get }
+```
+
+Whether the current window is vertically compact (an iPhone held sideways), where iOS
+hides the status bar.
 
 ## `KeptTopInset/keptInset`
 
@@ -15888,6 +16278,20 @@ var keptInset: Double { get }
 
 The top inset the camera lays itself out with: the larger of the remembered inset and the
 current one, in points.
+
+## `KeptTopInset/keptInset(borrowing:)`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+func keptInset(borrowing: Bool) -> Double
+```
+
+The top inset the camera lays itself out with (``keptInset``), counting a borrowed inset
+when borrowing.
+
+- Parameter borrowing: Whether a borrowed inset counts (``insetWithStatusBar(borrowing:)``).
+- Returns: The inset, in points.
 
 ## `KeptTopInset/knowsInsetWithStatusBar`
 
@@ -15902,6 +16306,20 @@ bar may hide without moving the picture. Until it is (the first layout of Start 
 View, or the first in a window size not measured yet), the camera keeps the bar for the one
 layout that measures it.
 
+## `KeptTopInset/knowsInsetWithStatusBar(borrowing:)`
+
+public, declared in `Sources/NopeCore/SystemBarsRule.swift`
+
+```swift
+func knowsInsetWithStatusBar(borrowing: Bool) -> Bool
+```
+
+Whether the status bar may hide without moving the picture
+(``knowsInsetWithStatusBar``), counting a borrowed inset when borrowing.
+
+- Parameter borrowing: Whether a borrowed inset counts (``insetWithStatusBar(borrowing:)``).
+- Returns: `true` when the inset with the bar is known or borrowed.
+
 ## `KeptTopInset/rememberedInset`
 
 public, declared in `Sources/NopeCore/SystemBarsRule.swift`
@@ -15913,12 +16331,12 @@ var rememberedInset: Double? { get }
 The top inset measured with the status bar showing in ``windowSize``, in points, or `nil`
 while none was measured in this window size.
 
-## `KeptTopInset/update(windowSize:inset:isStatusBarHidden:)`
+## `KeptTopInset/update(windowSize:inset:isStatusBarHidden:isCompactHeight:)`
 
 public, declared in `Sources/NopeCore/SystemBarsRule.swift`
 
 ```swift
-mutating func update(windowSize: Size, inset: Double, isStatusBarHidden: Bool)
+mutating func update(windowSize: Size, inset: Double, isStatusBarHidden: Bool, isCompactHeight: Bool = false)
 ```
 
 Takes a new measurement of the window and its safe area.
@@ -15933,6 +16351,8 @@ hidden says nothing about the bar.
   - windowSize: The window's size, in points.
   - inset: The safe area's top inset now, in points.
   - isStatusBarHidden: Whether the status bar is hidden now.
+  - isCompactHeight: Whether the window is vertically compact, for the inset borrowed in a
+    window size not measured yet (``insetWithStatusBar(borrowing:)``).
 
 ## `KeptTopInset/windowSize`
 
@@ -17017,6 +17437,465 @@ case setTorchLevel(Double)
 
 Set the torch's brightness, from just above 0 to 1. Moved inside
 ``LightModel/torchLevelRange``. Applies at once when the torch is on.
+
+## `LightMeter`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+enum LightMeter
+```
+
+The Light Meter's arithmetic (issue #184; `docs/design/release-1.1.md`, section 36): the
+scene's exposure value from the camera's own exposure reading, the suggestions that bring the
+meter to 0, and the settings for another camera.
+
+It adds no measurement of its own. The camera already reports the exposure it uses and how far
+that is from its meter (``ExposureReading/exposureOffset``, `AVCaptureDevice.exposureTargetOffset`);
+the rest is the exposure equation photographers use for exposure values. No calibration
+constant is applied and no standard's accuracy is claimed:
+
+EV at ISO 100 = log2(N² / t) − log2(ISO / 100) + offset + bias
+
+where N is the f-number, t the exposure time in seconds and bias the exposure compensation the
+camera applies. The bias is added because the camera measures the offset from its target, and
+the target includes the bias (`AVCaptureDevice.exposureTargetBias`: "the bias to be applied to
+the target exposure value"); without it, compensation would move the scene's reading.
+
+Honesty: the reading is only as good as the camera's meter. It assumes an average scene, is not
+an incident meter, and is not calibrated against a reference by Apple or by the project; the
+interface says so (``ManualControlsModel/meterReading``). Nothing is written to a photo.
+
+## `LightMeter/aperture(forExposureValue:iso:shutter:)`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+static func aperture(forExposureValue exposureValue: Double, iso: Double, shutter: Double) -> Double
+```
+
+The f-number that gives an exposure value at an ISO and exposure time.
+
+- Parameters:
+  - exposureValue: The scene's exposure value, in EV at ISO 100.
+  - iso: The ISO.
+  - shutter: The exposure time, in seconds.
+- Returns: The f-number.
+
+## `LightMeter/appliedBias(_:lens:)`
+
+internal, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+static func appliedBias(_ settings: ManualSettings, lens: Lens) -> Double
+```
+
+The exposure compensation the camera applies with some settings on a lens: what the
+settings send (``DeviceControls``), which drops it when ISO and the shutter are both set.
+
+- Parameters:
+  - settings: The person's settings.
+  - lens: The lens.
+- Returns: The bias, in EV.
+
+## `LightMeter/exposureValue(iso:shutter:aperture:offset:bias:)`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+static func exposureValue(iso: Double, shutter: Double, aperture: Double, offset: Double, bias: Double = 0) -> Double
+```
+
+The scene's exposure value at ISO 100.
+
+- Parameters:
+  - iso: The ISO in use.
+  - shutter: The exposure time in use, in seconds.
+  - aperture: The f-number in use.
+  - offset: How far the exposure is from the meter, in EV (negative: darker).
+  - bias: The exposure compensation the camera applies, in EV. Defaults to 0.
+- Returns: The exposure value, in EV at ISO 100.
+
+## `LightMeter/isBeyondScale(_:)`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+static func isBeyondScale(_ offset: Double) -> Bool
+```
+
+Whether an offset is beyond the scale's ends, so the marker stops at the end and the number
+keeps counting.
+
+- Parameter offset: The offset, in EV.
+
+## `LightMeter/matchTolerance`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+static let matchTolerance: Double
+```
+
+How close to 0 the offset is when the exposure matches the meter, in EV: a sixth of a
+stop, half of the third-stop step the controls use, so a value that rounds to 0 matches.
+
+## `LightMeter/matches(_:)`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+static func matches(_ offset: Double) -> Bool
+```
+
+Whether an offset counts as matching the meter (``matchTolerance``).
+
+- Parameter offset: The offset, in EV.
+
+## `LightMeter/nearest(to:in:)`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+static func nearest(to value: Double, in series: [Double]) -> Double
+```
+
+The marked value nearest to a value, in stops: the nearest third of a stop when the values
+are a third-stop series.
+
+- Parameters:
+  - value: Any positive value.
+  - series: Marked values, all positive; not empty.
+- Returns: The nearest marked value.
+
+## `LightMeter/otherCamera(exposureValue:calculator:)`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+static func otherCamera(exposureValue: Double, calculator: LightMeterCalculator.Choices) -> OtherCameraResult
+```
+
+The value For Another Camera works out from the reading and the person's other two values.
+
+- Parameters:
+  - exposureValue: The scene's exposure value, in EV at ISO 100.
+  - calculator: The ISO, the value given, and which value is worked out.
+- Returns: The worked-out value.
+
+## `LightMeter/otherCameraApertureValues`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+static let otherCameraApertureValues: [Double]
+```
+
+The one-third-stop f-numbers marked on lenses, f/1 to f/32, as For Another Camera offers
+them. The marked numbers are rounded values of √2 raised to thirds of a stop.
+
+## `LightMeter/otherCameraISOValues`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+static let otherCameraISOValues: [Double]
+```
+
+The film or sensor ISO values For Another Camera offers: 25 to 6400 in thirds of a stop.
+
+## `LightMeter/otherCameraShutterValues`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+static let otherCameraShutterValues: [Double]
+```
+
+The shutter times For Another Camera offers, in seconds: 1/8000 s to 30 s in thirds.
+
+## `LightMeter/range(of:lens:autoExposes:)`
+
+internal, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+static func range(of reading: ExposureReading, lens: Lens, autoExposes: Bool = false) -> MeterReading.Range
+```
+
+Whether the camera is at an end of its range with the meter beyond it (section 36.3, "Out
+of range"): ISO and the shutter both at the lens's highest (or lowest) values and the
+offset still more than ``matchTolerance`` darker (or brighter). Then the camera can't
+reach the meter, and its offset is no reading of the scene.
+
+While auto exposure sets the exposure, its longest shutter is the dark end when the camera
+reports one shorter than the lens's: auto exposure raises ISO rather than go past it
+(`AVCaptureDevice.activeMaxExposureDuration`).
+
+- Parameters:
+  - reading: The camera's reading.
+  - lens: The lens.
+  - autoExposes: Whether the camera's auto exposure sets the exposure.
+- Returns: The range.
+
+## `LightMeter/rangeEndTolerance`
+
+internal, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+static let rangeEndTolerance: Double
+```
+
+How close to an end of the lens's range ISO or the shutter is when it counts as at that
+end, in EV: a sixth of a stop.
+
+## `LightMeter/reading(from:lens:bias:autoExposes:)`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+static func reading(from reading: ExposureReading, lens: Lens, bias: Double, autoExposes: Bool = false) -> MeterReading?
+```
+
+The Light Meter's reading from one of the camera's exposure readings on a lens.
+
+- Parameters:
+  - reading: The camera's reading.
+  - lens: The lens it was taken through, for the ends of its ISO and shutter ranges.
+  - bias: The exposure compensation the camera applies, in EV.
+  - autoExposes: Whether the camera's auto exposure sets the exposure, so its longest
+    shutter (``ExposureReading/longestAutoShutter``) is the dark end. Defaults to `false`.
+- Returns: The reading, or `nil` when a value of the camera's reading isn't positive.
+
+## `LightMeter/referenceISO`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+static let referenceISO: Double
+```
+
+The ISO the exposure value is given at: 100, as light meters state EV.
+
+## `LightMeter/scaleLimit`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+static let scaleLimit: Double
+```
+
+How far the meter scale reaches either way, in EV: −3 to +3 (section 36.2).
+
+## `LightMeter/scalePosition(of:)`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+static func scalePosition(of offset: Double) -> Double
+```
+
+Where the meter scale's marker stands: the offset held within ±``scaleLimit``.
+
+- Parameter offset: The offset, in EV.
+- Returns: The marker's position, in EV, from −3 to +3.
+
+## `LightMeter/shutter(forExposureValue:iso:aperture:)`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+static func shutter(forExposureValue exposureValue: Double, iso: Double, aperture: Double) -> Double
+```
+
+The exposure time that gives an exposure value at an ISO and f-number.
+
+- Parameters:
+  - exposureValue: The scene's exposure value, in EV at ISO 100.
+  - iso: The ISO.
+  - aperture: The f-number.
+- Returns: The exposure time, in seconds.
+
+## `LightMeter/suggestions(for:settings:lens:)`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+static func suggestions(for reading: MeterReading, settings: ManualSettings, lens: Lens) -> [MeterSuggestion]
+```
+
+The suggestions for this photo (section 36.3): for each value the person set by hand
+(shutter, ISO, then aperture), the value that brings the meter to 0 when only it changes.
+
+Each is the control's nearest step on the lens when the lens can reach it (within
+``rangeEndTolerance`` of its range); otherwise the nearest marked third of a stop, which
+the interface shows without Use. None when the reading is out of range.
+
+- Parameters:
+  - reading: The Light Meter's reading.
+  - settings: The person's settings.
+  - lens: The lens.
+- Returns: The suggestions, in the order shutter, ISO, aperture.
+
+## `LightMeterCalculator`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+@MainActor final class LightMeterCalculator
+```
+
+The choices of For Another Camera (section 36.5): the film or sensor ISO, the value given and
+which value is worked out. Kept for the session only, as the design asks: never stored, so a
+new launch starts again at ISO 100, f/8 and Shutter worked out.
+
+## `LightMeterCalculator/Calculated`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+enum Calculated
+```
+
+Which value For Another Camera works out.
+
+## `LightMeterCalculator/Calculated/aperture`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+case aperture
+```
+
+The aperture, from the ISO and the shutter.
+
+## `LightMeterCalculator/Calculated/shutter`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+case shutter
+```
+
+The shutter, from the ISO and the aperture.
+
+## `LightMeterCalculator/Choices`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+struct Choices
+```
+
+The choices, as one value.
+
+## `LightMeterCalculator/Choices/aperture`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+var aperture: Double
+```
+
+The f-number given, used when the shutter is worked out.
+
+## `LightMeterCalculator/Choices/calculates`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+var calculates: Calculated
+```
+
+Which value is worked out.
+
+## `LightMeterCalculator/Choices/init(iso:aperture:shutter:calculates:)`
+
+internal, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+init(iso: Double, aperture: Double, shutter: Double, calculates: Calculated)
+```
+
+Creates the choices.
+
+- Parameters:
+  - iso: The film or sensor ISO.
+  - aperture: The f-number given.
+  - shutter: The exposure time given, in seconds.
+  - calculates: Which value is worked out.
+
+## `LightMeterCalculator/Choices/iso`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+var iso: Double
+```
+
+The film or sensor ISO.
+
+## `LightMeterCalculator/Choices/shutter`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+var shutter: Double
+```
+
+The exposure time given, in seconds, used when the aperture is worked out.
+
+## `LightMeterCalculator/Choices/start`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+static let start: LightMeterCalculator.Choices
+```
+
+The start of a session: ISO 100, f/8, 1/125 s and Shutter worked out.
+
+## `LightMeterCalculator/choices`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+@MainActor var choices: LightMeterCalculator.Choices { get set }
+```
+
+The choices.
+
+## `LightMeterCalculator/init()`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates a calculator at ``Choices/start``.
+
+## `LightMeterCalculator/result(for:)`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+@MainActor func result(for exposureValue: Double) -> OtherCameraResult
+```
+
+The worked-out value for a reading.
+
+- Parameter exposureValue: The scene's exposure value, in EV at ISO 100.
+- Returns: The result.
+
+## `LightMeterCalculator/session`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+@MainActor static let session: LightMeterCalculator
+```
+
+The session's calculator, which the Light Meter page uses each time it opens.
 
 ## `LightModel`
 
@@ -19040,7 +19919,9 @@ public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
 Reads back the copy the Lock Screen camera would open with.
 
 - Returns: The copy, or `nil` when there is none.
-- Throws: When the copy can't be read back at all, so the hand-off can't be confirmed.
+- Throws: ``LockScreenSettingsCopy/Unreadable`` when the copy is there but damaged or fails
+  its checksum, so the Lock Screen camera would use its first-launch settings; any other
+  error when the copy can't be read back at all, so the hand-off can't be confirmed.
 
 ## `LockScreenCopyHandOff/send(_:)`
 
@@ -19074,7 +19955,8 @@ public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
 case confirmed
 ```
 
-The copy was read back and is what was sent.
+The copy was read back and is what was sent, or, after a hand-off that threw, what would
+have been sent: the Lock Screen camera has these settings.
 
 ## `LockScreenCopyOutcome/handOver(_:using:)`
 
@@ -19188,6 +20070,20 @@ case stillNotReceived
 
 Try Again ended with the copy still not received (string 193).
 
+## `LockScreenCopyStatus/Announcement/init(kind:sequence:)`
+
+internal, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+init(kind: Kind, sequence: Int)
+```
+
+Creates an announcement.
+
+- Parameters:
+  - kind: What to say.
+  - sequence: The announcement's count.
+
 ## `LockScreenCopyStatus/Announcement/kind`
 
 public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
@@ -19226,7 +20122,20 @@ public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
 case handOffFailed
 ```
 
-The copy couldn't be made or handed over: the system threw.
+The copy couldn't be made or handed over: the system threw. The Lock Screen camera
+still has another, earlier copy, or what it has can't be read back.
+
+## `LockScreenCopyStatus/Cause/noUsableCopy`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+case noUsableCopy
+```
+
+The Lock Screen camera has no copy it can use: nothing was read back, or the copy read
+back is damaged or fails its checksum, after a hand-off or one that threw. It opens with
+its first-launch settings (``NopeSettings/applyLockScreenCopy(_:)``).
 
 ## `LockScreenCopyStatus/Cause/readBackDiffers`
 
@@ -19238,16 +20147,6 @@ case readBackDiffers
 
 The copy read back isn't what was sent.
 
-## `LockScreenCopyStatus/Cause/readBackEmpty`
-
-public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
-
-```swift
-case readBackEmpty
-```
-
-Nothing was read back after the hand-off.
-
 ## `LockScreenCopyStatus/Cause/tooLarge`
 
 public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
@@ -19257,7 +20156,19 @@ case tooLarge
 ```
 
 The copy is over the system's limit (``NopeSettingsSnapshot/appContextLimit``), so
-nothing was sent.
+nothing was sent. The Lock Screen camera still has an earlier copy, or what it has
+can't be read back.
+
+## `LockScreenCopyStatus/Cause/tooLargeNoUsableCopy`
+
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+case tooLargeNoUsableCopy
+```
+
+The copy is over the system's limit, so nothing was sent, and the Lock Screen camera
+has no copy it can use: it opens with its first-launch settings.
 
 ## `LockScreenCopyStatus/State`
 
@@ -19447,18 +20358,18 @@ unchanged: the same values as ``NopeSettings/makeSnapshot()``.
 
 ## `LockScreenSettingsCopy/Unreadable`
 
-internal, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
 
 ```swift
 struct Unreadable
 ```
 
 The error for compressed values that can't be decompressed, or that don't have the length
-and checksum the copy states.
+and checksum the copy states. The Lock Screen camera then uses its first-launch settings.
 
 ## `LockScreenSettingsCopy/Unreadable/init()`
 
-internal, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
 
 ```swift
 init()
@@ -21763,6 +22674,44 @@ internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
 The longest shutter full auto allows now, in seconds, or `nil` when the limit is lifted
 or the lens has none (``AutoShutter``).
 
+## `ManualControlsModel/meterReading`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+@MainActor var meterReading: MeterReading? { get }
+```
+
+The Light Meter's reading from the camera's latest reading (issue #184), or `nil` before
+the first reading, while manual controls are off, or before the lens is known.
+
+## `ManualControlsModel/meterSuggestions(for:)`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+@MainActor func meterSuggestions(for reading: MeterReading) -> [MeterSuggestion]
+```
+
+The suggestions for this photo from a reading (``LightMeter/suggestions(for:settings:lens:)``),
+or none before the lens is known.
+
+- Parameter reading: The reading, live or held.
+- Returns: The suggestions.
+
+## `ManualControlsModel/meteredArea`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+@MainActor var meteredArea: MeteredArea? { get }
+```
+
+Where the camera meters now (``MeteredArea``), by the same rule the hardware follows
+(``DeviceControls/init(settings:lens:assist:)``): a tapped point that auto exposure
+follows replaces the metering region; otherwise the Metering setting. `nil` before the
+lens is known.
+
 ## `ManualControlsModel/nearFocusLimit`
 
 public, declared in `Sources/NopeCore/ManualControlsModel.swift`
@@ -21991,6 +22940,18 @@ public, declared in `Sources/NopeCore/ManualControlsModel.swift`
 ```
 
 The person's settings. ``ManualSettings/automatic`` (full auto) by default.
+
+## `ManualControlsModel/showsMeterScale`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+@MainActor var showsMeterScale: Bool { get }
+```
+
+Whether the meter scale shows under the readouts (section 36.2): manual controls are on,
+the shutter or ISO is set by hand, and the camera has reported a reading. In full auto the
+camera already exposes to the meter.
 
 ## `ManualControlsModel/showsSteadyHint`
 
@@ -25604,6 +26565,249 @@ case unreadable(String)
 
 Part of the file couldn't be read, so it can't be shown to be clean.
 
+## `MeterReading`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+struct MeterReading
+```
+
+The Light Meter's reading (issue #184): the exposure the camera used, its offset from the
+meter, and the scene's exposure value worked out from them (``LightMeter``).
+
+## `MeterReading/Range`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+enum Range
+```
+
+Whether the reading is within the camera's range.
+
+## `MeterReading/Range/tooBright`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+case tooBright
+```
+
+The camera is at its darkest exposure and the scene is brighter still: "Too bright to
+meter".
+
+## `MeterReading/Range/tooDark`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+case tooDark
+```
+
+The camera is at its brightest exposure and the scene is darker still: "Too dark to
+meter".
+
+## `MeterReading/Range/within`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+case within
+```
+
+Within the range: the exposure value is known.
+
+## `MeterReading/aperture`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+let aperture: Double
+```
+
+The f-number the camera used.
+
+## `MeterReading/bias`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+let bias: Double
+```
+
+The exposure compensation the camera applied, in EV.
+
+## `MeterReading/exposureValue`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+var exposureValue: Double? { get }
+```
+
+The scene's exposure value at ISO 100, or `nil` when the reading is out of range.
+
+## `MeterReading/init(iso:shutter:aperture:offset:bias:range:)`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+init(iso: Double, shutter: Double, aperture: Double, offset: Double, bias: Double, range: Range)
+```
+
+Creates a reading.
+
+- Parameters:
+  - iso: The ISO the camera used.
+  - shutter: The exposure time, in seconds.
+  - aperture: The f-number.
+  - offset: The offset from the meter, in EV.
+  - bias: The exposure compensation applied, in EV.
+  - range: Whether the reading is within the camera's range.
+
+## `MeterReading/iso`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+let iso: Double
+```
+
+The ISO the camera used.
+
+## `MeterReading/offset`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+let offset: Double
+```
+
+How far that exposure is from the meter, in EV (negative: darker).
+
+## `MeterReading/range`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+let range: Range
+```
+
+Whether the reading is within the camera's range.
+
+## `MeterReading/shutter`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+let shutter: Double
+```
+
+The exposure time the camera used, in seconds.
+
+## `MeterSuggestion`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+struct MeterSuggestion
+```
+
+A value that brings the meter to 0 when only it changes (section 36.3, For This Photo).
+
+## `MeterSuggestion/control`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+let control: ManualControl
+```
+
+The control it changes: ``ManualControl/shutter``, ``ManualControl/iso`` or
+``ManualControl/aperture``.
+
+## `MeterSuggestion/id`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+var id: ManualControl { get }
+```
+
+The control: one suggestion per control.
+
+## `MeterSuggestion/init(control:value:isReachable:)`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+init(control: ManualControl, value: Double, isReachable: Bool)
+```
+
+Creates a suggestion.
+
+- Parameters:
+  - control: The control it changes.
+  - value: The value, in the control's unit.
+  - isReachable: Whether the lens can set it.
+
+## `MeterSuggestion/isReachable`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+let isReachable: Bool
+```
+
+Whether the lens can set it, so the interface offers Use.
+
+## `MeterSuggestion/value`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+let value: Double
+```
+
+The value, in the control's unit: the step Use sets, or, when the lens can't reach it, the
+nearest marked third of a stop.
+
+## `MeteredArea`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+enum MeteredArea
+```
+
+Where the camera meters, for the outline over the Light Meter page's live picture (issue
+#184; `docs/design/release-1.1.md`, 36.3).
+
+It says where, not how large: iOS does not report the size of its default metering region,
+and the spot is the smallest region the lens allows, not a one-degree spot (36.1).
+
+## `MeteredArea/region(at:isSmallest:)`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+case region(at: FramePoint, isSmallest: Bool)
+```
+
+A region at a point of the picture, 0 to 1 across and down as drawn: the center for
+Center and Spot, or the tapped point while auto exposure follows a tap.
+
+## `MeteredArea/wholeFrame`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+case wholeFrame
+```
+
+The whole frame (Metering: Whole Frame).
+
 ## `MeteringMode`
 
 public, declared in `Sources/NopeCore/ManualControl.swift`
@@ -28492,6 +29696,53 @@ static let shared: NopeThemeState.Store
 ```
 
 The one store the tokens read.
+
+## `OtherCameraResult`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+struct OtherCameraResult
+```
+
+The value For Another Camera works out (section 36.5).
+
+## `OtherCameraResult/exact`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+let exact: Double
+```
+
+The exact value: seconds or an f-number.
+
+## `OtherCameraResult/init(exact:series:stopsPerRatio:)`
+
+internal, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+init(exact: Double, series: [Double], stopsPerRatio: Double)
+```
+
+Works out the nearest third.
+
+- Parameters:
+  - exact: The exact value.
+  - series: The marked values, smallest first.
+  - stopsPerRatio: How many stops a doubling of the value is: 1 for time, 2 for an
+    f-number.
+
+## `OtherCameraResult/nearestThird`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+let nearestThird: Double?
+```
+
+The nearest marked third of a stop, or `nil` when the exact value is outside the series
+(30 s to 1/8000 s, or f/1 to f/32), where only the exact value is shown.
 
 ## `OutputColorSpace`
 

@@ -93,6 +93,16 @@ struct LensCatalogTests {
         #expect(lens.processedFallback == .jpeg)
     }
 
+    /// A camera without HEVC falls back to JPEG, checked several times: the tests that make
+    /// lenses run in parallel, and the fallback's JPEG arm is counted by subtraction, so one
+    /// call alone could show as never run in the coverage gate (docs/TESTING.md, "atomic").
+    @Test func aCameraWithoutHEVCFallsBackToJPEG() {
+        for index in 0..<10 {
+            let lens = LensCatalog.lenses(from: [camera("wide-\(index)", .wideAngle, hevc: false)]).first
+            #expect(lens?.processedFallback == .jpeg)
+        }
+    }
+
     @Test func firstBayerFormatWins() throws {
         let formats: [CameraDeviceDescription.RAWPixelFormat] = [
             .init(code: 0x6C36_3472, isBayer: false), .init(code: 0x7267_6734, isBayer: true),

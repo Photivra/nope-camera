@@ -18,7 +18,7 @@ import SwiftUI
 ///   keep the bar for the one layout that measures it.
 /// - Night Mode never shows the bar to measure it, so no pixel that isn't red appears: after a
 ///   turn or a resize to a window size not measured yet it borrows the inset measured with the
-///   bar in a window of the same height class (``KeptTopInset/insetWithStatusBar(borrowing:)``).
+///   bar in a window of the same height class (`KeptTopInset.insetWithStatusBar(borrowing:)`).
 ///   The first layout after the app starts still measures it, as the launch screen shows the
 ///   system's bar.
 /// - A sheet over the screen doesn't set the bars itself; on iPhone the system keeps the
