@@ -73,6 +73,10 @@ struct NopeApp: App {
     /// The link to the Apple Watch app (issue #63), whose commands go through ``shortcuts``.
     private static let watchSession = PhoneWatchSession()
 
+    /// Whether Photos could be opened from Open in Photos and Open Photos (issue #148), kept in
+    /// memory only.
+    private static let photosOpenStatus = PhotosOpenStatus()
+
     /// Location tagging for photos (issue #43): off until the person turns Location on.
     @State private var location = LocationTagging(provider: Self.makeLocationProvider())
 
@@ -221,16 +225,28 @@ struct NopeApp: App {
         // Photos app only when the person taps. Add-only access can't read the library, and iOS
         // has no documented way to open Photos at one asset, so this opens Photos with its
         // `photos-redirect:` URL, which isn't documented by Apple either (an owner decision;
-        // docs/TESTING.md, "On-device checks"; a failed open says nothing yet, issue #148). The
-        // Lock Screen camera has neither.
+        // docs/TESTING.md, "On-device checks"). When iOS answers that it did not open (the
+        // completion of `UIApplication.open(_:options:completionHandler:)` with `false`), the
+        // viewer or the camera says so (issue #148). The Lock Screen camera has neither.
         .environment(
             \.openPhotosApp,
             Self.simulatesLockScreenCamera
                 ? nil
-                : CameraAction {
+                : CameraAction { [model] in
+                    let place = PhotosOpenStatus.Place.current(isViewerOpen: model.isViewerOpen)
+                    #if DEBUG
+                    // UI tests only: `-NopeSimulatedPhotosOpen fail` answers without opening Photos.
+                    if let answers = SimulatedPhotosOpen.answers {
+                        Self.photosOpenStatus.recordOpen(answers.next(), from: place)
+                        return
+                    }
+                    #endif
                     guard let url = URL(string: "photos-redirect://") else { return }
-                    UIApplication.shared.open(url)
+                    UIApplication.shared.open(url) { didOpen in
+                        Task { @MainActor in Self.photosOpenStatus.recordOpen(didOpen, from: place) }
+                    }
                 })
+        .environment(\.photosOpenStatus, Self.simulatesLockScreenCamera ? nil : Self.photosOpenStatus)
         .onCameraCaptureEvent(isEnabled: model.handlesHardwareButtons) { event in
             let phase: ShutterPhase =
                 switch event.phase {
@@ -291,6 +307,9 @@ struct NopeApp: App {
         .modifier(SimulatedAppStore.Override())
         // UI tests only: `-NopeSimulatedClock <HH:mm>` fixes the time Night Mode's indicator shows.
         .modifier(SimulatedClock.Override())
+        // UI tests only: `-NopeSimulatedZoomDuringDrag` and `-NopeSimulatedDragCancel` do what a
+        // second finger or the system does during a swipe down in the viewer (issue #196).
+        .modifier(SimulatedViewerDrag.Override())
         // UI tests only: `-NopeSimulatedSceneInactive` draws the privacy cover on the test's
         // request, as if the scene weren't active (issue #136).
         .modifier(SimulatedSceneInactive.Override())

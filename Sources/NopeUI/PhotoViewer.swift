@@ -359,6 +359,48 @@ enum PhotoViewerFacts {
     /// The zoom limit never goes below 2 × fit (decision V5).
     nonisolated static let minimumMaximumZoom: CGFloat = 2
 
+    /// How far a swipe down moves the viewer, in points (issue #196; docs/design/release-1.1.md,
+    /// 17.1): the viewer is away from its place only while a release there would close it.
+    ///
+    /// A pure function of the drag in progress: its downward travel while the photo is at fit and
+    /// the drag is more down than sideways; zero in every other case: no drag, a drag that has
+    /// turned sideways or upward, a zoomed photo, the scrolling arrangement, and Reduce Motion,
+    /// where the viewer never follows the finger. The dimming is worked out from the same value.
+    ///
+    /// - Parameters:
+    ///   - translation: The drag's travel on the screen, in points; zero when no drag is in
+    ///     progress, or when it ended or was canceled.
+    ///   - isZoomed: Whether the photo is zoomed in.
+    ///   - layout: The viewer's arrangement.
+    ///   - reduceMotion: Whether Reduce Motion is on.
+    /// - Returns: The offset, in points, zero or more.
+    static func dismissOffset(translation: CGSize, isZoomed: Bool, layout: CameraLayout, reduceMotion: Bool) -> CGFloat {
+        guard !isZoomed, !reduceMotion, layout != .scrolling, isDown(translation) else { return 0 }
+        return translation.height
+    }
+
+    /// Whether releasing a swipe closes the viewer: a drag down on a photo at fit, released past a
+    /// third of the page's height by its travel or by where it was heading (issue #196). A drag
+    /// that is canceled is never released, so it never closes the viewer.
+    ///
+    /// - Parameters:
+    ///   - translation: The drag's travel on the screen at release, in points.
+    ///   - predictedEnd: Where the drag was heading at release (`DragGesture.Value.predictedEndTranslation`).
+    ///   - pageHeight: The page's height, in points.
+    ///   - isZoomed: Whether the photo is zoomed in.
+    /// - Returns: `true` to close the viewer.
+    static func closesOnRelease(translation: CGSize, predictedEnd: CGSize, pageHeight: CGFloat, isZoomed: Bool) -> Bool {
+        guard !isZoomed, isDown(translation) else { return false }
+        return max(translation.height, predictedEnd.height) > pageHeight / 3
+    }
+
+    /// Whether a drag is more down than sideways.
+    ///
+    /// - Parameter translation: The drag's travel, in points.
+    private static func isDown(_ translation: CGSize) -> Bool {
+        translation.height > abs(translation.width)
+    }
+
     /// The largest side of the fallback's thumbnail, in points: ``NopeSize/viewerFallback``, and
     /// never above twice the thumbnail's own pixel size, so it is never stretched to the screen.
     ///
@@ -627,8 +669,17 @@ struct PhotoViewerCover: ViewModifier {
     /// Opens Photos, or `nil` where the app can't (the Lock Screen camera).
     @Environment(\.openPhotosApp) private var openPhotosApp
 
+    /// Whether Photos could be opened (issue #148), or `nil` where nothing opens it.
+    @Environment(\.photosOpenStatus) private var photosOpenStatus
+
+    /// The drags the UI tests simulate, Debug builds only (issue #196).
+    @Environment(\.viewerDragSimulation) private var dragSimulation
+
     /// Whether the cover is shown.
     @State private var isShown = false
+
+    /// Last Photo's frame on the camera, for the viewer's Close (issue #143; ``LastPhotoFrameHolder``).
+    @State private var lastPhotoFrame = LastPhotoFrameHolder()
 
     /// Creates the modifier.
     ///
@@ -647,22 +698,40 @@ struct PhotoViewerCover: ViewModifier {
     /// - Parameter content: The camera.
     func body(content: Content) -> some View {
         content
-            .onChange(of: model.isViewerOpen, initial: true) { _, isOpen in setShown(isOpen) }
+            .environment(\.lastPhotoFrame, lastPhotoFrame)
+            .onChange(of: model.isViewerOpen, initial: true) { wasOpen, isOpen in
+                setShown(isOpen)
+                // The viewer's message goes when it closes, the camera's when it opens (issue #148).
+                guard wasOpen != isOpen else { return }
+                if isOpen { photosOpenStatus?.viewerOpened() } else { photosOpenStatus?.viewerClosed() }
+            }
+            // The next photo takes the messages away, and each failure is announced. Watched in a
+            // view of its own, so a change to the session's photos redraws only that view, not
+            // the camera and the viewer.
+            .background {
+                if let photosOpenStatus { PhotosOpenWatcher(model: model, status: photosOpenStatus) }
+            }
             .fullScreenCover(isPresented: $isShown, onDismiss: {
                 // The camera changed under the cover (a new thumbnail); VoiceOver reads it again.
                 AccessibilityNotification.ScreenChanged().post()
                 didClose()
             }) {
-                PhotoViewerScreen(model: model, openPhoto: openPhotosApp.map { open in { open() } }) { setShown(false) }
+                PhotoViewerScreen(
+                    model: model, openPhoto: openPhotosApp.map { open in { open() } }, lastPhotoFrame: lastPhotoFrame,
+                    showsPhotosMessage: photosOpenStatus?.showsMessage(in: .viewer) == true, dragSimulation: dragSimulation
+                ) { setShown(false) }
+                    // Night Mode hides the status bar and draws its own red time and battery, as on
+                    // the camera (issue #176; SystemBarsRule). The modifier also hides the system's
+                    // home indicator and iPad window controls, which aren't red (the iPad night-mode
+                    // test found the gray window corner control in the viewer without it).
+                    .systemBars(
+                        SystemBarsRule.bars(on: .viewer, isCleanView: false, isNightMode: isNightMode),
+                        battery: model.deviceStatus.battery)
                     .nightModeStyle(isNightMode)
                     .environment(
                         \.colorScheme,
                         ScreenAppearance.camera.colorScheme(isNightMode: false, system: nil, theme: NopeThemeState.drawn.theme)
                             ?? .dark)
-                    // As on the camera: in night mode the system's home indicator and iPad window
-                    // controls, which aren't red, are hidden (the iPad night-mode test found the
-                    // gray window corner control in the viewer without this).
-                    .persistentSystemOverlays(isNightMode ? .hidden : .automatic)
                     // Clear: the viewer draws its own black, which fades in over the camera.
                     .presentationBackground(.clear)
             }
@@ -678,6 +747,32 @@ struct PhotoViewerCover: ViewModifier {
         var transaction = Transaction()
         transaction.disablesAnimations = true
         withTransaction(transaction) { self.isShown = isShown }
+    }
+}
+
+/// Takes "Photos couldn't be opened." away when the next photo is taken, and announces each
+/// time iOS answers that Photos did not open (issue #148). It draws nothing.
+private struct PhotosOpenWatcher: View {
+    /// The camera model, whose next photo takes the messages away.
+    let model: CameraModel
+
+    /// Whether Photos could be opened.
+    let status: PhotosOpenStatus
+
+    /// Nothing, watching the next photo and the failures.
+    var body: some View {
+        Color.clear
+            .accessibilityHidden(true)
+            .onChange(of: model.pendingPhoto?.number) { _, number in
+                if number != nil { status.photoTaken() }
+            }
+            .onChange(of: model.sessionPhotos.newest?.id) { status.photoTaken() }
+            // One announcement each time, in the viewer or on the camera; after it the message is
+            // a static text element.
+            .onChange(of: status.failureCount) {
+                guard status.failedPlace != nil else { return }
+                AccessibilityNotification.Announcement(PhotosNotOpenedMessage.text).post()
+            }
     }
 }
 
@@ -707,6 +802,16 @@ struct PhotoViewerScreen: View {
     /// Opens Photos, or `nil` in the Lock Screen camera.
     let openPhoto: (() -> Void)?
 
+    /// Last Photo's frame on the camera, in the window's coordinates, where Close goes (issue
+    /// #143); its frame is `nil` before it is known.
+    let lastPhotoFrame: LastPhotoFrameHolder
+
+    /// Whether "Photos couldn't be opened." shows above the actions (issue #148).
+    let showsPhotosMessage: Bool
+
+    /// The drags the UI tests simulate, or `nil` (issue #196).
+    let dragSimulation: ViewerDragSimulation?
+
     /// Closes the viewer.
     let close: () -> Void
 
@@ -733,6 +838,9 @@ struct PhotoViewerScreen: View {
 
     /// The window's space.
     @State private var size = CGSize.zero
+
+    /// The viewer's frame inside the safe area, in the window's coordinates, for Close's place.
+    @State private var frameInWindow = CGRect.zero
 
     /// The page's space.
     @State private var pageSize = CGSize.zero
@@ -768,8 +876,19 @@ struct PhotoViewerScreen: View {
     /// Whether the viewer has faded in (and hasn't begun to fade out).
     @State private var isVisible = false
 
-    /// How far a swipe down has moved the viewer, in points.
-    @State private var dismissOffset: CGFloat = 0
+    /// The swipe down in progress, measured on the screen: zero when there is none. State of the
+    /// gesture, so the system sets it back to zero, with the return motion, however the drag
+    /// ends: released, canceled by a second finger or by the system, or turned off (issue #196).
+    /// Without Reduce Motion the offset follows it; with Reduce Motion it is zero anyway.
+    @GestureState(resetTransaction: Transaction(animation: NopeMotion.panel)) private var dragTranslation = CGSize.zero
+
+    /// The offset a release that closes the viewer keeps while the viewer fades out, so it
+    /// doesn't jump back as the drag's state returns to zero; `nil` otherwise.
+    @State private var closingOffset: CGFloat?
+
+    /// Whether the simulated cancel has turned the swipe down off until the finger lifts
+    /// (`-NopeSimulatedDragCancel`, Debug builds only).
+    @State private var isDragTurnedOff = false
 
     /// The scale the viewer grows from as it opens, and shrinks to as it closes, without Reduce
     /// Motion: a short zoom from the camera's place, about the system zoom transition's feel.
@@ -786,10 +905,20 @@ struct PhotoViewerScreen: View {
     /// - Parameters:
     ///   - model: The camera model.
     ///   - openPhoto: Opens Photos, or `nil`.
+    ///   - lastPhotoFrame: Last Photo's frame on the camera, in the window's coordinates. Defaults
+    ///     to none.
+    ///   - showsPhotosMessage: Whether "Photos couldn't be opened." shows. Defaults to `false`.
+    ///   - dragSimulation: The drags the UI tests simulate, or `nil`.
     ///   - close: Closes the viewer.
-    init(model: CameraModel, openPhoto: (() -> Void)?, close: @escaping () -> Void) {
+    init(
+        model: CameraModel, openPhoto: (() -> Void)?, lastPhotoFrame: LastPhotoFrameHolder = LastPhotoFrameHolder(), showsPhotosMessage: Bool = false,
+        dragSimulation: ViewerDragSimulation? = nil, close: @escaping () -> Void
+    ) {
         self.model = model
         self.openPhoto = openPhoto
+        self.lastPhotoFrame = lastPhotoFrame
+        self.showsPhotosMessage = showsPhotosMessage
+        self.dragSimulation = dragSimulation
         self.close = close
         _shareSession = State(initialValue: ShareSession(model: model))
         let newest = model.sessionPhotos.newest?.id
@@ -815,6 +944,22 @@ struct PhotoViewerScreen: View {
 
     /// Whether the controls are shown.
     private var showsControls: Bool { !hidesControls }
+
+    /// Where Close goes: Last Photo's place on the camera (issue #143), or `nil` for the viewer's
+    /// own places (the scrolling arrangement, or before Last Photo's frame is known).
+    private var closePlacement: ViewerClosePlacement? {
+        guard let lastPhoto = lastPhotoFrame.frame else { return nil }
+        return CameraLayout.viewerClosePlacement(
+            lastPhoto: lastPhoto, in: frameInWindow, layout: layout, isRightToLeft: layoutDirection == .rightToLeft)
+    }
+
+    /// How far a swipe down moves the viewer now (``PhotoViewerFacts/dismissOffset(translation:isZoomed:layout:reduceMotion:)``),
+    /// or the offset kept while a release closes it.
+    private var dismissOffset: CGFloat {
+        closingOffset
+            ?? PhotoViewerFacts.dismissOffset(
+                translation: dragTranslation, isZoomed: zoom.isZoomed, layout: layout, reduceMotion: reduceMotion)
+    }
 
     /// Share… for the photo shown, or `nil` where the app can't share (the Lock Screen camera).
     private var share: PhotoViewerActions.Share? {
@@ -875,6 +1020,7 @@ struct PhotoViewerScreen: View {
         // The camera shows through while the viewer fades; VoiceOver reads only the viewer.
         .accessibilityAddTraits(.isModal)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frameInWindow = $0 }
         .background { keyCommands }
         // Privacy: no photo in the app switcher's snapshot while the scene isn't active (AGENTS.md,
         // "Photos never linger"; issue #136).
@@ -945,10 +1091,11 @@ struct PhotoViewerScreen: View {
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bottomFactsHeight = $0 }
                 }
             }
-            PhotoViewerActions(arrangement: .stacked, openPhoto: openPhoto, share: share, showDetails: { showsDetails = true }, close: closeAnimated)
-                .padding(.horizontal, NopeSpace.xl)
-                .frame(minHeight: NopeSize.shutterRowMin)
-                .controlsVisibility(showsControls)
+            PhotoViewerActions(
+                arrangement: .stacked, openPhoto: openPhoto, share: share, showsPhotosMessage: showsPhotosMessage,
+                closePlacement: closePlacement, showDetails: { showsDetails = true }, close: closeAnimated
+            )
+            .controlsVisibility(showsControls)
         }
     }
 
@@ -971,10 +1118,11 @@ struct PhotoViewerScreen: View {
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topFactsHeight = $0 }
                     }
             }
-            PhotoViewerActions(arrangement: .column, openPhoto: openPhoto, share: share, showDetails: { showsDetails = true }, close: closeAnimated)
-                .frame(width: NopeSize.column)
-                .frame(maxHeight: .infinity)
-                .controlsVisibility(showsControls)
+            PhotoViewerActions(
+                arrangement: .column, openPhoto: openPhoto, share: share, showsPhotosMessage: showsPhotosMessage,
+                closePlacement: closePlacement, showDetails: { showsDetails = true }, close: closeAnimated
+            )
+            .controlsVisibility(showsControls)
         }
     }
 
@@ -999,7 +1147,9 @@ struct PhotoViewerScreen: View {
                             .frame(height: max(NopeSize.scrollingPicture, size.height - topFactsHeight - scrollingRowsHeight - 2 * NopeSpace.xs))
                     }
                 }
-                PhotoViewerActions(arrangement: .scrolling, openPhoto: openPhoto, share: share, showDetails: { showsDetails = true }, close: closeAnimated)
+                PhotoViewerActions(
+                    arrangement: .scrolling, openPhoto: openPhoto, share: share, showsPhotosMessage: showsPhotosMessage,
+                    showDetails: { showsDetails = true }, close: closeAnimated)
                     .padding(.horizontal, NopeSpace.m)
                     .controlsVisibility(showsControls)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { scrollingRowsHeight = $0 }
@@ -1027,8 +1177,12 @@ struct PhotoViewerScreen: View {
             pageSize: pageSize, makesPreviews: model.sessionPhotos.makesPreviews, toggleControls: toggleControls
         )
         .onGeometryChange(for: CGSize.self) { $0.size } action: { pageSize = $0 }
-        // Not in the scrolling arrangement, where a vertical drag scrolls the rows.
-        .simultaneousGesture(dismissDrag, isEnabled: !zoom.isZoomed && layout != .scrolling)
+        // Not in the scrolling arrangement, where a vertical drag scrolls the rows. Turning it off
+        // (a zoom, or the simulated cancel) ends the drag, and its state returns to zero.
+        .simultaneousGesture(dismissDrag, isEnabled: !zoom.isZoomed && layout != .scrolling && !isDragTurnedOff)
+        // Debug builds only, for the simulated cancel: the swipe down comes back when the finger
+        // lifts, which this drag of its own sees.
+        .simultaneousGesture(DragGesture(minimumDistance: 0).onEnded { _ in isDragTurnedOff = false }, isEnabled: isDragTurnedOff)
     }
 
     /// The photo's accessibility element around the pages and their facts, with the chip on the
@@ -1178,21 +1332,46 @@ struct PhotoViewerScreen: View {
     /// The drag is measured on the screen, not in the pager: the pager moves down with the
     /// viewer, so in its own space the drag measured only about half of the finger's travel, and
     /// the viewer lagged behind the finger.
+    ///
+    /// The travel is state of the gesture (``dragTranslation``): a drag that iOS cancels (a second
+    /// finger's pinch turns the gesture off, Control Center, a call, a rotation) never reaches
+    /// `onEnded`, and the viewer returns to its place and its dimming instead of staying shifted
+    /// (issue #196). Only a release closes it.
     private var dismissDrag: some Gesture {
         DragGesture(minimumDistance: NopeSpace.m, coordinateSpace: .global)
-            .onChanged { value in
-                guard !reduceMotion, !zoom.isZoomed, value.translation.height > abs(value.translation.width) else { return }
-                dismissOffset = value.translation.height
+            .updating($dragTranslation) { value, translation, _ in
+                translation = value.translation
             }
+            .onChanged { value in simulateDuringDrag(travel: value.translation.height) }
             .onEnded { value in
-                let distance = max(value.translation.height, value.predictedEndTranslation.height)
-                let isDown = !zoom.isZoomed && value.translation.height > abs(value.translation.width)
-                if isDown, distance > pageSize.height / 3 {
-                    closeAnimated()
-                } else {
-                    withAnimation(reduceMotion ? nil : NopeMotion.panel) { dismissOffset = 0 }
+                guard
+                    PhotoViewerFacts.closesOnRelease(
+                        translation: value.translation, predictedEnd: value.predictedEndTranslation, pageHeight: pageSize.height,
+                        isZoomed: zoom.isZoomed)
+                else { return }
+                // Kept where the finger left it while the viewer fades out.
+                var transaction = Transaction()
+                transaction.disablesAnimations = true
+                withTransaction(transaction) {
+                    closingOffset = PhotoViewerFacts.dismissOffset(
+                        translation: value.translation, isZoomed: zoom.isZoomed, layout: layout, reduceMotion: reduceMotion)
                 }
+                closeAnimated()
             }
+    }
+
+    /// Debug builds only: what a second finger does during a drag, which XCTest can't add to a
+    /// drag in progress (``ViewerDragSimulation``). Nothing happens without the launch arguments.
+    ///
+    /// - Parameter travel: The drag's downward travel, in points.
+    private func simulateDuringDrag(travel: CGFloat) {
+        guard let dragSimulation else { return }
+        if let zoomAt = dragSimulation.zoomAfter, travel >= zoomAt, !zoom.isZoomed {
+            setZoom(maximumZoom)
+        }
+        if let cancelAt = dragSimulation.cancelAfter, travel >= cancelAt, !isDragTurnedOff {
+            isDragTurnedOff = true
+        }
     }
 
     /// Hides or shows the controls.
@@ -1785,9 +1964,17 @@ struct PhotoViewerHint: View {
 }
 
 /// Close, Photo Details, Share… and Open in Photos. Open in Photos is left out where the app can't
-/// open Photos, and Share… where it can't share (the Lock Screen camera). While the photo shown
-/// has no held file, Share… is dimmed in place and string 106 is a line under the controls
-/// (issue #132; docs/design/release-1.1.md, 7.7).
+/// open Photos, and Share… where it can't share (the Lock Screen camera).
+///
+/// Close has Last Photo's frame on the camera where it is known (issue #143,
+/// ``ViewerClosePlacement``): the stacked row is centered on it and the other actions stay
+/// trailing, wrapping into two lines centered on Close when they don't fit on one; in the column,
+/// Close is at Last Photo's height and the other actions are above it. Close never moves for them.
+///
+/// The viewer's messages are lines directly above the actions, so no action moves when one
+/// appears: "Photos couldn't be opened." (issue #148) and, while the photo shown has no held file,
+/// string 106 for Share…, which is dimmed in place (issue #132; docs/design/release-1.1.md, 7.7
+/// and 21).
 struct PhotoViewerActions: View {
     /// Share… for the photo shown.
     struct Share {
@@ -1801,11 +1988,11 @@ struct PhotoViewerActions: View {
 
     /// Where the actions are drawn.
     enum Arrangement {
-        /// Close leading where Last Photo is, the two actions trailing (iPhone in portrait).
+        /// Close leading where Last Photo is, the other actions trailing (iPhone in portrait).
         case stacked
-        /// Symbol buttons with their names below, then Close, centered in the column.
+        /// Symbol buttons with their names below, then Close, in the column.
         case column
-        /// Three full-width rows (accessibility text sizes).
+        /// Full-width rows (accessibility text sizes).
         case scrolling
     }
 
@@ -1824,6 +2011,12 @@ struct PhotoViewerActions: View {
     /// Share… for the photo shown, or `nil` to leave it out.
     let share: Share?
 
+    /// Whether "Photos couldn't be opened." shows above the actions (issue #148).
+    let showsPhotosMessage: Bool
+
+    /// Where Close goes, from Last Photo's frame, or `nil` for the viewer's own places.
+    let closePlacement: ViewerClosePlacement?
+
     /// Opens Photo Details for the photo shown.
     let showDetails: () -> Void
 
@@ -1836,74 +2029,169 @@ struct PhotoViewerActions: View {
     ///   - arrangement: Where the actions are drawn.
     ///   - openPhoto: Opens Photos, or `nil` to leave Open in Photos out.
     ///   - share: Share… for the photo shown, or `nil` to leave it out.
+    ///   - showsPhotosMessage: Whether "Photos couldn't be opened." shows. Defaults to `false`.
+    ///   - closePlacement: Where Close goes, or `nil` for the viewer's own places.
     ///   - showDetails: Opens Photo Details for the photo shown.
     ///   - close: Closes the viewer.
     init(
-        arrangement: Arrangement, openPhoto: (() -> Void)?, share: Share? = nil, showDetails: @escaping () -> Void,
-        close: @escaping () -> Void
+        arrangement: Arrangement, openPhoto: (() -> Void)?, share: Share? = nil, showsPhotosMessage: Bool = false,
+        closePlacement: ViewerClosePlacement? = nil, showDetails: @escaping () -> Void, close: @escaping () -> Void
     ) {
         self.arrangement = arrangement
         self.openPhoto = openPhoto
         self.share = share
+        self.showsPhotosMessage = showsPhotosMessage
+        self.closePlacement = closePlacement
         self.showDetails = showDetails
         self.close = close
     }
 
-    /// The actions, and the line that says why Share… is unavailable.
-    var body: some View {
-        VStack(spacing: NopeSpace.xs) {
-            arranged
-            if let share, !share.isAvailable {
-                ShareUnavailableLine()
+    /// Whether string 106 shows: Share… is offered and the photo shown has no held file.
+    private var showsShareUnavailable: Bool {
+        share.map { !$0.isAvailable } ?? false
+    }
+
+    /// Whether any message shows.
+    private var showsMessages: Bool {
+        showsPhotosMessage || showsShareUnavailable
+    }
+
+    /// The messages and the actions in their arrangement.
+    @ViewBuilder var body: some View {
+        switch arrangement {
+        case .stacked: stacked
+        case .column: column
+        case .scrolling:
+            VStack(alignment: .leading, spacing: NopeSpace.xs) {
+                messages(alignment: .leading)
+                rows
             }
         }
     }
 
-    /// The actions in their arrangement.
-    @ViewBuilder private var arranged: some View {
-        switch arrangement {
-        case .stacked:
+    /// The messages, one line each, read before the actions.
+    ///
+    /// - Parameter alignment: How the lines align: leading with the actions in the row, centered
+    ///   in the column.
+    @ViewBuilder private func messages(alignment: HorizontalAlignment) -> some View {
+        if showsMessages {
+            VStack(alignment: alignment, spacing: NopeSpace.xs) {
+                if showsPhotosMessage {
+                    PhotosNotOpenedMessage(placement: .viewerLine)
+                }
+                if showsShareUnavailable {
+                    ShareUnavailableLine()
+                }
+            }
+            .accessibilitySortPriority(3.5)
+        }
+    }
+
+    /// The stacked row: Close leading, the other actions trailing, the messages above them.
+    private var stacked: some View {
+        let leading: CGFloat
+        let rowHeight: CGFloat?
+        if case .stacked(let inset, let height) = closePlacement {
+            leading = inset
+            rowHeight = height
+        } else {
+            leading = NopeSpace.xl
+            rowHeight = nil
+        }
+        return VStack(alignment: .leading, spacing: NopeSpace.xs) {
+            messages(alignment: .leading)
+                .padding(.leading, leading)
+                .padding(.trailing, NopeSpace.xl)
             HStack(spacing: NopeSpace.m) {
                 closeButton
                 Spacer(minLength: 0)
+                // One line; else two lines, centered on Close (two lines fit inside the smallest
+                // row); else one action a line.
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: NopeSize.targetGap) { capsules }
+                    VStack(alignment: .trailing, spacing: NopeSize.targetGap) {
+                        HStack(spacing: NopeSize.targetGap) {
+                            detailsCapsule
+                            shareCapsule
+                        }
+                        openCapsule
+                    }
                     VStack(alignment: .trailing, spacing: NopeSize.targetGap) { capsules }
                 }
             }
-        case .column:
+            .padding(.leading, leading)
+            .padding(.trailing, NopeSpace.xl)
+            // The row centered on Close at Last Photo's height, or the viewer's own smallest row.
+            .frame(minHeight: rowHeight ?? NopeSize.shutterRowMin)
+            .frame(height: rowHeight)
+        }
+    }
+
+    /// The column: the other actions above Close, Close at Last Photo's height where it is known,
+    /// otherwise all of them centered.
+    @ViewBuilder private var column: some View {
+        if case .column(let width, let closeTop) = closePlacement {
+            ZStack(alignment: .top) {
+                // Above Close, ending a gap above it; they scroll if the column is too short.
+                ViewThatFits(in: .vertical) {
+                    columnButtonsAboveClose
+                    ScrollView { columnButtonsAboveClose }
+                        .scrollBounceBehavior(.basedOnSize)
+                        .scrollIndicators(.hidden)
+                }
+                .frame(height: max(closeTop - NopeSpace.m, 0), alignment: .bottom)
+                closeButton
+                    .padding(.top, closeTop)
+            }
+            .frame(width: width)
+            .frame(maxHeight: .infinity, alignment: .top)
+        } else {
             VStack(spacing: NopeSpace.m) {
-                columnButton(PhotoViewerText.photoDetails, systemImage: "info.circle", sortPriority: 2, action: showDetails)
-                if let share {
-                    ShareButton(session: share.session, isAvailable: share.isAvailable, begin: share.begin) {
-                        columnLabel(ShareText.share, systemImage: "square.and.arrow.up")
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(ShareText.share)
-                    .accessibilitySortPriority(1.5)
-                }
-                if let openPhoto {
-                    columnButton(PhotoViewerText.openInPhotos, systemImage: "photo", sortPriority: 1, action: openPhoto)
-                }
+                columnButtonsAboveClose
                 closeButton
             }
-        case .scrolling:
-            VStack(spacing: NopeSize.targetGap) {
-                rowButton(PhotoViewerText.photoDetails, sortPriority: 2, action: showDetails)
-                if let share {
-                    ShareButton(session: share.session, isAvailable: share.isAvailable, begin: share.begin) {
-                        ShareText.share
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .buttonStyle(NopeCapsuleStyle(size: NopeSize.capsuleLarge))
-                    .accessibilitySortPriority(1.5)
+            .frame(width: NopeSize.column)
+            .frame(maxHeight: .infinity)
+        }
+    }
+
+    /// The messages, Photo Details, Share… and Open in Photos of the column.
+    private var columnButtonsAboveClose: some View {
+        VStack(spacing: NopeSpace.m) {
+            messages(alignment: .center)
+                .padding(.horizontal, NopeSpace.xs)
+            columnButton(PhotoViewerText.photoDetails, systemImage: "info.circle", sortPriority: 2, action: showDetails)
+            if let share {
+                ShareButton(session: share.session, isAvailable: share.isAvailable, begin: share.begin) {
+                    columnLabel(ShareText.share, systemImage: "square.and.arrow.up")
                 }
-                if let openPhoto {
-                    rowButton(PhotoViewerText.openInPhotos, sortPriority: 1, action: openPhoto)
-                }
-                rowButton(PhotoViewerText.close, sortPriority: 3, action: close)
+                .buttonStyle(.plain)
+                .accessibilityLabel(ShareText.share)
+                .accessibilitySortPriority(1.5)
             }
+            if let openPhoto {
+                columnButton(PhotoViewerText.openInPhotos, systemImage: "photo", sortPriority: 1, action: openPhoto)
+            }
+        }
+    }
+
+    /// The full-width rows (accessibility text sizes).
+    private var rows: some View {
+        VStack(spacing: NopeSize.targetGap) {
+            rowButton(PhotoViewerText.photoDetails, sortPriority: 2, action: showDetails)
+            if let share {
+                ShareButton(session: share.session, isAvailable: share.isAvailable, begin: share.begin) {
+                    ShareText.share
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .buttonStyle(NopeCapsuleStyle(size: NopeSize.capsuleLarge))
+                .accessibilitySortPriority(1.5)
+            }
+            if let openPhoto {
+                rowButton(PhotoViewerText.openInPhotos, sortPriority: 1, action: openPhoto)
+            }
+            rowButton(PhotoViewerText.close, sortPriority: 3, action: close)
         }
     }
 
@@ -1922,16 +2210,31 @@ struct PhotoViewerActions: View {
         .accessibilitySortPriority(3)
     }
 
-    /// Photo Details and Open in Photos as compact capsules.
+    /// Photo Details, Share… and Open in Photos as compact capsules.
     @ViewBuilder private var capsules: some View {
+        detailsCapsule
+        shareCapsule
+        openCapsule
+    }
+
+    /// Photo Details as a compact capsule.
+    private var detailsCapsule: some View {
         Button(action: showDetails) { PhotoViewerText.photoDetails }
             .buttonStyle(NopeCapsuleStyle(isCompact: true))
             .accessibilitySortPriority(2)
+    }
+
+    /// Share… as a compact capsule, when it is offered.
+    @ViewBuilder private var shareCapsule: some View {
         if let share {
             ShareButton(session: share.session, isAvailable: share.isAvailable, begin: share.begin) { ShareText.share }
                 .buttonStyle(NopeCapsuleStyle(isCompact: true))
                 .accessibilitySortPriority(1.5)
         }
+    }
+
+    /// Open in Photos as a compact capsule, when it is offered.
+    @ViewBuilder private var openCapsule: some View {
         if let openPhoto {
             Button(action: openPhoto) { PhotoViewerText.openInPhotos }
                 .buttonStyle(NopeCapsuleStyle(isCompact: true))
@@ -2000,4 +2303,35 @@ struct PhotoViewerActions: View {
         .buttonStyle(NopeCapsuleStyle(size: NopeSize.capsuleLarge))
         .accessibilitySortPriority(sortPriority)
     }
+}
+
+/// The drags the UI tests simulate in the Last Photo viewer, set only by the app's Debug builds
+/// (`-NopeSimulatedZoomDuringDrag`, `-NopeSimulatedDragCancel`; issue #196). XCTest can't put a
+/// second finger down during a drag, nor make the system take a touch away, so these do what
+/// those do once a swipe down has traveled far enough. They simulate a condition; they turn no
+/// feature on or off.
+public struct ViewerDragSimulation: Equatable, Sendable {
+    /// The downward travel, in points, at which the photo zooms to its limit, as a pinch with a
+    /// second finger does; `nil` for none.
+    public let zoomAfter: CGFloat?
+
+    /// The downward travel, in points, at which the swipe down is turned off until the finger
+    /// lifts, as when the system takes the touch; `nil` for none.
+    public let cancelAfter: CGFloat?
+
+    /// Creates a simulation.
+    ///
+    /// - Parameters:
+    ///   - zoomAfter: The travel, in points, at which the photo zooms in, or `nil`.
+    ///   - cancelAfter: The travel, in points, at which the swipe down is turned off, or `nil`.
+    public init(zoomAfter: CGFloat?, cancelAfter: CGFloat?) {
+        self.zoomAfter = zoomAfter
+        self.cancelAfter = cancelAfter
+    }
+}
+
+extension EnvironmentValues {
+    /// The drags the UI tests simulate in the Last Photo viewer, or `nil` (the default, and
+    /// always in release builds).
+    @Entry public var viewerDragSimulation: ViewerDragSimulation?
 }

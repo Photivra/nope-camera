@@ -378,14 +378,15 @@ extension NopeAppUITests {
     }
 
     /// Night mode: red on black, the photo included (decision V4), with no other light anywhere
-    /// on the screen.
+    /// on the screen, the status bar's band included: the viewer hides the status bar and draws
+    /// Night Mode's own red time and battery there, as the camera does (issue #176).
     @MainActor
     func testViewerNightModeIsAllRed() throws {
         let app = launch("signingFails", extraArguments: Self.signingOn + Self.viewerNightMode)
         takeViewerPhoto(app)
         takeViewerPhoto(app)
         let photo = openViewer(app)
-        XCTAssertEqual(nonRedPixels(app, outside: .zero), 0, "white, blue or other colors remain in the viewer")
+        XCTAssertEqual(nonRedPixelsWithTheTopBand(app, outside: .zero), 0, "white, blue or other colors remain in the viewer")
         try audit(app)
         photo.doubleTap()
         XCTAssertTrue(wait(photo, "value CONTAINS 'Zoomed in.'"))
@@ -514,5 +515,253 @@ extension NopeAppUITests {
             photo.value as? String ?? "")
         XCTAssertFalse((photo.value as? String ?? "").contains("released"))
         try audit(app)
+    }
+
+    // MARK: - Night Mode's bars (issue #176)
+
+    /// Night Mode in the viewer: no status bar, and Night Mode's own time and battery in red, with
+    /// their VoiceOver label; with Night Mode off the bar shows and there is no indicator.
+    @MainActor
+    func testViewerNightModeHidesTheStatusBarAndShowsTheNightStatus() throws {
+        let night = launch(
+            "noRAW",
+            extraArguments: Self.signingOn + Self.viewerNightMode + Self.simulatedClock + ["-NopeSimulatedDeviceStatus", "battery45"])
+        takeViewerPhoto(night)
+        openViewer(night)
+        XCTAssertTrue(statusBar(isShown: false), "the status bar shows in the viewer in Night Mode")
+        // XCTest also lists the camera's own indicator under the full-screen cover (VoiceOver
+        // doesn't reach it): the viewer's is the last one.
+        let indicators = night.descendants(matching: .any).matching(identifier: "NightStatus")
+        XCTAssertTrue(wait(indicators.element(boundBy: 1), "exists == true"), "no night status in the viewer")
+        let indicator = indicators.element(boundBy: indicators.count - 1)
+        XCTAssertEqual(plainSpaces(indicator.label), "10:42 PM, battery 45 percent")
+        XCTAssertEqual(nonRedPixels(night, inside: indicator.frame), 0, "the night status isn't red")
+        // Not audited here: with a battery reading shown, the audit of the viewer in Night Mode
+        // reports "Potentially inaccessible text" with no element, on the iPhone only (the
+        // camera's audit with the same reading passes; docs/plans/notes-1.1/O.md, "Open").
+        // testViewerNightModeIsAllRed audits the viewer in Night Mode without a battery reading.
+        night.terminate()
+
+        let day = launch("noRAW", extraArguments: Self.signingOn)
+        takeViewerPhoto(day)
+        openViewer(day)
+        XCTAssertTrue(statusBar(isShown: true), "the status bar is hidden in the viewer without Night Mode")
+        XCTAssertFalse(nightStatus(day).exists)
+    }
+
+    // MARK: - Close where Last Photo was (issue #143)
+
+    /// Asserts that Close in the viewer has Last Photo's frame on the camera, within half a point
+    /// (docs/design/release-1.1.md, section 17), then closes the viewer with it.
+    @MainActor
+    private func assertCloseIsWhereLastPhotoWas(_ app: XCUIApplication, _ context: String, file: StaticString = #filePath, line: UInt = #line) {
+        let thumbnail = app.buttons["Last Photo"]
+        XCTAssertTrue(thumbnail.waitForExistence(timeout: 10), file: file, line: line)
+        settle()
+        let lastPhoto = thumbnail.frame
+        openViewer(app, file: file, line: line)
+        let close = app.buttons["Close"].frame
+        XCTAssertEqual(close.minX, lastPhoto.minX, accuracy: 0.5, "\(context): Close's x", file: file, line: line)
+        XCTAssertEqual(close.minY, lastPhoto.minY, accuracy: 0.5, "\(context): Close's y", file: file, line: line)
+        XCTAssertEqual(close.width, lastPhoto.width, accuracy: 0.5, "\(context): Close's width", file: file, line: line)
+        XCTAssertEqual(close.height, lastPhoto.height, accuracy: 0.5, "\(context): Close's height", file: file, line: line)
+        closeViewer(app, file: file, line: line)
+    }
+
+    /// Close has Last Photo's frame: with the three actions (Photo Details, Share… and Open in
+    /// Photos), right to left, in Night Mode (the kept status bar inset), and, on iPad, in the
+    /// column in both orientations. The audit is unchanged.
+    @MainActor
+    func testViewerCloseIsWhereLastPhotoWas() throws {
+        let app = launch("noRAW", extraArguments: Self.signingOn)
+        takeViewerPhoto(app)
+        if isPad {
+            for orientation in [UIDeviceOrientation.landscapeLeft, .portrait] {
+                rotate(app, to: orientation)
+                assertCloseIsWhereLastPhotoWas(app, "\(orientation == .portrait ? "portrait" : "landscape")")
+            }
+        } else {
+            assertCloseIsWhereLastPhotoWas(app, "three actions")
+        }
+        openViewer(app)
+        XCTAssertTrue(app.buttons["viewer.share"].exists, "the viewer has three actions")
+        try audit(app)
+        app.terminate()
+
+        let mirrored = launch("noRAW", extraArguments: Self.signingOn + Self.rightToLeft)
+        takeViewerPhoto(mirrored)
+        assertCloseIsWhereLastPhotoWas(mirrored, "right to left")
+        mirrored.terminate()
+
+        let night = launch("noRAW", extraArguments: Self.signingOn + Self.viewerNightMode)
+        takeViewerPhoto(night)
+        assertCloseIsWhereLastPhotoWas(night, "Night Mode")
+    }
+
+    /// The Lock Screen camera's viewer has one action besides Close; Close is still where Last
+    /// Photo was.
+    @MainActor
+    func testLockScreenViewerCloseIsWhereLastPhotoWas() throws {
+        let app = launch("noRAW", extraArguments: Self.signingOn + Self.lockScreenCamera)
+        takeViewerPhoto(app)
+        assertCloseIsWhereLastPhotoWas(app, "one action")
+    }
+
+    // MARK: - A canceled swipe down (issue #196)
+
+    /// The mean brightness of a band across the top of the screen, from 0 to 255: the viewer's
+    /// black where it is in place and fully dimmed. -1 when the screenshot can't be read.
+    @MainActor
+    private func topBandBrightness(_ app: XCUIApplication) -> Double {
+        settle()
+        let image = XCUIScreen.main.screenshot().image
+        guard let cgImage = image.cgImage else { return -1 }
+        let window = app.windows.firstMatch.frame
+        // Below the status bar and Night Mode's band, beside the facts: the page's own black.
+        let band = CGRect(x: window.width * 0.35, y: 64, width: window.width * 0.3, height: 24)
+        let scale = image.scale
+        let crop = CGRect(x: band.minX * scale, y: band.minY * scale, width: band.width * scale, height: band.height * scale)
+        guard let cropped = cgImage.cropping(to: crop.integral) else { return -1 }
+        var pixel = [UInt8](repeating: 0, count: 4)
+        let drawn = pixel.withUnsafeMutableBytes { buffer -> Bool in
+            guard
+                let context = CGContext(
+                    data: buffer.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { return false }
+            context.interpolationQuality = .medium
+            context.draw(cropped, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+            return true
+        }
+        guard drawn else { return -1 }
+        return (Double(pixel[0]) + Double(pixel[1]) + Double(pixel[2])) / 3
+    }
+
+    /// Drags down on the photo from 30 % to 95 % of its height, past a third of the page, and
+    /// releases.
+    @MainActor
+    private func dragDownPastAThird(_ photo: XCUIElement) {
+        let start = photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+        start.press(forDuration: 0.05, thenDragTo: photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+    }
+
+    /// A drag interrupted by a pinch: with `-NopeSimulatedZoomDuringDrag`, the photo zooms to its
+    /// limit once the drag has traveled 60 points, as a second finger does. The drag passes a third
+    /// of the page and is released: the viewer stays open, zoomed, in its place.
+    @MainActor
+    func testViewerSwipeInterruptedByAPinchStaysInPlace() throws {
+        let app = launch("noRAW", extraArguments: Self.signingOn + ["-NopeSimulatedZoomDuringDrag", "60"])
+        takeViewerPhoto(app)
+        let photo = openViewer(app)
+        let close = app.buttons["Close"].frame
+        dragDownPastAThird(photo)
+        XCTAssertTrue(wait(photo, "value CONTAINS 'Zoomed in.'"), "the simulated pinch didn't zoom")
+        settle()
+        XCTAssertTrue(photo.exists, "a drag interrupted by a pinch closed the viewer")
+        XCTAssertEqual(app.buttons["Close"].frame.minY, close.minY, accuracy: 0.5, "the viewer stayed shifted")
+        XCTAssertEqual(app.buttons["Close"].frame.minX, close.minX, accuracy: 0.5)
+    }
+
+    /// A canceled drag: with `-NopeSimulatedDragCancel`, the swipe down is turned off once the drag
+    /// has traveled 60 points, as when the system takes the touch. Released past a third of the
+    /// page, it closes nothing, and the viewer and its black are back in place.
+    @MainActor
+    func testViewerCanceledSwipeReturnsTheViewerAndItsDimming() throws {
+        let app = launch("noRAW", extraArguments: Self.signingOn + ["-NopeSimulatedDragCancel", "60"])
+        takeViewerPhoto(app)
+        let photo = openViewer(app)
+        let close = app.buttons["Close"].frame
+        let black = topBandBrightness(app)
+        XCTAssertGreaterThanOrEqual(black, 0, "the screenshot couldn't be read")
+        dragDownPastAThird(photo)
+        settle()
+        XCTAssertTrue(photo.exists, "a canceled drag closed the viewer")
+        XCTAssertEqual(app.buttons["Close"].frame.minY, close.minY, accuracy: 0.5, "the viewer stayed shifted")
+        XCTAssertEqual(topBandBrightness(app), black, accuracy: 4, "the viewer's black isn't back to full")
+        // The next swipe down, not canceled before its travel, still closes the viewer.
+        let next = photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+        next.press(forDuration: 0.05, thenDragTo: photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.32)))
+        XCTAssertTrue(photo.exists, "a short swipe closed the viewer")
+    }
+
+    /// A drag more sideways than down, past a third of the page in height, leaves the viewer open
+    /// in its place. (XCTest drags in one straight line, so a drag that turns sideways part way is
+    /// in the unit tests: the offset is worked out from the drag in progress only.)
+    @MainActor
+    func testViewerSidewaysDragStaysInPlace() throws {
+        let app = launch("noRAW", extraArguments: Self.signingOn)
+        takeViewerPhoto(app)
+        let photo = openViewer(app)
+        let close = app.buttons["Close"].frame
+        let start = photo.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.3))
+        start.press(forDuration: 0.05, thenDragTo: photo.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.75)))
+        settle()
+        XCTAssertTrue(photo.exists, "a sideways drag closed the viewer")
+        XCTAssertEqual(app.buttons["Close"].frame.minY, close.minY, accuracy: 0.5, "the viewer stayed shifted")
+    }
+
+    // MARK: - Photos couldn't be opened (issue #148)
+
+    /// With `-NopeSimulatedPhotosOpen`, iOS's answers are simulated: Open Photos on the camera and
+    /// Open in Photos in the viewer say "Photos couldn't be opened." when it fails, the buttons
+    /// stay, nothing moves, nothing leaves on a timer; the message leaves on the next photo, on
+    /// opening or closing the viewer, and on the next open that succeeds.
+    @MainActor
+    func testPhotosCouldNotBeOpenedInTheViewerAndOnTheCamera() throws {
+        let app = launch("noRAW", extraArguments: Self.signingOn + ["-NopeSimulatedPhotosOpen", "fail,fail,fail,open"])
+        let message = app.descendants(matching: .any)["photosNotOpened"]
+        // The camera: Open Photos before the first photo.
+        let openPhotos = app.buttons["openPhotos"]
+        XCTAssertTrue(openPhotos.waitForExistence(timeout: 20))
+        openPhotos.tap()
+        XCTAssertTrue(message.waitForExistence(timeout: 5), "no message on the camera")
+        XCTAssertTrue(element(app, containing: "Photos couldn't be opened.").exists)
+        XCTAssertTrue(openPhotos.exists, "Open Photos left")
+        try audit(app)
+        // The next photo takes it away.
+        takeViewerPhoto(app)
+        XCTAssertTrue(wait(message, "exists == false"), "the camera's message stayed after the next photo")
+
+        // The viewer: the message above the actions; no action moves.
+        let photo = openViewer(app)
+        let close = app.buttons["Close"].frame
+        let details = app.buttons["Photo Details"].frame
+        let openInPhotos = app.buttons["Open in Photos"]
+        openInPhotos.tap()
+        XCTAssertTrue(message.waitForExistence(timeout: 5), "no message in the viewer")
+        XCTAssertEqual(app.buttons["Close"].frame, close, "Close moved")
+        XCTAssertEqual(app.buttons["Photo Details"].frame, details, "Photo Details moved")
+        if !isPad {
+            XCTAssertLessThanOrEqual(message.frame.maxY, details.minY, "the message isn't above the actions")
+            XCTAssertLessThanOrEqual(openInPhotos.frame.maxY, app.windows.firstMatch.frame.maxY, "Open in Photos is cut off")
+        }
+        XCTAssertTrue(openInPhotos.exists, "Open in Photos left")
+        try audit(app)
+        // Nothing leaves on a timer.
+        Thread.sleep(forTimeInterval: 10)
+        XCTAssertTrue(message.exists, "the message left on a timer")
+        // Closing the viewer takes the viewer's message away.
+        closeViewer(app)
+        openViewer(app)
+        XCTAssertFalse(message.exists, "the viewer's message stayed after the viewer closed")
+        // Another failure, then an open that succeeds.
+        openInPhotos.tap()
+        XCTAssertTrue(message.waitForExistence(timeout: 5))
+        openInPhotos.tap()
+        XCTAssertTrue(wait(message, "exists == false"), "the message stayed after Photos opened")
+        XCTAssertTrue(photo.exists)
+    }
+
+    /// Night Mode: the viewer's message is red on black, with the symbol.
+    @MainActor
+    func testPhotosCouldNotBeOpenedInNightModeIsRed() throws {
+        let app = launch("noRAW", extraArguments: Self.signingOn + Self.viewerNightMode + ["-NopeSimulatedPhotosOpen", "fail"])
+        takeViewerPhoto(app)
+        openViewer(app)
+        app.buttons["Open in Photos"].tap()
+        let message = app.descendants(matching: .any)["photosNotOpened"]
+        XCTAssertTrue(message.waitForExistence(timeout: 5))
+        XCTAssertEqual(nonRedPixels(app, inside: message.frame), 0, "the message isn't red")
+        XCTAssertGreaterThan(redPixels(app, inside: message.frame), 0, "the message isn't drawn")
     }
 }

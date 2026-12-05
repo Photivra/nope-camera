@@ -112,6 +112,7 @@ Figures and rules are in [viewer.html](viewer.html); the build steps are in BUIL
 | Drag on a zoomed photo | Moves the photo. At its edge the drag does nothing; it does not change the page |
 | Swipe left or right, not zoomed | The next or the previous photo, in the layout direction. The first and last photo spring back |
 | Swipe down, not zoomed | Closes the viewer; the photo follows the finger and closes on release past a third of the height, otherwise it returns. With Reduce Motion it closes on release without following |
+| Swipe down that is canceled or turns sideways (a second finger or a pinch, the system taking the touch, the app leaving the foreground, a rotation) | The viewer and its dimming return to their place and the viewer stays open, however far the drag had gone; a pinch zooms the photo from its place. A drag that turns down again follows again. No announcement: nothing changed (issue #196; [release-1.1.md](release-1.1.md), 17.1) |
 | Close | Closes the viewer |
 | Escape; VoiceOver two-finger scrub | Closes the sheet if Photo Details is open, otherwise the viewer |
 | Left and Right Arrow | The previous or the next photo |
@@ -130,9 +131,10 @@ Opening moves focus to the photo. Closing returns it to Last Photo and posts a s
 | 1 | Photo | "Photo", or "Photo 3 of 5" | The formats, the save sentence, the lens and the time: "RAW and HEIF. Saved and signed. Wide. 2:41 PM." With "Zoomed in. A screen-size preview, not the full photo." while zoomed. For the fallback: "Preview not kept." and its sentence | Image, adjustable: swipe up or down for the next or the previous photo. Actions: Photo Details; Open in Photos; Zoom In; Zoom Out; Hide Controls or Show Controls. Double tap hides or shows the controls |
 | 2 | Photo Not Saved | Photo Not Saved | none | Button. Closes the viewer. Announced when it appears, as the failure is today |
 | 3 | New Photo | New Photo | none | Button. Goes to the newest photo |
-| 4 | Close | Close | none | Button |
-| 5 | Photo Details | Photo Details | none | Button. Opens What's in This Photo for this photo |
-| 6 | Open in Photos | Open in Photos | none | Button. Not present from the Lock Screen camera |
+| 4 | Photos couldn't be opened. | Photos couldn't be opened. | none | Static text, above the actions, while iOS's last answer to Open in Photos was that Photos did not open. Announced once when iOS answers (issue #148) |
+| 5 | Close | Close | none | Button. Where Last Photo is on the camera, to the point (issue #143) |
+| 6 | Photo Details | Photo Details | none | Button. Opens What's in This Photo for this photo |
+| 7 | Open in Photos | Open in Photos | none | Button. Not present from the Lock Screen camera |
 
 - The status line and the caption are not separate elements: their content is the photo's value, so one swipe reads everything about the photo. The save sentence is the existing one (`CaptureMessages.message(forSaved:)`), so the viewer, the thumbnail and Siri say the same thing.
 - The app does not describe what a photo shows. The element has the image trait, so the system's own image descriptions work where a person has them on.

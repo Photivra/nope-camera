@@ -217,6 +217,79 @@ enum CameraLayout: Equatable {
     static func pictureAspectRatio(in size: CGSize) -> CGFloat {
         size.height > size.width ? 1 / photoAspectRatio : photoAspectRatio
     }
+
+    /// Where the Last Photo viewer puts Close so that its frame is Last Photo's frame on the
+    /// camera, to the point (issue #143; docs/design/release-1.1.md, section 17): opening the
+    /// viewer and closing it are one tap in one place.
+    ///
+    /// Last Photo's frame is the one the camera laid out (``LastPhotoFrameHolder``), so this follows the
+    /// camera's own rules for the shutter row and the column in every window, text size and
+    /// direction, with nothing worked out twice:
+    /// - ``stacked``: the viewer's row of actions takes the height that centers it on Last Photo,
+    ///   from Last Photo's middle to the bottom of the safe area and the same again above it, as
+    ///   the camera's shutter row centers Last Photo in itself; Close is as far from the leading
+    ///   edge as Last Photo.
+    /// - ``column``: the viewer's column is as wide as the camera's, centered on Last Photo, and
+    ///   Close is as far from the top as Last Photo, below the column's other actions.
+    /// - ``scrolling``: full-width rows on both screens; the rule doesn't apply (`nil`).
+    ///
+    /// - Parameters:
+    ///   - lastPhoto: Last Photo's frame on the camera, in the window's coordinates.
+    ///   - container: The viewer's frame inside the safe area, in the window's coordinates.
+    ///   - layout: The viewer's arrangement.
+    ///   - isRightToLeft: Whether the layout runs right to left, where leading is the right edge.
+    /// - Returns: Close's place, or `nil` when the rule doesn't apply or the frame doesn't fit the
+    ///   arrangement (a frame from another window size, measured before the camera laid itself
+    ///   out again); the viewer then keeps its own places.
+    static func viewerClosePlacement(
+        lastPhoto: CGRect, in container: CGRect, layout: CameraLayout, isRightToLeft: Bool
+    ) -> ViewerClosePlacement? {
+        // Half a point of slack for the frames' rounding to pixels.
+        let slack: CGFloat = 0.5
+        guard !lastPhoto.isEmpty, container.width > 0, container.height > 0,
+            container.insetBy(dx: -slack, dy: -slack).contains(lastPhoto)
+        else { return nil }
+        switch layout {
+        case .scrolling:
+            return nil
+        case .stacked:
+            let leading = isRightToLeft ? container.maxX - lastPhoto.maxX : lastPhoto.minX - container.minX
+            let rowHeight = 2 * (container.maxY - lastPhoto.midY)
+            guard leading <= container.width / 2, lastPhoto.midY > container.midY, rowHeight >= lastPhoto.height else { return nil }
+            return .stacked(leadingInset: max(leading, 0), rowHeight: rowHeight)
+        case .column:
+            let width = 2 * (isRightToLeft ? lastPhoto.midX - container.minX : container.maxX - lastPhoto.midX)
+            guard width >= lastPhoto.width, width <= container.width / 2 else { return nil }
+            return .column(width: width, closeTop: lastPhoto.minY - container.minY)
+        }
+    }
+}
+
+/// Where the Last Photo viewer puts Close (``CameraLayout/viewerClosePlacement(lastPhoto:in:layout:isRightToLeft:)``).
+enum ViewerClosePlacement: Equatable {
+    /// The stacked row: Close this far from the leading edge, in a row this tall at the bottom of
+    /// the safe area, centered on Close. In points.
+    case stacked(leadingInset: CGFloat, rowHeight: CGFloat)
+
+    /// The trailing column: this wide, with Close's top edge this far below the top of the safe
+    /// area. In points.
+    case column(width: CGFloat, closeTop: CGFloat)
+}
+
+/// Last Photo's frame on the camera, in the window's coordinates, for the viewer's Close
+/// (``CameraLayout/viewerClosePlacement(lastPhoto:in:layout:isRightToLeft:)``). ``ThumbnailSlot``
+/// sets it; only the viewer reads it.
+///
+/// An object, not a preference or view state, so a new frame redraws the viewer and nothing
+/// else: the camera isn't laid out again for it.
+@MainActor
+@Observable
+final class LastPhotoFrameHolder {
+    /// The frame, or `nil` before the camera has laid out Last Photo.
+    var frame: CGRect?
+
+    /// Creates a holder with no frame.
+    init() {}
 }
 
 /// Lays out three views in a row with the middle one centered on the row, the first at the
