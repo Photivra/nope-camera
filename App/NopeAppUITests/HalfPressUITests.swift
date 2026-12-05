@@ -178,22 +178,38 @@ extension NopeAppUITests {
         }
     }
 
+    /// The sentence on the Accessibility page, in Focus and Exposure Lock, only on a device with a
+    /// Camera Control.
+    ///
+    /// As for the Shutter Sound row on this page, Dynamic Type is audited at the largest text size,
+    /// where the sentence must also be taller than at the default size. At the default size, with
+    /// the sentence scrolled to the middle of the iPhone screen, the audit reports it as "Dynamic
+    /// Type font sizes are partially unsupported" (docs/plans/notes-1.1/F.md, open question 4).
     @MainActor
     func testTheAccessibilityPageSaysWhatALightPressDoes() throws {
+        var defaultHeight: CGFloat = 0
         for arguments in [[String](), Self.largestTextSize] {
             let app = launch("denied", extraArguments: arguments)
             openSettings(app)
             open(app, row: "Accessibility")
             XCTAssertTrue(app.navigationBars["Accessibility"].waitForExistence(timeout: 5))
-            let sentence = app.descendants(matching: .any).matching(identifier: "settings.accessibility.halfPress").firstMatch
-            var swipes = 0
-            while !(sentence.exists && sentence.isHittable) && swipes < 30 {
-                app.swipeUp()
-                swipes += 1
-            }
+            let sentence = element(app, containing: Self.halfPressAccessibilitySentence)
+            scrollUntilHittable(app, sentence)
             XCTAssertTrue(sentence.exists, "the sentence is in Focus and Exposure Lock")
-            XCTAssertTrue(self.row(sentence, shows: Self.halfPressAccessibilitySentence), sentence.debugDescription)
-            try audit(app, afterScrolling: true, checksDynamicType: arguments == Self.largestTextSize, checksContrast: !isPad)
+            if arguments.isEmpty {
+                // In the same section, after the tap to focus and Lock, and before the VoiceOver
+                // sentence: all three are on screen at the default size.
+                let tap = element(app, containing: "Lock appears under the focus square for a few seconds.")
+                let voiceOver = element(app, containing: "With VoiceOver or Switch Control on, the focus square and Lock stay")
+                XCTAssertTrue(tap.exists && voiceOver.exists)
+                XCTAssertLessThan(tap.frame.minY, sentence.frame.minY)
+                XCTAssertLessThan(sentence.frame.minY, voiceOver.frame.minY)
+                defaultHeight = sentence.frame.height
+            } else {
+                XCTAssertGreaterThan(sentence.frame.height, defaultHeight * 1.5, "the sentence grows with the text size")
+            }
+            try audit(
+                app, afterScrolling: true, checksDynamicType: arguments == Self.largestTextSize, checksContrast: !isPad)
             app.terminate()
         }
         // Without a Camera Control the page doesn't name it.
@@ -201,6 +217,6 @@ extension NopeAppUITests {
         openSettings(app)
         open(app, row: "Accessibility")
         XCTAssertTrue(app.navigationBars["Accessibility"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "settings.accessibility.halfPress").firstMatch.exists)
+        XCTAssertFalse(element(app, containing: Self.halfPressAccessibilitySentence).exists)
     }
 }
