@@ -3449,6 +3449,10 @@ it borrows the inset last measured with the bar in a window of the same height c
 bar's height doesn't change with the window's width or orientation and iOS hides the bar in a
 vertically compact window (`UIViewController.prefersStatusBarHidden`). A borrowed inset is
 replaced by the first measurement with the bar in that size; clean view alone keeps measuring.
+Each screen keeps its own insets, so a screen opened later (the Last Photo viewer over the camera)
+starts with the insets the screens before it measured with the bar to borrow, and in Night Mode
+doesn't show the bar for its first layout either; it adds nothing for a borrowed inset until its
+own window is measured (`aLaterScreenBorrows`).
 Before this, a recording of the iPad Air 11-inch (M4) Simulator, iOS 27.2, showed the system's
 white Wi-Fi symbol for about two frames at the start of the turn to landscape in Night Mode.
 `testTurningIPadInNightModeNeverShowsTheStatusBar` samples SpringBoard's bar through three turns,

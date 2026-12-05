@@ -30,8 +30,9 @@ struct SystemBarsModifier: ViewModifier {
     /// The battery for the night status, or `nil` when unknown.
     let battery: BatteryReading?
 
-    /// The top inset kept while the status bar is hidden.
-    @State private var keptTopInset = KeptTopInset()
+    /// The top inset kept while the status bar is hidden. A screen starts with the insets the
+    /// screens before it measured with the bar to borrow (``MeasuredStatusBarInsets``).
+    @State private var keptTopInset = KeptTopInset(borrowableInsets: MeasuredStatusBarInsets.last)
 
     /// The horizontal size class, to tell a phone's window from an iPad's for the night status.
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -70,6 +71,7 @@ struct SystemBarsModifier: ViewModifier {
                 keptTopInset.update(
                     windowSize: measured.size, inset: measured.top, isStatusBarHidden: hidesStatusBar,
                     isCompactHeight: verticalSizeClass == .compact)
+                MeasuredStatusBarInsets.last = keptTopInset.borrowableInsets
             }
     }
 
@@ -96,6 +98,17 @@ struct SystemBarsModifier: ViewModifier {
     private var isPhoneWindow: Bool {
         !CameraLayout.isRegularSize(horizontal: horizontalSizeClass, vertical: verticalSizeClass)
     }
+}
+
+/// The top insets the app's screens last measured with the status bar showing, for each height
+/// class (``KeptTopInset/borrowableInsets``). Each screen keeps its own ``KeptTopInset``, so a
+/// screen opened in Night Mode (the Last Photo viewer over the camera) would start with nothing
+/// to borrow and show the system's bar for the one layout that measures it; it starts with these
+/// instead. Kept only while the app runs.
+@MainActor
+private enum MeasuredStatusBarInsets {
+    /// The insets, in points, by height class (`true`: vertically compact).
+    static var last: [Bool: Double] = [:]
 }
 
 /// A window's size and the top inset of its safe area, measured by ``SystemBarsModifier``.

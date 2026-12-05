@@ -174,8 +174,24 @@ public struct KeptTopInset: Equatable, Sendable {
     /// The current top inset of the safe area, in points.
     public private(set) var currentInset: Double = 0
 
+    /// The insets a screen opened later may borrow: the top inset last measured with the status
+    /// bar showing, for each height class (`true`: vertically compact), in points.
+    public var borrowableInsets: [Bool: Double] {
+        lastInsetsWithStatusBar
+    }
+
     /// Creates the rule with nothing remembered.
     public init() {}
+
+    /// Creates the rule with nothing remembered for any window size, and the insets another
+    /// screen measured with the status bar to borrow (``insetWithStatusBar(borrowing:)``): a
+    /// screen opened in Night Mode over the camera (the Last Photo viewer) then never shows the
+    /// bar to measure it either.
+    ///
+    /// - Parameter borrowableInsets: Another screen's ``borrowableInsets``.
+    public init(borrowableInsets: [Bool: Double]) {
+        lastInsetsWithStatusBar = borrowableInsets
+    }
 
     /// Takes a new measurement of the window and its safe area.
     ///
@@ -254,7 +270,11 @@ public struct KeptTopInset: Equatable, Sendable {
     /// - Parameter borrowing: Whether a borrowed inset counts (``insetWithStatusBar(borrowing:)``).
     /// - Returns: The inset, in points.
     public func keptInset(borrowing: Bool) -> Double {
-        max(insetWithStatusBar(borrowing: borrowing) ?? currentInset, currentInset)
+        // Before the first measurement the window's own inset isn't known, so nothing is added
+        // for an inset borrowed from another screen: on a phone with a Dynamic Island the inset
+        // stays with the bar hidden, and adding the borrowed one would move the first layout.
+        guard windowSize != nil else { return currentInset }
+        return max(insetWithStatusBar(borrowing: borrowing) ?? currentInset, currentInset)
     }
 
     /// What the camera adds above its content (``extraInset``), counting a borrowed inset when

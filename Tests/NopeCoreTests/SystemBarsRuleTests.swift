@@ -228,6 +228,30 @@ struct SystemBarsRuleTests {
         #expect(kept.extraInset(borrowing: true) == 0)
     }
 
+    @Test("A screen opened later borrows what another screen measured, and only in Night Mode")
+    func aLaterScreenBorrows() {
+        let night = SystemBarsRule.bars(on: .viewer, isCleanView: false, isNightMode: true)
+        let clean = SystemBarsRule.bars(on: .camera, isCleanView: true, isNightMode: false)
+        var camera = KeptTopInset()
+        #expect(camera.borrowableInsets.isEmpty)
+        camera.update(windowSize: Self.upright, inset: 24, isStatusBarHidden: false)
+        #expect(camera.borrowableInsets == [false: 24])
+        // The viewer opens over the camera with the bar hidden: its first layout.
+        var viewer = KeptTopInset(borrowableInsets: camera.borrowableInsets)
+        #expect(viewer.rememberedInset == nil)
+        #expect(viewer.hidesStatusBar(night))
+        #expect(!viewer.hidesStatusBar(clean))
+        // Nothing is added before the viewer's window is measured.
+        #expect(viewer.keptInset(borrowing: true) == 0)
+        #expect(viewer.extraInset(borrowing: true) == 0)
+        viewer.update(windowSize: Self.upright, inset: 0, isStatusBarHidden: true)
+        #expect(viewer.hidesStatusBar(night))
+        #expect(viewer.keptInset(borrowing: true) == 24)
+        #expect(viewer.extraInset(borrowing: true) == 24)
+        #expect(viewer.extraInset(borrowing: false) == 0)
+        #expect(viewer.borrowableInsets == camera.borrowableInsets)
+    }
+
     @Test("After a turn, Night Mode keeps the bar hidden and clean view alone shows it to measure")
     func hidesStatusBarAfterATurn() {
         let night = SystemBarsRule.bars(on: .camera, isCleanView: false, isNightMode: true)

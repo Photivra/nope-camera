@@ -151,6 +151,31 @@ Run on slot 3 (iPhone 18 Pro and iPad Air 11-inch (M4), iOS 27.2), with the app 
 - **Files outside the group's list:** `CameraReadyView.swift` (the identifier, for #177, as the
   notes above suggested).
 
+### Review of `n110-Z2`
+
+- **A screen opened later borrows too.** Each screen that applies `systemBars` has its own
+  `KeptTopInset`, so the Last Photo viewer (O's hand-off below) would have started with nothing to
+  borrow and shown the system's bar for its first layout each time it opened in Night Mode. A
+  screen now starts with the insets the screens before it measured with the bar
+  (`KeptTopInset(borrowableInsets:)`, kept by `SystemBarsModifier` while the app runs), and adds
+  nothing for a borrowed inset before its own window is measured. Unit test `aLaterScreenBorrows`.
+  Not seen on screen: the viewer's lines aren't in yet, so O's viewer test is the first run of it.
+- **Checked, not changed:**
+  - A borrowed inset is only ever added as padding above the content (never less than the
+    window's own inset), so a wrong one can't clip or cover anything; it can leave the band the
+    bar's height in a window that has no bar of its own, until Night Mode goes off and the size is
+    measured. A full-screen iPad turned is tested against a fresh launch. A resized window
+    (Split View, Stage Manager) and an external display can't be driven on the Simulator: device
+    check 32 should include resizing the window in Night Mode.
+  - Design 30.2 says the kept inset is "forgotten when either changes" and that only the launch
+    screen shows the bar at a start. Night Mode's borrowing, and the one measuring layout after a
+    start (as clean view already has), differ from that wording; the design text is the plan
+    branch's to bring in step.
+  - The layout identifier is an accessibility identifier only (no label, value or hint changed),
+    and is in release builds too; it holds the arrangement's name and a count, nothing else.
+  - The iPhone SE test fix: the builder's log shows the Location header whole at the size before
+    (76.5 points high, in view) and below the sheet's edge at the largest; nothing is clipped.
+
 ## Hand-offs
 
 - **O (wave 3), `PhotoViewer.swift`, the viewer's lines for #176:** on `PhotoViewerScreen` in
