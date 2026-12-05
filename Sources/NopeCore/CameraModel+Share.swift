@@ -51,8 +51,8 @@ extension CameraModel {
 
     /// Runs one effect of a share.
     ///
-    /// The copy is made off the main actor; the files are written and removed by the pipeline's
-    /// share staging.
+    /// The copy is made and the files are written off the main actor, by the pipeline's share
+    /// staging: a large RAW takes a moment either way.
     ///
     /// - Parameter effect: The effect.
     /// - Returns: The event to send to the share, or `nil` for none.
@@ -66,8 +66,10 @@ extension CameraModel {
             }.value
             return .copiesMade(outcome)
         case .stage(let files, let name):
-            guard let urls = try? staging.stage(files, name: name) else { return .stagingFailed }
-            return .staged(urls)
+            let urls = await Task.detached(priority: .userInitiated) {
+                try? staging.stage(files, name: name)
+            }.value
+            return urls.map(ShareCopy.Event.staged) ?? .stagingFailed
         case .remove(let urls):
             staging.remove(urls)
             return nil

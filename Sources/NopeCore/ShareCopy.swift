@@ -231,12 +231,13 @@ public struct ShareCopy: Equatable, Sendable {
             return begin(selection)
         case (.confirmLocation, .confirmLocation):
             return stage(.asSaved)
-        case (.makingCopy, .copiesMade(.copies(let made))) where !made.isEmpty:
+        case (.makingCopy, .copiesMade(.copies(let made))) where !made.isEmpty && made.map(\.saved) == files:
             copies = made
             let name = name(for: .withoutOptionalDetails)
             screen = .summary(ShareWithoutDetails.summary(of: made, savedSignature: signature, name: name))
             return []
         case (.makingCopy, .copiesMade(let outcome)):
+            // Copies of other files than this share's are never shared (fail closed).
             screen = .failed(outcome == .failed(.readBackFailed) ? .readBackFailed : .couldNotMake)
             return []
         case (.summary, .proceed):

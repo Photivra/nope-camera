@@ -152,6 +152,20 @@ struct ShareCopyTests {
         }
     }
 
+    @Test func copiesOfOtherFilesAreNeverShared() throws {
+        // The copies of another photo, made for a share that was canceled, arrive late.
+        var (share, _, files) = try Self.start(.withoutOptionalDetails)
+        let other = PhotoFile(format: .heif, data: Data([0xEE]))
+        #expect(other != files[0])
+        #expect(share.handle(.copiesMade(.copies([Self.copy(of: other)]))).isEmpty)
+        #expect(share.screen == .failed(.couldNotMake))
+        #expect(share.handle(.proceed).isEmpty, "nothing is staged")
+        // One copy for a pair isn't the pair's copies either.
+        var (pair, _, pairFiles) = try Self.start(.withoutOptionalDetails, formats: [.raw, .heif])
+        _ = pair.handle(.copiesMade(.copies([Self.copy(of: pairFiles[0])])))
+        #expect(pair.screen == .failed(.couldNotMake))
+    }
+
     @Test func stagingThatFailsSharesNothing() throws {
         var (share, _, _) = try Self.start(.asSaved)
         #expect(share.handle(.stagingFailed).isEmpty)
@@ -344,6 +358,11 @@ struct ShareWithoutDetailsSummaryTests {
     @Test func aReadBackWithADetailIsCaught() {
         #expect(ShareWithoutDetails.holdsAnOptionalDetail(MetadataInventory(tags: [ShareCopyTests.location])))
         #expect(!ShareWithoutDetails.holdsAnOptionalDetail(MetadataInventory(tags: [.init(directory: .primary, tag: 0x0132, text: "")])))
+        // A blank date holds no date, however it is padded or trimmed; a date does.
+        for blank in [MetadataPlan.unknownDateTime, "    :  :     :  :", ":", " "] {
+            #expect(!ShareWithoutDetails.holdsAnOptionalDetail(MetadataInventory(tags: [.init(directory: .primary, tag: 0x0132, text: blank)])), "\(blank)")
+        }
+        #expect(ShareWithoutDetails.holdsAnOptionalDetail(MetadataInventory(tags: [.init(directory: .primary, tag: 0x0132, text: "2026:11:22 14:03:07")])))
         #expect(!ShareWithoutDetails.holdsAnOptionalDetail(MetadataInventory()))
     }
 }

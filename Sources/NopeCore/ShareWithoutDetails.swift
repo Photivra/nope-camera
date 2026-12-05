@@ -113,9 +113,10 @@ extension ShareWithoutDetails {
 
     /// Whether any of some read-backs holds an optional detail.
     ///
-    /// A text tag that is empty, or holds the blank date the Exif standard uses for "unknown"
-    /// (``MetadataPlan/unknownDateTime``, which a DNG carries in `DateTime` with Date and Time
-    /// off), holds nothing.
+    /// A text tag that is empty, or holds a blank date (only blanks and colons: the Exif
+    /// standard's form for "unknown", ``MetadataPlan/unknownDateTime``, which a DNG carries in
+    /// `DateTime` with Date and Time off, however the system pads or trims it), holds nothing.
+    /// It is the same test the allowlist's blank date rule makes, without its length limit.
     ///
     /// - Parameters:
     ///   - item: The detail.
@@ -123,7 +124,7 @@ extension ShareWithoutDetails {
     /// - Returns: `true` when a tag with a value carries it.
     static func held(_ item: MetadataItem, in inventories: [MetadataInventory]) -> Bool {
         inventories.flatMap(\.tags).contains { tag in
-            tag.text.map { !$0.isEmpty && $0 != MetadataPlan.unknownDateTime } != false && PhotoDetails.holds(item, tag)
+            tag.text.map { !$0.allSatisfy { $0 == " " || $0 == ":" } } != false && PhotoDetails.holds(item, tag)
         }
     }
 

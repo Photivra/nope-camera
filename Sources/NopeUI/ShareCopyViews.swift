@@ -20,6 +20,11 @@ final class ShareSession {
     /// Effects held until the step or summary sheet has gone (``sheetDidDismiss()``).
     @ObservationIgnored private var held: [ShareCopy.Effect] = []
 
+    /// Counts the shares started. Each effect remembers the share it ran for, so a copy or a
+    /// staging that finishes after its share ended never reaches a later share: a slow copy of
+    /// one photo, canceled, must not become the copy of the next photo shared.
+    @ObservationIgnored private var generation = 0
+
     /// Creates a session.
     ///
     /// - Parameter model: The camera model.
@@ -49,6 +54,7 @@ final class ShareSession {
     /// - Parameter id: The photo's ``SessionPhoto/id``.
     func begin(_ id: Int) {
         end()
+        generation += 1
         guard let started = model.beginShare(of: id) else { return }
         share = started.share
         run(started.effects)
@@ -89,13 +95,21 @@ final class ShareSession {
         send(.cancel)
     }
 
-    /// Runs effects, each sending its event back when it finishes.
+    /// Runs effects, each sending its event back when it finishes, to the share it ran for
+    /// only. An effect that finishes after a newer share began is dropped, and files it wrote
+    /// are removed at once.
     ///
     /// - Parameter effects: The effects.
     private func run(_ effects: [ShareCopy.Effect]) {
+        let started = generation
         for effect in effects {
             Task {
-                if let event = await model.perform(effect) { send(event) }
+                guard let event = await model.perform(effect) else { return }
+                if started == generation {
+                    send(event)
+                } else if case .staged(let urls) = event {
+                    run([.remove(urls)])
+                }
             }
         }
     }
@@ -162,6 +176,9 @@ struct ShareFlowSheet: View {
     /// Whether VoiceOver focus is on the summary's title, once the rows appear.
     @AccessibilityFocusState private var isTitleFocused: Bool
 
+    /// Whether night mode is on, for the privacy cover's mark.
+    @Environment(\.isNightMode) private var isNightMode
+
     /// The sheet.
     var body: some View {
         NavigationStack {
@@ -177,6 +194,9 @@ struct ShareFlowSheet: View {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
         }
+        // Privacy: no file name and no list of a photo's details in the app switcher's snapshot
+        // while the scene isn't active (issue #136; docs/design/release-1.1.md, section 10).
+        .privacyCover(.share, isNightMode: isNightMode)
         .accessibilityAction(.escape) { session.send(.cancel) }
         .onChange(of: isSummary) { _, isSummary in
             if isSummary { isTitleFocused = true }

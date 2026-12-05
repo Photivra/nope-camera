@@ -11,6 +11,11 @@ import Foundation
 /// ``MetadataFileReader`` reads it), then the strips of each directory reached through `SubIFDs`,
 /// joined (the preview for file browsers, issue #131).
 ///
+/// Image data anywhere else is left over, like a gap: a second set of image data in IFD0 (strips
+/// beside its tiles), tiles or a `JPEGInterchangeFormat` picture in a preview's directory, and any
+/// image data in another directory. It would be compared with nothing and read by no reader, so a
+/// copy that holds some is never shared.
+///
 /// Privacy rule (AGENTS.md, "Fail closed"): this only reads. Every read is bounds-checked, each
 /// directory is visited once, the walk is capped at ``maximumDirectories``, and anything it can't
 /// walk (an unknown field type, a value outside the file, a loop, items that share bytes) gives
@@ -68,6 +73,8 @@ enum TIFFCopyAccount {
         var primary: [UInt8]?
         /// The image data of each directory reached through `SubIFDs`, in walk order.
         var previews: [[UInt8]] = []
+        /// The bytes of image data that is neither IFD0's RAW nor a preview's strips.
+        var otherImageDataByteCount = 0
 
         /// Walks the whole file.
         ///
@@ -101,7 +108,7 @@ enum TIFFCopyAccount {
                 if !(gap == 1 && range.lowerBound % 2 == 0) { left += gap }
                 cursor = range.upperBound
             }
-            return left + bytes.count - cursor
+            return left + bytes.count - cursor + otherImageDataByteCount
         }
 
         /// Walks a directory and the ones chained after it.
@@ -167,8 +174,17 @@ enum TIFFCopyAccount {
                 ranges += zip(starts, lengths).map { $0..<$0 + $1 }
                 data[tag] = zip(starts, lengths).flatMap { bytes[$0..<$0 + $1] }
             }
-            if isPrimary { primary = data[tileOffsetsTag] ?? data[stripOffsetsTag] }
-            if isPreview, let strips = data[stripOffsetsTag] { previews.append(strips) }
+            // The one set of image data this directory may hold: IFD0's RAW (its tiles, or else its
+            // strips) or a preview's strips. Whatever else it points to is left over.
+            var compared: Int?
+            if isPrimary {
+                compared = data[tileOffsetsTag] == nil ? stripOffsetsTag : tileOffsetsTag
+                primary = data[tileOffsetsTag] ?? data[stripOffsetsTag]
+            } else if isPreview {
+                compared = stripOffsetsTag
+                if let strips = data[stripOffsetsTag] { previews.append(strips) }
+            }
+            otherImageDataByteCount += data.filter { $0.key != compared }.reduce(0) { $0 + $1.value.count }
             let next = u32(end - 4)
             for child in children {
                 for offset in child.offsets {

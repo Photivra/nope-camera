@@ -50,6 +50,25 @@ struct CopyImageDataTIFFTests {
                 (0x0111, .blobs([[1]])), (0x0117, .long([1])), (0x0144, .blobs([[2, 3], [4]])), (0x0145, .long([2, 1])),
             ]))
         #expect(TIFFCopyAccount.account(file)?.imageData == [Data([2, 3, 4])])
+        // The strip beside the tiles is compared with nothing, so it is left over.
+        #expect(TIFFCopyAccount.account(file)?.unaccountedByteCount == 1)
+    }
+
+    @Test func imageDataThatIsComparedWithNothingIsLeftOver() throws {
+        let raw: [(UInt16, TIFFBuilder.Value)] = [(0x0111, .blobs([[1, 2]])), (0x0117, .long([2]))]
+        func leftOver(_ entries: [(UInt16, TIFFBuilder.Value)], next: TIFFBuilder.Directory? = nil) -> Int? {
+            TIFFCopyAccount.account(TIFFBuilder.build(TIFFBuilder.Directory(raw + entries, next: next)))?.unaccountedByteCount
+        }
+        #expect(leftOver([]) == 0)
+        // A picture beside the RAW in IFD0.
+        #expect(leftOver([(0x0201, .blobs([[7, 7, 7, 7]])), (0x0202, .long([4]))]) == 4)
+        // Image data in a directory chained after IFD0.
+        #expect(leftOver([], next: TIFFBuilder.Directory([(0x0111, .blobs([[9, 9]])), (0x0117, .long([2]))])) == 2)
+        // A preview's strips are compared; tiles in its directory are not.
+        let preview = TIFFBuilder.Directory([(0x0111, .blobs([[5, 5]])), (0x0117, .long([2]))])
+        #expect(leftOver([(0x014A, .directories([preview]))]) == 0)
+        let tiled = TIFFBuilder.Directory([(0x0144, .blobs([[5, 5, 5]])), (0x0145, .long([3]))])
+        #expect(leftOver([(0x014A, .directories([tiled]))]) == 3)
     }
 
     @Test func filesThatCantBeWalkedHaveNoAccount() {
