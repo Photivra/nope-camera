@@ -341,6 +341,74 @@
         }
       }
     },
+    "Exposure locked" : {
+      "comment" : "VoiceOver announcement after a light press on the Camera Control locks exposure alone, on a lens with fixed focus (Half-Press, issue #130).",
+      "extractionState" : "manual"
+    },
+    "Exposure unlocked" : {
+      "comment" : "VoiceOver announcement after the Camera Control is let go and the exposure lock of a light press ends (Half-Press, issue #130).",
+      "extractionState" : "manual"
+    },
+    "Focus locked" : {
+      "comment" : "VoiceOver announcement after a light press on the Camera Control locks focus alone (Half-Press, issue #130).",
+      "extractionState" : "manual"
+    },
+    "Focus unlocked" : {
+      "comment" : "VoiceOver announcement after the Camera Control is let go and the focus lock of a light press ends (Half-Press, issue #130).",
+      "extractionState" : "manual"
+    },
+    "Half-Press" : {
+      "comment" : "Menu in Settings › Camera and its Voice Control name (issue #130): what a light press on the Camera Control locks while it is held, as a half-press of a camera's shutter button does. Camera Control is Apple's name for the camera button on recent iPhones.",
+      "extractionState" : "manual"
+    },
+    "Half-Press: Focus" : {
+      "comment" : "Half-Press menu choice in Settings › Camera (issue #130): a light press on the Camera Control locks focus alone while it is held; exposure keeps adjusting.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focus"
+          }
+        }
+      }
+    },
+    "Half-Press: Focus and Exposure" : {
+      "comment" : "Half-Press menu choice in Settings › Camera, the default (issue #130): a light press on the Camera Control locks focus and exposure while it is held.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focus and Exposure"
+          }
+        }
+      }
+    },
+    "Half-Press: Not Available" : {
+      "comment" : "Value of the Half-Press row in Settings › Camera on a device without a Camera Control (issue #130).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Available"
+          }
+        }
+      }
+    },
+    "Half-Press: Off" : {
+      "comment" : "Half-Press menu choice in Settings › Camera (issue #130): a light press on the Camera Control does nothing.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
     "Making the Preview" : {
       "comment" : "Timing in the photo details: making the small preview picture inside the RAW file that file browsers show, and placing it in the file.",
       "extractionState" : "manual"
@@ -348,6 +416,18 @@
     "Opens Shutter Sound in Settings." : {
       "comment" : "VoiceOver hint of the Shutter Sound row on the Accessibility page: choosing it shows the Shutter Sound switch in Settings › Camera (issue #128). Shutter Sound and Settings are names in the app; use their translations.",
       "extractionState" : "manual"
+    },
+    "Search keywords: Half-Press" : {
+      "comment" : "Settings search keywords for the Half-Press menu, separated by commas. Not shown on screen: list the words people in your language would type to lock focus or exposure with a light press of the Camera Control (issue #130). Camera Control is Apple's name; AE and AF are the camera abbreviations for auto exposure and autofocus.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "half, half-press, light press, camera control, focus lock, exposure lock, AE lock, AF lock, recompose"
+          }
+        }
+      }
     },
     "Search keywords: Shutter Sound" : {
       "comment" : "Settings search keywords for the Shutter Sound switch, separated by commas. Not shown on screen: list the words people in your language would type to make photos silent or to hear the shutter (issue #128).",

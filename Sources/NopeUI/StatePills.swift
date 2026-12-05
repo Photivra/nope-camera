@@ -56,7 +56,8 @@ struct CameraControlContext {
 /// brightness or a lock (issue #68, "Non-default state"). Defaults are invisible.
 ///
 /// A pill has a symbol and short text, so it never relies on color, and one or more actions
-/// to change or reset it: one action makes the pill a button, more make it a menu.
+/// to change or reset it: one action makes the pill a button, more make it a menu. A pill with no
+/// action is a status, which nothing on screen changes (a light press's lock, issue #130).
 struct StatePill: Identifiable {
     /// One thing a pill can do, such as "Unlock".
     struct Action: Identifiable {
@@ -112,7 +113,7 @@ struct StatePill: Identifiable {
     ///   - systemImage: The SF Symbol.
     ///   - text: The short visible text.
     ///   - label: The full name for VoiceOver and Voice Control.
-    ///   - actions: What the pill can do; at least one.
+    ///   - actions: What the pill can do; none for a status.
     ///   - value: The state VoiceOver reads after the name, or `nil`.
     init(id: String, systemImage: String, text: Text, label: Text, actions: [Action], value: Text? = nil) {
         self.id = id
@@ -149,9 +150,11 @@ enum StatePills {
     ]
 
     /// The builders whose pills stay in clean view: the light, so it can always be turned off
-    /// in one tap (issue #38).
+    /// in one tap (issue #38), and a light press's lock, which would otherwise give no sign
+    /// (issue #130; docs/plans/1.1.0.md, decision 75).
     static let cleanViewBuilders: [@MainActor (CameraControlContext) -> StatePill?] = [
         light,
+        halfPressLock,
     ]
 
     /// The pills for settings not at their defaults, in display order.
@@ -226,10 +229,12 @@ enum StatePills {
     }
 
     /// A lock while auto exposure or autofocus is locked (AE-L, AF-L), or both are locked at a
-    /// tapped point (issue #35); its action unlocks everything.
+    /// tapped point (issue #35); its action unlocks everything. While a light press of the Camera
+    /// Control holds the lock, it is that lock's status instead (``halfPressLock(_:)``).
     ///
     /// - Parameter context: The model and settings.
     static func locks(_ context: CameraControlContext) -> StatePill? {
+        if let pill = halfPressLock(context) { return pill }
         let manual = context.model.manual
         let locksAtPoint = manual.focusTarget?.isLocked == true
         guard locksAtPoint || (manual.isEnabled && (manual.settings.exposureLocked || manual.settings.focusLocked))
@@ -252,6 +257,21 @@ enum StatePills {
                     context.send(.auto(.unlockFocusAndExposure))
                 }
             ])
+    }
+
+    /// The lock a held light press of the Camera Control has set (Half-Press, issue #130;
+    /// docs/design/release-1.1.md, 3A.4): "AE/AF", "AF-L" or "AE-L" with the closed lock, in the
+    /// lock pill's place. It has no Unlock action, because letting go is the unlock: it is a
+    /// status, also in clean view. VoiceOver reads the lock pill's name with the text as its value.
+    ///
+    /// - Parameter context: The model and settings.
+    static func halfPressLock(_ context: CameraControlContext) -> StatePill? {
+        guard let lock = context.model.halfPress.lock else { return nil }
+        let text = Text(verbatim: HalfPressText.pillText(lock))
+        return StatePill(
+            id: "locks", systemImage: "lock.fill", text: text,
+            label: Text("Exposure and Focus Lock", bundle: .module, comment: "VoiceOver and Voice Control name of the lock pill on the camera, shown while exposure or focus is locked."),
+            actions: [], value: text)
     }
 
     /// The exposure compensation in full auto, such as "−0.7", while it isn't 0 (issue #41);
@@ -443,7 +463,9 @@ struct StatePillButton: View {
     /// The pill.
     var body: some View {
         Group {
-            if pill.actions.count == 1, let action = pill.actions.first {
+            if pill.actions.isEmpty {
+                StatusPillLabel { label }
+            } else if pill.actions.count == 1, let action = pill.actions.first {
                 Button(role: action.role) { action.perform() } label: { label }
                     .accessibilityHint(action.title)
             } else {
@@ -469,6 +491,46 @@ struct StatePillButton: View {
         } icon: {
             Image(systemName: pill.systemImage)
         }
+    }
+}
+
+/// A pill with no action, a status: drawn as ``NopePillStyle`` draws a pill, but not a button, so
+/// VoiceOver doesn't offer an action that does nothing.
+struct StatusPillLabel<Label: View>: View {
+    /// The symbol and short text.
+    let label: Label
+
+    /// Whether the pill is drawn over the picture.
+    @Environment(\.isStatusOnPicture) private var isOnPicture
+
+    /// Whether night mode is on.
+    @Environment(\.isNightMode) private var isNightMode
+
+    /// Whether Increase Contrast is on.
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    /// Creates the label.
+    ///
+    /// - Parameter label: The symbol and short text.
+    init(@ViewBuilder label: () -> Label) {
+        self.label = label()
+    }
+
+    /// The styled label, as ``NopePillStyle/makeBody(configuration:)`` styles a pill that isn't
+    /// selected or pressed.
+    var body: some View {
+        let appearance = NopeControlAppearance.resolve(
+            isSelected: false, idleFill: isOnPicture ? .backing : .control, isNightMode: isNightMode,
+            increaseContrast: contrast == .increased)
+        label
+            .labelStyle(NopePillLabelStyle())
+            .font(NopeFont.pill)
+            .foregroundStyle(appearance.label)
+            .environment(\.nopeSecondaryLabel, appearance.secondaryLabel)
+            .padding(.horizontal, NopeSpace.s)
+            .frame(minHeight: NopeSize.pill)
+            .modifier(NopeControlBackground(appearance: appearance, shape: Capsule()))
+            .accessibilityElement(children: .ignore)
     }
 }
 

@@ -267,7 +267,8 @@ public struct SettingsScreen: View {
             OverlaySettingsView(settings: settings)
         case .accessibility:
             AccessibilitySettingsView(
-                offersPinch: availability.offersPinch, settings: settings, allowsSilentCapture: allowsSilentCapture)
+                offersPinch: availability.offersPinch, settings: settings, allowsSilentCapture: allowsSilentCapture,
+                hasCameraControl: hasCameraControl)
         case .honesty:
             HonestyScreen(closeUpLensLabel: DeviceCapabilities(lenses: lenses).closeUpFocusLens.flatMap(LensName.magnificationLabel(for:)))
         case .about:
@@ -341,9 +342,15 @@ public struct SettingsScreen: View {
         camera?.capabilities?.allowsSilentCapture ?? true
     }
 
-    /// Fast Shutter, Focus on Faces, Pinch, Shutter Sound and Burst Limit: how the camera
-    /// focuses, exposes, answers a pinch, whether it asks for silence and how many photos a press
-    /// takes in Burst.
+    /// Whether the device has a Camera Control (``HalfPressModel/deviceHasCameraControl``), for the
+    /// Half-Press row and the Accessibility page; `false` without a camera.
+    private var hasCameraControl: Bool {
+        camera?.halfPress.deviceHasCameraControl ?? false
+    }
+
+    /// Fast Shutter, Focus on Faces, Pinch, Shutter Sound, Half-Press and Burst Limit: how the
+    /// camera focuses, exposes, answers a pinch, whether it asks for silence, what a light press
+    /// of the Camera Control locks and how many photos a press takes in Burst.
     private var cameraSection: some View {
         Section {
             pageRow(.fastShutter, value: FastShutterText.name(settings.fastShutter), note: FastShutterText.scopeNote)
@@ -358,6 +365,7 @@ public struct SettingsScreen: View {
                 PinchSettingRow(settings: settings)
             }
             ShutterSoundSettingRow(settings: settings, allowsSilentCapture: allowsSilentCapture)
+            HalfPressSettingRow(settings: settings, hasCameraControl: hasCameraControl)
             BurstLimitSettingRow(settings: settings)
         } header: {
             Text(SettingsText.camera)

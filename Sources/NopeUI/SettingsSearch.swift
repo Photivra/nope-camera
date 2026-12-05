@@ -116,6 +116,9 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     /// The Shutter Sound switch (issue #128), after Pinch; a value, "Always On", where the
     /// system doesn't allow silence.
     case shutterSound = "settings.shutterSound"
+    /// The Half-Press menu (issue #130), after Shutter Sound; a value, "Not Available", on a
+    /// device without a Camera Control.
+    case halfPress = "settings.halfPress"
     /// The Burst Limit menu (issue #121), last in the Camera group.
     case burstLimit = "settings.burstLimit"
 
@@ -212,8 +215,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     var page: SettingsPage? {
         switch self {
         case .photos, .privacy, .camera, .screen, .more, .presets, .formats, .copies, .photoSize, .mirrorFrontCamera,
-            .details, .signEachPhoto, .assistantAccess, .fastShutter, .focusOnFaces, .pinch, .shutterSound, .burstLimit,
-            .startInCleanView, .overlays, .showProcessedMarker, .nightMode, .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn,
+            .details, .signEachPhoto, .assistantAccess, .fastShutter, .focusOnFaces, .pinch, .shutterSound, .halfPress,
+            .burstLimit, .startInCleanView, .overlays, .showProcessedMarker, .nightMode, .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn,
             .dimAfter, .liveActivity, .howToUse, .accessibility, .honesty, .about:
             nil
         case .assistantAccessSwitch, .assistantAsk: .assistantAccess
@@ -252,7 +255,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .detailsAppNameAndVersion, .detailsStandardFileTags, .detailsAlwaysSaved, .signEachPhoto, .assistantAccess,
             .assistantAccessSwitch, .assistantAsk:
             .privacy
-        case .camera, .fastShutter, .focusOnFaces, .pinch, .shutterSound, .burstLimit: .camera
+        case .camera, .fastShutter, .focusOnFaces, .pinch, .shutterSound, .halfPress, .burstLimit: .camera
         case .screen, .startInCleanView, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
             .overlaysFocusPeaking, .overlaysHistogram, .overlaysLiveReadout, .overlaysKeepReadout,
             .showProcessedMarker, .nightMode, .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn, .dimAfter,
@@ -540,6 +543,8 @@ enum SettingsText {
     /// "Shutter Sound" (issue #128): the switch in Settings › Camera and the row on the
     /// Accessibility page (strings 1 and 7).
     static let shutterSound = LocalizedStringResource("Shutter Sound", bundle: bundle, comment: "Switch in Settings › Camera, its Voice Control name, and the row on the Accessibility page that opens it: whether iOS plays its shutter sound for each photo (issue #128).")
+    /// "Half-Press" (issue #130): the menu in Settings › Camera (string 233).
+    static let halfPress = LocalizedStringResource("Half-Press", bundle: bundle, comment: "Menu in Settings › Camera and its Voice Control name (issue #130): what a light press on the Camera Control locks while it is held, as a half-press of a camera's shutter button does. Camera Control is Apple's name for the camera button on recent iPhones.")
     /// "Burst Limit" (issue #121).
     static let burstLimit = LocalizedStringResource("Burst Limit", bundle: bundle, comment: "Menu in Settings › Camera and its Voice Control name: how many photos one press of the shutter takes in Burst (Off, 3, 5, 10, 20 or 50). Burst is the drive mode's name; use its translation. Draft wording for the Honesty review (issue #121).")
     /// "Start in Clean View".
@@ -643,6 +648,7 @@ enum SettingsText {
         case .focusOnFaces: focusOnFaces
         case .pinch: pinch
         case .shutterSound, .accessibilityShutterSound: shutterSound
+        case .halfPress: halfPress
         case .burstLimit: burstLimit
         case .startInCleanView: startInCleanView
         case .overlays: overlays
@@ -715,6 +721,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Shutter Sound", defaultValue: "sound, shutter, silent, quiet, mute, click, noise", bundle: bundle, comment: "Settings search keywords for the Shutter Sound switch, separated by commas. Not shown on screen: list the words people in your language would type to make photos silent or to hear the shutter (issue #128).")
         case .honestyShutterSound:
             LocalizedStringResource("Search keywords: The Shutter Sound", defaultValue: "sound, silent, shutter, mute, country, region", bundle: bundle, comment: "Settings search keywords for the Honesty entry The Shutter Sound, separated by commas. Not shown on screen: list the words people in your language would type to find why the camera sometimes makes a sound (issue #128).")
+        case .halfPress:
+            LocalizedStringResource("Search keywords: Half-Press", defaultValue: "half, half-press, light press, camera control, focus lock, exposure lock, AE lock, AF lock, recompose", bundle: bundle, comment: "Settings search keywords for the Half-Press menu, separated by commas. Not shown on screen: list the words people in your language would type to lock focus or exposure with a light press of the Camera Control (issue #130). Camera Control is Apple's name; AE and AF are the camera abbreviations for auto exposure and autofocus.")
         case .burstLimit:
             LocalizedStringResource("Search keywords: Burst Limit", defaultValue: "burst, limit, count, frames, series, continuous", bundle: bundle, comment: "Settings search keywords for Burst Limit, separated by commas. Not shown on screen: list the words people in your language would type to find how many photos one press takes in Burst.")
         case .nightMode, .redViewfinder:

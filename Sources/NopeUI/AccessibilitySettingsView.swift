@@ -21,6 +21,10 @@ struct AccessibilitySettingsView: View {
     /// Whether the system allows silence on this device, for Shutter Sound's value.
     let allowsSilentCapture: Bool
 
+    /// Whether the device has a Camera Control, so Focus and Exposure Lock says what a light press
+    /// does with Half-Press on (issue #130).
+    let hasCameraControl: Bool
+
     /// Creates the screen.
     ///
     /// - Parameters:
@@ -28,10 +32,16 @@ struct AccessibilitySettingsView: View {
     ///   - settings: The settings, for the Shutter Sound row, or `nil` to leave it out.
     ///   - allowsSilentCapture: Whether the system allows silence
     ///     (``DeviceCapabilities/allowsSilentCapture``).
-    init(offersPinch: Bool = false, settings: NopeSettings? = nil, allowsSilentCapture: Bool = true) {
+    ///   - hasCameraControl: Whether the device has a Camera Control
+    ///     (``HalfPressModel/deviceHasCameraControl``).
+    init(
+        offersPinch: Bool = false, settings: NopeSettings? = nil, allowsSilentCapture: Bool = true,
+        hasCameraControl: Bool = false
+    ) {
         self.offersPinch = offersPinch
         self.settings = settings
         self.allowsSilentCapture = allowsSilentCapture
+        self.hasCameraControl = hasCameraControl
     }
 
     /// The list.
@@ -90,6 +100,11 @@ struct AccessibilitySettingsView: View {
                         "With VoiceOver or Switch Control on, the focus square and Lock stay until the scene changes. VoiceOver also has the action Lock Focus and Exposure on the viewfinder.",
                         tableName: "Honesty", bundle: .module,
                         comment: "Accessibility screen: with VoiceOver or Switch Control on, the focus square and Lock don't fade (docs/design/device-feedback-1.0.md, section 5). VoiceOver and Switch Control are Apple's names; Lock and Lock Focus and Exposure are nope.'s names; use their translations. Draft for the Honesty review. Must not claim more than the English."))
+                // Half-Press is never the only way to lock (issue #130; design release-1.1.md, 3A.5).
+                if hasCameraControl {
+                    row(systemImage: "camera.shutter.button", HalfPressText.accessibilitySentence)
+                        .accessibilityIdentifier("settings.accessibility.halfPress")
+                }
             } header: {
                 Text("Focus and Exposure Lock", tableName: "Honesty", bundle: .module, comment: "Accessibility screen section header: tapping the picture to focus, and locking focus and exposure. Draft for the Honesty review.")
             }
