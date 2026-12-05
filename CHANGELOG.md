@@ -18,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - CI: pull requests that change only documents, store text or the site skip the build and test jobs; the required checks report that they weren't needed (#85).
 - CI: when a Simulator can't be prepared, the iOS and watchOS jobs log the Simulator's runtimes and devices, and the iOS 26 and watchOS 26 jobs add their runtime and device again before the next try (issues #163, #164).
 - Security checks: an entry in `security/allowed-networking.txt` must name an existing file under `Tools/`.
+- Release: the network-free C2PA library is built for the app's minimum OS, so `C2PAC.framework`'s `MinimumOSVersion` is 26.0 in place of 15.0, and `scripts/build-c2pa-lib.sh` stops if `c2pa-lib/versions.env` and `Config/Base.xcconfig` disagree. `Package.swift` pins the new build, published as `c2pa-lib-v0.92.0-2` (c2pa-lib/README.md, "Publishing"; issue #165).
 
 ### Fixed
 - The Last Photo viewer: a swipe down to close now keeps the photo under the finger and closes on release once the finger has moved a third of the viewer's height. In 1.0.0 the swipe was measured in the moving pager, so the photo followed at about half the finger's speed and a swipe could fall short; this was seen on iPad (`PhotoViewer.swift`, `dismissDrag` now uses the global coordinate space).
