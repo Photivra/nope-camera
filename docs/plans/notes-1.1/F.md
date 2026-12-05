@@ -1,6 +1,6 @@
 # Group F: Half-Press (#130)
 
-Branch `n110-F`, from `n110-E` (E and F both change `CameraModel+Drive.swift`). Plan: [1.1.0.md](../1.1.0.md), 3.8, 5.4, 5.10 and section 6 (#130); design: [release-1.1.md](../../design/release-1.1.md), section 3A and section 40. Built with no research gate and no flag.
+Branch `n110-F`, from `int-1.1.0` at `ef47fc6` (E merged; E and F both change `CameraModel+Drive.swift`). Plan: [1.1.0.md](../1.1.0.md), 3.8, 5.4, 5.10 and section 6 (#130); design: [release-1.1.md](../../design/release-1.1.md), section 3A and section 40. Built with no research gate and no flag.
 
 The default is Focus and Exposure for everyone, people who update from 1.0.0 included, and Factory Defaults sets it (decision 83). The older line "default Off" in 3.8 is out of date; the code follows decision 83 through one constant, `HalfPress.standard`.
 
