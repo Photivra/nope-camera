@@ -501,7 +501,7 @@ struct NopeApp: App {
                 keyProvider: platformKeyProvider(), generator: ClaimGenerator(version: version)),
             reader: ImageIOReadBack(), library: PhotoKitLibrary(),
             appVersion: version, thumbnailer: ImageIOThumbnailer(),
-            previewer: previewer, makesPreviews: makesPreviews)
+            previewer: previewer, makesPreviews: makesPreviews, shareStaging: ShareStaging())
     }
 
     /// Decodes both photos of the comparison shot for the compare view (issue #55): ImageIO, in
