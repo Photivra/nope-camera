@@ -447,9 +447,13 @@ extension ManualControlsModel {
     /// the first reading, while manual controls are off, or before the lens is known.
     public var meterReading: MeterReading? {
         guard let reading, let lens else { return nil }
+        // Continuous auto exposure only: a lock at a point (AE/AF lock) holds the exposure, as the
+        // exposure lock does, so the lens's end stays the dark end.
+        let controls = DeviceControls(settings: settings, lens: lens, assist: assist)
+        let locksAtPoint = controls.pointOfInterest.map { $0.exposes && $0.locks } ?? false
         let autoExposes: Bool
-        if case .automatic = DeviceControls(settings: settings, lens: lens, assist: assist).exposure {
-            autoExposes = true
+        if case .automatic = controls.exposure {
+            autoExposes = !locksAtPoint
         } else {
             autoExposes = false
         }
