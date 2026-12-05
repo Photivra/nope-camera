@@ -46,5 +46,11 @@ if hits=$(git grep -n -I -i -E "$host_pattern" -- . ':!scripts/check-repo.sh' 2>
   echo "private test deployment host names found (AGENTS.md rule 6):"; echo "$hits"; fail=1
 fi
 
+# Burst Limit was removed in 1.1.0 (issue #180; docs/plans/1.1.0.md, 3.48): its name is left
+# only in CHANGELOG.md and the plans.
+if hits=$(git grep -n -I -i -F "burst limit" -- . ':!CHANGELOG.md' ':!docs/plans/' ':!scripts/check-repo.sh' 2>/dev/null) && [[ -n "$hits" ]]; then
+  echo "the removed setting's name is still used outside CHANGELOG.md and docs/plans (issue #180):"; echo "$hits"; fail=1
+fi
+
 if [[ $fail -ne 0 ]]; then exit 1; fi
 echo "repository checks passed"

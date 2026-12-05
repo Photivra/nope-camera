@@ -16,16 +16,18 @@ extension EnvironmentValues {
 /// - Photos: Formats, HEIF and JPEG Copies, Photo Size, Mirror Front Camera;
 /// - Privacy: Details in Each Photo, Sign Each Photo, When Sharing (issue #132), Assistant Access
 ///   (issue #82), last in the group;
-/// - Camera: Fast Shutter, Focus on Faces, Pinch (with two or more rear lenses), Shutter Sound,
-///   Burst Limit;
-/// - Screen: Start in Clean View, Viewfinder Overlays, Show Processed Marker, Night Mode, Keep
+/// - Camera: Fast Shutter, Focus on Faces, Shooting Modes (issue #172), Pinch (with two or more
+///   rear lenses), Shutter Sound;
+/// - Screen: Start in Clean View, Viewfinder Overlays, Show Processed Marker, Show Steady Hint
+///   (issue #178), Night Mode, Keep
 ///   Night Mode After Astro (where the device offers Astro), Red Viewfinder, Keep Screen On and
 ///   Dim After (not in the Lock Screen camera), Live Activity;
 /// - More: How to Use nope. (issue #117), Accessibility, Honesty, About and Licenses.
 ///
 /// A row is shown or not by the device only; no row appears or disappears when a setting
-/// changes, so focus never moves by itself. Each page row shows its value, and a value that
-/// doesn't fit beside its title goes under it (``SettingsValueLabel``). Each switch has a
+/// changes, so focus never moves by itself. Every row with a value or a choice follows one
+/// alignment rule (``SettingsValueRow``, issue #173): the value and its mark on the title's first
+/// line, and a value that doesn't fit beside its title goes under it. Each switch has a
 /// one-sentence explanation (two where honesty needs it). No page is more than two levels
 /// below Settings. Search (``SettingsSearch``) finds every row by its name or a keyword, and
 /// answers a search for a camera control with where it is.
@@ -222,25 +224,22 @@ public struct SettingsScreen: View {
         .modifier(SettingsScrollTarget(navigation: navigation, page: nil))
     }
 
-    /// A row that opens a page, with its value beside or under its title, and a note under
-    /// both where the setting is used only in some state of the camera (3.16).
+    /// A row that opens a page (``SettingsPageRow``), with its value beside or under its title,
+    /// the chevron on the title's first line, and a note under both: where the setting is used
+    /// only in some state of the camera (3.16), or the row's explanation.
     ///
     /// - Parameters:
     ///   - page: The page.
     ///   - value: The row's value, or `nil` for a row without one.
-    ///   - note: Where the setting is used, or `nil`. Shown only on a row with a value.
+    ///   - note: The note or explanation, or `nil`.
     private func pageRow(_ page: SettingsPage, value: Text?, note: Text? = nil) -> some View {
-        NavigationLink(value: page) {
-            if let value {
-                SettingsValueLabel(title: Text(SettingsText.title(of: page.id)), value: value, note: note)
-            } else {
-                Text(SettingsText.title(of: page.id))
-            }
-        }
-        // On the link too, the element Voice Control acts on: with a note, its name stays the
-        // title alone. A row without a note keeps the system's input labels.
-        .accessibilityInputLabels([Text(SettingsText.title(of: page.id))], isEnabled: note != nil)
-        .settingsRow(page.id)
+        SettingsPageRow(page: page, value: value, note: note)
+    }
+
+    /// The modes this device offers in the camera's row, for Shooting Modes: Single, Timer, Burst
+    /// and Interval, with Bracket and Astro where a lens supports them; the four without a camera.
+    private var offeredShootingModes: [ShootingMode] {
+        camera?.offeredShootingModes ?? ShootingMode.allCases.filter { $0 != .bracket && $0 != .astro }
     }
 
     /// A page.
@@ -270,6 +269,8 @@ public struct SettingsScreen: View {
             // is no camera.
             FastShutterSettingsView(
                 settings: settings, manualControlsAreOn: camera?.manual.isEnabled ?? settings.showsManualControls)
+        case .shootingModes:
+            ShootingModesSettingsView(settings: settings, offered: offeredShootingModes, camera: camera)
         case .overlays:
             OverlaySettingsView(settings: settings)
         case .accessibility:
@@ -350,9 +351,9 @@ public struct SettingsScreen: View {
         camera?.capabilities?.allowsSilentCapture ?? true
     }
 
-    /// Fast Shutter, Focus on Faces, Pinch, Shutter Sound and Burst Limit: how the camera
-    /// focuses, exposes, answers a pinch, whether it asks for silence and how many photos a press
-    /// takes in Burst.
+    /// Fast Shutter, Focus on Faces, Shooting Modes, Pinch and Shutter Sound: how the camera
+    /// focuses and exposes, which modes its row shows, how it answers a pinch and whether it asks
+    /// for silence.
     private var cameraSection: some View {
         Section {
             pageRow(.fastShutter, value: FastShutterText.name(settings.fastShutter), note: FastShutterText.scopeNote)
@@ -363,11 +364,14 @@ public struct SettingsScreen: View {
                     "Autofocus and auto exposure follow faces the camera finds.", bundle: .module,
                     comment: "Explains the Focus on Faces switch. It decides only whether nope.'s autofocus and auto exposure follow faces; don't describe it as turning face detection off."))
             .settingsRow(.focusOnFaces)
+            pageRow(
+                .shootingModes,
+                value: ShootingModesText.summary(offered: offeredShootingModes, hidden: settings.hiddenDriveModes),
+                note: ShootingModesText.rowExplanation)
             if availability.offersPinch {
                 PinchSettingRow(settings: settings)
             }
             ShutterSoundSettingRow(settings: settings, allowsSilentCapture: allowsSilentCapture)
-            BurstLimitSettingRow(settings: settings)
         } header: {
             Text(SettingsText.camera)
         }
@@ -396,6 +400,13 @@ public struct SettingsScreen: View {
                         comment: "Explains the Show Processed Marker switch. \"Processed\" is the marker's text on the camera; use the same word as its translation. RAW is a file format name. Must not claim more than the English."))
                 .settingsRow(.showProcessedMarker)
             }
+            ExplainedToggle(
+                isOn: Binding(get: { settings.showsSteadyHint }, set: { settings.setShowsSteadyHint($0) }),
+                title: Text(SettingsText.showSteadyHint),
+                explanation: Text(
+                    "Shows “Hold it steady or use a tripod.” when the shutter is slow for hand-holding.", bundle: .module,
+                    comment: "Explains the Show Steady Hint switch in Settings › Screen (issue #178). The quoted sentence is the hint the camera shows; use the same translation as that hint."))
+            .settingsRow(.showSteadyHint)
             ExplainedToggle(
                 isOn: Binding(get: { settings.isNightModeOn }, set: { settings.setNightMode($0) }),
                 title: Text(SettingsText.nightMode),
@@ -491,9 +502,11 @@ struct SettingsSearchField: ViewModifier {
     }
 }
 
-/// A Settings row's title with its value: beside the title when both fit on one line, under it
-/// otherwise, at every text size (`docs/design/BUILD-SPEC.md`, 3.10, "Values wrap"). Neither is
-/// ever truncated. VoiceOver reads the title, then the value.
+/// A Settings row's title with its value and no mark: a ``SettingsValueRow`` for a value that
+/// can't be changed from the row (Shutter Sound's "Always On", Assistant Access in the Lock
+/// Screen camera) and for the Photo Format sheet's Look row. The value is beside the title when
+/// both fit on one line, under it otherwise, at every text size (`docs/design/BUILD-SPEC.md`,
+/// 3.10, "Values wrap"). Neither is ever truncated. VoiceOver reads the title, then the value.
 ///
 /// A row whose setting is used only in some state of the camera has a note too, such as Fast
 /// Shutter's "Used only while Manual Controls are off." (`docs/design/BUILD-SPEC.md`, 3.16;
@@ -523,44 +536,8 @@ struct SettingsValueLabel: View {
         self.note = note
     }
 
-    /// The title and value, then the note, if any.
+    /// The row, without a mark.
     var body: some View {
-        if let note {
-            VStack(alignment: .leading, spacing: NopeSpace.xxs) {
-                titleAndValue
-                note
-                    .font(.footnote)
-                    .foregroundStyle(CameraStyle.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
-            // Voice Control answers to the title alone, not to the longer label with the note.
-            .accessibilityInputLabels([title])
-        } else {
-            titleAndValue
-                .accessibilityElement(children: .combine)
-        }
-    }
-
-    /// The title and value, side by side or stacked.
-    private var titleAndValue: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xs) {
-                title
-                    .fixedSize()
-                Spacer(minLength: NopeSpace.m)
-                value
-                    .foregroundStyle(CameraStyle.secondaryText)
-                    .fixedSize()
-            }
-            VStack(alignment: .leading) {
-                title
-                value
-                    .foregroundStyle(CameraStyle.secondaryText)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .fixedSize(horizontal: false, vertical: true)
-        }
+        SettingsValueRow(title: title, value: value, mark: .none, details: note.map { [$0] } ?? [])
     }
 }

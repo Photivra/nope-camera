@@ -1,7 +1,7 @@
 import XCTest
 
 /// UI tests for Shutter Sound (issue #128; docs/design/release-1.1.md, section 2): the switch in
-/// Settings › Camera, off by default, after Pinch and before Burst Limit, with the explanation of
+/// Settings › Camera, off by default, after Shooting Modes and Pinch, last in the group, with the explanation of
 /// each state; search by "sound" and "silent"; the row on the Accessibility page that shows the
 /// value and opens the switch; the Honesty entry, last in What iOS May Still Do; presets and
 /// Factory Defaults. Each screen is audited in light, dark and night mode, at the largest text
@@ -18,8 +18,8 @@ extension NopeAppUITests {
     static let shutterSoundHonesty =
         "The shutter sound belongs to iOS. Photivra Nope Camera asks for silence unless you turn on Shutter Sound, but in some countries and regions iOS always plays it."
 
-    /// Opens Settings and checks the Shutter Sound row: after Focus on Faces (and Pinch, where
-    /// the device has it) and before Burst Limit, with its title.
+    /// Opens Settings and checks the Shutter Sound row: after Focus on Faces and Shooting Modes
+    /// (and Pinch, where the device has it), with its title.
     @MainActor @discardableResult
     func checkShutterSoundRow(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         openSettingsScreen(app, file: file, line: line)
@@ -28,14 +28,14 @@ extension NopeAppUITests {
         // row), so all three are on screen once the row is.
         let faces = settingsElement(app, "settings.focusOnFaces")
         XCTAssertTrue(faces.exists, "Focus on Faces is in Settings", file: file, line: line)
-        let limit = settingsElement(app, "settings.burstLimit")
-        XCTAssertTrue(limit.exists, "Burst Limit is in Settings", file: file, line: line)
+        let modes = settingsElement(app, "settings.shootingModes")
+        XCTAssertTrue(modes.exists, "Shooting Modes is in Settings", file: file, line: line)
         let row = settingsElement(app, "settings.shutterSound")
         XCTAssertTrue(row.exists && row.isHittable, "Shutter Sound is in Settings", file: file, line: line)
         XCTAssertTrue(self.row(row, shows: "Shutter Sound"), row.debugDescription, file: file, line: line)
-        XCTAssertTrue(faces.exists && limit.exists, "the neighbors are laid out beside the row", file: file, line: line)
-        XCTAssertLessThan(faces.frame.minY, row.frame.minY, "Shutter Sound follows Focus on Faces", file: file, line: line)
-        XCTAssertLessThan(row.frame.minY, limit.frame.minY, "Shutter Sound comes before Burst Limit", file: file, line: line)
+        XCTAssertTrue(faces.exists && modes.exists, "the neighbors are laid out above the row", file: file, line: line)
+        XCTAssertLessThan(faces.frame.minY, modes.frame.minY, "Shooting Modes follows Focus on Faces", file: file, line: line)
+        XCTAssertLessThan(modes.frame.minY, row.frame.minY, "Shutter Sound follows Shooting Modes", file: file, line: line)
         let pinch = app.descendants(matching: .any).matching(identifier: "settings.pinch").firstMatch
         if pinch.exists {
             XCTAssertLessThan(pinch.frame.minY, row.frame.minY, "Shutter Sound follows Pinch", file: file, line: line)

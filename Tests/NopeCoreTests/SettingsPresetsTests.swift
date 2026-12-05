@@ -30,7 +30,7 @@ struct SettingsPresetsTests {
         "keepsNightModeAfterAstro": { $0.setKeepsNightModeAfterAstro(true) },
         "followsFaces": { $0.setFollowsFaces(true) },
         "pinch": { $0.setPinch(.off) },
-        "burstLimit": { $0.setBurstLimit(.ten) },
+        "showsSteadyHint": { $0.setShowsSteadyHint(false) },
         "showsProcessedMarker": { $0.setShowsProcessedMarker(false) },
         "showsLiveActivity": { $0.setShowsLiveActivity(true) },
         "photoSizes": {
@@ -47,10 +47,11 @@ struct SettingsPresetsTests {
     /// preset never carries; `AstroNightModeTests`), Assistant Access, which no preset stores
     /// (issue #82; `AssistantAccessTests`), Shutter Sound, which no preset stores either
     /// (issue #128; `ShutterSoundTests`), and When Sharing and Neutral File Names (issues #132
-    /// and #133; `ShareSettingsTests`).
+    /// and #133; `ShareSettingsTests`), and the hidden shooting modes, which no preset stores
+    /// either (issue #172; `ShootingModesTests`).
     static let notSettings: Set<String> = [
         "defaults", "$observationRegistrar", "isNightModeFromAstro", "assistantAccess", "assistantAsk", "shutterSound",
-        "whenSharing", "neutralFileNames",
+        "whenSharing", "neutralFileNames", "hiddenDriveModes",
     ]
 
     /// The names of the stored properties of a value, without Observation's `_` prefix.

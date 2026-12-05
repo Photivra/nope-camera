@@ -1097,7 +1097,7 @@ final class NopeAppUITests: XCTestCase {
 
     /// The part of a list's frame below the navigation bar. In the iPad popover the list runs
     /// under the bar, and a row there reads as hittable and inside the list while a tap on it
-    /// lands on the bar (testBurstLimitRow, CI on pull request #89). The bar is read in one
+    /// lands on the bar (a Settings row test, CI on pull request #89). The bar is read in one
     /// snapshot, so a bar that is gone counts as none; the whole frame when nothing is left below
     /// the bar.
     ///

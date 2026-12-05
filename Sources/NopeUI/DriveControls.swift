@@ -47,28 +47,17 @@ enum DriveText {
         case .timer(let delay):
             return Text("Self-timer: \(spokenSeconds(delay.seconds))", bundle: .module, comment: "VoiceOver value of the shutter when the self-timer is on. The value is a number of seconds in words, such as 3 seconds, formatted by the system.")
         case .burst:
-            return burstValue(model.burstSpeed, limit: model.drive.burstLimit.frameCount)
+            return burstValue(model.burstSpeed)
         case .interval:
             return Text("Interval shooting. Press to start the series.", bundle: .module, comment: "VoiceOver value of the shutter in the interval drive mode: one press starts a series of photos at a fixed interval.")
         }
     }
 
-    /// The shutter's VoiceOver value in burst mode: "Burst, fast." or "Burst, slow.", and with a
-    /// Burst Limit "Burst, fast, 10 photos." (docs/design/finish-1.0.md, 5.3).
+    /// The shutter's VoiceOver value in burst mode: "Burst, fast." or "Burst, slow.".
     ///
-    /// - Parameters:
-    ///   - speed: The burst speed.
-    ///   - limit: The photos a press takes with a Burst Limit, or `nil`.
-    static func burstValue(_ speed: BurstSpeed, limit: Int? = nil) -> Text {
-        if let limit {
-            return switch speed {
-            case .fast:
-                Text("Burst, fast, \(limit) photos.", bundle: .module, comment: "VoiceOver value of the shutter in burst mode at the Fast speed with a Burst Limit: one press takes this many photos. The number is the limit, 3 to 50. Draft wording for the Honesty review (issue #121).")
-            case .slow:
-                Text("Burst, slow, \(limit) photos.", bundle: .module, comment: "VoiceOver value of the shutter in burst mode at the Slow speed (up to 2 photos a second) with a Burst Limit: one press takes this many photos. The number is the limit, 3 to 50. Draft wording for the Honesty review (issue #121).")
-            }
-        }
-        return switch speed {
+    /// - Parameter speed: The burst speed.
+    static func burstValue(_ speed: BurstSpeed) -> Text {
+        switch speed {
         case .fast:
             Text("Burst, fast.", bundle: .module, comment: "VoiceOver value of the shutter in burst mode at the Fast speed: photos are taken as fast as the camera is ready while the shutter is held.")
         case .slow:
@@ -81,20 +70,7 @@ enum DriveText {
     /// - Parameter model: The camera model.
     static func shutterHint(_ model: CameraModel) -> Text? {
         guard model.drive.mode == .burst, !model.astro.isOn, !model.drive.isBusy else { return nil }
-        if let limit = model.drive.burstLimit.frameCount {
-            return Text("Double tap to take \(limit) photos. Double tap again to stop.", bundle: .module, comment: "VoiceOver hint of the shutter in burst mode with a Burst Limit: a double tap takes this many photos, and a second double tap stops the burst early. The number is the limit, 3 to 50. Draft wording for the Honesty review (issue #121).")
-        }
         return Text("Double tap for one photo. Double tap and hold for a burst.", bundle: .module, comment: "VoiceOver hint of the shutter in burst mode: a double tap takes one photo; a double tap and hold takes photos until the finger lifts.")
-    }
-
-    /// What VoiceOver hears when a burst ends: why it stopped by itself (``endMessage(_:)``),
-    /// or for a burst with a Burst Limit its summary, "4 of 10 photos saved"; otherwise `nil`.
-    ///
-    /// - Parameter result: How the burst ended.
-    static func endAnnouncement(_ result: BurstResult) -> String? {
-        if let message = endMessage(result) { return message }
-        guard result.start == .limited, result.hasSummary, let limit = result.limit else { return nil }
-        return ModeCardText.photosSaved(result.saved, of: limit)
     }
 
     /// What to announce when a burst ends other than by the person, or `nil`.
@@ -116,6 +92,14 @@ enum DriveText {
             nil
         }
     }
+}
+
+extension EnvironmentValues {
+    /// The guard of bursts the Apple Watch starts (`WatchBurstGuard`, issue #181), so the burst
+    /// card can say when the phone ended one because the watch stayed out of reach (string 168).
+    /// `nil` by default, as in the Lock Screen camera and previews; the app sets its watch link's
+    /// guard.
+    @Entry public var watchBurstGuard: WatchBurstGuard?
 }
 
 /// The large countdown number in the middle of the picture while the self-timer, or Astro's start
@@ -193,7 +177,7 @@ struct AstroRun: Equatable {
 /// docs/design/BURST.md, 5.3): one case per state that has a card. Single has none, and Timer
 /// has none while idle: the shutter shows the delay, and the strip names the mode.
 ///
-/// It is plain data worked out from the camera's state (``resolve(mode:countdownRemaining:burst:endedBurst:burstSpeed:burstLimit:intervalProgress:intervalSettings:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``),
+/// It is plain data worked out from the camera's state (``resolve(mode:countdownRemaining:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``),
 /// so which card shows is tested without drawing.
 enum ModeCardState: Equatable {
     /// The self-timer counts down: "Photo in 3s" and Cancel Timer.
@@ -203,14 +187,11 @@ enum ModeCardState: Equatable {
     /// Frames.
     case astroCountdown(remaining: Int)
 
-    /// Burst is chosen and nothing runs: the speed, what the shutter does, and Start Burst; with
-    /// a Burst Limit (issue #121), the count in the title ("Fast burst · 10 photos"), "A press
-    /// takes 10 photos. Press again to stop." and no button, since a press starts the burst.
-    case burstIdle(BurstSpeed, limit: Int? = nil)
+    /// Burst is chosen and nothing runs: the speed, what the shutter does, and Start Burst.
+    case burstIdle(BurstSpeed)
 
     /// A burst takes photos: "Photos taken: 12", the measured rate, and "Release to stop" while
-    /// the shutter holds it, or Stop Burst. A limited burst shows "3 of 10", the rate with
-    /// "Press to stop", a bar by photos taken, and Stop Burst.
+    /// the shutter holds it, or Stop Burst.
     case burstRunning(BurstProgress)
 
     /// A burst took its last photo and the last ones are being saved: "Saving: 9 of 12 photos
@@ -259,7 +240,6 @@ enum ModeCardState: Equatable {
     ///   - burst: The running burst, or `nil`.
     ///   - endedBurst: A burst whose summary or end message still shows, or `nil`.
     ///   - burstSpeed: The speed a burst on the selected lens uses, for the idle card.
-    ///   - burstLimit: The photos a press takes with a Burst Limit, or `nil`, for the idle card.
     ///   - intervalProgress: The running interval series, or `nil`.
     ///   - intervalSettings: The next interval series.
     ///   - isAstroOn: Whether Astro is on.
@@ -270,7 +250,7 @@ enum ModeCardState: Equatable {
     /// - Returns: The card, or `nil`.
     static func resolve(
         mode: DriveMode, countdownRemaining: Int?, burst: BurstProgress?, endedBurst: BurstResult?,
-        burstSpeed: BurstSpeed = .fast, burstLimit: Int? = nil, intervalProgress: IntervalProgress?,
+        burstSpeed: BurstSpeed = .fast, intervalProgress: IntervalProgress?,
         intervalSettings: IntervalSettings, isAstroOn: Bool, astroRun: AstroRun?,
         astroStartDelay: SelfTimerDelay, astroEstimate: AstroEstimate?, showsControls: Bool
     ) -> ModeCardState? {
@@ -289,7 +269,7 @@ enum ModeCardState: Equatable {
         }
         switch mode {
         case .interval: return .intervalIdle(intervalSettings)
-        case .burst: return endedBurst.map { .burstEnded($0) } ?? .burstIdle(burstSpeed, limit: burstLimit)
+        case .burst: return endedBurst.map { .burstEnded($0) } ?? .burstIdle(burstSpeed)
         case .single, .timer: return nil
         }
     }
@@ -303,7 +283,7 @@ enum ModeCardState: Equatable {
         result.hasSummary || DriveText.endMessage(result) != nil
     }
 
-    /// The card for the camera model's state, or `nil` (see ``resolve(mode:countdownRemaining:burst:endedBurst:burstSpeed:burstLimit:intervalProgress:intervalSettings:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``).
+    /// The card for the camera model's state, or `nil` (see ``resolve(mode:countdownRemaining:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``).
     ///
     /// - Parameters:
     ///   - model: The camera model.
@@ -329,8 +309,7 @@ enum ModeCardState: Equatable {
         let ready = resolve(
             mode: model.drive.mode, countdownRemaining: model.drive.countdown.remainingSeconds,
             burst: model.drive.burstProgress, endedBurst: endedBurst, burstSpeed: model.burstSpeed,
-            burstLimit: model.drive.burstLimit.frameCount, intervalProgress: model.manual.intervalProgress,
-            intervalSettings: model.manual.interval, isAstroOn: astro.isOn, astroRun: run,
+            intervalProgress: model.manual.intervalProgress, intervalSettings: model.manual.interval, isAstroOn: astro.isOn, astroRun: run,
             astroStartDelay: astro.startDelay, astroEstimate: estimate, showsControls: showsControls)
         // The frame count is Astro's own, whether or not the camera can estimate the run yet.
         if case .astroReady(_, let delay, let estimate) = ready {
@@ -646,59 +625,26 @@ enum ModeCardText {
         }
     }
 
-    /// The idle card's title with a Burst Limit: "Fast burst · 10 photos" or "Slow burst · 10
-    /// photos" (docs/design/finish-1.0.md, 5.2).
-    ///
-    /// - Parameters:
-    ///   - speed: The burst speed.
-    ///   - limit: The photos a press takes.
-    static func burstIdleTitle(_ speed: BurstSpeed, limit: Int) -> Text {
-        switch speed {
-        case .fast:
-            Text("Fast burst · \(limit) photos", bundle: .module, comment: "Burst card on the camera, before a burst, with a Burst Limit: the speed in use and the photos one press takes. Photos are taken as fast as the camera is ready. The number is the limit, 3 to 50. Draft wording for the Honesty review (issue #121).")
-        case .slow:
-            Text("Slow burst · \(limit) photos", bundle: .module, comment: "Burst card on the camera, before a burst, with a Burst Limit: the speed in use (up to 2 photos a second) and the photos one press takes. The number is the limit, 3 to 50. Draft wording for the Honesty review (issue #121).")
-        }
-    }
-
-    /// "A press takes 10 photos. Press again to stop."
-    ///
-    /// - Parameter limit: The photos a press takes.
-    static func burstIdleDetail(limit: Int) -> Text {
-        Text("A press takes \(limit) photos. Press again to stop.", bundle: .module, comment: "Burst card on the camera, before a burst, with a Burst Limit: one press of the shutter or a volume button takes this many photos, and a second press stops early. The number is the limit, 3 to 50. Draft wording for the Honesty review (issue #121).")
-    }
-
-    /// The running card's title: "Photos taken: 12", or "3 of 10" for a limited burst.
+    /// The running card's title: "Photos taken: 12".
     ///
     /// - Parameter progress: The burst's progress.
     static func burstRunningTitle(_ progress: BurstProgress) -> Text {
-        guard let limit = progress.limit else { return burstTaken(progress.taken) }
-        return Text("\(progress.taken) of \(limit)", bundle: .module, comment: "Burst card on the camera while a burst with a Burst Limit runs: the photos taken so far of the photos it will take, such as 3 of 10. Draft wording for the Honesty review (issue #121).")
-    }
-
-    /// "Press to stop".
-    static var pressToStop: String {
-        String(localized: "Press to stop", bundle: .module, comment: "Burst card on the camera while a burst with a Burst Limit runs: a second press of the shutter or a volume button stops it after the photo being taken. Draft wording for the Honesty review (issue #121).")
-    }
-
-    /// "4 of 10 photos saved", for a burst with a Burst Limit. In the Honesty table: it states
-    /// how many of the photos asked for were saved.
-    ///
-    /// - Parameters:
-    ///   - saved: The photos saved.
-    ///   - limit: The photos the press asked for.
-    static func photosSaved(_ saved: Int, of limit: Int) -> String {
-        String(localized: "\(saved) of \(limit) photos saved", table: "Honesty", bundle: .module, comment: "Burst card on the camera and VoiceOver after a burst with a Burst Limit: how many photos it saved of the photos one press asked for, such as 10 of 10 or 4 of 10. Draft wording for the Honesty review (issue #121).")
+        burstTaken(progress.taken)
     }
 
     /// The ended card's title: why the burst stopped by itself, or the photos saved ("12
-    /// photos saved", or "4 of 10 photos saved" with a Burst Limit).
+    /// photos saved").
     ///
     /// - Parameter result: How the burst ended.
     static func burstEndedTitle(_ result: BurstResult) -> String {
-        if let message = DriveText.endMessage(result) { return message }
-        if result.start == .limited, let limit = result.limit { return photosSaved(result.saved, of: limit) }
-        return photosSaved(result.saved)
+        DriveText.endMessage(result) ?? photosSaved(result.saved)
+    }
+
+    /// "The burst ended because the watch lost its connection." (string 168): under the summary
+    /// of a burst the Apple Watch started and the phone ended when the watch stayed out of reach
+    /// (`WatchBurstGuard`, issue #181; docs/design/release-1.1.md, 26.5).
+    static var endedByLostLink: String {
+        String(localized: "The burst ended because the watch lost its connection.", table: "Honesty", bundle: .module, comment: "Burst card on the phone, under the burst's summary, and announced to VoiceOver: a burst started from the Apple Watch was ended by the phone because the watch stayed out of reach for a few seconds. Every photo taken was saved. Must not claim more than the English.")
     }
 
     /// "Hold the shutter. A tap takes one photo."
@@ -725,7 +671,6 @@ enum ModeCardText {
         let howToStop: String
         switch progress.start {
         case .held: howToStop = releaseToStop
-        case .limited: howToStop = pressToStop
         case .started, .counted: return rate
         }
         return rate.map { joined($0, howToStop) } ?? howToStop
@@ -748,19 +693,28 @@ enum ModeCardText {
     }
 
     /// The ended card's detail: the time and the rate after a summary or the limit, the photos
-    /// saved after the other stops, or `nil`.
+    /// saved after the other stops, or `nil`; with ``endedByLostLink`` after them when the phone
+    /// ended a watch burst because the watch stayed out of reach (string 168).
+    ///
+    /// - Parameters:
+    ///   - result: How the burst ended.
+    ///   - endedByLostLink: Whether the phone ended it for the watch's lost link
+    ///     (`WatchBurstGuard.endedByLostLink(_:)`).
+    static func burstEndedDetail(_ result: BurstResult, endedByLostLink: Bool) -> String? {
+        let detail = burstEndedDetail(result)
+        guard endedByLostLink else { return detail }
+        return detail.map { "\($0)\n\(Self.endedByLostLink)" } ?? Self.endedByLostLink
+    }
+
+    /// The ended card's detail without the watch's line (see
+    /// ``burstEndedDetail(_:endedByLostLink:)``).
     ///
     /// - Parameter result: How the burst ended.
     static func burstEndedDetail(_ result: BurstResult) -> String? {
         switch result.end {
         case .stopped, .limitReached:
             return burstTiming(result)
-        case .countReached where result.start == .limited:
-            // A Burst Limit's count reached: "10 of 10 photos saved" has the time and rate.
-            return burstTiming(result)
         case .storageFull, .cameraStopped:
-            // A limited burst says how many of its count were saved, also when none was.
-            if result.start == .limited, let limit = result.limit { return photosSaved(result.saved, of: limit) }
             return result.saved > 0 ? photosSaved(result.saved) : nil
         case .countReached, .batteryLow, .failed:
             return nil
@@ -829,6 +783,10 @@ struct ModeCards: View {
     /// The last bracket saved, whose card shows until the next action.
     @State private var savedBracket: BracketCardState?
 
+    /// The guard of bursts the Apple Watch starts, or `nil` where there is no watch link (the
+    /// Lock Screen camera, previews): it says when the phone ended a watch burst for a lost link.
+    @Environment(\.watchBurstGuard) private var watchBurstGuard
+
     /// Creates the cards.
     ///
     /// - Parameters:
@@ -862,6 +820,12 @@ struct ModeCards: View {
         }
         .onChange(of: model.drive.lastBurst) { _, result in
             endedBurst = result.flatMap { ModeCardState.showsEnd($0) ? $0 : nil }
+        }
+        // A watch burst the phone ended for a lost link keeps its card to say so (string 168),
+        // also when it took fewer photos than a summary needs. The guard records it just after
+        // the burst ends.
+        .onChange(of: watchBurstGuard?.lastEndedBurst) { _, ended in
+            if let ended, ended == model.drive.lastBurst { endedBurst = ended }
         }
         // The next action clears a burst's end message.
         .onChange(of: model.drive.mode) { endedBurst = nil }
@@ -902,22 +866,15 @@ struct ModeCards: View {
             ModeCard(title: ModeCardText.firstFrame(in: remaining)) {
                 stopButton(ModeCardText.stopFrames) { send(.drive(.cancelTimer)) }
             }
-        case .burstIdle(let speed, let limit?):
-            // A press already starts the limited burst, so the card has no button.
-            ModeCard(title: ModeCardText.burstIdleTitle(speed, limit: limit), detail: ModeCardText.burstIdleDetail(limit: limit)) {
-                EmptyView()
-            }
-        case .burstIdle(let speed, nil):
+        case .burstIdle(let speed):
             ModeCard(title: ModeCardText.burstIdleTitle(speed), detail: ModeCardText.burstIdleDetail) {
                 stopButton(ModeCardText.startBurst, isDestructive: false) { send(.drive(.startBurst)) }
             }
         case .burstRunning(let progress):
-            // One element for VoiceOver, updated politely: the count, then the rate. A limited
-            // burst reads "3 of 10" and has a bar by photos taken.
+            // One element for VoiceOver, updated politely: the count, then the rate.
             ModeCard(
                 title: ModeCardText.burstRunningTitle(progress),
-                detail: ModeCardText.burstRunningDetail(progress).map { Text(verbatim: $0) },
-                fractionDone: progress.limit.map { Double(progress.taken) / Double(max($0, 1)) }
+                detail: ModeCardText.burstRunningDetail(progress).map { Text(verbatim: $0) }
             ) {
                 // A held burst ends when the shutter comes up; the others need a button.
                 if progress.start != .held {
@@ -931,15 +888,14 @@ struct ModeCards: View {
             ) { EmptyView() }
         case .burstEnded(let result):
             // Start Burst stays on the card, so a burst never needs a hold, even before the next
-            // action clears the summary (docs/design/BURST.md, 4.2); with a Burst Limit a press
-            // starts the next burst, so there is none.
+            // action clears the summary (docs/design/BURST.md, 4.2). A watch burst the phone
+            // ended for a lost link says so under the summary (string 168).
             ModeCard(
                 title: Text(verbatim: ModeCardText.burstEndedTitle(result)),
-                detail: ModeCardText.burstEndedDetail(result).map { Text(verbatim: $0) }
+                detail: ModeCardText.burstEndedDetail(result, endedByLostLink: watchBurstGuard?.endedByLostLink(result) == true)
+                    .map { Text(verbatim: $0) }
             ) {
-                if result.start != .limited {
-                    stopButton(ModeCardText.startBurst, isDestructive: false) { send(.drive(.startBurst)) }
-                }
+                stopButton(ModeCardText.startBurst, isDestructive: false) { send(.drive(.startBurst)) }
             }
         case .intervalIdle(let settings):
             SettingsCard(
@@ -1338,6 +1294,9 @@ struct DriveFeedback: ViewModifier {
     /// The drive model.
     let drive: DriveModel
 
+    /// The guard of bursts the Apple Watch starts, or `nil`: a burst it ended is announced.
+    @Environment(\.watchBurstGuard) private var watchBurstGuard
+
     /// Creates the feedback.
     ///
     /// - Parameter drive: The drive model.
@@ -1363,14 +1322,14 @@ struct DriveFeedback: ViewModifier {
                 if start == .started {
                     Self.announce(String(localized: "Burst started.", bundle: .module, comment: "Announced to VoiceOver when a burst starts."))
                 }
-                // With a Burst Limit the count is said once, at the start: saying each photo would
-                // talk over itself at several a second (docs/design/finish-1.0.md, 5.3).
-                if start == .limited, let limit = drive.burstProgress?.limit {
-                    Self.announce(String(localized: "Burst started, \(limit) photos.", bundle: .module, comment: "Announced to VoiceOver when a burst with a Burst Limit starts. The number is the photos it will take, 3 to 50. Draft wording for the Honesty review (issue #121)."))
-                }
             }
             .onChange(of: drive.lastBurst) { _, result in
-                if let result, let message = DriveText.endAnnouncement(result) { Self.announce(message) }
+                if let result, let message = DriveText.endMessage(result) { Self.announce(message) }
+            }
+            // Once, after the summary: the guard records the burst it ended just after the burst
+            // itself ends (string 168).
+            .onChange(of: watchBurstGuard?.lastEndedBurst) { _, ended in
+                if let ended, ended == drive.lastBurst { Self.announce(ModeCardText.endedByLostLink) }
             }
     }
 

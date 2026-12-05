@@ -135,14 +135,6 @@
     "text": "Fast",
     "compare": "The name (BurstSpeedText.name) of a new DriveModel's burstSpeed, BurstSpeed.fast"
   },
-  "burst.limitChoices": {
-    "text": "Off, 3, 5, 10, 20 or 50",
-    "compare": "BurstLimit.allCases and their frameCount (nil for Off) (Sources/NopeCore/BurstLimit.swift)"
-  },
-  "burst.limitDefault": {
-    "text": "Off",
-    "compare": "BurstLimit.standard, .off, named \"Burst Limit: Off\" (Sources/NopeCore/BurstLimit.swift)"
-  },
   "bracket.default": {
     "text": "3 frames, 1 EV apart, darkest first",
     "compare": "BracketSettings.standard: frameCount 3, step 1, order .darkestFirst (Sources/NopeCore/Bracketing.swift)"

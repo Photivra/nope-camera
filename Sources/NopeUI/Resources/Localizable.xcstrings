@@ -70,15 +70,11 @@
       }
     },
     "%lld of %lld" : {
-      "comment" : "Caption in the Last Photo viewer: the position of the photo shown among the photos taken since nope. opened, such as 3 of 5. Shown only when there is more than one photo. Also the burst card on the camera while a burst with a Burst Limit runs: the photos taken so far of the photos it will take, such as 3 of 10 (issue #121). Also the page number under the how-to-use guide, between Back and Next, such as 2 of 7 (issue #117).",
+      "comment" : "Caption in the Last Photo viewer: the position of the photo shown among the photos taken since nope. opened, such as 3 of 5. Shown only when there is more than one photo. Also the page number under the how-to-use guide, between Back and Next, such as 2 of 7 (issue #117).",
       "extractionState" : "manual"
     },
     "%lld photos saved" : {
       "comment" : "Card on the camera after an exposure bracket or a burst: how many separate photos were saved to the photo library.",
-      "extractionState" : "manual"
-    },
-    "A press takes %lld photos. Press again to stop." : {
-      "comment" : "Burst card on the camera, before a burst, with a Burst Limit: one press of the shutter or a volume button takes this many photos, and a second press stops early. The number is the limit, 3 to 50. Draft wording for the Honesty review (issue #121).",
       "extractionState" : "manual"
     },
     "About processing" : {
@@ -221,22 +217,6 @@
       "comment" : "Choice of the bracket's Order: the brightest frame first, then darker ones.",
       "extractionState" : "manual"
     },
-    "Burst Limit" : {
-      "comment" : "Menu in Settings › Camera and its Voice Control name: how many photos one press of the shutter takes in Burst (Off, 3, 5, 10, 20 or 50). Burst is the drive mode's name; use its translation. Draft wording for the Honesty review (issue #121).",
-      "extractionState" : "manual"
-    },
-    "Burst Limit: Off" : {
-      "comment" : "Burst Limit menu choice: no limit, so a tap takes one photo and holding takes photos until you let go.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Off"
-          }
-        }
-      }
-    },
     "Burst Speed" : {
       "comment" : "Title of the menu of the selected Burst word on the camera: how fast a burst takes its photos.",
       "extractionState" : "manual"
@@ -265,20 +245,8 @@
         }
       }
     },
-    "Burst started, %lld photos." : {
-      "comment" : "Announced to VoiceOver when a burst with a Burst Limit starts. The number is the photos it will take, 3 to 50. Draft wording for the Honesty review (issue #121).",
-      "extractionState" : "manual"
-    },
-    "Burst, fast, %lld photos." : {
-      "comment" : "VoiceOver value of the shutter in burst mode at the Fast speed with a Burst Limit: one press takes this many photos. The number is the limit, 3 to 50. Draft wording for the Honesty review (issue #121).",
-      "extractionState" : "manual"
-    },
     "Burst, fast." : {
       "comment" : "VoiceOver value of the shutter in burst mode at the Fast speed: photos are taken as fast as the camera is ready while the shutter is held.",
-      "extractionState" : "manual"
-    },
-    "Burst, slow, %lld photos." : {
-      "comment" : "VoiceOver value of the shutter in burst mode at the Slow speed (up to 2 photos a second) with a Burst Limit: one press takes this many photos. The number is the limit, 3 to 50. Draft wording for the Honesty review (issue #121).",
       "extractionState" : "manual"
     },
     "Burst, slow." : {
@@ -335,10 +303,6 @@
     },
     "Double tap for one photo. Double tap and hold for a burst." : {
       "comment" : "VoiceOver hint of the shutter in burst mode: a double tap takes one photo; a double tap and hold takes photos until the finger lifts.",
-      "extractionState" : "manual"
-    },
-    "Double tap to take %lld photos. Double tap again to stop." : {
-      "comment" : "VoiceOver hint of the shutter in burst mode with a Burst Limit: a double tap takes this many photos, and a second double tap stops the burst early. The number is the limit, 3 to 50. Draft wording for the Honesty review (issue #121).",
       "extractionState" : "manual"
     },
     "Drive strip: Bracket" : {
@@ -531,10 +495,6 @@
     },
     "Fast burst" : {
       "comment" : "Burst card on the camera, before a burst: the speed in use. Photos are taken as fast as the camera is ready.",
-      "extractionState" : "manual"
-    },
-    "Fast burst · %lld photos" : {
-      "comment" : "Burst card on the camera, before a burst, with a Burst Limit: the speed in use and the photos one press takes. Photos are taken as fast as the camera is ready. The number is the limit, 3 to 50. Draft wording for the Honesty review (issue #121).",
       "extractionState" : "manual"
     },
     "Focus %@" : {
@@ -739,10 +699,6 @@
     },
     "How to Use nope." : {
       "comment" : "Title of the how-to-use guide, and of the rows in Settings and About that open it. Keep \"nope.\" unchanged: it is the app's name. Title case. Draft for the Honesty review.",
-      "extractionState" : "manual"
-    },
-    "In Burst, one press takes this many photos; press again to stop early. Off: a tap takes one photo, and holding takes photos until you let go." : {
-      "comment" : "Explains the Burst Limit menu in Settings › Camera. Burst is the drive mode's name; Off is the menu choice; use their translations. Draft wording for the Honesty review (issue #121).",
       "extractionState" : "manual"
     },
     "Keep Screen On" : {
@@ -1139,10 +1095,6 @@
       "comment" : "Page 1 of the how-to-use guide. The shutter is the large round button; the volume buttons are the device's own. Photos is the name of Apple's app: use its name in the language's iOS.",
       "extractionState" : "manual"
     },
-    "Press to stop" : {
-      "comment" : "Burst card on the camera while a burst with a Burst Limit runs: a second press of the shutter or a volume button stops it after the photo being taken. Draft wording for the Honesty review (issue #121).",
-      "extractionState" : "manual"
-    },
     "Q and Settings" : {
       "comment" : "Title of page 7 of the how-to-use guide. Q is the letter on the Quick Menu button, the same in every language; Settings is the app's settings screen.",
       "extractionState" : "manual"
@@ -1187,18 +1139,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "continuous, speed"
-          }
-        }
-      }
-    },
-    "Search keywords: Burst Limit" : {
-      "comment" : "Settings search keywords for Burst Limit, separated by commas. Not shown on screen: list the words people in your language would type to find how many photos one press takes in Burst.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "burst, limit, count, frames, series, continuous"
           }
         }
       }
@@ -1293,10 +1233,6 @@
     },
     "Single, Timer, Burst and the other modes choose what a press does: one photo, a timer or a series." : {
       "comment" : "Page 6 of the how-to-use guide. Single, Timer and Burst are drive mode words on the camera; use the same translations.",
-      "extractionState" : "manual"
-    },
-    "Slow burst · %lld photos" : {
-      "comment" : "Burst card on the camera, before a burst, with a Burst Limit: the speed in use (up to 2 photos a second) and the photos one press takes. The number is the limit, 3 to 50. Draft wording for the Honesty review (issue #121).",
       "extractionState" : "manual"
     },
     "Slow burst: up to %lld a second" : {
@@ -1417,10 +1353,6 @@
     },
     "This lens can't go darker than frame %lld." : {
       "comment" : "Under a frame in Bracket Settings that the lens can't make as dark as asked. The number is the first frame with the darkest exposure the lens can give.",
-      "extractionState" : "manual"
-    },
-    "Timer sets a self-timer of 3 or 10 seconds. In Burst, hold the shutter, use Start Burst, or set a Burst Limit so one press takes the series. VoiceOver says each second of the countdown." : {
-      "comment" : "Accessibility screen: the self-timer and burst. Timer, Burst, Start Burst and Burst Limit are the words of the drive strip, the burst button and the Settings row; use their translations. A burst is a rapid run of separate photos. VoiceOver is Apple's screen reader; keep the name unchanged.",
       "extractionState" : "manual"
     },
     "Uncompressed" : {
@@ -4392,6 +4324,106 @@
           }
         }
       }
+    },
+    "Timer sets a self-timer of 3 or 10 seconds. In Burst, hold the shutter, or use Start Burst to take photos without holding. VoiceOver says each second of the countdown." : {
+      "comment" : "Accessibility screen: the self-timer and burst (string 173). Timer, Burst and Start Burst are the words of the drive strip and the burst button; use their translations. A burst is a rapid run of separate photos. VoiceOver is Apple's screen reader; keep the name unchanged.",
+      "extractionState" : "manual"
+    },
+    "Shooting Modes" : {
+      "comment" : "Row in Settings › Camera, its page's title and its Voice Control name: chooses which shooting modes (Single, Timer, Burst and the others) the row above the shutter shows (issue #172).",
+      "extractionState" : "manual"
+    },
+    "Show Steady Hint" : {
+      "comment" : "Switch in Settings › Screen and its Voice Control name: whether the camera shows the hint \"Hold it steady or use a tripod.\" when the shutter is slow for hand-holding (issue #178).",
+      "extractionState" : "manual"
+    },
+    "Search keywords: Shooting Modes" : {
+      "comment" : "Settings search keywords for Shooting Modes, separated by commas. Not shown on screen: list the words people in your language would type to hide or show modes in the row above the shutter, then the modes' names as the camera shows them (Single, Timer, Burst, Bracket, Interval, Astro; use the same translations) (issue #172).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "modes, mode, hide, drive, Single, Timer, Burst, Bracket, Interval, Astro"
+          }
+        }
+      }
+    },
+    "Search keywords: Show Steady Hint" : {
+      "comment" : "Settings search keywords for Show Steady Hint, separated by commas. Not shown on screen: list the words people in your language would type to find the camera's hint to hold still or use a tripod (issue #178).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tripod, steady, shake, blur, hint"
+          }
+        }
+      }
+    },
+    "Shows “Hold it steady or use a tripod.” when the shutter is slow for hand-holding." : {
+      "comment" : "Explains the Show Steady Hint switch in Settings › Screen (issue #178). The quoted sentence is the hint the camera shows; use the same translation as that hint.",
+      "extractionState" : "manual"
+    },
+    "Choose the modes in the camera's row." : {
+      "comment" : "Explanation under the Shooting Modes row in Settings › Camera: the page chooses which modes (Single, Timer, Burst and the others) the row above the shutter shows (issue #172).",
+      "extractionState" : "manual"
+    },
+    "Shooting Modes: All" : {
+      "comment" : "Value of the Shooting Modes row in Settings › Camera when the camera's row shows every mode this device offers (issue #172).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All"
+          }
+        }
+      }
+    },
+    "Shooting Modes: %lld of %lld" : {
+      "comment" : "Value of the Shooting Modes row in Settings › Camera when some modes are hidden: the modes the camera's row shows (the first number), of the modes this device offers (the second), such as 4 of 5 (issue #172).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "One photo for each press." : {
+      "comment" : "Shooting Modes page in Settings: what the Single mode does (issue #172).",
+      "extractionState" : "manual"
+    },
+    "Counts down, then takes the photo." : {
+      "comment" : "Shooting Modes page in Settings: what the Timer mode does, a self-timer of 3 or 10 seconds (issue #172).",
+      "extractionState" : "manual"
+    },
+    "Takes photos while you hold the shutter." : {
+      "comment" : "Shooting Modes page in Settings: what the Burst mode does, separate photos one after another (issue #172).",
+      "extractionState" : "manual"
+    },
+    "Takes a set that differs in exposure or focus." : {
+      "comment" : "Shooting Modes page in Settings: what the Bracket mode does, a set of photos at different exposures or focus distances (issue #172).",
+      "extractionState" : "manual"
+    },
+    "Takes photos at a set interval, as a series." : {
+      "comment" : "Shooting Modes page in Settings: what the Interval mode does (issue #172).",
+      "extractionState" : "manual"
+    },
+    "Long exposures for the night sky." : {
+      "comment" : "Shooting Modes page in Settings: what the Astro mode does, the helper for night sky photos (issue #172).",
+      "extractionState" : "manual"
+    },
+    "Always Shown" : {
+      "comment" : "Value beside Single on the Shooting Modes page in Settings, in place of a switch: Single can't be hidden, so the camera always has a mode (issue #172).",
+      "extractionState" : "manual"
+    },
+    "Single is always shown, so the camera always has a mode." : {
+      "comment" : "Footer of the Shooting Modes page in Settings: why Single has no switch (issue #172). Single is the mode's name; use its translation.",
+      "extractionState" : "manual"
     }
   },
   "version" : "1.0"

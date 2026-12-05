@@ -297,7 +297,8 @@ struct NopeSettingsSnapshotTests {
         settings.setShowsLiveActivity(true)
         settings.setFollowsFaces(false)
         settings.setPinch(Self.longest(PinchAction.self))
-        settings.setBurstLimit(Self.longest(BurstLimit.self))
+        for mode in ShootingMode.allCases { settings.setShootingMode(mode, isShown: false) }
+        settings.setShowsSteadyHint(false)
         settings.setShutterSound(true)
         settings.setShowsProcessedMarker(false)
         settings.setAssistantAccess(true)

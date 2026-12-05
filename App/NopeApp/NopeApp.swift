@@ -275,6 +275,8 @@ struct NopeApp: App {
         .task { await model.serveShortcuts(from: Self.shortcuts, settings: settings, presets: presets) }
         // The Apple Watch app's shutter and status (issue #63), while the camera screen is shown.
         .task { await Self.watchSession.serve(model: model, inbox: Self.shortcuts) }
+        // The burst card says when the phone ended a watch burst for a lost link (string 168).
+        .environment(\.watchBurstGuard, Self.watchSession.burstGuard)
         #if DEBUG
         // UI tests only: `-NopeSimulatedShortcut <seconds>` sends a Take Photo request.
         .task { await SimulatedShortcut.run(with: Self.shortcuts, gate: Self.assistantGate) }
@@ -354,11 +356,6 @@ struct NopeApp: App {
         }
         .task(id: settings.torchLevel) {
             await model.send(.light(.setTorchLevel(settings.torchLevel)))
-        }
-        // Burst Limit (issue #121): how many photos a press takes in Burst, applied when the
-        // camera opens and whenever the setting changes (in Settings or by a preset).
-        .task(id: settings.burstLimit) {
-            await model.send(.drive(.setBurstLimit(settings.burstLimit)))
         }
         // A control's change normally arrives at once (`SharedSettingsSync`); reading the store
         // again on return to the foreground also covers a signal sent while the app was suspended.

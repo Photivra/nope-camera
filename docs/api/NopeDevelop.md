@@ -72,6 +72,1523 @@ Renders a DNG.
 - Returns: The upright image and the DNG's ImageIO properties.
 - Throws: `CaptureError.developmentFailed` if the DNG can't be decoded or rendered.
 
+## `DNGDetailFreeWriter`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+enum DNGDetailFreeWriter
+```
+
+Writes a DNG copy that holds only the tags of a metadata plan: the RAW of the copy without
+optional details (issue #132; docs/design/release-1.1.md, 7.4).
+
+The copy is a new classic TIFF in the saved file's byte order. It is built from the copy
+plan's allowlist (`MetadataPlan.allowlist(for: .raw, signed: false)`), never by deleting known
+tags: every entry of IFD0, the EXIF, GPS and interoperability directories and the directories
+reached through `SubIFDs` (the preview for file browsers, issue #131) is kept only if the
+allowlist allows its tag in that directory, and a directory left with no entry is dropped with
+its pointer. An ASCII value with a text rule that the saved value doesn't meet is replaced by
+the value the rule asks for: `.exactly(s)` gives `s`, and `.blankDate` the Exif standard's
+unknown date (`MetadataPlan.unknownDateTime`). Every other value, the RAW image data (IFD0's
+strips or tiles) and the preview's JPEG are copied byte for byte; only their offsets change.
+The Content Credentials tag and its store are not on an unsigned allowlist, so the copy has no
+signature (string 32).
+
+Privacy rule (AGENTS.md, "remove metadata through system APIs, never by editing bytes, and
+fuzz any byte-level code that can't be avoided"): ImageIO can read a DNG but not write one, and
+AVFoundation writes only the files it captures, so no system API can write this copy; this is
+the byte-level code that can't be avoided. It is written from TIFF 6.0 (section 2: header,
+directories, field types, ascending tags, word alignment), EXIF 3.0 (4.6.3, the pointers) and
+DNG 1.7 (`SubIFDs`). Every read is bounds-checked, each directory is visited once, the walk is
+capped at ``maximumDirectories``, and anything it can't walk safely is refused (``Failure``).
+It is fuzzed in `DNGDetailFreeWriterTests`. What it returns is still read back with the
+project's own reader before anything is shared (AGENTS.md, "Fail closed").
+
+## `DNGDetailFreeWriter/Builder`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+struct Builder
+```
+
+Chooses what the copy keeps, from the allowlist.
+
+## `DNGDetailFreeWriter/Builder/allowlist`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+let allowlist: MetadataAllowlist
+```
+
+The copy plan's allowlist.
+
+## `DNGDetailFreeWriter/Builder/chain(_:)`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+func chain(_ head: Int?) throws(Failure) -> OutputDirectory?
+```
+
+The kept directories of a chain.
+
+- Parameter head: The chain's first directory, by index, or `nil`.
+- Returns: The first kept directory, or `nil` when none keeps an entry.
+
+## `DNGDetailFreeWriter/Builder/directory(_:)`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+func directory(_ directory: SourceDirectory) throws(Failure) -> OutputDirectory?
+```
+
+The kept entries of a directory.
+
+- Parameter directory: The saved directory.
+- Returns: The copy's directory, or `nil` when it keeps no entry.
+
+## `DNGDetailFreeWriter/Builder/entry(_:in:)`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+func entry(_ entry: SourceEntry, in directory: SourceDirectory) throws(Failure) -> OutputEntry?
+```
+
+One entry as the copy keeps it, or `nil` when the allowlist doesn't keep it.
+
+- Parameters:
+  - entry: The saved entry.
+  - directory: Its directory.
+- Returns: The copy's entry, or `nil`.
+
+## `DNGDetailFreeWriter/Builder/source`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+let source: Source
+```
+
+The saved file.
+
+## `DNGDetailFreeWriter/Failure`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+enum Failure
+```
+
+Why a DNG can't be copied.
+
+## `DNGDetailFreeWriter/Failure/noImage`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+case noImage
+```
+
+IFD0 keeps no image data.
+
+## `DNGDetailFreeWriter/Failure/overlappingData`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+case overlappingData
+```
+
+Two directories, values or pieces of image data share bytes.
+
+## `DNGDetailFreeWriter/Failure/tooLarge`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+case tooLarge
+```
+
+The copy or one of its SHORT offsets wouldn't fit its field.
+
+## `DNGDetailFreeWriter/Failure/unpairedImageData`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+case unpairedImageData
+```
+
+The allowlist keeps image data offsets without their lengths, or the reverse.
+
+## `DNGDetailFreeWriter/Failure/unreadable`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+case unreadable
+```
+
+The bytes aren't a classic TIFF, or a directory or value lies outside the file, a
+directory is linked twice, there are too many, a field type is unknown, a tag is given
+twice in one directory, or image data is given without its lengths.
+
+## `DNGDetailFreeWriter/Failure/valueNotAllowed`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+case valueNotAllowed
+```
+
+A value with a text rule can't be made to meet it.
+
+## `DNGDetailFreeWriter/Layout`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+struct Layout
+```
+
+Places and writes the copy: the header, then each directory followed by its values and
+its children, and the image data last, every item on a word boundary.
+
+## `DNGDetailFreeWriter/Layout/bytes(maximumFileSize:)`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+func bytes(maximumFileSize: Int) throws(Failure) -> [UInt8]
+```
+
+The copy's bytes.
+
+- Parameter maximumFileSize: The largest copy allowed.
+- Returns: The bytes.
+- Throws: ``Failure/tooLarge`` when the copy or a SHORT offset doesn't fit.
+
+## `DNGDetailFreeWriter/Layout/order`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+var order: [OutputDirectory] { get }
+```
+
+Every directory, in the order they are placed.
+
+## `DNGDetailFreeWriter/Layout/root`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+let root: OutputDirectory
+```
+
+The copy's IFD0.
+
+## `DNGDetailFreeWriter/Layout/source`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+let source: Source
+```
+
+The saved file.
+
+## `DNGDetailFreeWriter/OutputDirectory`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+final class OutputDirectory
+```
+
+One directory of the copy.
+
+## `DNGDetailFreeWriter/OutputDirectory/entries`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+let entries: [OutputEntry]
+```
+
+Its entries, in ascending tag order.
+
+## `DNGDetailFreeWriter/OutputDirectory/init(entries:)`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+init(entries: [OutputEntry])
+```
+
+Creates a directory.
+
+- Parameter entries: Its entries, in ascending tag order.
+
+## `DNGDetailFreeWriter/OutputDirectory/next`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+var next: OutputDirectory?
+```
+
+The next directory of its chain, or `nil`.
+
+## `DNGDetailFreeWriter/OutputDirectory/offset`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+var offset: Int
+```
+
+Where it goes, set by ``Layout``.
+
+## `DNGDetailFreeWriter/OutputEntry`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+final class OutputEntry
+```
+
+One entry of the copy.
+
+## `DNGDetailFreeWriter/OutputEntry/blockOffsets`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+var blockOffsets: [Int]
+```
+
+Where each piece of its image data goes, set by ``Layout``.
+
+## `DNGDetailFreeWriter/OutputEntry/count`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+let count: Int
+```
+
+The number of values.
+
+## `DNGDetailFreeWriter/OutputEntry/init(tag:type:count:payload:)`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+init(tag: UInt16, type: Int, count: Int, payload: Payload)
+```
+
+Creates an entry.
+
+- Parameters:
+  - tag: The tag.
+  - type: The field type.
+  - count: The number of values.
+  - payload: What it holds.
+
+## `DNGDetailFreeWriter/OutputEntry/length`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+var length: Int { get }
+```
+
+The size of its value, in bytes.
+
+Values are kept whole, pointers are LONG or IFD, and image data offsets are SHORT, LONG
+or IFD (``Source`` refuses any other type for them).
+
+## `DNGDetailFreeWriter/OutputEntry/payload`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+let payload: Payload
+```
+
+What it holds.
+
+## `DNGDetailFreeWriter/OutputEntry/tag`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+let tag: UInt16
+```
+
+The tag.
+
+## `DNGDetailFreeWriter/OutputEntry/type`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+let type: Int
+```
+
+The field type.
+
+## `DNGDetailFreeWriter/OutputEntry/valueOffset`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+var valueOffset: Int
+```
+
+Where its value goes when it doesn't fit the entry, set by ``Layout``.
+
+## `DNGDetailFreeWriter/Payload`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+enum Payload
+```
+
+What one kept entry holds.
+
+## `DNGDetailFreeWriter/Payload/bytes(_:)`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+case bytes([UInt8])
+```
+
+Its value's bytes, unchanged or replaced to meet a text rule.
+
+## `DNGDetailFreeWriter/Payload/data(_:)`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+case data([Range<Int>])
+```
+
+Image data, whose offsets are its values.
+
+## `DNGDetailFreeWriter/Payload/directories(_:)`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+case directories([OutputDirectory])
+```
+
+Child directories, whose offsets are its values.
+
+## `DNGDetailFreeWriter/Source`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+struct Source
+```
+
+The saved file, walked.
+
+## `DNGDetailFreeWriter/Source/bigEndian`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+let bigEndian: Bool
+```
+
+Whether it is big-endian (`MM`).
+
+## `DNGDetailFreeWriter/Source/bytes`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+let bytes: [UInt8]
+```
+
+The file.
+
+## `DNGDetailFreeWriter/Source/directories`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+var directories: [SourceDirectory]
+```
+
+Every directory read.
+
+## `DNGDetailFreeWriter/Source/first`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+var first: Int?
+```
+
+IFD0, by index.
+
+## `DNGDetailFreeWriter/Source/init(bytes:)`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+init(bytes: [UInt8]) throws(Failure)
+```
+
+Reads the header.
+
+- Parameter bytes: The file.
+- Throws: ``Failure/unreadable`` for anything but a classic TIFF header with an IFD0.
+
+## `DNGDetailFreeWriter/Source/numbers(of:)`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+func numbers(of entry: SourceEntry) throws(Failure) -> [Int]
+```
+
+The SHORT, LONG or IFD values of an entry that holds offsets or lengths.
+
+- Parameter entry: The entry.
+- Returns: Its values.
+- Throws: ``Failure/unreadable`` for another type.
+
+## `DNGDetailFreeWriter/Source/u16(_:_:bigEndian:)`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+static func u16(_ bytes: [UInt8], _ offset: Int, bigEndian: Bool) -> Int
+```
+
+A 16-bit value in a byte order.
+
+- Parameters:
+  - bytes: The bytes.
+  - offset: Where the value starts; `offset + 2` is within them.
+  - bigEndian: The byte order.
+
+## `DNGDetailFreeWriter/Source/u32(_:_:bigEndian:)`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+static func u32(_ bytes: [UInt8], _ offset: Int, bigEndian: Bool) -> Int
+```
+
+A 32-bit value in a byte order.
+
+- Parameters:
+  - bytes: The bytes.
+  - offset: Where the value starts; `offset + 4` is within them.
+  - bigEndian: The byte order.
+
+## `DNGDetailFreeWriter/Source/walk()`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+mutating func walk() throws(Failure)
+```
+
+Walks every directory reachable from the header.
+
+- Throws: ``Failure`` for anything that can't be walked safely.
+
+## `DNGDetailFreeWriter/SourceDirectory`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+struct SourceDirectory
+```
+
+One directory of the saved file.
+
+## `DNGDetailFreeWriter/SourceDirectory/entries`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+var entries: [SourceEntry]
+```
+
+Its entries, in file order.
+
+## `DNGDetailFreeWriter/SourceDirectory/kind`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+let kind: TIFFDirectory
+```
+
+Its kind.
+
+## `DNGDetailFreeWriter/SourceDirectory/next`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+var next: Int?
+```
+
+The next directory of its chain, by index, or `nil`.
+
+## `DNGDetailFreeWriter/SourceEntry`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+struct SourceEntry
+```
+
+One entry of the saved file.
+
+## `DNGDetailFreeWriter/SourceEntry/blocks`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+var blocks: [Range<Int>]
+```
+
+The image data it points to, for an offsets tag.
+
+## `DNGDetailFreeWriter/SourceEntry/children`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+var children: [Int]
+```
+
+The directories it points to, by index into ``Source/directories``, for a pointer.
+
+## `DNGDetailFreeWriter/SourceEntry/count`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+let count: Int
+```
+
+The number of values.
+
+## `DNGDetailFreeWriter/SourceEntry/tag`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+let tag: UInt16
+```
+
+The tag.
+
+## `DNGDetailFreeWriter/SourceEntry/type`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+let type: Int
+```
+
+The field type.
+
+## `DNGDetailFreeWriter/SourceEntry/value`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+let value: [UInt8]
+```
+
+The value's bytes, in the file's byte order.
+
+## `DNGDetailFreeWriter/asciiType`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+static let asciiType: Int
+```
+
+The ASCII field type.
+
+## `DNGDetailFreeWriter/childKind(of:in:)`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+static func childKind(of tag: UInt16, in directory: TIFFDirectory) -> TIFFDirectory?
+```
+
+The directory a pointer tag leads to, or `nil` if the tag isn't a pointer there, as the
+project's reader follows them (EXIF 3.0, 4.6.3; DNG 1.7, `SubIFDs`).
+
+- Parameters:
+  - tag: The tag.
+  - directory: The directory the tag is in.
+- Returns: The child directory's kind.
+
+## `DNGDetailFreeWriter/copy(of:plan:)`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+static func copy(of dng: Data, plan: MetadataPlan) -> Data?
+```
+
+The copy, or `nil` when it can't be made safely.
+
+- Parameters:
+  - dng: The saved DNG.
+  - plan: The plan of the copy.
+- Returns: The copy's bytes, or `nil`.
+
+## `DNGDetailFreeWriter/dataOffsetTags`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+static let dataOffsetTags: [UInt16 : UInt16]
+```
+
+Offsets of image data, with the tag that holds each one's lengths: `StripOffsets`,
+`TileOffsets` and `JPEGInterchangeFormat` (TIFF 6.0, sections 3, 15 and 22).
+
+## `DNGDetailFreeWriter/longType`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+static let longType: Int
+```
+
+The LONG field type.
+
+## `DNGDetailFreeWriter/maximumDirectories`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+static let maximumDirectories: Int
+```
+
+More directories than any DNG the app writes; a file with more is refused.
+
+## `DNGDetailFreeWriter/maximumFileSize`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+static let maximumFileSize: Int
+```
+
+The largest file a classic TIFF can address: its offsets are 32-bit (TIFF 6.0, section 2).
+
+## `DNGDetailFreeWriter/shortType`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+static let shortType: Int
+```
+
+The SHORT field type.
+
+## `DNGDetailFreeWriter/typeSizes`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+static let typeSizes: [Int : Int]
+```
+
+Bytes per value of each TIFF field type (TIFF 6.0, section 2; type 13, IFD, from TIFF
+Technical Note 1).
+
+## `DNGDetailFreeWriter/write(_:allowlist:maximumFileSize:)`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+static func write(_ dng: Data, allowlist: MetadataAllowlist, maximumFileSize: Int = maximumFileSize) throws(Failure) -> Data
+```
+
+The copy.
+
+- Parameters:
+  - dng: The saved DNG.
+  - allowlist: What the copy may hold: the copy plan's unsigned DNG allowlist.
+  - maximumFileSize: The largest copy allowed. Tests pass a smaller one.
+- Returns: The copy's bytes.
+- Throws: ``Failure`` when the file can't be copied safely.
+
+## `DNGPreviewLayout`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+enum DNGPreviewLayout
+```
+
+Places a JPEG preview in a DNG: one `SubIFDs` entry (`0x014A`) inserted into IFD0, and the
+preview's directory, its values and the JPEG appended at the end of the file.
+
+This is byte-level code that can't be avoided (no system API adds a preview to a DNG it
+didn't write), so it follows AGENTS.md: it is written from TIFF 6.0 (section 2: header, IFDs,
+field types, ascending tag order and word alignment), TIFF Technical Note 2 (`Compression` 7)
+and DNG 1.7 (chapter 3, `SubIFDs` and previews), every read is bounds-checked, the walk is
+capped and visits each directory once, and it is fuzz-tested (`DNGPreviewTests`). It adds and
+changes nothing else: no tag is removed or rewritten, and every offset that points past the new
+entry moves 12 bytes, the entry's size, which keeps every value on its word boundary. The same
+insertion is what `NopeSigning`'s manifest slot makes for the signature, which is applied after
+this and finds the preview's directory through `SubIFDs` like any other.
+
+A file it can't change safely is refused (``Failure``), and the DNG is saved as the camera
+wrote it. Whatever it returns is read back against the allowlist before it is kept.
+
+## `DNGPreviewLayout/Failure`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+enum Failure
+```
+
+Why a file can't take a preview.
+
+## `DNGPreviewLayout/Failure/alreadyHasSubImages`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+case alreadyHasSubImages
+```
+
+IFD0 already has `SubIFDs`: the file already holds a preview or another image.
+
+## `DNGPreviewLayout/Failure/alreadySigned`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+case alreadySigned
+```
+
+IFD0 already has a Content Credentials store: a preview added now would break the
+signature, which must cover it.
+
+## `DNGPreviewLayout/Failure/emptyPreview`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+case emptyPreview
+```
+
+The preview is empty or has no pixels.
+
+## `DNGPreviewLayout/Failure/overlappingData`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+case overlappingData
+```
+
+Two directories, values or pieces of image data share bytes, so a change to one would
+change the other: a value that crosses the insertion point always shares bytes with
+IFD0's own entries.
+
+## `DNGPreviewLayout/Failure/tooLarge`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+case tooLarge
+```
+
+An offset stored as SHORT, the directory's entry count, or the grown file wouldn't
+fit its field.
+
+## `DNGPreviewLayout/Failure/unreadable`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+case unreadable
+```
+
+The bytes aren't a classic TIFF, or a directory or value lies outside the file.
+
+## `DNGPreviewLayout/Layout`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+struct Layout
+```
+
+The parsed file: its byte order, IFD0, every offset field and every byte range a value or
+image data takes.
+
+## `DNGPreviewLayout/Layout/EntryValues`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+struct EntryValues
+```
+
+What one entry gave the directory's walk: offsets of image data, or their lengths.
+
+## `DNGPreviewLayout/Layout/EntryValues/dataOffsetTag`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+let dataOffsetTag: Int?
+```
+
+The tag, when it holds offsets of image data.
+
+## `DNGPreviewLayout/Layout/EntryValues/lengthTag`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+let lengthTag: Int?
+```
+
+The tag, when it holds the lengths of image data.
+
+## `DNGPreviewLayout/Layout/EntryValues/values`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+let values: [Int]
+```
+
+Its SHORT or LONG values, for those two kinds; otherwise none.
+
+## `DNGPreviewLayout/Layout/bigEndian`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+let bigEndian: Bool
+```
+
+Whether the file is big-endian (`MM`).
+
+## `DNGPreviewLayout/Layout/bytes`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+let bytes: [UInt8]
+```
+
+The file.
+
+## `DNGPreviewLayout/Layout/entry(tag:type:count:value:)`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+func entry(tag: Int, type: Int, count: Int, value: Int) -> [UInt8]
+```
+
+One IFD entry in the file's byte order. A SHORT that fits in the entry is written in
+its first two bytes, as TIFF 6.0 requires ("left-justified").
+
+- Parameters:
+  - tag: The tag.
+  - type: The field type.
+  - count: The number of values.
+  - value: The value, or the offset of the values.
+- Returns: 12 bytes.
+
+## `DNGPreviewLayout/Layout/firstDirectory`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+let firstDirectory: Int
+```
+
+Where IFD0 starts.
+
+## `DNGPreviewLayout/Layout/init(bytes:)`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+init(bytes: [UInt8]) throws(Failure)
+```
+
+Reads the header.
+
+- Parameter bytes: The file.
+- Throws: ``Failure/unreadable`` for anything but a classic TIFF header.
+
+## `DNGPreviewLayout/Layout/inserting(preview:width:height:maximumFileSize:)`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+func inserting(preview: [UInt8], width: Int, height: Int, maximumFileSize: Int) throws(Failure) -> [UInt8]
+```
+
+Builds the new file.
+
+- Parameters:
+  - preview: The JPEG.
+  - width: Its width in pixels.
+  - height: Its height in pixels.
+  - maximumFileSize: The largest file allowed.
+- Returns: The file with the entry, the preview's directory and the JPEG.
+- Throws: ``Failure`` if a field overflows.
+
+## `DNGPreviewLayout/Layout/insertionPoint`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+var insertionPoint: Int { get }
+```
+
+The insertion point: after IFD0's entries with a lower tag number than `SubIFDs`.
+
+## `DNGPreviewLayout/Layout/offsets`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+var offsets: [Offset] { get }
+```
+
+Every offset field.
+
+## `DNGPreviewLayout/Layout/previewDirectory(at:jpegLength:width:height:)`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+func previewDirectory(at start: Int, jpegLength: Int, width: Int, height: Int) -> [UInt8]
+```
+
+The preview's directory and its out-of-line value, ready to append; the JPEG follows
+it. Its tags are exactly the preview tags of `MetadataField.catalog`, in ascending
+order: what a JPEG picture needs to open, and nothing about the photo.
+
+- Parameters:
+  - start: Where the directory starts.
+  - jpegLength: The JPEG's length.
+  - width: The preview's width.
+  - height: The preview's height.
+- Returns: The directory's bytes.
+
+## `DNGPreviewLayout/Layout/ranges`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+var ranges: [Range<Int>] { get }
+```
+
+Every out-of-line value and every piece of image data, as byte ranges.
+
+## `DNGPreviewLayout/Layout/u16(_:_:bigEndian:)`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static func u16(_ bytes: [UInt8], _ offset: Int, bigEndian: Bool) -> Int
+```
+
+A 16-bit value in a byte order.
+
+- Parameters:
+  - bytes: The file.
+  - offset: Where the value starts; `offset + 2` is within the file.
+  - bigEndian: The byte order.
+
+## `DNGPreviewLayout/Layout/u32(_:_:bigEndian:)`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static func u32(_ bytes: [UInt8], _ offset: Int, bigEndian: Bool) -> Int
+```
+
+A 32-bit value in a byte order.
+
+- Parameters:
+  - bytes: The file.
+  - offset: Where the value starts; `offset + 4` is within the file.
+  - bigEndian: The byte order.
+
+## `DNGPreviewLayout/Layout/walk()`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+mutating func walk() throws(Failure)
+```
+
+Walks every directory reachable from the header.
+
+- Throws: ``Failure`` for an unreadable directory or value, or an IFD0 that already
+  has `SubIFDs` or a store.
+
+## `DNGPreviewLayout/Offset`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+struct Offset
+```
+
+One offset field somewhere in the file, and the offset it holds.
+
+## `DNGPreviewLayout/Offset/isShort`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+let isShort: Bool
+```
+
+Whether the field is a SHORT (2 bytes) rather than a LONG.
+
+## `DNGPreviewLayout/Offset/position`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+let position: Int
+```
+
+Where the field is.
+
+## `DNGPreviewLayout/Offset/value`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+let value: Int
+```
+
+The offset it holds.
+
+## `DNGPreviewLayout/contentCredentialsTag`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static let contentCredentialsTag: Int
+```
+
+The Content Credentials tag (C2PA 2.2, appendix A.3.3).
+
+## `DNGPreviewLayout/dataOffsetTags`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static let dataOffsetTags: [Int : Int]
+```
+
+Offsets of image data, with the tag that holds each one's length: StripOffsets with
+StripByteCounts, TileOffsets with TileByteCounts, FreeOffsets with FreeByteCounts and
+JPEGInterchangeFormat with its length (TIFF 6.0, sections 3, 15 and 22).
+
+## `DNGPreviewLayout/directoryPointerTags`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static let directoryPointerTags: Set<Int>
+```
+
+Pointer tags whose values are offsets of child directories: SubIFDs, the EXIF, GPS and
+interoperability directories (TIFF 6.0 supplements, EXIF 3.0).
+
+## `DNGPreviewLayout/entrySize`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static let entrySize: Int
+```
+
+The size of one IFD entry, and so how far every later byte moves.
+
+## `DNGPreviewLayout/insert(jpeg:width:height:into:maximumFileSize:)`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static func insert(jpeg: Data, width: Int, height: Int, into dng: Data, maximumFileSize: Int = DNGPreviewLayout.maximumFileSize) throws(Failure) -> Data
+```
+
+Adds a JPEG preview to a DNG.
+
+- Parameters:
+  - jpeg: The preview, a complete JPEG stream.
+  - width: The preview's width, in pixels.
+  - height: The preview's height, in pixels.
+  - dng: The DNG as the camera wrote it.
+- Returns: The DNG with the preview.
+- Throws: ``Failure`` if the file can't take the preview safely.
+  - maximumFileSize: The largest file allowed. Tests pass a smaller one.
+
+## `DNGPreviewLayout/longType`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static let longType: Int
+```
+
+The LONG field type.
+
+## `DNGPreviewLayout/maximumDirectories`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static let maximumDirectories: Int
+```
+
+More directories than any DNG the app writes; a file with more is refused, so a loop or a
+hostile file can't make the walk unbounded.
+
+## `DNGPreviewLayout/maximumFileSize`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static let maximumFileSize: Int
+```
+
+The largest file a classic TIFF can address: its offsets are 32-bit (TIFF 6.0, section 2).
+
+## `DNGPreviewLayout/shortType`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static let shortType: Int
+```
+
+The SHORT and LONG field types (TIFF 6.0, section 2).
+
+## `DNGPreviewLayout/subIFDsTag`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static let subIFDsTag: Int
+```
+
+The `SubIFDs` tag (TIFF-EP; DNG 1.7, chapter 4).
+
+## `DNGPreviewLayout/typeSizes`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static let typeSizes: [Int : Int]
+```
+
+Bytes per value of each TIFF field type (TIFF 6.0, section 2; type 13, IFD, from
+TIFF Technical Note 1).
+
+## `DNGPreviewWriter`
+
+public, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+struct DNGPreviewWriter
+```
+
+Adds a small JPEG preview to a DNG, so Finder, Files and other file browsers can show a
+thumbnail of a RAW file (issue #131; docs/design/release-1.1.md, sections 19 and 40).
+
+The preview is made by the app from the file's own RAW data, with the same ImageIO decoding
+the Last Photo viewer's preview uses (``ImageIOPreviewer``), at most
+`DNGPreviewRules.longestSide` pixels on its longest side, and encoded with the system JPEG
+encoder within `DNGPreviewRules.maximumByteCount`. It is placed by ``DNGPreviewLayout`` in a
+directory of its own, reached through a `SubIFDs` entry in IFD0, the place DNG gives previews
+(DNG 1.7, chapter 3: "reduced resolution (or quality) thumbnails or previews, if any, should
+use NewSubFileType equal to 1"). IFD0 stays where it is and keeps the RAW; the RAW image data
+is not changed, only moved 12 bytes later with everything after the new entry.
+
+Why a `SubIFDs` directory and not a second directory chained after IFD0: measured with
+ImageIO on macOS 27 (2026-11-29, a 256 × 256 test DNG), both are found and used as the file's
+thumbnail, but with a chained directory ImageIO reports that directory's `Compression` (7)
+and `Orientation` as the RAW's own; with `SubIFDs` it reports the RAW's (1). Finder, Files and
+Photos on the devices are device check 19 (docs/plans/1.1.0.md, 4.5 and 7).
+
+The preview is stored in the RAW's own pixel orientation, not turned upright: ImageIO applies
+IFD0's `Orientation` to the preview too (measured as above: an orientation of 6 turned a
+256 × 192 preview into 192 × 256), as DNG applies IFD0's orientation to the whole file.
+
+Honesty: the preview is a processed picture, and the app names it wherever the file's
+contents are listed (What's in This Photo). The RAW is still the same single unprocessed
+frame: the read-back compares its image data with the camera's byte for byte.
+
+Privacy rule: the preview carries no details of its own. Its directory holds only what the
+picture needs to open, and its JPEG only what the system encoder writes to describe a picture
+(`DNGPreviewRules`); the read-back rejects anything else, and the file is then saved without
+the preview (AGENTS.md, "Fail closed"). Nothing is written to disk or cached.
+
+## `DNGPreviewWriter/addingPreview(to:)`
+
+public, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+func addingPreview(to dng: PhotoFile) -> PhotoFile?
+```
+
+The DNG with its preview: at the first of ``longestSides`` whose picture fits the budget at
+one of ``qualities``.
+
+- Parameter dng: The DNG as the camera wrote it.
+- Returns: The same file with the preview added, or `nil` for a HEIF or JPEG, when the RAW
+  can't be decoded, the JPEG doesn't fit the budget at any size and quality, or the file
+  can't take the preview safely (``DNGPreviewLayout/Failure``).
+
+## `DNGPreviewWriter/decodedPicture(of:maximumPixelSize:)`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static func decodedPicture(of data: Data, maximumPixelSize: Int) -> CGImage?
+```
+
+Decodes a DNG's RAW data with ImageIO at a reduced size, in the RAW's own orientation
+(`kCGImageSourceCreateThumbnailWithTransform` off), always from the RAW data itself
+(`kCGImageSourceCreateThumbnailFromImageAlways`), without caching, and draws it into a new
+8-bit sRGB image with none of the file's properties.
+
+- Parameters:
+  - data: The DNG's bytes.
+  - maximumPixelSize: The longest side, in pixels.
+- Returns: The picture, or `nil` if ImageIO can't decode the file.
+
+## `DNGPreviewWriter/encoded(_:maximumByteCount:)`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static func encoded(_ image: CGImage, maximumByteCount: Int = DNGPreviewRules.maximumByteCount) -> Data?
+```
+
+The picture as a JPEG within the size budget, at the first of ``qualities`` that fits, or
+`nil` when none fits or the encoder fails. The encoder embeds no thumbnail.
+
+- Parameters:
+  - image: The picture.
+  - maximumByteCount: The budget, in bytes. Tests pass a smaller one.
+- Returns: The JPEG's bytes.
+
+## `DNGPreviewWriter/init()`
+
+public, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+init()
+```
+
+Creates the app's writer, which decodes with ImageIO.
+
+## `DNGPreviewWriter/init(picture:maximumByteCount:)`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+init(picture: @escaping @Sendable (Data, Int) -> CGImage?, maximumByteCount: Int = DNGPreviewRules.maximumByteCount)
+```
+
+Creates a writer with another decoder.
+
+- Parameters:
+  - picture: Decodes a DNG's bytes to a picture of at most the given longest side.
+  - maximumByteCount: The JPEG's budget, in bytes.
+
+## `DNGPreviewWriter/longestSides`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static let longestSides: [Int]
+```
+
+The longest sides tried in turn, in pixels: the design's 1024, then 768 when no quality
+fits the budget at 1024 (the owner, 2026-11-30; provisional until device check 19).
+
+## `DNGPreviewWriter/maximumByteCount`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+let maximumByteCount: Int
+```
+
+The most the preview's JPEG may take, in bytes: `DNGPreviewRules.maximumByteCount`; tests
+pass a smaller one.
+
+## `DNGPreviewWriter/picture`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+let picture: @Sendable (Data, Int) -> CGImage?
+```
+
+Decodes a DNG to the preview's picture, at most a given number of pixels on its longest
+side, or `nil` when it can't. Tests pass a fake: ImageIO doesn't decode a hand-built DNG
+in the Simulator.
+
+## `DNGPreviewWriter/qualities`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+static let qualities: [Double]
+```
+
+The JPEG qualities tried in turn at each size (`kCGImageDestinationLossyCompressionQuality`,
+0 to 1), until one fits the size budget. Provisional values for a picture shown at
+thumbnail size (the owner, 2026-11-30), until device check 19 records the sizes they give.
+
+## `DetailFreeCopyWriter`
+
+public, declared in `Sources/NopeDevelop/DetailFreeCopyWriter.swift`
+
+```swift
+struct DetailFreeCopyWriter
+```
+
+Writes the copy without optional details of a saved file (issue #132;
+docs/design/release-1.1.md, 7.4): the same picture, byte for byte, with only the details of
+the copy's plan.
+
+- A HEIF or JPEG goes through ImageIO's lossless metadata copy,
+  `CGImageDestinationCopyImageSource`, which writes new metadata around the unchanged coded
+  picture ("CGImageDestinationCopyImageSource(_:_:_:_:)": "without recompressing the image
+  data"). The new metadata is built from the allowlist: the plan's property dictionary
+  (``MetadataPlan/properties(for:from:orientation:)``) from the saved file's own properties,
+  replacing everything else (`kCGImageDestinationMergeMetadata` false), with GPS and XMP
+  excluded.
+- A HEIF then has its XMP item removed (``HEIFXMPRemoval``), because the system copy keeps it.
+- A DNG is rewritten around its unchanged image data by `DNGDetailFreeWriter`; ImageIO can't
+  write DNG.
+
+The copy is never trusted: ``PhotoSaver`` reads it back, checks its image data and accounts
+for every byte before anything is shared (AGENTS.md, "Fail closed").
+
+What the system copy keeps and drops, measured on the iOS 27.2 Simulator and macOS 27.2
+(2026-12-05), with files made by ``PhotoEncoder`` from ``MetadataPlan`` properties with every
+detail on (location, dates with sub-seconds and time zone, camera and lens, exposure, the app
+and system versions, name and copyright), and with Remove All Optional Details:
+- JPEG: the `APP1` EXIF segment (734 bytes with every detail on) is replaced by one with only
+  the new metadata (100 bytes), and the GPS tags go; the `APP13` (Photoshop/IPTC) segment the
+  encoder writes is dropped; the `JFIF` and `ICC_PROFILE` segments stay; the image segments
+  (tables, frame header, restart interval, scan data) are unchanged, byte for byte.
+- HEIF: the `Exif` item is replaced by the new metadata and every `hvc1` tile, the `grid`
+  descriptor and the item properties (`ipco`) are unchanged, byte for byte, including a
+  4032 × 3024 tiled picture; the boxes stay `ftyp`, `meta` (`hdlr`, `dinf`, `pitm`, `iinf`,
+  `iref`, `iprp`, `iloc`), `mdat`. But the XMP (`mime`) item the encoder writes for the date,
+  software, name and copyright mirrors is kept whatever the options say
+  (`kCGImageMetadataShouldExcludeXMP`, merge on or off), and on macOS ImageIO then reports
+  its date and software as properties of the copy. Hence ``HEIFXMPRemoval``. The read-back
+  accepts every ImageIO key of both copies once the XMP item is gone.
+
+## `DetailFreeCopyWriter/detailFreeCopy(of:plan:)`
+
+public, declared in `Sources/NopeDevelop/DetailFreeCopyWriter.swift`
+
+```swift
+func detailFreeCopy(of file: PhotoFile, plan: MetadataPlan) -> PhotoFile?
+```
+
+The copy without optional details of a saved file.
+
+- Parameters:
+  - file: The saved file, as it was added to Photos.
+  - plan: The plan of the copy (``ShareWithoutDetails/settings(from:)``).
+- Returns: The copy, unsigned and with the saved file's ``PhotoFile/isProcessedByDevice``,
+  or `nil` when the system can't copy it or the result can't be cleaned safely.
+
+## `DetailFreeCopyWriter/init()`
+
+public, declared in `Sources/NopeDevelop/DetailFreeCopyWriter.swift`
+
+```swift
+init()
+```
+
+Creates a writer.
+
+## `DetailFreeCopyWriter/metadata(from:)`
+
+internal, declared in `Sources/NopeDevelop/DetailFreeCopyWriter.swift`
+
+```swift
+static func metadata(from properties: [String : Any]) -> CGImageMetadata?
+```
+
+The plan's property dictionary as image metadata, for the system copy.
+
+- Parameter properties: A dictionary from ``MetadataPlan/properties(for:from:orientation:)``:
+  the top-level orientation and the `{TIFF}`, `{Exif}`, `{GPS}` and other dictionaries.
+- Returns: The metadata, or `nil` when a value can't be expressed as image metadata or a
+  top-level key other than the orientation is present (fail closed: a value that can't be
+  written as given is never written some other way).
+
+## `DetailFreeCopyWriter/systemCopy(of:format:plan:)`
+
+internal, declared in `Sources/NopeDevelop/DetailFreeCopyWriter.swift`
+
+```swift
+static func systemCopy(of data: Data, format: PhotoFormat, plan: MetadataPlan) -> Data?
+```
+
+Copies a HEIF or JPEG with ImageIO's lossless metadata copy and the plan's metadata in
+place of the file's.
+
+- Parameters:
+  - data: The saved file.
+  - format: Its format, HEIF or JPEG.
+  - plan: The plan of the copy.
+- Returns: The copy, or `nil` when ImageIO can't read the file as one picture, the plan's
+  metadata can't be expressed, or the copy fails.
+
 ## `EncodingSettings`
 
 public, declared in `Sources/NopeDevelop/EncodingSettings.swift`
@@ -228,6 +1745,213 @@ let typeIdentifier: String
 ```
 
 The uniform type identifier passed to `CGImageDestinationCreateWithData`.
+
+## `HEIFXMPRemoval`
+
+internal, declared in `Sources/NopeDevelop/DetailFreeCopyWriter.swift`
+
+```swift
+enum HEIFXMPRemoval
+```
+
+Removes the XMP item from a HEIF file that ImageIO's metadata copy wrote (issue #132).
+
+Privacy rule (AGENTS.md, "Prevention first"): metadata is removed through system APIs, never
+by editing bytes, and byte-level code that can't be avoided is fuzzed. This is that case:
+`CGImageDestinationCopyImageSource` keeps a HEIF's XMP (`mime`) item whatever its options say
+(measured; see ``DetailFreeCopyWriter``), and no other system API changes a HEIF's metadata
+without encoding the picture again. So this pass removes the item: its `infe` entry, its
+`iloc` entry, every `iref` reference from or to it, its `ipma` entry and its bytes. Every
+other box is copied as it is; `mdat` is rebuilt from the remaining items' extents in `iloc`
+order, and `iloc` is written again with the same field sizes and the new offsets. Nothing in
+the picture's items or properties changes.
+
+It refuses (`nil`) anything it isn't sure about: a layout ``HEIFLayout`` can't read, a top-level
+box other than `ftyp`, `meta` and one `mdat`, an XMP item stored in `idat`, an extent outside
+`mdat`, extent indexes, a reference or association table that doesn't fill its box exactly,
+and an offset or size that doesn't fit its field. The copy is then not shared, and the share
+step says why. Whatever it returns is read back and accounted for before it is shared.
+
+## `HEIFXMPRemoval/associations(_:_:removing:)`
+
+internal, declared in `Sources/NopeDevelop/DetailFreeCopyWriter.swift`
+
+```swift
+static func associations(_ bytes: [UInt8], _ ipma: HEIFLayout.Box, removing removed: Set<Int>) -> [[UInt8]]?
+```
+
+The entries of an `ipma` box, except the removed items'.
+
+- Parameters:
+  - bytes: The file.
+  - ipma: The `ipma` box.
+  - removed: The IDs of the items to remove.
+- Returns: Each remaining entry's bytes, or `nil` when the entries don't fill the box
+  exactly.
+
+## `HEIFXMPRemoval/bigEndian(_:size:)`
+
+internal, declared in `Sources/NopeDevelop/DetailFreeCopyWriter.swift`
+
+```swift
+static func bigEndian(_ value: Int, size: Int) -> [UInt8]
+```
+
+A big-endian field holding a value known to fit.
+
+- Parameters:
+  - value: The value.
+  - size: The field's size in bytes, 0 to 8.
+- Returns: The bytes: the value's lowest `size` bytes.
+
+## `HEIFXMPRemoval/box(_:_:)`
+
+internal, declared in `Sources/NopeDevelop/DetailFreeCopyWriter.swift`
+
+```swift
+static func box(_ type: String, _ payload: [UInt8]) -> [UInt8]
+```
+
+A box with a 32-bit size. The caller has checked that the size fits.
+
+- Parameters:
+  - type: The four-character type.
+  - payload: Everything after the header.
+- Returns: The box.
+
+## `HEIFXMPRemoval/field(_:size:)`
+
+internal, declared in `Sources/NopeDevelop/DetailFreeCopyWriter.swift`
+
+```swift
+static func field(_ value: Int, size: Int) -> [UInt8]?
+```
+
+A big-endian field, or `nil` when the value doesn't fit.
+
+- Parameters:
+  - value: The value, not negative.
+  - size: The field's size in bytes, 0 to 8. A field of size 0 holds only 0.
+- Returns: The bytes, or `nil`.
+
+## `HEIFXMPRemoval/itemInfo(_:_:layout:removing:)`
+
+internal, declared in `Sources/NopeDevelop/DetailFreeCopyWriter.swift`
+
+```swift
+static func itemInfo(_ bytes: [UInt8], _ iinf: HEIFLayout.Box, layout: HEIFLayout, removing removed: Set<Int>) -> [UInt8]
+```
+
+`iinf` without the removed items' entries, with its count lowered.
+
+- Parameters:
+  - bytes: The file.
+  - iinf: The `iinf` box, already read by ``HEIFLayout``.
+  - layout: The file's layout, with the entries.
+  - removed: The IDs of the items to remove.
+- Returns: The new box.
+
+## `HEIFXMPRemoval/locations(_:_:header:newOffsets:)`
+
+internal, declared in `Sources/NopeDevelop/DetailFreeCopyWriter.swift`
+
+```swift
+static func locations(_ layout: HEIFLayout, _ kept: [HEIFLayout.Location], header: [UInt8], newOffsets: [Int : [Int]]) -> [UInt8]?
+```
+
+The rewritten `iloc` box: the same field sizes, the remaining items in order, the new
+offsets of the items in `mdat`, and the `idat` items' offsets unchanged.
+
+- Parameters:
+  - layout: The file's layout.
+  - kept: The remaining items' locations.
+  - header: The original box's version and flags.
+  - newOffsets: For each item in `mdat`, the new file offset of each extent.
+- Returns: The box, or `nil` when an offset doesn't fit its field.
+
+## `HEIFXMPRemoval/locationsSize(_:_:)`
+
+internal, declared in `Sources/NopeDevelop/DetailFreeCopyWriter.swift`
+
+```swift
+static func locationsSize(_ format: HEIFLayout.LocationFormat, _ kept: [HEIFLayout.Location]) -> Int
+```
+
+The size of the rewritten `iloc` box, which depends only on its field sizes and the
+remaining items, not on the offsets.
+
+- Parameters:
+  - format: The field sizes.
+  - kept: The remaining items' locations.
+- Returns: The size in bytes.
+
+## `HEIFXMPRemoval/mediaData(_:layout:mdat:kept:)`
+
+internal, declared in `Sources/NopeDevelop/DetailFreeCopyWriter.swift`
+
+```swift
+static func mediaData(_ bytes: [UInt8], layout: HEIFLayout, mdat: HEIFLayout.Box, kept: [HEIFLayout.Location]) -> ([UInt8], [Int : [Int]])?
+```
+
+The new `mdat` payload: the extents of the remaining items stored in the file, in `iloc`
+order, and where each extent starts in it.
+
+- Parameters:
+  - bytes: The file.
+  - layout: Its layout.
+  - mdat: The file's one `mdat` box.
+  - kept: The remaining items' locations.
+- Returns: The payload and, for each item stored in the file, the offset of each of its
+  extents in the payload; or `nil` when an extent isn't inside `mdat`'s payload.
+
+## `HEIFXMPRemoval/properties(_:_:removing:)`
+
+internal, declared in `Sources/NopeDevelop/DetailFreeCopyWriter.swift`
+
+```swift
+static func properties(_ bytes: [UInt8], _ iprp: HEIFLayout.Box, removing removed: Set<Int>) -> [UInt8]?
+```
+
+`iprp` with its `ipma` entries for the removed items left out. `ipco` and any other box
+are copied as they are.
+
+- Parameters:
+  - bytes: The file.
+  - iprp: The `iprp` box.
+  - removed: The IDs of the items to remove.
+- Returns: The new box, or `nil` when an `ipma` doesn't hold exactly its entries.
+
+## `HEIFXMPRemoval/references(_:_:removing:)`
+
+internal, declared in `Sources/NopeDevelop/DetailFreeCopyWriter.swift`
+
+```swift
+static func references(_ bytes: [UInt8], _ iref: HEIFLayout.Box, removing removed: Set<Int>) -> [UInt8]?
+```
+
+`iref` without references from or to the removed items: a reference box whose source is
+removed goes, and so does one left with no target.
+
+- Parameters:
+  - bytes: The file.
+  - iref: The `iref` box.
+  - removed: The IDs of the items to remove.
+- Returns: The new box, or `nil` when its version isn't 0 or 1, or a reference box
+  doesn't hold exactly its source, count and targets.
+
+## `HEIFXMPRemoval/removingXMP(from:)`
+
+internal, declared in `Sources/NopeDevelop/DetailFreeCopyWriter.swift`
+
+```swift
+static func removingXMP(from bytes: [UInt8]) -> Data?
+```
+
+The file without its XMP items.
+
+- Parameter bytes: A HEIF file.
+- Returns: The file without any `mime` item, the same bytes when it has none, or `nil`
+  when it can't be rewritten safely.
 
 ## `ImageIOPreviewer`
 
@@ -865,6 +2589,36 @@ local tone mapping turned off; issue #1, "Formats") and encoded with the system 
 (``PhotoEncoder``, ``EncodingSettings``). The new file's metadata is built by
 `MetadataPlan` from the DNG's own properties, which already passed through the allowlist
 at capture, and its orientation is 1 (up) because the rendered image is upright.
+
+## `RAWDeveloper/addingPreview(to:)`
+
+public, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+func addingPreview(to dng: PhotoFile) -> PhotoFile?
+```
+
+The DNG with its preview for file browsers, made by ``DNGPreviewWriter``: the developer
+that develops the HEIF and JPEG copies also gives the DNG its preview, so every save
+pipeline that develops with it, the Lock Screen camera's included, saves DNGs with one.
+
+- Parameter dng: The DNG as the camera wrote it.
+- Returns: The file with the preview, or `nil` when none can be made.
+
+## `RAWDeveloper/detailFreeCopy(of:plan:)`
+
+public, declared in `Sources/NopeDevelop/DetailFreeCopyWriter.swift`
+
+```swift
+func detailFreeCopy(of file: PhotoFile, plan: MetadataPlan) -> PhotoFile?
+```
+
+The copy without optional details, written by ``DetailFreeCopyWriter``.
+
+- Parameters:
+  - file: The saved file.
+  - plan: The plan of the copy.
+- Returns: The copy, or `nil`.
 
 ## `RAWDeveloper/develop(_:to:look:metadata:)`
 
