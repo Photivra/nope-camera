@@ -35,6 +35,65 @@ extension SimulatedDeveloper: DNGPreviewing {
     }
 }
 
+/// Makes the simulated copy without optional details (issue #132): the placeholder bytes followed
+/// by ``copyMarker``, which ``SimulatedReadBack`` reports with only the tags a file needs. The
+/// launch argument `-NopeSimulatedShare <condition>` simulates the conditions the share's UI tests
+/// need (``SimulatedShare``). `NopeDevelopTests` and `NopeSigningTests` cover the real writer.
+extension SimulatedDeveloper: DetailFreeCopying {
+    /// The bytes appended to a simulated copy.
+    static let copyMarker = Data(" copy".utf8)
+
+    /// The bytes appended to a simulated copy that fails the read-back.
+    static let leakingCopyMarker = Data(" leaking copy".utf8)
+
+    /// The copy, after the simulated condition's delay, or `nil` when the condition is
+    /// ``SimulatedShare/fails``.
+    func detailFreeCopy(of file: PhotoFile, plan: MetadataPlan) -> PhotoFile? {
+        let condition = SimulatedShare.condition
+        if condition == .slow { Thread.sleep(forTimeInterval: SimulatedShare.slowSeconds) }
+        switch condition {
+        case .fails: return nil
+        case .readBackFails: return PhotoFile(format: file.format, data: file.data + Self.leakingCopyMarker)
+        case .slow, nil: return PhotoFile(format: file.format, data: file.data + Self.copyMarker)
+        }
+    }
+
+    /// The simulated check of a copy's image data: the copy is the saved bytes with a marker.
+    /// The files aren't images, so `CopyImageData` can't walk them.
+    ///
+    /// - Parameters:
+    ///   - saved: The saved file.
+    ///   - copy: The copy.
+    /// - Returns: Whether the copy begins with the saved file's bytes.
+    @Sendable static func copyImageDataMatches(saved: PhotoFile, copy: PhotoFile) -> Bool {
+        copy.data.starts(with: saved.data)
+    }
+}
+
+/// The share conditions the UI tests simulate: `-NopeSimulatedShare slow`, `fails` or
+/// `readBackFails`.
+enum SimulatedShare: String {
+    /// The copy takes ``slowSeconds``, so "Making the copy…" stays on screen.
+    case slow
+    /// The copy can't be made (string 239).
+    case fails
+    /// The copy fails the read-back (string 34).
+    case readBackFails
+
+    /// The launch argument: `-NopeSimulatedShare`.
+    static let argument = "-NopeSimulatedShare"
+
+    /// How long a slow copy takes: long enough for a UI test to see and audit the state.
+    static let slowSeconds: TimeInterval = 6
+
+    /// The condition in the launch arguments, or `nil` for none.
+    static var condition: SimulatedShare? {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: argument), index + 1 < arguments.count else { return nil }
+        return SimulatedShare(rawValue: arguments[index + 1])
+    }
+}
+
 /// Reports a clean file for the first-launch settings, or one with a simulated future system
 /// tag, so the UI tests can show both the saved and the rejected states.
 struct SimulatedReadBack: MetadataReading {
@@ -58,10 +117,25 @@ struct SimulatedReadBack: MetadataReading {
             tags = [0x828D, 0x828E, 0xC612, 0xC621].map { MetadataInventory.Tag(directory: .primary, tag: $0) }
             tags.append(MetadataInventory.Tag(directory: .primary, tag: 0xC614, text: MetadataPlan.genericUniqueCameraModel))
         }
+        let previewed = SimulatedCaptureBackend.placeholderPhotoData + SimulatedDeveloper.previewBytes
+        // A simulated copy without optional details (issue #132) holds only the tags a file
+        // needs; a leaking one also holds the future tag, so it fails.
+        for saved in [SimulatedCaptureBackend.placeholderPhotoData, previewed] {
+            let isLeaking = file.data == saved + SimulatedDeveloper.leakingCopyMarker
+            if file.data == saved + SimulatedDeveloper.copyMarker || isLeaking {
+                if isLeaking { tags.append(MetadataInventory.Tag(directory: .primary, tag: Self.futureSystemTag)) }
+                let hasPreview = file.format == .raw && saved == previewed
+                return MetadataReadBack(
+                    file: MetadataFileReader.Result(
+                        inventory: MetadataInventory(
+                            tags: tags + (hasPreview ? Self.previewTags : []), previews: hasPreview ? [Self.preview] : []),
+                        rawImageData: file.format == .raw ? SimulatedCaptureBackend.placeholderPhotoData : nil),
+                    imageIOKeys: [], image: file.format == .raw ? nil : Self.processedImage)
+            }
+        }
         if let fullTags {
             tags = fullTags.tags(for: file.format, replacing: tags)
         }
-        let previewed = SimulatedCaptureBackend.placeholderPhotoData + SimulatedDeveloper.previewBytes
         let hasPreview = file.format == .raw && file.data == previewed
         if hasPreview { tags += Self.previewTags }
         // A file that isn't the placeholder was changed by a breaking signer: it fails.

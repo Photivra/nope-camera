@@ -93,6 +93,14 @@
       "comment" : "Detail of the Fast burst speed in the Burst menu. It makes no claim about a rate.",
       "extractionState" : "manual"
     },
+    "As Saved" : {
+      "comment" : "When Sharing choice and the row's value: Share… in nope. shares the file as it was saved, with every detail and its signature (issue #132). The default. Draft wording for the string review.",
+      "extractionState" : "manual"
+    },
+    "Ask Each Time" : {
+      "comment" : "When Sharing choice and the row's value: Share… in nope. asks each time whether to share the file as saved or a copy without optional details (issue #132). Draft wording for the string review.",
+      "extractionState" : "manual"
+    },
     "Auto and manual" : {
       "comment" : "Title of page 6 of the how-to-use guide: full auto and the manual controls. A heading.",
       "extractionState" : "manual"
@@ -281,6 +289,10 @@
       "comment" : "Button beside the Night Mode search field: ends the search and closes the keyboard. Use the word iOS shows beside its own search fields (issue #88).",
       "extractionState" : "manual"
     },
+    "Choose one to continue." : {
+      "comment" : "Under the dimmed Continue button of the share step before an option is chosen, and its VoiceOver hint (issue #132, string 240).",
+      "extractionState" : "manual"
+    },
     "Clear text" : {
       "comment" : "VoiceOver and Voice Control name of the button in the Night Mode search field that empties it. Use the name iOS gives the same button in its search fields (issue #88).",
       "extractionState" : "manual"
@@ -397,6 +409,18 @@
       "comment" : "VoiceOver hint of the Shutter Sound row on the Accessibility page: choosing it shows the Shutter Sound switch in Settings › Camera (issue #128). Shutter Sound and Settings are names in the app; use their translations.",
       "extractionState" : "manual"
     },
+    "Search keywords: Neutral File Names" : {
+      "comment" : "Settings search keywords for Neutral File Names, separated by commas. Not shown on screen: list the words people in your language would type to find how files are named (issue #133).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "name, file name, filename, random, rename"
+          }
+        }
+      }
+    },
     "Search keywords: Shutter Sound" : {
       "comment" : "Settings search keywords for the Shutter Sound switch, separated by commas. Not shown on screen: list the words people in your language would type to make photos silent or to hear the shutter (issue #128).",
       "extractionState" : "manual",
@@ -421,8 +445,28 @@
         }
       }
     },
+    "Search keywords: When Sharing" : {
+      "comment" : "Settings search keywords for When Sharing, separated by commas. Not shown on screen: list the words people in your language would type to find how to share a photo without its details (issue #132). AirDrop is Apple's name; keep it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "share, sharing, send, export, details, metadata, location, strip, remove, clean, AirDrop"
+          }
+        }
+      }
+    },
     "Sends your settings to the Lock Screen camera again." : {
       "comment" : "VoiceOver hint of the Try Again button on the Lock Screen camera notice in Settings (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS.",
+      "extractionState" : "manual"
+    },
+    "Share a Copy" : {
+      "comment" : "Title of the share step, where the person chooses what to share (issue #132, string 108).",
+      "extractionState" : "manual"
+    },
+    "Share…" : {
+      "comment" : "Button in the Last Photo viewer that shares the photo shown, as the When Sharing setting says (issue #132, string 104).",
       "extractionState" : "manual"
     },
     "Shutter Sound" : {
@@ -471,6 +515,10 @@
     },
     "Tap Q to open the Quick Menu. Its last tile, Appearance, changes the app's colors. Everything else is in Settings." : {
       "comment" : "Page 8 of the how-to-use guide. Q is the letter on the button, the same in every language; Quick Menu is the button's name; Appearance is the name of the Quick Menu's last tile, which opens the color themes: use the same translation; Settings is the app's settings screen. Describe Q only as a button that opens the menu.",
+      "extractionState" : "manual"
+    },
+    "When Sharing" : {
+      "comment" : "Settings › Privacy row, its page title and its Voice Control name: what Share… in nope. shares, the file as saved or a copy without optional details (issue #132). A name in nope.'s Settings. Draft wording for the string review.",
       "extractionState" : "manual"
     },
     "Where the lens allows, exposure and white balance are held at the first frame, so the frames match." : {
@@ -1483,6 +1531,10 @@
     },
     "With Keep Screen On, the screen dims after this long without a touch or photo." : {
       "comment" : "Note under the Dim After menu in Settings › Screen. It begins with where the setting is used (Keep Screen On, the switch above it; use its translation). Draft wording for the Honesty review (issue #119).",
+      "extractionState" : "manual"
+    },
+    "Without Optional Details" : {
+      "comment" : "When Sharing choice and the row's value: Share… in nope. shares a copy with the optional details removed (issue #132). \"Optional details\" are the details people choose on the Details in Each Photo page; use the same words. Draft wording for the string review.",
       "extractionState" : "manual"
     },
     "Zoomed in." : {
@@ -4149,6 +4201,114 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "close-up, macro, close, near, blurry, soft, lens"
+          }
+        }
+      }
+    },
+    "What This Measures" : {
+      "comment" : "Light Meter page: heading over what the meter measures and its limits.",
+      "extractionState" : "manual"
+    },
+    "at ISO 100 · reflected light" : {
+      "comment" : "Light Meter page, under the exposure value: the value is given for ISO 100 and measures the light reflected from the scene.",
+      "extractionState" : "manual"
+    },
+    "Held" : {
+      "comment" : "Light Meter page: beside the exposure value while Hold keeps it.",
+      "extractionState" : "manual"
+    },
+    "Hold" : {
+      "comment" : "Light Meter page: button that keeps the current reading on the page.",
+      "extractionState" : "manual"
+    },
+    "Resume" : {
+      "comment" : "Light Meter page: button that returns from a held reading to the live one.",
+      "extractionState" : "manual"
+    },
+    "Now" : {
+      "comment" : "Light Meter page, For This Photo: the row with the shutter, ISO and meter offset the camera uses now.",
+      "extractionState" : "manual"
+    },
+    "For This Photo" : {
+      "comment" : "Light Meter page: heading over the values that would bring this photo's exposure to the meter.",
+      "extractionState" : "manual"
+    },
+    "Each line changes one manual value so the meter reads 0. A value this lens can't reach is shown without Use." : {
+      "comment" : "Light Meter page: footer under the suggestions of For This Photo. Use is the button on each line.",
+      "extractionState" : "manual"
+    },
+    "Use" : {
+      "comment" : "Light Meter page: button that sets the suggested manual value.",
+      "extractionState" : "manual"
+    },
+    "Film or Sensor ISO" : {
+      "comment" : "Light Meter page, For Another Camera: picker for the ISO of the film or the other camera's sensor.",
+      "extractionState" : "manual"
+    },
+    "Calculate" : {
+      "comment" : "Light Meter page, For Another Camera: the choice of which value is worked out, Shutter or Aperture.",
+      "extractionState" : "manual"
+    },
+    "For Another Camera" : {
+      "comment" : "Light Meter page: heading over the settings worked out for another camera or a film camera from this reading.",
+      "extractionState" : "manual"
+    },
+    "Nearest third of a stop. Exact: %@." : {
+      "comment" : "Light Meter page, For Another Camera: under the worked-out value, which is rounded to the nearest third of a stop; then the exact value, such as 1/29.9 s or f/5.53.",
+      "extractionState" : "manual"
+    },
+    "Light Meter" : {
+      "comment" : "Row in Pro Tools, and the title of the page it opens: a reflected-light meter that uses the camera's own exposure reading.",
+      "extractionState" : "manual"
+    },
+    "%@ · ISO %@ · %@" : {
+      "comment" : "Light Meter page, For This Photo, the Now row: the shutter time, the ISO and how far the exposure is from the meter in stops, such as 1/250 s · ISO 400 · +1.3.",
+      "extractionState" : "manual"
+    },
+    "%@ at ISO %@" : {
+      "comment" : "Light Meter page, For This Photo: a suggested shutter time, with the ISO kept, such as 1/640 s at ISO 400.",
+      "extractionState" : "manual"
+    },
+    "ISO %@ at %@" : {
+      "comment" : "Light Meter page, For This Photo: a suggested ISO, with the shutter time kept, such as ISO 160 at 1/250 s.",
+      "extractionState" : "manual"
+    },
+    "%@ at %@ · ISO %@" : {
+      "comment" : "Light Meter page, For This Photo: a suggested aperture, with the shutter time and ISO kept, such as f/2.8 at 1/250 s · ISO 400.",
+      "extractionState" : "manual"
+    },
+    "Use %@" : {
+      "comment" : "VoiceOver name of a Use button on the Light Meter page: sets the suggested value, spoken in full, such as Use 1/640 second or Use ISO 160.",
+      "extractionState" : "manual"
+    },
+    "Matches the meter" : {
+      "comment" : "VoiceOver for the meter scale on the camera when the exposure matches the camera's meter, within a sixth of a stop.",
+      "extractionState" : "manual"
+    },
+    "Meter, %@ stops over" : {
+      "comment" : "VoiceOver for the meter scale on the camera: the exposure is brighter than the camera's meter by a number of stops, with one decimal, such as 1.3.",
+      "extractionState" : "manual"
+    },
+    "Meter, %@ stops under" : {
+      "comment" : "VoiceOver for the meter scale on the camera: the exposure is darker than the camera's meter by a number of stops, with one decimal, such as 2.0.",
+      "extractionState" : "manual"
+    },
+    "%@ second" : {
+      "comment" : "VoiceOver: a fraction of a second as a shutter time, such as 1/640 second. The fraction is written as on a camera.",
+      "extractionState" : "manual"
+    },
+    "%@ s" : {
+      "comment" : "A shutter time that is a fraction of a second, such as 1/640 s. s is the symbol for seconds.",
+      "extractionState" : "manual"
+    },
+    "Light Meter exposure value" : {
+      "comment" : "Light Meter: the scene's exposure value, such as EV 8.9. EV means exposure value; the number has one decimal.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EV %@"
           }
         }
       }

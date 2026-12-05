@@ -16,6 +16,11 @@ import SwiftUI
 ///   (``KeptTopInset/knowsInsetWithStatusBar``), so on a device whose safe area shrinks when the
 ///   bar hides, the first layout of Start in Clean View and the first after a turn in clean view
 ///   keep the bar for the one layout that measures it.
+/// - Night Mode never shows the bar to measure it, so no pixel that isn't red appears: after a
+///   turn or a resize to a window size not measured yet it borrows the inset measured with the
+///   bar in a window of the same height class (``KeptTopInset/insetWithStatusBar(borrowing:)``).
+///   The first layout after the app starts still measures it, as the launch screen shows the
+///   system's bar.
 /// - A sheet over the screen doesn't set the bars itself; on iPhone the system keeps the
 ///   screen's choice while a sheet is over it (`SystemBarsUITests`).
 struct SystemBarsModifier: ViewModifier {
@@ -25,8 +30,9 @@ struct SystemBarsModifier: ViewModifier {
     /// The battery for the night status, or `nil` when unknown.
     let battery: BatteryReading?
 
-    /// The top inset kept while the status bar is hidden.
-    @State private var keptTopInset = KeptTopInset()
+    /// The top inset kept while the status bar is hidden. A screen starts with the insets the
+    /// screens before it measured with the bar to borrow (``MeasuredStatusBarInsets``).
+    @State private var keptTopInset = KeptTopInset(borrowableInsets: MeasuredStatusBarInsets.last)
 
     /// The horizontal size class, to tell a phone's window from an iPad's for the night status.
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -40,12 +46,13 @@ struct SystemBarsModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             // The kept inset: what the hidden bar took from the safe area, given back.
-            .safeAreaPadding(.top, CGFloat(keptTopInset.extraInset))
+            .safeAreaPadding(.top, CGFloat(keptTopInset.extraInset(borrowing: borrowsInset)))
             .overlay(alignment: .top) {
                 // Only once the bar is hidden, so the time is never shown twice: while the bar
                 // stays for the layout that measures its inset, the band is still the system's.
                 if showsNightStatus {
-                    NightStatusIndicator(battery: battery, bandHeight: CGFloat(keptTopInset.keptInset), isPhone: isPhoneWindow)
+                    NightStatusIndicator(
+                        battery: battery, bandHeight: CGFloat(keptTopInset.keptInset(borrowing: borrowsInset)), isPhone: isPhoneWindow)
                         .ignoresSafeArea(edges: .top)
                         .transition(.opacity)
                 }
@@ -61,13 +68,23 @@ struct SystemBarsModifier: ViewModifier {
                         height: Double(proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom)),
                     top: Double(proxy.safeAreaInsets.top))
             } action: { measured in
-                keptTopInset.update(windowSize: measured.size, inset: measured.top, isStatusBarHidden: hidesStatusBar)
+                keptTopInset.update(
+                    windowSize: measured.size, inset: measured.top, isStatusBarHidden: hidesStatusBar,
+                    isCompactHeight: verticalSizeClass == .compact)
+                MeasuredStatusBarInsets.last = keptTopInset.borrowableInsets
             }
     }
 
-    /// Whether the status bar is hidden now: the rule hides it and its inset is known.
+    /// Whether the status bar is hidden now: the rule hides it and its inset is known, or, in
+    /// Night Mode, borrowed.
     private var hidesStatusBar: Bool {
-        bars.hidesStatusBar && keptTopInset.knowsInsetWithStatusBar
+        keptTopInset.hidesStatusBar(bars)
+    }
+
+    /// Whether a window size not measured yet borrows the inset of another of the same height
+    /// class instead of showing the bar to measure it (``KeptTopInset/borrows(for:)``).
+    private var borrowsInset: Bool {
+        KeptTopInset.borrows(for: bars)
     }
 
     /// Whether Night Mode's time and battery are drawn now: the rule draws them and the status
@@ -81,6 +98,17 @@ struct SystemBarsModifier: ViewModifier {
     private var isPhoneWindow: Bool {
         !CameraLayout.isRegularSize(horizontal: horizontalSizeClass, vertical: verticalSizeClass)
     }
+}
+
+/// The top insets the app's screens last measured with the status bar showing, for each height
+/// class (``KeptTopInset/borrowableInsets``). Each screen keeps its own ``KeptTopInset``, so a
+/// screen opened in Night Mode (the Last Photo viewer over the camera) would start with nothing
+/// to borrow and show the system's bar for the one layout that measures it; it starts with these
+/// instead. Kept only while the app runs.
+@MainActor
+private enum MeasuredStatusBarInsets {
+    /// The insets, in points, by height class (`true`: vertically compact).
+    static var last: [Bool: Double] = [:]
 }
 
 /// A window's size and the top inset of its safe area, measured by ``SystemBarsModifier``.

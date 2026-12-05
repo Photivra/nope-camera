@@ -11,8 +11,15 @@
 #    `xcodebuild -downloadPlatform <platform> -buildVersion <version> -architectureVariant arm64`
 #    (Xcode's documented way to add a Simulator runtime; the download comes from Apple), once
 #    more when the first download fails.
-# 2. When no available Simulator of that name runs on the runtime, creates one of the device
-#    type (`com.apple.CoreSimulator.SimDeviceType.<device type>`).
+# 2. Waits until the runtime is ready: its disk image Ready and the runtime available
+#    (scripts/wait-for-simulator-runtimes.sh --until-ready, up to SIMULATOR_RUNTIME_READY_SECONDS,
+#    default 300). A runtime that has just been downloaded is often listed but not yet available,
+#    and a device created on it then was unavailable (issue #211). When it isn't ready in time,
+#    the script fails with its state.
+# 3. When no available Simulator of that name runs on the runtime, creates one of the device
+#    type (`com.apple.CoreSimulator.SimDeviceType.<device type>`), and confirms that simctl lists
+#    it as available with no availability error; when not, deletes that new device and creates it
+#    once more, and fails when the second one isn't available either.
 #
 # It prints the Simulator's identifier ("udid=…") and in a GitHub Actions step writes it to the
 # step's outputs. It records the platform, version, device type, name and runtime, and whether it
@@ -65,20 +72,24 @@ simctl_query() {
   return 1
 }
 
-# The identifier of the installed runtime of this platform and version, or nothing.
-runtime() {
+# The identifier of the installed runtime of this platform and version, or nothing; an available
+# one first. With "available", only an available one.
+runtime() { # runtime [available]
   local list
   list=$(simctl_query list runtimes -j) || return 1
   python3 -c '
 import json, sys
-platform, version = sys.argv[1], sys.argv[2]
-for runtime in json.load(sys.stdin)["runtimes"]:
-    if runtime.get("platform") == platform and runtime.get("version") == version and runtime.get("isAvailable"):
+platform, version, only_available = sys.argv[1], sys.argv[2], sys.argv[3] == "available"
+found = [r for r in json.load(sys.stdin)["runtimes"]
+         if r.get("platform") == platform and r.get("version") == version]
+found.sort(key=lambda r: not r.get("isAvailable"))
+for runtime in found:
+    if runtime.get("isAvailable") or not only_available:
         print(runtime["identifier"]); sys.exit()
-' "$platform" "$version" <<<"$list"
+' "$platform" "$version" "${1:-any}" <<<"$list"
 }
 
-id=$(runtime)
+id=$(runtime available)
 downloaded=0
 if [[ -z $id ]]; then
   downloaded=1
@@ -88,10 +99,15 @@ if [[ -z $id ]]; then
       break
     fi
   done
+  # Listed, but maybe not available yet: the wait below is for that.
   id=$(runtime)
 fi
 [[ -n $id ]] || { echo "error: no $platform $version Simulator runtime after the download" >&2; exit 1; }
 echo "Runtime: $id"
+if ! "$scripts/wait-for-simulator-runtimes.sh" --until-ready "$id"; then
+  echo "error: the $platform $version Simulator runtime ($id) isn't ready, so no Simulator can run on it" >&2
+  exit 1
+fi
 
 # The available Simulator of this name on the runtime, or nothing.
 device() {
@@ -106,10 +122,38 @@ for device in json.load(sys.stdin)["devices"].get(runtime, []):
 ' "$name" "$id" <<<"$list"
 }
 
+# Nothing when simctl lists the device as available with no availability error; otherwise why not.
+unavailable() { # unavailable <udid>
+  local list
+  list=$(simctl_query list devices -j) || { echo "simctl list devices failed"; return 0; }
+  python3 -c '
+import json, sys
+udid = sys.argv[1]
+for devices in json.load(sys.stdin)["devices"].values():
+    for device in devices:
+        if device.get("udid") == udid:
+            error = device.get("availabilityError") or ""
+            if not device.get("isAvailable") or error:
+                print("not available" + (": " + error if error else ""))
+            sys.exit()
+print("not listed")
+' "$1" <<<"$list"
+}
+
 udid=$(device)
 if [[ -z $udid ]]; then
-  udid=$(simctl_query create "$name" "com.apple.CoreSimulator.SimDeviceType.$device_type" "$id")
-  echo "Created $name ($udid) on $id"
+  for attempt in 1 2; do
+    udid=$(simctl_query create "$name" "com.apple.CoreSimulator.SimDeviceType.$device_type" "$id")
+    echo "Created $name ($udid) on $id"
+    why=$(unavailable "$udid")
+    [[ -n $why ]] || break
+    echo "$name ($udid) is $why (attempt $attempt)" >&2
+    simctl_query delete "$udid" >/dev/null || true
+    if (( attempt == 2 )); then
+      echo "error: $name on $id is $why after it was created twice" >&2
+      exit 1
+    fi
+  done
 fi
 echo "udid=$udid"
 if [[ -n ${GITHUB_OUTPUT:-} ]]; then echo "udid=$udid" >>"$GITHUB_OUTPUT"; fi
