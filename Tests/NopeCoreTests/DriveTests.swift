@@ -99,13 +99,17 @@ final class FakeScreen: ScreenControlling {
 }
 
 /// Waits, yielding, until the condition holds: at most 10,000 yields, then on the clock for up
-/// to five seconds more, so a busy test runner doesn't end the wait too early.
+/// to five seconds more, so a busy test runner doesn't end the wait too early. The wait is
+/// bounded: a condition that never holds ends it, and the main actor is free during the clock
+/// part (issue #199, `WaitUntilTests`).
 @MainActor
 func waitUntil(_ condition: () -> Bool) async {
-    for _ in 0..<10_000 where !condition() {
+    for _ in 0..<10_000 {
+        if condition() { return }
         await Task.yield()
     }
-    for _ in 0..<500 where !condition() {
+    for _ in 0..<500 {
+        if condition() { return }
         try? await Task.sleep(for: .milliseconds(10))
     }
 }
@@ -158,6 +162,8 @@ extension Optional where Wrapped == BurstResult {
 }
 
 /// The self-timer, burst and hardware buttons through `CameraModel` (issues #37, #39, #46).
+/// A time limit, so a hang fails with the test's name instead of stalling the run (issue #199).
+@Suite(.timeLimit(.minutes(1)))
 @MainActor
 struct DriveTests {
     static let wide = CameraModelTests.wideRAW
