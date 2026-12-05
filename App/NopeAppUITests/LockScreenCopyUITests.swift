@@ -213,5 +213,16 @@ extension NopeAppUITests {
         let app = launchWithHandOff("succeeds")
         changeASetting(app)
         XCTAssertFalse(lockScreenCopyNotice(app).waitForExistence(timeout: 2), "a confirmed change shows nothing")
+        app.terminate()
+
+        // That a change hands the copy over at all: with a failing hand-off the notice is there
+        // from the hand-off at launch, so only a notice that goes on a change shows it. The
+        // first hand-off fails; the change's own hand-off is the second, and is confirmed.
+        let retried = launchWithHandOff("failsOnce")
+        changeASetting(retried, changes: false)
+        assertLockScreenCopyNotice(retried, says: Self.lockScreenCopyNotReceived)
+        flipSwitch(settingsElement(retried, "settings.startInCleanView"))
+        XCTAssertTrue(
+            lockScreenCopyNotice(retried).waitForNonExistence(timeout: 5), "the change's hand-off was confirmed, with no Try Again")
     }
 }
