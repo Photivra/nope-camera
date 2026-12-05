@@ -956,6 +956,33 @@ struct BurstTests {
         #expect(model.canPressShutter)
     }
 
+    @Test func aBurstWaitsForSinglePhotosStillSaving() async {
+        // Single photos may be taken while earlier ones save (issue #129, step 3), but a burst
+        // starts only once they are all saved, so Photos keeps the order taken.
+        let library = GatedLibrary(gatedAdd: 1)
+        let saver = PhotoSaver(developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "1.0.0")
+        let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
+        let model = await makeModel(backend: backend, saver: saver)
+        await model.send(.drive(.setMode(.single)))
+        let photo = Task { await model.send(.capture) }
+        await waitUntil { model.saveQueue.photoCount == 1 && model.captureStatus == .saving }
+        await model.send(.drive(.setMode(.burst)))
+        #expect(!model.canPressShutter)
+        await model.send(.drive(.shutter(.pressed)))
+        await model.send(.drive(.shutter(.released)))
+        await model.send(.drive(.startBurst))
+        #expect(await backend.captureRequests.count == 1, "no burst frame while the photo saves")
+        #expect(model.drive.burstProgress == nil)
+        await library.release()
+        await photo.value
+        #expect(model.canPressShutter)
+        let burst = Task { await model.send(.drive(.startBurst)) }
+        await waitUntil { model.drive.burstProgress != nil }
+        await model.send(.drive(.stopBurst))
+        await burst.value
+        #expect(await backend.captureRequests.count > 1, "the burst starts once the photo is saved")
+    }
+
     @Test func aFailedLastSaveKeepsTheEarlierPhotos() async {
         let library = FailingLibrary(failingAdd: 3)
         let saver = PhotoSaver(developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "1.0.0")

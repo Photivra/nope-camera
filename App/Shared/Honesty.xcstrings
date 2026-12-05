@@ -64,6 +64,62 @@
     "You can change this in nope. › Settings › Privacy." : {
       "comment" : "Shown under the question Siri or Shortcuts asks before one of nope.'s actions. Settings and Privacy are names in nope.'s Settings. Keep \"nope.\" unchanged. Draft for the Honesty review.",
       "extractionState" : "manual"
+    },
+    "May be out of date" : {
+      "comment" : "Live Activity, when its content is out of date because nope. may no longer be running: the label beside the warning triangle, above the last count it knew. Draft for the Honesty review. Must not claim more than the English: it says only that the activity may be out of date.",
+      "extractionState" : "manual"
+    },
+    "Open nope. to check. Photos already saved are in Photos." : {
+      "comment" : "Live Activity, the last sentence when its content is out of date: opening nope. shows what happened, and the photos saved before are already in the Photos app. Keep \"nope.\" unchanged. Draft for the Honesty review. Must not claim more than the English: it doesn't say any photo was saved.",
+      "extractionState" : "manual"
+    },
+    "%lld of %lld photos taken when last updated" : {
+      "comment" : "Live Activity, out of date: the last count of interval shooting with a set number of photos. Both numbers are counts of photos. Draft for the Honesty review. Must not claim more than the English: it is the count when the activity was last updated.",
+      "extractionState" : "manual"
+    },
+    "%lld photos taken when last updated" : {
+      "comment" : "Live Activity, out of date: the last count of interval shooting that stops after a time, or of a burst. The number is a count of photos. Draft for the Honesty review. Must not claim more than the English: it is the count when the activity was last updated.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photo taken when last updated"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photos taken when last updated"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld of %lld frames taken when last updated" : {
+      "comment" : "Live Activity, out of date: the last count of the night sky helper's frames or a focus bracket. Both numbers are counts of frames. Draft for the Honesty review. Must not claim more than the English: it is the count when the activity was last updated.",
+      "extractionState" : "manual"
+    },
+    "%lld of %lld photos saved when last updated" : {
+      "comment" : "Live Activity, out of date: the last count while photos were being saved. The first number is the photos saved, the second the photos taken. Draft for the Honesty review. Must not claim more than the English: it is the count when the activity was last updated.",
+      "extractionState" : "manual"
+    },
+    "No photo saved when last updated" : {
+      "comment" : "Live Activity, out of date: a self-timer, or the countdown before the night sky helper or a focus bracket, had saved no photo when the activity was last updated. Draft for the Honesty review. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "The timer finished, but the photo couldn't be taken. No photo was taken." : {
+      "comment" : "Siri's answer when the self-timer reached zero but nope. couldn't take the photo then, for example because a photo was still being saved or the compare view was open. Not a canceled timer. Draft for the Honesty review. Must not claim more than the English: no photo was taken.",
+      "extractionState" : "manual"
+    },
+    "nope. didn't finish taking the photo in time. Open nope. to see whether it was saved." : {
+      "comment" : "Siri's answer when it stopped waiting for the photo after a time limit, before the photo was taken and saved. The photo may still be saved; nope.'s camera screen shows it. Keep \"nope.\" unchanged. Draft for the Honesty review. Must not claim more than the English: it doesn't say whether a photo was taken or saved.",
+      "extractionState" : "manual"
     }
   },
   "version" : "1.0"

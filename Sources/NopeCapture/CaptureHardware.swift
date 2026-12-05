@@ -21,6 +21,13 @@ protocol CaptureHardware: Sendable {
     /// - Returns: The cameras, including any virtual ones, which ``LensCatalog`` drops.
     func discoverCameras() async -> [CameraDeviceDescription]
 
+    /// Whether the photo output lets the app take a photo without the shutter sound
+    /// (`AVCapturePhotoOutput.isShutterSoundSuppressionSupported`, issue #128). Read after
+    /// ``discoverCameras()``; published as `DeviceCapabilities.allowsSilentCapture`.
+    ///
+    /// - Returns: `false` where the system always plays the sound.
+    func shutterSoundSuppressionSupported() async -> Bool
+
     /// Configures the session for one camera, starts it if needed, and prepares the photo
     /// output for the planned photo settings.
     ///

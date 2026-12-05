@@ -238,7 +238,7 @@ struct ReadoutModeLetter: View {
 /// its content answers its 44-point minimum target, not its content's width (the hit target's
 /// `frame(minWidth:)` takes the offered width, clamped to its minimum, whenever that is less than
 /// its content), so the row can't learn the narrowest width by offering none.
-struct ReadoutNarrowestWidth: LayoutValueKey {
+enum ReadoutNarrowestWidth: LayoutValueKey {
     /// No width known yet: the row then offers the tile no width and uses its answer.
     static let defaultValue: CGFloat = 0
 }

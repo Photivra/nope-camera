@@ -263,6 +263,20 @@ struct NightModeSwitch: View {
 
         /// The knob when off.
         let offKnob: Color
+
+        /// Creates a switch's colors.
+        ///
+        /// - Parameters:
+        ///   - onTrack: The track's fill when on.
+        ///   - onKnob: The knob when on.
+        ///   - offOutline: The track's outline when off.
+        ///   - offKnob: The knob when off.
+        init(onTrack: Color, onKnob: Color, offOutline: Color, offKnob: Color) {
+            self.onTrack = onTrack
+            self.onKnob = onKnob
+            self.offOutline = offOutline
+            self.offKnob = offKnob
+        }
     }
 
     /// The colors of a disabled switch drawn by the app (issue #142; release-1.1.md, 18.1): the

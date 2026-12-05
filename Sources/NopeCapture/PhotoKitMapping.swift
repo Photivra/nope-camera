@@ -15,6 +15,9 @@ enum PhotoKitMapping {
         /// The file's uniform type identifier, passed as
         /// `PHAssetResourceCreationOptions.uniformTypeIdentifier`.
         let typeIdentifier: String
+        /// The file's name, passed as `PHAssetResourceCreationOptions.originalFilename`, or `nil`
+        /// to give none (issue #133).
+        let fileName: String?
 
         /// Creates a resource.
         ///
@@ -22,10 +25,12 @@ enum PhotoKitMapping {
         ///   - type: The resource type.
         ///   - file: The file.
         ///   - typeIdentifier: The file's uniform type identifier.
-        init(type: PHAssetResourceType, file: PhotoFile, typeIdentifier: String) {
+        ///   - fileName: The file's name, or `nil`.
+        init(type: PHAssetResourceType, file: PhotoFile, typeIdentifier: String, fileName: String? = nil) {
             self.type = type
             self.file = file
             self.typeIdentifier = typeIdentifier
+            self.fileName = fileName
         }
 
         /// Whether the resource must be added from a file (`addResource(with:fileURL:options:)`)
@@ -60,6 +65,8 @@ enum PhotoKitMapping {
         let typeIdentifier: String
         /// Where the bytes come from.
         let source: Source
+        /// The file's name for `PHAssetResourceCreationOptions.originalFilename`, or `nil`.
+        let fileName: String?
 
         /// Creates a prepared resource.
         ///
@@ -67,10 +74,12 @@ enum PhotoKitMapping {
         ///   - type: The resource type.
         ///   - typeIdentifier: The file's uniform type identifier.
         ///   - source: Where the bytes come from.
-        init(type: PHAssetResourceType, typeIdentifier: String, source: Source) {
+        ///   - fileName: The file's name, or `nil`.
+        init(type: PHAssetResourceType, typeIdentifier: String, source: Source, fileName: String? = nil) {
             self.type = type
             self.typeIdentifier = typeIdentifier
             self.source = source
+            self.fileName = fileName
         }
     }
 
@@ -138,15 +147,22 @@ enum PhotoKitMapping {
     /// `.alternatePhoto`, as Apple's RAW capture article does ("Capturing Photos in RAW and
     /// Apple ProRAW Formats", "Save the photos to the photos library").
     ///
+    /// Each file is given the asset's name (`PhotoLibraryAsset.name`) with its own extension,
+    /// so the two files of a pair share a base name, as a camera's files do.
+    ///
     /// - Parameter asset: The asset.
     /// - Returns: The resources, main file first.
     static func resources(for asset: PhotoLibraryAsset) -> [Resource] {
         var resources = [
-            Resource(type: .photo, file: asset.primary, typeIdentifier: typeIdentifier(for: asset.primary.format))
+            Resource(
+                type: .photo, file: asset.primary, typeIdentifier: typeIdentifier(for: asset.primary.format),
+                fileName: asset.name?.fileName(for: asset.primary.format))
         ]
         if let alternate = asset.alternate {
             resources.append(
-                Resource(type: .alternatePhoto, file: alternate, typeIdentifier: typeIdentifier(for: alternate.format)))
+                Resource(
+                    type: .alternatePhoto, file: alternate, typeIdentifier: typeIdentifier(for: alternate.format),
+                    fileName: asset.name?.fileName(for: alternate.format)))
         }
         return resources
     }
@@ -171,17 +187,19 @@ enum PhotoKitMapping {
             var split: [[PreparedResource]] = []
             for resource in resources(for: asset) {
                 guard resource.addsFromFile else {
-                    request.append(fromMemory(resource.file, as: resource.type))
+                    request.append(fromMemory(resource, as: resource.type))
                     continue
                 }
                 do {
                     let url = try stage(resource.file)
                     staged.append(url)
                     request.append(
-                        PreparedResource(type: resource.type, typeIdentifier: resource.typeIdentifier, source: .file(url)))
+                        PreparedResource(
+                            type: resource.type, typeIdentifier: resource.typeIdentifier, source: .file(url),
+                            fileName: resource.fileName))
                 } catch {
                     unpaired = true
-                    split.append([fromMemory(resource.file, as: .photo)])
+                    split.append([fromMemory(resource, as: .photo)])
                 }
             }
             requests.append(request)
@@ -193,11 +211,13 @@ enum PhotoKitMapping {
     /// A resource added from memory.
     ///
     /// - Parameters:
-    ///   - file: The file.
+    ///   - resource: The resource.
     ///   - type: The resource type.
-    /// - Returns: The prepared resource.
-    private static func fromMemory(_ file: PhotoFile, as type: PHAssetResourceType) -> PreparedResource {
-        PreparedResource(type: type, typeIdentifier: typeIdentifier(for: file.format), source: .data(file.data))
+    /// - Returns: The prepared resource, with the resource's name.
+    private static func fromMemory(_ resource: Resource, as type: PHAssetResourceType) -> PreparedResource {
+        PreparedResource(
+            type: type, typeIdentifier: resource.typeIdentifier, source: .data(resource.file.data),
+            fileName: resource.fileName)
     }
 
     /// The shape of a change, for the log: each request's resources by type identifier, with

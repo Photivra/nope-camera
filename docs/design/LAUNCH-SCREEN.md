@@ -31,7 +31,7 @@ Read from the code at `3f4f74e`; nothing here was measured on a device.
 | In `.starting` the screen shows a spinner with "Starting the camera…" and the Settings button. With the session starting, the spinner and the same words are in the middle of the picture. | `CameraScreen.swift` (`content`, and the `if !isReady` row); `SessionStatusView.swift` |
 | The figure `camera-starting` draws no Settings button. The code draws one. | `screens/camera-starting.html` |
 | On iPhone the Info.plist lists portrait and both landscape orientations; the app delegate then keeps the camera's window in portrait. | `project.pbxproj`; `App/NopeApp/Camera/InterfaceOrientation.swift` |
-| The status bar is not hidden. In Night Mode it stays white; the Night Mode screenshot check leaves it out. | `docs/TESTING.md`, "UI tests and accessibility audits" |
+| The status bar is hidden on the camera in clean view and in Night Mode (issues #175, #176), where the app draws its own red time and battery; first run, camera access declined and no camera keep it. The camera's Night Mode screenshot check counts its band. | `Sources/NopeCore/SystemBarsRule.swift`; `docs/TESTING.md`, "The status bar, Night Mode's time and battery, and Settings over the camera" |
 | The Lock Screen camera draws `Color.black` until the copy of the settings arrives, then the same `CameraScreen`. | `App/NopeCaptureExtension/NopeCaptureExtension.swift` |
 
 Consequences:

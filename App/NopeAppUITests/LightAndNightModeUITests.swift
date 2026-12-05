@@ -96,7 +96,8 @@ extension NopeAppUITests {
         quickControl(app, "Night Mode")
         XCTAssertTrue(app.buttons["Night Mode"].isSelected)
         closeTray(app)
-        XCTAssertEqual(nonRedPixels(app, outside: app.otherElements["Viewfinder"].frame), 0, "white, blue or other colors remain")
+        // The status bar's band too: the camera hides the bar in Night Mode (issue #176).
+        XCTAssertEqual(nonRedPixelsWithTheTopBand(app, outside: app.otherElements["Viewfinder"].frame), 0, "white, blue or other colors remain")
         // The viewfinder keeps its natural colors by default.
         XCTAssertEqual(centerColor(app, of: app.otherElements["Viewfinder"].frame), .white)
         try audit(app)
@@ -111,7 +112,7 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["Not Signed"].waitForExistence(timeout: 10))
         quickControl(app, "Light")
         XCTAssertTrue(app.buttons["Light"].firstMatch.waitForExistence(timeout: 5))
-        XCTAssertEqual(nonRedPixels(app, outside: app.otherElements["Viewfinder"].frame), 0)
+        XCTAssertEqual(nonRedPixelsWithTheTopBand(app, outside: app.otherElements["Viewfinder"].frame), 0)
         try audit(app)
         app.terminate()
 
@@ -220,7 +221,18 @@ extension NopeAppUITests {
             for label in labels {
                 // "Location" is also the switch's title; the header is the first match, above it.
                 let text = app.staticTexts[label].firstMatch
-                XCTAssertTrue(text.waitForExistence(timeout: 5), "\(label) at \(category)")
+                // At the largest sizes on a 375 by 667 point iPhone (SE, 3rd generation) the
+                // header is below the list's lower edge, and the list makes no element for a row
+                // it hasn't laid out: drag it into view, a short step at a time.
+                var drags = 0
+                while !text.waitForExistence(timeout: 2) && drags < 6 {
+                    let list = app.windows.firstMatch
+                    list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).press(
+                        forDuration: 0.05, thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)),
+                        withVelocity: .slow, thenHoldForDuration: 0.3)
+                    drags += 1
+                }
+                XCTAssertTrue(text.exists, "\(label) at \(category)")
                 // The text's area: a line that wraps gets narrower and taller.
                 let area = text.frame.width * text.frame.height
                 if let before = previous[label] {
@@ -244,7 +256,9 @@ extension NopeAppUITests {
         case other
     }
 
-    /// The status bar's height, in points: the system draws it, outside the app's views.
+    /// The status bar's height, in points: the system draws it, outside the app's views. The
+    /// camera hides it in Night Mode (issue #176), so the camera's checks count this band too
+    /// (``nonRedPixelsWithTheTopBand(_:outside:)``); the other screens' checks still leave it out.
     private static var statusBarHeight: CGFloat { 60 }
 
     /// The band at the bottom where the system draws the home indicator, which is skipped: night
@@ -280,7 +294,37 @@ extension NopeAppUITests {
     /// outside the system's window corner control (``windowCorner(_:)``).
     @MainActor
     func nonRedPixels(_ app: XCUIApplication, outsideAll excluded: [CGRect]) -> Int {
-        countPixels(app, outside: excluded + [windowCorner(app)]) { red, green, blue in max(green, blue) > max(24, red / 4) }
+        countPixels(app, outside: excluded + [windowCorner(app)], test: Self.isNotRed)
+    }
+
+    /// Counts sampled screen pixels outside a frame that aren't black or red, as
+    /// ``nonRedPixels(_:outside:)`` does, with the status bar's band counted too: the camera
+    /// hides the status bar in Night Mode and draws its own red time and battery there (issue
+    /// #176), so nothing in that band may be white.
+    @MainActor
+    func nonRedPixelsWithTheTopBand(_ app: XCUIApplication, outside excluded: CGRect) -> Int {
+        countPixels(app, outside: [excluded, windowCorner(app)], from: 0, test: Self.isNotRed)
+    }
+
+    /// Counts the pixels inside a frame that aren't black or red, sampled every point, by the
+    /// rule of ``nonRedPixels(_:outside:)``; -1 when the screenshot can't be read.
+    @MainActor
+    func nonRedPixels(_ app: XCUIApplication, inside frame: CGRect) -> Int {
+        countPixels(app, inside: frame, test: Self.isNotRed)
+    }
+
+    /// Counts the visibly red pixels inside a frame, sampled every point: red high, green and
+    /// blue low. -1 when the screenshot can't be read.
+    @MainActor
+    func redPixels(_ app: XCUIApplication, inside frame: CGRect) -> Int {
+        countPixels(app, inside: frame) { red, green, blue in red > 96 && max(green, blue) < 24 }
+    }
+
+    /// Whether a pixel isn't black or red: green or blue more than a quarter of its red, and
+    /// visible. Anti-aliased edges and the system's glass highlights mix in a little green and
+    /// blue, which this allows.
+    private static func isNotRed(_ red: Int, _ green: Int, _ blue: Int) -> Bool {
+        max(green, blue) > max(24, red / 4)
     }
 
     /// At the largest text size the camera scrolls, and the viewfinder, drawn behind the
@@ -362,9 +406,11 @@ extension NopeAppUITests {
     }
 
     /// Counts sampled pixels of a screenshot that match a test.
+    ///
+    /// - Parameter top: Where the sampling starts, in points: below the status bar by default.
     @MainActor
     private func countPixels(
-        _ app: XCUIApplication, outside excluded: [CGRect], matching test: (Int, Int, Int) -> Bool
+        _ app: XCUIApplication, outside excluded: [CGRect], from top: CGFloat = statusBarHeight, test: (Int, Int, Int) -> Bool
     ) -> Int {
         settle()
         let image = XCUIScreen.main.screenshot().image
@@ -372,8 +418,54 @@ extension NopeAppUITests {
         let scale = image.scale
         var count = 0
         let size = app.windows.firstMatch.frame.size
-        for y in stride(from: Self.statusBarHeight, to: size.height - Self.homeIndicatorHeight, by: 4) {
+        for y in stride(from: top, to: size.height - Self.homeIndicatorHeight, by: 4) {
             for x in stride(from: CGFloat(0), to: size.width, by: 4) where !excluded.contains(where: { $0.contains(CGPoint(x: x, y: y)) }) {
+                let (red, green, blue) = pixels.color(x: Int(x * scale), y: Int(y * scale))
+                if test(red, green, blue) { count += 1 }
+            }
+        }
+        return count
+    }
+
+    /// Counts the light pixels in the band along the screen's top edge, as it is now: no wait for
+    /// animations, so a test can sample the screen while it changes (a turn of the iPad in Night
+    /// Mode, issue #176). A light pixel has green and blue above 100, as the system status bar's
+    /// white or gray text and symbols do; Night Mode's red and black and the simulated
+    /// viewfinder's dark gray never do. The screenshot is drawn upright first, so the band is the
+    /// top of the screen as the person holds it. Sampled every point; -1 when the screenshot can't
+    /// be read.
+    ///
+    /// - Parameter height: The band's height, in points.
+    @MainActor
+    func lightPixelsInTheTopBandNow(height: CGFloat) -> Int {
+        let screenshot = XCUIScreen.main.screenshot().image
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = screenshot.scale
+        let image = UIGraphicsImageRenderer(size: screenshot.size, format: format).image { _ in
+            screenshot.draw(at: .zero)
+        }
+        guard let pixels = Pixels(image) else { return -1 }
+        let scale = image.scale
+        var count = 0
+        for y in stride(from: CGFloat(0), to: height, by: 1) {
+            for x in stride(from: CGFloat(0), to: image.size.width, by: 1) {
+                let (_, green, blue) = pixels.color(x: Int(x * scale), y: Int(y * scale))
+                if min(green, blue) > 100 { count += 1 }
+            }
+        }
+        return count
+    }
+
+    /// Counts the pixels inside a frame that match a test, sampled every point.
+    @MainActor
+    private func countPixels(_ app: XCUIApplication, inside frame: CGRect, test: (Int, Int, Int) -> Bool) -> Int {
+        settle()
+        let image = XCUIScreen.main.screenshot().image
+        guard let pixels = Pixels(image) else { return -1 }
+        let scale = image.scale
+        var count = 0
+        for y in stride(from: frame.minY, to: frame.maxY, by: 1) {
+            for x in stride(from: frame.minX, to: frame.maxX, by: 1) {
                 let (red, green, blue) = pixels.color(x: Int(x * scale), y: Int(y * scale))
                 if test(red, green, blue) { count += 1 }
             }

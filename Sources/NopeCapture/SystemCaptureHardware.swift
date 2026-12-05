@@ -808,7 +808,17 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             iso: Double(device.iso), exposureDuration: device.exposureDuration.seconds,
             exposureOffset: Double(device.exposureTargetOffset), lensPosition: Double(device.lensPosition),
             aperture: Double(device.lensAperture), whiteBalance: whiteBalance,
-            isAdjustingFocus: device.isAdjustingFocus)
+            isAdjustingFocus: device.isAdjustingFocus, longestAutoShutter: longestAutoShutter(of: device))
+    }
+
+    /// The longest shutter auto exposure may use now (`activeMaxExposureDuration`), or `nil` when
+    /// the value isn't a positive time.
+    ///
+    /// - Parameter device: The camera.
+    /// - Returns: The duration, in seconds, or `nil`.
+    private static func longestAutoShutter(of device: AVCaptureDevice) -> Double? {
+        let longest = device.activeMaxExposureDuration
+        return longest.isValid && longest.seconds > 0 ? longest.seconds : nil
     }
 
 
@@ -963,7 +973,7 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         let id = settings.uniqueID
         let delegate = PhotoCaptureDelegate(
             exposureDuration: device.exposureDuration.seconds, iso: Double(device.iso), metadata: metadata,
-            format: CapturePolicy.fileFormat(of: plan)
+            format: CapturePolicy.fileFormat(of: plan), events: continuation
         ) { result in
             self.queue.async { self.captureDelegates[id] = nil }
             completion(result)
@@ -1058,6 +1068,8 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unch
     private var photos: [HardwarePhoto] = []
     /// Whether any photo failed.
     private var failed = false
+    /// Where the capture's exposure event goes (the hardware's events, issue #129).
+    private let events: AsyncStream<CaptureEvent>.Continuation
 
     /// Creates a delegate for one capture.
     ///
@@ -1066,16 +1078,26 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unch
     ///   - iso: The ISO before the capture.
     ///   - metadata: The plan the file's metadata is built from.
     ///   - format: The file's format.
+    ///   - events: Where `CaptureEvent.exposureStarted` is sent when the capture begins.
     ///   - completion: Called once with the result.
     init(
         exposureDuration: Double, iso: Double, metadata: MetadataPlan, format: PhotoFormat,
+        events: AsyncStream<CaptureEvent>.Continuation,
         completion: @escaping @Sendable (Result<[HardwarePhoto], CaptureError>) -> Void
     ) {
+        self.events = events
         self.exposureDuration = exposureDuration
         self.iso = iso
         self.metadata = metadata
         self.format = format
         self.completion = completion
+    }
+
+    /// Sends `CaptureEvent.exposureStarted` at the camera's "will capture" moment
+    /// (`AVCapturePhotoCaptureDelegate.photoOutput(_:willCapturePhotoFor:)`), so the interface
+    /// can dim the picture for the exposure (issue #129, design 3.2).
+    func photoOutput(_ output: AVCapturePhotoOutput, willCapturePhotoFor resolvedSettings: AVCaptureResolvedPhotoSettings) {
+        events.yield(.exposureStarted)
     }
 
     /// Writes the photo's file with metadata built from the allowlist, keeps the reference RAW
