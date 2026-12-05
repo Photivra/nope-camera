@@ -65,6 +65,7 @@ The rules for contributors and coding agents are in AGENTS.md. Read it before ch
 - [docs/plans/notes-1.1/S.md](docs/plans/notes-1.1/S.md): group S of release 1.1.0, camera rows (#169): what was built, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/T1.md](docs/plans/notes-1.1/T1.md): group T1 of release 1.1.0, the theme foundation (#138, part 1): what was built, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/V.md](docs/plans/notes-1.1/V.md): group V of release 1.1.0, the watch (#198, #170, #181, #171): what was built, its tests and its hand-offs; removed before the release pull request
+- [docs/plans/notes-1.1/W.md](docs/plans/notes-1.1/W.md): group W of release 1.1.0, the UI test repairs (#141, #146, #147, #151, #153, #158, #164, #211): what was changed, its tests and its hand-offs; removed before the release pull request
 - [manual/FORMAT.md](manual/FORMAT.md): the format of the user manual's topics in `manual/`, from which the app's Help and the site's `/help/` are built (`scripts/build-manual.py`, checked by `scripts/check-manual.sh`)
 - [store/accessibility-status.json](store/accessibility-status.json): the manual accessibility pass and the declared Accessibility Nutrition Labels, per device; the source for the site's accessibility page
 - [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md): threat model, every pre-release security check with how to run it and pass criteria, and the sign-off checklist

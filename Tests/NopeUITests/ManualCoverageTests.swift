@@ -44,6 +44,8 @@ struct ManualCoverageTests {
         "settings.shutterSound", "settings.honesty.shutterSound",
         // Watch controls of group V (#181, #171): no topic yet (the watch topic names them).
         "watch.screen", "watch.sheetAge", "watch.sheetResult", "watch.sheetTitle", "watch.stopBurst",
+        // About's feedback rows of group M (#144): no topic yet (about-and-licenses).
+        "settings.about.reportProblem", "settings.about.sendFeedback",
         // Named by a topic, with no A to Z entry that carries the identifier.
         "q.fastShutter", "watch.result", "watch.status",
     ]

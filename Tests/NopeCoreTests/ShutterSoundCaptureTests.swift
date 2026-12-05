@@ -97,8 +97,7 @@ struct ShutterSoundCaptureModelTests {
     func anExposureBracketFollowsTheSetting(isOn: Bool) async {
         let (model, backend) = await makeModel()
         model.shutterSoundIsOn = isOn
-        await model.send(.manual(.setEnabled(true)))
-        await model.send(.manual(.setBracket(BracketSettings(frameCount: 3, step: 1))))
+        await model.send(.manual(.setBracket(.standard)))
         await model.send(.capture)
         #expect(await backend.silences("bracket") == [!isOn])
     }
