@@ -29,13 +29,13 @@ Run it when the Mac is otherwise idle: the UI tests are sensitive to load.
 | `file-compat` | `scripts/check-file-compat.sh` on the unit tests' fixtures, when `c2patool` and `exiftool` are on `PATH` (`scripts/install-file-validators.sh`, "External validators"); otherwise skipped | `file-compat` |
 | `ui-build` | One `build-for-testing` of the app and its UI tests, and the launch screen checks of the built app | `ui-build` |
 | `ui-tests` | Every iPhone shard (`scripts/run-ui-test-shard.sh`) | `ui-tests 1/6` … `6/6`, `ui-tests` |
-| `ui-tests-ipad` | Every iPad shard, without the test the iPad jobs skip (read from `build.yml`) | `ui-tests-ipad 1/5` … `5/5`, `ui-tests-ipad` |
+| `ui-tests-ipad` | Every iPad shard, without any test the iPad jobs skip (read from `build.yml`; none now) | `ui-tests-ipad 1/5` … `5/5`, `ui-tests-ipad` |
 | `ui-tests-watch` | The watch app's build and UI tests (`scripts/run-watch-ui-tests.sh`) | the three `ui-tests-watch` jobs |
 | `docs` | `scripts/check-docs.sh` | `docs-run`, `docs` |
 | `site` (`--site`) | The site's tools, `scripts/test-check-site.sh` and `scripts/check-site.sh --preview` ("The website") | `site build and checks` |
 | `unit-tests-ios26`, `ui-tests-ios26`, `ui-tests-watch-watchos26` (`--oldest-os`) | The iOS 26 and watchOS 26 jobs, each when its runtime is installed (it isn't downloaded here; `xcodebuild -downloadPlatform iOS -buildVersion 26.5` adds it); otherwise skipped | `unit-tests (iOS 26)`, `ui-tests 1/6 (iOS 26)`, `ui-tests-watch (watchOS 26)`, `oldest-os` |
 
-The devices and the iPad skip are read from `build.yml`, so a change there reaches the script.
+The devices and any iPad skip are read from `build.yml`, so a change there reaches the script.
 `scripts/test-run-all-tests.sh`, in `repo-checks`, fails when a job of `build.yml`,
 `repo-checks.yml` or `pages.yml` has no step in the script and no stated reason why not, or a step
 stands for no job. The jobs with no step: `c2pa-lib`, which builds the C2PA library from source
@@ -846,9 +846,10 @@ other finding fails the test:
   iPhone 17 Pro Simulator with iOS 26.5 the menu's choices are the buttons "Slow" and "Fast", and
   no element holds an explanation, though the Fast choice is taller than the Slow one (78 and 60
   points), so the text may be drawn and only missing from the accessibility tree. Not checked on
-  an iOS 26 device (R12): by the plan's default, each choice's VoiceOver hint carries its
-  explanation on every version (`DriveStrip.swift`), and the device check below covers the menu
-  on an iOS 26 device when one is available;
+  an iOS 26 device (R12): by the plan's default, each choice has its explanation as its
+  accessibility hint on every version (`DriveStrip.swift`). XCUITest doesn't expose hints, so
+  that VoiceOver reads the hint in the menu is not checked by a test; the device check below
+  covers the menu, with VoiceOver, on an iOS 26 device when one is available;
 - two findings from the 1.0.0 integration, each set aside on one text in one test (an owner
   decision; 2026-11-18, iOS 27.2 Simulator; `isApprovedAuditException` in
   `NopeAppUITests.swift`). The recordings show both texts whole, so both are taken to be false
@@ -1307,7 +1308,7 @@ scripts/owner-mac-ui-proof.sh             # several hours; posts the status only
 In a new worktree of the commit (so ignored local files such as `Config/Local.xcconfig` take no
 part) it builds the app and its UI tests and runs, one after another, every iPhone shard on the
 iPhone 18 Pro Simulator and every iPad shard on the iPad Air 11-inch (M4) Simulator
-(`scripts/run-ui-test-shard.sh`, with the test the iPad jobs skip skipped), then builds the watch
+(`scripts/run-ui-test-shard.sh`), then builds the watch
 app and runs its UI tests (`scripts/run-watch-ui-tests.sh`). It refuses a tree with changes or
 untracked files, a gh login that isn't listed and a commit GitHub doesn't have. It stops at the
 first failure and then posts nothing, leaving the worktree and its result bundles.

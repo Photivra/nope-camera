@@ -153,8 +153,8 @@ extension NopeAppUITests {
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Fast")).firstMatch.exists)
         // iOS 27 shows each speed's explanation under its name. In the iOS 26.5 Simulator no
         // element of the menu holds it (issue #151; not checked on an iOS 26 device,
-        // docs/TESTING.md); each choice's VoiceOver hint carries it on every version, which
-        // XCUITest doesn't expose.
+        // docs/TESTING.md); each choice has it as its accessibility hint on every version, which
+        // XCUITest doesn't expose, so the hint is a device check.
         if ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: 27, minorVersion: 0, patchVersion: 0)) {
             XCTAssertTrue(element(app, containing: "As fast as the camera is ready").exists)
             XCTAssertTrue(element(app, containing: "Up to 2 photos a second").exists)

@@ -15,7 +15,7 @@
 #   0. scripts/ui-test-shards.sh check, and reads the iPhone and iPad shard counts;
 #   1. xcodebuild build-for-testing of the NopeApp scheme for the iPhone 18 Pro Simulator;
 #   2. every iPhone shard on the iPhone 18 Pro Simulator (scripts/run-ui-test-shard.sh);
-#   3. every iPad shard on the iPad Air 11-inch (M4) Simulator, without the test the iPad jobs skip;
+#   3. every iPad shard on the iPad Air 11-inch (M4) Simulator;
 #   4. the NopeWatch build and its UI tests on the Apple Watch Series 12 (46mm) Simulator
 #      (scripts/run-watch-ui-tests.sh).
 # It stops at the first failure, leaving the worktree and its result bundles for inspection.
@@ -46,7 +46,6 @@ iphone="iPhone 18 Pro"
 ipad="iPad Air 11-inch (M4)"
 simulator="platform=iOS Simulator,name=$iphone,OS=27.2"
 watch="platform=watchOS Simulator,name=Apple Watch Series 12 (46mm),OS=27.2"
-ipad_skip=-skip-testing:NopeAppUITests/NopeAppUITests/testSourceCodeIsAnHTTPSLink
 
 root=$(git rev-parse --show-toplevel)
 cd "$root"
@@ -124,7 +123,7 @@ for (( shard = 1; shard <= iphone_shards; shard++ )); do
   step scripts/run-ui-test-shard.sh "$shard" "$iphone" DerivedData/Build/Products "results/ui-tests-$shard.xcresult"
 done
 for (( shard = 1; shard <= ipad_shards; shard++ )); do
-  step scripts/run-ui-test-shard.sh "$shard" "$ipad" DerivedData/Build/Products "results/ui-tests-ipad-$shard.xcresult" "$ipad_skip"
+  step scripts/run-ui-test-shard.sh "$shard" "$ipad" DerivedData/Build/Products "results/ui-tests-ipad-$shard.xcresult"
 done
 
 udid=$(scripts/prepare-simulator.sh --find "$watch" | sed -n 's/^udid=//p' | sed -n 1p)

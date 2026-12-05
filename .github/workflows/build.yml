@@ -381,8 +381,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: scripts/ci-required.sh --or-owner-mac-proof ui-tests "$SCOPE_RESULT" "$SCOPE_APP" "$SHARDS"
 
-  # The source link test is skipped on iPad: there the source link wasn't found in the Settings
-  # popover (docs/TESTING.md, issue #147). The privacy policy link test runs on iPad.
   ui-tests-ipad-shard:
     name: ui-tests-ipad ${{ matrix.shard }}/5
     needs: [scope, ui-build]

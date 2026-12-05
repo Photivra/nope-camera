@@ -60,7 +60,7 @@ Device check 35 is not recorded, so neither branch of 3.61 can be chosen. The tw
 
 ## Hand-offs
 
-- **Integration:** `llms.txt` should list this file (`scripts/check-repo.sh` already fails on `int-1.1.0` for the other notes files). `CHANGELOG.md` for 1.1.0: "VoiceOver reads each Burst speed's explanation as its hint (issue #151)".
+- **Integration:** `llms.txt` should list this file (`scripts/check-repo.sh` already fails on `int-1.1.0` for the other notes files). `CHANGELOG.md` for 1.1.0: "Each Burst speed has its explanation as its VoiceOver hint (issue #151)", only once the hint is heard with VoiceOver on a device (device check 25); no test reads hints, and on iOS 27 the explanation may then be read twice (label and hint).
 - **Group P or whoever has `LiveActivityUITests.swift`:** `testLiveActivitySwitchAtTheLargestTextSize` fails on iOS 26.5 (`LiveActivityUITests.swift:241`): at the largest size the switch's label is "Live Activity" only, without the explanation, as `checkKeepNightModeRow` already allows for on 26.5 (`row(_:shows:)`). Not in a CI iOS 26 shard. Not W's file.
 - **Group SE (wave 3):** `testBurstLimitRow` goes with `BurstLimitSettingUITests.swift` (#211 above).
 - **Group R (wave 3):** the audit helpers in `NopeAppUITests.swift` changed here (`isDimAfterOrLiveActivityClippedText`).
