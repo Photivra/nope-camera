@@ -41,4 +41,10 @@ No setting, no flag, no Q tile. Nothing is written to a photo; no metadata chang
 
 ## Tests
 
-See "Results" below.
+Results on the Mac (iOS 27.2 SDK):
+
+- Build for testing (generic iOS Simulator): passes.
+- Unit tests: all pass (NopeCore 1,371, NopeCapture 345, NopeDevelop 152, NopeSigning 58, NopeUI 50); `scripts/check-coverage.sh` 100% for the four gated modules.
+- `check-architecture`, `check-security`, `check-localization`, `check-manual`, `ui-test-shards check`: pass. `check-repo` fails only on notes files missing from llms.txt (see hand-offs).
+- UI tests, iPhone simulator: the 10 `LightMeterUITests` pass; 137 affected existing tests: 131 passed, 6 skipped (iPad-only), 0 failed.
+- UI tests, iPad simulator: 147 tests (10 new + 137 affected): 140 passed, 7 skipped (iPhone-only layouts), 0 failed.
