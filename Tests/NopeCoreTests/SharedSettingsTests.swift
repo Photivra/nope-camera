@@ -237,31 +237,102 @@ struct NopeSettingsSnapshotTests {
         #expect(lockScreen.defaults.object(forKey: "SomethingElse") == nil)
     }
 
-    @Test func snapshotFitsTheAppContextLimit() throws {
+    /// The choice whose stored name is longest.
+    private static func longest<Choice: CaseIterable & RawRepresentable>(_: Choice.Type) -> Choice
+    where Choice.RawValue == String {
+        Choice.allCases.max { $0.rawValue.count < $1.rawValue.count }!
+    }
+
+    /// A stand-in for a setting this test doesn't set: 64 characters, longer than any Boolean,
+    /// number or choice name the settings store (checked below).
+    private static let placeholder = String(repeating: "x", count: 64)
+
+    /// The size check of issue #134: the full copy, every setting at its longest value, is at most
+    /// half the system's limit once encoded as the app context holds it (``LockScreenSettingsCopy``), so a release can't reach the "too large" notice and settings added
+    /// later still fit.
+    ///
+    /// Every setting is found by enumeration, not listed here: each stored property of
+    /// ``NopeSettings`` (the same reflection the presets tests use) must have a key in the copy, and
+    /// one this test doesn't set to its longest value (a setting added later, such as #130's or
+    /// #132's) is counted with ``placeholder`` under its key. A setting stored as JSON (like
+    /// `save` and `photoSizes`) is set to its largest value here; a new one needs a line below,
+    /// because a placeholder can't stand for it (an assumption the scalar check can't make).
+    @Test func theFullCopyIsAtMostHalfTheAppContextLimit() throws {
         let app = ScratchDefaults()
         let settings = NopeSettings(defaults: app.defaults)
-        // Every setting stored, most away from its default.
         for format in PhotoFormat.allCases { settings.setFormat(format, isSelected: true) }
         settings.setRemovesAllOptionalDetails(false)
         for item in MetadataItem.allCases { settings.setMetadataItem(item, isIncluded: true) }
-        settings.setSignsPhotos(false)
-        settings.setDevelopedLook(DevelopedLook.allCases.last ?? .standard)
-        settings.setRAWPairing(.jpeg)
+        settings.setSignsPhotos(true)
+        settings.setWritesStandardFileTags(false)
+        settings.setDevelopedLook(Self.longest(DevelopedLook.self))
+        settings.setRAWPairing(Self.longest(RAWPairing.self))
         settings.setMirrorsFrontCamera(true)
-        settings.setFileOptions(DevelopedFileOptions())
+        var files = DevelopedFileOptions()
+        files.heifQuality = Self.longest(CompressionQuality.self)
+        files.jpegQuality = Self.longest(CompressionQuality.self)
+        files.heifBitDepth = HEIFBitDepth.allCases.max { $0.rawValue < $1.rawValue }!
+        files.colorSpace = Self.longest(OutputColorSpace.self)
+        files.size = OutputSize.allCases.filter { $0 != .full }.max { $0.rawValue.count < $1.rawValue.count }!
+        settings.setFileOptions(files)
         settings.setShowsManualControls(true)
         settings.setStartsInCleanView(true)
-        settings.setOverlays(OverlayOptions())
-        settings.setShowsGrid(true)
-        settings.setFastShutter(.freezeMotion)
-        settings.setFlashMode(.on)
+        var overlays = OverlayOptions()
+        overlays.showsGrid = true
+        overlays.gridStyle = Self.longest(GridStyle.self)
+        overlays.showsLevel = true
+        overlays.showsFocusPeaking = true
+        overlays.showsHistogram = true
+        overlays.showsLiveReadout = true
+        overlays.pinsLiveReadout = true
+        settings.setOverlays(overlays)
+        settings.setFastShutter(Self.longest(FastShutter.self))
+        settings.setFlashMode(Self.longest(FlashMode.self))
         settings.setTorchLevel(0.123456789)
         settings.setNightMode(true)
         settings.setTintsViewfinderInNightMode(true)
+        settings.setKeepsScreenOn(true)
+        settings.setDimAfter(Self.longest(DimAfter.self))
+        settings.setKeepsNightModeAfterAstro(true)
+        settings.setShowsLiveActivity(true)
+        settings.setFollowsFaces(false)
+        settings.setPinch(Self.longest(PinchAction.self))
+        settings.setBurstLimit(Self.longest(BurstLimit.self))
+        settings.setShutterSound(true)
+        settings.setShowsProcessedMarker(false)
+        settings.setAssistantAccess(true)
+        settings.setAssistantAsk(Self.longest(AssistantAskLevel.self))
+        // A larger size for every lens kind, under identifiers as long as AVFoundation's
+        // `uniqueID` ("com.apple.avfoundation.avcapturedevice.built-in_video:0").
+        for (index, kind) in Lens.Kind.allCases.enumerated() {
+            let sizes = [PhotoDimensions(width: 4032, height: 3024), PhotoDimensions(width: 8064, height: 6048)]
+            let lens = Lens(
+                id: "com.apple.avfoundation.avcapturedevice.built-in_video:\(index)", kind: kind, bayerRAWFormat: nil,
+                photoDimensions: sizes)
+            settings.setPhotoSize(sizes[1], for: lens)
+        }
 
-        let size = try settings.makeSnapshot().encodedSize()
-        // Half the limit, so settings added later still fit.
-        #expect(size < NopeSettingsSnapshot.appContextLimit / 2, "snapshot is \(size) bytes")
+        var values = try #require(
+            PropertyListSerialization.propertyList(from: settings.makeSnapshot().values, format: nil) as? [String: Any])
+        // The placeholder is longer than every value this test set that isn't JSON.
+        for value in values.values where !(value is Data) {
+            #expect(String(describing: value).count < Self.placeholder.count)
+        }
+        // Every setting, by enumeration: one without a key in the copy is counted at the
+        // placeholder's length.
+        let notSettings: Set<String> = ["defaults", "$observationRegistrar", "isNightModeFromAstro"]
+        let properties = SettingsPresetsTests.storedProperties(of: settings).filter { !notSettings.contains($0) }
+        #expect(properties.count >= 20, "the enumeration found the settings")
+        for property in properties {
+            let key = SharedSettingsStore.keyPrefix + property
+            let isStored = values.keys.contains { $0 == key || $0.hasPrefix(key + ".") }
+            if !isStored { values[key] = Self.placeholder }
+        }
+        let full = NopeSettingsSnapshot(
+            values: try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0))
+
+        let size = try LockScreenSettingsCopy(full).encodedSize()
+        #expect(size <= NopeSettingsSnapshot.appContextLimit / 2, "the full copy is \(size) bytes")
         #expect(NopeSettingsSnapshot.appContextLimit == 4096)
     }
 

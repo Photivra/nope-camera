@@ -54,7 +54,8 @@ struct NightModeValueProvider: ControlValueProvider {
 
 /// Turns night mode on or off from the control, with ``NopeSettings/setNightMode(_:)`` on the
 /// App Group's store, then tells the app (``SharedSettings/changeSignal``) and hands the new
-/// settings to the Lock Screen camera.
+/// settings to the Lock Screen camera. The control can't show whether the copy arrived; the app
+/// confirms it the next time it is in the foreground (issue #134).
 ///
 /// Hidden from the Shortcuts app, which has the app's own Set Night Mode action.
 struct SetNightModeControlIntent: SetValueIntent {

@@ -1,0 +1,246 @@
+import NopeCore
+import SwiftUI
+
+extension EnvironmentValues {
+    /// Whether the Lock Screen camera has the current settings copy (issue #134), for the notice in
+    /// Settings; `nil` in the Lock Screen camera itself, which can't know a newer copy exists, and
+    /// in previews.
+    @Entry public var lockScreenCopyStatus: LockScreenCopyStatus? = nil
+}
+
+/// The words of the Lock Screen copy notice (design, release-1.1.md, 9 and 39.1: strings 111,
+/// 112, 113, 191, 192 and 193).
+enum LockScreenCopyText {
+    /// String 111: a change that hasn't arrived.
+    static let notReceived = LocalizedStringResource(
+        "The Lock Screen camera hasn't received this change. It is still using your earlier settings.", table: "Honesty",
+        bundle: SettingsText.bundle,
+        comment: "Notice at the top of Settings while the Lock Screen camera's copy of the settings is out of date: the app handed it the change and read back that it didn't arrive (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.")
+
+    /// String 112: a copy over the system's limit.
+    static let tooLarge = LocalizedStringResource(
+        "The Lock Screen camera can't receive these settings: together they are too large for iOS to pass on. It is still using your earlier settings.",
+        table: "Honesty", bundle: SettingsText.bundle,
+        comment: "Notice at the top of Settings when the copy of the settings is over the size iOS passes to the Lock Screen camera, so nothing was sent (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.")
+
+    /// The notice's VoiceOver label: the warning first, then the sentence (design, 9.4).
+    ///
+    /// - Parameter sentence: String 111 or 112.
+    /// - Returns: The label.
+    static func warning(_ sentence: String) -> String {
+        String(
+            localized: "Lock Screen copy notice, VoiceOver: %@", defaultValue: "Warning. \(sentence)", bundle: .module,
+            comment: "VoiceOver label of the notice at the top of Settings while the Lock Screen camera hasn't received a change: the word Warning, then the notice's sentence (issue #134).")
+    }
+
+    /// The button that hands the copy over again.
+    static let tryAgain = LocalizedStringResource(
+        "Lock Screen copy: Try Again", defaultValue: "Try Again", bundle: SettingsText.bundle,
+        comment: "Button on the notice at the top of Settings while the Lock Screen camera hasn't received a change: hands the settings to it again (issue #134).")
+
+    /// String 191: the button while its retry runs.
+    static let trying = LocalizedStringResource(
+        "Lock Screen copy: Trying…", defaultValue: "Trying…", bundle: SettingsText.bundle,
+        comment: "The Try Again button on the Lock Screen camera notice in Settings while its retry runs; the button is disabled (issue #134).")
+
+    /// String 192: Try Again's VoiceOver hint.
+    static let tryAgainHint = LocalizedStringResource(
+        "Sends your settings to the Lock Screen camera again.", bundle: SettingsText.bundle,
+        comment: "VoiceOver hint of the Try Again button on the Lock Screen camera notice in Settings (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS.")
+
+    /// String 113: said once when a hand-off is confirmed while the notice shows.
+    static let received = LocalizedStringResource(
+        "The Lock Screen camera has your settings.", table: "Honesty", bundle: SettingsText.bundle,
+        comment: "Said by VoiceOver when the app read back that the Lock Screen camera received the settings, after the notice in Settings said it hadn't (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.")
+
+    /// String 193: said once when Try Again didn't get through.
+    static let stillNotReceived = LocalizedStringResource(
+        "The Lock Screen camera still hasn't received your settings.", table: "Honesty", bundle: SettingsText.bundle,
+        comment: "Said by VoiceOver when Try Again on the Lock Screen camera notice in Settings didn't get the settings through (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.")
+
+    /// The notice's sentence for a cause.
+    ///
+    /// - Parameter cause: Why the copy wasn't received.
+    /// - Returns: String 112 for a copy over the limit, string 111 otherwise.
+    static func sentence(for cause: LockScreenCopyStatus.Cause) -> LocalizedStringResource {
+        cause == .tooLarge ? tooLarge : notReceived
+    }
+}
+
+/// The notice at the top of a Settings page while the Lock Screen camera hasn't received a change
+/// (issue #134; design, release-1.1.md, 9.2 to 9.4; figure `settings-copy-and-cover.svg`, panel A).
+///
+/// An amber triangle and the sentence, then Try Again, on the row fill of Settings with the
+/// warning chip's outline. It is not an alert and can't be dismissed: it goes when a hand-off is
+/// confirmed. It takes at most ``maxHeight``; when the words need more, the sentence scrolls
+/// inside it and the button stays in view, so a Settings row can always be reached. VoiceOver
+/// reads it as one element, "Warning." then the sentence, followed by the button.
+struct LockScreenCopyNotice: View {
+    /// The status to show.
+    let status: LockScreenCopyStatus
+
+    /// Why the copy wasn't received.
+    let cause: LockScreenCopyStatus.Cause
+
+    /// The most height the notice may take, in points: half the page under the bar.
+    let maxHeight: CGFloat
+
+    /// Whether night mode is on: the row fill under night mode's multiply.
+    @Environment(\.isNightMode) private var isNightMode
+
+    /// The triangle, the sentence and the button.
+    var body: some View {
+        VStack(alignment: .leading, spacing: NopeSpace.s) {
+            // The sentence scrolls only when it doesn't fit beside the button in the height.
+            ViewThatFits(in: .vertical) {
+                message
+                ScrollView { message }
+                    .scrollBounceBehavior(.basedOnSize)
+            }
+            tryAgainButton
+                .layoutPriority(1)
+        }
+        .padding(NopeSpace.s)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // Up to half the page: the scrolling sentence takes what is left above the button.
+        .frame(maxHeight: maxHeight)
+        .background(rowFill, in: RoundedRectangle(cornerRadius: NopeRadius.small))
+        .overlay(
+            RoundedRectangle(cornerRadius: NopeRadius.small).strokeBorder(CameraStyle.warning, lineWidth: NopeSize.warningOutline)
+        )
+        .padding(.horizontal, NopeSpace.m)
+        .padding(.vertical, NopeSpace.xs)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("lockScreenCopyNotice")
+    }
+
+    /// The triangle and the sentence, one element for VoiceOver with the warning first.
+    private var message: some View {
+        HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xs) {
+            Image(systemName: "exclamationmark.triangle")
+                .foregroundStyle(CameraStyle.warning)
+            Text(LockScreenCopyText.sentence(for: cause))
+                .foregroundStyle(NopeColor.primaryStyle)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .font(.subheadline)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(LockScreenCopyText.warning(String(localized: LockScreenCopyText.sentence(for: cause))))
+        .accessibilityIdentifier("lockScreenCopyNoticeMessage")
+    }
+
+    /// Try Again, or "Trying…" with the system's small progress ring while its retry runs.
+    private var tryAgainButton: some View {
+        Button {
+            status.tryAgain()
+        } label: {
+            HStack(spacing: NopeSpace.xs) {
+                if status.isTryingAgain {
+                    ProgressView()
+                        .controlSize(.small)
+                    Text(LockScreenCopyText.trying)
+                } else {
+                    Text(LockScreenCopyText.tryAgain)
+                }
+            }
+        }
+        .buttonStyle(NopeCapsuleStyle(size: NopeSize.capsuleLarge))
+        .disabled(status.isTryingAgain)
+        .accessibilityHint(Text(LockScreenCopyText.tryAgainHint))
+        .accessibilityInputLabels([Text(LockScreenCopyText.tryAgain)])
+        .accessibilityIdentifier("lockScreenCopyTryAgain")
+    }
+
+    /// The fill: night mode's row under its multiply, the theme's row, or with Standard the
+    /// system's page color, which is the grouped row's in the light appearance. In the dark
+    /// appearance the system's grouped row (`#1C1C1E`) has no token yet, so the notice is drawn
+    /// on the page's black, set apart by its outline (docs/plans/notes-1.1/H.md).
+    private var rowFill: AnyShapeStyle {
+        if isNightMode { return AnyShapeStyle(NopeColor.nightRowUnderMultiply) }
+        return NopeColor.row.map { AnyShapeStyle($0) } ?? NopeColor.pageStyle
+    }
+}
+
+/// Pins the Lock Screen copy notice under the navigation bar of a Settings page while it shows
+/// (design, 9.3, "Where it sits"). The page scrolls beneath it; the page's own file is not
+/// changed. It fades in and out, at once with Reduce Motion, and never slides the page.
+struct LockScreenCopyNoticeInset: ViewModifier {
+    /// The status, or `nil` where there is no notice (the Lock Screen camera).
+    @Environment(\.lockScreenCopyStatus) private var status
+
+    /// Whether Reduce Motion is on.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// The page's height under the bar, in points.
+    @State private var pageHeight: CGFloat = 0
+
+    /// The page, with the notice above it while it shows.
+    ///
+    /// - Parameter content: The page.
+    func body(content: Content) -> some View {
+        content
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if let status, case .notReceived(let cause) = status.state {
+                    LockScreenCopyNotice(status: status, cause: cause, maxHeight: max(pageHeight / 2, NopeSize.minTarget))
+                        .transition(.opacity)
+                }
+            }
+            .animation(reduceMotion ? nil : .default, value: status?.showsNotice)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pageHeight = $0 }
+    }
+}
+
+/// What VoiceOver says about the Lock Screen copy, once for the whole Settings stack rather than
+/// once a page (design, 9.4): the notice when it appears (at low priority), string 113 when a
+/// change is confirmed after it, and string 193 when Try Again didn't get through.
+struct LockScreenCopyAnnouncements: ViewModifier {
+    /// The status, or `nil` where there is no notice.
+    @Environment(\.lockScreenCopyStatus) private var status
+
+    /// The Settings stack, announcing.
+    ///
+    /// - Parameter content: The navigation stack.
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: status?.showsNotice ?? false, initial: true) { _, shows in
+                guard shows, let status, case .notReceived(let cause) = status.state else { return }
+                Self.announce(LockScreenCopyText.warning(String(localized: LockScreenCopyText.sentence(for: cause))), lowPriority: true)
+            }
+            .onChange(of: status?.announcement) { _, announcement in
+                guard let announcement else { return }
+                switch announcement.kind {
+                case .received: Self.announce(String(localized: LockScreenCopyText.received), lowPriority: false)
+                case .stillNotReceived: Self.announce(String(localized: LockScreenCopyText.stillNotReceived), lowPriority: false)
+                }
+            }
+    }
+
+    /// Posts a VoiceOver announcement.
+    ///
+    /// - Parameters:
+    ///   - words: What to say.
+    ///   - lowPriority: Whether it may wait for speech already under way.
+    private static func announce(_ words: String, lowPriority: Bool) {
+        var announcement = AttributedString(words)
+        if lowPriority { announcement.accessibilitySpeechAnnouncementPriority = .low }
+        AccessibilityNotification.Announcement(announcement).post()
+    }
+}
+
+extension View {
+    /// The Lock Screen copy notice on a Settings page (``LockScreenCopyNoticeInset``).
+    ///
+    /// - Returns: The page with the notice.
+    func lockScreenCopyNotice() -> some View {
+        modifier(LockScreenCopyNoticeInset())
+    }
+
+    /// The Lock Screen copy announcements on the Settings stack
+    /// (``LockScreenCopyAnnouncements``).
+    ///
+    /// - Returns: The stack, announcing.
+    func lockScreenCopyAnnouncements() -> some View {
+        modifier(LockScreenCopyAnnouncements())
+    }
+}
