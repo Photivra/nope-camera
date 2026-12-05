@@ -430,7 +430,7 @@ public final class SettingsPresets {
     ///   - location: Location tagging, or `nil`.
     ///   - keepsPrivacySettings: Whether the Privacy settings stay as they are.
     ///   - keepsAssistantAccess: Whether Assistant Access stays as it is.
-    ///   - keepsShutterSound: Whether Shutter Sound stays as it is.
+    ///   - keepsShutterSound: Whether Shutter Sound and Half-Press stay as they are.
     /// - Returns: The notices, or `nil` when the preset's settings can't be read and nothing
     ///   changed.
     @discardableResult
@@ -443,10 +443,12 @@ public final class SettingsPresets {
         let metadata = settings.metadata
         let assistant = (isOn: settings.assistantAccess, ask: settings.assistantAsk)
         let shutterSound = settings.shutterSound
+        // Half-Press (issue #130) is kept and restored exactly as Shutter Sound is.
+        let halfPress = settings.halfPress
         guard settings.apply(preset.settings) else { return nil }
         settings.restore(
             metadata: keepsPrivacySettings ? metadata : nil, assistant: keepsAssistantAccess ? assistant : nil,
-            shutterSound: keepsShutterSound ? shutterSound : nil)
+            shutterSound: keepsShutterSound ? shutterSound : nil, halfPress: keepsShutterSound ? halfPress : nil)
         // Factory Defaults in the app also removes the Assistant Access tip's counter, the one
         // counter the app stores (docs/SECURITY_AUDIT.md, "Local data"); an interface tells its
         // ``AssistantSession`` (``AssistantSession/reloadTipCounter()``).

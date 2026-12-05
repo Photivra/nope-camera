@@ -55,8 +55,8 @@ extension NopeSettings {
     }
 
     /// Copies every stored setting a preset holds: all of ``makeSnapshot()`` except Assistant
-    /// Access (`docs/design/assistant-access.md`, 3.5) and Shutter Sound (docs/plans/1.1.0.md,
-    /// decision 5), which no preset stores (``Key/presetExcludedKeys``).
+    /// Access (`docs/design/assistant-access.md`, 3.5), Shutter Sound (docs/plans/1.1.0.md,
+    /// decision 5) and Half-Press (issue #130), which no preset stores (``Key/presetExcludedKeys``).
     ///
     /// - Returns: The snapshot.
     /// - Throws: As ``makeSnapshot()``.
