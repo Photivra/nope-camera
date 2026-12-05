@@ -9,7 +9,7 @@ import Testing
 final class FakeLockScreenHandOff: LockScreenCopyHandOff {
     /// What a read-back returns.
     enum ReadBack {
-        /// The copy last sent.
+        /// The copy last sent, or ``earlier`` before the first.
         case stored
         /// A copy that isn't the one sent.
         case other
@@ -17,6 +17,8 @@ final class FakeLockScreenHandOff: LockScreenCopyHandOff {
         case nothing
         /// An error: the copy can't be read back.
         case fails
+        /// A copy that is there but damaged (``LockScreenSettingsCopy/Unreadable``).
+        case damaged
     }
 
     /// The error a failing step throws.
@@ -27,6 +29,9 @@ final class FakeLockScreenHandOff: LockScreenCopyHandOff {
 
     /// What ``readBack()`` returns.
     var readBack = ReadBack.stored
+
+    /// The copy the Lock Screen camera has before the first hand-off; `nil` for none.
+    var earlier: NopeSettingsSnapshot? = NopeSettingsSnapshot(values: Data("earlier".utf8))
 
     /// Whether the next ``send(_:)`` waits for ``release()``.
     var holdsNextSend = false
@@ -62,10 +67,11 @@ final class FakeLockScreenHandOff: LockScreenCopyHandOff {
 
     func readBack() async throws -> NopeSettingsSnapshot? {
         switch readBack {
-        case .stored: sent.last
-        case .other: NopeSettingsSnapshot(values: Data("another".utf8))
-        case .nothing: nil
+        case .stored: return sent.last ?? earlier
+        case .other: return NopeSettingsSnapshot(values: Data("another".utf8))
+        case .nothing: return nil
         case .fails: throw Failure()
+        case .damaged: throw LockScreenSettingsCopy.Unreadable()
         }
     }
 
@@ -163,13 +169,94 @@ struct LockScreenCopyTests {
         #expect(status.showsNotice)
     }
 
-    @Test func aReadBackOfNothingIsNotReceived() async {
+    @Test func aReadBackOfNothingIsNoUsableCopy() async {
         let handOff = FakeLockScreenHandOff()
         handOff.readBack = .nothing
         let status = LockScreenCopyStatus(handOff: handOff) { Self.small }
         await status.settingsDidChange().value
-        #expect(status.state == .notReceived(.readBackEmpty))
+        #expect(status.state == .notReceived(.noUsableCopy))
         #expect(status.showsNotice)
+    }
+
+    @Test func aDamagedReadBackIsNoUsableCopy() async {
+        // The copy fails its checksum: the Lock Screen camera would use its first-launch settings.
+        let handOff = FakeLockScreenHandOff()
+        handOff.readBack = .damaged
+        let outcome = await LockScreenCopyOutcome.handOver({ Self.small }, using: handOff)
+        #expect(outcome == .notReceived(.noUsableCopy))
+        #expect(handOff.sent == [Self.small])
+    }
+
+    @Test func aFailedHandOffWithAnEarlierCopyIsHandOffFailed() async {
+        let handOff = FakeLockScreenHandOff()
+        handOff.sendFails = true
+        let outcome = await LockScreenCopyOutcome.handOver({ Self.small }, using: handOff)
+        #expect(outcome == .notReceived(.handOffFailed))
+    }
+
+    @Test func aFailedHandOffWhenTheCopyThereIsTheCurrentOneShowsNoNotice() async {
+        // The settings didn't change since a hand-off that arrived, and this one threw: the
+        // read-back shows the Lock Screen camera has them, so "hasn't received" would be untrue.
+        let handOff = FakeLockScreenHandOff()
+        handOff.sendFails = true
+        handOff.earlier = Self.small
+        let status = LockScreenCopyStatus(handOff: handOff) { Self.small }
+        await status.returnedToForeground().value
+        #expect(status.state == .current)
+        #expect(!status.showsNotice)
+        #expect(handOff.sent.isEmpty)
+    }
+
+    @Test(arguments: [FakeLockScreenHandOff.ReadBack.stored, .nothing, .damaged])
+    func aFailedHandOffWithNoUsableCopyIsNoUsableCopy(readBack: FakeLockScreenHandOff.ReadBack) async {
+        // Never received one (`stored` with no earlier copy, or nothing), or the copy is damaged.
+        let handOff = FakeLockScreenHandOff()
+        handOff.sendFails = true
+        handOff.earlier = nil
+        handOff.readBack = readBack
+        let outcome = await LockScreenCopyOutcome.handOver({ Self.small }, using: handOff)
+        #expect(outcome == .notReceived(.noUsableCopy))
+        #expect(handOff.sent.isEmpty)
+    }
+
+    @Test func aFailedHandOffThatCantBeReadBackIsHandOffFailed() async {
+        // What the Lock Screen camera has isn't known, so the notice doesn't say first-launch.
+        let handOff = FakeLockScreenHandOff()
+        handOff.sendFails = true
+        handOff.readBack = .fails
+        let outcome = await LockScreenCopyOutcome.handOver({ Self.small }, using: handOff)
+        #expect(outcome == .notReceived(.handOffFailed))
+    }
+
+    @Test(arguments: [FakeLockScreenHandOff.ReadBack.stored, .fails])
+    func aCopyOverTheLimitWithAnEarlierCopyIsTooLarge(readBack: FakeLockScreenHandOff.ReadBack) async {
+        // An earlier copy, or what the Lock Screen camera has can't be read back: 112 as written.
+        let handOff = FakeLockScreenHandOff()
+        handOff.readBack = readBack
+        let outcome = await LockScreenCopyOutcome.handOver({ Self.overTheLimit }, using: handOff)
+        #expect(outcome == .notReceived(.tooLarge))
+        #expect(handOff.sent.isEmpty)
+    }
+
+    @Test(arguments: [FakeLockScreenHandOff.ReadBack.stored, .nothing, .damaged])
+    func aCopyOverTheLimitWithNoUsableCopyIsTooLargeNoUsableCopy(readBack: FakeLockScreenHandOff.ReadBack) async {
+        let handOff = FakeLockScreenHandOff()
+        handOff.earlier = nil
+        handOff.readBack = readBack
+        let outcome = await LockScreenCopyOutcome.handOver({ Self.overTheLimit }, using: handOff)
+        #expect(outcome == .notReceived(.tooLargeNoUsableCopy))
+        #expect(handOff.sent.isEmpty)
+    }
+
+    /// Random bytes past the limit, so the compressed copy is over it too.
+    static let overTheLimit = NopeSettingsSnapshot(
+        values: Data((0..<NopeSettingsSnapshot.appContextLimit * 2).map { _ in UInt8.random(in: 0...255) }))
+
+    @Test func aCopyThatCantBeMadeWithNoCopyThereIsNoUsableCopy() async {
+        let handOff = FakeLockScreenHandOff()
+        handOff.earlier = nil
+        let outcome = await LockScreenCopyOutcome.handOver({ throw FakeLockScreenHandOff.Failure() }, using: handOff)
+        #expect(outcome == .notReceived(.noUsableCopy))
     }
 
     @Test func aHandOffThatCantBeReadBackShowsNoNotice() async {

@@ -1228,12 +1228,20 @@
       "comment" : "Notice at the top of Settings when the copy of the settings is over the size iOS passes to the Lock Screen camera, so nothing was sent (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.",
       "extractionState" : "manual"
     },
+    "The Lock Screen camera can't receive these settings: together they are too large for iOS to pass on. It is using its first-launch settings." : {
+      "comment" : "Notice at the top of Settings when the copy of the settings is over the size iOS passes to the Lock Screen camera, so nothing was sent, and the Lock Screen camera has no copy it can use, so it uses the settings nope. has on a new install (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
     "The Lock Screen camera has your settings." : {
       "comment" : "Said by VoiceOver when the app read back that the Lock Screen camera received the settings, after the notice in Settings said it hadn't (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "The Lock Screen camera hasn't received this change. It is still using your earlier settings." : {
       "comment" : "Notice at the top of Settings while the Lock Screen camera's copy of the settings is out of date: the app handed it the change and read back that it didn't arrive (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "The Lock Screen camera hasn't received your settings. It is using its first-launch settings." : {
+      "comment" : "Notice at the top of Settings while the Lock Screen camera has no copy of the settings it can use (it never received one, or the copy is damaged), so it uses the settings nope. has on a new install (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "The Lock Screen camera still hasn't received your settings." : {

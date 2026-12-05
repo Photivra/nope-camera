@@ -87,9 +87,17 @@ struct SystemLockScreenCopyHandOff: LockScreenCopyHandOff {
     /// Reads the intent's app context.
     ///
     /// - Returns: The copy, or `nil` when there is none.
-    /// - Throws: The system's error.
+    /// - Throws: ``LockScreenSettingsCopy/Unreadable`` for a copy that is there but can't be
+    ///   decoded, damaged or failing its checksum, as the Lock Screen camera would find it
+    ///   (`try?`, so its first-launch settings); the system's error otherwise. Whether the system
+    ///   passes a decoding error through unchanged is part of device check 14; if it wraps it, the
+    ///   hand-off counts as unconfirmed and Settings shows nothing.
     func readBack() async throws -> NopeSettingsSnapshot? {
-        try await OpenCameraIntent.appContext?.snapshot
+        do {
+            return try await OpenCameraIntent.appContext?.snapshot
+        } catch is DecodingError {
+            throw LockScreenSettingsCopy.Unreadable()
+        }
     }
 }
 

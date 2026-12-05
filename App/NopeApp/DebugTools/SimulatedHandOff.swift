@@ -11,8 +11,9 @@ import NopeCore
 /// UI test runs the hand-off code, which the UI tests otherwise skip; nothing reaches the real
 /// Lock Screen camera.
 ///
-/// The values (``Behavior``): `succeeds`, `fails`, `failsOnce`, `tooLarge`, `differs`, `empty` and
-/// `slow`.
+/// The values (``Behavior``): `succeeds`, `fails`, `failsOnce`, `tooLarge`, `differs`, `empty`,
+/// `damaged`, `noCopy`, `tooLargeNoCopy` and `slow`. Except with `noCopy` and `tooLargeNoCopy`, the
+/// simulated Lock Screen camera starts with an earlier copy, which is never the current settings.
 @MainActor
 final class SimulatedHandOff: LockScreenCopyHandOff {
     /// The launch argument.
@@ -29,10 +30,16 @@ final class SimulatedHandOff: LockScreenCopyHandOff {
         case failsOnce
         /// Every copy is padded past the system's limit, so nothing is sent.
         case tooLarge
+        /// As `tooLarge`, and the Lock Screen camera never had a copy.
+        case tooLargeNoCopy
         /// The read-back isn't what was sent.
         case differs
-        /// The read-back returns nothing.
+        /// The read-back returns nothing: the Lock Screen camera has no copy.
         case empty
+        /// The read-back finds a damaged copy (``LockScreenSettingsCopy/Unreadable``).
+        case damaged
+        /// Every hand-off throws, and the Lock Screen camera never had a copy.
+        case noCopy
         /// The first hand-off throws at once, so the notice shows; each later one takes
         /// ``slowSeconds`` and then succeeds, for the "Trying…" state of Try Again.
         case slow
@@ -57,7 +64,9 @@ final class SimulatedHandOff: LockScreenCopyHandOff {
     static func status(settings: NopeSettings) -> LockScreenCopyStatus? {
         guard let behavior else { return nil }
         let handOff = SimulatedHandOff(behavior: behavior)
-        guard behavior == .tooLarge else { return LockScreenCopyStatus(settings: settings, handOff: handOff) }
+        guard behavior == .tooLarge || behavior == .tooLargeNoCopy else {
+            return LockScreenCopyStatus(settings: settings, handOff: handOff)
+        }
         return LockScreenCopyStatus(handOff: handOff) {
             let real = try settings.makeSnapshot()
             // Random bytes, so the compressed copy is over the limit too.
@@ -98,6 +107,8 @@ final class SimulatedHandOff: LockScreenCopyHandOff {
     /// - Parameter behavior: How it behaves.
     init(behavior: Behavior) {
         self.behavior = behavior
+        let hasNoCopy = behavior == .noCopy || behavior == .tooLargeNoCopy
+        stored = hasNoCopy ? nil : NopeSettingsSnapshot(values: Data("an earlier copy".utf8))
     }
 
     /// Stores the copy, or throws, or waits, by the behavior.
@@ -107,7 +118,7 @@ final class SimulatedHandOff: LockScreenCopyHandOff {
     func send(_ snapshot: NopeSettingsSnapshot) async throws {
         sends += 1
         switch behavior {
-        case .fails: throw Failure()
+        case .fails, .noCopy: throw Failure()
         case .failsOnce where sends == 1, .slow where sends == 1: throw Failure()
         case .slow: try? await Task.sleep(for: .seconds(Self.slowSeconds))
         default: break
@@ -118,11 +129,13 @@ final class SimulatedHandOff: LockScreenCopyHandOff {
     /// The copy as the behavior reads it back.
     ///
     /// - Returns: The stored copy, another one for `differs`, or `nil` for `empty`.
+    /// - Throws: ``LockScreenSettingsCopy/Unreadable`` for `damaged`.
     func readBack() async throws -> NopeSettingsSnapshot? {
         switch behavior {
-        case .differs: NopeSettingsSnapshot(values: Data("another copy".utf8))
-        case .empty: nil
-        default: stored
+        case .differs: return NopeSettingsSnapshot(values: Data("another copy".utf8))
+        case .empty: return nil
+        case .damaged: throw LockScreenSettingsCopy.Unreadable()
+        default: return stored
         }
     }
 }
