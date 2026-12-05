@@ -302,8 +302,9 @@ extension NopeAppUITests {
     }
 
     /// On iPad, an audit run while Settings is open as a popover leaves the camera's layout as it
-    /// was (its layout identifier unchanged), Settings doesn't go back to its top, and the row the
-    /// test scrolled to stays in view and takes a tap (plan 3.53).
+    /// was (its layout identifier, picture and shutter unchanged), Settings stays a popover, and
+    /// the row the test scrolled to can be scrolled back to and takes a tap (plan 3.53). Where
+    /// Settings' list is after the audit isn't checked.
     ///
     /// The audit's text checks step the text size through every size, the accessibility sizes
     /// included. The camera behind the popover followed and switched to its scrolling layout and

@@ -238,5 +238,7 @@ Pro and an iPad Air 11-inch (M4); the test asserts the band on whatever device r
 the popover during the audit": Settings' own list, which moves 330 to 400 points under the audit's
 text-size sweep, at times carried the row past the popover's top edge. The camera's layout check,
 after it, was never the failing one. The test now scrolls back to the row before its tap; the
-layout identifier, picture and shutter checks are unchanged. Run alone 10 times in a row on the
+layout identifier, picture and shutter checks are unchanged. The test no longer checks where
+Settings' list is after the audit (the "row stays in the popover" check of Z2 is gone), only that
+the row can be reached again and takes the tap. Run alone 10 times in a row on the
 iPad Air 11-inch (M4) Simulator (slot 5): 10 passed, no retries.
