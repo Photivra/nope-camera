@@ -569,15 +569,19 @@ struct AstroSwitchSection: View {
     }
 
     /// Turns the helper on or off. Off, the camera's row selects Interval again, since the person
-    /// is in Interval Shooting.
+    /// is in Interval Shooting, unless they hid Interval
+    /// (`CameraModel.turnOffAstroInIntervalShooting(hidden:settings:)`).
     ///
     /// - Parameter isOn: Whether the helper is on.
     private func setAstro(_ isOn: Bool) {
         let model = model
         let settings = settings
         Task {
-            await model.setAstro(isOn, settings: settings)
-            if !isOn { await model.send(.drive(.setMode(.interval))) }
+            if isOn {
+                await model.setAstro(true, settings: settings)
+            } else {
+                await model.turnOffAstroInIntervalShooting(hidden: settings.hiddenDriveModes, settings: settings)
+            }
         }
     }
 }

@@ -108,3 +108,83 @@ on `plan-1.1.0`. The hand-offs to IV in `SE.md` and `CV.md` are done here.
   lens." They are not among the drafted strings.
 - A timed series with missed photos: "12 photos taken, 1 missed · 1 hr, 12 min left", in string
   319's pattern.
+
+## Review (2026-12-06)
+
+Merged `int-1.1.0` at `800b64a2`. Conflicts: the shard list (both sides kept, no re-sort), the two
+catalogs (merged in Xcode's format, no clashing keys), the manual's built file (rebuilt with
+`scripts/build-manual.py`) and `docs/api/` (exported again with `scripts/check-docs.sh --write`,
+which passes now).
+
+Fixed:
+
+- **Siri and Shortcuts reset the series options.** `IntervalShortcut.settings(over:)` built new
+  settings from the four values of the request, so a series started from "Start Interval Shooting"
+  ran without the person's start delay, checks, retake and estimate choices. It now changes only
+  the values the request names. Test: `intervalValuesKeepTheSeriesOptions`.
+- **The Live Activity of a finished series counted missed photos as taken.** A counted series
+  that ended with missed photos showed its full count. It now shows the photos taken
+  (`lastIntervalResult.taken`). Test: `theLiveActivityOfAFinishedSeriesCountsOnlyThePhotosTaken`.
+- **Turning Astro off with Interval hidden.** The switch selected Interval in the camera's row
+  even when the person had hidden Interval in Shooting Modes (decision 87). It is now a tested
+  intent in `NopeCore`, `turnOffAstroInIntervalShooting(hidden:settings:)`: Interval is selected
+  unless it is hidden, and then the row stays on Single.
+- **Astro frames ran far ahead of their saves (from the merge).** The save buffer of #179 also
+  applied to an astro series. Where frames return faster than they save (the simulated camera; on a
+  device, short exposures), frames queued up to the buffer's depth, and Stop, a pause and the
+  return from the background then waited for every queued save while the card still showed the
+  run. `testAstroCardsCoverage`, `testAstroFramesShowProgressAndStop` and
+  `testAstroFramesPauseWhenLeavingAndContinueOnReturn` failed on the merged tree for that reason.
+  An astro series now keeps one frame waiting, as in 1.0.0 (`CameraModel.takeFrames`,
+  `SaveBufferPolicy`'s comment). Test: `framesNeverRunFarAheadOfTheirSaves`. Bursts are unchanged.
+- **`llms.txt`** lists this file.
+
+The idle pause (#104) and a series: `CameraModel.idlePauseBlockers` holds `.countdown` during the
+start delay and `.series` while a series or Astro's frames run or are paused, so the pause can't
+fire. `IntervalOptionsTests` now asserts both.
+
+UI tests:
+
+- **`testKeepNightModeAfterAstroSetting` after `testIntervalTimeCardRunsAndStops`.** Nothing of the
+  series is left behind: the app keeps no state between the two launches, and the second test fails
+  the same way after any earlier test that ran an accessibility audit, with no series at all (a
+  plain launch and one audit are enough). After an earlier audit in the same run, the test's own
+  audit leaves the Settings list scrolled elsewhere: on iPhone the row's switch is out of view
+  under the search field and the tap changes nothing; on iPad the row is no longer in the list's
+  loaded rows. The test tapped the switch without bringing the row back. It now scrolls to the row
+  again after its audit (`settingsElement`). The pair passes in that order on iPhone and iPad; the
+  shard list is unchanged.
+- **The two "Text clipped" exemptions.** The measurements that replaced the audit's findings were
+  lower bounds on a height (60, 90 and 20 points), which a clipped text can also meet. They now
+  lay out each text in the element's width with the system's font for its style and size
+  (`assertHoldsItsWholeText`) and require the element to be at least that high and inside the
+  window. The "In This Sheet" exemption applies at the default size only.
+
+Checked without change: the start delay, the guards and the retake under pause, resume and the
+background; presets saved by 1.0.0 (the options read their defaults; a stored hidden "astro" mode
+is dropped; a preset with Astro on shows Interval selected); the wording for Siri, Shortcuts and
+VoiceOver; Show Estimate (it shows only what `IntervalEstimate` computes, with "about").
+
+Tests on the merged tree, iOS 27.2: 2,455 unit tests pass and the coverage gate is at 100% of
+lines and regions. Of the 85 UI tests of the interval, Astro, preset, Shortcuts, watch-command,
+drive and idle-pause areas, 83 pass on iPhone and 80 on iPad; the rest are skipped as made for the
+other device.
+
+Left for other groups:
+
+- The Live Activity and the watch show the count without "missed", and have no words for the new
+  end reasons (`LiveActivity.swift`, the widget and the watch app are not this group's files).
+- The manual's `astro` and `interval` topics still say to tap Astro in the row.
+- With Reduce Motion the rows are replaced with `.easeInOut`, as built. Whether that reads as the
+  design's crossfade (section 45) wasn't checked on a device.
+- The watch app's own UI tests (`NopeWatchUITests`) weren't run here.
+
+Questions (texts the design doesn't draft; each is kept as built until answered):
+
+1. "Astro can be turned on when the series ends." (the switch is off and disabled while a series
+   runs)
+2. "Astro can be turned off when the frames end." (the switch is on and disabled while frames run)
+3. "%lld photos taken, %lld missed · %@ left" (a timed series with missed photos)
+4. "Paused: %lld photos taken, %lld missed · %@ left" (the same, paused)
+5. Turning Astro off in the sheet selects Interval in the camera's row, or leaves Single when
+   Interval is hidden.

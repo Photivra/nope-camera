@@ -121,10 +121,11 @@ extension CameraModel {
         case .interval:
             // How the series ended, where the model knows it: the content shown last can be one
             // photo behind, when the last photo was saved and the series ended in one turn while
-            // the phone was locked (final review of 1.0.0, S7). A finished series took its count.
+            // the phone was locked (final review of 1.0.0, S7). A finished series took its count,
+            // less the photos it missed (issue #213): a missed photo is never shown as taken.
             let isFinished = manual.lastIntervalEnd.map { $0 == .finished } ?? (last.taken >= (last.total ?? 0))
             outcome.phase = isFinished ? .finished : .stopped
-            if isFinished, let total = last.total { outcome.taken = total }
+            if isFinished, let total = last.total { outcome.taken = manual.lastIntervalResult?.taken ?? total }
         case .astro:
             apply(astro.lastRun, finishesWhenStopped: false, to: &outcome)
         case .burst:

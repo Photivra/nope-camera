@@ -140,6 +140,29 @@ struct ShootingModesTests {
         #expect(model.currentShootingMode == .single)
     }
 
+    /// Issue #214: the Astro switch of Interval Shooting, turned off, selects Interval in the row,
+    /// unless the person hid Interval; then the camera stays in Single.
+    @Test func turningAstroOffInIntervalShootingSelectsIntervalUnlessItIsHidden() async {
+        let model = await manualModel()
+        let settings = NopeSettings(defaults: ScratchDefaults().defaults)
+        await model.send(.drive(.setMode(.interval)))
+        await model.setAstro(true, settings: settings)
+        #expect(model.astro.isOn)
+        #expect(model.drive.mode == .single, "the helper chose Single")
+        await model.turnOffAstroInIntervalShooting(hidden: settings.hiddenDriveModes, settings: settings)
+        #expect(!model.astro.isOn)
+        #expect(model.drive.mode == .interval)
+
+        settings.setShootingMode(.interval, isShown: false)
+        await model.send(.drive(.setMode(.single)))
+        await model.setAstro(true, settings: settings)
+        #expect(model.currentShootingMode == .interval, "the row shows Interval while the helper is on")
+        await model.turnOffAstroInIntervalShooting(hidden: settings.hiddenDriveModes, settings: settings)
+        #expect(!model.astro.isOn)
+        #expect(model.drive.mode == .single)
+        #expect(model.currentShootingMode == .single)
+    }
+
     @Test func hidingIntervalTurnsAstroOff() async {
         let model = await manualModel()
         let settings = NopeSettings(defaults: ScratchDefaults().defaults)

@@ -101,6 +101,8 @@ struct IntervalOptionsTests {
         await waitUntil { model.drive.countdown.isRunning }
         #expect(await backend.captures == 0)
         #expect(model.drive.countdown.remainingSeconds == 3)
+        // The idle pause never fires during a series or its delay (issue #179).
+        #expect(model.idlePauseBlockers.isSuperset(of: [.countdown, .series]))
         #expect(
             model.liveActivityContent(continuing: nil, isInForeground: true, now: Self.start)
                 == LiveActivityContent(
@@ -110,6 +112,7 @@ struct IntervalOptionsTests {
         await pass(3, on: clock)
         await waitUntil { model.manual.intervalProgress?.taken == 1 }
         #expect(!model.drive.countdown.isRunning, "no count before the next photo")
+        #expect(model.idlePauseBlockers.contains(.series), "nor between two photos")
         await pass(60, on: clock)
         await waitUntil { model.manual.intervalProgress == nil }
         #expect(await backend.captures == 2)
@@ -168,6 +171,7 @@ struct IntervalOptionsTests {
         await pass(3, on: clock)
         await waitUntil { model.manual.intervalProgress?.isPaused == true }
         #expect(await backend.captures == 0)
+        #expect(model.idlePauseBlockers.contains(.series), "a paused series still holds the idle pause off")
 
         backend.inner.emitEvent(.interruptionEnded)
         await waitUntil { model.drive.countdown.isRunning }
@@ -339,6 +343,11 @@ struct IntervalOptionsTests {
     /// Runs a series of 3 whose second photo is cut short by a call, with Retake Interrupted
     /// Photos as given, and returns the result and the captures.
     func runInterruptedSeries(retakes: Bool) async -> (IntervalResult?, Int) {
+        await runInterruptedSeries(retakes: retakes) { _ in }
+    }
+
+    /// The same, and hands the model to `check` after the series ended.
+    func runInterruptedSeries(retakes: Bool, check: (CameraModel) -> Void) async -> (IntervalResult?, Int) {
         let clock = FakeClock(date: Self.start)
         let waits = WaitCounter()
         let (model, backend, events) = await makeModel(clock: clock) {
@@ -363,8 +372,25 @@ struct IntervalOptionsTests {
         if retakes { await pass(60, on: clock) }
         await waitUntil { model.manual.intervalProgress == nil }
         let captures = await backend.captures
+        check(model)
         await finish(backend, events)
         return (model.manual.lastIntervalResult, captures)
+    }
+
+    /// A finished series' Live Activity ends with the photos taken, not the series' count, when
+    /// photos were missed: a missed photo is never shown as taken.
+    @Test func theLiveActivityOfAFinishedSeriesCountsOnlyThePhotosTaken() async {
+        let behind = LiveActivityContent(kind: .interval, phase: .paused, taken: 1, total: 3)
+        _ = await runInterruptedSeries(retakes: false) { model in
+            #expect(
+                model.liveActivityOutcome(after: behind)
+                    == LiveActivityContent(kind: .interval, phase: .finished, taken: 2, total: 3))
+        }
+        _ = await runInterruptedSeries(retakes: true) { model in
+            #expect(
+                model.liveActivityOutcome(after: behind)
+                    == LiveActivityContent(kind: .interval, phase: .finished, taken: 3, total: 3))
+        }
     }
 
     @Test func aPhotoCutShortIsTakenAgainWithRetakeOn() async {

@@ -81,10 +81,15 @@ extension NopeAppUITests {
         XCTAssertEqual(row.switches.firstMatch.value as? String, "0", "off by default")
         // Scrolled: rows under the translucent bar are judged as the other Settings tests do.
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
-        // Search finds it by a keyword.
+        // An audit can leave the list scrolled somewhere else (its clipped-text check changes the
+        // text size and back), and more so when an earlier test in the same run also audited. The
+        // row is brought back into view before its switch is tapped: a tap on a switch that is
+        // out of view lands on whatever covers it and changes nothing.
+        settingsElement(app, "settings.keepNightModeAfterAstro")
         flipSwitch(row)
         waitUntil(timeout: .seconds(5)) { (row.switches.firstMatch.value as? String) == "1" }
         XCTAssertEqual(row.switches.firstMatch.value as? String, "1")
+        // Search finds it by a keyword.
         searchSettings(app, for: "stars")
         XCTAssertTrue(
             app.buttons["settings.search.settings.keepNightModeAfterAstro"].waitForExistence(timeout: 5),

@@ -364,6 +364,25 @@ struct AstroTests {
         #expect(savedCount(model) == 3)
     }
 
+    /// An astro series keeps one frame waiting to be saved, whatever the device's memory, so
+    /// Stop never waits for a buffer of saves.
+    @Test func framesNeverRunFarAheadOfTheirSaves() async {
+        let library = GatedLibrary(gatedAdd: 1)
+        let (model, backend) = await makeModel(saver: CaptureQueueTests.saver(library))
+        await model.send(.astro(.setOn(true)))
+        await model.send(.astro(.setFrameCount(10)))
+        await model.send(.capture)
+        #expect(await waitUntilAsync { await library.isHolding })
+        for _ in 0..<5 { try? await Task.sleep(for: .milliseconds(10)) }
+        // Frame 1 saving, frame 2 waiting in the buffer, frame 3's request at most.
+        #expect(await backend.requests.count <= 3)
+        await model.send(.astro(.stop))
+        await library.release()
+        await waitForRun(model)
+        #expect(model.astro.lastRun?.end == .stopped)
+        #expect((model.astro.lastRun?.saved ?? 0) <= 3)
+    }
+
     @Test func turningOffStopsTheFrames() async {
         let (model, backend) = await makeModel()
         await model.send(.astro(.setOn(true)))

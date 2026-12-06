@@ -157,4 +157,23 @@ extension CameraModel {
         if isBracketOn { await send(.bracket(.setOn(false))) }
         await send(.drive(.setMode(.single)))
     }
+
+    /// Turns the astro helper off from the Astro switch of Interval Shooting (issue #214;
+    /// docs/design/release-1.1.md, section 45), as ``setAstro(_:settings:)`` does, then selects
+    /// Interval in the camera's row: the person is in Interval Shooting, and the row showed
+    /// Interval while the helper was on. Where the person hid Interval (Shooting Modes, issue
+    /// #172; the helper was then turned on by Siri, Shortcuts or a preset), the camera stays in
+    /// Single, the mode the helper chose, so that turning the helper off never selects a mode the
+    /// person hid.
+    ///
+    /// Side effects: as ``setAstro(_:settings:)``, and may set the drive mode.
+    ///
+    /// - Parameters:
+    ///   - hidden: The modes the person hid (``NopeSettings/hiddenDriveModes``).
+    ///   - settings: The settings, for night mode when the astro helper turns off.
+    public func turnOffAstroInIntervalShooting(hidden: Set<ShootingMode>, settings: NopeSettings) async {
+        await setAstro(false, settings: settings)
+        guard !hidden.contains(.interval) else { return }
+        await send(.drive(.setMode(.interval)))
+    }
 }

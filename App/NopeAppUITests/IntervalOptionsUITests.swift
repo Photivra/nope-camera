@@ -20,19 +20,56 @@ extension NopeAppUITests {
     /// The header of the last options section.
     static let inThisSheet = "In This Sheet"
 
+    /// The Astro switch's name and explanation, the first row of the sheet (strings 322 and 323).
+    static let astroSwitchTexts = ["Astro", "Long exposures for the night sky, taken back to back."]
+
+    /// Checks that a text's element holds the whole text, where the audit's "Text clipped"
+    /// finding on it is skipped (`audit(_:measuredTexts:)`): the text is laid out again here, in
+    /// the system font of its style at the text size, in the width the element has, and the
+    /// element must be as high as that takes (to half a line, for rounding) and lie inside the
+    /// window's sides. A text cut to fewer lines, or to one line with an ellipsis, has a frame
+    /// lower than its text needs at that width, and fails.
+    ///
+    /// - Parameters:
+    ///   - element: The text's element.
+    ///   - text: The text.
+    ///   - style: The text style the app sets it in.
+    ///   - category: The text size the app runs at.
+    @MainActor
+    private func assertHoldsItsWholeText(
+        _ element: XCUIElement, _ text: String, style: UIFont.TextStyle, category: UIContentSizeCategory,
+        in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        XCTAssertTrue(element.exists, text, file: file, line: line)
+        let frame = element.frame
+        let font = UIFont.preferredFont(forTextStyle: style, compatibleWith: UITraitCollection(preferredContentSizeCategory: category))
+        let needed = (text as NSString).boundingRect(
+            with: CGSize(width: frame.width + 1, height: .greatestFiniteMagnitude),
+            options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: [.font: font], context: nil
+        ).height
+        NSLog("Measured text \"%@\": frame %@, needs %.1f at line height %.1f", text, NSCoder.string(for: frame), needed, font.lineHeight)
+        XCTAssertGreaterThanOrEqual(
+            frame.height, needed - font.lineHeight / 2, "\"\(text)\" is cut: \(frame) holds less than \(needed) points",
+            file: file, line: line)
+        let window = app.windows.firstMatch.frame
+        XCTAssertTrue(
+            frame.minX >= window.minX && frame.maxX <= window.maxX, "\"\(text)\" runs past the window: \(frame)",
+            file: file, line: line)
+    }
+
     /// Checks the "In This Sheet" header, which the iPhone audit reports as "Text clipped" at
     /// the default size while a screenshot at the same moment shows it whole, one line above
-    /// Show Estimate. Its "Text clipped" finding is skipped and the header measured instead: at
-    /// least one line high, inside the window and above the Show Estimate row.
+    /// Show Estimate. Its "Text clipped" finding is skipped and the header measured instead: it
+    /// holds its whole text (``assertHoldsItsWholeText(_:_:style:category:in:file:line:)``, in the
+    /// footnote style, the smallest a section header is set in) and it is above the Show Estimate
+    /// row. On iPad the header's element is as wide as the list, so its width alone says nothing.
     @MainActor
     private func checkInThisSheetHeader(_ app: XCUIApplication) throws {
         let header = app.staticTexts[Self.inThisSheet].firstMatch
         let shows = app.descendants(matching: .any)["IntervalShowsEstimate"].firstMatch
-        guard header.exists, shows.exists else { return }
-        let frame = header.frame
-        XCTAssertGreaterThanOrEqual(frame.height, 20, "the header is at least one line high")
-        XCTAssertTrue(app.windows.firstMatch.frame.contains(frame), "the header is in the window")
-        XCTAssertLessThanOrEqual(frame.maxY, shows.frame.minY + 1, "the header is above Show Estimate")
+        XCTAssertTrue(header.exists && shows.exists, "the header and its row are on screen")
+        assertHoldsItsWholeText(header, Self.inThisSheet, style: .footnote, category: .large, in: app)
+        XCTAssertLessThanOrEqual(header.frame.maxY, shows.frame.minY + 1, "the header is above Show Estimate")
     }
 
     /// Closes Interval Shooting with its Done row, scrolling to it.
@@ -129,11 +166,13 @@ extension NopeAppUITests {
     ///
     /// At the largest size the audit reports the Astro switch's name and explanation, the
     /// sheet's first row, as "Text clipped" while the recording shows both whole (as on the Dim
-    /// After row, issue #141). Those two findings are skipped and the texts measured: the name
-    /// one whole line of the largest size, the explanation at least two lines.
+    /// After row, issue #141). Those two findings are skipped and the texts measured: each
+    /// element holds its whole text at the largest size, the name in the body style and the
+    /// explanation in the footnote style (`ExplainedToggle`). The "In This Sheet" header is
+    /// reported only at the default size, so it is measured, and its finding skipped, only there.
     @MainActor
     func testIntervalOptionsAtTheLargestTextSizeNightModeAndRightToLeft() throws {
-        let astroTexts = ["Astro", "Long exposures for the night sky, taken back to back."]
+        let astroTexts = Self.astroSwitchTexts
         for arguments in [Self.largestTextSize, Self.nightModeOn, Self.rightToLeft] {
             let app = launch("manual", extraArguments: arguments)
             chooseDrive(app, "Interval Shooting")
@@ -141,19 +180,23 @@ extension NopeAppUITests {
             settle()
             let largest = arguments == Self.largestTextSize
             if largest {
-                XCTAssertGreaterThan(app.staticTexts[astroTexts[0]].firstMatch.frame.height, 60, "the name is one whole line")
-                XCTAssertGreaterThan(app.staticTexts[astroTexts[1]].firstMatch.frame.height, 90, "the explanation wraps")
+                assertHoldsItsWholeText(
+                    app.staticTexts[astroTexts[0]].firstMatch, astroTexts[0], style: .body,
+                    category: .accessibilityExtraExtraExtraLarge, in: app)
+                assertHoldsItsWholeText(
+                    app.staticTexts[astroTexts[1]].firstMatch, astroTexts[1], style: .footnote,
+                    category: .accessibilityExtraExtraExtraLarge, in: app)
             }
             try audit(app, checksDynamicType: false, measuredTexts: largest ? astroTexts : [])
             let shows = intervalRow(app, "IntervalShowsEstimate")
             XCTAssertTrue(shows.exists)
             if largest {
                 XCTAssertGreaterThan(shows.frame.height, 60, "the row's text is enlarged")
+                try audit(app, afterScrolling: true, checksDynamicType: false, measuredTexts: astroTexts)
+            } else {
+                try checkInThisSheetHeader(app)
+                try audit(app, afterScrolling: true, checksDynamicType: false, measuredTexts: [Self.inThisSheet])
             }
-            try checkInThisSheetHeader(app)
-            try audit(
-                app, afterScrolling: true, checksDynamicType: false,
-                measuredTexts: (largest ? astroTexts : []) + [Self.inThisSheet])
             app.terminate()
         }
     }

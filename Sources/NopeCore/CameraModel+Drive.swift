@@ -481,10 +481,13 @@ extension CameraModel {
                 taken += 1
                 tracker.recordTaken()
                 run.save(photo, captureDuration: now() - attempt.start, takenAt: attempt.takenAt, model: self)
+                // An astro series keeps one frame waiting, as in 1.0.0: its frames are long
+                // exposures, so a deeper buffer gains nothing, and Stop, a pause and the frame
+                // count never wait for more than one save.
                 let depth = SaveBufferPolicy.depth(
                     frameBytes: Self.bufferBytes(of: photo, previewLongestSide: saver.makesPreviews ? run.previewPixelSize : nil),
                     physicalMemory: physicalMemory,
-                    isMemoryLow: saveQueue.isMemoryLow || keepsOneBurstFrameWaiting)
+                    isMemoryLow: saveQueue.isMemoryLow || keepsOneBurstFrameWaiting || pausesWithCamera)
                 // Saves that have ended are recorded at once, so the saved count moves and a
                 // failed save stops the run; when the buffer is full, the run waits for the
                 // oldest frame's save.

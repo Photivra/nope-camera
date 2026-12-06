@@ -39941,7 +39941,8 @@ not yet saved (`CameraModel.takeFrames`). When the buffer is full, the burst wai
 oldest frame's save; no frame is ever dropped. Once the system has said memory is low
 (``SaveQueue/isMemoryLow``), only ``fewestFrames`` may wait, as in 1.0.0; the same in the Lock
 Screen camera (``CameraModel/keepsOneBurstFrameWaiting``), an extension whose memory limit
-isn't measured yet.
+isn't measured yet, and in an astro series, whose long exposures gain nothing from a deeper
+buffer and whose Stop and pause wait for every frame taken to be saved.
 
 ## `SaveBufferPolicy/depth(frameBytes:physicalMemory:isMemoryLow:)`
 
