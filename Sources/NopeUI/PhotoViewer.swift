@@ -1303,7 +1303,7 @@ struct PhotoViewerScreen: View {
         Button(action: closeAnimated) {
             HStack(spacing: NopeSpace.xxs) {
                 Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(CameraStyle.warning)
+                    .warningMark()
                     .accessibilityHidden(true)
                 PhotoViewerText.photoNotSaved
             }
@@ -1927,7 +1927,7 @@ struct PhotoViewerStatus: View {
         HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xxs) {
             if photo.isProcessedFallback {
                 Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(CameraStyle.warning)
+                    .warningMark()
                     .accessibilityHidden(true)
                 Text(verbatim: PhotoViewerText.processed + " · " + names)
             } else {
@@ -1954,7 +1954,7 @@ struct PhotoViewerStatus: View {
                     .foregroundStyle(NopeColor.label)
             case .failed:
                 Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(CameraStyle.warning)
+                    .warningMark()
                     .accessibilityHidden(true)
                 PhotoViewerText.notSigned
                     .foregroundStyle(NopeColor.label)

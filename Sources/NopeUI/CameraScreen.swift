@@ -233,7 +233,7 @@ public struct CameraScreen<Viewfinder: View>: View {
         // The theme every screen draws (issue #138): the chosen one, or Standard in night mode.
         // The Lock Screen camera shows this screen, so its settings copy's theme applies there.
         .onChange(of: NopeTheme.resolved(chosen: settings.theme, isNightMode: settings.isNightModeOn), initial: true) {
-            NopeThemeState.draw($1, isNightMode: false)
+            NopeThemeState.draw(settings.theme, isNightMode: settings.isNightModeOn)
         }
         // After a relaunch during Astro, night mode stays as it was and becomes the person's
         // (owner decision, 2026-11-18). The app does that at its own launch
