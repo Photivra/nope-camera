@@ -28,7 +28,8 @@ card shows the end reason in 1.1.0, as the Interval card does.
     Photos saved: %lld", "Interval series stopped: storage is full. Photos saved: %lld".
   - Two paused lines join the card's paused text with the Live Activity's existing "Open nope. to
     continue.": "Paused: %lld of %lld photos taken, %lld missed. Open nope. to continue." and
-    "Paused: %lld photos taken, %lld missed · %@ left. Open nope. to continue." (question 1 below).
+    "Paused: %lld photos taken, %lld missed · %@ left. Open nope. to continue." (kept by the owner,
+    below).
   - All seven are in `App/Shared/Honesty.xcstrings`.
 - **The manual:** `manual/en-US/astro.md`, from `n110-MW` at `48fd66f3`: VoiceOver's sentence now
   names Astro's card too (250 words). `manual.json` rebuilt on this branch; rebuild it after merging
@@ -53,9 +54,10 @@ card shows the end reason in 1.1.0, as the Interval card does.
 - **CHANGELOG:** the Astro card says how the frames ended; the Live Activity counts missed photos and
   says why a series stopped.
 
-## Open questions
+## The owner's answers (2026-12-06)
 
-1. The two paused Live Activity lines with photos missed (above) aren't drafted in the design.
-2. The watch: it never starts an interval series and shows only "busy" while one runs, and its last
-   result is the result of the watch's own request ("Last Photo", "Last Burst"). Showing a series'
-   end there means a new kind of result sent unasked, a sheet title and protocol change. Not built.
+1. The two paused Live Activity lines with photos missed are kept exactly as written: "Paused: %lld
+   of %lld photos taken, %lld missed. Open nope. to continue." and "Paused: %lld photos taken, %lld
+   missed · %@ left. Open nope. to continue."
+2. No watch change in 1.1.0. The watch never starts an interval series and shows only "busy" while
+   one runs; its last result is the result of the watch's own request ("Last Photo", "Last Burst").
