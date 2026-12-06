@@ -9,7 +9,7 @@ settings: settings.details, settings.details.dateAndTime, settings.details.subSe
 screens: settings.details
 since: 1.0.0
 claims: C6
-related: standard-file-tags
+related: standard-file-tags, file-names
 tests: MetadataSettingsTests, MetadataPlanTests, MetadataVerifierTests, SettingsUITests/testDetailsInEachPhotoPage
 ---
 
