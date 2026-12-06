@@ -580,6 +580,31 @@ extension NopeAppUITests {
         XCUIDevice.shared.orientation = .portrait
     }
 
+    /// On iPad, a photo that arrives while Photo Details is open shows no New Photo button
+    /// beside the sheet, where nobody could reach it; it shows when Photo Details closes.
+    @MainActor
+    func testIPadDetailsHidesNewPhotoUntilItCloses() throws {
+        guard isPad else { throw XCTSkip("On iPhone Photo Details covers the viewer.") }
+        let app = launch("noRAW", extraArguments: Self.signingOn)
+        startIntervalSeries(app)
+        XCTAssertTrue(lastPhoto(app, says: "Saved", timeout: 20))
+        let photo = openViewer(app)
+        let openedCount = viewerPage(photo.label)?.count ?? 0
+        app.buttons["Photo Details"].tap()
+        XCTAssertTrue(app.navigationBars["What's in This Photo"].waitForExistence(timeout: 10))
+        // The series takes a photo every 10 seconds: wait for the next one under the sheet.
+        let arrived = waitUntil(timeout: .seconds(30)) { (self.viewerPage(photo.label)?.count ?? 0) > openedCount }
+        XCTAssertTrue(arrived, "no photo arrived while Photo Details was open: \(photo.label)")
+        settle()
+        let newPhoto = app.buttons["New Photo"]
+        XCTAssertFalse(newPhoto.exists, "New Photo shows beside Photo Details")
+        try audit(app, checksDynamicType: false, checksContrast: false)
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(newPhoto.waitForExistence(timeout: 10), "New Photo didn't show after Photo Details closed")
+        closeViewer(app)
+        tapIfStillThere(app.buttons["Stop"])
+    }
+
     // MARK: - Close where Last Photo was (issue #143)
 
     /// Asserts that Close in the viewer has Last Photo's frame on the camera, within half a point
@@ -636,6 +661,34 @@ extension NopeAppUITests {
         let app = launch("noRAW", extraArguments: Self.signingOn + Self.lockScreenCamera)
         takeViewerPhoto(app)
         assertCloseIsWhereLastPhotoWas(app, "one action")
+    }
+
+    /// At the largest text size that keeps the row (extra extra extra large), on iPhone: the three
+    /// actions take the lines they need and Close stays where Last Photo was. No action covers
+    /// another, Close or the photo, and none leaves the window (issue #143; "Close never moves
+    /// for them").
+    @MainActor
+    func testViewerActionsAtTheLargestRowTextSizeLeaveCloseInPlace() throws {
+        try XCTSkipIf(isPad, "iPhone only: the iPad's column has one action a line at every size")
+        let app = launch(
+            "noRAW", extraArguments: Self.signingOn + ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"])
+        takeViewerPhoto(app)
+        assertCloseIsWhereLastPhotoWas(app, "extra extra extra large")
+        let photo = openViewer(app)
+        let window = app.windows.firstMatch.frame
+        let close = app.buttons["Close"].frame
+        let actions = [app.buttons["Photo Details"], app.buttons["viewer.share"], app.buttons["Open in Photos"]]
+        let frames = actions.map(\.frame)
+        for (index, frame) in frames.enumerated() {
+            XCTAssertTrue(actions[index].isHittable, "action \(index) can't be tapped")
+            XCTAssertTrue(window.contains(frame), "action \(index) leaves the window: \(frame)")
+            XCTAssertFalse(frame.intersects(close), "action \(index) covers Close: \(frame)")
+            XCTAssertGreaterThanOrEqual(frame.minY, photo.frame.maxY - 0.5, "action \(index) covers the photo or its caption: \(frame)")
+            for other in frames[(index + 1)...] {
+                XCTAssertFalse(frame.intersects(other), "actions cover each other: \(frame), \(other)")
+            }
+        }
+        try audit(app)
     }
 
     // MARK: - A canceled swipe down (issue #196)
@@ -739,7 +792,7 @@ extension NopeAppUITests {
     /// opening or closing the viewer, and on the next open that succeeds.
     @MainActor
     func testPhotosCouldNotBeOpenedInTheViewerAndOnTheCamera() throws {
-        let app = launch("noRAW", extraArguments: Self.signingOn + ["-NopeSimulatedPhotosOpen", "fail,fail,fail,open"])
+        let app = launch("noRAW", extraArguments: Self.signingOn + ["-NopeSimulatedPhotosOpen", "fail,fail,fail,fail,open"])
         let message = app.descendants(matching: .any)["photosNotOpened"]
         // The camera: Open Photos before the first photo.
         let openPhotos = app.buttons["openPhotos"]
@@ -749,6 +802,14 @@ extension NopeAppUITests {
         XCTAssertTrue(element(app, containing: "Photos couldn't be opened.").exists)
         XCTAssertTrue(openPhotos.exists, "Open Photos left")
         try audit(app)
+        // Dismiss on the banner takes it away; the next failure brings it back.
+        let dismiss = app.buttons["Dismiss"]
+        XCTAssertTrue(dismiss.exists, "the camera's banner has no Dismiss")
+        dismiss.tap()
+        XCTAssertTrue(wait(message, "exists == false"), "the camera's message stayed after Dismiss")
+        XCTAssertTrue(openPhotos.exists, "Open Photos left with the message")
+        openPhotos.tap()
+        XCTAssertTrue(message.waitForExistence(timeout: 5), "no message for the second failure")
         // The next photo takes it away.
         takeViewerPhoto(app)
         XCTAssertTrue(wait(message, "exists == false"), "the camera's message stayed after the next photo")
@@ -783,15 +844,26 @@ extension NopeAppUITests {
         XCTAssertTrue(photo.exists)
     }
 
-    /// Night Mode: the viewer's message is red on black, with the symbol.
+    /// Night Mode: the camera's banner and the viewer's message are red on black, with the symbol.
     @MainActor
     func testPhotosCouldNotBeOpenedInNightModeIsRed() throws {
         let app = launch("noRAW", extraArguments: Self.signingOn + Self.viewerNightMode + ["-NopeSimulatedPhotosOpen", "fail"])
+        let message = app.descendants(matching: .any)["photosNotOpened"]
+        let openPhotos = app.buttons["openPhotos"]
+        XCTAssertTrue(openPhotos.waitForExistence(timeout: 20))
+        openPhotos.tap()
+        XCTAssertTrue(message.waitForExistence(timeout: 5), "no message on the camera")
+        settle()
+        // Without the banner's rounded corners, where the viewfinder's picture shows (the
+        // picture keeps its colors in Night Mode).
+        let banner = message.frame.insetBy(dx: 32, dy: 0)
+        XCTAssertEqual(nonRedPixels(app, inside: banner), 0, "the camera's banner isn't red")
+        XCTAssertGreaterThan(redPixels(app, inside: banner), 0, "the camera's banner isn't drawn")
         takeViewerPhoto(app)
         openViewer(app)
         app.buttons["Open in Photos"].tap()
-        let message = app.descendants(matching: .any)["photosNotOpened"]
         XCTAssertTrue(message.waitForExistence(timeout: 5))
+        settle()
         XCTAssertEqual(nonRedPixels(app, inside: message.frame), 0, "the message isn't red")
         XCTAssertGreaterThan(redPixels(app, inside: message.frame), 0, "the message isn't drawn")
     }

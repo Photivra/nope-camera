@@ -82,3 +82,27 @@ On the final tree (int-1.1.0 at `7a0d0c7f` merged):
 - UI, 92 tests (the new ones; every test in PhotoViewer, PhotoDetails, SystemBars, ShareCopy, PrivacyCover, CameraSpacing and WhenSharing; every viewer test): iPhone 84 passed, 8 skipped (iPad-only), 0 failed; iPad 87 passed, 5 skipped (iPhone-only, and #145's open finding), 0 failed. `testDetailsSideways` passes on both.
 - `scripts/ui-test-shards.sh check` (603 tests) and `scripts/test-ui-test-shards.sh` pass; group O's 9 new tests are in the shards with estimated times. Group Z's 12 SystemBars tests were already listed (with CV's merge).
 - check-architecture, check-security, check-localization, check-manual: pass.
+
+## Review (2026-12-05)
+
+Reviewed with `int-1.1.0` at `70ea1f16` merged.
+
+### Found and fixed
+
+- **#143, the actions at the larger text sizes.** At extra extra extra large text on a 402-point-wide iPhone the three actions take one line each (the two-line form doesn't fit beside Close at Last Photo's inset). The row had Last Photo's fixed height, so the three lines ran out of it: Photo Details was drawn over the caption (its top at 719 pt, the photo's element ending at 735 pt) and Open in Photos reached into the bottom safe area. The row now grows upward when the actions need more height, and Close keeps its place. New `testViewerActionsAtTheLargestRowTextSizeLeaveCloseInPlace` (failed before the fix).
+- **#196, a drag that turns sideways** returned the viewer in one step. It now returns with `NopeMotion.panel`, as the design says (17.1): `PhotoViewerFacts.turnsAwayFromDown(from:to:)` sets the animation of that one change of the gesture's state. Unit test `aDragThatTurnsAwayFromDownReturnsWithTheMotion`. The motion itself is a device check.
+- **#148, the place of the message.** The place was read when the button was tapped. If the viewer closed before iOS answered, the viewer's message would have shown the next time the viewer opened. The place is now read when iOS answers.
+- **#140, New Photo and Photo Not Saved beside Photo Details on iPad.** These two buttons aren't hidden by a tap, so they stayed beside the sheet when a photo arrived while Photo Details was open. They are hidden with the other buttons now, and return when it closes. New `testIPadDetailsHidesNewPhotoUntilItCloses`.
+- **#140, VoiceOver focus after Done on iPad.** Photo Details in the viewer is hidden while the sheet is open, so the system has no button to return focus to. The viewer now moves focus to Photo Details when the sheet has closed in a regular-width window (`ACCESSIBILITY.md`, "What's in This Photo"). XCTest can't read VoiceOver focus: a device check (25).
+- **Tests added to the existing ones:** Dismiss on the camera's banner and the second failure after it (`testPhotosCouldNotBeOpenedInTheViewerAndOnTheCamera`); the camera's banner in Night Mode (`testPhotosCouldNotBeOpenedInNightModeIsRed`, without the banner's rounded corners, where the viewfinder's picture shows).
+- `llms.txt` lists this file (`scripts/check-repo.sh` failed without it). The two new UI tests are in the shards.
+
+### Checked, no change
+
+- `KeptTopInset.keptInset`: only a vertically compact window changes, which is never an iPad's. The SystemBars and camera spacing tests pass on both devices.
+- "Photos couldn't be opened." is set only from the open call's answer, and nothing removes it on a timer.
+- Open in Photos inside Photo Details: a failure there is announced at once, and its message shows in the viewer (or on the camera) after Done. See "Open", 6.
+
+### Open, added
+
+6. Open in Photos inside Photo Details: should "Photos couldn't be opened." also show inside the sheet? Today the sheet covers the message until Done (recommended: show the same line in the sheet, above its Open in Photos button, in a later change; the announcement is made today).

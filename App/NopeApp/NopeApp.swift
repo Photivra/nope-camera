@@ -233,17 +233,23 @@ struct NopeApp: App {
             Self.simulatesLockScreenCamera
                 ? nil
                 : CameraAction { [model] in
-                    let place = PhotosOpenStatus.Place.current(isViewerOpen: model.isViewerOpen)
                     #if DEBUG
                     // UI tests only: `-NopeSimulatedPhotosOpen fail` answers without opening Photos.
                     if let answers = SimulatedPhotosOpen.answers {
-                        Self.photosOpenStatus.recordOpen(answers.next(), from: place)
+                        Self.photosOpenStatus.recordOpen(
+                            answers.next(), from: PhotosOpenStatus.Place.current(isViewerOpen: model.isViewerOpen))
                         return
                     }
                     #endif
                     guard let url = URL(string: "photos-redirect://") else { return }
                     UIApplication.shared.open(url) { didOpen in
-                        Task { @MainActor in Self.photosOpenStatus.recordOpen(didOpen, from: place) }
+                        // The place is read when iOS answers: if the viewer closed in between, the
+                        // message shows on the camera, where the person is, and not in the viewer
+                        // the next time it opens.
+                        Task { @MainActor in
+                            Self.photosOpenStatus.recordOpen(
+                                didOpen, from: PhotosOpenStatus.Place.current(isViewerOpen: model.isViewerOpen))
+                        }
                     }
                 })
         .environment(\.photosOpenStatus, Self.simulatesLockScreenCamera ? nil : Self.photosOpenStatus)

@@ -394,6 +394,18 @@ enum PhotoViewerFacts {
         return max(translation.height, predictedEnd.height) > pageHeight / 3
     }
 
+    /// Whether a drag in progress has just turned from down to sideways or upward, so the viewer
+    /// returns to its place with the return motion and not in one step (issue #196;
+    /// docs/design/release-1.1.md, 17.1, "A drag that turns sideways").
+    ///
+    /// - Parameters:
+    ///   - previous: The drag's travel before this change, in points; zero before the drag.
+    ///   - next: The drag's travel now, in points.
+    /// - Returns: `true` when the drag was more down than sideways and no longer is.
+    static func turnsAwayFromDown(from previous: CGSize, to next: CGSize) -> Bool {
+        isDown(previous) && !isDown(next)
+    }
+
     /// Whether a drag is more down than sideways.
     ///
     /// - Parameter translation: The drag's travel, in points.
@@ -900,6 +912,10 @@ struct PhotoViewerScreen: View {
     /// Whether VoiceOver focus is on the Photo Not Saved chip.
     @AccessibilityFocusState private var isFailureFocused: Bool
 
+    /// Whether VoiceOver focus is on Photo Details, to return it there when the sheet closes in a
+    /// regular-width window, where the button was hidden under the sheet (issue #140).
+    @AccessibilityFocusState private var isDetailsFocused: Bool
+
     /// Creates the viewer, on the newest photo.
     ///
     /// - Parameters:
@@ -947,7 +963,13 @@ struct PhotoViewerScreen: View {
     /// There only the photo stays behind the sheet: the facts and the buttons are hidden, so no
     /// text shows beside it that VoiceOver can't reach (iOS ignores accessibility hiding on the
     /// view under a sheet; issue #140, owner's choice B, 2026-12-05).
-    private var showsControls: Bool { !hidesControls && !(showsDetails && horizontalSizeClass == .regular) }
+    private var showsControls: Bool { !hidesControls && !isBesideDetails }
+
+    /// Whether Photo Details is open in a regular-width window (iPad), where the sheet leaves the
+    /// viewer showing beside it. New Photo and Photo Not Saved, which a tap doesn't hide, are
+    /// hidden then too: they are buttons nobody can reach under the sheet. They show again when
+    /// Photo Details closes.
+    private var isBesideDetails: Bool { showsDetails && horizontalSizeClass == .regular }
 
     /// Where Close goes: Last Photo's place on the camera (issue #143), or `nil` for the viewer's
     /// own places (the scrolling arrangement, or before Last Photo's frame is known).
@@ -1057,7 +1079,15 @@ struct PhotoViewerScreen: View {
         .task(id: PictureRequest(decodes: decodes, previews: photos.map { $0.preview != nil })) {
             await decodePictures()
         }
-        .sheet(isPresented: $showsDetails) {
+        .sheet(
+            isPresented: $showsDetails,
+            onDismiss: {
+                // The system returns focus to the button that opened a sheet. On iPad that button
+                // was hidden while the sheet was open, so the viewer returns focus itself
+                // (ACCESSIBILITY.md, "What's in This Photo").
+                if horizontalSizeClass == .regular { isDetailsFocused = true }
+            }
+        ) {
             if let shown {
                 // A bracket's frame opens on that frame, with the Photo row stepping through
                 // the bracket's frames (docs/design/BRACKETING.md, section 4, figure
@@ -1097,7 +1127,8 @@ struct PhotoViewerScreen: View {
             }
             PhotoViewerActions(
                 arrangement: .stacked, openPhoto: openPhoto, share: share, showsPhotosMessage: showsPhotosMessage,
-                closePlacement: closePlacement, showDetails: { showsDetails = true }, close: closeAnimated
+                closePlacement: closePlacement, detailsFocus: $isDetailsFocused, showDetails: { showsDetails = true },
+                close: closeAnimated
             )
             .controlsVisibility(showsControls)
         }
@@ -1124,7 +1155,8 @@ struct PhotoViewerScreen: View {
             }
             PhotoViewerActions(
                 arrangement: .column, openPhoto: openPhoto, share: share, showsPhotosMessage: showsPhotosMessage,
-                closePlacement: closePlacement, showDetails: { showsDetails = true }, close: closeAnimated
+                closePlacement: closePlacement, detailsFocus: $isDetailsFocused, showDetails: { showsDetails = true },
+                close: closeAnimated
             )
             .controlsVisibility(showsControls)
         }
@@ -1153,7 +1185,7 @@ struct PhotoViewerScreen: View {
                 }
                 PhotoViewerActions(
                     arrangement: .scrolling, openPhoto: openPhoto, share: share, showsPhotosMessage: showsPhotosMessage,
-                    showDetails: { showsDetails = true }, close: closeAnimated)
+                    detailsFocus: $isDetailsFocused, showDetails: { showsDetails = true }, close: closeAnimated)
                     .padding(.horizontal, NopeSpace.m)
                     .controlsVisibility(showsControls)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { scrollingRowsHeight = $0 }
@@ -1227,6 +1259,7 @@ struct PhotoViewerScreen: View {
                 if showsFailure {
                     failureChip
                         .padding(.top, topInset + NopeSpace.xs)
+                        .controlsVisibility(!isBesideDetails)
                 }
             }
             .overlay(alignment: .bottom) {
@@ -1254,6 +1287,7 @@ struct PhotoViewerScreen: View {
                         }
                         .buttonStyle(NopeCapsuleStyle(isCompact: true, idleFill: .backing))
                         .accessibilitySortPriority(4)
+                        .controlsVisibility(!isBesideDetails)
                     }
                 }
                 .padding(.bottom, bottomInset + NopeSpace.xs)
@@ -1343,7 +1377,12 @@ struct PhotoViewerScreen: View {
     /// (issue #196). Only a release closes it.
     private var dismissDrag: some Gesture {
         DragGesture(minimumDistance: NopeSpace.m, coordinateSpace: .global)
-            .updating($dragTranslation) { value, translation, _ in
+            .updating($dragTranslation) { value, translation, transaction in
+                // A drag that turns sideways returns the viewer with the return motion, as a
+                // canceled one does, not in one step.
+                if PhotoViewerFacts.turnsAwayFromDown(from: translation, to: value.translation) {
+                    transaction.animation = NopeMotion.panel
+                }
                 translation = value.translation
             }
             .onChanged { value in simulateDuringDrag(travel: value.translation.height) }
@@ -1475,6 +1514,19 @@ extension View {
             self
         } else {
             hidden()
+        }
+    }
+}
+
+extension View {
+    /// Binds VoiceOver focus on Photo Details to the viewer's state, where it has one.
+    ///
+    /// - Parameter focus: The viewer's focus state, or `nil`.
+    @ViewBuilder fileprivate func detailsFocus(_ focus: AccessibilityFocusState<Bool>.Binding?) -> some View {
+        if let focus {
+            accessibilityFocused(focus)
+        } else {
+            self
         }
     }
 }
@@ -2033,6 +2085,10 @@ struct PhotoViewerActions: View {
     /// Where Close goes, from Last Photo's frame, or `nil` for the viewer's own places.
     let closePlacement: ViewerClosePlacement?
 
+    /// VoiceOver focus on Photo Details, which the viewer sets when Photo Details closes on iPad
+    /// (issue #140), or `nil`.
+    let detailsFocus: AccessibilityFocusState<Bool>.Binding?
+
     /// Opens Photo Details for the photo shown.
     let showDetails: () -> Void
 
@@ -2047,12 +2103,15 @@ struct PhotoViewerActions: View {
     ///   - share: Share… for the photo shown, or `nil` to leave it out.
     ///   - showsPhotosMessage: Whether "Photos couldn't be opened." shows. Defaults to `false`.
     ///   - closePlacement: Where Close goes, or `nil` for the viewer's own places.
+    ///   - detailsFocus: VoiceOver focus on Photo Details, or `nil` when nothing sets it.
     ///   - showDetails: Opens Photo Details for the photo shown.
     ///   - close: Closes the viewer.
     init(
         arrangement: Arrangement, openPhoto: (() -> Void)?, share: Share? = nil, showsPhotosMessage: Bool = false,
-        closePlacement: ViewerClosePlacement? = nil, showDetails: @escaping () -> Void, close: @escaping () -> Void
+        closePlacement: ViewerClosePlacement? = nil, detailsFocus: AccessibilityFocusState<Bool>.Binding? = nil,
+        showDetails: @escaping () -> Void, close: @escaping () -> Void
     ) {
+        self.detailsFocus = detailsFocus
         self.arrangement = arrangement
         self.openPhoto = openPhoto
         self.share = share
@@ -2118,8 +2177,12 @@ struct PhotoViewerActions: View {
             messages(alignment: .leading)
                 .padding(.leading, leading)
                 .padding(.trailing, NopeSpace.xl)
-            HStack(spacing: NopeSpace.m) {
+            // Close keeps Last Photo's height above the bottom edge whatever the other actions
+            // need: when they take more lines than the row holds (one action a line at the
+            // larger text sizes), the row grows upward and Close doesn't move.
+            HStack(alignment: rowHeight == nil ? .center : .bottom, spacing: NopeSpace.m) {
                 closeButton
+                    .frame(height: rowHeight)
                 Spacer(minLength: 0)
                 // One line; else two lines, centered on Close (two lines fit inside the smallest
                 // row); else one action a line.
@@ -2134,12 +2197,13 @@ struct PhotoViewerActions: View {
                     }
                     VStack(alignment: .trailing, spacing: NopeSize.targetGap) { capsules }
                 }
+                .frame(minHeight: rowHeight)
             }
             .padding(.leading, leading)
             .padding(.trailing, NopeSpace.xl)
-            // The row centered on Close at Last Photo's height, or the viewer's own smallest row.
+            // The row centered on Close at Last Photo's height, or the viewer's own smallest row;
+            // taller only when the actions need more.
             .frame(minHeight: rowHeight ?? NopeSize.shutterRowMin)
-            .frame(height: rowHeight)
         }
     }
 
@@ -2177,6 +2241,7 @@ struct PhotoViewerActions: View {
             messages(alignment: .center)
                 .padding(.horizontal, NopeSpace.xs)
             columnButton(PhotoViewerText.photoDetails, systemImage: "info.circle", sortPriority: 2, action: showDetails)
+                .detailsFocus(detailsFocus)
             if let share {
                 ShareButton(session: share.session, isAvailable: share.isAvailable, begin: share.begin) {
                     columnLabel(ShareText.share, systemImage: "square.and.arrow.up")
@@ -2195,6 +2260,7 @@ struct PhotoViewerActions: View {
     private var rows: some View {
         VStack(spacing: NopeSize.targetGap) {
             rowButton(PhotoViewerText.photoDetails, sortPriority: 2, action: showDetails)
+                .detailsFocus(detailsFocus)
             if let share {
                 ShareButton(session: share.session, isAvailable: share.isAvailable, begin: share.begin) {
                     ShareText.share
@@ -2238,6 +2304,7 @@ struct PhotoViewerActions: View {
         Button(action: showDetails) { PhotoViewerText.photoDetails }
             .buttonStyle(NopeCapsuleStyle(isCompact: true))
             .accessibilitySortPriority(2)
+            .detailsFocus(detailsFocus)
     }
 
     /// Share… as a compact capsule, when it is offered.

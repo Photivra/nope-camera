@@ -264,6 +264,17 @@ struct PhotoViewerTests {
         #expect(PhotoViewerFacts.dismissOffset(translation: down, isZoomed: false, layout: .stacked, reduceMotion: true) == 0)
     }
 
+    @Test func aDragThatTurnsAwayFromDownReturnsWithTheMotion() {
+        let down = CGSize(width: 10, height: 120)
+        let sideways = CGSize(width: 130, height: 120)
+        #expect(PhotoViewerFacts.turnsAwayFromDown(from: down, to: sideways))
+        #expect(PhotoViewerFacts.turnsAwayFromDown(from: down, to: CGSize(width: 0, height: -5)))
+        // Still down, turning down again, and a drag that never went down: nothing to return.
+        #expect(!PhotoViewerFacts.turnsAwayFromDown(from: down, to: CGSize(width: 10, height: 140)))
+        #expect(!PhotoViewerFacts.turnsAwayFromDown(from: sideways, to: down))
+        #expect(!PhotoViewerFacts.turnsAwayFromDown(from: .zero, to: sideways))
+    }
+
     @Test func aReleasePastAThirdClosesByTravelOrByWhereItWasHeading() {
         let page: CGFloat = 600
         /// Whether a release with this travel and predicted end closes the viewer at fit.

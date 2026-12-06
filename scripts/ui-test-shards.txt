@@ -608,3 +608,5 @@
 5 4 NopeAppUITests/testViewerSwipeInterruptedByAPinchStaysInPlace 42e 45e
 1 1 NopeAppUITests/testViewerSidewaysDragStaysInPlace 42e 44e
 5 3 NopeAppUITests/testIPadDetailsHidesTheViewersFactsAndButtons 4e 120e
+1 2 NopeAppUITests/testViewerActionsAtTheLargestRowTextSizeLeaveCloseInPlace 66e 4e
+2 2 NopeAppUITests/testIPadDetailsHidesNewPhotoUntilItCloses 4e 120e
