@@ -108,3 +108,12 @@ Reviewed with `int-1.1.0` at `70ea1f16` merged.
 ### Open, added
 
 6. Open in Photos inside Photo Details: should "Photos couldn't be opened." also show inside the sheet? Today the sheet covers the message until Done (recommended: show the same line in the sheet, above its Open in Photos button, in a later change; the announcement is made today).
+
+### Tests after the review
+
+On the final tree (`int-1.1.0` at `7344d51c` merged):
+
+- Build for iOS 27.2 (`build-for-testing`, UI tests included): succeeded.
+- Unit tests with coverage: 1647 tests in 139 suites and 184 tests in 26 suites passed (1 known issue, from before); `scripts/check-coverage.sh`: 100% of lines and regions.
+- UI, 94 tests (the 92 above and the two new ones): iPhone 85 passed, 9 skipped (iPad-only), 0 failed; iPad 88 passed, 6 skipped, 0 failed; no test needed its retry.
+- `scripts/ui-test-shards.sh check` (618 tests), check-architecture, check-security, check-localization, check-repo and check-manual: pass.

@@ -608,7 +608,7 @@
 1 1 NopeAppUITests/testViewerSidewaysDragStaysInPlace 42e 44e
 5 3 NopeAppUITests/testIPadDetailsHidesTheViewersFactsAndButtons 4e 120e
 1 2 NopeAppUITests/testViewerActionsAtTheLargestRowTextSizeLeaveCloseInPlace 66e 4e
-2 2 NopeAppUITests/testIPadDetailsHidesNewPhotoUntilItCloses 4e 120e
+2 2 NopeAppUITests/testIPadDetailsHidesNewPhotoUntilItCloses 4e 68e
 2 1 NopeAppUITests/testHidingTheModeInUseSwitchesToSingle 60e 60e
 5 3 NopeAppUITests/testSettingsRowsAlignAtTheLargestTextSize 160e 160e
 1 2 NopeAppUITests/testSettingsRowsAlignTheirMarksWithTheTitlesFirstLine 140e 140e
