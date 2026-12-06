@@ -30,3 +30,10 @@ On this branch, iOS 27.2 Simulators (slot 1):
 - Unit tests with coverage: 2,427 tests pass (1,709 in 142 suites with 1 known issue from before, 401, 184, 74 and 59); the coverage gate: 100% of lines and regions (NopeCore 12,630/12,630 lines, 6,737/6,737 regions).
 - UI, every test that launches the `astro` or `focusShort` scenario (10: `testAstroCardsCoverage`, `testAstroFramesShowProgressAndStop`, `testAstroFramesPauseWhenLeavingAndContinueOnReturn`, `testAstroFromStrip`, `testBracketSavedCardAndViewerChip`, `testFocusBracketEndCards`, `testFocusBracketPausesAndContinues`, `testFocusBracketRunsAndStops`, `testPinchDoesNothingWithAstroQOrADialOpen`, `testNoPillRepeatsManualControlsOrTheDriveStrip`): iPhone 10 passed, iPad 10 passed, 0 failed, no retry.
 - check-repo, check-no-ai and check-architecture: pass.
+
+## The review
+
+- `anAstroRunKeepsOneFrameWaitingToBeSaved` fails on the code before this change (the run takes more than 2 frames) and passes with it.
+- Unit tests with coverage: 2,427 pass; 100% of lines and regions.
+- UI, the Astro, Astro night mode and drive card tests and the ones above (28): iPhone 27 passed, iPad 26 passed and 1 skipped (`testDriveCardsSideways`, iPhone only). `testKeepNightModeAfterAstroSetting` failed on both: the audit after scrolling left the Keep Night Mode After Astro row under the navigation bar (iPhone: the tap landed on the bar) or out of the list (iPad: no row to tap), so the switch never flipped. It is a Settings test that takes no photo, and not caused by this change. The test now brings the switch back into view before it flips it; with that it and its largest-text test pass on iPhone and iPad.
+- check-repo, check-no-ai and check-architecture: pass.

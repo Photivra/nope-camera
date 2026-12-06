@@ -84,8 +84,11 @@ extension NopeAppUITests {
         XCTAssertEqual(row.switches.firstMatch.value as? String, "0", "off by default")
         // Scrolled: rows under the translucent bar are judged as the other Settings tests do.
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
-        // Search finds it by a keyword.
+        // The audit can leave the list scrolled with the row under the navigation bar, where a
+        // tap doesn't reach the switch: the switch is brought back into view first.
+        scrollSettings(app, to: row.switches.firstMatch)
         flipSwitch(row)
+        // Search finds it by a keyword.
         waitUntil(timeout: .seconds(5)) { (row.switches.firstMatch.value as? String) == "1" }
         XCTAssertEqual(row.switches.firstMatch.value as? String, "1")
         searchSettings(app, for: "stars")
