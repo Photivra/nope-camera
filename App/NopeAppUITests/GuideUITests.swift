@@ -388,7 +388,6 @@ extension NopeAppUITests {
         XCTAssertLessThan(text.frame.maxY, link.frame.minY + 1)
         XCTAssertLessThan(link.frame.maxY, number.frame.minY + 1)
         keepGuideScreenshot(app, "guide-page-5")
-        try audit(app)
         app.buttons["guide.back"].tap()
         XCTAssertTrue(guideTitle(app, is: "Lenses"), "the page before isn't Lenses")
         app.buttons["guide.next"].tap()
@@ -410,7 +409,6 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["guide.next"].isHittable, "Next is out of reach")
         XCTAssertTrue(app.buttons["guide.back"].isHittable, "Back is out of reach")
         keepGuideScreenshot(app, "guide-page-5-largest")
-        try audit(app, afterScrolling: true)
     }
 
     /// Hide the Controls in Night Mode: red on black, including its picture, and the audit passes.

@@ -150,7 +150,6 @@ extension NopeAppUITests {
         XCTAssertTrue(formatChipValue(dark, contains: Self.processedValue))
         try audit(dark)
         openProcessingNote(dark)
-        try audit(dark, checksDynamicType: false, checksContrast: !isPad)
         dark.buttons["Done"].tap()
         let swipes = openMarkerSwitch(dark)
         try audit(dark, afterScrolling: swipes > 0, checksDynamicType: false, checksContrast: !isPad)

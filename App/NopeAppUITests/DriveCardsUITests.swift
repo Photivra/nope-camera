@@ -163,7 +163,6 @@ extension NopeAppUITests {
         XCTAssertTrue(start.appears(timeout: 15))
         start.tap()
         XCTAssertTrue(stop.appears(timeout: 5))
-        try audit(app)
         XCTAssertTrue(stop.waitForNonExistence(timeout: 60), "the burst didn't end at 50 photos")
     }
 

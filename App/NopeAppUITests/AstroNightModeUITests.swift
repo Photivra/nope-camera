@@ -159,7 +159,6 @@ extension NopeAppUITests {
     func testLeavingAstroAtTheLargestTextSizeAndRightToLeft() throws {
         let large = launch("manual", extraArguments: Self.largestTextSize)
         chooseAstro(large)
-        try auditScrollingScreen(large)
         leaveAstro(large)
         XCTAssertFalse(nightModeTileIsOn(large), "night mode went off")
         try auditScrollingScreen(large)
@@ -167,7 +166,6 @@ extension NopeAppUITests {
 
         let rightToLeft = launch("manual", extraArguments: Self.rightToLeft)
         chooseAstro(rightToLeft)
-        try audit(rightToLeft)
         leaveAstro(rightToLeft)
         XCTAssertFalse(nightModeTileIsOn(rightToLeft), "night mode went off")
         try audit(rightToLeft)

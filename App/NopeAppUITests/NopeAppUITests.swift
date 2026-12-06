@@ -405,7 +405,6 @@ final class NopeAppUITests: XCTestCase {
         let app = launch("allow", extraArguments: Self.signingOn)
         let allow = app.buttons["Continue"]
         XCTAssertTrue(allow.appears(timeout: 10))
-        try audit(app)
 
         allow.tap()
         XCTAssertTrue(formatChip(app, says: "single-frame RAW"))
@@ -542,12 +541,10 @@ final class NopeAppUITests: XCTestCase {
     func testDeniedAndNoCameraStates() throws {
         let denied = launch("denied")
         XCTAssertTrue(denied.staticTexts["Camera Access Is Off"].appears(timeout: 10))
-        try audit(denied)
         denied.terminate()
 
         let noCamera = launch("noCamera")
         XCTAssertTrue(noCamera.staticTexts["No Camera Available"].appears(timeout: 10))
-        try audit(noCamera)
     }
 
     @MainActor
@@ -1308,7 +1305,6 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertTrue(hasValue(iso, startingWith: "Auto"))
         // The Manual Controls button says manual controls are on.
         XCTAssertEqual(app.buttons["ManualControlsButton"].value as? String, "On")
-        try audit(app)
 
         // The dial opens over the picture; the lens row stays. Auto (selected) fixes the value in
         // use; + steps it.
@@ -1589,7 +1585,6 @@ final class NopeAppUITests: XCTestCase {
             element(app, labeled: "You can cryptographically sign each photo, so anyone can check that the file hasn't changed since it was signed. Signing is off until you turn it on.").exists)
         XCTAssertTrue(app.staticTexts["nope. never connects to the internet and collects nothing about you."].exists)
         XCTAssertTrue(element(app, containing: "Photos access is asked the first time you save").exists)
-        try audit(app)
         continuePastFirstRun(app)
         assertArrangement(app)
     }
@@ -1611,7 +1606,6 @@ final class NopeAppUITests: XCTestCase {
     func testDeniedOffersOpenSettings() throws {
         let app = launch("denied")
         XCTAssertTrue(app.buttons["Open Settings"].appears(timeout: 10))
-        try audit(app)
     }
 
     @MainActor
@@ -1637,7 +1631,6 @@ final class NopeAppUITests: XCTestCase {
             XCTWaiter().wait(
                 for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value BEGINSWITH %@", "Lens: Wide"), object: app.otherElements["Viewfinder"])],
                 timeout: 10) == .completed)
-        try audit(app)
     }
 
     @MainActor
@@ -1753,7 +1746,6 @@ final class NopeAppUITests: XCTestCase {
         denied.buttons["Take Photo"].tap()
         XCTAssertTrue(denied.buttons["Open Settings"].appears(timeout: 5))
         XCTAssertFalse(denied.buttons["Try Again"].exists)
-        try audit(denied)
     }
 
     /// Everything over the picture keeps its contrast over the brightest scenes: a pure white
@@ -2683,7 +2675,6 @@ final class NopeAppUITests: XCTestCase {
         continuePastFirstRun(app)
         app.buttons["Take Photo"].tap()
         XCTAssertTrue(lastPhoto(app, says: "Saved and signed."))
-        try audit(app)
         app.buttons["Last Photo"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["ViewerPhoto"].appears(timeout: 10))
         XCTAssertEqual(app.state, .runningForeground)

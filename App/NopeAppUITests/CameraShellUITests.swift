@@ -157,7 +157,6 @@ extension NopeAppUITests {
         XCTAssertTrue(waitForValue(button, "On"))
         XCTAssertTrue(button.isSelected)
         XCTAssertTrue(app.buttons["More Manual Controls"].appears(timeout: 5))
-        try audit(app)
         button.tap()
         XCTAssertTrue(waitForValue(button, "Off"))
         XCTAssertTrue(waitForDisappearance(app.buttons["More Manual Controls"]))
@@ -365,7 +364,6 @@ extension NopeAppUITests {
         try audit(app)
         app.buttons["ManualControlsButton"].tap()
         XCTAssertTrue(app.buttons["More Manual Controls"].appears(timeout: 5))
-        try audit(app)
     }
 
     /// Night mode: the strip, the lens row, Manual Controls and Q pass the audit in red on black.

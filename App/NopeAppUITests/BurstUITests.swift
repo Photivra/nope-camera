@@ -143,7 +143,6 @@ extension NopeAppUITests {
         XCTAssertTrue(start.appears(timeout: 15))
         start.tap()
         XCTAssertTrue(stop.appears(timeout: 5))
-        try audit(app)
         XCTAssertTrue(stop.waitForNonExistence(timeout: 60), "the burst didn't end at 50 photos")
     }
 
@@ -211,7 +210,6 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["Start Burst"].exists)
         shutter.tap()
         XCTAssertTrue(burstWaitForValue(app.descendants(matching: .any)["Last Photo"], containing: "Saved and signed."))
-        try audit(app)
     }
 
     /// The largest text size: the scrolling layout, the Burst row's speed, the idle and running

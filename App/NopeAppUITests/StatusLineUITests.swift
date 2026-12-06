@@ -523,7 +523,6 @@ extension NopeAppUITests {
         large.terminate()
         let mirrored = launch("allow", extraArguments: Self.rightToLeft)
         XCTAssertTrue(mirrored.buttons["Continue"].appears(timeout: 10))
-        try audit(mirrored)
         continuePastFirstRun(mirrored)
     }
 

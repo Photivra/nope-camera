@@ -439,7 +439,8 @@ extension NopeAppUITests {
             settle()
             waitUntilCameraIsInPlace(app)
             assertRowsShareTheSpareHeight(app, testCase.name)
-            try audit(app)
+            // Full auto in portrait is audited by testCameraSpacingPortrait (docs/TESTING.md, "Audit coverage").
+            if testCase.name != "full auto" { try audit(app) }
             guard testCase.turns else { continue }
             let portraitPicture = app.otherElements["Viewfinder"].frame
             for orientation in [UIDeviceOrientation.landscapeLeft, .landscapeRight] {

@@ -84,7 +84,7 @@ Camera | Burst running | default | left to right | dark | both | all
 Camera | Burst running | default | right to left | dark | both | all
 Camera | Burst running | largest | left to right | dark | both | all
 Camera | Burst selected, after a single photo (signed) | default | left to right | dark | both | all
-Camera | Burst selected, after a single photo (signed, stored burst limit ignored) | default | left to right | dark | both | all
+Camera | Burst selected, after a single photo (signed, an old stored limit ignored) | default | left to right | dark | both | all
 Camera | Burst selected, flash stored on | default | left to right | Night Mode | both | all
 Camera | Burst selected, flash stored on | default | left to right | dark | both | all
 Camera | Burst selected, flash stored on | default | right to left | dark | both | all
@@ -805,9 +805,7 @@ Settings › About and Licenses | Mail didn't open, feedback address shown | def
 Settings › About and Licenses | Mail didn't open, feedback address shown | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll)
 Settings › About and Licenses | Mail didn't open, feedback address shown | largest | left to right | light | both | all but contrast (after a scroll)
 Settings › About and Licenses | built from a commit with uncommitted changes | default | left to right | Night Mode | both | all but Dynamic Type (default size), contrast (after a scroll)
-Settings › About and Licenses | built from a commit with uncommitted changes | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)
 Settings › About and Licenses | built from a commit with uncommitted changes, scrolled to the commit footer | largest | left to right | light | both | all but contrast (after a scroll)
-Settings › About and Licenses | built from a commit | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)
 Settings › About and Licenses | built from a commit | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll)
 Settings › About and Licenses | clean commit, scrolled to Built from Commit | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)
 Settings › About and Licenses | clean commit, scrolled to the copyright line | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)

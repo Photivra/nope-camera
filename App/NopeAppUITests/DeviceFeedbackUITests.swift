@@ -77,7 +77,6 @@ extension NopeAppUITests {
         // ends with its photo: an audit can outlast ten seconds.
         app.buttons["Take Photo"].tap()
         XCTAssertTrue(app.buttons["Cancel Timer"].appears(timeout: 5))
-        try audit(app)
         XCTAssertTrue(app.buttons["Cancel Timer"].waitForNonExistence(timeout: 20), "the second countdown didn't end")
     }
 

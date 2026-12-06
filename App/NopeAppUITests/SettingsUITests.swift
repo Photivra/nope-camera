@@ -200,7 +200,6 @@ extension NopeAppUITests {
         openSettingsScreen(app)
         settingsElement(app, "settings.details").tap()
         XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5))
-        try audit(app, checksContrast: !isPad)
         settingsElement(app, "settings.details.standardFileTags")
         try audit(app, afterScrolling: true, checksContrast: !isPad)
     }
@@ -236,7 +235,6 @@ extension NopeAppUITests {
         openSettingsScreen(app)
         settingsElement(app, "settings.copies").tap()
         XCTAssertTrue(app.navigationBars["HEIF and JPEG Copies"].appears(timeout: 5))
-        try audit(app, checksContrast: !isPad)
         settingsElement(app, "settings.copies.copySize")
         try audit(app, afterScrolling: true, checksContrast: !isPad)
     }
@@ -408,7 +406,6 @@ extension NopeAppUITests {
     func testSettingsRedesignAtTheLargestTextSize() throws {
         let app = launch("denied", extraArguments: Self.largestTextSize)
         openSettingsScreen(app)
-        try audit(app, checksContrast: !isPad)
         settingsElement(app, "settings.redViewfinder")
         try audit(app, afterScrolling: true, checksContrast: !isPad)
         searchSettings(app, for: "flash")
@@ -433,7 +430,6 @@ extension NopeAppUITests {
     func testSettingsRedesignInNightMode() throws {
         let app = launch("denied", extraArguments: ["-NopeSettings.isNightModeOn", "YES"])
         openSettingsScreen(app)
-        try audit(app, checksDynamicType: false, checksContrast: !isPad)
         settingsElement(app, "settings.copies").tap()
         XCTAssertTrue(app.navigationBars["HEIF and JPEG Copies"].appears(timeout: 5))
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
