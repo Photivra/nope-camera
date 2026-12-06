@@ -242,6 +242,12 @@ struct HonestyScreen: View {
                     tableName: "Honesty", bundle: .module,
                     comment: "Claim 28 in docs/research/privacy-claims.md. Never read as \"no processing\": it says the RAW comes from the camera hardware, not from the sensor untouched. RAW is a file format name. Must not claim more than the English. Draft for the Honesty review."))
             HonestyStatement(
+                title: Text("The Moment of the Press", tableName: "Honesty", bundle: .module, comment: "Honesty heading: zero shutter lag, which can give the frame from the moment of the press (issue #179, design string 290). Draft for the Honesty review."),
+                text: Text(
+                    "Where iOS offers it, the camera keeps its most recent frames in memory, so a photo can be the frame from the moment you pressed. That frame was captured a moment before the press was registered. Each photo is still one frame from the sensor, never merged. Photivra Nope Camera turns this off wherever iOS would merge or process frames.",
+                    tableName: "Honesty", bundle: .module,
+                    comment: "Issue #179; docs/design/release-1.1.md, 37.4 and string 290; docs/PRIVACY.md, \"Processing\". iOS is Apple's name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. \"A moment\" stands only if device check 39 finds the frame no more than about half a second before the press. Must not claim more than the English: one frame, never merged. Draft for the Honesty review."))
+            HonestyStatement(
                 title: Text("Faces and Autofocus", tableName: "Honesty", bundle: .module, comment: "Honesty heading: iOS may detect faces to choose where to focus."),
                 text: Text(
                     "iOS may detect faces in the viewfinder to decide where to focus. Focus on Faces in nope.'s settings decides only whether nope.'s autofocus and auto exposure follow them. nope. doesn't read or save which faces it found. With Exposure Settings on in Details in Each Photo, the files can record the area the camera focused on.",
@@ -253,6 +259,12 @@ struct HonestyScreen: View {
                     "Keep Screen On stops the screen from locking by itself while the camera is showing, so the camera keeps running and uses more battery. The screen dims after the time chosen in Dim After without a touch, 2 minutes unless you change it. With Never it doesn't dim, which uses more battery and can warm the phone; it still dims after 30 seconds in Low Power Mode and when the phone is hot. After 30 minutes without a touch or a photo, the phone's Auto-Lock applies again. While the screen is on, the phone is unlocked. The side button always locks it.",
                     tableName: "Honesty", bundle: .module,
                     comment: "Issues #97 and #119; docs/design/keep-screen-on.md, wording 7, and docs/design/finish-1.0.md, 4.4. Keep Screen On, Dim After and Never are the names of nope.'s own switch, menu and choice; Low Power Mode and Auto-Lock are Apple's names: use the names iOS shows in this language. Must not claim more than the English. Draft wording for the Honesty review."))
+            HonestyStatement(
+                title: Text("When the Camera Pauses", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the camera pauses after a while without use, to save battery (issue #179, design string 291). Draft for the Honesty review."),
+                text: Text(
+                    "After 3 minutes without a touch, the app pauses the camera to save battery. It never pauses during a series or a save, and a touch resumes it without taking a photo.",
+                    tableName: "Honesty", bundle: .module,
+                    comment: "Issue #179; docs/design/release-1.1.md, 37.3 and string 291. The period is the one the app uses (IdlePause.period). Must not claim more than the English: don't say a button resumes it. Draft for the Honesty review."))
             // Issue #128: the last entry of the section (docs/design/release-1.1.md, 2.3).
             HonestyStatement(title: Text(ShutterSoundText.honestyTitle), text: ShutterSoundText.honestyText)
                 .settingsRow(.honestyShutterSound)

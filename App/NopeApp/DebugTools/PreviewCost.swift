@@ -40,12 +40,14 @@ struct SignpostedPreviewer: PhotoPreviewing {
 
     /// Makes the preview inside a "Save preview" interval.
     ///
-    /// - Parameter file: A file that was just saved.
+    /// - Parameters:
+    ///   - file: A file that was just saved.
+    ///   - maximumPixelSize: The longest side asked for, in pixels.
     /// - Returns: The wrapped previewer's preview.
-    func preview(of file: PhotoFile) -> PhotoPreview? {
+    func preview(of file: PhotoFile, maximumPixelSize: Int) -> PhotoPreview? {
         let state = Self.signposter.beginInterval("Save preview")
         defer { Self.signposter.endInterval("Save preview", state) }
-        return wrapped.preview(of: file)
+        return wrapped.preview(of: file, maximumPixelSize: maximumPixelSize)
     }
 
     /// Decodes a preview, as the wrapped previewer does.

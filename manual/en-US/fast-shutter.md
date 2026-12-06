@@ -4,13 +4,13 @@ title: Fast Shutter
 summary: Ask full auto for a faster shutter to freeze motion, used only while Manual Controls are off.
 kind: reference
 keywords: blur, motion, freeze, action, sports, kids, pets, shutter speed, 1/500, 1/1000
-index: Fast Shutter = settings.fastShutter; Freeze Motion; Freeze Fast Motion; Blur, avoiding (see)
-settings: settings.fastShutter
+index: Fast Shutter = settings.fastShutter; Fast Shutter, in Q > #where = q.fastShutter; Show Steady Hint = settings.showSteadyHint; Hold it steady or use a tripod > #steady; Freeze Motion; Freeze Fast Motion; Blur, avoiding (see)
+settings: settings.fastShutter, settings.showSteadyHint
 controls: q.fastShutter
 screens: settings.fastShutter
 since: 1.0.0
 related: burst, focus-and-exposure, manual-exposure
-tests: SettingScopeTests, FastShutterScopeUITests
+tests: SettingScopeTests, FastShutterScopeUITests, SteadyHintTests, SteadyHintUITests
 ---
 
 Fast Shutter tells the camera to prefer a faster shutter when it sets the exposure
@@ -28,6 +28,12 @@ for you, so that moving subjects are less blurred.
 - **{ui:Freeze Fast Motion (1/1000 s)}**.
 
 The default is {fact:fastShutter.default}.
+
+## The steady hint {#steady}
+
+While Manual Controls are off, the camera shows **{ui:Hold it steady or use a tripod.}** when
+the shutter is slow for hand-holding. To hide this hint, turn off
+[Show Steady Hint](settings:settings.showSteadyHint). Only the hint goes. Presets hold this switch.
 
 ## Good to know {#notes}
 

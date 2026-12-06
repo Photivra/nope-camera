@@ -22,12 +22,21 @@ enum PreviewFrameRate {
     /// the camera exposure is stable or is being automatically adjusted", and
     /// `isAdjustingFocus`).
     ///
+    /// It also stays full while the photo output has zero shutter lag on. With it, a photo can be
+    /// a frame from just before the press (`AVCapturePhotoOutput.isZeroShutterLagEnabled`), so a
+    /// frame exposed at the lower rate could become the photo, and a longer frame duration lets
+    /// auto exposure choose a longer shutter. Going back to the full rate at the request doesn't
+    /// change a frame already taken. Until device check 28 shows that a photo taken at the lower
+    /// rate has the same shutter and ISO as one at the full rate with zero shutter lag on, the
+    /// lower rate isn't used then: never a silent change to a photo (plan 1.1.0, 3.56, part 6).
+    ///
     /// - Parameters:
     ///   - requested: The rate the model asked for (`PreviewRateBackend.setPreviewRate(_:)`).
     ///   - isAdjusting: Whether the camera is adjusting exposure or focus now.
+    ///   - zeroShutterLagOn: Whether the photo output has zero shutter lag on.
     /// - Returns: The rate to apply.
-    static func applied(_ requested: PreviewRate, isAdjusting: Bool) -> PreviewRate {
-        isAdjusting ? .full : requested
+    static func applied(_ requested: PreviewRate, isAdjusting: Bool, zeroShutterLagOn: Bool) -> PreviewRate {
+        isAdjusting || zeroShutterLagOn ? .full : requested
     }
 
     /// The shortest frame duration to set for a rate, in seconds.

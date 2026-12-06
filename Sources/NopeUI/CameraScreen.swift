@@ -249,6 +249,8 @@ public struct CameraScreen<Viewfinder: View>: View {
         // The screen stays awake and dimmed during a series and for Keep Screen On; a countdown
         // or burst stops here.
         .seriesScreen(model, settings: settings, showsSettings: showsSettings)
+        // After 3 minutes unused, the camera pauses to save battery; a touch resumes it (#179).
+        .cameraIdlePause(model)
         // Privacy: while the scene isn't active, the app switcher's snapshot shows the cover, not
         // the picture, the Last Photo spot or anything over them (issue #136). Last, so it is
         // above everything the camera draws, the series screen's dimming included; the camera

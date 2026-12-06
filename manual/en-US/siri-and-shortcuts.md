@@ -7,7 +7,7 @@ keywords: siri, shortcuts, automation, voice, hey siri, action, intent, take a p
 index: Siri; Shortcuts app; Actions, for Siri and Shortcuts; Take Photo, Siri action; Take Bracket, Siri action; Apply Preset, Siri action; Automation (see)
 since: 1.0.0
 related: assistant-access, open-the-camera, presets
-tests: ShortcutTests, ShortcutUITests, TakePhotoIntentUITests, AssistantAccessTests
+tests: ShortcutTests, ShortcutUITests, TakePhotoIntentUITests, AssistantAccessTests, ShortcutLimitTests
 ---
 
 An action that takes a photo or changes something works only after you turn on
@@ -39,4 +39,4 @@ To ask Siri, say for example “Take a photo with nope.”
 ## Good to know {#notes}
 
 - {ui:This covers nope.’s own actions. The shutter, the volume buttons, Camera Control, the Apple Watch app and the Control Center controls are not affected. Photos saved to Photos, and what Siri or other apps can see or do outside nope., are up to iOS.}
-- The Shortcuts app describes each action and its choices.
+- If Siri can't confirm a photo, the camera screen shows whether it was saved.

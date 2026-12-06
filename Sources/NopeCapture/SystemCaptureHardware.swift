@@ -1012,7 +1012,8 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             return
         }
         let rate = PreviewFrameRate.applied(
-            requestedPreviewRate, isAdjusting: device.isAdjustingExposure || device.isAdjustingFocus)
+            requestedPreviewRate, isAdjusting: device.isAdjustingExposure || device.isAdjustingFocus,
+            zeroShutterLagOn: photoOutput.isZeroShutterLagEnabled)
         guard rate != appliedPreviewRate else { return }
         guard !device.isAutoVideoFrameRateEnabled, (try? device.lockForConfiguration()) != nil else { return }
         defer { device.unlockForConfiguration() }
@@ -1038,8 +1039,8 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
 
     /// Follows whether the attached camera is adjusting exposure or focus, so the viewfinder goes
     /// back to the full rate as soon as something in the picture changes
-    /// (``PreviewFrameRate/applied(_:isAdjusting:)``). Observes only while the lower rate is asked
-    /// for. Call only on `queue`.
+    /// (``PreviewFrameRate/applied(_:isAdjusting:zeroShutterLagOn:)``). Observes only while the
+    /// lower rate is asked for. Call only on `queue`.
     private func observeAdjusting() {
         adjustingObservations.forEach { $0.invalidate() }
         adjustingObservations = []

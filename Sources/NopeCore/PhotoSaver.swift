@@ -173,13 +173,16 @@ public struct PhotoSaver: Sendable {
     ///     `nil`.
     ///   - makesPreview: Whether to make the preview; `false` saves the work when the caller
     ///     keeps none.
+    ///   - previewPixelSize: The preview's longest side, in pixels: the full size unless a
+    ///     burst asks for less (``BurstPreviewSize``).
     /// - Returns: What was saved, the saved files in the order they were built, and the
     ///   compressed preview for ``SessionPhotos`` (`nil` when not asked for, without a
     ///   previewer, or when the file can't be decoded).
     /// - Throws: The same errors as ``save(_:settings:captureDuration:distortionCorrection:)``.
     func saveReturningFiles(
         _ photo: CapturedPhoto, settings: SaveSettings, captureDuration: Duration?,
-        distortionCorrection: DistortionCorrection? = nil, makesPreview: Bool = true
+        distortionCorrection: DistortionCorrection? = nil, makesPreview: Bool = true,
+        previewPixelSize: Int = SessionPhotos.previewMaximumPixelSize
     ) async throws(CaptureError) -> (saved: SavedPhoto, files: [PhotoFile], preview: PhotoPreview?) {
         let plan = plan(for: settings.metadata)
         var timings = SaveTimings(capture: captureDuration)
@@ -214,8 +217,22 @@ public struct PhotoSaver: Sendable {
                 // details for the session only (docs/PRIVACY.md, "Last photo and its details").
                 capture: PhotoDetails.CaptureReport(photo)))
         let savedFiles = finished.map(\.file)
-        let preview = makesPreview && makesPreviews ? previewer.flatMap { maker in quickest(of: savedFiles).flatMap(maker.preview(of:)) } : nil
+        let preview = makesPreview ? self.preview(of: savedFiles, maximumPixelSize: previewPixelSize) : nil
         return (saved, savedFiles, preview)
+    }
+
+    /// Makes a preview of a photo's saved files, from the one quickest to read, as a save does:
+    /// for a burst's last frame, whose full-size preview is made after the burst
+    /// (``BurstPreviewSize``).
+    ///
+    /// - Parameters:
+    ///   - files: The files exactly as they were added to Photos.
+    ///   - maximumPixelSize: The preview's longest side, in pixels.
+    /// - Returns: The preview, or `nil` without a previewer, when previews are off, or when the
+    ///   file can't be decoded.
+    func preview(of files: [PhotoFile], maximumPixelSize: Int) -> PhotoPreview? {
+        guard makesPreviews, let previewer, let file = quickest(of: files) else { return nil }
+        return previewer.preview(of: file, maximumPixelSize: maximumPixelSize)
     }
 
     /// Makes the copies without optional details of one photo's saved files, and checks each

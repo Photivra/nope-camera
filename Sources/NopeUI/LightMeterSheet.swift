@@ -97,6 +97,9 @@ struct LightMeterSheet: View {
         .navigationTitle(LightMeterText.title)
         .navigationBarTitleDisplayMode(.inline)
         .privacyCover(.lightMeter, isNightMode: isNightMode)
+        // The camera doesn't pause for being idle while the page is open (issue #179).
+        .onAppear { Task { await model.send(.setLightMeterOpen(true)) } }
+        .onDisappear { Task { await model.send(.setLightMeterOpen(false)) } }
     }
 
     // MARK: - The reading

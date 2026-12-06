@@ -23,6 +23,7 @@ The rules for contributors and coding agents are in AGENTS.md. Read it before ch
 - [docs/BUILDING-AN-INTERFACE.md](docs/BUILDING-AN-INTERFACE.md): how to replace the SwiftUI interface
 - [docs/TESTING.md](docs/TESTING.md): how to run the checks, unit tests, UI tests and documentation build; CI jobs
 - [docs/PRIVACY.md](docs/PRIVACY.md): what the app writes and removes, and the metadata plan
+- [docs/POWER.md](docs/POWER.md): what the camera uses while it waits: the idle pause, the lower viewfinder rate, the live aids' rest, and the energy measurements of device check 28
 - [docs/design/README.md](docs/design/README.md): the design set for release 1.0.0 (direction B, Reach): every screen as an HTML mockup with a PNG, for iPhone, iPad, iPhone Duo and Apple Watch, and the index of the files below
 - [docs/design/overview.html](docs/design/overview.html): entry page of the design set, with the decisions made and what is beyond interface work
 - [docs/design/BUILD-SPEC.md](docs/design/BUILD-SPEC.md): build specification: component trees mapped to Swift files, acceptance criteria, new strings, work chunks
@@ -61,6 +62,7 @@ The rules for contributors and coding agents are in AGENTS.md. Read it before ch
 - [docs/plans/notes-1.1/H.md](docs/plans/notes-1.1/H.md): group H of release 1.1.0, the Lock Screen settings copy (#134): what was built, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/I.md](docs/plans/notes-1.1/I.md): group I of release 1.1.0, the privacy cover (#136): what was built, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/J.md](docs/plans/notes-1.1/J.md): group J of release 1.1.0, leave less behind (#135): what was built, its tests and its hand-offs; removed before the release pull request
+- [docs/plans/notes-1.1/K.md](docs/plans/notes-1.1/K.md): group K of release 1.1.0, part 1: the no-AI check (#216), the copyright years (#209) and the approved AGENTS.md texts: what was built, its tests, its hand-offs and part 2's list; removed before the release pull request
 - [docs/plans/notes-1.1/L.md](docs/plans/notes-1.1/L.md): group L of release 1.1.0, a preview inside RAW files (#131): what was built, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/LM.md](docs/plans/notes-1.1/LM.md): group LM of release 1.1.0, the Light Meter (#184): what was built, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/M.md](docs/plans/notes-1.1/M.md): group M of release 1.1.0, About and first run (#139, #144): what was built, its tests and its hand-offs; removed before the release pull request

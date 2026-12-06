@@ -44,7 +44,7 @@ struct NopeCaptureExtension: LockedCameraCaptureExtension {
 /// and the storage and battery warnings, whose system reader uses app-only UIKit API.
 struct LockedCameraView: View {
     /// The camera model, with the device's cameras and the full save pipeline.
-    @State private var model = CameraModel(backend: AVFoundationCaptureBackend(), saver: Self.makeSaver())
+    @State private var model = Self.makeModel()
 
     /// The extension's own settings, in its own container, which the system erases when the
     /// extension closes: the copy from the app once ``hasSettings`` is `true`.
@@ -135,6 +135,17 @@ struct LockedCameraView: View {
         .task(id: settings.torchLevel) {
             await model.send(.light(.setTorchLevel(settings.torchLevel)))
         }
+    }
+
+    /// The camera model. A burst keeps one frame waiting to be saved here, as in 1.0.0, not the
+    /// app's deeper buffer (`SaveBufferPolicy`): an extension's memory limit is not the app's and
+    /// is not measured yet (device check 28), and a frame waiting in memory is lost if the system
+    /// ends the extension.
+    @MainActor
+    private static func makeModel() -> CameraModel {
+        let model = CameraModel(backend: AVFoundationCaptureBackend(), saver: makeSaver())
+        model.keepsOneBurstFrameWaiting = true
+        return model
     }
 
     /// The same save pipeline as the app's: the RAW developer, the ImageIO read-back, add-only

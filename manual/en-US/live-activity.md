@@ -9,7 +9,7 @@ settings: settings.liveActivity
 screens: settings.liveActivity
 since: 1.0.0
 related: interval, astro, burst, self-timer
-tests: LiveActivityTests, LiveActivityUITests
+tests: LiveActivityTests, LiveActivityUITests, LiveActivityStaleTests
 ---
 
 {ui:Shows a series' progress on the Lock Screen and in the Dynamic Island when you leave nope. Counts only; nope. sends nothing.}
@@ -39,3 +39,5 @@ It is {fact:liveActivity.default} until you turn it on.
 - The camera doesn't run while the app is in the background, so a series there is
   mostly paused. An interval series or Astro frames go on when you open the app again.
 - The switch is shown only when iOS allows Live Activities for the app.
+- If the app is no longer running to update it, the Live Activity says it may be out of
+  date, with the last count it had and no **{ui:Stop}**. Open the app to see what happened.

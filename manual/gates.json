@@ -1,12 +1,12 @@
 {
   "light-meter": {
-    "state": "pending",
-    "decides": "Research step R16 and decision 59, issue 184",
+    "state": "shipped",
+    "decides": "Research step R16 and decision 59, issue 184: built by group LM (decision 59 (a), no research phase); device check 33 can still take it out",
     "covers": "the topic light-meter"
   },
   "raw-preview": {
-    "state": "pending",
-    "decides": "Research step R11 and decision 52, issue 131",
+    "state": "shipped",
+    "decides": "Research step R11 and decision 52, issue 131: built by group L (decision 52 (a), no research phase); device check 19 can still take it out",
     "covers": "the topic raw-preview"
   },
   "camera-paused": {
@@ -15,22 +15,22 @@
     "covers": "the topic camera-paused"
   },
   "share-dng": {
-    "state": "pending",
-    "decides": "Research step R9, issue 132: sharing a DNG copy",
+    "state": "shipped",
+    "decides": "Research step R9, issue 132: a DNG copy without optional details, built by group G (decision 7, no research phase); device check 15 can still take it out",
     "covers": "the DNG part of share-a-copy"
   },
   "photos-file-names": {
-    "state": "pending",
-    "decides": "Research step R7, issue 133: the name Photos keeps",
+    "state": "shipped",
+    "decides": "Research step R7, issue 133: the name the app gives each photo it saves to Photos, built by group G (no research phase); device check 13 records what Photos keeps",
     "covers": "the names in Photos part of file-names"
   },
   "save-while-saving": {
-    "state": "pending",
-    "decides": "Research step R3 and decision 8, issue 129 step 3",
+    "state": "shipped",
+    "decides": "Issue 129, step 3: built by group E (decision 8, the limit of release-1.1.md, section 40); device check 12 can still change the limit",
     "covers": "shooting during a save, in take-a-photo"
   },
   "watch-status-layout": {
-    "state": "pending",
+    "state": "shipped",
     "decides": "Issue 171 (decision 56), group V",
     "covers": "the status layout in watch-remote and watch-status"
   },
@@ -40,7 +40,7 @@
     "covers": "the headphone remote in buttons"
   },
   "watch-burst": {
-    "state": "pending",
+    "state": "shipped",
     "decides": "Issue 181 (group V): the watch's Start Burst and Stop",
     "covers": "the topic watch-burst, and the Burst sentence in watch-remote"
   },
@@ -48,5 +48,30 @@
     "state": "pending",
     "decides": "The manual accessibility pass recorded in store/accessibility-status.json (claim C11)",
     "covers": "the topics voiceover and voice-switch-keyboard"
+  },
+  "share-a-copy": {
+    "state": "shipped",
+    "decides": "Issue 132 (group G): Share… and When Sharing",
+    "covers": "the topic share-a-copy"
+  },
+  "file-names": {
+    "state": "shipped",
+    "decides": "Issue 133 (group G): file names and Neutral File Names",
+    "covers": "the topic file-names"
+  },
+  "lock-screen-settings": {
+    "state": "shipped",
+    "decides": "Issue 134 (group H): the Lock Screen camera's settings copy and its notice; device check 14",
+    "covers": "the topic lock-screen-settings"
+  },
+  "system-bars": {
+    "state": "shipped",
+    "decides": "Issue 175 (group Z): the status bar and the Home indicator in clean view",
+    "covers": "the bars part of clean-view"
+  },
+  "night-status": {
+    "state": "shipped",
+    "decides": "Issue 176 (group Z): Night Mode's own time and battery, on the camera and in the Last Photo viewer (group O)",
+    "covers": "the time and battery part of night-mode"
   }
 }

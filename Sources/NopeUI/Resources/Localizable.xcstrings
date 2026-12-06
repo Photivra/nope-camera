@@ -273,6 +273,10 @@
       "comment" : "VoiceOver value of the shutter in burst mode at the Slow speed: up to 2 photos a second while the shutter is held.",
       "extractionState" : "manual"
     },
+    "Camera paused to save battery. Tap to resume." : {
+      "comment" : "Shown over the viewfinder when the camera paused after a while without a touch or a photo (design string 190). A touch anywhere resumes it and takes no photo. Must not claim more than the English: don't say a button resumes it.",
+      "extractionState" : "manual"
+    },
     "Cancel" : {
       "comment" : "Button beside the Night Mode search field: ends the search and closes the keyboard. Use the word iOS shows beside its own search fields (issue #88).",
       "extractionState" : "manual"
@@ -299,6 +303,14 @@
     },
     "Continues when the camera is back" : {
       "comment" : "Focus bracket card while the series is paused: it goes on when the app is open and the camera runs again.",
+      "extractionState" : "manual"
+    },
+    "Copyright %@ %@" : {
+      "comment" : "VoiceOver label of the copyright line at the foot of the About screen's first section, which shows \"© 2026\" and the copyright holder. The first value is the year, the second the holder's name as the notice gives it; keep both unchanged.",
+      "extractionState" : "manual"
+    },
+    "Copyright %@ to %@ %@" : {
+      "comment" : "VoiceOver label of the copyright line at the foot of the About screen's first section, which shows \"© 2026–2027\" and the copyright holder. The first two values are the first and last years, the third the holder's name as the notice gives it; keep them unchanged.",
       "extractionState" : "manual"
     },
     "Custom Colors" : {
@@ -452,6 +464,10 @@
           }
         }
       }
+    },
+    "Resumes the camera. Doesn't take a photo." : {
+      "comment" : "VoiceOver hint of the message shown when the camera paused after a while without use (design string 190). Must not claim more than the English: the touch only resumes the camera.",
+      "extractionState" : "manual"
     },
     "Search keywords: Neutral File Names" : {
       "comment" : "Settings search keywords for Neutral File Names, separated by commas. Not shown on screen: list the words people in your language would type to find how files are named (issue #133).",
@@ -4350,7 +4366,7 @@
       "extractionState" : "manual"
     },
     "Resume" : {
-      "comment" : "Light Meter page: button that returns from a held reading to the live one.",
+      "comment" : "Light Meter page: button that returns from a held reading to the live one.\nVoice Control name of the message shown when the camera paused after a while without use: saying it resumes the camera and takes no photo (design string 245).",
       "extractionState" : "manual"
     },
     "Now" : {

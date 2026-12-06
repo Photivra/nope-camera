@@ -147,3 +147,148 @@ no-connections' `tests:` to `scripts/check-no-networking.sh`.
 7. The Astro Honesty sentence says "single RAW frames"; frames are saved in the chosen formats.
    Is it right when RAW is off?
 8. Interface names with no catalog key ("Q", "AE/AF", "0.5×", "1×") are written in bold. Facts?
+
+## Second batch (2026-12-05): the wave 1 groups, and drafts for wave 2
+
+Branch `n110-MW` with `int-1.1.0` merged (wave 1: B, C, D, I, J, L, M, N, P, S, V, MA). Plan
+5.4e, 5.8 and 5.9; manual design 20.11; release design sections 2, 3, 7 to 10, 14, 15, 19, 21,
+25, 26, 30, 31, 36 and 40.
+
+### Topics written from the merged code
+
+- **New:** `shutter-sound` (C), `privacy-cover` (I), `raw-preview` (L), `get-help` (M),
+  `watch-burst` and `watch-status` (V). The gates `raw-preview`, `watch-burst` and
+  `watch-status-layout` are `shipped`; `watch-remote` lost its fences and gained the last
+  result's mark and sheet.
+- **Passes:** `take-a-photo`, `photo-not-saved`, `last-photo` (D); `camera-screen` (D's dimming,
+  S's scrolling drive strip); `grid-and-level` (N); `siri-and-shortcuts`, `live-activity` (P);
+  `about-and-licenses` (M); `honesty-screen`, `accessibility-settings`, `presets` (C);
+  `whats-in-this-photo`, `open-raw-files` (L); `clean-view`'s `tests:` (B).
+- **Facts:** `shutterSound.default`, `watch.resultShownFor`, each with its case in
+  `ManualFactsTests` (a test file outside `manual/`, edited because a fact without a case fails).
+- **`ManualCoverageTests`:** left `awaitingTopics`: `settings.accessibility` (now in
+  `accessibility-settings`' header), `settings.shutterSound`, `settings.honesty.shutterSound`,
+  `watch.screen`, `watch.sheetAge`, `watch.sheetResult`, `watch.sheetTitle`, `watch.stopBurst`,
+  `watch.result`, `watch.status`. Still awaited: `settings.howToUse`, `q.fastShutter`, and the
+  `camera`, `drive`, `intent` and `warning` namespaces (not in this batch).
+
+### Choices
+
+- **`privacy-cover`'s title** is "The cover when you leave the app": the check refuses "privacy"
+  in a title or keyword without a claim, and no claim of `docs/store/README.md` covers the cover.
+  The id stays. **For the design lead:** keep this title, or name a claim.
+- **Strings not in a catalog yet are typed, not quoted.** M's Feedback strings (Send Feedback,
+  Report a Problem on GitHub, their footers), P's Live Activity and Siri answers and N's string
+  144 are not in `Localizable.xcstrings` or `Honesty.xcstrings` on `int-1.1.0` (integration
+  items). `get-help`, `about-and-licenses`, `live-activity`, `siri-and-shortcuts` and
+  `grid-and-level` say them in plain words or bold; they become `{ui:…}` tokens once the catalogs
+  have them. `sign-each-photo` waits for string 131 the same way.
+- **Left out, to stay within 250 words or because nothing backs them:** the ISO readout's
+  unit form (S; `manual-controls` is at its limit), the signature covering the RAW preview (no
+  claim; string 147 is K's), the preview's pixel size (no fact), the watch's retry times.
+- **Shutter Sound's wiring is not on `int-1.1.0`:** C's hand-offs D1, D2 and J (the model's
+  `shutterSoundIsOn`, the backend's `askingForSilence`, the entry points' `onChange`) are not
+  merged, so the switch changes the row but not yet the capture. `shutter-sound` describes the
+  built setting as C's notes and the design define it; it is true once those lines land.
+- **`privacy-cover`** describes what the code draws; that the system's app-switcher snapshot
+  shows it is device check 17 (I's notes).
+
+### Drafts for wave 2 (not in the output)
+
+Each is written from `release-1.1.md` before its group is built, behind a pending gate whose
+`draft` key says "confirm against the built group", with a **Draft.** note as its first block,
+committed on its own:
+
+| Group | Where | Gate |
+| --- | --- | --- |
+| E (#129 step 3) | `take-a-photo`, a part | `save-while-saving` |
+| G (#132, #133) | `share-a-copy`, `file-names` (new files); the DNG copy and the names in Photos as parts | `share-a-copy`, `file-names`; `share-dng`, `photos-file-names` |
+| H (#134) | `lock-screen-settings` (new file) | `lock-screen-settings` |
+| Z (#175, #176) | `clean-view` and `night-mode`, a part each | `system-bars`, `night-status` |
+| LM (#184) | `light-meter` (new file) | `light-meter` |
+
+When a group is merged: check the draft against its code and strings (quote them as `{ui:…}`
+tokens, add `settings:` identifiers and A to Z identifiers, `tests:` with the real names),
+remove the **Draft.** note and the gate's `draft` key, set the gate `shipped`, and remove the
+group's ids from `awaitingTopics`. The gates' `draft` key is read by nothing; `manual_tool.py`
+and `ManualFactsTests` ignore unknown keys.
+
+## Third batch (2026-12-05): the wave 2 and wave 3 groups merged so far
+
+Branch `n110-MW` with `int-1.1.0` at 7344d51c merged (groups E, W, Z, H, LM, U2, AB, G, INT1,
+CV, CP part 1, R and SE). Every topic below is checked against the merged code and strings.
+
+### Topics
+
+- **Drafts confirmed and shipped** (the **Draft.** notes and the gates' `draft` keys removed,
+  the gates `shipped`): `light-meter` (LM), `share-a-copy` and `file-names` (G; their DNG and
+  names-in-Photos parts are plain text now), `lock-screen-settings` (H, with the four notice
+  forms of strings 111 and 112), the bars part of `clean-view` and the time and battery part
+  of `night-mode` (Z: camera only; the viewer's lines are O's, wave 3), the save queue part of
+  `take-a-photo` (E).
+- **New:** `shooting-modes` (SE, #172).
+- **Passes:** `clean-view` and `camera-screen` (CV's swipe below the picture; R's dimmed
+  controls; the row's link to Shooting Modes), `fast-shutter` (Show Steady Hint, #178),
+  `take-a-photo` (the guide, `settings.howToUse`, with its two links), `last-photo` (Share…),
+  `photo-not-saved` (several photos not saved, E), `pro-tools` (the Light Meter row),
+  `find-a-setting` (the Lock Screen notice), `about-and-licenses` (Built from Commit, AB),
+  `get-help` (the feedback rows' identifiers and `{ui:}` names), `shutter-sound` (tests),
+  `unprocessed` (zero shutter lag).
+- **Screens claimed:** `screen.comparison` (compare), `screen.cameraAccess` (camera-access),
+  `screen.warning` (warnings), `screen.everyTag` (whats-in-this-photo), as design 20.4 maps them.
+- **Burst Limit:** no topic, entry, fact or setting names it (int's `burst` rewrite kept).
+
+### Outside the four files
+
+- `manual/settings.json`: seven entries (When Sharing, Neutral File Names, Shooting Modes, Show
+  Steady Hint, Send Feedback, Report a Problem on GitHub, How to Use nope.). The check fails
+  without an entry for every setting a topic names.
+- `Tests/NopeUITests/ManualCoverageTests.swift`: `awaitingTopics` keeps only the `camera`,
+  `drive`, `intent` and `warning` namespaces; `awaitingScreens` is empty.
+
+### Not written: groups still building
+
+`camera-paused` (CP part 2), `appearance` (T2) have no file; the viewer's Night Mode status
+(O) and the `interval` and `astro` rewrites (IV) wait for those groups.
+
+### Left out or typed
+
+- Typed, not quoted: Built from Commit, Not recorded and the About footers (AB's strings are not
+  in the catalogs on `int-1.1.0`), the Always On sentence (device variants).
+- Zero shutter lag (CP part 1): two sentences in `unprocessed`, in the CHANGELOG's terms
+  ("where iOS supports it"); whether iOS offers it for Bayer RAW is device check 39.
+- Left out: the guide's Q page (it names T2's Appearance tile).
+
+## Review of the third batch (2026-12-05)
+
+Reviewed with `int-1.1.0` at 69544d54 merged (group O), each changed topic against the code.
+
+### Group O's viewer, now written
+
+- `night-mode`: the time and battery show in the Last Photo viewer too (`SystemBarsRule`,
+  `.viewer`); the bolt is for a device that is plugged in (`NightStatus.isCharging`).
+- `last-photo`: Close is where Last Photo was (not in the scrolling layout); the swipe down is
+  also off at the largest text sizes; "Photos couldn't be opened." in the viewer and on the
+  camera, and when it goes (`PhotosOpenStatus`).
+- `ipad`: the viewer's buttons and text hide while What's in This Photo is open over it in a
+  regular-width window (#140).
+- The line of string 106 above the viewer's buttons: `share-a-copy` names no place for it, so
+  nothing changes.
+
+### Found and fixed
+
+- `share-a-copy` said only bracket frames can't be shared. The model holds files for sharing
+  only on the single-photo path (`CameraModel.holdSavedFiles` has one caller), so burst, bracket,
+  focus bracket, Astro and Compare photos show string 106. The topic names them.
+- `take-a-photo` said two of the guide's pages link to their settings; four do (`GuidePage.link`).
+  It now says "some", with the same two examples. "The largest photo sizes" is "the larger photo
+  sizes" (the limit is lower above 12 MP, `SaveQueue`).
+- `light-meter`: at a match the number is 0 and the marker is teal, not the number.
+- `lock-screen-settings`: the title says "hasn't received", the notice's own word. The last
+  note said "your earlier settings" also when the notice says first-launch settings.
+
+### For the integrator
+
+- **Group G or the integrator:** should burst and Astro photos be held for Share… as single
+  photos are? G's notes name only bracket frames as not held. If they become shareable,
+  `share-a-copy`'s line changes with it.

@@ -6,6 +6,7 @@ kind: task
 keywords: compare, comparison, side by side, before and after, iphone camera, difference, split
 index: Compare = q.compare; Compare, turning off > #notes; Split, in Compare > #look; Side by side (see)
 controls: q.compare
+screens: screen.comparison
 since: 1.0.0
 related: unprocessed, whats-in-this-photo, quick-menu
 tests: ComparisonTests, ComparisonCaptureTests, MetadataComparisonTests, ComparisonUITests

@@ -36,14 +36,18 @@ public struct ImageIOPreviewer: PhotoPreviewing {
 
     /// Makes a compressed preview of a saved file.
     ///
-    /// - Parameter file: A saved DNG, HEIF or JPEG.
+    /// - Parameters:
+    ///   - file: A saved DNG, HEIF or JPEG.
+    ///   - maximumPixelSize: The longest side asked for, in pixels; never more than
+    ///     ``maximumPixelSize``.
     /// - Returns: The preview, or `nil` if ImageIO can't decode the file or encode the JPEG.
-    public func preview(of file: PhotoFile) -> PhotoPreview? {
+    public func preview(of file: PhotoFile, maximumPixelSize: Int) -> PhotoPreview? {
+        let side = min(maximumPixelSize, self.maximumPixelSize)
         let options: [String: Any] = [
             kCGImageDestinationLossyCompressionQuality as String: Self.quality,
             kCGImageDestinationEmbedThumbnail as String: false,
         ]
-        guard let image = ImageIOThumbnailer.drawnImage(of: file.data, maximumPixelSize: maximumPixelSize),
+        guard let image = ImageIOThumbnailer.drawnImage(of: file.data, maximumPixelSize: side),
             let data = try? PhotoEncoder.encode(image, typeIdentifier: Self.jpegType, options: options)
         else { return nil }
         return PhotoPreview(width: image.width, height: image.height, data: data)
