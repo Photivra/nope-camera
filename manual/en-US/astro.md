@@ -20,11 +20,11 @@ Astro takes single frames one after another and saves each one as its own photo,
    **{ui:Interval Shooting}** opens.
 3. Turn on **{ui:Astro}**. Manual Controls and [Night Mode](topic:night-mode) turn on, with
    focus at the far end and the longest shutter and highest ISO the lens allows.
-4. Choose the number of **{ui:Frames}** and the **{ui:Start Delay}**. The first time, it is
+4. Choose the number of **{ui:Frames}** and the **{ui:Start Delay}**. At first, it is
    {fact:astro.defaults}.
 5. Tap **{ui:Done}**.
 
-Astro's card has **{ui:Astro Settings}**, which opens the same sheet.
+**{ui:Astro Settings}** on Astro's card opens the same sheet.
 
 ## Take the frames {#take}
 
@@ -32,7 +32,7 @@ Astro's card has **{ui:Astro Settings}**, which opens the same sheet.
 2. To stop early, press the shutter or tap **{ui:Stop Frames}**. Frames taken are kept.
    Each frame saves while the next is taken.
 
-The card then counts the frames saved and says why they stopped.
+VoiceOver says when the frames finish or stop for a reason below, and how many were saved.
 
 ## Good to know {#notes}
 
@@ -40,5 +40,5 @@ The card then counts the frames saved and says why they stopped.
 - On a lens that can't use it: {ui:Astro isn't available on this lens.} Hiding Interval in
   [Shooting Modes](topic:shooting-modes) hides Astro too.
 - To leave Astro, turn it off or choose another mode. Night Mode turns off
-  again if Astro turned it on, unless you turn on
+  if Astro turned it on, unless you turn on
   [Keep Night Mode After Astro](settings:settings.keepNightModeAfterAstro).

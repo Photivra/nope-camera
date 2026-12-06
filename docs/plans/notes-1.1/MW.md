@@ -332,3 +332,16 @@ paraphrased.
 
 - **Pictures (MP):** none of the new parts has a picture; the appearance topic has none planned.
 - **ML:** the Appearance sheet's "?" can open `appearance` now.
+
+### Review of the fourth batch (2026-12-06)
+
+Each claim was read against the code on `int-1.1.0` (cdd3ee69). Corrected:
+
+- **`astro`:** the Astro card has no ended state; the end of a run is announced to VoiceOver only
+  (`AstroFeedback`). The topic said the card counts the frames saved and says why they stopped.
+- **`interval`:** the quoted sentence about the time that keeps running is shown, and true, only
+  for a series that stops after Time; the card's end message appears only for missed photos, the
+  battery and the storage (`ModeCardText.intervalEndMessage`); the Start Delay is off at first,
+  so its step is optional; the estimate of a timed series is a number of photos, not a time.
+- **`appearance`:** the sentence that the manual's pictures show the Standard theme (design 11.4
+  and 20.11) was missing; a warning mark can be a symbol alone.

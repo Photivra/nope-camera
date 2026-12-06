@@ -19,23 +19,21 @@ tests: IntervalScheduleTests, IntervalTimeTests, IntervalPauseTests, IntervalOpt
    **{ui:Interval Shooting}** opens.
 2. Choose the **{ui:Interval}**.
 3. In **{ui:Stop After}**, choose **{ui:Number of Photos}** or **{ui:Time}**.
-4. Choose a **{ui:Interval: Start Delay}** of {fact:selfTimer.delays}. It counts
+4. For a countdown, choose a **{ui:Interval: Start Delay}** of {fact:selfTimer.delays}. It counts
    again before a paused series continues.
 5. Tap **{ui:Start}**, or tap **{ui:Done}** and press the shutter.
 
 The first series is {fact:interval.default}; you can choose {fact:interval.photoRange}. Above
-**{ui:Start}**, an estimate shows the time and storage the series can
-need; **{ui:Show Estimate}** hides it.
+**{ui:Start}** is an estimate of time or photos, and storage; **{ui:Show Estimate}** hides it.
 
 ## During the series {#options}
 
-- **{ui:Stop When Battery Is Low}**, off at first: stops before a photo when the battery is
-  low and not charging.
+- **{ui:Stop When Battery Is Low}**, off at first: stops when the battery is low and not charging.
 - **{ui:Check Storage Before Each Photo}**, on at first: stops before a photo that might not fit.
 - **{ui:Retake Interrupted Photos}**, on at first. Off, a photo cut short by a call or by leaving
   the app is counted as missed.
 
-The card shows missed photos, and why the series ended.
+The card counts missed photos, and says if the battery or storage ended it.
 
 ## Stop the series {#stop}
 
@@ -43,6 +41,6 @@ Press the shutter, or tap **{ui:Stop}**. Photos taken are kept.
 
 ## Good to know {#notes}
 
-- Leaving the app pauses the series. {ui:The time keeps running while the series is paused, so the series ends on time.}
+- Leaving the app pauses the series. With **{ui:Time}**: {ui:The time keeps running while the series is paused, so the series ends on time.}
 - The battery and storage switches and the estimate aren't in the Lock Screen camera.
-- For [Astro](topic:astro), turn on **{ui:Astro}** at the top of the sheet.
+- For [Astro](topic:astro), turn on **{ui:Astro}** at the top.
