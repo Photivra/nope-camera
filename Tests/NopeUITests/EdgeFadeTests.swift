@@ -13,7 +13,7 @@ struct EdgeFadeTests {
     static let container: CGFloat = 300
 
     @Test func theFadeIsTheDesignsSixteenPoints() {
-        #expect(EdgeFadeRule.length == 16)
+        #expect(NopeSize.edgeFade == 16)
     }
 
     @Test func aRowThatFitsHasNoFade() {

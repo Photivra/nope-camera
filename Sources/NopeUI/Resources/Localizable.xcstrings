@@ -70,15 +70,11 @@
       }
     },
     "%lld of %lld" : {
-      "comment" : "Caption in the Last Photo viewer: the position of the photo shown among the photos taken since nope. opened, such as 3 of 5. Shown only when there is more than one photo. Also the burst card on the camera while a burst with a Burst Limit runs: the photos taken so far of the photos it will take, such as 3 of 10 (issue #121). Also the page number under the how-to-use guide, between Back and Next, such as 2 of 7 (issue #117).",
+      "comment" : "Caption in the Last Photo viewer: the position of the photo shown among the photos taken since nope. opened, such as 3 of 5. Shown only when there is more than one photo. Also the page number under the how-to-use guide, between Back and Next, such as 2 of 8 (issue #117).",
       "extractionState" : "manual"
     },
     "%lld photos saved" : {
       "comment" : "Card on the camera after an exposure bracket or a burst: how many separate photos were saved to the photo library.",
-      "extractionState" : "manual"
-    },
-    "A press takes %lld photos. Press again to stop." : {
-      "comment" : "Burst card on the camera, before a burst, with a Burst Limit: one press of the shutter or a volume button takes this many photos, and a second press stops early. The number is the limit, 3 to 50. Draft wording for the Honesty review (issue #121).",
       "extractionState" : "manual"
     },
     "About processing" : {
@@ -93,8 +89,16 @@
       "comment" : "Detail of the Fast burst speed in the Burst menu. It makes no claim about a rate.",
       "extractionState" : "manual"
     },
+    "As Saved" : {
+      "comment" : "When Sharing choice and the row's value: Share… in nope. shares the file as it was saved, with every detail and its signature (issue #132). The default. Draft wording for the string review.",
+      "extractionState" : "manual"
+    },
+    "Ask Each Time" : {
+      "comment" : "When Sharing choice and the row's value: Share… in nope. asks each time whether to share the file as saved or a copy without optional details (issue #132). Draft wording for the string review.",
+      "extractionState" : "manual"
+    },
     "Auto and manual" : {
-      "comment" : "Title of page 5 of the how-to-use guide: full auto and the manual controls. A heading.",
+      "comment" : "Title of page 6 of the how-to-use guide: full auto and the manual controls. A heading.",
       "extractionState" : "manual"
     },
     "Battery at %@. Charge the device soon to keep taking photos. Keep Screen On is not used now." : {
@@ -213,22 +217,6 @@
       "comment" : "Choice of the bracket's Order: the brightest frame first, then darker ones.",
       "extractionState" : "manual"
     },
-    "Burst Limit" : {
-      "comment" : "Menu in Settings › Camera and its Voice Control name: how many photos one press of the shutter takes in Burst (Off, 3, 5, 10, 20 or 50). Burst is the drive mode's name; use its translation. Draft wording for the Honesty review (issue #121).",
-      "extractionState" : "manual"
-    },
-    "Burst Limit: Off" : {
-      "comment" : "Burst Limit menu choice: no limit, so a tap takes one photo and holding takes photos until you let go.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Off"
-          }
-        }
-      }
-    },
     "Burst Speed" : {
       "comment" : "Title of the menu of the selected Burst word on the camera: how fast a burst takes its photos.",
       "extractionState" : "manual"
@@ -257,20 +245,8 @@
         }
       }
     },
-    "Burst started, %lld photos." : {
-      "comment" : "Announced to VoiceOver when a burst with a Burst Limit starts. The number is the photos it will take, 3 to 50. Draft wording for the Honesty review (issue #121).",
-      "extractionState" : "manual"
-    },
-    "Burst, fast, %lld photos." : {
-      "comment" : "VoiceOver value of the shutter in burst mode at the Fast speed with a Burst Limit: one press takes this many photos. The number is the limit, 3 to 50. Draft wording for the Honesty review (issue #121).",
-      "extractionState" : "manual"
-    },
     "Burst, fast." : {
       "comment" : "VoiceOver value of the shutter in burst mode at the Fast speed: photos are taken as fast as the camera is ready while the shutter is held.",
-      "extractionState" : "manual"
-    },
-    "Burst, slow, %lld photos." : {
-      "comment" : "VoiceOver value of the shutter in burst mode at the Slow speed (up to 2 photos a second) with a Burst Limit: one press takes this many photos. The number is the limit, 3 to 50. Draft wording for the Honesty review (issue #121).",
       "extractionState" : "manual"
     },
     "Burst, slow." : {
@@ -279,6 +255,10 @@
     },
     "Cancel" : {
       "comment" : "Button beside the Night Mode search field: ends the search and closes the keyboard. Use the word iOS shows beside its own search fields (issue #88).",
+      "extractionState" : "manual"
+    },
+    "Choose one to continue." : {
+      "comment" : "Under the dimmed Continue button of the share step before an option is chosen, and its VoiceOver hint (issue #132, string 240).",
       "extractionState" : "manual"
     },
     "Clear text" : {
@@ -325,10 +305,6 @@
       "comment" : "VoiceOver hint of the shutter in burst mode: a double tap takes one photo; a double tap and hold takes photos until the finger lifts.",
       "extractionState" : "manual"
     },
-    "Double tap to take %lld photos. Double tap again to stop." : {
-      "comment" : "VoiceOver hint of the shutter in burst mode with a Burst Limit: a double tap takes this many photos, and a second double tap stops the burst early. The number is the limit, 3 to 50. Draft wording for the Honesty review (issue #121).",
-      "extractionState" : "manual"
-    },
     "Drive strip: Bracket" : {
       "comment" : "Drive mode word in the strip above the shutter: one press takes an exposure bracket, several separate photos at different exposures. A short word; the strip holds six.",
       "extractionState" : "manual",
@@ -341,6 +317,54 @@
         }
       }
     },
+    "Guide: Hide the Controls" : {
+      "comment" : "Title of page 5 of the how-to-use guide: hiding the camera's controls so only the picture and the shutter show. A heading. Use the same word for the controls as in Hide Controls and Show Controls.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide the Controls"
+          }
+        }
+      }
+    },
+    "Lock Screen copy notice, VoiceOver: %@" : {
+      "comment" : "VoiceOver label of the notice at the top of Settings while the Lock Screen camera hasn't received a change: the word Warning, then the notice's sentence (issue #134).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warning. %@"
+          }
+        }
+      }
+    },
+    "Lock Screen copy: Try Again" : {
+      "comment" : "Button on the notice at the top of Settings while the Lock Screen camera hasn't received a change: hands the settings to it again (issue #134).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try Again"
+          }
+        }
+      }
+    },
+    "Lock Screen copy: Trying…" : {
+      "comment" : "The Try Again button on the Lock Screen camera notice in Settings while its retry runs; the button is disabled (issue #134).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trying…"
+          }
+        }
+      }
+    },
     "Making the Preview" : {
       "comment" : "Timing in the photo details: making the small preview picture inside the RAW file that file browsers show, and placing it in the file.",
       "extractionState" : "manual"
@@ -348,6 +372,18 @@
     "Opens Shutter Sound in Settings." : {
       "comment" : "VoiceOver hint of the Shutter Sound row on the Accessibility page: choosing it shows the Shutter Sound switch in Settings › Camera (issue #128). Shutter Sound and Settings are names in the app; use their translations.",
       "extractionState" : "manual"
+    },
+    "Search keywords: Neutral File Names" : {
+      "comment" : "Settings search keywords for Neutral File Names, separated by commas. Not shown on screen: list the words people in your language would type to find how files are named (issue #133).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "name, file name, filename, random, rename"
+          }
+        }
+      }
     },
     "Search keywords: Shutter Sound" : {
       "comment" : "Settings search keywords for the Shutter Sound switch, separated by commas. Not shown on screen: list the words people in your language would type to make photos silent or to hear the shutter (issue #128).",
@@ -372,6 +408,30 @@
           }
         }
       }
+    },
+    "Search keywords: When Sharing" : {
+      "comment" : "Settings search keywords for When Sharing, separated by commas. Not shown on screen: list the words people in your language would type to find how to share a photo without its details (issue #132). AirDrop is Apple's name; keep it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "share, sharing, send, export, details, metadata, location, strip, remove, clean, AirDrop"
+          }
+        }
+      }
+    },
+    "Sends your settings to the Lock Screen camera again." : {
+      "comment" : "VoiceOver hint of the Try Again button on the Lock Screen camera notice in Settings (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS.",
+      "extractionState" : "manual"
+    },
+    "Share a Copy" : {
+      "comment" : "Title of the share step, where the person chooses what to share (issue #132, string 108).",
+      "extractionState" : "manual"
+    },
+    "Share…" : {
+      "comment" : "Button in the Last Photo viewer that shares the photo shown, as the When Sharing setting says (issue #132, string 104).",
+      "extractionState" : "manual"
     },
     "Shutter Sound" : {
       "comment" : "Switch in Settings › Camera, its Voice Control name, and the row on the Accessibility page that opens it: whether iOS plays its shutter sound for each photo (issue #128).",
@@ -413,6 +473,18 @@
         }
       }
     },
+    "Swipe down on the picture, or on the empty space below it, to hide everything except the shutter. Swipe up to bring the controls back. While the controls are hidden, the status bar is hidden too. Hide Controls in the Quick Menu and the Show Controls button do the same. Warnings about the photo always show. With VoiceOver or Switch Control, use the Hide Controls and Show Controls buttons." : {
+      "comment" : "Page 5 of the how-to-use guide. Hide Controls is the Quick Menu's tile and Show Controls the button that replaces Last Photo while the controls are hidden: use the same translations. The status bar is the system's time and battery at the top of the screen. VoiceOver and Switch Control are Apple's names: use their names in the language's iOS.",
+      "extractionState" : "manual"
+    },
+    "Tap Q to open the Quick Menu. Its last tile, Appearance, changes the app's colors. Everything else is in Settings." : {
+      "comment" : "Page 8 of the how-to-use guide. Q is the letter on the button, the same in every language; Quick Menu is the button's name; Appearance is the name of the Quick Menu's last tile, which opens the color themes: use the same translation; Settings is the app's settings screen. Describe Q only as a button that opens the menu.",
+      "extractionState" : "manual"
+    },
+    "When Sharing" : {
+      "comment" : "Settings › Privacy row, its page title and its Voice Control name: what Share… in nope. shares, the file as saved or a copy without optional details (issue #132). A name in nope.'s Settings. Draft wording for the string review.",
+      "extractionState" : "manual"
+    },
     "Where the lens allows, exposure and white balance are held at the first frame, so the frames match." : {
       "comment" : "Footer in Bracket Settings for a focus bracket.",
       "extractionState" : "manual"
@@ -443,10 +515,6 @@
     },
     "Fast burst" : {
       "comment" : "Burst card on the camera, before a burst: the speed in use. Photos are taken as fast as the camera is ready.",
-      "extractionState" : "manual"
-    },
-    "Fast burst · %lld photos" : {
-      "comment" : "Burst card on the camera, before a burst, with a Burst Limit: the speed in use and the photos one press takes. Photos are taken as fast as the camera is ready. The number is the limit, 3 to 50. Draft wording for the Honesty review (issue #121).",
       "extractionState" : "manual"
     },
     "Focus %@" : {
@@ -630,7 +698,7 @@
       }
     },
     "Guide: Page" : {
-      "comment" : "VoiceOver label of the how-to-use guide's page number; VoiceOver reads the number after it, such as \"Page, 2 of 7\".",
+      "comment" : "VoiceOver label of the how-to-use guide's page number; VoiceOver reads the number after it, such as \"Page, 2 of 8\".",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -651,10 +719,6 @@
     },
     "How to Use nope." : {
       "comment" : "Title of the how-to-use guide, and of the rows in Settings and About that open it. Keep \"nope.\" unchanged: it is the app's name. Title case. Draft for the Honesty review.",
-      "extractionState" : "manual"
-    },
-    "In Burst, one press takes this many photos; press again to stop early. Off: a tap takes one photo, and holding takes photos until you let go." : {
-      "comment" : "Explains the Burst Limit menu in Settings › Camera. Burst is the drive mode's name; Off is the menu choice; use their translations. Draft wording for the Honesty review (issue #121).",
       "extractionState" : "manual"
     },
     "Keep Screen On" : {
@@ -694,7 +758,7 @@
       "extractionState" : "manual"
     },
     "One photo or a series" : {
-      "comment" : "Title of page 6 of the how-to-use guide: the drive modes. A heading.",
+      "comment" : "Title of page 7 of the how-to-use guide: the drive modes. A heading.",
       "extractionState" : "manual"
     },
     "Opens Bracket Settings." : {
@@ -718,7 +782,7 @@
       "extractionState" : "manual"
     },
     "Page %lld of %lld: %@" : {
-      "comment" : "What VoiceOver says when a page of the how-to-use guide shows: the page's number, of how many, then the page's title, such as \"Page 2 of 7: Photos as the camera took them\".",
+      "comment" : "What VoiceOver says when a page of the how-to-use guide shows: the page's number, of how many, then the page's title, such as \"Page 2 of 8: Photos as the camera took them\".",
       "extractionState" : "manual"
     },
     "Photo Format sheet: Formats for Other Lenses" : {
@@ -1051,12 +1115,8 @@
       "comment" : "Page 1 of the how-to-use guide. The shutter is the large round button; the volume buttons are the device's own. Photos is the name of Apple's app: use its name in the language's iOS.",
       "extractionState" : "manual"
     },
-    "Press to stop" : {
-      "comment" : "Burst card on the camera while a burst with a Burst Limit runs: a second press of the shutter or a volume button stops it after the photo being taken. Draft wording for the Honesty review (issue #121).",
-      "extractionState" : "manual"
-    },
     "Q and Settings" : {
-      "comment" : "Title of page 7 of the how-to-use guide. Q is the letter on the Quick Menu button, the same in every language; Settings is the app's settings screen.",
+      "comment" : "Title of page 8 of the how-to-use guide. Q is the letter on the Quick Menu button, the same in every language; Settings is the app's settings screen.",
       "extractionState" : "manual"
     },
     "Rate or Review" : {
@@ -1103,18 +1163,6 @@
         }
       }
     },
-    "Search keywords: Burst Limit" : {
-      "comment" : "Settings search keywords for Burst Limit, separated by commas. Not shown on screen: list the words people in your language would type to find how many photos one press takes in Burst.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "burst, limit, count, frames, series, continuous"
-          }
-        }
-      }
-    },
     "Search keywords: Dim After" : {
       "comment" : "Settings search keywords for Dim After, separated by commas. Not shown on screen: list the words people in your language would type to stop the screen from dimming, or to find what it costs in battery and heat.",
       "extractionState" : "manual",
@@ -1146,7 +1194,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "rate, review, rating, feedback, App Store"
+            "value" : "rate, review, rating, App Store"
           }
         }
       }
@@ -1204,11 +1252,7 @@
       "extractionState" : "manual"
     },
     "Single, Timer, Burst and the other modes choose what a press does: one photo, a timer or a series." : {
-      "comment" : "Page 6 of the how-to-use guide. Single, Timer and Burst are drive mode words on the camera; use the same translations.",
-      "extractionState" : "manual"
-    },
-    "Slow burst · %lld photos" : {
-      "comment" : "Burst card on the camera, before a burst, with a Burst Limit: the speed in use (up to 2 photos a second) and the photos one press takes. The number is the limit, 3 to 50. Draft wording for the Honesty review (issue #121).",
+      "comment" : "Page 7 of the how-to-use guide. Single, Timer and Burst are drive mode words on the camera; use the same translations.",
       "extractionState" : "manual"
     },
     "Slow burst: up to %lld a second" : {
@@ -1288,11 +1332,7 @@
       "extractionState" : "manual"
     },
     "Tap Auto to set the exposure and focus yourself. Tap Manual to go back to full auto." : {
-      "comment" : "Page 5 of the how-to-use guide. Auto and Manual are the words the Manual Controls button shows on the camera; use the same translations.",
-      "extractionState" : "manual"
-    },
-    "Tap Q to open the Quick Menu. Everything else is in Settings." : {
-      "comment" : "Page 7 of the how-to-use guide. Q is the letter on the button, the same in every language; Quick Menu is the button's name; Settings is the app's settings screen. Describe Q only as a button that opens the menu.",
+      "comment" : "Page 6 of the how-to-use guide. Auto and Manual are the words the Manual Controls button shows on the camera; use the same translations.",
       "extractionState" : "manual"
     },
     "Tap the farthest thing you want sharp, or move the slider." : {
@@ -1329,10 +1369,6 @@
     },
     "This lens can't go darker than frame %lld." : {
       "comment" : "Under a frame in Bracket Settings that the lens can't make as dark as asked. The number is the first frame with the darkest exposure the lens can give.",
-      "extractionState" : "manual"
-    },
-    "Timer sets a self-timer of 3 or 10 seconds. In Burst, hold the shutter, use Start Burst, or set a Burst Limit so one press takes the series. VoiceOver says each second of the countdown." : {
-      "comment" : "Accessibility screen: the self-timer and burst. Timer, Burst, Start Burst and Burst Limit are the words of the drive strip, the burst button and the Settings row; use their translations. A burst is a rapid run of separate photos. VoiceOver is Apple's screen reader; keep the name unchanged.",
       "extractionState" : "manual"
     },
     "Uncompressed" : {
@@ -1429,6 +1465,10 @@
       "comment" : "Note under the Dim After menu in Settings › Screen. It begins with where the setting is used (Keep Screen On, the switch above it; use its translation). Draft wording for the Honesty review (issue #119).",
       "extractionState" : "manual"
     },
+    "Without Optional Details" : {
+      "comment" : "When Sharing choice and the row's value: Share… in nope. shares a copy with the optional details removed (issue #132). \"Optional details\" are the details people choose on the Details in Each Photo page; use the same words. Draft wording for the string review.",
+      "extractionState" : "manual"
+    },
     "Zoomed in." : {
       "comment" : "Part of the VoiceOver value of the photo in the Last Photo viewer while it is zoomed in.",
       "extractionState" : "manual"
@@ -1519,10 +1559,6 @@
     },
     "10-bit keeps smoother gradients. 8-bit files are smaller." : {
       "comment" : "Explains the HEIF bit depth picker.",
-      "extractionState" : "manual"
-    },
-    "A horizon bar, or a top-down level when you point straight down. On iPhone, you feel a tap when it's level. Uses the motion sensors only while it shows." : {
-      "comment" : "Explains the Level switch.",
       "extractionState" : "manual"
     },
     "A preset holds every setting: photos, privacy, camera, and the lens, exposure and drive mode. A preset that includes Location still asks for location access." : {
@@ -1738,10 +1774,6 @@
     },
     "Comparison" : {
       "comment" : "VoiceOver name of the compare view's picture: nope.'s photo and the phone-processed version, split by a divider. Swipe up or down to move the divider.",
-      "extractionState" : "manual"
-    },
-    "Comparison hidden while nope. is in the background" : {
-      "comment" : "Shown over the compare view while the app isn't in front, so the app switcher doesn't show the photos. Keep \"nope.\" unchanged.",
       "extractionState" : "manual"
     },
     "Constant color" : {
@@ -2852,10 +2884,6 @@
       "comment" : "Compare view: nope.'s photo, on one side, was saved to the photo library. Photos is the system photo library app.",
       "extractionState" : "manual"
     },
-    "Saving…" : {
-      "comment" : "Shown while a photo that was just taken is being checked and added to the photo library.",
-      "extractionState" : "manual"
-    },
     "Screen" : {
       "comment" : "Settings section header above the switches for what the camera screen shows: clean view, overlays, the Processed marker, night mode, Red Viewfinder and the Live Activity."
     },
@@ -3033,7 +3061,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "horizon, straight, tap, haptic, vibration"
+            "value" : "horizon, straight, tap, haptic, vibration, up, ceiling, sky"
           }
         }
       }
@@ -3388,7 +3416,7 @@
       "extractionState" : "manual"
     },
     "Start in Clean View" : {
-      "comment" : "Switch: the camera opens with only the viewfinder and the shutter.",
+      "comment" : "Switch: the camera opens with only the viewfinder and the shutter. Also the link on page 5 of the how-to-use guide, which closes the guide and opens Settings at this switch (issue #174).",
       "extractionState" : "manual"
     },
     "Starting the camera…" : {
@@ -4096,6 +4124,616 @@
           }
         }
       }
+    },
+    "What This Measures" : {
+      "comment" : "Light Meter page: heading over what the meter measures and its limits.",
+      "extractionState" : "manual"
+    },
+    "at ISO 100 · reflected light" : {
+      "comment" : "Light Meter page, under the exposure value: the value is given for ISO 100 and measures the light reflected from the scene.",
+      "extractionState" : "manual"
+    },
+    "Held" : {
+      "comment" : "Light Meter page: beside the exposure value while Hold keeps it.",
+      "extractionState" : "manual"
+    },
+    "Hold" : {
+      "comment" : "Light Meter page: button that keeps the current reading on the page.",
+      "extractionState" : "manual"
+    },
+    "Resume" : {
+      "comment" : "Light Meter page: button that returns from a held reading to the live one.",
+      "extractionState" : "manual"
+    },
+    "Now" : {
+      "comment" : "Light Meter page, For This Photo: the row with the shutter, ISO and meter offset the camera uses now.",
+      "extractionState" : "manual"
+    },
+    "For This Photo" : {
+      "comment" : "Light Meter page: heading over the values that would bring this photo's exposure to the meter.",
+      "extractionState" : "manual"
+    },
+    "Each line changes one manual value so the meter reads 0. A value this lens can't reach is shown without Use." : {
+      "comment" : "Light Meter page: footer under the suggestions of For This Photo. Use is the button on each line.",
+      "extractionState" : "manual"
+    },
+    "Use" : {
+      "comment" : "Light Meter page: button that sets the suggested manual value.",
+      "extractionState" : "manual"
+    },
+    "Film or Sensor ISO" : {
+      "comment" : "Light Meter page, For Another Camera: picker for the ISO of the film or the other camera's sensor.",
+      "extractionState" : "manual"
+    },
+    "Calculate" : {
+      "comment" : "Light Meter page, For Another Camera: the choice of which value is worked out, Shutter or Aperture.",
+      "extractionState" : "manual"
+    },
+    "For Another Camera" : {
+      "comment" : "Light Meter page: heading over the settings worked out for another camera or a film camera from this reading.",
+      "extractionState" : "manual"
+    },
+    "Nearest third of a stop. Exact: %@." : {
+      "comment" : "Light Meter page, For Another Camera: under the worked-out value, which is rounded to the nearest third of a stop; then the exact value, such as 1/29.9 s or f/5.53.",
+      "extractionState" : "manual"
+    },
+    "Light Meter" : {
+      "comment" : "Row in Pro Tools, and the title of the page it opens: a reflected-light meter that uses the camera's own exposure reading.",
+      "extractionState" : "manual"
+    },
+    "%@ · ISO %@ · %@" : {
+      "comment" : "Light Meter page, For This Photo, the Now row: the shutter time, the ISO and how far the exposure is from the meter in stops, such as 1/250 s · ISO 400 · +1.3.",
+      "extractionState" : "manual"
+    },
+    "%@ at ISO %@" : {
+      "comment" : "Light Meter page, For This Photo: a suggested shutter time, with the ISO kept, such as 1/640 s at ISO 400.",
+      "extractionState" : "manual"
+    },
+    "ISO %@ at %@" : {
+      "comment" : "Light Meter page, For This Photo: a suggested ISO, with the shutter time kept, such as ISO 160 at 1/250 s.",
+      "extractionState" : "manual"
+    },
+    "%@ at %@ · ISO %@" : {
+      "comment" : "Light Meter page, For This Photo: a suggested aperture, with the shutter time and ISO kept, such as f/2.8 at 1/250 s · ISO 400.",
+      "extractionState" : "manual"
+    },
+    "Use %@" : {
+      "comment" : "VoiceOver name of a Use button on the Light Meter page: sets the suggested value, spoken in full, such as Use 1/640 second or Use ISO 160.",
+      "extractionState" : "manual"
+    },
+    "Matches the meter" : {
+      "comment" : "VoiceOver for the meter scale on the camera when the exposure matches the camera's meter, within a sixth of a stop.",
+      "extractionState" : "manual"
+    },
+    "Meter, %@ stops over" : {
+      "comment" : "VoiceOver for the meter scale on the camera: the exposure is brighter than the camera's meter by a number of stops, with one decimal, such as 1.3.",
+      "extractionState" : "manual"
+    },
+    "Meter, %@ stops under" : {
+      "comment" : "VoiceOver for the meter scale on the camera: the exposure is darker than the camera's meter by a number of stops, with one decimal, such as 2.0.",
+      "extractionState" : "manual"
+    },
+    "%@ second" : {
+      "comment" : "VoiceOver: a fraction of a second as a shutter time, such as 1/640 second. The fraction is written as on a camera.",
+      "extractionState" : "manual"
+    },
+    "%@ s" : {
+      "comment" : "A shutter time that is a fraction of a second, such as 1/640 s. s is the symbol for seconds.",
+      "extractionState" : "manual"
+    },
+    "Light Meter exposure value" : {
+      "comment" : "Light Meter: the scene's exposure value, such as EV 8.9. EV means exposure value; the number has one decimal.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EV %@"
+          }
+        }
+      }
+    },
+    "Reason: the camera is paused." : {
+      "comment" : "The reason after the colon in \"2 of 3 photos were not saved: …\": the camera was paused when a photo was to be taken. Lowercase, it continues the sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the camera is paused."
+          }
+        }
+      }
+    },
+    "Reason: a photo wasn't taken." : {
+      "comment" : "The reason after the colon in \"2 of 3 photos were not saved: …\": taking one of the photos failed. Lowercase, it continues the sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a photo wasn't taken."
+          }
+        }
+      }
+    },
+    "Reason: the camera sent a blank picture." : {
+      "comment" : "The reason after the colon in \"2 of 3 photos were not saved: …\": the camera delivered a completely blank picture, so the app discarded it. Lowercase, it continues the sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the camera sent a blank picture."
+          }
+        }
+      }
+    },
+    "Reason: the photo couldn't be developed." : {
+      "comment" : "The reason after the colon in \"2 of 3 photos were not saved: …\": the app couldn't turn a RAW photo into a HEIF or JPEG file. Lowercase, it continues the sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the photo couldn't be developed."
+          }
+        }
+      }
+    },
+    "Reason: nope. isn't allowed to add photos." : {
+      "comment" : "The reason after the colon in \"2 of 3 photos were not saved: …\": the person hasn't allowed the app to add photos to their photo library. Keep the name nope. unchanged, lowercase with its period.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nope. isn't allowed to add photos. You can allow it in the Settings app."
+          }
+        }
+      }
+    },
+    "Reason: the photo library couldn't add the photo." : {
+      "comment" : "The reason after the colon in \"2 of 3 photos were not saved: …\": the system photo library reported an error while adding a photo. Lowercase, it continues the sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the photo library couldn't add the photo."
+          }
+        }
+      }
+    },
+    "Reason: the camera wasn't ready for the bracket." : {
+      "comment" : "The reason after the colon in \"2 of 3 photos were not saved: …\": the camera had not measured the exposure an exposure bracket is planned around. Lowercase, it continues the sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the camera wasn't ready for the bracket."
+          }
+        }
+      }
+    },
+    "Reason: this version of the app can't save photos." : {
+      "comment" : "The reason after the colon in \"2 of 3 photos were not saved: …\": this build of the app has no way to save photos, for example a preview. Lowercase, it continues the sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "this version of the app can't save photos."
+          }
+        }
+      }
+    },
+    "Pointing straight up, level" : {
+      "comment" : "VoiceOver value of the up level when the device points straight up, at a ceiling or the sky, and is level. Also announced at the moment it becomes level.",
+      "extractionState" : "manual"
+    },
+    "Pointing up, not level" : {
+      "comment" : "VoiceOver value of the up level when the device points up, at a ceiling or the sky, but is tilted.",
+      "extractionState" : "manual"
+    },
+    "Help" : {
+      "comment" : "Title of the app's user manual: its home page, the row that opens it in Settings and About. The word the system uses for help; not \"Manual\", which means Manual Controls in this app.",
+      "extractionState" : "manual"
+    },
+    "Search Help" : {
+      "comment" : "Placeholder of the search field at the top of Help and of its A to Z, and the VoiceOver name of the red search field in Night Mode. Help is the name of the app's user manual.",
+      "extractionState" : "manual"
+    },
+    "What do you want to do?" : {
+      "comment" : "Help's home page: header above the list of task groups, such as Choose what gets saved.",
+      "extractionState" : "manual"
+    },
+    "A to Z" : {
+      "comment" : "Title of Help's alphabetical list of every feature and setting, and the row that opens it. Use the usual name of an alphabetical index in the language.",
+      "extractionState" : "manual"
+    },
+    "Every feature and setting" : {
+      "comment" : "Help's home page: second line of the A to Z row, saying what it lists.",
+      "extractionState" : "manual"
+    },
+    "The quick tour" : {
+      "comment" : "Help's home page: second line of the How to Use nope. row, which opens the seven-page guide.",
+      "extractionState" : "manual"
+    },
+    "Help: Related" : {
+      "comment" : "Header at the foot of a Help topic, above links to other topics on the same subject.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Related"
+          }
+        }
+      }
+    },
+    "Open %@ in Settings" : {
+      "comment" : "Button at the foot of a Help topic that opens a setting the topic describes. The placeholder is the setting's name as Settings shows it, such as Formats. Settings is the name of the app's settings screen.",
+      "extractionState" : "manual"
+    },
+    "This iPhone doesn't have this feature." : {
+      "comment" : "First row of a Help topic about a feature this device doesn't have; the topic stays readable. Has an iPad variation: This iPad doesn't have this feature.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPad doesn't have this feature."
+                }
+              },
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPhone doesn't have this feature."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This device doesn't have this feature."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Not on this iPhone" : {
+      "comment" : "Added line under a Help topic or A to Z entry about a feature this device doesn't have. Has an iPad variation: Not on this iPad.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Not on this iPad"
+                }
+              },
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Not on this iPhone"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Not on this device"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "See %@" : {
+      "comment" : "Help's A to Z: the second line of an entry that is a word the app doesn't use, such as DNG; the placeholder is the title of the topic it opens.",
+      "extractionState" : "manual"
+    },
+    "Help Topics" : {
+      "comment" : "Search in Help: header above the topics that match. Help is the name of the app's user manual.",
+      "extractionState" : "manual"
+    },
+    "%lld results" : {
+      "comment" : "VoiceOver announcement in Help once typing in its search field stops: how many topics and settings were found. Plural: 1 result, 2 results.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld result"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld results"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Help search: No results" : {
+      "comment" : "VoiceOver announcement in Help once typing in its search field stops and nothing was found.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No results"
+          }
+        }
+      }
+    },
+    "No Results for “%@”" : {
+      "comment" : "Search in Help found nothing: the title, with the search text in quotation marks. Title capitals, as the system's own empty search state.",
+      "extractionState" : "manual"
+    },
+    "Check the spelling, or look in the A to Z." : {
+      "comment" : "Search in Help found nothing: the line under the title. A to Z is the name of Help's alphabetical list; use its translation.",
+      "extractionState" : "manual"
+    },
+    "Step %lld of %lld" : {
+      "comment" : "VoiceOver, before the text of a numbered step in a Help topic: the step's number and how many steps there are.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Help step: %1$@, %2$@" : {
+      "comment" : "VoiceOver, a numbered step in a Help topic: the first placeholder says which step (Step 2 of 5), the second is the step's text.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "All Help Topics" : {
+      "comment" : "Last row of a Help topic opened from a page's Help button: opens Help's home page. Help is the name of the app's user manual.",
+      "extractionState" : "manual"
+    },
+    "Help Couldn't Be Opened" : {
+      "comment" : "Shown in place of Help when its bundled file can't be read. Help is the name of the app's user manual.",
+      "extractionState" : "manual"
+    },
+    "Update the app, or read the same topics at nope.photivra.com/help." : {
+      "comment" : "Under Help Couldn't Be Opened. The address is written as text, not a link; keep it unchanged.",
+      "extractionState" : "manual"
+    },
+    "Shows the picture larger." : {
+      "comment" : "VoiceOver hint of a picture in a Help topic: a tap opens it full screen.",
+      "extractionState" : "manual"
+    },
+    "Send Feedback" : {
+      "comment" : "Row on the About screen that opens the mail app with a message to the project's address. The app sends nothing itself.",
+      "extractionState" : "manual"
+    },
+    "Report a Problem on GitHub" : {
+      "comment" : "Row on the About screen that opens the project's issues on GitHub in the browser. GitHub is a product name; keep it unchanged.",
+      "extractionState" : "manual"
+    },
+    "Search keywords: Send Feedback" : {
+      "comment" : "Settings search keywords for the Send Feedback row on the About screen, separated by commas. Not shown on screen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "feedback, email, mail, contact"
+          }
+        }
+      }
+    },
+    "Search keywords: Report a Problem on GitHub" : {
+      "comment" : "Settings search keywords for the Report a Problem on GitHub row on the About screen, separated by commas. Not shown on screen. GitHub is a product name; keep it unchanged.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bug, issue, problem, report, GitHub"
+          }
+        }
+      }
+    },
+    "Opens Mail." : {
+      "comment" : "VoiceOver hint of the Send Feedback row on the About screen: tapping it leaves the app for the mail app. Mail is the name of Apple's mail app; use its name in the language's iOS.",
+      "extractionState" : "manual"
+    },
+    "Email address" : {
+      "comment" : "VoiceOver name of the project's email address, shown on the About screen when the mail link did not open; the address itself is read as its value.",
+      "extractionState" : "manual"
+    },
+    "About section: Feedback" : {
+      "comment" : "Section header on the About screen above Send Feedback and Report a Problem on GitHub: comments and problem reports from the person to the project, not haptic feedback.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feedback"
+          }
+        }
+      }
+    },
+    "Mail didn't open. You can write to this address from any mail app. Touch and hold the address to copy it." : {
+      "comment" : "Shown on the About screen in place of the Send Feedback footer's first paragraph, and announced by VoiceOver, when iOS reports that the mail link did not open. The address is shown above it as selectable text. Mail is the name of Apple's mail app.",
+      "extractionState" : "manual"
+    },
+    "Photivra Nope Camera feedback" : {
+      "comment" : "Subject of the mail draft that Send Feedback on the About screen opens. Keep \"Photivra Nope Camera\" unchanged.",
+      "extractionState" : "manual"
+    },
+    "Photivra Nope Camera %@ (%@)" : {
+      "comment" : "First line of the mail draft that Send Feedback opens: the app's version, then its build number in parentheses, such as \"Photivra Nope Camera 1.1.0 (57)\". Keep \"Photivra Nope Camera\" unchanged.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photivra Nope Camera %1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "iOS %@" : {
+      "comment" : "Second line of the mail draft that Send Feedback opens: the system's version, such as \"iOS 27.2\". On iPad the English says iPadOS. Keep iOS and iPadOS unchanged.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "iPadOS %@"
+                }
+              },
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "iOS %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "iOS %@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "A horizon bar, or a two-axis level when you point straight down or straight up. On iPhone, you feel a tap when it's level. Uses the motion sensors only while it shows." : {
+      "comment" : "Explains the Level switch.",
+      "extractionState" : "manual"
+    },
+    "Timer sets a self-timer of 3 or 10 seconds. In Burst, hold the shutter, or use Start Burst to take photos without holding. VoiceOver says each second of the countdown." : {
+      "comment" : "Accessibility screen: the self-timer and burst (string 173). Timer, Burst and Start Burst are the words of the drive strip and the burst button; use their translations. A burst is a rapid run of separate photos. VoiceOver is Apple's screen reader; keep the name unchanged.",
+      "extractionState" : "manual"
+    },
+    "Shooting Modes" : {
+      "comment" : "Row in Settings › Camera, its page's title and its Voice Control name: chooses which shooting modes (Single, Timer, Burst and the others) the row above the shutter shows (issue #172).",
+      "extractionState" : "manual"
+    },
+    "Show Steady Hint" : {
+      "comment" : "Switch in Settings › Screen and its Voice Control name: whether the camera shows the hint \"Hold it steady or use a tripod.\" when the shutter is slow for hand-holding (issue #178).",
+      "extractionState" : "manual"
+    },
+    "Search keywords: Shooting Modes" : {
+      "comment" : "Settings search keywords for Shooting Modes, separated by commas. Not shown on screen: list the words people in your language would type to hide or show modes in the row above the shutter, then the modes' names as the camera shows them (Single, Timer, Burst, Bracket, Interval, Astro; use the same translations) (issue #172).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "modes, mode, hide, drive, Single, Timer, Burst, Bracket, Interval, Astro"
+          }
+        }
+      }
+    },
+    "Search keywords: Show Steady Hint" : {
+      "comment" : "Settings search keywords for Show Steady Hint, separated by commas. Not shown on screen: list the words people in your language would type to find the camera's hint to hold still or use a tripod (issue #178).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tripod, steady, shake, blur, hint"
+          }
+        }
+      }
+    },
+    "Shows “Hold it steady or use a tripod.” when the shutter is slow for hand-holding." : {
+      "comment" : "Explains the Show Steady Hint switch in Settings › Screen (issue #178). The quoted sentence is the hint the camera shows; use the same translation as that hint.",
+      "extractionState" : "manual"
+    },
+    "Choose the modes in the camera's row." : {
+      "comment" : "Explanation under the Shooting Modes row in Settings › Camera: the page chooses which modes (Single, Timer, Burst and the others) the row above the shutter shows (issue #172).",
+      "extractionState" : "manual"
+    },
+    "Shooting Modes: All" : {
+      "comment" : "Value of the Shooting Modes row in Settings › Camera when the camera's row shows every mode this device offers (issue #172).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All"
+          }
+        }
+      }
+    },
+    "Shooting Modes: %lld of %lld" : {
+      "comment" : "Value of the Shooting Modes row in Settings › Camera when some modes are hidden: the modes the camera's row shows (the first number), of the modes this device offers (the second), such as 4 of 5 (issue #172).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "One photo for each press." : {
+      "comment" : "Shooting Modes page in Settings: what the Single mode does (issue #172).",
+      "extractionState" : "manual"
+    },
+    "Counts down, then takes the photo." : {
+      "comment" : "Shooting Modes page in Settings: what the Timer mode does, a self-timer of 3 or 10 seconds (issue #172).",
+      "extractionState" : "manual"
+    },
+    "Takes photos while you hold the shutter." : {
+      "comment" : "Shooting Modes page in Settings: what the Burst mode does, separate photos one after another (issue #172).",
+      "extractionState" : "manual"
+    },
+    "Takes a set that differs in exposure or focus." : {
+      "comment" : "Shooting Modes page in Settings: what the Bracket mode does, a set of photos at different exposures or focus distances (issue #172).",
+      "extractionState" : "manual"
+    },
+    "Takes photos at a set interval, as a series." : {
+      "comment" : "Shooting Modes page in Settings: what the Interval mode does (issue #172).",
+      "extractionState" : "manual"
+    },
+    "Long exposures for the night sky." : {
+      "comment" : "Shooting Modes page in Settings: what the Astro mode does, the helper for night sky photos (issue #172).",
+      "extractionState" : "manual"
+    },
+    "Always Shown" : {
+      "comment" : "Value beside Single on the Shooting Modes page in Settings, in place of a switch: Single can't be hidden, so the camera always has a mode (issue #172).",
+      "extractionState" : "manual"
+    },
+    "Single is always shown, so the camera always has a mode." : {
+      "comment" : "Footer of the Shooting Modes page in Settings: why Single has no switch (issue #172). Single is the mode's name; use its translation.",
+      "extractionState" : "manual"
     }
   },
   "version" : "1.0"

@@ -39,6 +39,44 @@ public struct SaveSettings: Equatable, Codable, Sendable {
     /// it existed still decode; read ``fileOptions``.
     private var storedFileOptions: DevelopedFileOptions?
 
+    /// Whether every name the app gives a saved photo in Photos is random (Neutral File Names,
+    /// issue #133; ``ExportFileName``). `false` unless set.
+    ///
+    /// It travels with the other save settings to ``CameraModel/saveSettings``, but it is never
+    /// encoded (`CodingKeys`): ``NopeSettings`` stores it under its own key and sets it here, so
+    /// no preset, which holds the encoded save settings, stores or changes it (docs/plans/
+    /// 1.1.0.md, 3.10).
+    public var neutralFileNames = false
+
+    /// What Share… in the Last Photo viewer shares (When Sharing, issue #132). As Saved unless
+    /// set. Like ``neutralFileNames`` it travels to ``CameraModel/saveSettings`` and is never
+    /// encoded: ``NopeSettings`` stores it under its own key.
+    public var whenSharing = WhenSharing.asSaved
+
+    /// Whether the camera may show "Hold it steady or use a tripod." (Show Steady Hint, issue
+    /// #178; ``NopeSettings/showsSteadyHint``). On unless set. It isn't about the file: it rides
+    /// with the save settings only because they are the settings the app already passes to the
+    /// camera, so ``CameraModel/showsSteadyHint`` can read it without ``NopeSettings``. Like
+    /// ``neutralFileNames`` it is never encoded: ``NopeSettings`` stores it under its own key.
+    public var showsSteadyHint = true
+
+    /// The encoded properties: every stored property except ``neutralFileNames``,
+    /// ``whenSharing`` and ``showsSteadyHint``.
+    private enum CodingKeys: String, CodingKey {
+        /// ``formats``.
+        case formats
+        /// ``metadata``.
+        case metadata
+        /// ``developedLook``.
+        case developedLook
+        /// ``rawPairing``'s stored value.
+        case storedRAWPairing
+        /// ``mirrorsFrontCamera``'s stored value.
+        case storedMirrorsFrontCamera
+        /// ``fileOptions``' stored value.
+        case storedFileOptions
+    }
+
     /// Which processed copy Photos keeps with the RAW when RAW, HEIF and JPEG are all saved
     /// (issue #50). ``RAWPairing/heif`` by default. Applies only while
     /// ``offersRAWPairingChoice`` is `true`; otherwise the one processed copy is paired.

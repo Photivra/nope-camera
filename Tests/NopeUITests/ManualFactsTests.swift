@@ -77,8 +77,6 @@ struct ManualFactsTests {
     static let cases: [String: FactCase] = [
         "formats.rawName": .compare { FormatsSettingsView.name(of: .raw) },
         "fastShutter.default": .compare { try FactWords.english(FastShutterText.name(FactWords.newSettings().fastShutter)) },
-        // The Half-Press setting doesn't exist in code yet (issue 130); its gate decides it.
-        "halfPress.default": .pending(gate: "half-press"),
         "mirrorFrontCamera.default": .compare { FactWords.onOff(FactWords.newSettings().mirrorsFrontCamera) },
         "processedMarker.default": .compare { FactWords.onOff(FactWords.newSettings().showsProcessedMarker) },
         "look.default": .compare { try FactWords.english(CopiesSettingsView.title(of: FactWords.newSettings().developedLook)) },
@@ -125,14 +123,6 @@ struct ManualFactsTests {
         "burst.slowRate": .compare { BurstSpeed.slow.maximumPhotosPerSecond.map(String.init) ?? "no limit" },
         "burst.slowMinimum": .compare { FactWords.plain(DriveModel.slowBurstMinimumFastRate) },
         "burst.speedDefault": .compare { try FactWords.english(BurstSpeedText.name(DriveModel(sleep: { _ in }).burstSpeed)) },
-        "burst.limitChoices": .compare {
-            let names = try BurstLimit.allCases.map { limit in
-                // A number is the photo count itself; only Off has words of its own.
-                try limit.frameCount.map(String.init) ?? FactWords.english(BurstLimitText.name(limit))
-            }
-            return FactWords.list(names, "or")
-        },
-        "burst.limitDefault": .compare { try FactWords.english(BurstLimitText.name(BurstLimit.standard)) },
         "bracket.default": .compare {
             let bracket = BracketSettings.standard
             return "\(FactWords.count(bracket.frameCount, "frame")), \(FactWords.plain(bracket.step)) EV apart, "

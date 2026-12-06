@@ -26,8 +26,8 @@ public struct OverlayOptions: Equatable, Sendable {
     /// Which grid is drawn while ``showsGrid`` is on.
     public var gridStyle = GridStyle.thirds
 
-    /// Whether the level is shown: a horizon bar, or a top-down level when the device points
-    /// straight down.
+    /// Whether the level is shown: a horizon bar, or a two-axis level when the device points
+    /// straight down or straight up (issue #152).
     public var showsLevel = false
 
     /// Whether in-focus edges are highlighted (focus peaking).

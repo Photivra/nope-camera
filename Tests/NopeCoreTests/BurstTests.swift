@@ -534,180 +534,37 @@ struct BurstTests {
         #expect(holds.press(6, from: .hardware) == .new(number: 6, isReleased: false))
     }
 
-    // MARK: - Burst Limit (issue #121)
+    // MARK: - Without a burst count setting (issue #180)
 
-    /// A model in burst mode with a Burst Limit.
-    func limitedModel(
-        _ limit: BurstLimit, backend: any CaptureBackend = ScriptedBackend(capabilities: CameraModelTests.oneLens),
-        reader: (any DeviceStatusReading)? = nil
-    ) async -> CameraModel {
-        let model = await makeModel(backend: backend, reader: reader)
-        await model.send(.drive(.setBurstLimit(limit)))
-        #expect(model.drive.burstLimit == limit)
-        return model
-    }
-
-    @Test func limitedValuesAndSummaries() {
-        let progress = BurstProgress(taken: 3, saved: 2, start: .limited, limit: 10)
-        #expect(progress.limit == 10)
-        #expect(BurstProgress(taken: 1, saved: 0).limit == nil)
-        #expect(BurstResult(end: .countReached, saved: 10, start: .limited, limit: 10).hasSummary, "10 of 10")
-        #expect(BurstResult(end: .stopped, saved: 1, start: .limited, limit: 10).hasSummary, "1 of 10")
-        #expect(!BurstResult(end: .stopped, saved: 0, start: .limited, limit: 10).hasSummary)
-        #expect(!BurstResult(end: .storageFull, saved: 4, start: .limited, limit: 10).hasSummary, "storage has its sentence")
-        #expect(!BurstResult(end: .failed, saved: 4, start: .limited, limit: 10).hasSummary)
-        #expect(BurstResult(end: .stopped, saved: 3).limit == nil)
-    }
-
+    /// A 1.0.0 burst count setting is deleted at launch, before the camera starts, and a tap then takes
+    /// one photo, as with the limit off (docs/design/release-1.1.md, section 32).
     @Test(arguments: ShutterSource.allCases)
-    func aTapWithALimitRunsToTheCount(_ source: ShutterSource) async {
-        let hooked = HookedBackend(ScriptedBackend(capabilities: CameraModelTests.oneLens))
-        let model = await limitedModel(.ten, backend: hooked)
-        await hooked.setOnCapture { [model] count in
-            guard count == 1 else { return }
-            let progress = await model.drive.burstProgress
-            #expect(progress?.start == .limited && progress?.limit == 10)
-        }
-        let work = model.shutter(.pressed, from: source)
+    func aStoredLimitIsDeletedAndATapTakesOnePhoto(_ source: ShutterSource) async {
+        let scratch = ScratchDefaults()
+        scratch.defaults.set("ten", forKey: NopeSettings.Key.removedBurstLimit)
+        _ = NopeSettings(defaults: scratch.defaults)
+        #expect(scratch.defaults.object(forKey: NopeSettings.Key.removedBurstLimit) == nil, "deleted at launch")
+        let model = await makeModel(backend: ScriptedBackend(capabilities: CameraModelTests.oneLens))
+        let tap = model.shutter(.pressed, from: source)
         model.shutter(.released, from: source)
-        await work?.value
-        #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .countReached, saved: 10))
-        #expect(model.drive.lastBurst?.start == .limited)
-        #expect(model.drive.lastBurst?.limit == 10)
-        #expect(model.drive.lastBurst?.hasSummary == true)
-        #expect(savedCount(model) == 10)
+        await tap?.value
+        #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .stopped, saved: 1), "a tap: one photo")
+        #expect(model.drive.lastBurst?.start == .held)
+        #expect(model.drive.lastBurst?.hasSummary == false)
     }
 
-    @Test func aHoldWithALimitRunsToTheCountAfterTheRelease() async {
-        let hooked = HookedBackend(ScriptedBackend(capabilities: CameraModelTests.oneLens))
-        let model = await limitedModel(.five, backend: hooked)
-        await hooked.setOnCapture { [model] count in
-            if count == 2 { await model.shutter(.released, from: .onScreen) }
-        }
-        await model.shutter(.pressed, from: .onScreen)?.value
-        #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .countReached, saved: 5))
-    }
-
-    /// What stops a limited burst early.
-    enum SecondPress: CaseIterable, Sendable {
-        case onScreen, hardware, assistiveTap, stopBurst
-    }
-
-    @Test(arguments: SecondPress.allCases)
-    func aSecondPressStopsALimitedBurstAfterThePhotoBeingTaken(_ second: SecondPress) async {
-        let hooked = HookedBackend(ScriptedBackend(capabilities: CameraModelTests.oneLens))
-        let model = await limitedModel(.ten, backend: hooked)
-        await hooked.setOnCapture { [model] count in
-            guard count == 4 else { return }
-            switch second {
-            case .onScreen:
-                await model.shutter(.pressed, from: .onScreen)
-                await model.shutter(.released, from: .onScreen)
-            case .hardware:
-                await model.shutter(.pressed, from: .hardware)
-                await model.shutter(.released, from: .hardware)
-            case .assistiveTap: await model.send(.capture)
-            case .stopBurst: await model.send(.drive(.stopBurst))
-            }
-        }
-        let work = model.shutter(.pressed, from: .hardware)
-        model.shutter(.released, from: .hardware)
-        await work?.value
-        #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .stopped, saved: 4), "every photo taken is saved")
-        #expect(model.drive.lastBurst?.limit == 10)
-        #expect(model.drive.lastBurst?.hasSummary == true, "4 of 10")
-    }
-
-    @Test func aPressBeforeTheLimitedBurstBeginsStopsIt() async {
-        let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
-        let model = await limitedModel(.three, backend: backend)
-        let work = model.shutter(.pressed, from: .onScreen)
-        model.shutter(.released, from: .onScreen)
-        #expect(model.shutter(.pressed, from: .hardware) == nil)
-        await work?.value
-        #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .stopped, saved: 0))
-        #expect(await backend.captureRequests.isEmpty)
-    }
-
-    @Test func assistiveActivationAndStartBurstTakeTheCount() async {
-        let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
-        let model = await limitedModel(.three, backend: backend)
+    @Test func assistiveActivationTakesOnePhoto() async {
+        let model = await makeModel(backend: ScriptedBackend(capabilities: CameraModelTests.oneLens))
         await model.send(.capture)
-        #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .countReached, saved: 3))
-        #expect(model.drive.lastBurst?.start == .limited)
-        await model.send(.drive(.startBurst))
-        #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .countReached, saved: 3))
-        #expect(await backend.captureRequests.count == 6)
-    }
-
-    @Test func withTheLimitOffATapTakesOnePhotoAsBefore() async {
-        let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
-        let model = await limitedModel(.off, backend: backend)
-        let work = model.shutter(.pressed, from: .onScreen)
-        model.shutter(.released, from: .onScreen)
-        await work?.value
-        #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .stopped, saved: 1))
-        #expect(model.drive.lastBurst?.start == .held && model.drive.lastBurst?.limit == nil)
-        await model.send(.capture)
+        #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .countReached, saved: 1))
         #expect(model.drive.lastBurst?.start == .counted)
-        #expect(await backend.captureRequests.count == 2)
-    }
-
-    @Test func aLimitOfFiftyEndsByItsCountNotTheCap() async {
-        let model = await limitedModel(.fifty)
-        await model.send(.capture)
-        #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .countReached, saved: 50))
-        #expect(model.drive.lastBurst?.limit == 50)
-        #expect(model.drive.lastBurst?.hasSummary == true)
-    }
-
-    @Test func aLimitAboveWhatStorageAllowsStopsForStorage() async {
-        let reader = FakeStatusReader(bytes: 0)
-        let model = await limitedModel(.twenty, reader: reader)
-        let perPhoto = PhotoSizeEstimate.bytes(for: Self.wide, settings: model.saveSettings)
-        reader.bytes = perPhoto * 3
-        reader.shrinkPerRead = perPhoto / 2
-        await model.send(.capture)
-        #expect(model.drive.lastBurst?.end == .storageFull)
-        #expect(model.drive.lastBurst?.limit == 20)
-        #expect((model.drive.lastBurst?.saved ?? 0) > 0)
-    }
-
-    @Test func aRunningBurstKeepsItsCountWhenTheLimitChanges() async {
-        let hooked = HookedBackend(ScriptedBackend(capabilities: CameraModelTests.oneLens))
-        let model = await limitedModel(.five, backend: hooked)
-        await hooked.setOnCapture { [model] count in
-            // A preset or Settings changes the limit while Burst is selected.
-            if count == 2 { await model.send(.drive(.setBurstLimit(.three))) }
-        }
-        await model.send(.capture)
-        #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .countReached, saved: 5))
-        await model.send(.capture)
-        #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .countReached, saved: 3))
-    }
-
-    @Test func aPressWithALimitCancelsATimerFromElsewhere() async {
-        let ticker = Ticker()
-        let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: { _ in await ticker.sleep() })
-        await model.send(.start)
-        await model.send(.drive(.setMode(.burst)))
-        await model.send(.drive(.setBurstLimit(.ten)))
-        await model.send(.drive(.startTimer(seconds: 3)))
-        #expect(model.shutter(.pressed, from: .hardware) == nil)
-        #expect(!model.drive.countdown.isRunning)
-        model.shutter(.released, from: .hardware)
-        #expect(model.drive.lastBurst == nil)
-        #expect(await backend.captureRequests.isEmpty)
-        await tick(ticker)
     }
 
     @Test func siriAndShortcutsKeepTheirOwnCount() async {
-        let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
-        let model = await limitedModel(.ten, backend: backend)
+        let model = await makeModel(backend: ScriptedBackend(capabilities: CameraModelTests.oneLens))
         await model.takeBurst(frames: 3)
         #expect(model.drive.lastBurst?.start == .counted)
-        #expect(model.drive.lastBurst?.limit == nil)
+        #expect(model.drive.lastBurst?.hasSummary == false, "Siri reports it")
         #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .countReached, saved: 3))
     }
 
@@ -954,6 +811,33 @@ struct BurstTests {
         #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .stopped, saved: 3))
         #expect(model.drive.lastBurst?.hasSummary == true)
         #expect(model.canPressShutter)
+    }
+
+    @Test func aBurstWaitsForSinglePhotosStillSaving() async {
+        // Single photos may be taken while earlier ones save (issue #129, step 3), but a burst
+        // starts only once they are all saved, so Photos keeps the order taken.
+        let library = GatedLibrary(gatedAdd: 1)
+        let saver = PhotoSaver(developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "1.0.0")
+        let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
+        let model = await makeModel(backend: backend, saver: saver)
+        await model.send(.drive(.setMode(.single)))
+        let photo = Task { await model.send(.capture) }
+        await waitUntil { model.saveQueue.photoCount == 1 && model.captureStatus == .saving }
+        await model.send(.drive(.setMode(.burst)))
+        #expect(!model.canPressShutter)
+        await model.send(.drive(.shutter(.pressed)))
+        await model.send(.drive(.shutter(.released)))
+        await model.send(.drive(.startBurst))
+        #expect(await backend.captureRequests.count == 1, "no burst frame while the photo saves")
+        #expect(model.drive.burstProgress == nil)
+        await library.release()
+        await photo.value
+        #expect(model.canPressShutter)
+        let burst = Task { await model.send(.drive(.startBurst)) }
+        await waitUntil { model.drive.burstProgress != nil }
+        await model.send(.drive(.stopBurst))
+        await burst.value
+        #expect(await backend.captureRequests.count > 1, "the burst starts once the photo is saved")
     }
 
     @Test func aFailedLastSaveKeepsTheEarlierPhotos() async {

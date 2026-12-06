@@ -1,9 +1,4 @@
 {
-  "half-press": {
-    "state": "pending",
-    "decides": "Research step R6, issue 130: whether an app receives the Camera Control's light press",
-    "covers": "the topic half-press"
-  },
   "light-meter": {
     "state": "pending",
     "decides": "Research step R16 and decision 59, issue 184 (group LM): built by release-1.1.md, section 40 (no research phase); device check 33 can still take it out",

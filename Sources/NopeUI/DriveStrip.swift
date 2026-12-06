@@ -29,6 +29,32 @@ enum DriveWord: CaseIterable, Identifiable, Hashable, Sendable {
     /// The word itself, so the cases can be listed with `ForEach`.
     var id: Self { self }
 
+    /// The word of a mode of the camera's row.
+    ///
+    /// - Parameter mode: The mode (`NopeCore`'s name for it, which Shooting Modes stores).
+    init(_ mode: ShootingMode) {
+        switch mode {
+        case .single: self = .single
+        case .timer: self = .timer
+        case .burst: self = .burst
+        case .bracket: self = .bracket
+        case .interval: self = .interval
+        case .astro: self = .astro
+        }
+    }
+
+    /// The mode of the camera's row the word names.
+    var shootingMode: ShootingMode {
+        switch self {
+        case .single: .single
+        case .timer: .timer
+        case .burst: .burst
+        case .bracket: .bracket
+        case .interval: .interval
+        case .astro: .astro
+        }
+    }
+
     /// The word that shows what the shutter does now.
     ///
     /// - Parameters:
@@ -39,13 +65,7 @@ enum DriveWord: CaseIterable, Identifiable, Hashable, Sendable {
     ///     are then the bracket's start delay, so Bracket is selected.
     /// - Returns: The selected word.
     static func selected(mode: DriveMode, isAstroOn: Bool, isBracketOn: Bool = false) -> DriveWord {
-        if isAstroOn { return .astro }
-        switch mode {
-        case .single: return isBracketOn ? .bracket : .single
-        case .timer: return isBracketOn ? .bracket : .timer
-        case .burst: return .burst
-        case .interval: return .interval
-        }
+        DriveWord(ShootingMode.current(mode: mode, isAstroOn: isAstroOn, isBracketOn: isBracketOn))
     }
 
     /// The words the strip offers: the four drive modes, Bracket where the lens can take a
@@ -148,11 +168,15 @@ enum DriveWord: CaseIterable, Identifiable, Hashable, Sendable {
 ///   Bracket, Interval and Astro open their settings; Single does nothing.
 /// - While a countdown, burst, interval series or astro run is going, the other words are
 ///   disabled.
+/// - It shows the modes the person keeps in Settings › Shooting Modes (issue #172,
+///   `DriveModeVisibility`): a hidden mode leaves the row unless the camera is in it, Single is
+///   always shown, and the order never changes. With only Single shown the row stays, with its
+///   one word, so the layout doesn't change.
 /// - It never truncates a word: the words get less padding, then scroll sideways, keeping the
 ///   selected word in view. Neighboring words are always ``NopeSpace/xs`` (8 points) apart, in
 ///   the fitted and the scrolling row, sideways and on iPad; the gap is never reduced to make
 ///   the row fit (docs/design/release-1.1.md, 25.2). A scrolling row fades toward an edge that
-///   hides words (``SwiftUI/View/edgeFade(axis:)``).
+///   hides words (`View.edgeFade(axis:)`).
 ///
 /// A selection haptic confirms each change, and VoiceOver announces the new mode.
 struct DriveStrip: View {
@@ -175,7 +199,8 @@ struct DriveStrip: View {
     /// The camera model.
     let model: CameraModel
 
-    /// The person's settings: choosing Astro turns night mode on, as the astro switch did.
+    /// The person's settings: choosing Astro turns night mode on, as the astro switch did, and
+    /// Shooting Modes decides which words show.
     let settings: NopeSettings
 
     /// How the strip is drawn.
@@ -223,11 +248,13 @@ struct DriveStrip: View {
         DriveWord.selected(mode: model.drive.mode, isAstroOn: model.astro.isOn, isBracketOn: model.isBracketOn)
     }
 
-    /// The words offered.
+    /// The words shown: the ones offered, less the modes hidden in Shooting Modes, except the
+    /// selected one.
     private var words: [DriveWord] {
-        DriveWord.offered(
-            offersAstro: model.canUseAstro || model.astro.isOn,
-            offersBracket: model.offersBracket)
+        let offered = DriveWord.offered(offersAstro: model.canUseAstro || model.astro.isOn, offersBracket: model.offersBracket)
+        return DriveModeVisibility.shown(
+            offered: offered.map(\.shootingMode), hidden: settings.hiddenDriveModes, current: selected.shootingMode
+        ).map(DriveWord.init)
     }
 
     /// Whether a countdown, burst, bracket, interval series or astro run is going, so only the
@@ -335,6 +362,9 @@ struct DriveStrip: View {
                                 BurstSpeedText.name(speed)
                                 BurstSpeedText.detail(speed)
                             }
+                            // iOS 26 may draw the menu without the subtitle (issue #151); the
+                            // hint gives VoiceOver the explanation on every version.
+                            .accessibilityHint(BurstSpeedText.detail(speed))
                         }
                     } header: {
                         BurstSpeedText.menuTitle
@@ -518,6 +548,10 @@ struct DriveWordStyle: ButtonStyle {
     /// Whether Increase Contrast is on.
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Whether the word is drawn with the enabled look (``NopeDrawnEnabled``): the words that
+    /// aren't selected take the disabled color while the drive is busy (issue #142).
+    @NopeDrawnEnabled private var isDrawnEnabled
+
     /// Creates the style.
     ///
     /// - Parameters:
@@ -533,7 +567,8 @@ struct DriveWordStyle: ButtonStyle {
     /// - Parameter configuration: The word's label and press state.
     func makeBody(configuration: Configuration) -> some View {
         let appearance = NopeControlAppearance.resolve(
-            isSelected: isSelected, idleFill: .none, isNightMode: isNightMode, increaseContrast: contrast == .increased)
+            isSelected: isSelected, idleFill: .none, isEnabled: isDrawnEnabled, isNightMode: isNightMode,
+            increaseContrast: contrast == .increased)
         configuration.label
             .font(NopeFont.status)
             .foregroundStyle(appearance.label)

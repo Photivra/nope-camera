@@ -84,6 +84,11 @@ public enum CameraIntent: Equatable, Sendable {
     /// Leaving the foreground releases them too, without this intent.
     case releasePhotoPreviews
 
+    /// The failure's message closed, by Dismiss or any other way: a photo whose save failed is
+    /// dropped (``CameraModel/dropNotSavedPhoto()``; design release-1.1.md, 3.4; decision 9).
+    /// Send it when the message closes.
+    case dismissFailure
+
     /// The Last Photo viewer opened (`true`) or closed (`false`): ``CameraModel/isViewerOpen``.
     /// Send it when the viewer is shown and when it is dismissed. While it is open, a hardware
     /// shutter press closes it and takes no photo (docs/design/BUILD-SPEC.md, 3.14, decision V1).
@@ -104,7 +109,7 @@ extension CameraIntent {
         switch self {
         case .start, .requestPermission, .setPhotoSizes, .setInForeground, .releasePhotoPreviews: false
         case .selectLens, .capture, .manual, .setCleanView, .drive, .auto, .light, .astro, .bracket, .comparison,
-            .setViewerOpen:
+            .setViewerOpen, .dismissFailure:
             true
         }
     }

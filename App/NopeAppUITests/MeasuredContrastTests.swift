@@ -100,19 +100,24 @@ final class MeasuredContrastTests: XCTestCase {
         XCTAssertEqual(ratio, 5.00, accuracy: 0.01)
     }
 
-    /// Only a disabled control is exempt from the contrast audit; an enabled one below the
-    /// minimum still fails, and the exemption covers no other finding type
-    /// (`NopeAppUITests.isDisabledControlContrast`, applied by every audit helper).
+    /// A contrast finding is set aside only by measurement: at 7:1 or more on an enabled control,
+    /// and at 3:1 or more, its floor, on a control that isn't enabled (issue #142). Nothing is
+    /// exempt without a measurement.
     @MainActor
-    func testOnlyADisabledControlIsExemptFromContrast() {
-        XCTAssertTrue(NopeAppUITests.isExemptFromContrast(auditType: .contrast, isEnabled: false))
-        XCTAssertFalse(NopeAppUITests.isExemptFromContrast(auditType: .contrast, isEnabled: true))
-        XCTAssertFalse(NopeAppUITests.isExemptFromContrast(auditType: .textClipped, isEnabled: false))
-        XCTAssertFalse(NopeAppUITests.isExemptFromContrast(auditType: .dynamicType, isEnabled: false))
+    func testADisabledControlIsSetAsideOnlyAtItsFloor() {
+        XCTAssertEqual(MeasuredContrast.setAsideMinimum(isEnabled: true), 7)
+        XCTAssertEqual(MeasuredContrast.setAsideMinimum(isEnabled: false), 3)
+        let black = MeasuredContrast.relativeLuminance(red: 0, green: 0, blue: 0)
         // Mid-gray text on black measures about 4.8:1, below the 7:1 that sets a finding aside
         // by measurement: on an enabled control, it fails.
         let gray = MeasuredContrast.relativeLuminance(red: 120, green: 120, blue: 120)
-        let black = MeasuredContrast.relativeLuminance(red: 0, green: 0, blue: 0)
-        XCTAssertLessThan(MeasuredContrast.ratio(gray, black), 7)
+        XCTAssertLessThan(MeasuredContrast.ratio(gray, black), MeasuredContrast.setAsideMinimum(isEnabled: true))
+        // The disabled color on black, 3.94:1, is set aside on a disabled control; 1.0.0's 40%
+        // white on black (`#666666` at most, and less over a fill) was exempt unmeasured, and a
+        // dimmer gray such as `#555555`, 2.8:1, now fails.
+        let disabled = MeasuredContrast.relativeLuminance(red: 0x6B, green: 0x6B, blue: 0x6B)
+        XCTAssertGreaterThanOrEqual(MeasuredContrast.ratio(disabled, black), MeasuredContrast.setAsideMinimum(isEnabled: false))
+        let dim = MeasuredContrast.relativeLuminance(red: 0x55, green: 0x55, blue: 0x55)
+        XCTAssertLessThan(MeasuredContrast.ratio(dim, black), MeasuredContrast.setAsideMinimum(isEnabled: false))
     }
 }

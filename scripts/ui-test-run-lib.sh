@@ -44,6 +44,14 @@
 # Simulator; non-zero when that fails), reboot (shuts the Simulator down before prepare runs
 # again) and, optionally, readd (adds back a Simulator runtime and device that the job added with
 # scripts/add-simulator-runtime.sh, before prepare runs again). It then calls run_classified.
+# The caller's udid, when set, names the Simulator for setup_state (below).
+#
+# When preparing the Simulator failed on its second try, run_classified writes the step output
+# setup=failed or setup=ready (GITHUB_OUTPUT) from setup_state, which scripts/ci-required.sh
+# --setup-outcome reads: "failed" only when the Simulator's device isn't listed as available or
+# its runtime isn't ready (scripts/wait-for-simulator-runtimes.sh --not-ready); otherwise
+# preparing failed in installing or launching the app, and that is a test failure, not a setup
+# failure. A caller may define its own setup_state.
 #
 #   scripts/ui-test-run-lib.sh --classify <log> <xcodebuild status> <host crashed: 0|1> [no-credit file]
 #   scripts/ui-test-run-lib.sh --passed-tests <log>      -skip-testing arguments of the tests
@@ -298,6 +306,43 @@ esac
 # The default: nothing to add back. A caller whose job added a runtime defines its own.
 readd() { :; }
 
+# Prints "ready" when the Simulator named by udid is listed as available and its runtime is
+# ready, "failed" otherwise (no udid, simctl gave no answer, the device isn't available, or the
+# runtime isn't ready).
+setup_state() {
+  local runtime
+  runtime=$("$lib_dir/with-timeout.sh" 60 xcrun simctl list devices available -j 2>/dev/null | python3 -c '
+import json, sys
+try:
+    devices = json.load(sys.stdin)["devices"]
+except Exception:
+    sys.exit()
+for runtime, listed in devices.items():
+    if any(d.get("udid") == sys.argv[1] for d in listed):
+        print(runtime); break
+' "${udid:-}" 2>/dev/null) || runtime=""
+  if [[ -n ${udid:-} && -n $runtime ]] && "$lib_dir/wait-for-simulator-runtimes.sh" --not-ready "$runtime" >/dev/null 2>&1; then
+    echo ready
+  else
+    echo failed
+  fi
+}
+
+# After preparing the Simulator failed on its second try: writes setup=<state> to the step's
+# outputs and summarizes the job. With the Simulator ready, the app couldn't be installed or
+# launched: a test failure. Otherwise an infrastructure failure. Exits 1 either way.
+prepare_failed() { # prepare_failed <summary text>
+  local state
+  state=$(setup_state)
+  [[ -z ${GITHUB_OUTPUT:-} ]] || echo "setup=$state" >>"$GITHUB_OUTPUT"
+  if [[ $state == ready ]]; then
+    summarize test "$1 The Simulator's runtime and device were ready, so installing or launching the app failed."
+  else
+    summarize infrastructure "$1"
+  fi
+  exit 1
+}
+
 # Logs the Simulator runtimes and every device, unavailable ones included, so the log shows the
 # state of a runtime the job downloaded when preparing fails or the Simulator goes away.
 log_simulator_state() { # log_simulator_state <why>
@@ -438,8 +483,7 @@ run_classified() {
     prepared_twice=1 note="Preparing the Simulator failed once and was run again. "
     if ! reprepare; then
       log_simulator_state "preparing the Simulator failed twice"
-      summarize infrastructure "Preparing the Simulator failed twice; no test ran. The Simulator's runtimes and devices are in the log."
-      exit 1
+      prepare_failed "Preparing the Simulator failed twice; no test ran. The Simulator's runtimes and devices are in the log."
     fi
   fi
 
@@ -469,8 +513,7 @@ run_classified() {
     touch "$marker"
     if ! reprepare; then
       log_simulator_state "preparing the Simulator for the second run failed"
-      summarize infrastructure "${note}Preparing the Simulator for the second run failed. The Simulator's runtimes and devices are in the log."
-      exit 1
+      prepare_failed "${note}Preparing the Simulator for the second run failed. The Simulator's runtimes and devices are in the log."
     fi
     run_tests ${skip[@]+"${skip[@]}"}
     results "$log" 2 "$no_credit" >>"$results_file"

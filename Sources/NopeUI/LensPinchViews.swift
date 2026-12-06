@@ -219,8 +219,9 @@ enum PinchText {
 }
 
 /// The Pinch row of Settings › Camera: a menu on its row with Switch Lenses and Off, its
-/// explanation and its scope note under its name (docs/design/pinch-lens.md, 7.1). Shown only on a
-/// device with two or more rear lenses.
+/// explanation and its scope note under its name (docs/design/pinch-lens.md, 7.1), laid out by
+/// the one rule of Settings rows (``SettingsMenuRow``, issue #173). Shown only on a device with
+/// two or more rear lenses.
 struct PinchSettingRow: View {
     /// The settings.
     let settings: NopeSettings
@@ -234,23 +235,9 @@ struct PinchSettingRow: View {
 
     /// The menu with its label.
     var body: some View {
-        Picker(selection: Binding(get: { settings.pinch }, set: { settings.setPinch($0) })) {
-            ForEach(PinchAction.allCases, id: \.self) { action in
-                PinchText.name(action).tag(action)
-            }
-        } label: {
-            VStack(alignment: .leading, spacing: NopeSpace.xxs) {
-                Text(SettingsText.pinch)
-                Group {
-                    PinchText.explanation
-                    PinchText.scopeNote
-                }
-                .font(.footnote)
-                .foregroundStyle(CameraStyle.secondaryText)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-        }
-        .pickerStyle(.menu)
-        .settingsContainerRow(.pinch)
+        SettingsMenuRow(
+            title: Text(SettingsText.pinch), selection: Binding(get: { settings.pinch }, set: { settings.setPinch($0) }),
+            choices: PinchAction.allCases, details: [PinchText.explanation, PinchText.scopeNote], id: .pinch,
+            name: PinchText.name)
     }
 }

@@ -79,9 +79,9 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5), file: file, line: line)
     }
 
-    /// Audits the open Photo Format sheet: every check, then contrast on every element except a
-    /// disabled one (the RAW row on a device without RAW), which WCAG 1.4.3 exempts as an
-    /// inactive control, and except a row cut by the window's edge, which the audit measures at
+    /// Audits the open Photo Format sheet: every check, then contrast on every element (a
+    /// disabled one, such as the RAW row on a device without RAW, is held to its 3:1 floor by
+    /// measurement; issue #142) except a row cut by the window's edge, which the audit measures at
     /// its clipped edge (or reports with no element); such rows are measured whole after
     /// scrolling, as in `auditVisibleElements`. Contrast is checked on iPhone only, as in the other sheet tests: the
     /// iPad popover is measured against the camera behind it.
@@ -116,7 +116,7 @@ extension NopeAppUITests {
         try app.performCompleteAccessibilityAudit(for: .contrast) { issue in
             guard issue.element != nil else { return true }
             guard let element = issue.currentElement else { return false }
-            return !element.isEnabled || !window.contains(element.frame)
+            return !window.contains(element.frame)
         }
     }
 

@@ -13,13 +13,26 @@ struct ProcessingSwitches: Equatable, Sendable {
     let qualityPrioritization: AVCapturePhotoOutput.QualityPrioritization
     /// Apple ProRAW: demosaiced and possibly multi-frame, so always off.
     let appleProRAW: Bool
-    /// Zero shutter lag: takes the photo from a buffer of earlier frames. Off, so the photo is
-    /// the frame exposed after the shutter, and because it is meant for `.balanced` and
-    /// `.quality` (`AVCapturePhotoOutput.isZeroShutterLagEnabled`). It is on by default for
-    /// apps built for iOS 17 or later.
+    /// Zero shutter lag: the photo output keeps its most recent frames, so the photo can be the
+    /// frame from the moment of the press. Still one exposure: the frames not used are never
+    /// delivered. Off in ``leastProcessing``; asked for in ``bayerRAWSession`` only (decision 58,
+    /// docs/design/release-1.1.md, 37.4), and applied only where the output reports it supported
+    /// (``CapturePolicy/zeroShutterLag(requested:supported:refused:)``).
+    /// `AVCapturePhotoOutput.isZeroShutterLagEnabled`: "Zero shutter lag isn't available when
+    /// using manual exposure or bracketed capture", and it is on by default for apps built for
+    /// iOS 17 or later, so the app always sets it explicitly.
     let zeroShutterLag: Bool
-    /// Responsive capture (overlapping captures). Off; it requires zero shutter lag.
+    /// Responsive capture: buffering between capture and processing, so the next capture can
+    /// start while the previous photo is processed (`AVCapturePhotoOutput.h`,
+    /// `responsiveCaptureEnabled`). Nothing about the photo changes; "Processed photos continue to
+    /// be delivered in the order they were captured". "Responsive capture is only supported when
+    /// zero shutter lag is enabled", so it follows ``zeroShutterLag``.
     let responsiveCapture: Bool
+    /// Fast capture prioritization: always off. With it the output may "automatically reduce
+    /// capture quality from the selected AVCapturePhotoQualityPrioritization" during rapid
+    /// captures (`AVCapturePhotoOutput.h`, `fastCapturePrioritizationEnabled`); the app never
+    /// lowers anything about a photo to go faster (plan 3.56; design 37.4, rule 4).
+    let fastCapturePrioritization: Bool
     /// Deferred photo delivery (processing later). Off.
     let deferredDelivery: Bool
     /// Constant color (flash-based color correction). Off; RAW requires it off.
@@ -43,6 +56,8 @@ struct ProcessingSwitches: Equatable, Sendable {
     ///   - appleProRAW: Whether Apple ProRAW is enabled.
     ///   - zeroShutterLag: Whether zero shutter lag is enabled.
     ///   - responsiveCapture: Whether responsive capture is enabled.
+    ///   - fastCapturePrioritization: Whether fast capture prioritization is enabled. Defaults to
+    ///     `false`, the only value the app uses.
     ///   - deferredDelivery: Whether deferred photo delivery is enabled.
     ///   - constantColor: Whether constant color is enabled.
     ///   - contentAwareDistortionCorrection: Whether content-aware distortion correction is on.
@@ -51,13 +66,15 @@ struct ProcessingSwitches: Equatable, Sendable {
     ///   - flashMode: The flash mode.
     init(
         qualityPrioritization: AVCapturePhotoOutput.QualityPrioritization, appleProRAW: Bool, zeroShutterLag: Bool,
-        responsiveCapture: Bool, deferredDelivery: Bool, constantColor: Bool, contentAwareDistortionCorrection: Bool,
-        geometricDistortionCorrection: Bool, videoZoomFactor: Double, flashMode: AVCaptureDevice.FlashMode
+        responsiveCapture: Bool, fastCapturePrioritization: Bool = false, deferredDelivery: Bool, constantColor: Bool,
+        contentAwareDistortionCorrection: Bool, geometricDistortionCorrection: Bool, videoZoomFactor: Double,
+        flashMode: AVCaptureDevice.FlashMode
     ) {
         self.qualityPrioritization = qualityPrioritization
         self.appleProRAW = appleProRAW
         self.zeroShutterLag = zeroShutterLag
         self.responsiveCapture = responsiveCapture
+        self.fastCapturePrioritization = fastCapturePrioritization
         self.deferredDelivery = deferredDelivery
         self.constantColor = constantColor
         self.contentAwareDistortionCorrection = contentAwareDistortionCorrection
@@ -73,18 +90,40 @@ struct ProcessingSwitches: Equatable, Sendable {
     func withFlashMode(_ mode: AVCaptureDevice.FlashMode) -> ProcessingSwitches {
         ProcessingSwitches(
             qualityPrioritization: qualityPrioritization, appleProRAW: appleProRAW, zeroShutterLag: zeroShutterLag,
-            responsiveCapture: responsiveCapture, deferredDelivery: deferredDelivery, constantColor: constantColor,
+            responsiveCapture: responsiveCapture, fastCapturePrioritization: fastCapturePrioritization,
+            deferredDelivery: deferredDelivery, constantColor: constantColor,
             contentAwareDistortionCorrection: contentAwareDistortionCorrection,
             geometricDistortionCorrection: geometricDistortionCorrection, videoZoomFactor: videoZoomFactor,
             flashMode: mode)
     }
 
-    /// The switches the app uses.
+    /// The switches of every photo, and of a session for the processed fallback: nothing that
+    /// processes, merges or buffers frames is asked for.
     static let leastProcessing = ProcessingSwitches(
         qualityPrioritization: .speed,
         appleProRAW: false,
         zeroShutterLag: false,
         responsiveCapture: false,
+        deferredDelivery: false,
+        constantColor: false,
+        contentAwareDistortionCorrection: false,
+        geometricDistortionCorrection: false,
+        videoZoomFactor: 1.0,
+        flashMode: .off
+    )
+
+    /// The session switches for a lens with Bayer RAW: ``leastProcessing`` with zero shutter lag
+    /// and responsive capture asked for (decision 58, decided by the owner on 2026-11-29; plan
+    /// 3.56, part 1). They change when the next photo can start, never what a photo is: every
+    /// photo still asks for one Bayer RAW frame at `.speed`, fast capture prioritization stays
+    /// off, and each delivered photo is checked to be one unmerged, unprocessed Bayer frame before
+    /// it is accepted (``CapturePolicy/isSingleUnprocessedFrame(_:plan:bracketFrameCount:)``).
+    static let bayerRAWSession = ProcessingSwitches(
+        qualityPrioritization: .speed,
+        appleProRAW: false,
+        zeroShutterLag: true,
+        responsiveCapture: true,
+        fastCapturePrioritization: false,
         deferredDelivery: false,
         constantColor: false,
         contentAwareDistortionCorrection: false,
@@ -204,8 +243,96 @@ enum CapturePolicy {
             maxPhotoDimensions: request.photoSize.flatMap { request.lens.photoDimensions.contains($0) ? $0 : nil }
                 ?? request.lens.defaultPhotoSize,
             photoSettings: plan.forCamera(request.lens.id),
-            switches: .leastProcessing
+            switches: plan.rawPixelFormat == nil ? .leastProcessing : .bayerRAWSession
         )
+    }
+
+    /// Whether the photo output's zero shutter lag is turned on (design 37.4, rule 1): only when
+    /// the session asks for it (``ProcessingSwitches/bayerRAWSession``), the output reports it
+    /// supported for the session as configured (`isZeroShutterLagSupported`; setting it otherwise
+    /// "throws an NSInvalidArgumentException"), and no photo of this camera has been refused
+    /// since the app started (rule 3, ``ZeroShutterLagRefusals``).
+    ///
+    /// - Parameters:
+    ///   - requested: The session's ``ProcessingSwitches/zeroShutterLag``.
+    ///   - supported: The output's `isZeroShutterLagSupported`.
+    ///   - refused: Whether this camera has had a photo refused (``ZeroShutterLagRefusals``).
+    /// - Returns: The value for `isZeroShutterLagEnabled`.
+    static func zeroShutterLag(requested: Bool, supported: Bool, refused: Bool) -> Bool {
+        requested && supported && !refused
+    }
+
+    /// Whether the photo output's responsive capture is turned on (plan 3.56, part 1): only with
+    /// zero shutter lag on, which Apple requires ("Responsive capture is only supported when zero
+    /// shutter lag is enabled"), when the session asks for it and the output reports it supported.
+    /// The output's support is read after zero shutter lag is set, because enabling zero shutter
+    /// lag may change it (`AVCapturePhotoOutput.h`, `responsiveCaptureSupported`).
+    ///
+    /// - Parameters:
+    ///   - requested: The session's ``ProcessingSwitches/responsiveCapture``.
+    ///   - zeroShutterLagOn: The value ``zeroShutterLag(requested:supported:refused:)`` gave.
+    ///   - supported: The output's `isResponsiveCaptureSupported`, read after zero shutter lag
+    ///     was set.
+    /// - Returns: The value for `isResponsiveCaptureEnabled`.
+    static func responsiveCapture(requested: Bool, zeroShutterLagOn: Bool, supported: Bool) -> Bool {
+        requested && zeroShutterLagOn && supported
+    }
+
+    /// Whether zero shutter lag can have chosen a photo's frame, for the timing signposts that
+    /// device check 39 reads (design 37.4, rule 2). It can't when the output has it off, for the
+    /// processed fallback, for a bracket frame or a manual exposure ("Zero shutter lag isn't
+    /// available when using manual exposure or bracketed capture", `AVCapturePhotoOutput.h`), or
+    /// when the flash fired. The flash is an assumption from Apple's WWDC23 session "Create a more
+    /// responsive camera experience", not the header; device check 39 confirms it. Nothing else
+    /// depends on this value: the guard that keeps every photo a single frame is
+    /// ``isSingleUnprocessedFrame(_:plan:bracketFrameCount:)``, for every photo.
+    ///
+    /// - Parameters:
+    ///   - outputEnabled: The output's `isZeroShutterLagEnabled` when the photo was asked for.
+    ///   - plan: The photo's plan.
+    ///   - isBracketFrame: Whether the photo is a frame of a bracket.
+    ///   - exposureIsCustom: Whether the camera's exposure mode was custom (manual) at the request.
+    ///   - flashFired: The resolved settings' `isFlashEnabled`.
+    /// - Returns: Whether zero shutter lag may have applied.
+    static func zeroShutterLagMayApply(
+        outputEnabled: Bool, plan: PhotoSettingsPlan, isBracketFrame: Bool, exposureIsCustom: Bool, flashFired: Bool
+    ) -> Bool {
+        outputEnabled && plan.rawPixelFormat != nil && !isBracketFrame && !exposureIsCustom && !flashFired
+    }
+
+    /// Whether a delivered photo is what the app asked for: one unmerged, unprocessed Bayer RAW
+    /// frame (design 37.4, rule 3; AGENTS.md, rule 3, "single-frame Bayer RAW, never ProRAW or
+    /// multi-frame capture"). Checked for every photo of a RAW plan, with zero shutter lag on or
+    /// off, before the photo is accepted. A photo that fails is not saved (the capture fails
+    /// closed, as for an unexpected tag) and zero shutter lag is turned off for that camera
+    /// (``ZeroShutterLagRefusals``).
+    ///
+    /// The photo must be a RAW photo whose buffer is a Bayer format (not Apple ProRAW), with no
+    /// processed companion image (`photoDimensions` resolves to 0 × 0 "If you request a RAW
+    /// capture with no processed companion image"), no deferred proxy, no virtual-device fusion,
+    /// no content-aware distortion correction and no fast capture prioritization; and the request
+    /// must deliver exactly one photo (`expectedPhotoCount`), or one for each bracket frame with
+    /// this photo's place in the bracket (`sequenceCount`, which is 0 outside a bracket).
+    ///
+    /// A plan for the processed fallback isn't checked here: zero shutter lag is never asked for
+    /// on that path (``ProcessingSwitches/leastProcessing``), and its file is the phone's own by
+    /// design (docs/PRIVACY.md, "Processing").
+    ///
+    /// - Parameters:
+    ///   - photo: What the camera reported for the photo.
+    ///   - plan: The photo's plan.
+    ///   - bracketFrameCount: The number of frames of the bracket the photo belongs to, or `nil`
+    ///     for a single photo.
+    /// - Returns: `true` when the photo may be accepted.
+    static func isSingleUnprocessedFrame(
+        _ photo: DeliveredPhotoReport, plan: PhotoSettingsPlan, bracketFrameCount: Int?
+    ) -> Bool {
+        guard plan.rawPixelFormat != nil else { return true }
+        let expectedCount = bracketFrameCount ?? 1
+        let placeInBracket = bracketFrameCount.map { (1...max($0, 1)).contains(photo.sequenceCount) } ?? (photo.sequenceCount == 0)
+        return photo.isRAW && photo.isBayerRAW && !photo.hasProcessedImage && !photo.hasDeferredProxy
+            && !photo.virtualDeviceFusion && !photo.contentAwareDistortionCorrection
+            && !photo.fastCapturePrioritization && photo.expectedPhotoCount == expectedCount && placeInBracket
     }
 
     /// A photo plan with the request's flash mode. The session is configured and prepared with
@@ -284,5 +411,87 @@ enum CapturePolicy {
         case .processedFallback(let fallback):
             return PhotoSettingsPlan(rawPixelFormat: nil, processedFormat: fallback, switches: .leastProcessing)
         }
+    }
+}
+
+/// What the camera reported for one delivered photo, as plain values, for
+/// ``CapturePolicy/isSingleUnprocessedFrame(_:plan:bracketFrameCount:)``. ``SystemCaptureHardware``
+/// reads them from `AVCapturePhoto` and its `resolvedSettings`; tests build them by hand.
+struct DeliveredPhotoReport: Equatable, Sendable {
+    /// `AVCapturePhoto.isRawPhoto`.
+    var isRAW: Bool
+    /// Whether the photo's pixel buffer is a Bayer RAW format
+    /// (`AVCapturePhotoOutput.isBayerRAWPixelFormat(_:)`), not Apple ProRAW.
+    var isBayerRAW: Bool
+    /// Whether `resolvedSettings.photoDimensions` is other than 0 × 0: a processed image was made.
+    var hasProcessedImage: Bool
+    /// Whether `resolvedSettings.deferredPhotoProxyDimensions` is other than 0 × 0.
+    var hasDeferredProxy: Bool
+    /// `resolvedSettings.isVirtualDeviceFusionEnabled`.
+    var virtualDeviceFusion: Bool
+    /// `resolvedSettings.isContentAwareDistortionCorrectionEnabled`.
+    var contentAwareDistortionCorrection: Bool
+    /// `resolvedSettings.isFastCapturePrioritizationEnabled`.
+    var fastCapturePrioritization: Bool
+    /// `resolvedSettings.expectedPhotoCount`.
+    var expectedPhotoCount: Int
+    /// `AVCapturePhoto.sequenceCount`: the photo's place in a bracket from 1, or 0 outside one.
+    var sequenceCount: Int
+
+    /// Creates a report. The defaults describe a single, unprocessed Bayer RAW photo.
+    ///
+    /// - Parameters:
+    ///   - isRAW: Whether the photo is a RAW photo.
+    ///   - isBayerRAW: Whether its buffer is a Bayer RAW format.
+    ///   - hasProcessedImage: Whether a processed image was made.
+    ///   - hasDeferredProxy: Whether a deferred proxy was made.
+    ///   - virtualDeviceFusion: Whether virtual-device fusion was used.
+    ///   - contentAwareDistortionCorrection: Whether content-aware distortion correction was used.
+    ///   - fastCapturePrioritization: Whether fast capture prioritization was used.
+    ///   - expectedPhotoCount: The number of photos the request delivers.
+    ///   - sequenceCount: The photo's place in a bracket, or 0.
+    init(
+        isRAW: Bool = true, isBayerRAW: Bool = true, hasProcessedImage: Bool = false, hasDeferredProxy: Bool = false,
+        virtualDeviceFusion: Bool = false, contentAwareDistortionCorrection: Bool = false,
+        fastCapturePrioritization: Bool = false, expectedPhotoCount: Int = 1, sequenceCount: Int = 0
+    ) {
+        self.isRAW = isRAW
+        self.isBayerRAW = isBayerRAW
+        self.hasProcessedImage = hasProcessedImage
+        self.hasDeferredProxy = hasDeferredProxy
+        self.virtualDeviceFusion = virtualDeviceFusion
+        self.contentAwareDistortionCorrection = contentAwareDistortionCorrection
+        self.fastCapturePrioritization = fastCapturePrioritization
+        self.expectedPhotoCount = expectedPhotoCount
+        self.sequenceCount = sequenceCount
+    }
+}
+
+/// The cameras whose zero shutter lag is off for as long as the app runs, because a photo taken
+/// with it was not a single unprocessed Bayer frame (design 37.4, rule 3). ``SystemCaptureHardware``
+/// keeps one, consults it each time it configures a camera
+/// (``CapturePolicy/zeroShutterLag(requested:supported:refused:)``), and turns zero shutter lag
+/// off on the running session the first time a camera is added.
+struct ZeroShutterLagRefusals: Equatable, Sendable {
+    /// The refused cameras' `uniqueID`s.
+    private(set) var cameraIDs: Set<String> = []
+
+    /// Creates an empty set: no camera refused.
+    init() {}
+
+    /// Records that a photo of a camera was refused.
+    ///
+    /// - Parameter cameraID: The camera's `uniqueID`.
+    /// - Returns: `true` the first time the camera is refused, when zero shutter lag must be
+    ///   turned off on the running session; `false` if it already was.
+    mutating func refuse(_ cameraID: String) -> Bool {
+        cameraIDs.insert(cameraID).inserted
+    }
+
+    /// Whether a camera has had a photo refused.
+    ///
+    /// - Parameter cameraID: The camera's `uniqueID`.
+    func isRefused(_ cameraID: String) -> Bool {
+        cameraIDs.contains(cameraID)
     }
 }

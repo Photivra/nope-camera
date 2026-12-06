@@ -15,9 +15,9 @@ extension NopeAppUITests {
     /// out, and the Simulator offers no Live Activity. Keep Screen On is always shown in the app.
     static let settingsRootRows = [
         "settings.presets", "settings.formats", "settings.copies", "settings.mirrorFrontCamera",
-        "settings.details", "settings.signEachPhoto", "settings.assistantAccess", "settings.fastShutter", "settings.focusOnFaces",
-        "settings.burstLimit",
-        "settings.startInCleanView", "settings.overlays", "settings.nightMode", "settings.redViewfinder",
+        "settings.details", "settings.signEachPhoto", "settings.whenSharing", "settings.assistantAccess", "settings.fastShutter", "settings.focusOnFaces",
+        "settings.shootingModes", "settings.shutterSound",
+        "settings.startInCleanView", "settings.overlays", "settings.showSteadyHint", "settings.nightMode", "settings.redViewfinder",
         "settings.keepScreenOn", "settings.dimAfter", "settings.howToUse", "settings.accessibility", "settings.honesty", "settings.about",
     ]
 

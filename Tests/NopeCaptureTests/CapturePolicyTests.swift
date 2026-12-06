@@ -14,6 +14,7 @@ struct CapturePolicyTests {
         #expect(!switches.appleProRAW)
         #expect(!switches.zeroShutterLag)
         #expect(!switches.responsiveCapture)
+        #expect(!switches.fastCapturePrioritization)
         #expect(!switches.deferredDelivery)
         #expect(!switches.constantColor)
         #expect(!switches.contentAwareDistortionCorrection)
@@ -26,7 +27,7 @@ struct CapturePolicyTests {
         let configuration = try #require(CapturePolicy.sessionConfiguration(for: CaptureRequest(lens: Self.wide)))
         #expect(configuration.deviceID == "wide")
         #expect(configuration.maxPhotoDimensions == PhotoDimensions(width: 4032, height: 3024))
-        #expect(configuration.switches == .leastProcessing)
+        #expect(configuration.switches == .bayerRAWSession)
         #expect(configuration.photoSettings.rawPixelFormat == 0x6267_6734)
         #expect(configuration.photoSettings.processedFormat == nil)
         #expect(configuration.photoSettings.switches == .leastProcessing)
@@ -38,6 +39,8 @@ struct CapturePolicyTests {
         #expect(configuration.maxPhotoDimensions == nil)
         #expect(configuration.photoSettings.rawPixelFormat == nil)
         #expect(configuration.photoSettings.processedFormat == .jpeg)
+        // The fallback never asks for zero shutter lag (design 37.4, rule 2).
+        #expect(configuration.switches == .leastProcessing)
     }
 
     /// Issue #57: the request's photo size is configured when the lens reports it.

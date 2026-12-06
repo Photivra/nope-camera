@@ -226,10 +226,15 @@ public final class SettingsPresets {
     /// can't be read.
     var beforeLastApply: SettingsPreset?
 
-    /// Whether the last apply changed Shutter Sound, so ``undo(camera:location:)`` puts it back:
-    /// only Factory Defaults does (docs/plans/1.1.0.md, decision 5). After a saved preset, undo
-    /// keeps Shutter Sound as it is now, as the apply did.
+    /// Whether the last apply changed Shutter Sound and Shooting Modes, so
+    /// ``undo(camera:location:)`` puts them back: only Factory Defaults does (docs/plans/1.1.0.md,
+    /// decision 5; docs/design/release-1.1.md, section 27). After a saved preset, undo keeps them
+    /// as they are now, as the apply did.
     private var undoRestoresShutterSound = false
+
+    /// Whether the last apply changed When Sharing, so ``undo(camera:location:)`` puts it back:
+    /// only Factory Defaults applied in the app does (docs/plans/1.1.0.md, 3.9).
+    private var undoRestoresWhenSharing = false
 
     /// The "Manual controls" option (``NopeSettings/showsManualControls``) the last apply or
     /// undo set up on the camera itself, until ``handlesManualControlsChange(to:)`` reports it.
@@ -318,7 +323,14 @@ public final class SettingsPresets {
     ///
     /// Shutter Sound is never stored in a preset and never changed by a saved one, so applying a
     /// preset never makes the phone start or stop making a sound; Factory Defaults turns it off
-    /// (docs/plans/1.1.0.md, decision 5).
+    /// (docs/plans/1.1.0.md, decision 5). When Sharing is the same: no preset stores or changes
+    /// it, and Factory Defaults applied in the app sets it to As Saved (3.9); it is a Privacy
+    /// setting, so Factory Defaults applied through an assistant leaves it as it is. Neutral File
+    /// Names is never stored and never changed, by Factory Defaults either (decision 40). Shooting
+    /// Modes (``NopeSettings/hiddenDriveModes``) is never stored either, so a saved preset never
+    /// changes which controls exist; Factory Defaults shows every mode again
+    /// (docs/design/release-1.1.md, section 27). A preset saved by 1.0.0 may hold a burst count,
+    /// which 1.1.0 removed (issue #180): the preset applies, and the limit is ignored.
     ///
     /// Assistant Access is never stored in a preset and never changed by one; Factory Defaults
     /// applied in the app (`keepsPrivacySettings` false) returns it to its defaults, off and
@@ -361,15 +373,18 @@ public final class SettingsPresets {
             name: "", settings: settings.makeSnapshot(), camera: camera?.cameraSetup ?? .factory)
         let keepsAssistantAccess = keepsPrivacySettings || choice != .factoryDefaults
         let keepsShutterSound = choice != .factoryDefaults
+        let keepsWhenSharing = keepsAssistantAccess
         guard
             let notices = await replaceSettings(
                 with: preset, camera: camera, location: location, keepsPrivacySettings: keepsPrivacySettings,
-                keepsAssistantAccess: keepsAssistantAccess, keepsShutterSound: keepsShutterSound)
+                keepsAssistantAccess: keepsAssistantAccess, keepsShutterSound: keepsShutterSound,
+                keepsWhenSharing: keepsWhenSharing)
         else {
             return finish(PresetApplyResult(choice: choice, name: name, isApplied: false, notices: [.unreadable]))
         }
         beforeLastApply = before
         undoRestoresShutterSound = !keepsShutterSound
+        undoRestoresWhenSharing = !keepsWhenSharing
         return finish(
             PresetApplyResult(
                 choice: choice, name: name, isApplied: true, notices: notices, keptPrivacySettings: keepsPrivacySettings))
@@ -389,12 +404,13 @@ public final class SettingsPresets {
     public func undo(camera: CameraModel?, location: LocationTagging?) async -> Bool {
         guard let before = beforeLastApply, camera?.isBusyForPresets != true, !isApplying else { return false }
         beforeLastApply = nil
-        // Undo never changes Assistant Access: it changes on its own page only. Shutter Sound comes
-        // back only from Factory Defaults, the one apply that changed it.
+        // Undo never changes Assistant Access: it changes on its own page only. Shutter Sound,
+        // Shooting Modes and When Sharing come back only from Factory Defaults, the one apply that
+        // changed them.
         guard
             await replaceSettings(
                 with: before, camera: camera, location: location, keepsPrivacySettings: false, keepsAssistantAccess: true,
-                keepsShutterSound: !undoRestoresShutterSound)
+                keepsShutterSound: !undoRestoresShutterSound, keepsWhenSharing: !undoRestoresWhenSharing)
                 != nil
         else { return false }
         lastResult = nil
@@ -430,23 +446,28 @@ public final class SettingsPresets {
     ///   - location: Location tagging, or `nil`.
     ///   - keepsPrivacySettings: Whether the Privacy settings stay as they are.
     ///   - keepsAssistantAccess: Whether Assistant Access stays as it is.
-    ///   - keepsShutterSound: Whether Shutter Sound stays as it is.
+    ///   - keepsShutterSound: Whether Shutter Sound and Shooting Modes stay as they are.
+    ///   - keepsWhenSharing: Whether When Sharing stays as it is. Neutral File Names always does.
     /// - Returns: The notices, or `nil` when the preset's settings can't be read and nothing
     ///   changed.
     @discardableResult
     private func replaceSettings(
         with preset: SettingsPreset, camera: CameraModel?, location: LocationTagging?, keepsPrivacySettings: Bool,
-        keepsAssistantAccess: Bool, keepsShutterSound: Bool
+        keepsAssistantAccess: Bool, keepsShutterSound: Bool, keepsWhenSharing: Bool
     ) async -> [PresetNotice]? {
         isApplying = true
         defer { isApplying = false }
         let metadata = settings.metadata
         let assistant = (isOn: settings.assistantAccess, ask: settings.assistantAsk)
         let shutterSound = settings.shutterSound
+        let whenSharing = settings.whenSharing
+        let neutralFileNames = settings.neutralFileNames
+        let hiddenDriveModes = settings.hiddenDriveModes
         guard settings.apply(preset.settings) else { return nil }
         settings.restore(
             metadata: keepsPrivacySettings ? metadata : nil, assistant: keepsAssistantAccess ? assistant : nil,
-            shutterSound: keepsShutterSound ? shutterSound : nil)
+            shutterSound: keepsShutterSound ? shutterSound : nil, whenSharing: keepsWhenSharing ? whenSharing : nil,
+            neutralFileNames: neutralFileNames, hiddenDriveModes: keepsShutterSound ? hiddenDriveModes : nil)
         // Factory Defaults in the app also removes the Assistant Access tip's counter, the one
         // counter the app stores (docs/SECURITY_AUDIT.md, "Local data"); an interface tells its
         // ``AssistantSession`` (``AssistantSession/reloadTipCounter()``).

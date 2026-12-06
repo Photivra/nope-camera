@@ -25,7 +25,7 @@ photos you crop square later. Until you choose one, the style is {fact:gridStyle
 
 ## Level {#level}
 
-{ui:A horizon bar, or a top-down level when you point straight down. On iPhone, you feel a tap when it's level. Uses the motion sensors only while it shows.}
+{ui:A horizon bar, or a two-axis level when you point straight down or straight up. On iPhone, you feel a tap when it's level. Uses the motion sensors only while it shows.}
 
 - In Q: tap **Q**, then **{ui:Level}**.
 - In [Viewfinder Overlays](settings:settings.overlays.level).

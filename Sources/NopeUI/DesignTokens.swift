@@ -190,6 +190,10 @@ enum NopeSize {
     /// (``NopeControlProminence/quiet``; release-1.1.md, 1.2).
     static let quietOutline: CGFloat = 1.5
 
+    /// 16 points: how far a scrolling row's edge fade reaches into the row (``EdgeFadeRule``;
+    /// release-1.1.md, 25.2).
+    static let edgeFade: CGFloat = 16
+
     /// Every size token whose name is a row of docs/design/tokens.md, with its value, in the order
     /// of the table, for the tests and the gallery. The values named only in the table's notes
     /// (``shutterRing``, ``shutterDisc``, ``capsuleLarge``, ``lensItemMinWidth``) and those not in
@@ -202,7 +206,7 @@ enum NopeSize {
             ("statusRow", statusRow), ("lensRow", lensRow), ("driveRow", driveRow),
             ("shutterRowMin", shutterRowMin), ("column", column), ("scrollingPicture", scrollingPicture),
             ("panelMaxWidth", panelMaxWidth), ("focusSquare", focusSquare), ("startMark", startMark),
-            ("quietOutline", quietOutline),
+            ("quietOutline", quietOutline), ("edgeFade", edgeFade),
         ]
     }
 
@@ -445,6 +449,35 @@ enum NopeColor {
         return drawn.theme.isStandard ? nil : Color(drawn.palette.background)
     }
 
+    /// The system's grouped page color (`systemGroupedBackground`: `#F2F2F7` in the light
+    /// appearance; black, or `#1C1C1E` in a sheet or popover, in the dark one). Drawn under
+    /// Settings over the camera, whose iPad popover is otherwise translucent (issue #142). Used
+    /// with Standard only: a theme and night mode draw their own page (``page``). Not in
+    /// tokens.md's tables; described there under "Disabled controls". Black on watchOS, which has
+    /// no grouped colors and no settings pages.
+    static var systemGroupedPage: Color {
+        #if os(watchOS)
+        .black
+        #else
+        Color(uiColor: .systemGroupedBackground)
+        #endif
+    }
+
+    /// The system's grouped row color (`secondarySystemGroupedBackground`: white in the light
+    /// appearance; `#1C1C1E`, or `#2C2C2E` in a sheet or popover, in the dark one): the rows of
+    /// ``NopeForm`` and ``NopeList`` where they are drawn opaque (``NightModeRowBackground``).
+    /// One of the grounds a disabled row's name is worked out on
+    /// (`NopeThemePalette.systemRowGrounds(isDark:increaseContrast:)`). Not in tokens.md's
+    /// tables; described there under "Disabled controls". A dark gray on watchOS, which has no
+    /// grouped colors and no settings pages.
+    static var systemGroupedRow: Color {
+        #if os(watchOS)
+        Color(.sRGB, white: 0x1C / 255)
+        #else
+        Color(uiColor: .secondarySystemGroupedBackground)
+        #endif
+    }
+
     /// Themed. The system's label color: the fill of the prominent button on the screens that
     /// follow the system's light or dark setting (first run, the guide, camera access declined).
     /// Its words are ``primaryActionLabel``.
@@ -490,23 +523,87 @@ enum NopeColor {
         drawn.theme.isStandard ? AnyShapeStyle(.tertiary) : AnyShapeStyle(labelSecondary)
     }
 
+    /// Themed. A 42% gray (`#6B6B6B`): the text and symbols of a disabled control, and the fill
+    /// of one that is selected or on (issue #142; release-1.1.md, 18.1). 3.94:1 on black, 3.20:1
+    /// on a row (`#1C1C1C`) and 3.46:1 on ``disabledFill``: the decided 3:1 floor with a margin
+    /// for anti-aliasing (decision 51). In another theme, the palette's disabled color, worked
+    /// out to the same floor. In night mode, ``nightDisabledLabelUnderMultiply``; with Increase
+    /// Contrast, ``disabledLabelHighContrast``. Pick one with ``disabledLabel(isNightMode:increaseContrast:)``.
+    static var disabledLabel: Color { themed(Color(.sRGB, white: 0x6B / 255), \.disabledLabel) }
+
+    /// Themed. A 53% gray (`#878787`): ``disabledLabel`` with Increase Contrast, outside night
+    /// mode. 5.85:1 on black, 4.74:1 on a row and 5.13:1 on ``disabledFill``: the 4.5:1 floor
+    /// with a margin. In another theme, the palette's Increase Contrast disabled color.
+    static var disabledLabelHighContrast: Color { themed(Color(.sRGB, white: 0x87 / 255), \.disabledLabelHighContrast) }
+
+    /// Themed. An 8% gray (`#141414`): the fill of a disabled control, ``controlFill`` mixed 0.40
+    /// of the way from the background (``NopeMotion/disabledFillShare``). In another theme, the
+    /// palette's disabled fill. In night mode, ``nightDisabledFillUnderMultiply``.
+    static var disabledFill: Color { themed(Color(.sRGB, white: 0x14 / 255), \.disabledFill) }
+
+    /// The color of a disabled control's text and symbols for the mode and setting: in night mode
+    /// ``nightDisabledLabelUnderMultiply`` (with or without Increase Contrast: in red on black
+    /// there is no room for both a higher floor and a visible difference from enabled); with
+    /// Increase Contrast ``disabledLabelHighContrast``; otherwise ``disabledLabel``.
+    ///
+    /// - Parameters:
+    ///   - isNightMode: Whether night mode is on.
+    ///   - increaseContrast: Whether Increase Contrast is on.
+    /// - Returns: The color to draw.
+    static func disabledLabel(isNightMode: Bool, increaseContrast: Bool) -> Color {
+        if isNightMode { return nightDisabledLabelUnderMultiply }
+        return increaseContrast ? disabledLabelHighContrast : disabledLabel
+    }
+
+    /// The color of a disabled settings row's name: in night mode and in a theme other than
+    /// Standard, ``disabledLabel(isNightMode:increaseContrast:)``; with Standard outside night
+    /// mode, where the app keeps the system's rows, the light and dark pair worked out on those
+    /// rows (`NopeThemePalette.systemRowDisabledLabel(isDark:increaseContrast:)`): `#878787`
+    /// light and `#787878` dark, `#666666` and `#A1A1A1` with Increase Contrast.
+    ///
+    /// - Parameters:
+    ///   - isNightMode: Whether night mode is on.
+    ///   - increaseContrast: Whether Increase Contrast is on.
+    ///   - isDark: Whether the dark appearance is drawn.
+    ///   - drawn: The theme drawn and its palette; the theme drawn now by default.
+    /// - Returns: The color.
+    static func rowDisabledLabel(
+        isNightMode: Bool, increaseContrast: Bool, isDark: Bool,
+        drawing drawn: (theme: NopeTheme, palette: NopeThemePalette) = NopeThemeState.drawn
+    ) -> Color {
+        if isNightMode { return nightDisabledLabelUnderMultiply }
+        guard drawn.theme.isStandard else {
+            return swatch(increaseContrast ? drawn.palette.disabledLabelHighContrast : drawn.palette.disabledLabel)
+        }
+        return swatch(NopeThemePalette.systemRowDisabledLabel(isDark: isDark, increaseContrast: increaseContrast))
+    }
+
+    /// The fill of a disabled control for the mode: ``nightDisabledFillUnderMultiply`` in night
+    /// mode, otherwise ``disabledFill``.
+    ///
+    /// - Parameter isNightMode: Whether night mode is on.
+    /// - Returns: The color to draw.
+    static func disabledFill(isNightMode: Bool) -> Color {
+        isNightMode ? nightDisabledFillUnderMultiply : disabledFill
+    }
+
     /// Whether the theme drawn now is Standard, which follows the system's light or dark setting
     /// on the screens that aren't the camera.
     static var isStandardTheme: Bool { drawn.theme.isStandard }
 
     // MARK: Fixed in every theme
 
-    /// The fill of a filled warning mark, `#FF9F0A` (``NopeMarkColors/warningFill``), drawn on
+    /// The fill of a filled warning mark, `#FF9F0A` (`NopeMarkColors.warningFill`), drawn on
     /// every theme but Standard with ``markInk`` words and an outline in ``label``
     /// (release-1.1.md, 13.11). A fixed sRGB value, unlike ``warning``, which is the system's
     /// orange. Not in tokens.md.
     static var warningFill: Color { Color(NopeMarkColors.warningFill) }
 
-    /// The fill of a filled Stop or destructive mark, `#FF7169` (``NopeMarkColors/stopFill``),
+    /// The fill of a filled Stop or destructive mark, `#FF7169` (`NopeMarkColors.stopFill`),
     /// the same color as ``destructive``. Not in tokens.md.
     static var stopFill: Color { Color(NopeMarkColors.stopFill) }
 
-    /// Black (``NopeMarkColors/ink``): the words and symbol on ``warningFill`` (10.22:1) and on
+    /// Black (`NopeMarkColors.ink`): the words and symbol on `warningFill` (10.22:1) and on
     /// ``stopFill`` (7.82:1). Not in tokens.md.
     static var markInk: Color { Color(NopeMarkColors.ink) }
 
@@ -560,6 +657,18 @@ enum NopeColor {
     /// Black, drawn under night mode's multiply, where it stays black: the knob of an on switch
     /// in night mode. Not in tokens.md.
     static var nightInkDark: Color { .black }
+
+    /// A 78% gray (`#C8C8C8`), shown as `#C80000` under the night multiply: the text and symbols
+    /// of a disabled control in night mode (issue #142; release-1.1.md, 18.1). 3.46:1 on black,
+    /// 3.29:1 on a night row (``nightRowUnderMultiply``) and 3.42:1 on
+    /// ``nightDisabledFillUnderMultiply``, against 5.25:1 for the full night red. The same with
+    /// Increase Contrast. In tokens.md under "Disabled controls".
+    static var nightDisabledLabelUnderMultiply: Color { Color(.sRGB, white: 0xC8 / 255) }
+
+    /// A 3% gray (`#080808`), shown as `#080000` under the night multiply: the fill of a disabled
+    /// control in night mode, ``controlFillNight`` (`#140000`) mixed 0.40 of the way from black,
+    /// as ``disabledFill`` is. In tokens.md under "Disabled controls".
+    static var nightDisabledFillUnderMultiply: Color { Color(.sRGB, white: 0x08 / 255) }
 
     /// A 30% gray, shown as a dark red under the night multiply: the track of a switch and the
     /// filled track of a slider in night mode, so the knob or thumb stands out from it by at
@@ -626,7 +735,8 @@ enum NopeColor {
             ("launchBackground", launchBackground), ("mark", mark), ("markPeriod", markPeriod),
             ("background", background), ("panel", panel), ("primaryActionFill", primaryActionFill),
             ("primaryActionLabel", primaryActionLabel), ("labelSecondaryLight", labelSecondaryLight),
-            ("quietControl", quietControl),
+            ("quietControl", quietControl), ("disabledLabel", disabledLabel),
+            ("disabledLabelHighContrast", disabledLabelHighContrast), ("disabledFill", disabledFill),
         ]
     }
 
@@ -641,6 +751,8 @@ enum NopeColor {
             ("pictureEmpty", pictureEmpty), ("viewfinderPlaceholder", viewfinderPlaceholder),
             ("privacyCover", privacyCover), ("privacyCoverLabel", privacyCoverLabel), ("hitArea", hitArea),
             ("warningFill", warningFill), ("stopFill", stopFill), ("markInk", markInk),
+            ("nightDisabledLabelUnderMultiply", nightDisabledLabelUnderMultiply),
+            ("nightDisabledFillUnderMultiply", nightDisabledFillUnderMultiply),
         ]
     }
 }
@@ -903,9 +1015,12 @@ enum NopeMotion {
     /// The scale of a custom button while it is pressed: 97%; none with Reduce Motion.
     static let pressedScale: CGFloat = 0.97
 
-    /// The opacity of a disabled custom button, and of the other drive words while the drive is
-    /// busy: 40%.
-    static let disabledOpacity: Double = 0.4
+    /// The share of the way from the background to the control fill for the fill of a disabled
+    /// control: 0.40, 1.0.0's disabled opacity, kept only as that share (issue #142;
+    /// release-1.1.md, 18.1). No control is drawn at an opacity when disabled: its text and
+    /// symbols take ``NopeColor/disabledLabel`` and its fill ``NopeColor/disabledFill``. The same
+    /// value as `NopeThemePalette.disabledFillShare`, which works out each theme's fill.
+    static let disabledFillShare: Double = NopeThemePalette.disabledFillShare
 
     /// A button's scale for its press state.
     ///
@@ -917,15 +1032,13 @@ enum NopeMotion {
         isPressed && !reduceMotion ? pressedScale : 1
     }
 
-    /// A button's opacity for its press and enabled states.
+    /// A button's opacity for its press state. A disabled button isn't dimmed by an opacity: the
+    /// button styles draw it in the disabled colors (``NopeControlAppearance``).
     ///
-    /// - Parameters:
-    ///   - isPressed: Whether the button is pressed.
-    ///   - isEnabled: Whether the button is enabled.
-    /// - Returns: ``disabledOpacity`` when disabled, ``pressedOpacity`` while pressed, otherwise 1.
-    static func opacity(isPressed: Bool, isEnabled: Bool) -> Double {
-        if !isEnabled { return disabledOpacity }
-        return isPressed ? pressedOpacity : 1
+    /// - Parameter isPressed: Whether the button is pressed.
+    /// - Returns: ``pressedOpacity`` while pressed, otherwise 1.
+    static func opacity(isPressed: Bool) -> Double {
+        isPressed ? pressedOpacity : 1
     }
 
     /// Every animation token with its name in docs/design/tokens.md, for the tests.

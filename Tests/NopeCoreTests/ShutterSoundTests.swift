@@ -21,7 +21,7 @@ struct ShutterSoundTests {
         let scratch = ScratchDefaults()
         let old = NopeSettings(defaults: scratch.defaults)
         old.setFollowsFaces(true)
-        old.setBurstLimit(.ten)
+        old.setPinch(.off)
         old.setNightMode(true)
         #expect(scratch.defaults.object(forKey: NopeSettings.Key.shutterSound) == nil)
         let updated = NopeSettings(defaults: scratch.defaults)
@@ -60,7 +60,9 @@ struct ShutterSoundTests {
         #expect(SharedSettingsStore.isSettingsKey(NopeSettings.Key.shutterSound))
         #expect(NopeSettings.Key.presetExcludedKeys.contains(NopeSettings.Key.shutterSound))
         #expect(NopeSettings.Key.presetExcludedKeys.isSuperset(of: NopeSettings.Key.assistantKeys))
-        #expect(NopeSettings.Key.presetExcludedKeys.count == NopeSettings.Key.assistantKeys.count + 1)
+        // Shutter Sound, When Sharing, Neutral File Names and Shooting Modes (issues #128, #132,
+        // #133 and #172).
+        #expect(NopeSettings.Key.presetExcludedKeys.count == NopeSettings.Key.assistantKeys.count + 4)
     }
 
     // MARK: - The Lock Screen camera's snapshot

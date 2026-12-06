@@ -3,6 +3,7 @@
 // Debug configuration; Release builds always use the device's cameras.
 
 import Foundation
+import NopeCapture
 import NopeCore
 import SwiftUI
 
@@ -140,6 +141,16 @@ enum SimulatedCameraLaunch {
         /// background (``HeldStartBackend``), so the UI tests see the first start's indicator
         /// for as long as they need (docs/design/LAUNCH-SCREEN.md, 6.3). No picture.
         case slowStart
+        /// As `manual`, with the Light Meter's readings (issue #184): ISO 400 at 1/250 s on the
+        /// wide lens, 1.3 stops over the meter for two seconds, then 0.7 under for two, in turn
+        /// for five minutes (``SimulatedMeterReading``).
+        case lightMeter
+        /// As `manual`, with the wide lens at its highest ISO and longest shutter and the scene
+        /// 3 stops darker still: the Light Meter's "Too dark to meter".
+        case lightMeterDark
+        /// As `lightMeter`, and the camera then reports another app using it, so the Light Meter
+        /// page shows the camera's message and no reading.
+        case lightMeterInterrupted
         /// Access declined.
         case denied
         /// Access allowed, but no camera.
@@ -257,8 +268,16 @@ enum SimulatedCameraLaunch {
                 allowsAdding: scenario != .photosDenied, addSeconds: [.slowSaving, .astro, .focusShort, .burst].contains(scenario) ? 0.5 : 0,
                 successfulAdds: [.firstSaveOnly, .manualFirstSaveOnly].contains(scenario) ? 1 : nil),
             appVersion: appVersion, thumbnailer: SimulatedThumbnailer(),
-            // The Lock Screen camera's pipeline makes no previews (`NopeCaptureExtension`).
-            previewer: ProcessInfo.processInfo.arguments.contains("-NopeSimulatedLockScreenCamera") ? nil : SimulatedPreviewer())
+            // The Lock Screen camera's pipeline makes no previews (`NopeCaptureExtension`), and
+            // shares nothing (issue #132).
+            previewer: isLockScreenCamera ? nil : SimulatedPreviewer(),
+            shareStaging: isLockScreenCamera ? nil : ShareStaging(),
+            copyImageDataCheck: SimulatedDeveloper.copyImageDataMatches)
+    }
+
+    /// Whether this launch simulates the Lock Screen camera: `-NopeSimulatedLockScreenCamera`.
+    private static var isLockScreenCamera: Bool {
+        ProcessInfo.processInfo.arguments.contains("-NopeSimulatedLockScreenCamera")
     }
     /// Every manual control, as on a recent rear wide camera with iOS 27.
     static let fullManual = ManualCapabilities(
@@ -370,11 +389,12 @@ enum SimulatedCameraLaunch {
     /// The simulated backend for the scenario in the launch arguments, or `nil` without one.
     static func backend() -> (any CaptureBackend)? {
         guard let scenario else { return nil }
-        let capabilities = DeviceCapabilities(lenses: lenses)
+        let capabilities = DeviceCapabilities(lenses: lenses, allowsSilentCapture: !SimulatedShutterSound.isRequired)
         switch scenario {
         case .allow:
             return SimulatedCaptureBackend(
-                permission: .notDetermined, permissionAfterRequest: .authorized, capabilities: capabilities)
+                permission: .notDetermined, permissionAfterRequest: .authorized, capabilities: capabilities,
+                requestLog: SimulatedShutterSound.requestLog)
         case .interrupted:
             return SimulatedCaptureBackend(
                 permission: .authorized, capabilities: capabilities, eventsAfterStart: [.interrupted(.inUseElsewhere)])
@@ -396,7 +416,8 @@ enum SimulatedCameraLaunch {
         case .comparisonFails:
             return SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, comparisonError: .captureFailed)
         case .metadataRejected, .photosDenied, .firstSaveOnly, .signingFails, .signedFileRejected, .slowSaving:
-            return SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities)
+            return SimulatedCaptureBackend(
+                permission: .authorized, capabilities: capabilities, deliversPreview: SimulatedCameraPreview.isDelivered)
         case .burst:
             return SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, captureSeconds: 0.4)
         case .slowCapture:
@@ -430,6 +451,8 @@ enum SimulatedCameraLaunch {
             return SimulatedCaptureBackend(
                 permission: .authorized, capabilities: DeviceCapabilities(lenses: aidLenses),
                 readingSequence: closeUpSweepReadings, readingInterval: readingInterval)
+        case .lightMeter, .lightMeterDark, .lightMeterInterrupted:
+            return SimulatedMeterReading.backend(for: scenario, lenses: manualLenses)
         case .slowStart:
             return HeldStartBackend(simulated: SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities))
         case .denied:

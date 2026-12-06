@@ -296,7 +296,6 @@ final class NopeAppUITests: XCTestCase {
         scrollToTop(app)
         let ignored = { (issue: XCUIAccessibilityAuditIssue) in
             Self.isClippedContrastIssue(issue, in: app) || Self.isOpenIPadFinding(issue)
-                || Self.isDisabledControlContrast(issue)
                 || (!checksContrast && issue.auditType == .contrast)
         }
         // A check whose findings are all ignored isn't run (see ``audit(_:afterScrolling:)``).
@@ -329,52 +328,40 @@ final class NopeAppUITests: XCTestCase {
         return app.descendants(matching: .any)["PhotoDetails"].exists && app.descendants(matching: .any)["ViewerPhoto"].exists
     }
 
-    /// Whether an issue is the open "Text clipped" finding on the Dim After or Live Activity row,
-    /// set aside for 1.0.0 only (owner, 2026-11-22; remove with issue #141): the Dim After row's
-    /// title or notes, or the Live Activity row's title or explanation, reported as clipped in
-    /// Settings. Every time on the iPhone 17 Pro with iOS 26.5 and the iPad Air 11-inch (M4) with
-    /// iOS 27.2, now and then on the iPhone 18 Pro with iOS 27.2; the recordings show the texts
-    /// whole. Without the Dim After menu row the Live Activity finding didn't appear; giving that
-    /// row a plain identifier instead of a container, or taking its label's fixed size away,
-    /// didn't remove it (docs/TESTING.md). Only in Settings: the element carries one of their
-    /// texts, and the Settings page that shows the Dim After row (`settings.dimAfter`) or the Live
-    /// Activity row (`settings.liveActivity`) is open (final review of 1.0.0, S13). A finding of any other type on
-    /// these rows, and every clipped text elsewhere, the same words on another screen included,
-    /// still fails.
+    /// Whether an issue is the "Text clipped" finding on the Dim After or Live Activity row that
+    /// the audit reports although the text is whole (issues #141 and #153; docs/TESTING.md, "The
+    /// clipped-text finding in Settings"). Kept because the cause is the audit's, not the row's:
+    /// on the iOS 26.5 Simulator the same row, unchanged, is reported at one scroll position and
+    /// not at another, an audit of only the clipped-text check reported none of these texts with
+    /// the row as built or in four other layouts, and the recordings show the texts whole.
+    ///
+    /// Scoped by the finding itself, not by which rows are on screen (#153: with both rows
+    /// scrolled out of the lazy list, a finding on a note still on screen wasn't matched): a
+    /// "Text clipped" finding whose element's text is one of these texts
+    /// (``isDimAfterOrLiveActivityRowText(_:)``), while the Settings page that holds both rows is
+    /// open. A finding of any other type on these rows, every other clipped text, and these
+    /// words on any other screen still fail.
     @MainActor
     static func isDimAfterOrLiveActivityClippedText(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {
         guard issue.auditType == .textClipped, let element = issue.currentElement else { return false }
-        // Without the direction marks iOS may put around a label (U+200E and the like).
-        let label = String(element.label.unicodeScalars.filter { $0.properties.generalCategory != .format })
-        let isRowText =
-            label == "Live Activity"
+        return isDimAfterOrLiveActivityRowText(element.label) && app.navigationBars["Settings"].exists
+    }
+
+    /// Whether a label is one of the texts of the Dim After and Live Activity rows that the
+    /// audit reports as clipped (issue #141): the Dim After row's title, its note and its Never
+    /// note, and the Live Activity row's title and explanation. Direction marks iOS may put
+    /// around a label (U+200E and the like) are left out first.
+    ///
+    /// - Parameter label: The element's label.
+    /// - Returns: Whether it is one of those texts, whole: "Dim After" and "Live Activity" match
+    ///   only alone, and the notes only from their first words.
+    static func isDimAfterOrLiveActivityRowText(_ label: String) -> Bool {
+        let label = String(label.unicodeScalars.filter { $0.properties.generalCategory != .format })
+        return label == "Live Activity"
             || label.hasPrefix("Shows a series' progress on the Lock Screen and in the Dynamic Island")
             || label == "Dim After"
             || label.hasPrefix("With Keep Screen On, the screen dims after this long without a touch or photo.")
             || label.hasPrefix("Never uses more battery and can warm the")
-        guard isRowText else { return false }
-        return ["settings.dimAfter", "settings.liveActivity"].contains { identifier in
-            app.descendants(matching: .any).matching(identifier: identifier).firstMatch.exists
-        }
-    }
-
-    /// Whether an issue is a contrast finding on a disabled control, drawn at the tokens' disabled
-    /// opacity (the RAW row while it is the only format, a lens button's "No RAW" caption while
-    /// the self-timer counts down): WCAG 2.2, 1.4.3, exempts inactive user interface components
-    /// from the contrast minimum (docs/design/tokens.md; chunk 0's note on "Contrast nearly
-    /// passed"). Every audit helper applies it, ``audit(_:afterScrolling:)`` and
-    /// ``auditScrollingScreen(_:checksContrast:file:line:)`` alike. An enabled control is never
-    /// exempt. Whether to keep the exemption is issue #142 (1.1.0).
-    @MainActor
-    static func isDisabledControlContrast(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
-        guard let element = issue.currentElement else { return false }
-        return isExemptFromContrast(auditType: issue.auditType, isEnabled: element.isEnabled)
-    }
-
-    /// The rule of ``isDisabledControlContrast(_:)`` on its inputs: only a contrast finding, and
-    /// only on a control that isn't enabled.
-    static func isExemptFromContrast(auditType: XCUIAccessibilityAuditType, isEnabled: Bool) -> Bool {
-        auditType == .contrast && !isEnabled
     }
 
     /// Whether an issue is a contrast issue of an element that isn't wholly on screen, or of no
@@ -1000,7 +987,6 @@ final class NopeAppUITests: XCTestCase {
         // notice at the largest text size. Every page is audited at the largest text size, where
         // a finding on an element fails.
         if issue.element == nil && (issue.auditType == .contrast || issue.auditType == .textClipped) { return true }
-        if isDisabledControlContrast(issue) { return true }
         guard afterScrolling else { return false }
         // After scrolling, a finding whose element is gone is skipped as one whose text isn't on
         // screen now: the screen it was found on has moved.
@@ -1090,7 +1076,7 @@ final class NopeAppUITests: XCTestCase {
 
     /// The part of a list's frame below the navigation bar. In the iPad popover the list runs
     /// under the bar, and a row there reads as hittable and inside the list while a tap on it
-    /// lands on the bar (testBurstLimitRow, CI on pull request #89). The bar is read in one
+    /// lands on the bar (a Settings row test, CI on pull request #89). The bar is read in one
     /// snapshot, so a bar that is gone counts as none; the whole frame when nothing is left below
     /// the bar.
     ///
@@ -1193,12 +1179,10 @@ final class NopeAppUITests: XCTestCase {
         let app = launch("denied")
         openSettings(app)
         open(app, row: "About and Licenses")
-        let link = app.links["Source code address"]
-        var swipes = 0
-        while !link.isHittable && swipes < 6 {
-            app.swipeUp()
-            swipes += 1
-        }
+        // Scrolled inside the list (issue #147): on iPad, About is in the Settings popover, where
+        // a swipe over the window's middle can land outside the popover and leave the link, the
+        // page's last row, below its lower edge, so it was never found.
+        let link = scrollSettings(app, to: app.links["Source code address"])
         XCTAssertTrue(link.exists)
         XCTAssertEqual(link.value as? String, "https://github.com/Photivra/nope-camera")
         XCTAssertTrue(element(app, containing: "Opens in your browser").exists)
@@ -2191,11 +2175,11 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertTrue(pill.waitForNonExistence(timeout: 5))
         XCTAssertFalse(unlock.exists)
         // Press and hold locks in one step; the button under the square unlocks, which returns
-        // focus to continuous auto at the center (no square).
-        // Open finding (docs/TESTING.md): on the iPad Simulator the test's press and hold arrives
-        // as a tap (the square moves there, unlocked); it passes on iPhone.
-        guard !isPad else { return }
-        viewfinder(app).press(forDuration: 1.2)
+        // focus to continuous auto at the center (no square). On the iPad Simulator a synthesized
+        // press of 1.2 seconds ended as a tap and one of 1.6 seconds or longer locked (issue
+        // #146, docs/TESTING.md): the hold's half second starts there only some time after the
+        // press begins. The iPad press is 2 seconds; press and hold on an iPad is a device check.
+        viewfinder(app).press(forDuration: isPad ? 2 : 1.2)
         XCTAssertTrue(unlock.waitForExistence(timeout: 10))
         unlock.tap()
         XCTAssertTrue(unlock.waitForNonExistence(timeout: 5))

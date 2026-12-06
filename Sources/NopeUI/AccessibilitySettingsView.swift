@@ -27,7 +27,7 @@ struct AccessibilitySettingsView: View {
     ///   - offersPinch: Whether a pinch can switch lenses on this device.
     ///   - settings: The settings, for the Shutter Sound row, or `nil` to leave it out.
     ///   - allowsSilentCapture: Whether the system allows silence
-    ///     (``DeviceCapabilities/allowsSilentCapture``).
+    ///     (`DeviceCapabilities.allowsSilentCapture`).
     init(offersPinch: Bool = false, settings: NopeSettings? = nil, allowsSilentCapture: Bool = true) {
         self.offersPinch = offersPinch
         self.settings = settings
@@ -72,8 +72,8 @@ struct AccessibilitySettingsView: View {
                 row(
                     systemImage: "timer",
                     Text(
-                        "Timer sets a self-timer of 3 or 10 seconds. In Burst, hold the shutter, use Start Burst, or set a Burst Limit so one press takes the series. VoiceOver says each second of the countdown.", bundle: .module,
-                        comment: "Accessibility screen: the self-timer and burst. Timer, Burst, Start Burst and Burst Limit are the words of the drive strip, the burst button and the Settings row; use their translations. A burst is a rapid run of separate photos. VoiceOver is Apple's screen reader; keep the name unchanged."))
+                        "Timer sets a self-timer of 3 or 10 seconds. In Burst, hold the shutter, or use Start Burst to take photos without holding. VoiceOver says each second of the countdown.", bundle: .module,
+                        comment: "Accessibility screen: the self-timer and burst (string 173). Timer, Burst and Start Burst are the words of the drive strip and the burst button; use their translations. A burst is a rapid run of separate photos. VoiceOver is Apple's screen reader; keep the name unchanged."))
             } header: {
                 Text("Self-Timer and Burst", bundle: .module, comment: "Accessibility screen section header: the self-timer and burst modes of the shutter.")
             }
