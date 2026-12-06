@@ -292,3 +292,43 @@ Reviewed with `int-1.1.0` at 69544d54 merged (group O), each changed topic again
 - **Group G or the integrator:** should burst and Astro photos be held for Share… as single
   photos are? G's notes name only bracket frames as not held. If they become shareable,
   `share-a-copy`'s line changes with it.
+
+## Fourth batch (2026-12-06): groups CP part 2, IV, AF and T2
+
+Branch `n110-MW` with `int-1.1.0` at cdd3ee69 (fast-forward: CP part 2, K1, FU1, IV, AF, T2).
+No build and no Simulator (the Mac was running timing benchmarks); the manual, localization,
+repository and no-AI checks only.
+
+### Topics
+
+- **New:** `appearance` (T2): the tile, the sheet's ten themes, Custom Colors (choosing a color
+  selects Custom; the two colors are kept), the footer (string 127, quoted), Night Mode (strings
+  128 and 210, quoted), the filled warning and Stop marks outside Standard, presets and Factory
+  Defaults, the Lock Screen camera (theme from its copy, no tile). It names `q.appearance` and
+  `sheet.appearance`; both are out of `ManualCoverageTests`' awaiting lists.
+- **Rewritten:** `interval` (IV: the Start Delay, the estimate and Show Estimate, the three
+  options of During the Series with their defaults, missed photos and the end reasons on the
+  card, the Lock Screen camera without the checks and the estimate, the Astro switch) and
+  `astro` (IV and AF: the switch in Interval Shooting, Astro Settings on the card, the reasons
+  the switch is unavailable, hiding Interval hides Astro, each frame saving while the next is
+  taken).
+- **Passes:** `quick-menu` (Appearance, last, no value under its name), `camera-screen` (the row
+  has no Astro word), `ipad` (Interval Shooting, not the Astro settings, as a sheet),
+  `unprocessed` (design 20.11's sentence: "With RAW on, as it is from the start, …").
+- **Gate:** `camera-paused` is `shipped` (CP part 2 merged; the topic was checked against
+  `CameraModel+IdlePause.swift`). CP's notes asked to flip it at the release step; this follows
+  20.11 and what was done for `light-meter`.
+
+### Typed, not quoted
+
+The sentences with placeholders (string 311's battery level, 317 to 321, the Astro end
+messages) are said in words. The battery level is not given: there is no fact for
+`AstroModel.stopBatteryLevel` yet (adding one needs a `ManualFactsTests` case and a test run).
+Astro's Honesty sentence stays typed (issue 197; string 255 still says "single RAW frames").
+The interval and astro topics are at the 250-word limit, so most of IV's explanations are
+paraphrased.
+
+### For later
+
+- **Pictures (MP):** none of the new parts has a picture; the appearance topic has none planned.
+- **ML:** the Appearance sheet's "?" can open `appearance` now.
