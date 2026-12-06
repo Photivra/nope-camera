@@ -347,7 +347,9 @@ public final class SaveQueue {
 /// RAW data. Storage bounds the run as before: no frame is taken unless it fits beside every frame
 /// not yet saved (`CameraModel.takeFrames`). When the buffer is full, the burst waits for the
 /// oldest frame's save; no frame is ever dropped. Once the system has said memory is low
-/// (``SaveQueue/isMemoryLow``), only ``fewestFrames`` may wait, as in 1.0.0.
+/// (``SaveQueue/isMemoryLow``), only ``fewestFrames`` may wait, as in 1.0.0; the same in the Lock
+/// Screen camera (``CameraModel/keepsOneBurstFrameWaiting``), an extension whose memory limit
+/// isn't measured yet.
 public enum SaveBufferPolicy {
     /// The share of the device's memory that frames waiting to be saved may hold: one sixteenth.
     /// A provisional tool setting, chosen low because zero shutter lag and responsive capture also

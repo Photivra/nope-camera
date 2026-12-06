@@ -2914,9 +2914,11 @@ comparison above.
 most requests in flight (two "Capture" intervals open at once, never three), that every frame's
 file is saved in the order taken, and the memory peak of a burst of 50 at 12 MP and at 48 MP
 (Instruments, Allocations) against the buffer's bound, one sixteenth of the device's memory
-(`SaveBufferPolicy`). With signing on, every frame's DNG has a valid signature
-(`c2patool`), and the summary card's count reaches the number of frames only after the last
-signature. Compare one frame's RAW image data and tag set (`exiftool -a -G1 -u`) with a single
+(`SaveBufferPolicy`). In the Lock Screen camera, which keeps one frame waiting
+(`CameraModel.keepsOneBurstFrameWaiting`), record the same memory peak and the extension's
+memory limit; the deeper buffer is used there only if they leave room. With signing on, every
+frame's DNG has a valid signature (`c2patool`), and the summary card's count reaches the number
+of frames only after the last signature. Compare one frame's RAW image data and tag set (`exiftool -a -G1 -u`) with a single
 photo taken the same way: the same single Bayer frame. The fixture test
 (`CaptureQueueTests.everyFrameKeepsItsRAWBytesAndTags`) shows the same with a scripted camera.
 

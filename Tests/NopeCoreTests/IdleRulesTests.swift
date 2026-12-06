@@ -16,6 +16,23 @@ actor IdleBackend: PreviewRateBackend, LiveViewBackend {
     private(set) var starts = 0
     private(set) var stops = 0
     private(set) var captures = 0
+    /// The starts and stops, in the order they reached the camera.
+    private(set) var calls: [String] = []
+    private var holdsStops = false
+    private var heldStop: CheckedContinuation<Void, Never>?
+
+    /// Whether a stop waits to be let go.
+    var isHoldingAStop: Bool { heldStop != nil }
+
+    /// Makes every stop wait for ``releaseStop()``.
+    func holdStops() { holdsStops = true }
+
+    /// Lets the waiting stop go on, and later ones too.
+    func releaseStop() {
+        holdsStops = false
+        heldStop?.resume()
+        heldStop = nil
+    }
 
     init() {
         (events, continuation) = AsyncStream.makeStream(of: CaptureEvent.self)
@@ -34,8 +51,15 @@ actor IdleBackend: PreviewRateBackend, LiveViewBackend {
     func deviceCapabilities() async -> DeviceCapabilities {
         DeviceCapabilities(lenses: [Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4")])
     }
-    func startSession(_ request: CaptureRequest) async throws(CaptureError) { starts += 1 }
-    func stopSession() async { stops += 1 }
+    func startSession(_ request: CaptureRequest) async throws(CaptureError) {
+        starts += 1
+        calls.append("start")
+    }
+    func stopSession() async {
+        if holdsStops { await withCheckedContinuation { heldStop = $0 } }
+        stops += 1
+        calls.append("stop")
+    }
 
     func capturePhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto {
         captures += 1
@@ -136,6 +160,25 @@ struct IdleRulesTests {
         await waitForSleeps(setup.clock)
         await setup.advance(by: 179)
         #expect(setup.model.sessionStatus == .running)
+        await setup.end()
+    }
+
+    /// A touch that comes while the camera is still stopping for the pause starts it only after
+    /// the stop, so the stop can't end the camera the touch started.
+    @Test func aResumeWhileTheCameraStillStopsStartsItAfterTheStop() async {
+        let setup = await setUp()
+        await setup.backend.holdStops()
+        await setup.advance(by: 180)
+        #expect(await waitUntilAsync { await setup.backend.isHoldingAStop })
+        #expect(setup.model.sessionStatus == .pausedWhileIdle)
+        let resume = Task { await setup.model.send(.resumeCamera) }
+        for _ in 0..<50 { await Task.yield() }
+        #expect(await setup.backend.calls == ["start"], "the start waits for the stop")
+        await setup.backend.releaseStop()
+        await resume.value
+        #expect(await setup.backend.calls == ["start", "stop", "start"])
+        #expect(setup.model.sessionStatus == .running)
+        #expect(setup.model.idlePauseStop == nil)
         await setup.end()
     }
 

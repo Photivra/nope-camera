@@ -412,6 +412,22 @@ struct CaptureQueueTests {
         #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .limitReached, saved: DriveModel.maximumBurstFrames))
     }
 
+    /// The Lock Screen camera keeps one frame waiting, whatever the device's memory.
+    @Test func theLockScreenCameraKeepsOneFrameWaiting() async {
+        let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
+        let library = GatedLibrary(gatedAdd: 1)
+        let model = await burstModel(backend, saver: Self.saver(library))
+        model.keepsOneBurstFrameWaiting = true
+        let burst = Task { await model.send(.drive(.startBurst)) }
+        #expect(await waitUntilAsync { await library.isHolding })
+        for _ in 0..<5 { try? await Task.sleep(for: .milliseconds(10)) }
+        // Frame 1 saving, frame 2 waiting in the buffer, frame 3's request in flight at most.
+        #expect(await backend.captureRequests.count <= 3)
+        await library.release()
+        await burst.value
+        #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .limitReached, saved: DriveModel.maximumBurstFrames))
+    }
+
     @Test func storageCountsTheFramesNotYetSaved() async {
         let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
         let library = GatedLibrary(gatedAdd: 1)
@@ -530,6 +546,27 @@ struct CaptureQueueTests {
     }
 
     // MARK: - Previews
+
+    /// A frame that waits in the buffer while the app leaves the foreground gets no preview: the
+    /// save decides when it starts, not when the photo returned.
+    @Test func aFrameWhoseSaveStartsInTheBackgroundGetsNoPreview() async {
+        let previewer = SizingPreviewer()
+        let library = GatedLibrary(gatedAdd: 1)
+        let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
+        let saver = PhotoSaver(
+            developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0",
+            previewer: previewer)
+        let model = await burstModel(backend, saver: saver)
+        let burst = Task { await model.send(.drive(.startBurst)) }
+        #expect(await waitUntilAsync { await library.isHolding })
+        #expect(await waitUntilAsync { await backend.captureRequests.count >= 3 }, "frames wait behind frame 1's save")
+        await model.send(.setInForeground(false))
+        await library.release()
+        await burst.value
+        #expect(model.drive.lastBurst?.saved == DriveModel.maximumBurstFrames)
+        #expect(previewer.sizes.count == 1, "only frame 1, whose save started in the foreground")
+        #expect(model.sessionPhotos.photos.allSatisfy { $0.preview == nil && $0.previewWasReleased })
+    }
 
     @Test func aBurstInTheBackgroundMakesNoPreviews() async {
         let previewer = RecordingPreviewer()

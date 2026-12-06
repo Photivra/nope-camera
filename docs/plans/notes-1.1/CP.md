@@ -288,6 +288,36 @@ From `int-1.1.0` at 70ea1f16. Items 1 to 5 and 7 to 10 of "What waits" are built
   comes while they run, so a change during a pass (for example a block ending while the rules
   wait on the backend) isn't missed until the next timed wake.
 
+### Review of the second part (2026-12-05)
+
+Fixed on this branch:
+
+- **A resume while the camera still stops.** The idle pause set its status, then turned the light
+  off and stopped the session. A touch, a watch or a Siri request in between started the camera,
+  and the pause's stop then arrived after that start: the camera was stopped while the status
+  said it ran. The stop is now kept in `CameraModel.idlePauseStop`, and `startSession()` waits
+  for it (`IdleRulesTests.aResumeWhileTheCameraStillStopsStartsItAfterTheStop`).
+- **Previews of frames that waited in the buffer.** Whether a burst frame's save makes a preview
+  was decided when the photo returned. With the deeper buffer, frames taken in the foreground and
+  saved after the app left it still got previews. It is now decided when the save starts, as for a
+  single photo (`CaptureQueueTests.aFrameWhoseSaveStartsInTheBackgroundGetsNoPreview`).
+- **The Lock Screen camera's buffer.** The buffer's bound is a share of the device's memory, but
+  the Lock Screen camera is an extension, whose memory limit is not the app's and is not
+  measured; a frame waiting in memory is lost if the system ends the extension. It keeps one
+  frame waiting there, as in 1.0.0 (`CameraModel.keepsOneBurstFrameWaiting`, set in
+  `App/NopeCaptureExtension/NopeCaptureExtension.swift`; device check 28 measures it).
+- **UI tests the plan lists.** `CameraPausedUITests` gains
+  `testNoPauseDuringABurstOrItsSaves` and `testNoPauseWhileCompareIsOpen` (two lines in
+  `scripts/ui-test-shards.txt`, estimated times).
+
+Not changed, for the record:
+
+- The Voice Control name "Resume" (string 245) is set with `accessibilityInputLabels`, which a
+  UI test can't read. It is checked by hand in device check 28 (`docs/TESTING.md`, "The idle
+  pause").
+- While the camera is paused under a sheet (Settings stays open for 3 minutes), the sheet's
+  controls work as before and the camera resumes with the next touch on the camera screen.
+
 ### Not built
 
 - **Item 6, the Save, Sign and Read-back signposts.** Accepted as an integrator hand-off, for after

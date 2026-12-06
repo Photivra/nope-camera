@@ -140,7 +140,9 @@
 2 2 NopeAppUITests/testHideTheControlsPageAtTheLargestTextSize 41e 44e
 5 2 NopeAppUITests/testHideTheControlsPageInNightMode 54e 55e
 5 2 NopeAppUITests/testHideTheControlsPageReadsInOrderAndOpensStartInCleanView 51e 49e
+2 3 NopeAppUITests/testNoPauseDuringABurstOrItsSaves 150e 150e
 2 3 NopeAppUITests/testNoPauseWhileAnAssistiveTechnologyRuns 50e 50e
+1 4 NopeAppUITests/testNoPauseWhileCompareIsOpen 150e 150e
 2 3 NopeAppUITests/testNoPauseWhileTheLightMeterIsOpen 120e 120e
 1 2 NopeAppUITests/testScrollingLayoutStillScrolls 36e 35e
 2 1 NopeAppUITests/testShortOrSidewaysDragBelowThePictureDoesNothing 30e 32e

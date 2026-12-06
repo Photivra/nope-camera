@@ -5315,6 +5315,17 @@ countdown; a burst, bracket, focus bracket, interval or astro series; a photo be
 or saved; the watch app in use; Compare or the Light Meter page open; VoiceOver or Switch
 Control running.
 
+## `CameraModel/idlePauseStop`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var idlePauseStop: Task<Void, Never>?
+```
+
+The idle pause's stop of the camera while it is under way, or `nil`: a start waits for
+it (`startSession()`), so the two reach the camera in order.
+
 ## `CameraModel/idleWasHeld`
 
 internal, declared in `Sources/NopeCore/CameraModel.swift`
@@ -5637,6 +5648,20 @@ once, so none outlasts the visit.
   - previewWasSkipped: Whether no preview was made because the save started while the
     app was in the background (issue #104): where previews are made at all, the viewer then
     says the preview wasn't kept.
+
+## `CameraModel/keepsOneBurstFrameWaiting`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var keepsOneBurstFrameWaiting: Bool
+```
+
+Whether a burst keeps only one frame waiting to be saved, as in 1.0.0
+(``SaveBufferPolicy/fewestFrames``), whatever the device's memory. The Lock Screen camera
+sets it: it runs as an extension, whose memory limit is not the app's and is not measured
+yet (device check 28), and a frame waiting in memory is lost if the system ends the
+extension.
 
 ## `CameraModel/keepsScreenForSeries`
 
@@ -14801,6 +14826,10 @@ Starts a frame's save after the save before it, and adds the frame to ``waiting`
   - captureDuration: How long the camera took to return it.
   - takenAt: When its request started.
   - model: The model, for the lens's distortion correction and the foreground.
+
+Whether the save makes a preview is decided when the save starts, not when the photo
+returned: a frame that waited in the buffer while the app left the foreground gets none
+(issue #104), as a single photo's save decides after its wait for its turn.
 
 ## `FrameRun/saved`
 
@@ -32983,14 +33012,15 @@ internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
 let ended: SaveEnded
 ```
 
-Whether the save has ended, so waiting for it doesn't wait.
+Whether the save has ended, so waiting for it doesn't wait, and whether it made no
+preview.
 
-## `PendingFrame/init(save:lens:takenAt:makesPreview:ended:)`
+## `PendingFrame/init(save:lens:takenAt:ended:)`
 
 internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
 
 ```swift
-init(save: Task<FrameSaveResult, Never>, lens: Lens, takenAt: Date, makesPreview: Bool, ended: SaveEnded)
+init(save: Task<FrameSaveResult, Never>, lens: Lens, takenAt: Date, ended: SaveEnded)
 ```
 
 Creates a pending frame.
@@ -32999,7 +33029,6 @@ Creates a pending frame.
   - save: The running save.
   - lens: The lens the frame was taken with.
   - takenAt: When the shutter took the frame.
-  - makesPreview: Whether the save makes a preview.
   - ended: Set when the save has ended.
 
 ## `PendingFrame/lens`
@@ -33011,17 +33040,6 @@ let lens: Lens
 ```
 
 The lens the frame was taken with.
-
-## `PendingFrame/makesPreview`
-
-internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
-
-```swift
-let makesPreview: Bool
-```
-
-Whether the save makes a preview: not when it started while the app was in the
-background (issue #104).
 
 ## `PendingFrame/save`
 
@@ -38996,7 +39014,9 @@ device's memory (`ProcessInfo.physicalMemory`), counting each frame's file and i
 RAW data. Storage bounds the run as before: no frame is taken unless it fits beside every frame
 not yet saved (`CameraModel.takeFrames`). When the buffer is full, the burst waits for the
 oldest frame's save; no frame is ever dropped. Once the system has said memory is low
-(``SaveQueue/isMemoryLow``), only ``fewestFrames`` may wait, as in 1.0.0.
+(``SaveQueue/isMemoryLow``), only ``fewestFrames`` may wait, as in 1.0.0; the same in the Lock
+Screen camera (``CameraModel/keepsOneBurstFrameWaiting``), an extension whose memory limit
+isn't measured yet.
 
 ## `SaveBufferPolicy/depth(frameBytes:physicalMemory:isMemoryLow:)`
 
@@ -39047,7 +39067,8 @@ internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
 @MainActor final class SaveEnded
 ```
 
-Whether a frame's save has ended (``PendingFrame/ended``), set on the main actor by the save.
+Whether a frame's save has ended (``PendingFrame/ended``), and whether it made no preview,
+set on the main actor by the save.
 
 ## `SaveEnded/init()`
 
@@ -39058,6 +39079,17 @@ nonisolated init()
 ```
 
 Creates a flag that isn't set.
+
+## `SaveEnded/previewWasSkipped`
+
+internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
+
+```swift
+@MainActor var previewWasSkipped: Bool
+```
+
+Whether the save made no preview because it started while the app was in the background
+(issue #104). Set when the save starts.
 
 ## `SaveEnded/value`
 

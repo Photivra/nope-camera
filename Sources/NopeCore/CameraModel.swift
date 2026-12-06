@@ -268,6 +268,10 @@ public final class CameraModel {
     /// its idle time from it (``PreviewRateRule``).
     @ObservationIgnored var lastActivityInstant: ContinuousClock.Instant
 
+    /// The idle pause's stop of the camera while it is under way, or `nil`: a start waits for
+    /// it (`startSession()`), so the two reach the camera in order.
+    @ObservationIgnored var idlePauseStop: Task<Void, Never>?
+
     /// Whether something blocked the idle pause, or the camera wasn't running, when the idle
     /// rules last ran: the end of either restarts the idle time (``applyIdleRules()``).
     @ObservationIgnored var idleWasHeld = false
@@ -301,6 +305,13 @@ public final class CameraModel {
     /// The device's memory, in bytes, which bounds how many burst frames may wait to be saved
     /// (``SaveBufferPolicy``). `ProcessInfo.physicalMemory` unless a test sets another.
     @ObservationIgnored var physicalMemory: UInt64 = ProcessInfo.processInfo.physicalMemory
+
+    /// Whether a burst keeps only one frame waiting to be saved, as in 1.0.0
+    /// (``SaveBufferPolicy/fewestFrames``), whatever the device's memory. The Lock Screen camera
+    /// sets it: it runs as an extension, whose memory limit is not the app's and is not measured
+    /// yet (device check 28), and a frame waiting in memory is lost if the system ends the
+    /// extension.
+    @ObservationIgnored public var keepsOneBurstFrameWaiting = false
 
     /// The device screen's long side, in pixels (`UIScreen.nativeBounds`), which the app sets: a
     /// burst's frames get previews of this size (``BurstPreviewSize``). `nil` until set: every
@@ -737,6 +748,9 @@ public final class CameraModel {
 
     /// Starts or reconfigures the camera for the selected lens, unless the device is too hot.
     func startSession() async {
+        // An idle pause still stopping the camera ends first; left out, its stop could arrive
+        // after this start and leave the camera stopped while the status says it runs.
+        if let stop = idlePauseStop { await stop.value }
         guard let lens = selectedLens else { return }
         guard !heatLevel.requiresPause else {
             sessionStatus = .pausedForHeat

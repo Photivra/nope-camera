@@ -484,7 +484,7 @@ extension CameraModel {
                 let depth = SaveBufferPolicy.depth(
                     frameBytes: Self.bufferBytes(of: photo, previewLongestSide: saver.makesPreviews ? run.previewPixelSize : nil),
                     physicalMemory: physicalMemory,
-                    isMemoryLow: saveQueue.isMemoryLow)
+                    isMemoryLow: saveQueue.isMemoryLow || keepsOneBurstFrameWaiting)
                 // Saves that have ended are recorded at once, so the saved count moves and a
                 // failed save stops the run; when the buffer is full, the run waits for the
                 // oldest frame's save.
@@ -614,7 +614,7 @@ extension CameraModel {
         case .success(let result):
             keepInSession(
                 (result.saved, result.preview), lens: frame.lens, takenAt: frame.takenAt,
-                previewWasSkipped: !frame.makesPreview)
+                previewWasSkipped: frame.ended.previewWasSkipped)
             if run.keepsNewestFiles { run.newest = result.files }
             run.saved.append(result.saved)
             tracker.recordSaved()
@@ -732,17 +732,22 @@ struct FrameRun {
     ///   - captureDuration: How long the camera took to return it.
     ///   - takenAt: When its request started.
     ///   - model: The model, for the lens's distortion correction and the foreground.
+    ///
+    /// Whether the save makes a preview is decided when the save starts, not when the photo
+    /// returned: a frame that waited in the buffer while the app left the foreground gets none
+    /// (issue #104), as a single photo's save decides after its wait for its turn.
     @MainActor
     mutating func save(_ photo: CapturedPhoto, captureDuration: Duration, takenAt: Date, model: CameraModel) {
         let previous = lastSave
         let distortionCorrection = model.distortionCorrection(of: photo)
-        let makesPreview = model.isInForeground
         let saver = saver
         let settings = settings
         let previewPixelSize = previewPixelSize
         let ended = SaveEnded()
         let save = Task { @MainActor in
             _ = await previous?.value
+            let makesPreview = model.isInForeground
+            ended.previewWasSkipped = !makesPreview
             let result = await CameraModel.saveResult(
                 photo, saver: saver, settings: settings, captureDuration: captureDuration,
                 distortionCorrection: distortionCorrection, makesPreview: makesPreview,
@@ -751,7 +756,7 @@ struct FrameRun {
             return result
         }
         lastSave = save
-        waiting.append(PendingFrame(save: save, lens: lens, takenAt: takenAt, makesPreview: makesPreview, ended: ended))
+        waiting.append(PendingFrame(save: save, lens: lens, takenAt: takenAt, ended: ended))
     }
 }
 
@@ -764,10 +769,8 @@ struct PendingFrame {
     let lens: Lens
     /// When the shutter took the frame.
     let takenAt: Date
-    /// Whether the save makes a preview: not when it started while the app was in the
-    /// background (issue #104).
-    let makesPreview: Bool
-    /// Whether the save has ended, so waiting for it doesn't wait.
+    /// Whether the save has ended, so waiting for it doesn't wait, and whether it made no
+    /// preview.
     let ended: SaveEnded
 
     /// Creates a pending frame.
@@ -776,25 +779,25 @@ struct PendingFrame {
     ///   - save: The running save.
     ///   - lens: The lens the frame was taken with.
     ///   - takenAt: When the shutter took the frame.
-    ///   - makesPreview: Whether the save makes a preview.
     ///   - ended: Set when the save has ended.
-    init(
-        save: Task<FrameSaveResult, Never>, lens: Lens, takenAt: Date,
-        makesPreview: Bool, ended: SaveEnded
-    ) {
+    init(save: Task<FrameSaveResult, Never>, lens: Lens, takenAt: Date, ended: SaveEnded) {
         self.save = save
         self.lens = lens
         self.takenAt = takenAt
-        self.makesPreview = makesPreview
         self.ended = ended
     }
 }
 
-/// Whether a frame's save has ended (``PendingFrame/ended``), set on the main actor by the save.
+/// Whether a frame's save has ended (``PendingFrame/ended``), and whether it made no preview,
+/// set on the main actor by the save.
 @MainActor
 final class SaveEnded {
     /// Whether the save has ended.
     var value = false
+
+    /// Whether the save made no preview because it started while the app was in the background
+    /// (issue #104). Set when the save starts.
+    var previewWasSkipped = false
 
     /// Creates a flag that isn't set.
     nonisolated init() {}

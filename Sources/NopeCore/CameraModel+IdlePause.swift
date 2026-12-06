@@ -186,10 +186,19 @@ extension CameraModel {
 
     /// Stops the camera for being idle. Only called while it runs: while it doesn't, the idle time
     /// doesn't run (``applyIdleRules()``).
+    ///
+    /// The stop is kept in ``idlePauseStop`` until it has ended, and every start waits for it
+    /// (`startSession()`): a touch or a request that resumes while the camera is still stopping
+    /// starts it after the stop, so the stop can never end the camera that the resume started.
     private func pauseForIdle() async {
         sessionStatus = .pausedWhileIdle
-        await light.cameraDidPause()
-        await backend.stopSession()
+        let stop = Task {
+            await light.cameraDidPause()
+            await backend.stopSession()
+        }
+        idlePauseStop = stop
+        await stop.value
+        idlePauseStop = nil
     }
 
     /// Resumes a camera paused for being idle, as ``IdlePause/resume(at:by:)`` says, and restarts
