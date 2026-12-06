@@ -130,8 +130,10 @@ extension NopeAppUITests {
     @MainActor
     func testFastShutterNoteLargestTextAndRightToLeft() throws {
         for (arguments, checksDynamicType) in [(Self.largestTextSize, true), (Self.rightToLeft, false)] {
-            let app = launchForFastShutter(manualControlsOn: true, arguments)
-            openSettings(app)
+            // Opened at launch on the row (issue #157); the other tests here open it by tapping.
+            let app = launchForFastShutter(
+                manualControlsOn: true, arguments + Self.settingsPageArguments("settings", row: "settings.fastShutter"))
+            XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 20))
             let row = settingsElement(app, "settings.fastShutter")
             XCTAssertTrue(row.label.hasSuffix(Self.fastShutterNote), row.label)
             // The audit's clipped-text check covers truncation of the note and the value.

@@ -247,11 +247,12 @@ extension NopeAppUITests {
 
     // MARK: - Dim After (issue #119)
 
-    /// Opens Settings and checks the Dim After row: right after Keep Screen On, 2 Minutes by
-    /// default, with its note and without the note for Never.
+    /// Checks the Dim After row of Settings, opened at launch on the row
+    /// (``dimAfterRowAtLaunch``): right after Keep Screen On, 2 Minutes by default, with its note
+    /// and without the note for Never.
     @MainActor @discardableResult
     func checkDimAfterRow(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
-        openSettingsScreen(app, file: file, line: line)
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 20), file: file, line: line)
         let keep = settingsElement(app, "settings.keepScreenOn")
         let row = settingsElement(app, "settings.dimAfter")
         XCTAssertTrue(row.exists, "Dim After is in Settings", file: file, line: line)
@@ -263,11 +264,16 @@ extension NopeAppUITests {
         return row
     }
 
+    /// The launch arguments that open Settings on its list at the Dim After row (issue #157). The
+    /// Dim After tests only need the row's state; the list and its Keep Screen On row beside Dim
+    /// After are opened by tapping in `testKeepScreenOnRow`.
+    static let dimAfterRowAtLaunch = settingsPageArguments("settings", row: "settings.dimAfter")
+
     @MainActor
     func testDimAfterRow() throws {
         for appearance in [XCUIDevice.Appearance.light, .dark] {
             useAppearance(appearance)
-            let app = launch("denied")
+            let app = launch("denied", extraArguments: Self.dimAfterRowAtLaunch)
             let row = checkDimAfterRow(app)
             XCTAssertTrue(self.row(row, shows: "2 Minutes"), "2 Minutes by default: \(row.debugDescription)")
             XCTAssertFalse(self.row(row, shows: "Never uses more battery"), "no Never note by default")
@@ -287,7 +293,7 @@ extension NopeAppUITests {
         }
         useAppearance(.light)
         // Night mode: red on black, with the Never note.
-        let night = launch("denied", extraArguments: Self.nightModeOn + ["-NopeSettings.dimAfter", "never"])
+        let night = launch("denied", extraArguments: Self.nightModeOn + ["-NopeSettings.dimAfter", "never"] + Self.dimAfterRowAtLaunch)
         let row = checkDimAfterRow(night)
         XCTAssertTrue(self.row(row, shows: dimAfterNeverNote), row.debugDescription)
         XCTAssertEqual(nonRedPixels(night, outside: .zero), 0)
@@ -297,8 +303,8 @@ extension NopeAppUITests {
     @MainActor
     func testDimAfterRowAtTheLargestTextSizeAndRightToLeft() throws {
         for arguments in [Self.largestTextSize, Self.rightToLeft] {
-            let app = launch("denied", extraArguments: arguments + ["-NopeSettings.dimAfter", "never"])
-            openSettingsScreen(app)
+            let app = launch("denied", extraArguments: arguments + ["-NopeSettings.dimAfter", "never"] + Self.dimAfterRowAtLaunch)
+            XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 20))
             // Dragged wholly into view, so no row is left cut at the list's edge for the audit.
             let row = settingsElement(app, "settings.dimAfter")
             for _ in 0..<30 where !(row.exists && row.isHittable) { app.swipeUp() }

@@ -330,6 +330,7 @@ struct NopeApp: App {
         // request, as if the scene weren't active (issue #136).
         .modifier(SimulatedSceneInactive.Override())
         .modifier(SimulatedHelp(settings: settings, model: model, presets: presets))  // UI tests: `-NopeSimulatedHelp <place>`
+        .environment(\.settingsAtLaunch, SimulatedSettingsPage.place)  // UI tests: `-NopeSimulatedSettingsPage <page>`
         #endif
         // The battery and Low Power Mode warnings follow the system's change notifications;
         // nothing polls (AGENTS.md, "Battery").

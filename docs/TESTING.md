@@ -2798,6 +2798,38 @@ The slowest are the tests that walk every Settings screen with an audit, the thr
 relaunch at each of nine text sizes, and the Settings row tests that audit in light, dark and
 Night Mode.
 
+#### Shorter UI test shards (issue #157)
+
+The cuts made from R14's measurements, each its own commit so that one that makes a test
+unreliable can be taken back alone. The timeouts, and the timing rules of "Timed readings and
+controls that end on their own", are unchanged.
+
+- **Waits.** `appears(timeout:)` (`UITestSupport.swift`) replaces `waitForExistence(timeout:)`:
+  it checks `exists` at once and then polls every 0.2 seconds against a deadline on the monotonic
+  clock, with the same timeout. Waits for an element to go away keep
+  `waitForNonExistence(timeout:)`, and an element that can go away by itself is still tapped
+  with `tapIfStillThere(_:)`.
+- **The settle before an audit.** `settle()` waits until two pictures of the screen half a second
+  apart are the same, with the three seconds it used to wait as its upper bound.
+- **Each state audited once.** The audit coverage table ("Audit coverage") lists every audit;
+  states that more than one test audited the same way are now audited by one.
+- **Settings opened at launch.** The Debug launch argument `-NopeSimulatedSettingsPage <page>`
+  opens Settings when the camera screen appears, on the list (`settings`) or on a page named by
+  the identifier of the row that opens it (`settings.formats`, `settings.details`, and so on);
+  `-NopeSimulatedSettingsRow <row identifier>` also scrolls to a row, as opening a search result
+  does (`settings.dimAfter` on the list, `settings.overlays.gridStyle` on Viewfinder Overlays).
+  An unknown value opens the camera and logs nothing (`SimulatedSettingsPage`,
+  `SettingsAtLaunch`). `launchOnSettingsPage(_:page:row:title:extraArguments:)` and
+  `settingsPageArguments(_:row:)` use them. The three tests that measure a text at each of nine
+  text sizes still relaunch at each size but no longer navigate to the page, and the Dim After,
+  Fast Shutter and Keep Night Mode After Astro row tests open on their row. Each page is still
+  opened by tapping in at least one test: Formats, HEIF and JPEG Copies, Details in Each Photo,
+  Accessibility, Honesty and About in the Settings audit tests (`auditSettingsScreens`),
+  Assistant Access in `AssistantAccessUITests`, Viewfinder Overlays in `OverlayUITests`, Fast
+  Shutter in `FastShutterScopeUITests`, and the other pages in their own tests, which don't use
+  the argument; the Settings list in every test that calls `openSettings` or
+  `openSettingsScreen`.
+
 #### The Simulator's push service on the runner
 
 In build 44075379089 UI tests failed on six jobs with a different timeout each ("Failed to

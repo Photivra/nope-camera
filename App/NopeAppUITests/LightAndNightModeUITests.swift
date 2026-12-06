@@ -211,13 +211,10 @@ extension NopeAppUITests {
         let labels = Self.measuredDynamicTypeLabels
         var previous: [String: CGFloat] = [:]
         for category in categories {
-            let app = launch(
-                "photosDenied",
+            // Opened at launch: the page is opened by tapping in the Settings audit tests.
+            let app = launchOnSettingsPage(
+                "photosDenied", page: "settings.details", title: "Details in Each Photo",
                 extraArguments: Self.nightModeOn + ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category])
-            XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
-            openSettings(app)
-            open(app, row: "Details in Each Photo")
-            XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5))
             for label in labels {
                 // "Location" is also the switch's title; the header is the first match, above it.
                 let text = app.staticTexts[label].firstMatch

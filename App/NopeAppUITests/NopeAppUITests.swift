@@ -270,6 +270,35 @@ final class NopeAppUITests: XCTestCase {
         return app
     }
 
+    /// The launch arguments that open Settings at launch on a page (`page`: `settings` for the
+    /// list, or the identifier of the row that opens the page), scrolled to a row if one is given
+    /// (`SimulatedSettingsPage`; issue #157). A test that only needs a page's state opens it this
+    /// way; each page is still opened by tapping in at least one test (docs/TESTING.md, "Audit
+    /// coverage").
+    static func settingsPageArguments(_ page: String, row: String? = nil) -> [String] {
+        ["-NopeSimulatedSettingsPage", page] + (row.map { ["-NopeSimulatedSettingsRow", $0] } ?? [])
+    }
+
+    /// Launches the app with Settings open on a page (``settingsPageArguments(_:row:)``) and waits
+    /// for the page's navigation title.
+    ///
+    /// - Parameters:
+    ///   - scenario: The simulated camera scenario.
+    ///   - page: `settings`, or the identifier of the row that opens the page.
+    ///   - row: The identifier of a row to scroll to, or `nil`.
+    ///   - title: The page's navigation title.
+    ///   - extraArguments: More launch arguments.
+    /// - Returns: The running app.
+    @MainActor
+    func launchOnSettingsPage(
+        _ scenario: String, page: String, row: String? = nil, title: String, extraArguments: [String] = [],
+        file: StaticString = #filePath, line: UInt = #line
+    ) -> XCUIApplication {
+        let app = launch(scenario, extraArguments: extraArguments + Self.settingsPageArguments(page, row: row))
+        XCTAssertTrue(app.navigationBars[title].appears(timeout: 20), "Settings didn't open on \(title)", file: file, line: line)
+        return app
+    }
+
     /// Any element whose accessibility label contains the text.
     @MainActor
     func element(_ app: XCUIApplication, containing text: String) -> XCUIElement {

@@ -50,11 +50,21 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
     }
 
-    /// Opens Settings and checks the Keep Night Mode After Astro row: right after Night Mode, off
-    /// by default, with its explanation.
+    /// The launch arguments that open Settings on its list at the Keep Night Mode After Astro row.
+    static let keepNightModeRowAtLaunch = settingsPageArguments("settings", row: "settings.keepNightModeAfterAstro")
+
+    /// Opens Settings, unless it was opened at launch on the row (``keepNightModeRowAtLaunch``),
+    /// and checks the Keep Night Mode After Astro row: right after Night Mode, off by default, with
+    /// its explanation.
     @MainActor
-    private func checkKeepNightModeRow(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
-        openSettings(app, file: file, line: line)
+    private func checkKeepNightModeRow(
+        _ app: XCUIApplication, openedAtLaunch: Bool = false, file: StaticString = #filePath, line: UInt = #line
+    ) -> XCUIElement {
+        if openedAtLaunch {
+            XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 20), file: file, line: line)
+        } else {
+            openSettings(app, file: file, line: line)
+        }
         let nightMode = settingsElement(app, "settings.nightMode")
         let row = settingsElement(app, "settings.keepNightModeAfterAstro")
         XCTAssertTrue(row.exists, "the row is shown where the device offers Astro", file: file, line: line)
@@ -105,13 +115,14 @@ extension NopeAppUITests {
 
     @MainActor
     func testKeepNightModeAfterAstroSettingAtTheLargestTextSizeAndRightToLeft() throws {
-        let large = launch("manual", extraArguments: Self.largestTextSize)
-        _ = checkKeepNightModeRow(large)
+        // Opened at launch on the row (issue #157); the other tests here open it by tapping.
+        let large = launch("manual", extraArguments: Self.largestTextSize + Self.keepNightModeRowAtLaunch)
+        _ = checkKeepNightModeRow(large, openedAtLaunch: true)
         try audit(large, afterScrolling: true, checksContrast: !isPad)
         large.terminate()
 
-        let rightToLeft = launch("manual", extraArguments: Self.rightToLeft)
-        _ = checkKeepNightModeRow(rightToLeft)
+        let rightToLeft = launch("manual", extraArguments: Self.rightToLeft + Self.keepNightModeRowAtLaunch)
+        _ = checkKeepNightModeRow(rightToLeft, openedAtLaunch: true)
         try audit(rightToLeft, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
     }
 

@@ -350,11 +350,13 @@ final class OverlayUITests: XCTestCase {
         var previous: CGFloat?
         var measured: [String] = []
         for category in categories {
+            // Opened at launch on the page, scrolled to Grid Style (issue #157): the page is opened
+            // by tapping in the other tests of this file.
             let app = launch("manual", [
                 "-NopeSettings.overlays.showsGrid", "YES", "-NopeSettings.overlays.gridStyle", "fourByFour",
                 "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category,
-            ])
-            openOverlaySettings(app)
+            ] + NopeAppUITests.settingsPageArguments("settings.overlays", row: "settings.overlays.gridStyle"))
+            XCTAssertTrue(app.navigationBars["Viewfinder Overlays"].appears(timeout: 20), category)
             let title = app.staticTexts["Grid Style"]
             let popover = app.popovers.firstMatch
             let page: XCUIElement = popover.exists ? popover : app

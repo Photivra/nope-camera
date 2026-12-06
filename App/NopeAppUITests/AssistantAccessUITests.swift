@@ -139,8 +139,10 @@ extension NopeAppUITests {
         ]
         var previous: CGFloat?
         for category in categories {
-            let app = launch("denied", extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category])
-            openAssistantAccessPage(app)
+            // Opened at launch: the page is opened by tapping in the other tests of this file.
+            let app = launchOnSettingsPage(
+                "denied", page: "settings.assistantAccess", title: "Assistant Access",
+                extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category])
             let row = settingsElement(app, "settings.assistantAccess.switch")
             XCTAssertTrue(row.exists, category)
             // The row's height: the title, the switch and the explanation, all growing.
