@@ -799,10 +799,20 @@ final class NopeAppUITests: XCTestCase {
         return issues
     }
 
-    /// Waits for animations to finish.
+    /// Waits for animations to finish: until two pictures of the screen half a second apart are
+    /// the same, for at most three seconds, the fixed wait it replaces (issue #157; docs/TESTING.md,
+    /// "Shorter UI test shards"). A screen that keeps moving, such as a live viewfinder, waits the
+    /// whole three seconds, as before.
     @MainActor
     func settle() {
-        _ = XCTWaiter().wait(for: [XCTestExpectation(description: "Animations finish")], timeout: 3)
+        // The first check only takes the picture, so each comparison is of two pictures half a
+        // second apart.
+        var last: Data?
+        waitUntil(timeout: .seconds(3), poll: .milliseconds(500)) {
+            let now = XCUIScreen.main.screenshot().pngRepresentation
+            defer { last = now }
+            return now == last
+        }
     }
 
     /// The Details in Each Photo texts (Choose Details before 1.0.0) the audit reports as
