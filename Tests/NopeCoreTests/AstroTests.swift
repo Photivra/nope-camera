@@ -364,6 +364,27 @@ struct AstroTests {
         #expect(savedCount(model) == 3)
     }
 
+    /// An astro run keeps one frame waiting to be saved, whatever the device's memory: only saving
+    /// and signing overlap its frames (plan 1.1.0, 3.56, part 5), so a stop leaves at most one save
+    /// to finish and the run never gets ahead of its saves.
+    @Test func anAstroRunKeepsOneFrameWaitingToBeSaved() async {
+        let library = GatedLibrary(gatedAdd: 1)
+        let (model, backend) = await makeModel(saver: CaptureQueueTests.saver(library))
+        model.physicalMemory = 64_000_000_000
+        await model.send(.astro(.setOn(true)))
+        await model.send(.astro(.setFrameCount(10)))
+        await model.send(.capture)
+        #expect(await waitUntilAsync { await library.isHolding })
+        for _ in 0..<5 { try? await Task.sleep(for: .milliseconds(10)) }
+        // Frame 1 saving, frame 2 waiting; no third frame until frame 1 is saved.
+        #expect(await backend.requests.count == 2)
+        await model.send(.astro(.stop))
+        await library.release()
+        await waitForRun(model)
+        #expect(model.astro.lastRun == BurstResult(end: .stopped, saved: 2))
+        #expect(await backend.requests.count == 2)
+    }
+
     @Test func turningOffStopsTheFrames() async {
         let (model, backend) = await makeModel()
         await model.send(.astro(.setOn(true)))
