@@ -644,10 +644,13 @@ final class NopeAppUITests: XCTestCase {
     ///   style is contrast-checked in the audit before scrolling), issues it can't tie to an
     ///   element, and issues on an element whose frame no longer matches the element found by
     ///   the same label now. Every other issue fails the test.
+    /// - Parameter measuredTexts: Texts whose "Text clipped" findings are skipped because the
+    ///   test measures them instead (their frames hold whole lines at the text size). Every other
+    ///   finding on them still fails.
     @MainActor
     func audit(
         _ app: XCUIApplication, afterScrolling: Bool = false, checksDynamicType: Bool = true,
-        checksContrast: Bool = true, file: StaticString = #filePath, line: UInt = #line
+        checksContrast: Bool = true, measuredTexts: [String] = [], file: StaticString = #filePath, line: UInt = #line
     ) throws {
         settle()
         // Issues are collected during the audit and judged after it, because querying the app from inside
@@ -659,6 +662,7 @@ final class NopeAppUITests: XCTestCase {
         let ignored = { (issue: XCUIAccessibilityAuditIssue) in
             (!checksDynamicType && issue.auditType == .dynamicType)
                 || (!checksContrast && issue.auditType == .contrast)
+                || (issue.auditType == .textClipped && measuredTexts.contains(issue.currentElement?.label ?? "\u{0}"))
                 || (!checksContrast && issue.auditType == .textClipped && issue.element == nil)
                 // iPad Settings in night mode, a sheet: at the largest size the audit reported an
                 // element-less Dynamic Type finding on the long Details in Each Photo list
@@ -2385,7 +2389,18 @@ final class NopeAppUITests: XCTestCase {
             chooseDrive(app, "Interval Shooting")
         }
         let row = astroSwitch(app, file: file, line: line)
-        if !isOn(row) { flipSwitch(row) }
+        if !isOn(row) {
+            flipSwitch(row)
+            // At the accessibility text sizes the switch and its explanation are one element, the
+            // switch at its top trailing corner, beside the name's first line: a tap in the
+            // element's middle misses it. The tap is placed in points from that corner, 40 in and
+            // 36 down, which is on the switch whether the element's frame is the row's or its
+            // content's (on iPad the row is wider, so a fraction of its width missed).
+            if !waitUntil(timeout: .seconds(2), { self.isOn(row) }) {
+                let width = row.frame.width
+                row.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: width - 40, dy: 36)).tap()
+            }
+        }
         XCTAssertTrue(waitUntil(timeout: .seconds(10)) { self.isOn(row) }, "the Astro switch is on", file: file, line: line)
         guard closesSheet else { return }
         let done = app.buttons["Done"]

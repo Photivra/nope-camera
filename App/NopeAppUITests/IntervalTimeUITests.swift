@@ -49,11 +49,12 @@ extension NopeAppUITests {
         try audit(app, checksDynamicType: false)
     }
 
-    /// Closes Interval Settings with its Done row, scrolling to it at the largest text sizes.
+    /// Closes Interval Settings with its Done row, scrolling to it at the largest text sizes,
+    /// below the options of issue #213.
     @MainActor
     private func closeIntervalSettings(_ app: XCUIApplication) {
         let done = app.buttons["Done"]
-        for _ in 0..<6 where !done.exists || !done.isHittable {
+        for _ in 0..<14 where !done.exists || !done.isHittable {
             app.collectionViews.firstMatch.swipeUp()
         }
         done.tap()

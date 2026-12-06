@@ -116,10 +116,15 @@ extension NopeAppUITests {
         XCTAssertTrue(element(app, containing: "Exposure Time in All").exists)
         // Below the Astro switch the estimate may start below the window (issue #214).
         let storage = element(app, containing: "Storage, at Most")
+        var scrolls = 0
         for _ in 0..<4 where !storage.exists || !storage.isHittable {
             app.swipeUp()
+            scrolls += 1
         }
         XCTAssertTrue(storage.exists)
+        // Back to the top, so no row is under the navigation bar's scroll edge for the audits.
+        for _ in 0..<scrolls { app.swipeDown() }
+        settle()
         // The natural-color viewfinder (white here) shows at the sheet's rounded top corners.
         XCTAssertEqual(nonRedPixels(app, outside: viewfinderFrame), 0, "the settings are red on black too")
         try auditVisibleElements(app, skipDynamicType: true)

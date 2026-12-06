@@ -76,7 +76,28 @@ on `plan-1.1.0`. The hand-offs to IV in `SE.md` and `CV.md` are done here.
   new rows.
 - **Release notes:** Check Storage Before Each Photo is new behavior, on by default: a series now
   stops before a photo that might not fit, where 1.0.0 failed the save.
-- **docs/api:** regenerated on this branch; regenerate again after merging.
+- **docs/api:** regenerated on this branch after merging 69544d54; regenerate again after merging.
+- **O** (`Sources/NopeUI/CaptureFeedback.swift:349`): since 69544d54, DocC warns that
+  `PhotosOpenStatus` doesn't exist at `/NopeUI/PhotosNotOpenedMessage`, and
+  `scripts/check-docs.sh` fails on the warning. docs/api here was exported by hand with
+  `scripts/docs_tool.py`.
+
+## UI test changes
+
+- `testIntervalStartIsDisabledWhileAstroIsOn` is replaced by
+  `testTheAstroSwitchReplacesTheIntervalRows` and `testTheAstroSwitchIsDisabledWhileTheFramesRun`;
+  new: the three tests in `IntervalOptionsUITests.swift`. The shard list is updated.
+- `testDriveStripFadesTowardHiddenWords`: with the Astro word gone, the strip fits the iPhone
+  without scrolling; the test then checks that every word fits and returns.
+- `testIntervalOptionsAtTheLargestTextSizeNightModeAndRightToLeft`: at the largest size the audit
+  reports the Astro switch's name and explanation, the sheet's first row, as clipped while the
+  recordings show them whole; those findings are skipped (`audit(_:measuredTexts:)`) and the two
+  texts measured. The same on iPhone for the "In This Sheet" header at the default size, in
+  both tests of the options: a screenshot at the audit shows it whole above Show Estimate.
+- `testKeepNightModeAfterAstroSetting` fails when it runs right after
+  `testIntervalTimeCardRunsAndStops` (the switch doesn't flip; on iPad the row isn't found), and
+  passes alone or after another test. The same pair fails on int-1.1.0 at 69544d54, so it is
+  not from this branch. Both are in iPhone shard 5 and iPad shard 1, so CI can meet it there.
 
 ## Choices to confirm
 
