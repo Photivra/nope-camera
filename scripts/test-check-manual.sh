@@ -87,7 +87,8 @@ write("manual/gates.json", json.dumps({
 write("manual/facts.json", json.dumps({
     "x.default": {"text": "Off", "compare": "A new NopeSettings()'s value"}}, indent=2))
 write("manual/shots.json", json.dumps({"devices": {"iphone": "A Simulator"}, "shots": {
-    "pic": {"device": "iphone", "state": "The camera", "crop": "The status line"}}}, indent=2))
+    "pic": {"device": "iphone", "state": "The camera", "crop": "The status line", "shows": ["Photo Format"]}}}, indent=2))
+write("App/NopeAppUITests/ManualShotsUITests.swift", "extension BetaUITests {\n    func testManualShotPic() {}\n}\n")
 write("manual/settings.json", json.dumps({"settings.formats": {"title": "Formats", "place": "Photos"}}, indent=2))
 write("manual/released-ids.txt", "# Released identifiers.\nalpha\nalpha#how\n")
 png, heic = b"png bytes", b"heic bytes"
@@ -391,7 +392,16 @@ expect fail "the release check with a link to a topic that is only planned" "lin
 
 # Pictures (11.3).
 expect fail "a picture not in shots.json" "is not in manual/shots.json" "sub $alpha '(shot:pic)' '(shot:other)'"
-expect fail "a picture of shots.json used by no topic" "is used by no topic" "json_set manual/shots.json 'd[\"shots\"][\"spare\"] = d[\"shots\"][\"pic\"]'"
+expect pass "a picture of shots.json used by no topic yet, before the release" "is used by no topic yet" "json_set manual/shots.json 'd[\"shots\"][\"spare\"] = d[\"shots\"][\"pic\"]' && printf '    func testManualShotSpare() {}\n' >>App/NopeAppUITests/ManualShotsUITests.swift"
+expect fail "the release check with a picture of shots.json used by no topic" "is used by no topic" "json_set manual/shots.json 'd[\"shots\"][\"spare\"] = d[\"shots\"][\"pic\"]' && printf '    func testManualShotSpare() {}\n' >>App/NopeAppUITests/ManualShotsUITests.swift" --release
+expect fail "a picture without shows" "needs \"shows\"" "json_set manual/shots.json 'del d[\"shots\"][\"pic\"][\"shows\"]'"
+expect fail "a picture whose shows is empty" "needs \"shows\"" "json_set manual/shots.json 'd[\"shots\"][\"pic\"][\"shows\"] = []'"
+expect fail "a picture whose shows holds an empty name" "needs \"shows\"" "json_set manual/shots.json 'd[\"shots\"][\"pic\"][\"shows\"] = [\" \"]'"
+expect pass "a picture with whole and its reason" "" "json_set manual/shots.json 'd[\"shots\"][\"pic\"][\"whole\"] = \"The topic is about the whole screen\"'"
+expect fail "a picture whose whole gives no reason" "is the reason in words" "json_set manual/shots.json 'd[\"shots\"][\"pic\"][\"whole\"] = True'"
+expect fail "a picture with an unknown key" "unknown key(s) wide" "json_set manual/shots.json 'd[\"shots\"][\"pic\"][\"wide\"] = 1'"
+expect fail "a picture with no picture test" "has no test testManualShotPic" "printf 'extension BetaUITests {}\n' >App/NopeAppUITests/ManualShotsUITests.swift"
+expect fail "a watch picture whose test is in the iPhone file" "has no test testManualShotPic in App/NopeWatchUITests/ManualShotsWatchUITests.swift" "json_set manual/shots.json 'd[\"devices\"][\"watch\"] = \"A watch\"; d[\"shots\"][\"pic\"][\"device\"] = \"watch\"'"
 expect fail "a picture without a caption" "needs its caption on the next line" "sub $alpha \$'   The status line.\\n' ''"
 expect fail "alternative text too short" "alternative text has" "sub $alpha '![The top of the camera, with the status line across it.]' '![Camera.]'"
 expect fail "alternative text the same as the caption" "are the same" "sub $alpha '   The status line.' '   The top of the camera, with the status line across it.'"

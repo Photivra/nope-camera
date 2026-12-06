@@ -5,53 +5,514 @@
   },
   "settings": "English (U.S.), the default text size, the dark appearance, the Standard theme, the status bar at a fixed time with a full battery, the simulated viewfinder showing the store's still (-NopeSimulatedViewfinderImage)",
   "shots": {
-    "camera-format-status": {
-      "device": "iphone",
-      "state": "The camera with default settings, on the main lens",
-      "crop": "The status line at the top of the camera, full width",
-      "topic": "shoot-raw"
-    },
-    "watch-ready": {
-      "device": "watch",
-      "state": "The watch app with the simulated phone's camera ready (-NopeSimulatedPhone)",
-      "crop": "The whole watch screen",
-      "topic": "watch-remote"
-    },
     "camera-shutter-row": {
       "device": "iphone",
       "state": "The camera with default settings, before the first photo since the app opened (Open Photos in the last photo's place)",
       "crop": "The shutter row at the bottom of the camera, full width",
-      "topic": "take-a-photo"
+      "topic": "take-a-photo",
+      "shows": [
+        "Take Photo",
+        "quickMenuButton",
+        "openPhotos"
+      ]
+    },
+    "camera-whole-screen": {
+      "device": "iphone",
+      "state": "The camera with default settings, on the main lens",
+      "crop": "The whole screen",
+      "topic": "camera-screen",
+      "shows": [
+        "Photo Format",
+        "Wide",
+        "Take Photo",
+        "quickMenuButton"
+      ],
+      "whole": "The topic is about the whole camera screen"
+    },
+    "camera-format-status": {
+      "device": "iphone",
+      "state": "The camera with default settings, on the main lens",
+      "crop": "The status line at the top of the camera, full width",
+      "topic": "shoot-raw",
+      "shows": [
+        "Photo Format",
+        "FormatStatus.raw"
+      ]
+    },
+    "formats-raw-heif": {
+      "device": "iphone",
+      "state": "The Formats sheet, opened from the status line, with RAW and HEIF on",
+      "crop": "The RAW and HEIF rows of the sheet, full width",
+      "topic": "save-copies",
+      "shows": [
+        "RAW (DNG)",
+        "HEIF"
+      ]
+    },
+    "camera-processed-marker": {
+      "device": "iphone",
+      "state": "The camera on a simulated lens without RAW",
+      "crop": "The status line with the Processed marker, full width",
+      "topic": "processed-marker",
+      "shows": [
+        "Photo Format",
+        "FormatStatus.processedMarker"
+      ]
     },
     "camera-lens-row": {
       "device": "iphone",
       "state": "The camera with default settings, on the main lens",
       "crop": "The lens row under the picture: Manual Controls, the lens buttons and Switch Camera",
-      "topic": "lenses"
+      "topic": "lenses",
+      "shows": [
+        "ManualControlsButton",
+        "Wide",
+        "Switch Camera"
+      ]
     },
     "camera-focus-lock": {
       "device": "iphone",
       "state": "The camera with default settings, just after a tap on the picture",
       "crop": "The part of the picture around the focus square, with Lock under it",
-      "topic": "focus-and-exposure"
+      "topic": "focus-and-exposure",
+      "shows": [
+        "Lock Focus and Exposure"
+      ]
+    },
+    "camera-close-up-hint": {
+      "device": "iphone",
+      "state": "The camera with the subject too close to focus (simulated)",
+      "crop": "The Close-Up hint over the picture, full width",
+      "topic": "focus-aids",
+      "shows": [
+        "About Close-Up Focus",
+        "Switch to Ultra Wide",
+        "Dismiss"
+      ]
+    },
+    "camera-focus-peaking": {
+      "device": "iphone",
+      "state": "The camera with Focus Peaking on, over the simulated picture (the overlay measures the simulated frame, so the still is not used)",
+      "crop": "The picture",
+      "topic": "focus-peaking",
+      "shows": [
+        "Viewfinder"
+      ],
+      "whole": "The highlights are on the whole picture; the crop is the picture without the controls"
+    },
+    "camera-grid-level": {
+      "device": "iphone",
+      "state": "The camera with the grid and the level on, the phone tilted 5 degrees (simulated)",
+      "crop": "The middle of the picture with the grid and the level, full width",
+      "topic": "grid-and-level",
+      "shows": [
+        "Level"
+      ]
+    },
+    "camera-level-up": {
+      "device": "iphone",
+      "state": "The camera with the level on, the phone pointing straight up (simulated)",
+      "crop": "The level in the middle of the picture, full width",
+      "topic": "grid-and-level",
+      "shows": [
+        "Level"
+      ]
+    },
+    "camera-histogram-readout": {
+      "device": "iphone",
+      "state": "The camera with Manual Controls, the histogram and the live readout on, over the simulated picture (the histogram measures the simulated frame, so the still is not used)",
+      "crop": "The histogram and the readout, full width",
+      "topic": "histogram-and-readout",
+      "shows": [
+        "Histogram",
+        "Live Camera Readout"
+      ]
+    },
+    "camera-fast-shutter-pill": {
+      "device": "iphone",
+      "state": "The camera with Fast Shutter set to Freeze Motion",
+      "crop": "The status line with the Fast Shutter pill, full width",
+      "topic": "fast-shutter",
+      "shows": [
+        "Photo Format",
+        "Fast Shutter"
+      ]
+    },
+    "quick-menu-flash-light": {
+      "device": "iphone",
+      "state": "The camera with Q open, on a simulated lens with a flash and a light",
+      "crop": "Q's Flash and Light tiles, full width",
+      "topic": "flash-and-light",
+      "shows": [
+        "quick.flash",
+        "quick.light"
+      ]
+    },
+    "camera-manual-controls-row": {
+      "device": "iphone",
+      "state": "The camera with Manual Controls on",
+      "crop": "The lens row with Manual Controls on and the readout row, full width",
+      "topic": "manual-controls",
+      "shows": [
+        "ManualControlsButton",
+        "ISO",
+        "Shutter",
+        "Focus",
+        "White Balance"
+      ]
+    },
+    "manual-shutter-dial": {
+      "device": "iphone",
+      "state": "The camera with Manual Controls on and the Shutter dial open",
+      "crop": "The Shutter readout and its dial, full width",
+      "topic": "manual-controls",
+      "shows": [
+        "Shutter",
+        "Decrease",
+        "Increase",
+        "Auto"
+      ]
+    },
+    "manual-focus-dial": {
+      "device": "iphone",
+      "state": "The camera with Manual Controls and Magnify on, and the Focus dial open",
+      "crop": "The Focus readout and its dial, full width",
+      "topic": "manual-focus-wb",
+      "shows": [
+        "Focus",
+        "Decrease",
+        "Increase",
+        "Auto"
+      ]
+    },
+    "pro-tools-sheet": {
+      "device": "iphone",
+      "state": "Pro Tools open from the More Manual Controls menu, with Manual Controls on",
+      "crop": "The sheet from its title to its first rows",
+      "topic": "pro-tools",
+      "shows": [
+        "Pro Tools"
+      ],
+      "whole": "The sheet is the subject: its rows are what the topic describes"
+    },
+    "camera-light-meter-scale": {
+      "device": "iphone",
+      "state": "The camera with Manual Controls on and ISO set by hand, with a simulated reading",
+      "crop": "The meter scale under the readouts, full width",
+      "topic": "light-meter",
+      "shows": [
+        "meterScale",
+        "ISO"
+      ]
+    },
+    "light-meter-sheet": {
+      "device": "iphone",
+      "state": "The Light Meter sheet, from Pro Tools, with a simulated reading",
+      "crop": "The reading and Hold, full width",
+      "topic": "light-meter",
+      "shows": [
+        "lightMeterReading",
+        "lightMeterHold"
+      ]
+    },
+    "camera-timer-mode": {
+      "device": "iphone",
+      "state": "The camera with Timer chosen in the mode row",
+      "crop": "The mode row and the shutter row, full width",
+      "topic": "self-timer",
+      "shows": [
+        "Timer",
+        "Take Photo"
+      ]
+    },
+    "camera-timer-countdown": {
+      "device": "iphone",
+      "state": "The camera counting down a 10-second timer",
+      "crop": "The countdown and Cancel Timer, full width",
+      "topic": "self-timer",
+      "shows": [
+        "Cancel Timer"
+      ]
+    },
+    "camera-burst-count": {
+      "device": "iphone",
+      "state": "The camera taking a burst (simulated, 0.4 seconds a photo)",
+      "crop": "The burst's count and Stop Burst, full width",
+      "topic": "burst",
+      "shows": [
+        "Stop Burst"
+      ]
+    },
+    "bracket-settings": {
+      "device": "iphone",
+      "state": "Bracket Settings, opened from the Bracket card",
+      "crop": "The sheet from its title to its first rows",
+      "topic": "bracketing",
+      "shows": [
+        "Bracket Settings",
+        "Frames"
+      ],
+      "whole": "The sheet is the subject: its rows are what the topic describes"
+    },
+    "camera-interval-card": {
+      "device": "iphone",
+      "state": "The camera taking an interval series, the screen brightened",
+      "crop": "The running card with Stop, full width",
+      "topic": "interval",
+      "shows": [
+        "Stop"
+      ]
+    },
+    "astro-settings": {
+      "device": "iphone",
+      "state": "Interval Shooting opened from the mode row, with Astro on",
+      "crop": "The sheet from its title to the Astro switch",
+      "topic": "astro",
+      "shows": [
+        "Interval Shooting",
+        "IntervalAstroSwitch"
+      ],
+      "whole": "The sheet is the subject: its settings are what the topic describes"
+    },
+    "comparison-split": {
+      "device": "iphone",
+      "state": "The comparison view after a comparison photo, in Split",
+      "crop": "The comparison view",
+      "topic": "compare",
+      "shows": [
+        "ComparisonPicture",
+        "Split"
+      ],
+      "whole": "The comparison view is the subject: both pictures and the divider"
+    },
+    "camera-last-photo": {
+      "device": "iphone",
+      "state": "The camera just after a photo is saved, signing on",
+      "crop": "The Last Photo spot beside the shutter, full width",
+      "topic": "last-photo",
+      "shows": [
+        "Last Photo",
+        "Take Photo"
+      ]
+    },
+    "viewer-bar": {
+      "device": "iphone",
+      "state": "The viewer, opened from Last Photo after a photo",
+      "crop": "The viewer's bar: Close, Photo Details and Open in Photos, full width",
+      "topic": "last-photo",
+      "shows": [
+        "Close",
+        "Photo Details",
+        "Open in Photos"
+      ]
+    },
+    "photo-details-summary": {
+      "device": "iphone",
+      "state": "What's in This Photo for a photo just taken",
+      "crop": "The title and the summary rows at the top of the sheet, full width",
+      "topic": "whats-in-this-photo",
+      "shows": [
+        "PhotoDetails.summary"
+      ]
+    },
+    "share-copy-summary": {
+      "device": "iphone",
+      "state": "Share in the viewer, with When Sharing set to Without Optional Details and a photo that keeps its details",
+      "crop": "The summary of the copy, from its title to its first rows, full width",
+      "topic": "share-a-copy",
+      "shows": [
+        "share.summary.title",
+        "share.summary.location"
+      ]
+    },
+    "details-in-each-photo-top": {
+      "device": "iphone",
+      "state": "Settings, Details in Each Photo, with default settings",
+      "crop": "The page's title, Remove All Optional Details and the first switches, full width",
+      "topic": "details-in-each-photo",
+      "shows": [
+        "Remove All Optional Details"
+      ]
+    },
+    "camera-not-signed": {
+      "device": "iphone",
+      "state": "The camera after a photo whose signature could not be created (simulated), signing on",
+      "crop": "The Not Signed chip over the picture, full width",
+      "topic": "not-signed",
+      "shows": [
+        "Not Signed"
+      ]
+    },
+    "camera-warning-storage": {
+      "device": "iphone",
+      "state": "The camera with storage low (simulated), the Storage Low chip pressed",
+      "crop": "The chip and its explanation, full width",
+      "topic": "warnings",
+      "shows": [
+        "Storage Low"
+      ]
+    },
+    "camera-photo-not-saved": {
+      "device": "iphone",
+      "state": "The camera after a photo the app may not add to Photos (simulated)",
+      "crop": "The message on the camera, full width",
+      "topic": "photo-not-saved",
+      "shows": [
+        "Not saved: nope. isn't allowed to add photos. You can allow it in the Settings app."
+      ]
+    },
+    "camera-access-declined": {
+      "device": "iphone",
+      "state": "The app with camera access declined",
+      "crop": "The screen's title and Open Settings, full width",
+      "topic": "camera-access",
+      "shows": [
+        "Camera Access Is Off",
+        "Open Settings"
+      ]
     },
     "camera-clean-view": {
       "device": "iphone",
       "state": "The camera in clean view (Q, then Hide Controls), default settings, on the main lens",
       "crop": "The bottom of the camera: the shutter and the Show Controls button beside it, full width",
-      "topic": "clean-view"
+      "topic": "clean-view",
+      "shows": [
+        "Take Photo",
+        "Show Controls"
+      ]
     },
     "quick-menu-panel": {
       "device": "iphone",
       "state": "The camera with default settings and Q open",
       "crop": "Q's panel: its tiles and its foot with Hide Controls and Settings",
-      "topic": "quick-menu"
+      "topic": "quick-menu",
+      "shows": [
+        "quick.hideControls",
+        "Settings"
+      ],
+      "whole": "Q's panel is the subject: every tile and its foot"
     },
     "camera-night-mode": {
       "device": "iphone",
       "state": "The camera with Night Mode on, default settings otherwise, Red Viewfinder off",
       "crop": "The lens row, the shutter row and Q's button, full width",
-      "topic": "night-mode"
+      "topic": "night-mode",
+      "shows": [
+        "ManualControlsButton",
+        "Take Photo",
+        "quickMenuButton"
+      ]
+    },
+    "appearance-sheet": {
+      "device": "iphone",
+      "state": "The Appearance sheet, opened from Q, with the Standard theme",
+      "crop": "The sheet",
+      "topic": "appearance",
+      "shows": [
+        "appearance.theme.standard",
+        "appearance.theme.custom"
+      ],
+      "whole": "The sheet is the subject: its themes are what the topic describes"
+    },
+    "presets-page": {
+      "device": "iphone",
+      "state": "Settings, Presets, with one preset saved as Selfie",
+      "crop": "The saved preset and Save Current Settings, full width",
+      "topic": "presets",
+      "shows": [
+        "Save Current Settings"
+      ]
+    },
+    "settings-search-result": {
+      "device": "iphone",
+      "state": "Settings searched for gps",
+      "crop": "The search field and the result, full width",
+      "topic": "find-a-setting",
+      "shows": [
+        "settings.search.settings.details.location"
+      ]
+    },
+    "shooting-modes-page": {
+      "device": "iphone",
+      "state": "Settings, Shooting Modes, with default settings",
+      "crop": "Single and the first switches, full width",
+      "topic": "shooting-modes",
+      "shows": [
+        "settings.shootingModes.single",
+        "settings.shootingModes.burst"
+      ]
+    },
+    "lock-screen-notice": {
+      "device": "iphone",
+      "state": "Settings after a change the Lock Screen camera did not receive (simulated)",
+      "crop": "The notice with Try Again, full width",
+      "topic": "lock-screen-settings",
+      "shows": [
+        "lockScreenCopyNoticeMessage",
+        "lockScreenCopyTryAgain"
+      ]
+    },
+    "watch-ready": {
+      "device": "watch",
+      "state": "The watch app with the simulated phone's camera ready (-NopeSimulatedPhone)",
+      "crop": "The whole watch screen",
+      "topic": "watch-remote",
+      "shows": [
+        "WatchStatus",
+        "WatchShutter"
+      ],
+      "whole": "The watch screen is small: the whole screen is the subject"
+    },
+    "watch-delay": {
+      "device": "watch",
+      "state": "The watch app's Delay list, with the simulated phone's camera ready",
+      "crop": "The whole watch screen",
+      "topic": "watch-remote",
+      "shows": [
+        "3 seconds"
+      ],
+      "whole": "The watch screen is small: the whole screen is the subject"
+    },
+    "watch-last-result": {
+      "device": "watch",
+      "state": "The watch app after a photo saved unsigned with Sign Each Photo off (simulated phone)",
+      "crop": "The whole watch screen",
+      "topic": "watch-remote",
+      "shows": [
+        "WatchResult"
+      ],
+      "whole": "The watch screen is small: the whole screen is the subject"
+    },
+    "watch-burst-start": {
+      "device": "watch",
+      "state": "The watch app with the phone's camera in Burst (simulated phone)",
+      "crop": "The whole watch screen",
+      "topic": "watch-burst",
+      "shows": [
+        "WatchStatus",
+        "WatchShutter"
+      ],
+      "whole": "The watch screen is small: the whole screen is the subject"
+    },
+    "watch-status-unreachable": {
+      "device": "watch",
+      "state": "The watch app when the phone can't be reached (simulated phone)",
+      "crop": "The whole watch screen",
+      "topic": "watch-status",
+      "shows": [
+        "WatchStatus"
+      ],
+      "whole": "The watch screen is small: the whole screen is the subject"
+    },
+    "watch-status-unavailable": {
+      "device": "watch",
+      "state": "The watch app when the phone's camera isn't open (simulated phone)",
+      "crop": "The whole watch screen",
+      "topic": "watch-status",
+      "shows": [
+        "WatchStatus"
+      ],
+      "whole": "The watch screen is small: the whole screen is the subject"
     }
   }
 }

@@ -234,8 +234,12 @@ What `check-manual.sh` fails on:
 - **Gates.** A gate with no state or no decision named; a topic or part whose gate was dropped and
   that is still there. A topic or part whose gate is `pending` is checked as written but left out
   of every output, and its interface names, settings and tests are not looked up until it ships.
-- **Pictures.** A `shot:` not in `shots.json`; a picture of `shots.json` used by no topic or by
-  two; alternative text that is not 20 to 250 characters, says "screenshot" or equals its caption;
+- **Pictures.** A `shot:` not in `shots.json`; a picture used by two topics (used by none: only
+  with `--release`, since a topic's step is written after its picture is listed); a picture of
+  `shots.json` without `shows` (a list of the identifiers of the controls its step names), with a
+  `whole` that is not a reason in words, with an unknown key, or with no test
+  `testManualShot<Name>` (its name in camel case) in `ManualShotsUITests.swift`, or
+  `ManualShotsWatchUITests.swift` for the watch; alternative text that is not 20 to 250 characters, says "screenshot" or equals its caption;
   a captured file whose SHA-256 is not the one in `manual/shots/manifest.json`, or a manifest
   entry without its crop in whole pixels; a `settings.json` entry missing for a setting in the
   output, or one that is no `SettingsID` or is named by no topic; an app picture
@@ -261,6 +265,49 @@ At a release, `scripts/build-manual.py --record-released` runs the release check
 passes, adds every topic id and heading anchor of the output to `manual/released-ids.txt`; from
 then on the check keeps them from changing. `build-manual.py` runs Python isolated (`-I`), as the
 check does.
+
+### The manual's pictures
+
+Each picture of `manual/shots.json` is taken by one UI test (`docs/design/manual-1.1.md`,
+sections 11.2 and 20.5): `App/NopeAppUITests/ManualShotsUITests.swift` for the iPhone and
+`App/NopeWatchUITests/ManualShotsWatchUITests.swift` for the watch, a test named
+`testManualShot` plus the picture's name in camel case. Each test reaches the screen the way the
+topic's steps say and checks the three rules of 20.5 before it attaches anything:
+
+1. **The point is in the picture.** Every element of the entry's `shows` exists, and its frame
+   lies wholly inside the crop. An entry of `shows` is what the test looks the element up by: its
+   accessibility identifier, or its label where it has none.
+2. **Cropped to the point.** The crop is at most 45% of the screen's height, unless the entry has
+   `whole`, the reason in words that the subject is the screen or most of it.
+3. **At a size to read.** The crop is no wider than the screen, and each control of `shows`
+   (a button, switch, slider or cell) is at least 44 points in each direction inside the crop.
+   A text is not measured: it is drawn at the app's own size.
+
+The test then attaches the screen as `manual-shot.<name>.png` and the crop, the screen's size in
+points, `shows` and `whole` as `manual-shot.<name>.json`. The tests run in the UI test shards, so
+each run proves every pictured screen is still reached as the manual says. The tests' `shows` and
+`whole` must equal `shots.json`'s; the capture script fails when they differ.
+
+```sh
+scripts/capture-manual-shots.sh --dry-run --out /tmp/shots          # run, check, write nothing
+scripts/capture-manual-shots.sh --only camera-lens-row --out /tmp/shots  # a trial, outside the repository
+scripts/capture-manual-shots.sh                                     # the release set, into the repository
+```
+
+`scripts/capture-manual-shots.sh` builds the app for testing, sets the Simulator to the capture
+settings of `shots.json` (the dark appearance, the default text size, the status bar at 9:41
+with a full battery), runs the picture tests, exports the attachments from the result bundle,
+crops each picture, removes its metadata (only the image and its color profile are kept), and
+writes the lossless PNG to `manual/shots/`, the app's HEIC (with `sips`, 780 pixels wide for a
+full-width iPhone crop, never enlarged) to `Sources/NopeUI/Resources/Manual/images/`, their
+SHA-256 and crop to `manual/shots/manifest.json`, and `review.html` (each picture at the size the
+reader draws it, with its step's crop, state and topic, for the look of 20.5, rule 4) beside its
+work files, not in the repository. `--out DIR` writes the same folders under `DIR` instead, for a
+trial. `--still PATH` is the store's still for the viewfinder (`-NopeSimulatedViewfinderImage`,
+the store screenshots' argument); without it the pictures show the simulated gray picture and
+the script says so. The pictures of focus peaking and the histogram never use the still, since
+those overlays measure the simulated frame. Run it at integration on an idle Mac, after the last
+change to a pictured screen, then `scripts/check-manual.sh`.
 
 ### Help in the app
 
