@@ -449,6 +449,35 @@ enum NopeColor {
         return drawn.theme.isStandard ? nil : Color(drawn.palette.background)
     }
 
+    /// The system's grouped page color (`systemGroupedBackground`: `#F2F2F7` in the light
+    /// appearance; black, or `#1C1C1E` in a sheet or popover, in the dark one). Drawn under
+    /// Settings over the camera, whose iPad popover is otherwise translucent (issue #142). Used
+    /// with Standard only: a theme and night mode draw their own page (``page``). Not in
+    /// tokens.md's tables; described there under "Disabled controls". Black on watchOS, which has
+    /// no grouped colors and no settings pages.
+    static var systemGroupedPage: Color {
+        #if os(watchOS)
+        .black
+        #else
+        Color(uiColor: .systemGroupedBackground)
+        #endif
+    }
+
+    /// The system's grouped row color (`secondarySystemGroupedBackground`: white in the light
+    /// appearance; `#1C1C1E`, or `#2C2C2E` in a sheet or popover, in the dark one): the rows of
+    /// ``NopeForm`` and ``NopeList`` where they are drawn opaque (``NightModeRowBackground``).
+    /// One of the grounds a disabled row's name is worked out on
+    /// (`NopeThemePalette.systemRowGrounds(isDark:increaseContrast:)`). Not in tokens.md's
+    /// tables; described there under "Disabled controls". A dark gray on watchOS, which has no
+    /// grouped colors and no settings pages.
+    static var systemGroupedRow: Color {
+        #if os(watchOS)
+        Color(.sRGB, white: 0x1C / 255)
+        #else
+        Color(uiColor: .secondarySystemGroupedBackground)
+        #endif
+    }
+
     /// Themed. The system's label color: the fill of the prominent button on the screens that
     /// follow the system's light or dark setting (first run, the guide, camera access declined).
     /// Its words are ``primaryActionLabel``.
@@ -529,8 +558,8 @@ enum NopeColor {
     /// The color of a disabled settings row's name: in night mode and in a theme other than
     /// Standard, ``disabledLabel(isNightMode:increaseContrast:)``; with Standard outside night
     /// mode, where the app keeps the system's rows, the light and dark pair worked out on those
-    /// rows (``NopeThemePalette/systemRowDisabledLabel(isDark:increaseContrast:)``): `#878787`
-    /// light and `#787878` dark, `#6B6B6B` and `#969696` with Increase Contrast.
+    /// rows (`NopeThemePalette.systemRowDisabledLabel(isDark:increaseContrast:)`): `#878787`
+    /// light and `#787878` dark, `#666666` and `#A1A1A1` with Increase Contrast.
     ///
     /// - Parameters:
     ///   - isNightMode: Whether night mode is on.

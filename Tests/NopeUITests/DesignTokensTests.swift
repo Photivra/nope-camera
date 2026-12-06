@@ -637,7 +637,7 @@ struct NopeControlAppearanceTests {
         #expect(NopeThemeState.drawn.theme == .standard)
         #expect(NopeRowLabel.color(isEnabled: true, isNightMode: false, increaseContrast: true, isDark: true) == nil)
         for (isDark, increaseContrast, hex) in [
-            (false, false, 0x878787), (false, true, 0x6B6B6B), (true, false, 0x787878), (true, true, 0x969696),
+            (false, false, 0x878787), (false, true, 0x666666), (true, false, 0x787878), (true, true, 0xA1A1A1),
         ] as [(Bool, Bool, UInt32)] {
             #expect(
                 NopeRowLabel.color(isEnabled: false, isNightMode: false, increaseContrast: increaseContrast, isDark: isDark)

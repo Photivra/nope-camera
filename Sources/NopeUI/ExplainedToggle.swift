@@ -10,7 +10,7 @@ import SwiftUI
 /// the two are combined into one accessibility element, so VoiceOver still reads the name and
 /// the explanation as the switch, as at the standard sizes.
 ///
-/// While the row is disabled its name takes the disabled color (``View/nopeRowLabel()``); the
+/// While the row is disabled its name takes the disabled color (``SwiftUICore/View/nopeRowLabel(enabledStyle:)``); the
 /// explanation keeps the secondary color, because it is the reason and is not itself
 /// unavailable (issue #142; release-1.1.md, 18.1).
 struct ExplainedToggle: View {
@@ -118,6 +118,52 @@ struct NopeRowLabel: ViewModifier {
             content.foregroundStyle(enabledStyle)
         } else {
             content
+        }
+    }
+}
+
+/// A row that is a button in a settings page or sheet and can be disabled, such as Start in
+/// the Interval sheet or Continue in the share step.
+///
+/// While it can be used it is the form's own button, unchanged. While it can't, its name takes
+/// the disabled color (issue #142) with ``NopeRowButtonStyle``: a `Form` draws a disabled
+/// button's name faded on top of whatever color it is given (Continue measured 1.79:1 on its
+/// row on the iPhone 18 Pro Simulator, iOS 27.2, with the disabled color set and the form's own
+/// button style), so the disabled row doesn't use the form's style.
+struct NopeRowActionButton<Label: View>: View {
+    /// Whether the row can be used.
+    private let isEnabled: Bool
+
+    /// What the row does.
+    private let action: () -> Void
+
+    /// The row's name.
+    private let label: Label
+
+    /// Creates the row.
+    ///
+    /// - Parameters:
+    ///   - isEnabled: Whether the row can be used.
+    ///   - action: What the row does.
+    ///   - label: The row's name.
+    init(isEnabled: Bool, action: @escaping () -> Void, @ViewBuilder label: () -> Label) {
+        self.isEnabled = isEnabled
+        self.action = action
+        self.label = label()
+    }
+
+    /// The form's button while enabled; the name in the disabled color, not faded, otherwise.
+    var body: some View {
+        if isEnabled {
+            Button(action: action) { label }
+        } else {
+            Button(action: action) {
+                label
+                    .nopeRowLabel()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .buttonStyle(NopeRowButtonStyle())
+            .disabled(true)
         }
     }
 }

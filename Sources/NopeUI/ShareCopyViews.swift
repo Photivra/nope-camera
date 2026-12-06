@@ -267,8 +267,8 @@ struct ShareFlowSheet: View {
             }
         }
         Section {
-            Button { session.send(.proceed) } label: { ShareText.proceed }
-                .disabled(selection == nil)
+            // Its name takes the disabled color while it can't be used (issue #142).
+            NopeRowActionButton(isEnabled: selection != nil) { session.send(.proceed) } label: { ShareText.proceed }
                 .accessibilityHint(selection == nil ? ShareText.chooseOne : Text(verbatim: ""))
                 .accessibilityIdentifier("share.continue")
             Button(role: .cancel) { session.send(.cancel) } label: { ShareText.cancel }
@@ -322,8 +322,8 @@ struct ShareFlowSheet: View {
     /// - Returns: The section.
     private func actions(canContinue: Bool) -> some View {
         Section {
-            Button { session.send(.proceed) } label: { ShareText.proceed }
-                .disabled(!canContinue)
+            // Its name takes the disabled color while it can't be used (issue #142).
+            NopeRowActionButton(isEnabled: canContinue) { session.send(.proceed) } label: { ShareText.proceed }
                 .accessibilityIdentifier("share.continue")
             Button(role: .cancel) { session.send(.cancel) } label: { ShareText.cancel }
                 .accessibilityIdentifier("share.cancel")

@@ -534,7 +534,7 @@ struct NopeCapsuleStyle: ButtonStyle {
 /// A plain button for a row or a control drawn by the app, such as a format's row in Photo
 /// Format or Night Mode's switch: no fill or decoration, 70% opacity while pressed, and, unlike
 /// `.plain`, never faded when disabled. A disabled row says so through its colors instead: its
-/// name in the disabled color (``View/nopeRowLabel()``), never an opacity (issue #142).
+/// name in the disabled color (``SwiftUICore/View/nopeRowLabel(enabledStyle:)``), never an opacity (issue #142).
 struct NopeRowButtonStyle: ButtonStyle {
     /// Creates the style. It holds no state.
     init() {}
@@ -956,7 +956,7 @@ public struct NopeButtonGallery: View {
 }
 
 /// The quiet icon button as Increase Contrast draws it, in the gallery: the eye in
-/// ``NopeSize/thumbnail`` with the appearance ``NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isNightMode:increaseContrast:)``
+/// ``NopeSize/thumbnail`` with the appearance ``NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:)``
 /// gives the quiet prominence with Increase Contrast, drawn by ``NopeControlBackground`` as
 /// ``NopeIconButtonStyle`` draws it.
 struct QuietIncreasedContrastSample: View {

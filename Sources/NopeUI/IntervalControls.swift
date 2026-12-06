@@ -145,15 +145,13 @@ struct IntervalSection: View {
     /// Start, or Stop while a series runs.
     @ViewBuilder private var startOrStop: some View {
         if manual.intervalProgress == nil {
-            Button {
+            // The disabled color while a series can't start (issue #142).
+            NopeRowActionButton(isEnabled: model.canCapture && model.intervalBlocker == nil) {
                 send(.startInterval)
                 didStart()
             } label: {
-                // The disabled color while a series can't start (issue #142).
                 Text("Start", bundle: .module, comment: "Button that starts interval shooting.")
-                    .nopeRowLabel()
             }
-            .disabled(!model.canCapture || model.intervalBlocker != nil)
         } else {
             Button(role: .destructive) {
                 send(.stopInterval)

@@ -459,7 +459,7 @@ struct NopeThemeTests {
 struct SystemRowDisabledLabelTests {
     /// Each appearance and setting gives the worked-out color.
     @Test(arguments: [
-        (false, false, 0x878787), (false, true, 0x6B6B6B), (true, false, 0x787878), (true, true, 0x969696),
+        (false, false, 0x878787), (false, true, 0x666666), (true, false, 0x787878), (true, true, 0xA1A1A1),
     ] as [(Bool, Bool, UInt32)])
     func theValues(isDark: Bool, increaseContrast: Bool, hex: UInt32) {
         #expect(NopeThemePalette.systemRowDisabledLabel(isDark: isDark, increaseContrast: increaseContrast) == NopeRGB(hex: hex))
@@ -470,15 +470,36 @@ struct SystemRowDisabledLabelTests {
     func theFloorsHold(isDark: Bool, increaseContrast: Bool) {
         let color = NopeThemePalette.systemRowDisabledLabel(isDark: isDark, increaseContrast: increaseContrast)
         let floor = increaseContrast ? NopeThemePalette.disabledHighContrastMinimum : NopeThemePalette.disabledMinimum
-        let grounds = isDark ? NopeThemePalette.systemRowGroundsDark : NopeThemePalette.systemRowGroundsLight
+        let grounds = NopeThemePalette.systemRowGrounds(isDark: isDark, increaseContrast: increaseContrast)
         for ground in grounds {
             #expect(color.contrast(with: ground) >= floor)
         }
     }
 
-    /// The grounds are the system's colors.
+    /// The grounds are the system's colors, which Increase Contrast changes: a lighter row in the
+    /// dark appearance and a darker page in the light one.
     @Test func theGrounds() {
         #expect(NopeThemePalette.systemRowGroundsLight == [.white, NopeRGB(hex: 0xF2F2F7)])
         #expect(NopeThemePalette.systemRowGroundsDark == [.black, NopeRGB(hex: 0x1C1C1E), NopeRGB(hex: 0x2C2C2E)])
+        #expect(NopeThemePalette.systemRowGroundsLightHighContrast == [.white, NopeRGB(hex: 0xEBEBF0)])
+        #expect(
+            NopeThemePalette.systemRowGroundsDarkHighContrast == [.black, NopeRGB(hex: 0x242426), NopeRGB(hex: 0x363638)])
+        #expect(NopeThemePalette.systemRowGrounds(isDark: false, increaseContrast: false) == NopeThemePalette.systemRowGroundsLight)
+        #expect(
+            NopeThemePalette.systemRowGrounds(isDark: false, increaseContrast: true)
+                == NopeThemePalette.systemRowGroundsLightHighContrast)
+        #expect(NopeThemePalette.systemRowGrounds(isDark: true, increaseContrast: false) == NopeThemePalette.systemRowGroundsDark)
+        #expect(
+            NopeThemePalette.systemRowGrounds(isDark: true, increaseContrast: true)
+                == NopeThemePalette.systemRowGroundsDarkHighContrast)
+    }
+
+    /// The colors worked out on the grounds without Increase Contrast fall short on a sheet's
+    /// row with it (`#363638`), which is why the setting has grounds of its own.
+    @Test func increaseContrastNeedsItsOwnGrounds() {
+        #expect(NopeRGB(hex: 0x969696).contrast(with: NopeRGB(hex: 0x363638)) < 4.5)
+        #expect(
+            NopeThemePalette.systemRowDisabledLabel(isDark: true, increaseContrast: true)
+                .contrast(with: NopeRGB(hex: 0x363638)) >= NopeThemePalette.disabledHighContrastMinimum)
     }
 }

@@ -414,12 +414,39 @@ public struct NopeThemePalette: Hashable, Sendable {
     /// (`#2C2C2E`).
     public static let systemRowGroundsDark = [NopeRGB.black, NopeRGB(hex: 0x1C1C1E), NopeRGB(hex: 0x2C2C2E)]
 
+    /// The light appearance's grounds with Increase Contrast, which changes the system's page:
+    /// `#FFFFFF` and `#EBEBF0`.
+    public static let systemRowGroundsLightHighContrast = [NopeRGB.white, NopeRGB(hex: 0xEBEBF0)]
+
+    /// The dark appearance's grounds with Increase Contrast, which lightens the system's rows:
+    /// black, and the rows of a page (`#242426`) and of a sheet (`#363638`).
+    public static let systemRowGroundsDarkHighContrast = [NopeRGB.black, NopeRGB(hex: 0x242426), NopeRGB(hex: 0x363638)]
+
+    /// The system's grounds for an appearance and setting: the page and the rows of a settings
+    /// page or sheet as iOS draws them (`systemGroupedBackground` and
+    /// `secondarySystemGroupedBackground`, at the base and the elevated level). A unit test of
+    /// the interface module resolves the system's colors and holds them to these lists.
+    ///
+    /// - Parameters:
+    ///   - isDark: Whether the dark appearance is drawn.
+    ///   - increaseContrast: Whether Increase Contrast is on.
+    /// - Returns: The grounds.
+    public static func systemRowGrounds(isDark: Bool, increaseContrast: Bool) -> [NopeRGB] {
+        switch (isDark, increaseContrast) {
+        case (false, false): systemRowGroundsLight
+        case (false, true): systemRowGroundsLightHighContrast
+        case (true, false): systemRowGroundsDark
+        case (true, true): systemRowGroundsDarkHighContrast
+        }
+    }
+
     /// The name of a disabled settings row with Standard outside night mode, drawn on the
     /// system's own rows: the page's background mixed toward the text color (black toward white
     /// in the dark appearance, white toward black in the light one) by the smallest share that
     /// keeps ``disabledMinimum``, or ``disabledHighContrastMinimum`` with Increase Contrast, on
-    /// every one of the system's grounds for that appearance. Light `#878787` (Increase Contrast
-    /// `#6B6B6B`), dark `#787878` (`#969696`). The camera and every other theme keep the
+    /// every one of the system's grounds for that appearance and setting
+    /// (``systemRowGrounds(isDark:increaseContrast:)``). Light `#878787` (Increase Contrast
+    /// `#666666`), dark `#787878` (`#A1A1A1`). The camera and every other theme keep the
     /// palette's disabled colors.
     ///
     /// - Parameters:
@@ -430,7 +457,7 @@ public struct NopeThemePalette: Hashable, Sendable {
         let background: NopeRGB = isDark ? .black : .white
         let foreground: NopeRGB = isDark ? .white : .black
         let share = smallestShare(
-            from: background, toward: foreground, on: isDark ? systemRowGroundsDark : systemRowGroundsLight,
+            from: background, toward: foreground, on: systemRowGrounds(isDark: isDark, increaseContrast: increaseContrast),
             keeping: increaseContrast ? disabledHighContrastMinimum : disabledMinimum)
         return background.mixed(toward: foreground, by: Double(share) / 100)
     }

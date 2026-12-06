@@ -25,58 +25,51 @@ No control is dimmed by an opacity any more. A disabled control's text and symbo
 - **Unit, `DesignTokensTests` / `NopeControlAppearanceTests`:** the token values and Standard equal to its palette; the night values and their ratios under the multiply (3.46, 3.29, 3.42); `resolve` disabled for every kind in normal colors, Night Mode and Increase Contrast; enabled is the default; the lens delay rule; the row label; the drawn switch's disabled colors; the gallery samples.
 - **UI, new `DisabledContrastUITests.swift`:** every disabled custom type in the gallery (normal, largest text, Night Mode) and its Increase Contrast sample; the lenses and Switch Camera during a countdown (normal, Night Mode); the Photo Format rows on a device without RAW (normal, Night Mode). Each: not enabled, measured with `MeasuredContrast` against its floor, dimmer than enabled, and only red and black in Night Mode.
 
+## Review (2026-12-05, after merging `int-1.1.0` at `012a5145`)
+
+Groups W, LM and G are merged, so what waited on them is done here; E, O and SE are not.
+
+**Found and fixed**
+
+- **The drive words (`DriveStrip.swift`).** `DriveWordStyle` resolves its own appearance and had taken the 40% opacity from the shared press effect, so with the opacity gone a disabled word was drawn as enabled. It now reads `@NopeDrawnEnabled` and passes `isEnabled:` to `resolve`: one property and one argument, in the style at the end of the file, away from SE's edits (lines 29 to 260). Measured on the camera during a countdown (`testDisabledLensesMeetTheFloorDuringACountdown`).
+- **Start (Interval sheet) and Continue (share step) were below the floor.** A `Form` fades a disabled button's name on top of the color it is given: Continue measured 1.79:1 on its row (iPhone 18 Pro Simulator, iOS 27.2) with the disabled color set. Both rows are now a `NopeRowActionButton` (`ExplainedToggle.swift`): the form's own button, unchanged, while it can be used; while it can't, the name in the disabled color with `NopeRowButtonStyle`, which the form doesn't fade. New test `testDisabledContinueMeetsTheFloorBeforeAChoice`.
+- **Increase Contrast and the system's rows.** The row pair with Increase Contrast was worked out on the grounds without the setting. The setting changes the system's grounds (light page `#EBEBF0`; dark rows `#242426` in a page, `#363638` in a sheet; resolved from `UIColor` in a unit test), on which `#969696` is 4.08:1 and `#6B6B6B` 4.49:1. The pair is now worked out on those grounds: `#666666` light, `#A1A1A1` dark (`NopeThemePalette.systemRowGrounds(isDark:increaseContrast:)`). `SystemRowGroundsTests` holds the system's colors to the grounds, so a system release that changes them fails a unit test.
+- **Pro Tools.** The Exposure Lock and Focus Lock names take `.nopeRowLabel()`.
+- **The audit helpers (design 18.1).** First build step, answered: the audit does report disabled text between 3:1 and 4.5:1 ("Contrast nearly passed" on the gallery's disabled tiles and captions, measured 3.42 to 3.94:1), so the filter is measured, not removed. `isDisabledControlContrast` and `isExemptFromContrast` are gone from `NopeAppUITests.swift`, and the `isEnabled` filters from `ButtonGalleryUITests.swift` and `StatusLineUITests.swift`. `isSetAsideByMeasuredContrast` (`MeasuredContrast.swift`), which every audit goes through, sets a finding on a control that isn't enabled aside at 3:1 or more measured, and keeps it below that. `MeasuredContrastTests.testOnlyADisabledControlIsExemptFromContrast` is now `testADisabledControlIsSetAsideOnlyAtItsFloor`. docs/TESTING.md says the same.
+- **Symbol links.** Three links did not resolve and failed `scripts/check-docs.sh`: ``View/nopeRowLabel()`` (now ``SwiftUICore/View/nopeRowLabel(enabledStyle:)``), a link from `NopeUI` to `NopeThemePalette` (now code text), and `resolve(...)` without `isEnabled:` in the quiet sample's comment.
+
+**The iPad Settings popover (routed here from `int-1.1.0`)**
+
+- `testAuditBehindIPadSettingsLeavesTheCameraInPlace` passes on this branch with `int-1.1.0` merged (three runs of three). Its failure, "the row left the popover during the audit", is the check that Z3's commits in `int-1.1.0` replaced (`a1d8c8b1`, `bb56feef`); it still fails on branches cut from `edbee091`. The popover's background is not its cause.
+- The hand-off below is landed, in two parts, because the first alone was not enough: with the system's grouped background under the content (`CameraScreen.swift`) the page was opaque but the rows stayed a lighter translucent gray, `#4A4A4C`, on which the disabled name measured 2.00:1. The rows are now drawn opaque in the system's own grouped row color in the dark appearance (`NightModeRowBackground` where the new `drawsOpaqueSystemRows` environment value is on; `NopeColor.systemGroupedPage` and `systemGroupedRow`). The dark popover then has the iPhone sheet's grounds and the name measures 3.16:1 (3.15:1 in the light popover). The light popover, night mode and the themes are unchanged. `iPadSettingsPopoverIsOpaque` is removed: `testDisabledPhotoFormatRowsMeetTheFloor` holds the iPad's dark case to 3:1.
+
+**The viewer's audit in Night Mode with a battery reading (routed here from group O)**
+
+- Cause: in O's `PhotoViewer.swift` the viewer's screen carries `.accessibilityAddTraits(.isModal)`, and `.systemBars(...)` is applied outside it in `PhotoViewerCover`, so the viewer's own Night Mode time and battery are a sibling of the modal element. Assistive technologies ignore a modal element's siblings, so the indicator can't be reached and the audit reports its text as "Potentially inaccessible text". It is not a contrast or text style finding, and nothing in `NightStatusIndicator.swift` changes.
+- Fix, for O's branch (the file's viewer changes are not in `int-1.1.0`, so it can't be made here): in `PhotoViewerCover`, right after `.systemBars(...)`, add `.accessibilityElement(children: .contain)` and `.accessibilityAddTraits(.isModal)`; in `PhotoViewerScreen`, remove `.accessibilityAddTraits(.isModal)` and its comment (keep `.accessibilityElement(children: .contain)`).
+- Checked on a copy of `origin/n110-O` (`06d00fa7`) with `try audit(night)` put back in `testViewerNightModeHidesTheStatusBarAndShowsTheNightStatus`: it failed before the change and passes after it on iPhone and iPad; `testViewerNightModeIsAllRed` and `testViewerOnIPad` pass with it.
+- **For O or the integrator:** apply the two edits, restore the audit in that test and delete its "Not audited here" comment.
+
 ## For the integrator
 
-- **`scripts/ui-test-shards.txt`:** add the three new tests (shared file):
+- **`scripts/ui-test-shards.txt`:** add the new tests and the renamed one (shared file):
   - `NopeAppUITests/testDisabledButtonTypesMeetTheFloor`
   - `NopeAppUITests/testDisabledLensesMeetTheFloorDuringACountdown`
   - `NopeAppUITests/testDisabledPhotoFormatRowsMeetTheFloor`
+  - `NopeAppUITests/testDisabledContinueMeetsTheFloorBeforeAChoice`
+  - `MeasuredContrastTests/testOnlyADisabledControlIsExemptFromContrast` becomes `MeasuredContrastTests/testADisabledControlIsSetAsideOnlyAtItsFloor`
+- **`llms.txt`:** list this file (`scripts/check-repo.sh` asks for it).
 - **`docs/api/`** after the DocC build: the new public `NopeThemePalette` members.
+- **`CHANGELOG.md`:** the entry for #142.
+- **The full UI run.** The audit helpers no longer drop a contrast finding on a disabled control unmeasured. The tests run for this review are listed under "Tests"; a test outside that list that audits a screen with a disabled control below 3:1 will now fail, and the control is then fixed, not the filter.
 - **Device check 27** is the owner's (section 7).
 
-## Waiting for other groups (to do when resumed)
+## Still open
 
-### After group W is merged: the audit helpers
-
-The design (18.1, "The audit helpers") removes the unconditional exemption. Plan:
-
-1. **First build step, to confirm:** run the audit on the button gallery and on Photo Format with the new colors, and record whether the system's audit still reports text between 3:1 and 4.5:1 on a disabled control.
-2. **`NopeAppUITests.swift`:** replace `isDisabledControlContrast(_:)` / `isExemptFromContrast(auditType:isEnabled:)` (lines near 366–378, applied at about 299 and 1003) by a measured rule: a contrast finding on a not-enabled element is set aside only when that element, measured there and then with `MeasuredContrast` (as `isSetAsideByMeasuredContrast` does), meets the floor: 3:1, or 4.5:1 with Increase Contrast outside Night Mode (the UI tests can't turn Increase Contrast on, so 3:1 in practice). A finding below the floor fails. If step 1 shows the audit no longer reports such text, remove the filter instead.
-3. **`ButtonGalleryUITests.swift`:** `auditContrastOfEnabledControls` drops its `isEnabled != false` filter in the same way, and its doc comment's 40% opacity paragraph goes.
-4. **`MeasuredContrastTests.swift`:** `testOnlyADisabledControlIsExemptFromContrast` follows the new rule (a disabled control below the floor is not exempt).
-5. **`UITestSupport.swift`:** whatever helper W moved there that carries the exemption.
-6. **`StatusLineUITests.swift`:** `auditFormatSheet` sets aside every disabled element's contrast finding (`!element.isEnabled`); the same measured rule. Also #140's exception for O (5.4a) if it is still there.
-
-### After group LM is merged: Pro Tools
-
-- **`ProToolsSheet.swift`:** the Exposure Lock and Focus Lock switch labels take `.nopeRowLabel()`; add their measurement to `DisabledContrastUITests` (a lens that can't lock).
-
-### After group G is merged: the share step
-
-- Continue before a choice (design, section 7) in G's new share views: its label in the disabled color if it is a system row, or nothing if it uses a button style; add it to `DisabledContrastUITests`.
-
-### After group E is merged
-
-- Rebase the last commit (`ShutterButton.swift`) on E's version. Try Again on a not-saved message (`CaptureFeedback.swift`, E's and then O's) already dims through `NopeCapsuleStyle`; add its measurement.
-
-### After group SE is merged: the drive words (blocks merging R)
-
-- **`DriveStrip.swift` does need an edit**, against 5.9's note: its `DriveWordStyle` resolves its own appearance and used the shared press effect for the 40% opacity. With the opacity gone, a disabled drive word on the camera (the words not selected while a series runs) is still disabled, with its trait and hint, but drawn as enabled until this edit. The edit is one line plus a property: `@NopeDrawnEnabled private var isDrawnEnabled` and `isEnabled: isDrawnEnabled` in its `resolve` call. My brief holds `DriveStrip.swift` for SE, so it is not made here: **R should not be merged into `int-1.1.0` before it.** Then measure the drive words on the camera during a series in `DisabledContrastUITests`. `DriveControls.swift` has no opacity of its own.
-
-### States of the list still to measure on the camera
-
-The gallery measures every kind of control. On the camera itself, still to add when resumed: a Q tile that can't be used; Start in the Interval sheet when a series can't start; the bracket type on a lens with one kind (normal and the accessibility-size row); Try Again while the camera can't take a photo; the shutter while the camera can't take a photo. All Auto is a system menu item and keeps the system's drawing (design: system surfaces unchanged).
+- **After group E is merged:** check `ShutterButton.swift` against E's version (the disabled ring and disc). Try Again on a not-saved message (`CaptureFeedback.swift`) already dims through `NopeCapsuleStyle`.
+- **After group O is merged:** #140's audit exception (5.4a), if it is still there.
+- **States measured in the gallery only, not on the camera yet:** a Q tile that can't be used; Start in the Interval sheet when a series can't start; the bracket type on a lens with one kind; Try Again and the shutter while the camera can't take a photo; the lock switches in Pro Tools with a manual exposure or focus set. All Auto is a system menu item and keeps the system's drawing (design: system surfaces unchanged).
 
 ## Owner decision: the dark sheet rows of Standard (option (a), 2026-12-05)
 
-With Standard outside night mode the app keeps the system's rows, on which the design's values fell short (`#6B6B6B` 2.62:1 on a dark sheet row `#2C2C2E`; `#878787` 3.59:1 with Increase Contrast in the light appearance). The owner chose (a): a settings row's name only takes a light and dark pair worked out with the same function on the system's own grounds (light: white, `#F2F2F7`; dark: black, `#1C1C1E`, `#2C2C2E`): light `#878787` (Increase Contrast `#6B6B6B`), dark `#787878` (`#969696`). `NopeThemePalette.systemRowDisabledLabel(isDark:increaseContrast:)`, `NopeColor.rowDisabledLabel(...)`, read by `NopeRowLabel`. The camera, night mode and the other themes keep the palette's values. `testDisabledPhotoFormatRowsMeetTheFloor` now holds the dark appearance to 3:1.
-
-## Hand-off: iPad Settings popover, opaque in the dark appearance (owner decision, option (a), 2026-12-05)
-
-On iPad, Settings opens as a popover whose rows, in the dark appearance, are the system's gray glass (about `#7F7F7F` to `#8A8A8A`): the dark pair's `#787878` measures 1.29:1 there and even enabled white text about 3.4:1. In the light appearance the popover's rows are `#F0F0F0` and `#878787` passes (3.15:1). The owner chose an opaque dark background there, as on iPhone.
-
-- **File:** `Sources/NopeUI/CameraScreen.swift` (not R's: I, Z, CP and T2 have lines in it), in the `.adaptivePresentation(isPresented: $showsSettings, ...)` content, after `.frame(idealWidth: 480, idealHeight: 720)` and before the existing `.presentationBackground(NopeColor.pageStyle)`.
-- **Modifier:** `.background(Color(uiColor: .systemGroupedBackground), ignoresSafeAreaEdges: .all)`, on the content itself rather than as a presentation background. The existing `.presentationBackground` stays. A note in `CameraReadyView.swift` (the astro sheet) records that the iPad popover stays glass whatever its presentation background, so the color has to sit under the content.
-- **Colors, dark appearance:** the system's grouped background `#000000` (elevated: `#1C1C1E`) under the page, rows `#2C2C2E` (`secondarySystemGroupedBackground`): the iPhone sheet's grounds, on which `#787878` measures 3.16:1. Light appearance: `#F2F2F7` under white rows, where `#878787` keeps 3.22:1, so the light popover stays within the floor.
-- **Not verified on a device:** R can't edit the file, and a local test edit to it was not allowed. If the rows still show glass with this modifier (a `Form` in a popover may draw its rows translucent), the fallback is to give the rows an opaque `listRowBackground(Color(uiColor: .secondarySystemGroupedBackground))` in `SettingsScreen`'s pages, or to present Settings as a sheet on iPad in the dark appearance, as `prefersSheet:` already does in Night Mode (the astro sheet's precedent). Either fallback is a larger, visible change, so it goes back to the owner first.
-- **Then:** set `NopeAppUITests.iPadSettingsPopoverIsOpaque` to `true` in `App/NopeAppUITests/DisabledContrastUITests.swift` (marked `INTEGRATOR:`) and run `testDisabledPhotoFormatRowsMeetTheFloor` on an iPad: the dark case is then held to 3:1.
+With Standard outside night mode the app keeps the system's rows, on which the design's values fell short (`#6B6B6B` 2.62:1 on a dark sheet row `#2C2C2E`; `#878787` 3.59:1 with Increase Contrast in the light appearance). The owner chose (a): a settings row's name only takes a light and dark pair worked out with the same function on the system's own grounds (light: white, `#F2F2F7`; dark: black, `#1C1C1E`, `#2C2C2E`): light `#878787`, dark `#787878`; with Increase Contrast, on the grounds that setting gives, `#666666` and `#A1A1A1` (see "Review"). `NopeThemePalette.systemRowDisabledLabel(isDark:increaseContrast:)`, `NopeColor.rowDisabledLabel(...)`, read by `NopeRowLabel`. The camera, night mode and the other themes keep the palette's values. `testDisabledPhotoFormatRowsMeetTheFloor` now holds the dark appearance to 3:1.

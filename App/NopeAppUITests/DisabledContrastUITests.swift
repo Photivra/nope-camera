@@ -14,10 +14,16 @@ import XCTest
 /// - every custom button type (capsule, icon, tile on and off, destructive, drive words, lens,
 ///   shutter, the switch the app draws), and the Increase Contrast look of each: the gallery,
 ///   normal, at the largest text size and in Night Mode;
-/// - the other lenses and Switch Camera during a countdown: the camera, normal and Night Mode;
+/// - the other lenses, Switch Camera and the drive words that aren't selected during a countdown:
+///   the camera, normal and Night Mode;
 /// - a format that can't be turned off, and RAW on a device without it, on the Formats page
 ///   (`FormatsSettingsView`, also the format sheet's list on a lens with RAW): normal and Night
-///   Mode.
+///   Mode;
+/// - Continue in the share step before a choice: normal and Night Mode.
+///
+/// Not measured on the camera yet (the gallery measures the same styles): a Q tile that can't be
+/// used, Start in the Interval sheet, the bracket kind on a lens with one kind, Try Again and the
+/// shutter while no photo can be taken, and the lock switches in Pro Tools.
 extension NopeAppUITests {
     /// The floor of a disabled control's text and symbols in normal colors and Night Mode.
     static let disabledFloor = 3.0
@@ -45,10 +51,16 @@ extension NopeAppUITests {
     ///   - element: The element.
     ///   - trailingInset: Points left out at the trailing end, such as a system switch beside a
     ///     row's name.
+    ///   - verticalInset: Points left out at the top and at the bottom, such as the part of a
+    ///     44-point target above and below a shorter capsule.
+    ///   - horizontalInset: Points left out at each end.
     /// - Returns: The image, or `nil` when it can't be cut.
     @MainActor
-    private func disabledCut(_ app: XCUIApplication, _ element: XCUIElement, trailingInset: CGFloat = 0) -> CGImage? {
-        var frame = element.frame
+    private func disabledCut(
+        _ app: XCUIApplication, _ element: XCUIElement, trailingInset: CGFloat = 0, verticalInset: CGFloat = 0,
+        horizontalInset: CGFloat = 0
+    ) -> CGImage? {
+        var frame = element.frame.insetBy(dx: horizontalInset, dy: verticalInset)
         frame.size.width -= trailingInset
         let appFrame = app.frame
         guard !frame.isEmpty, appFrame.width > 0, let whole = app.screenshot().image.cgImage else { return nil }
@@ -114,6 +126,9 @@ extension NopeAppUITests {
     ///   - floor: The least measured contrast, or `nil` to measure and log only.
     ///   - isNightMode: Whether Night Mode is on.
     ///   - trailingInset: Points left out at the trailing end (a system switch).
+    ///   - verticalInset: Points left out at the top and at the bottom (a 44-point target around
+    ///     a shorter capsule).
+    ///   - horizontalInset: Points left out at each end.
     ///   - checksEnabled: Whether the element itself must report not enabled; `false` for a text
     ///     inside a disabled row, which the row reports.
     /// - Returns: The measured contrast.
@@ -121,7 +136,7 @@ extension NopeAppUITests {
     @discardableResult
     private func assertDisabledMeetsTheFloor(
         _ app: XCUIApplication, _ element: XCUIElement, floor: Double?, isNightMode: Bool, trailingInset: CGFloat = 0,
-        checksEnabled: Bool = true, file: StaticString = #filePath, line: UInt = #line
+        verticalInset: CGFloat = 0, horizontalInset: CGFloat = 0, checksEnabled: Bool = true, file: StaticString = #filePath, line: UInt = #line
     ) throws -> Double {
         XCTAssertTrue(element.waitForExistence(timeout: 10), "\(element) exists", file: file, line: line)
         scrollIntoWindow(app, element)
@@ -129,12 +144,15 @@ extension NopeAppUITests {
             XCTAssertFalse(element.isEnabled, "\(element.label) is not enabled", file: file, line: line)
         }
         XCTAssertTrue(app.windows.firstMatch.frame.contains(element.frame), "\(element.label) is on screen", file: file, line: line)
-        let image = try XCTUnwrap(disabledCut(app, element, trailingInset: trailingInset), file: file, line: line)
+        let image = try XCTUnwrap(
+            disabledCut(
+                app, element, trailingInset: trailingInset, verticalInset: verticalInset, horizontalInset: horizontalInset),
+            file: file, line: line)
         let bytes = try XCTUnwrap(disabledPixels(image), file: file, line: line)
         let measured = try XCTUnwrap(MeasuredContrast.ratio(ofRGBA: bytes), "\(element.label) has a foreground", file: file, line: line)
         NSLog(
             "Disabled \"%@\"%@: measured %.2f:1 (floor %@)", element.label, isNightMode ? ", night" : "", measured,
-            floor.map { String(format: "%.1f:1", $0) } ?? "not held: open question")
+            floor.map { String(format: "%.1f:1", $0) } ?? "not held")
         if let floor {
             XCTAssertGreaterThanOrEqual(measured, floor, "\(element.label)", file: file, line: line)
         }
@@ -189,8 +207,8 @@ extension NopeAppUITests {
         }
     }
 
-    /// During a countdown the other lenses and Switch Camera are disabled: measured at 3:1 or
-    /// more, normal and in Night Mode, still with their trait and the reason as their hint. The
+    /// During a countdown the other lenses, Switch Camera and the drive words that aren't selected
+    /// are disabled: measured at 3:1 or more, normal and in Night Mode, still with their trait. The
     /// countdown is 60 seconds long, started by a simulated Take Photo request, as in
     /// `testLensControlsAreDisabledInPlaceDuringTheCountdown`.
     @MainActor
@@ -210,24 +228,49 @@ extension NopeAppUITests {
             for lens in lenses {
                 try assertDisabledMeetsTheFloor(app, lens, floor: Self.disabledFloor, isNightMode: isNight)
             }
+            // The drive words that aren't selected are disabled too, in the disabled color
+            // without a fill (`DriveWordStyle`). Only the word's capsule, 32 points high in its
+            // 44-point target, is measured: on iPad the strip lies over the picture, and the
+            // target's top and bottom reach past the strip onto it, and so do the last 2 points
+            // of the last word.
+            let words = app.otherElements["Drive"].buttons.allElementsBoundByIndex.filter { !$0.isSelected }
+            XCTAssertEqual(words.count, 3, "the drive words that aren't selected")
+            for word in words {
+                let measured = try assertDisabledMeetsTheFloor(
+                    app, word, floor: Self.disabledFloor, isNightMode: isNight, verticalInset: 6, horizontalInset: 4)
+                XCTAssertLessThan(measured, isNight ? 5.0 : 7.0, "\(word.label) is dimmer than an enabled word")
+            }
             XCTAssertTrue(app.buttons["Cancel Timer"].exists, "measured during the countdown")
             app.terminate()
         }
     }
 
-    /// INTEGRATOR: set to `true` when the hand-off in docs/plans/notes-1.1/R.md ("iPad Settings
-    /// popover: opaque in the dark appearance") is merged into `CameraScreen.swift`. Then the iPad
-    /// dark case of ``testDisabledPhotoFormatRowsMeetTheFloor`` is held to 3:1 like every other
-    /// case (owner decision on #142, 2026-12-05, option (a)). Until then it is measured and logged.
-    static let iPadSettingsPopoverIsOpaque = false
+    /// Continue in the share step before an option is chosen (When Sharing: Ask Each Time): not
+    /// enabled, with its name at 3:1 or more on its row, normal and in Night Mode.
+    @MainActor
+    func testDisabledContinueMeetsTheFloorBeforeAChoice() throws {
+        for (arguments, isNight) in [([String](), false), (Self.nightModeOn, true)] {
+            let app = launch(
+                "manual", extraArguments: Self.shareNothingKept + Self.whenSharing("askEachTime") + arguments)
+            takeAPhotoAndOpenTheViewer(app)
+            tapShare(app)
+            XCTAssertTrue(shareElement(app, "share.step.asSaved").waitForExistence(timeout: 5), "the share step wasn't shown")
+            let proceed = revealShareElement(app, "share.continue")
+            // The name's end of the row only, without the separator under it: across an iPad's
+            // wide row the separator has more pixels than the name and would be measured instead.
+            try assertDisabledMeetsTheFloor(
+                app, proceed, floor: Self.disabledFloor, isNightMode: isNight,
+                trailingInset: max(0, proceed.frame.width - 200), verticalInset: 4)
+            app.terminate()
+        }
+    }
 
     /// Settings, Formats on a device without RAW: RAW can't be chosen and the one format left can't be
     /// turned off. Each row's name is measured at 3:1 or more in the light and dark appearances
     /// (the pair worked out on the system's rows) and in Night Mode; the caption under RAW is the
-    /// reason and keeps its own color. On iPad in the dark appearance Settings is a popover whose
-    /// rows are the system's gray glass, on which no gray reaches 3:1; the owner chose an opaque
-    /// background there, handed over, and until ``iPadSettingsPopoverIsOpaque`` is turned on that
-    /// case is measured and logged only.
+    /// reason and keeps its own color. On iPad Settings is a popover; in the dark appearance its
+    /// page and rows are drawn opaque in the system's grouped colors, as in the iPhone's sheet
+    /// (`CameraScreen`, `NightModeRowBackground`), so the same floor holds there.
     @MainActor
     func testDisabledPhotoFormatRowsMeetTheFloor() throws {
         defer { useAppearance(.light) }
@@ -258,11 +301,8 @@ extension NopeAppUITests {
             for row in disabledRows {
                 let name = try XCTUnwrap(["RAW (DNG)", "HEIF", "JPEG"].first { row.label.hasPrefix($0) })
                 let text = row.staticTexts[name]
-                let isGlassPopover = appearance == .dark && UIDevice.current.userInterfaceIdiom == .pad
                 try assertDisabledMeetsTheFloor(
-                    app, text.exists ? text : row,
-                    floor: isGlassPopover && !Self.iPadSettingsPopoverIsOpaque ? nil : Self.disabledFloor,
-                    isNightMode: isNight, checksEnabled: false)
+                    app, text.exists ? text : row, floor: Self.disabledFloor, isNightMode: isNight, checksEnabled: false)
             }
             app.terminate()
         }
