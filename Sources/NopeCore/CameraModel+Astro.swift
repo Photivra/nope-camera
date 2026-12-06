@@ -302,7 +302,7 @@ extension CameraModel {
     var seriesShouldPause: Bool {
         guard isInForeground else { return true }
         switch sessionStatus {
-        case .starting, .interrupted, .pausedForHeat: return true
+        case .starting, .interrupted, .pausedForHeat, .pausedWhileIdle: return true
         case .stopped, .running, .failed, .noPicture: return false
         }
     }

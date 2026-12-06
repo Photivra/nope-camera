@@ -81,6 +81,10 @@
       "comment" : "Compare view: what the phone-processed side is. The value is a time such as 850 ms. Keep \"nope.\" unchanged. Must not claim more than the English.",
       "extractionState" : "manual"
     },
+    "After 3 minutes without a touch, the app pauses the camera to save battery. It never pauses during a series or a save, and a touch resumes it without taking a photo." : {
+      "comment" : "Issue #179; docs/design/release-1.1.md, 37.3 and string 291. The period is the one the app uses (IdlePause.period). Must not claim more than the English: don't say a button resumes it. Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
     "All Optional Removed" : {
       "comment" : "Settings row value: the master switch is on and no optional details are saved. Honesty wording: a fluent human must review every translation before release.",
       "extractionState" : "manual"
@@ -1340,6 +1344,10 @@
       "comment" : "Said by VoiceOver when Try Again on the Lock Screen camera notice in Settings didn't get the settings through (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.",
       "extractionState" : "manual"
     },
+    "The Moment of the Press" : {
+      "comment" : "Honesty heading: zero shutter lag, which can give the frame from the moment of the press (issue #179, design string 290). Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
     "The name holds the date and time only when the file itself holds them." : {
       "comment" : "Note under the file name in the share step and the summary (issues #132 and #133, string 51). Must not claim more than the English. Draft for the Honesty review.",
       "extractionState" : "manual"
@@ -1536,8 +1544,16 @@
         }
       }
     },
+    "When the Camera Pauses" : {
+      "comment" : "Honesty heading: the camera pauses after a while without use, to save battery (issue #179, design string 291). Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
     "When you share from Photos, location is included unless you turn it off under Options. Other details, such as the date and device model, may still be sent." : {
       "comment" : "Claim 14 in docs/research/privacy-claims.md. Options is Apple's button name in the share sheet: use the name iOS shows in this language. Honesty wording: a fluent human must review every translation before release.",
+      "extractionState" : "manual"
+    },
+    "Where iOS offers it, the camera keeps its most recent frames in memory, so a photo can be the frame from the moment you pressed. That frame was captured a moment before the press was registered. Each photo is still one frame from the sensor, never merged. Photivra Nope Camera turns this off wherever iOS would merge or process frames." : {
+      "comment" : "Issue #179; docs/design/release-1.1.md, 37.4 and string 290; docs/PRIVACY.md, \"Processing\". iOS is Apple's name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. \"A moment\" stands only if device check 39 finds the frame no more than about half a second before the press. Must not claim more than the English: one frame, never merged. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "While the camera is showing, the screen stays on for 30 minutes after your last touch or photo. Uses more battery. Not used while Battery Low shows." : {

@@ -136,7 +136,12 @@ public final class WatchCommandServer {
     /// until the calling task is cancelled. Run it while the camera screen is shown.
     public func sendStatusChanges() async {
         isServing = true
-        defer { isServing = false }
+        // The camera doesn't pause for being idle while the watch app is in use (design 37.3).
+        model.isWatchInUse = link.isWatchReachable
+        defer {
+            isServing = false
+            model.isWatchInUse = false
+        }
         let waiter = ChangeWaiter()
         await withTaskCancellationHandler {
             // Nothing suspends between the check and the wait, so a cancellation always ends the
@@ -158,6 +163,7 @@ public final class WatchCommandServer {
     /// (issue #170; docs/design/release-1.1.md, 26.4).
     public func watchReachabilityChanged() {
         burstGuard.reachabilityChanged(isWatchReachable: link.isWatchReachable)
+        model.isWatchInUse = isServing && link.isWatchReachable
         guard isServing, link.isWatchReachable else { return }
         send(status)
     }
@@ -186,6 +192,8 @@ public final class WatchCommandServer {
             if model.drive.countdown.isRunning { await model.send(.drive(.cancelTimer)) }
             return nil
         case .takePhoto(let delay):
+            // A camera paused for being idle starts, then takes the photo (design 37.3).
+            await model.resumeFromIdlePause(by: .watchRequest)
             if let refusal = WatchResult(refusing: status) { return refusal }
             undeliveredResult = nil
             undeliveredUnsignedReason = nil
@@ -203,6 +211,7 @@ public final class WatchCommandServer {
             }
             return nil
         case .startBurst(let delay):
+            await model.resumeFromIdlePause(by: .watchRequest)
             if let refusal = WatchResult(refusingBurst: status) { return refusal }
             undeliveredResult = nil
             undeliveredUnsignedReason = nil

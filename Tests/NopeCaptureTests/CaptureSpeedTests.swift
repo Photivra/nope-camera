@@ -200,10 +200,13 @@ struct PreviewFrameRateTests {
     static let authorization = FakeAuthorization(current: .authorized, afterRequest: .authorized)
 
     @Test func theRateStaysFullWhileTheCameraAdjusts() {
-        #expect(PreviewFrameRate.applied(.reduced, isAdjusting: false) == .reduced)
-        #expect(PreviewFrameRate.applied(.reduced, isAdjusting: true) == .full)
-        #expect(PreviewFrameRate.applied(.full, isAdjusting: false) == .full)
-        #expect(PreviewFrameRate.applied(.full, isAdjusting: true) == .full)
+        #expect(PreviewFrameRate.applied(.reduced, isAdjusting: false, zeroShutterLagOn: false) == .reduced)
+        #expect(PreviewFrameRate.applied(.reduced, isAdjusting: true, zeroShutterLagOn: false) == .full)
+        #expect(PreviewFrameRate.applied(.full, isAdjusting: false, zeroShutterLagOn: false) == .full)
+        #expect(PreviewFrameRate.applied(.full, isAdjusting: true, zeroShutterLagOn: false) == .full)
+        // Zero shutter lag keeps the full rate until device check 28 (plan 3.56, part 6).
+        #expect(PreviewFrameRate.applied(.reduced, isAdjusting: false, zeroShutterLagOn: true) == .full)
+        #expect(PreviewFrameRate.applied(.full, isAdjusting: false, zeroShutterLagOn: true) == .full)
     }
 
     static let thirtieth = 1.0 / 30

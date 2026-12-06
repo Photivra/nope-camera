@@ -339,8 +339,8 @@ struct SimulatedPreviewer: PhotoPreviewing {
     /// The picture's pixels.
     static let pixels = Data(Array(repeating: [UInt8]([70, 90, 120, 255]), count: width * height).joined())
 
-    /// Returns the same preview for every file.
-    func preview(of file: PhotoFile) -> PhotoPreview? {
+    /// Returns the same preview for every file and size.
+    func preview(of file: PhotoFile, maximumPixelSize: Int) -> PhotoPreview? {
         PhotoPreview(width: Self.width, height: Self.height, data: Self.pixels)
     }
 

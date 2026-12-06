@@ -24,7 +24,7 @@ public final class CameraModel {
 
     /// Whether the camera is running, and if not, why. Meaningful while ``state`` is
     /// ``CameraState/ready(_:)``.
-    public private(set) var sessionStatus: SessionStatus = .stopped {
+    public internal(set) var sessionStatus: SessionStatus = .stopped {
         didSet { endFirstStartIfSettled() }
     }
 
@@ -260,6 +260,64 @@ public final class CameraModel {
     /// which the next change waits for, so the changes apply in the order they happened.
     @ObservationIgnored var sceneChange: Task<Void, Never>?
 
+    /// The idle pause's rule (issue #179; ``IdlePause``), applied by ``runIdleRules(pauseAfter:)``.
+    @ObservationIgnored var idlePause: IdlePause
+
+    /// When the person last did something or a photo was saved (``activityCount``), on the
+    /// monotonic clock, as ``runIdleRules(pauseAfter:)`` last saw it: the viewfinder rate counts
+    /// its idle time from it (``PreviewRateRule``).
+    @ObservationIgnored var lastActivityInstant: ContinuousClock.Instant
+
+    /// The idle pause's stop of the camera while it is under way, or `nil`: a start waits for
+    /// it (`startSession()`), so the two reach the camera in order.
+    @ObservationIgnored var idlePauseStop: Task<Void, Never>?
+
+    /// Whether something blocked the idle pause, or the camera wasn't running, when the idle
+    /// rules last ran: the end of either restarts the idle time (``applyIdleRules()``).
+    @ObservationIgnored var idleWasHeld = false
+
+    /// Whether VoiceOver or Switch Control is running, as the interface last said
+    /// (``CameraIntent/setAssistiveTechnologyRunning(_:)``). While it is `true` the camera never
+    /// pauses for being idle (plan 1.1.0, decision 73).
+    public internal(set) var isAssistiveTechnologyRunning = false
+
+    /// Whether the Light Meter page is open, as the interface last said
+    /// (``CameraIntent/setLightMeterOpen(_:)``). The camera never pauses for being idle then.
+    public internal(set) var isLightMeterOpen = false
+
+    /// Whether the Apple Watch app is in use: a ``WatchCommandServer`` serves it and the watch app
+    /// is reachable. The camera never pauses for being idle then (docs/design/release-1.1.md, 37.3).
+    public internal(set) var isWatchInUse = false
+
+    /// The viewfinder rate last asked of a ``PreviewRateBackend`` (plan 1.1.0, 3.56, part 6), or
+    /// ``PreviewRate/full`` while the camera isn't running, when the backend is at its full rate
+    /// by itself.
+    public internal(set) var previewRate: PreviewRate = .full
+
+    /// How many times the camera has said an exposure started (``CaptureEvent/exposureStarted``)
+    /// since the model was created: a burst at Fast starts its next request once the current
+    /// frame's exposure has begun (plan 1.1.0, 3.56, part 1; ``CaptureQueue``).
+    @ObservationIgnored var exposureStartCount = 0
+
+    /// The burst's wait for an exposure to start or a request to return, or `nil`.
+    @ObservationIgnored var exposureWait: ExposureWait?
+
+    /// The device's memory, in bytes, which bounds how many burst frames may wait to be saved
+    /// (``SaveBufferPolicy``). `ProcessInfo.physicalMemory` unless a test sets another.
+    @ObservationIgnored var physicalMemory: UInt64 = ProcessInfo.processInfo.physicalMemory
+
+    /// Whether a burst keeps only one frame waiting to be saved, as in 1.0.0
+    /// (``SaveBufferPolicy/fewestFrames``), whatever the device's memory. The Lock Screen camera
+    /// sets it: it runs as an extension, whose memory limit is not the app's and is not measured
+    /// yet (device check 28), and a frame waiting in memory is lost if the system ends the
+    /// extension.
+    @ObservationIgnored public var keepsOneBurstFrameWaiting = false
+
+    /// The device screen's long side, in pixels (`UIScreen.nativeBounds`), which the app sets: a
+    /// burst's frames get previews of this size (``BurstPreviewSize``). `nil` until set: every
+    /// frame then gets the full size.
+    @ObservationIgnored public var screenPixelSize: Int?
+
     /// Creates a model in the ``CameraState/starting`` state.
     ///
     /// - Parameters:
@@ -338,6 +396,8 @@ public final class CameraModel {
         self.saver = saver
         self.clock = clock
         now = measure
+        idlePause = IdlePause(lastActivity: measure())
+        lastActivityInstant = measure()
         manual = ManualControlsModel(backend: backend as? any ManualCaptureBackend, clock: clock, measuredBy: measure)
         drive = DriveModel(clock: clock, measuredBy: measure)
         deviceStatus = DeviceStatus(reader: deviceStatusReader)
@@ -483,6 +543,12 @@ public final class CameraModel {
             saveQueue.memoryIsLow()
         case .setViewerOpen(let isOpen):
             isViewerOpen = isOpen
+        case .resumeCamera:
+            await resumeFromIdlePause(by: .touch)
+        case .setAssistiveTechnologyRunning(let isRunning):
+            isAssistiveTechnologyRunning = isRunning
+        case .setLightMeterOpen(let isOpen):
+            isLightMeterOpen = isOpen
         }
         await endStaleRangeEditing()
     }
@@ -544,6 +610,7 @@ public final class CameraModel {
         case .torchUnavailable:
             light.systemMadeTorchUnavailable()
         case .exposureStarted:
+            exposureStarted()
             if dimming.exposureStarted(at: now(), isBurstRunning: drive.burstProgress != nil) { exposureDimmings += 1 }
         }
     }
@@ -680,13 +747,18 @@ public final class CameraModel {
     }
 
     /// Starts or reconfigures the camera for the selected lens, unless the device is too hot.
-    private func startSession() async {
+    func startSession() async {
+        // An idle pause still stopping the camera ends first; left out, its stop could arrive
+        // after this start and leave the camera stopped while the status says it runs.
+        if let stop = idlePauseStop { await stop.value }
         guard let lens = selectedLens else { return }
         guard !heatLevel.requiresPause else {
             sessionStatus = .pausedForHeat
             return
         }
         sessionStatus = .starting
+        // Every start puts the viewfinder back at its full rate (`SystemCaptureHardware`).
+        previewRate = .full
         manual.lensWillStart(lens)
         light.lensWillStart(lens)
         do {
@@ -821,12 +893,15 @@ public final class CameraModel {
         captureStatus = .saving
         await saveQueue.waitForTurnToSave(ticket)
         let result: Result<(saved: SavedPhoto, files: [PhotoFile], preview: PhotoPreview?), CaptureError>
+        // No screen-size preview is made while the app is in the background (issue #104): the
+        // viewer says the preview wasn't kept, as for one released.
+        let makesPreview = isInForeground
         if let saver {
             do {
                 result = .success(
                     try await saver.saveReturningFiles(
                         photo, settings: settings, captureDuration: captureDuration,
-                        distortionCorrection: distortionCorrection(of: photo)))
+                        distortionCorrection: distortionCorrection(of: photo), makesPreview: makesPreview))
             } catch {
                 result = .failure(error)
             }
@@ -841,7 +916,7 @@ public final class CameraModel {
             saveQueue.reportedSaved(ticket)
             // Each photo is its own press: Last Photo, its badge and the watch read this photo.
             lastPressPhotos = []
-            keepInSession((saved.saved, saved.preview), lens: lens, takenAt: takenAt)
+            keepInSession((saved.saved, saved.preview), lens: lens, takenAt: takenAt, previewWasSkipped: !makesPreview)
             // The saved files stay in memory so the photo can be shared (issue #132).
             holdSavedFiles(saved.files)
             captureStatus = .saved(saved.saved)
@@ -1053,11 +1128,17 @@ public final class CameraModel {
     ///   - result: The saved photo and its preview.
     ///   - lens: The lens it was taken with.
     ///   - takenAt: When the shutter took it.
-    func keepInSession(_ result: (saved: SavedPhoto, preview: PhotoPreview?), lens: Lens, takenAt: Date) {
+    ///   - previewWasSkipped: Whether no preview was made because the save started while the
+    ///     app was in the background (issue #104): where previews are made at all, the viewer then
+    ///     says the preview wasn't kept.
+    func keepInSession(
+        _ result: (saved: SavedPhoto, preview: PhotoPreview?), lens: Lens, takenAt: Date, previewWasSkipped: Bool = false
+    ) {
         lastPressPhotos.append(result.saved)
         activityCount += 1
         sessionPhotos.add(
             result.saved, lens: lens, takenAt: takenAt, preview: isInForeground ? result.preview : nil,
-            previewWasReleased: !isInForeground && result.preview != nil)
+            previewWasReleased: (previewWasSkipped && saver?.makesPreviews == true && sessionPhotos.makesPreviews)
+                || (!isInForeground && result.preview != nil))
     }
 }

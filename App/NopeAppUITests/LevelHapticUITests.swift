@@ -112,9 +112,9 @@ extension NopeAppUITests {
         XCTAssertTrue(levelReads(app, "Level", timeout: 10))
         app.terminate()
 
-        // A burst runs while the level becomes level; slow saving keeps it running, as in
-        // testBurstRunsUntilStoppedAndSavesEachFrame.
-        let burst = launchLevel("becomesLevel", scenario: "slowSaving")
+        // A burst runs while the level becomes level; photos taken at 0.4 seconds each keep it
+        // running, as in testBurstRunsUntilStoppedAndSavesEachFrame.
+        let burst = launchLevel("becomesLevel", scenario: "burst")
         XCTAssertTrue(levelReads(burst, "Tilted 5° clockwise"))
         chooseDrive(burst, "Burst")
         // In Burst, a tap on the shutter takes one photo (docs/design/BURST.md); Start Burst
