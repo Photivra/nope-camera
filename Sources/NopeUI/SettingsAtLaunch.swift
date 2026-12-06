@@ -46,6 +46,16 @@ struct OpensSettingsAtLaunch: ViewModifier {
     /// Whether Settings was opened already, so it opens once only.
     @State private var opened = false
 
+    /// Creates the modifier.
+    ///
+    /// - Parameters:
+    ///   - navigation: The camera screen's Settings navigation.
+    ///   - isShown: Whether Settings is shown.
+    init(navigation: SettingsNavigation, isShown: Binding<Bool>) {
+        self.navigation = navigation
+        _isShown = isShown
+    }
+
     /// The content, which opens Settings when it first appears.
     ///
     /// - Parameter content: The camera screen.
