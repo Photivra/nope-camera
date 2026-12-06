@@ -5,6 +5,7 @@ summary: When the app asks for camera, Photos and location access, and where to 
 kind: problem
 keywords: permission, access, allow, denied, declined, camera access, photos access, settings app, first run
 index: Camera Access Is Off > #camera; Camera access, allowing > #camera; No Camera Available > #camera; Continue, first start > #camera; Photos access, add only > #photos; Location access > #location
+screens: screen.cameraAccess
 since: 1.0.0
 claims: C7, C8
 related: photo-not-saved, location, where-photos-go
