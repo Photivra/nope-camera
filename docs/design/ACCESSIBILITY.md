@@ -113,6 +113,7 @@ Figures and rules are in [viewer.html](viewer.html); the build steps are in BUIL
 | Drag on a zoomed photo | Moves the photo. At its edge the drag does nothing; it does not change the page |
 | Swipe left or right, not zoomed | The next or the previous photo, in the layout direction. The first and last photo spring back |
 | Swipe down, not zoomed | Closes the viewer; the photo follows the finger and closes on release past a third of the height, otherwise it returns. With Reduce Motion it closes on release without following |
+| Swipe down that is canceled or turns sideways (a second finger or a pinch, the system taking the touch, the app leaving the foreground, a rotation) | The viewer and its dimming return to their place and the viewer stays open, however far the drag had gone; a pinch zooms the photo from its place. A drag that turns down again follows again. No announcement: nothing changed (issue #196; [release-1.1.md](release-1.1.md), 17.1) |
 | Close | Closes the viewer |
 | Escape; VoiceOver two-finger scrub | Closes the sheet if Photo Details is open, otherwise the viewer |
 | Left and Right Arrow | The previous or the next photo |
@@ -131,14 +132,16 @@ Opening moves focus to the photo. Closing returns it to Last Photo and posts a s
 | 1 | Photo | "Photo", or "Photo 3 of 5" | The formats, the save sentence, the lens and the time: "RAW and HEIF. Saved and signed. Wide. 2:41 PM." With "Zoomed in. A screen-size preview, not the full photo." while zoomed. For the fallback: "Preview not kept." and its sentence | Image, adjustable: swipe up or down for the next or the previous photo. Actions: Photo Details; Open in Photos; Zoom In; Zoom Out; Hide Controls or Show Controls. Double tap hides or shows the controls |
 | 2 | Photo Not Saved | Photo Not Saved | none | Button. Closes the viewer. Announced when it appears, as the failure is today |
 | 3 | New Photo | New Photo | none | Button. Goes to the newest photo |
-| 4 | Close | Close | none | Button |
-| 5 | Photo Details | Photo Details | none | Button. Opens What's in This Photo for this photo |
-| 6 | Open in Photos | Open in Photos | none | Button. Not present from the Lock Screen camera |
+| 4 | Photos couldn't be opened. | Photos couldn't be opened. | none | Static text, above the actions, while iOS's last answer to Open in Photos was that Photos did not open. Announced once when iOS answers (issue #148) |
+| 5 | Close | Close | none | Button. Where Last Photo is on the camera, to the point (issue #143) |
+| 6 | Photo Details | Photo Details | none | Button. Opens What's in This Photo for this photo |
+| 7 | Open in Photos | Open in Photos | none | Button. Not present from the Lock Screen camera |
 
 - The status line and the caption are not separate elements: their content is the photo's value, so one swipe reads everything about the photo. The save sentence is the existing one (`CaptureMessages.message(forSaved:)`), so the viewer, the thumbnail and Siri say the same thing.
 - The app does not describe what a photo shows. The element has the image trait, so the system's own image descriptions work where a person has them on.
 - A change of page announces the new label and value. A photo that arrives while the viewer is open is announced with its save sentence, as on the camera; the photo's label then reads the new count.
 - With the controls hidden the photo is still the first element, and its action reads Show Controls. Close, Photo Details and Open in Photos are not reachable until the controls are shown; Escape still closes.
+- On iPad (a regular-width window), while Photo Details is open as a sheet beside the viewer, the viewer's facts and buttons are hidden and only the photo stays behind the sheet: iOS ignores accessibility hiding on the view under a sheet, so text left beside it would be text VoiceOver can't reach (issue #140). They return when Photo Details closes.
 - Last Photo on the camera: label Last Photo, value the save sentence, hint "Shows the photo." Actions Open in Photos and Photo Details stay, so both are one action away without opening the viewer. The touch and hold menu is removed.
 
 ### Voice Control
@@ -153,7 +156,7 @@ Names match the visible words: "Close", "Photo Details", "Open in Photos", "New 
 
 ### Text size
 
-- Up to the largest non-accessibility size the two action capsules stay in one row while they fit, then stack, trailing. The status line wraps to two lines, formats first.
+- Up to the largest non-accessibility size the action capsules (Photo Details, Share… and Open in Photos) stay in one row while they fit, then take two lines, then one line each, trailing. When they need more height than the row, the row grows upward: Close stays where Last Photo was, and no action covers the photo or its caption (issue #143). The status line wraps to two lines, formats first.
 - At accessibility sizes: the facts are lines above the photo (formats, the signature, then position, lens and time), the photo takes the remaining height and never less than 280 pt, and Photo Details, Open in Photos and Close are full-width rows. In a window too short for all of it, the rows scroll under the photo.
 - Close in the stacked and column arrangements is a symbol, so it has a Large Content Viewer label.
 
@@ -174,7 +177,7 @@ Figures and the organization are in [photo-details.html](photo-details.html); th
 
 ### VoiceOver
 
-Opening moves focus to the title. Done or the two-finger scrub closes the sheet and returns focus to Photo Details in the viewer, or to Last Photo when it was opened from there. Order:
+Opening moves focus to the title. Done or the two-finger scrub closes the sheet and returns focus to Photo Details in the viewer, or to Last Photo when it was opened from there. On iPad, where Photo Details in the viewer is hidden while the sheet is open, the viewer moves focus back to it when the sheet has closed (issue #140). Order:
 
 | # | Element | Read as | Traits, actions |
 | --- | --- | --- | --- |

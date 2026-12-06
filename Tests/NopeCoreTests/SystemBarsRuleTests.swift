@@ -220,6 +220,22 @@ struct SystemBarsRuleTests {
         #expect(kept.extraInset(borrowing: true) == 0)
     }
 
+    @Test("A vertically compact window keeps no inset, even one measured during a turn")
+    func compactHeightKeepsNothing() {
+        var kept = KeptTopInset()
+        let sideways = KeptTopInset.Size(width: 874, height: 402)
+        // Measured during the turn, with the upright inset still in place.
+        kept.update(windowSize: sideways, inset: 62, isStatusBarHidden: false, isCompactHeight: true)
+        kept.update(windowSize: sideways, inset: 44, isStatusBarHidden: false, isCompactHeight: true)
+        #expect(kept.rememberedInset == 62)
+        #expect(kept.keptInset(borrowing: false) == 44)
+        #expect(kept.extraInset(borrowing: false) == 0)
+        #expect(kept.extraInset(borrowing: true) == 0)
+        // The same measurements in a regular window keep the larger inset, as before.
+        kept.update(windowSize: sideways, inset: 44, isStatusBarHidden: false, isCompactHeight: false)
+        #expect(kept.extraInset == 18)
+    }
+
     @Test("Nothing is borrowed before the first measurement with the bar")
     func nothingToBorrowAtFirst() {
         var kept = KeptTopInset()
