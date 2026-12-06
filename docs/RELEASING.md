@@ -288,7 +288,8 @@ In this order (`docs/design/nope-site.md`, section 15):
 4. **Repository settings, Environments, `github-pages`, deployment branches and tags:** "Selected
    branches and tags", with the rules `v*` (tag), `main`, `release-*` and `release/*` (branches).
    The workflow allows the same refs: a run by hand from any other branch fails before it builds,
-   and the deploy job runs only for a release tag or a run by hand from one of those branches.
+   and the deploy job runs only for a release tag, a run by hand from one of those branches, or
+   the January 1 run from `main`.
    A release tag publishes only when its commit is on `main` or on its release branch
    (`release-X.Y.Z` or `release/X.Y.Z` for the tag `vX.Y.Z`). Also add a repository ruleset
    (Rules, Rulesets, branch ruleset for `release-*` and `release/*`, "Restrict creations") so only
@@ -333,12 +334,27 @@ In this order (`docs/design/nope-site.md`, section 15):
   Nutrition Labels are declared.
 - **Each release:** pushing the tag `vX.Y.Z` rebuilds and republishes the site. Pre-release tags
   don't publish.
-- **After the 1.1.0 release only: the site's copyright years (pull request #210).** Until #210 is
-  merged the site's footer shows the year of `store/metadata/en-US/copyright.txt`, and no January 1
-  rebuild runs. Once the release pull request is merged and `main`'s checks pass, bring #210 up to
-  date with `main` (resolving `scripts/build-site.py`, `scripts/test_check_site.py`,
-  `site/content/` and `.github/workflows/pages.yml` against the release), merge it, and run the
-  `site` workflow by hand once from `main`, as its description says. Then remove this step.
+- **Each January 1:** the footer's copyright notice runs from 2026 to the year the site was built
+  (UTC): "© 2026" in 2026, "© 2026–2027" from 2027. The holder comes from
+  `store/metadata/en-US/copyright.txt`; that file's own last year, like the app's, is the
+  release's and is set by `scripts/set-copyright-year.sh` (above), not by this run. A scheduled run of the `site` workflow builds
+  `main` at 00:17 UTC on January 1 and publishes it, exactly as a run by hand from `main` does; no
+  code change, version bump or approval is needed. It publishes only the live site with new
+  years: `scripts/site_release_guard.py` finds the live site's commit (the newest successful
+  deployment to `github-pages`, read from the GitHub API), builds it and `main` with the same
+  build date, and compares the two builds. If they differ in anything but the copyright years and
+  the commit each was built from, the run fails before publishing and lists the pages and files
+  that differ. The copyright years must also be right: exactly the build year's in `main`'s
+  build, and the same or an earlier form in the live site's. It also fails, saying why, if no
+  successful deployment is found, the live commit doesn't build, or the site's tools
+  (`site/package.json`, `site/package-lock.json`, `site/.nvmrc`) changed since the live site. Then check that `main` is ready to publish and run the workflow by hand
+  from `main` ("Run workflow"), which skips this guard. So after merging a change that alters
+  the pages, either publish it by hand or expect January 1 to stop. To try the guard locally:
+  `scripts/site_release_guard.py --commit <live commit> --date 2027-01-01`.
+  On January 1, check that the run in Actions passed and that the footer shows the new year.
+  GitHub may start a scheduled run late on a busy day, and turns off a public repository's
+  scheduled workflows after 60 days with no activity in it; if the run didn't happen or failed,
+  fix the cause and run the workflow by hand from `main`.
 - **Once the app can be downloaded:** download Apple's black U.S. English "Download on the App
   Store" badge (SVG) from Apple's marketing resources, add it unchanged as
   `site/assets/app-store-badge.svg`, list it in `THIRD_PARTY.md` and `TRADEMARKS.md` as Apple's
@@ -385,5 +401,8 @@ merged later needs its date changed first. So the dates in `site/content/support
 `site/content/accessibility.json` (and the policy's) must be the merge day, UTC, or one day before
 it: if not, the publishing build on `main` fails, and so does every later site pull request,
 until a pull request rewrites the date. Set them to the merge day in the last push before merging.
+A change to the date alone isn't a change of the text, so a pull request that only moves a date
+doesn't make it stale; but a pull request that changes a dated text, a release pull request
+included, still needs that date set to its merge day (UTC) or the day before.
 A date after today (UTC) is refused. The error names
 the date to write.

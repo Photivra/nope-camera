@@ -1,5 +1,5 @@
 {
-  "about": "Sentences on every page: the header, the footer and the shared labels. \"claims\" as in home.json. {version}, {commit}, {commitUrl} and {copyright} are filled by the build.",
+  "about": "Sentences on every page: the header, the footer and the shared labels. \"claims\" as in home.json. {version}, {commit}, {commitUrl} and {copyright} are filled by the build; {copyright} is the years, 2026 to the build's year in UTC (\"2026\" in 2026, \"2026–2027\" in 2027), and the holder named in store/metadata/en-US/copyright.txt.",
   "text": {
     "skip": {"md": "Skip to content", "claims": ["none"]},
     "name": {"md": "Photivra Nope Camera", "claims": ["none"]},
