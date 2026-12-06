@@ -372,10 +372,11 @@ struct IntervalOptionsTests {
         await waitUntil { model.manual.intervalProgress?.isPaused == true }
         if !retakes {
             #expect(model.manual.intervalProgress?.missed == 1)
-            // The Live Activity counts the photo missed (issue #213).
+            // The Live Activity counts the photo missed (issue #213). Once counted, the series runs
+            // on toward its next photo on schedule (`IntervalProgress.with(taken:missed:…)`).
             let content = model.liveActivityContent(continuing: .interval, isInForeground: true, now: Self.start)
             #expect(content?.missed == 1)
-            #expect(content?.statusLine == .pausedMissed(taken: 1, total: 3, missed: 1))
+            #expect(content?.statusLine == .photosTakenMissed(taken: 1, total: 3, missed: 1))
             await pass(60, on: clock)
         }
         backend.inner.emitEvent(.interruptionEnded)

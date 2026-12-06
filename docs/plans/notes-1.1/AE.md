@@ -45,12 +45,25 @@ card shows the end reason in 1.1.0, as the Interval card does.
 - UI (`AstroUITests`): `testTheAstroCardSaysWhenTheFramesFinished`,
   `testTheAstroCardSaysWhyTheFramesStopped`; added to the shard list.
 
+## Results (iOS 27.2, slot 2)
+
+- Build: `build-for-testing` of the app with its UI tests, succeeded.
+- Unit tests with coverage: 2,483 passed (412, 59, 74, 1,754 with 1 known issue from before, 184).
+  Coverage gate: 100% of lines and regions. The first run failed one expectation in this group's own
+  new test: once a missed photo is counted, the series is running toward its next photo, not paused.
+  The test now expects that.
+- UI, the Astro, Astro Night Mode, Interval options, Live Activity and drive card tests (30): 30
+  passed on iPhone; 29 passed and 1 skipped by design on iPad. All passed on the first attempt.
+- check-repo, check-localization, check-manual, check-no-ai, check-security, check-architecture,
+  check-docs and the shard check: pass.
+- Watch tests not run: no watch code changed.
+
 ## For the integrator
 
 - **K:** the comments of the four `AstroText.endMessage` strings say "Announced to VoiceOver"; they
   are now on Astro's card too. Comment only, no rewording.
-- **docs/api:** regenerate (`LiveActivityContent.missed`, `stopReason`, `StopReason`, the new
-  `LiveActivityStatusLine` cases).
+- **docs/api:** exported on this branch with `scripts/check-docs.sh --write` (it also picks up
+  earlier groups' changes that were not exported); export again after merging.
 - **CHANGELOG:** the Astro card says how the frames ended; the Live Activity counts missed photos and
   says why a series stopped.
 
