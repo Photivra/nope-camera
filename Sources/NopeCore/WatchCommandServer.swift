@@ -60,8 +60,11 @@ public final class WatchCommandServer {
     public let burstGuard: WatchBurstGuard
 
     /// Whether the self-timer runs before a burst the watch started, so its status is
-    /// ``WatchStatus/countingDownToBurst(secondsLeft:)``.
-    private(set) var isCountingDownToBurst = false
+    /// ``WatchStatus/countingDownToBurst(secondsLeft:)``. Kept by ``burstGuard``, where the
+    /// phone's card reads it too.
+    var isCountingDownToBurst: Bool {
+        burstGuard.isCountingDownToBurst
+    }
 
     /// The status last sent, so an unchanged status isn't sent again.
     private(set) var lastSentStatus: WatchStatus?
@@ -226,9 +229,9 @@ public final class WatchCommandServer {
     ///   burst's result.
     private func takeBurst(afterSeconds seconds: Int) async -> (result: WatchResult, unsignedReason: SignatureStatus.UnsignedReason?) {
         if seconds > 0 {
-            isCountingDownToBurst = true
+            burstGuard.isCountingDownToBurst = true
             let reachedZero = await model.drive.countdown.run(seconds: seconds)
-            isCountingDownToBurst = false
+            burstGuard.isCountingDownToBurst = false
             guard reachedZero else { return (.cancelled, nil) }
         }
         // The camera may have changed during the countdown: the same refusals as at the start.

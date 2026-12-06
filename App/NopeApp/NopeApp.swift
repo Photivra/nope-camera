@@ -308,6 +308,8 @@ struct NopeApp: App {
         // UI tests only: `-NopeSimulatedHardwareButton` takes a hardware shutter press from the
         // test, which the Simulator can't make (issue #109).
         .task { await SimulatedHardwareButton.run(model: model) }
+        // UI tests only: `-NopeSimulatedWatchBurst <seconds>` sends the watch's Start Burst.
+        .task { await SimulatedWatchBurst.run(model: model, inbox: Self.shortcuts, burstGuard: Self.watchSession.burstGuard) }
         .overlay(alignment: .center) { SimulatedShortcut.ResultView() }
         // UI tests only: `-NopeSimulatedSilenceLog` shows what each photo asked for (issue #128).
         .overlay(alignment: .top) { SimulatedShutterSound.LogView(model: model) }

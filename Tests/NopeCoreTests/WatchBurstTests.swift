@@ -262,6 +262,24 @@ struct WatchBurstTests {
         }
     }
 
+    /// The guard the app keeps says when the countdown is before the watch's burst, so the
+    /// phone's card says "Burst in 10s", and stops saying it when the countdown ends.
+    @Test func theGuardKnowsTheCountdownIsBeforeTheWatchsBurst() async {
+        let clock = FakeClock()
+        let (model, _) = await makeModel(clock: clock)
+        let burstGuard = WatchBurstGuard(clock: clock.clock)
+        let server = WatchCommandServer(model: model, inbox: ShortcutInbox(), link: FakeWatchLink(), burstGuard: burstGuard)
+        #expect(!burstGuard.isCountingDownToBurst)
+        _ = await server.reply(to: command(.startBurst(delay: .tenSeconds)))
+        await waitUntil { model.drive.countdown.isRunning }
+        #expect(burstGuard.isCountingDownToBurst)
+        #expect(server.isCountingDownToBurst)
+        _ = await server.reply(to: command(.cancelTimer))
+        await waitUntil { !burstGuard.isCountingDownToBurst }
+        #expect(!model.drive.countdown.isRunning)
+        #expect(!server.isCountingDownToBurst)
+    }
+
     @Test func cancelTimerEndsTheDelayedBurstBeforeItStarts() async {
         let clock = FakeClock()
         let (model, probe) = await makeModel(clock: clock)

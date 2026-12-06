@@ -197,6 +197,7 @@ Opening moves focus to the title. Done or the two-finger scrub closes the sheet 
 | 14 | A file under Every Tag | "RAW (DNG), 94, button" | Opens the page |
 | 15 | Timing | "Timing, collapsed" | Button |
 | 16 | Footer, then Open in Photos | The sentence; "Open in Photos, button" | |
+| | Photos couldn't be opened., between the footer and Open in Photos | "Photos couldn't be opened." | Static text, directly above Open in Photos, while iOS's last answer to Open in Photos was that Photos did not open. It goes as the viewer's line goes. Announced once when iOS answers, by the same announcement as the viewer's line, not again by the sheet (issue #148) |
 
 - Footers ("As written in the files.", the Exposure Settings sentence) are read after their group's last row.
 - The headings rotor moves between the eight groups; the summary is reached from the title with one swipe. No custom rotor is added on the sheet.
