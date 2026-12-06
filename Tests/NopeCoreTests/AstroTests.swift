@@ -366,7 +366,7 @@ struct AstroTests {
 
     /// An astro run keeps one frame waiting to be saved, whatever the device's memory: only saving
     /// and signing overlap its frames (plan 1.1.0, 3.56, part 5), so a stop leaves at most one save
-    /// to finish and the run never gets ahead of its saves.
+    /// to finish besides the last frame's own, and the run never gets ahead of its saves.
     @Test func anAstroRunKeepsOneFrameWaitingToBeSaved() async {
         let library = GatedLibrary(gatedAdd: 1)
         let (model, backend) = await makeModel(saver: CaptureQueueTests.saver(library))
