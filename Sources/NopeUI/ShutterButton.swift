@@ -203,6 +203,12 @@ struct ShutterStyle: ButtonStyle {
     /// Called when the press state changes.
     let onPressChange: (Bool) -> Void
 
+    /// Whether night mode is on.
+    @Environment(\.isNightMode) private var isNightMode
+
+    /// Whether Increase Contrast is on.
+    @Environment(\.colorSchemeContrast) private var contrast
+
     /// The dark hairline outside the ring, so the shutter's edge shows over a white scene
     /// (issue #68, "Contrast").
     private static var hairlineOpacity: Double { 0.6 }
@@ -225,29 +231,45 @@ struct ShutterStyle: ButtonStyle {
     ///
     /// - Parameter configuration: The label and press state.
     func makeBody(configuration: Configuration) -> some View {
+        let color = Self.ringColor(
+            isEnabled: isEnabled, isNightMode: isNightMode, increaseContrast: contrast == .increased)
         configuration.label
             .overlay {
                 ZStack {
-                    Circle().strokeBorder(NopeColor.label, lineWidth: NopeSize.shutterRing)
+                    Circle().strokeBorder(color, lineWidth: NopeSize.shutterRing)
                     Circle().strokeBorder(NopeColor.hairline.opacity(Self.hairlineOpacity), lineWidth: NopeSize.outline)
-                    disc(isHeld: showsHeld && configuration.isPressed)
+                    disc(isHeld: showsHeld && configuration.isPressed, color: isEnabled ? NopeColor.selectedFill : color)
                 }
-                .opacity(isEnabled ? 1 : NopeMotion.disabledOpacity)
             }
             .onChange(of: configuration.isPressed) { _, isPressed in onPressChange(isPressed) }
     }
 
+    /// The color of the ring: the text color, or while a photo can't be taken the disabled
+    /// color, which is also the disc's (issue #142; release-1.1.md, 18.1). Nothing else of the
+    /// shutter changes, and it is never drawn at an opacity.
+    ///
+    /// - Parameters:
+    ///   - isEnabled: Whether a photo can be taken now.
+    ///   - isNightMode: Whether night mode is on.
+    ///   - increaseContrast: Whether Increase Contrast is on.
+    /// - Returns: The ring's color.
+    static func ringColor(isEnabled: Bool, isNightMode: Bool, increaseContrast: Bool) -> Color {
+        isEnabled ? NopeColor.label : NopeColor.disabledLabel(isNightMode: isNightMode, increaseContrast: increaseContrast)
+    }
+
     /// The disc inside the ring, for the face.
     ///
-    /// - Parameter isHeld: Whether the shutter is held in burst mode: the disc is smaller.
-    @ViewBuilder private func disc(isHeld: Bool) -> some View {
+    /// - Parameters:
+    ///   - isHeld: Whether the shutter is held in burst mode: the disc is smaller.
+    ///   - color: The disc's color: the selected fill, or the disabled color.
+    @ViewBuilder private func disc(isHeld: Bool, color: Color) -> some View {
         switch face {
         case .photo:
             let side = isHeld ? NopeSize.shutterDiscHeld : NopeSize.shutterDisc
-            Circle().fill(NopeColor.selectedFill)
+            Circle().fill(color)
                 .frame(width: side, height: side)
         case .timer(let seconds):
-            Circle().fill(NopeColor.selectedFill)
+            Circle().fill(color)
                 .frame(width: NopeSize.shutterDisc, height: NopeSize.shutterDisc)
                 .overlay {
                     // The number is the delay in the person's numbering system.
@@ -259,7 +281,7 @@ struct ShutterStyle: ButtonStyle {
                 }
         case .stop:
             RoundedRectangle(cornerRadius: NopeRadius.small / 2)
-                .fill(NopeColor.selectedFill)
+                .fill(color)
                 .frame(width: ShutterButton.stopSide, height: ShutterButton.stopSide)
         }
     }

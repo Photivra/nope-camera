@@ -521,6 +521,10 @@ struct DriveWordStyle: ButtonStyle {
     /// Whether Increase Contrast is on.
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Whether the word is drawn with the enabled look (``NopeDrawnEnabled``): the words that
+    /// aren't selected take the disabled color while the drive is busy (issue #142).
+    @NopeDrawnEnabled private var isDrawnEnabled
+
     /// Creates the style.
     ///
     /// - Parameters:
@@ -536,7 +540,8 @@ struct DriveWordStyle: ButtonStyle {
     /// - Parameter configuration: The word's label and press state.
     func makeBody(configuration: Configuration) -> some View {
         let appearance = NopeControlAppearance.resolve(
-            isSelected: isSelected, idleFill: .none, isNightMode: isNightMode, increaseContrast: contrast == .increased)
+            isSelected: isSelected, idleFill: .none, isEnabled: isDrawnEnabled, isNightMode: isNightMode,
+            increaseContrast: contrast == .increased)
         configuration.label
             .font(NopeFont.status)
             .foregroundStyle(appearance.label)

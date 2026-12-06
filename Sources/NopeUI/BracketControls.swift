@@ -515,7 +515,9 @@ struct BracketSheet: View {
                         VStack(alignment: .leading, spacing: NopeSpace.xxs) {
                             // Identified for the UI tests' audit, which measures this row's
                             // two texts instead of trusting its Dynamic Type finding on them.
+                            // The disabled color where the lens offers one kind only (issue #142).
                             typeLabel
+                                .nopeRowLabel()
                                 .accessibilityIdentifier("bracketSettings.type.title")
                             typeName(selection.wrappedValue)
                                 .foregroundStyle(CameraStyle.secondaryText)

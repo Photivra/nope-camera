@@ -60,21 +60,59 @@ struct NopeList<Content: View>: View {
 /// mode's multiply by red (``NightModeStyle``) turns into `#2C0000`. The night red is only
 /// 4.74:1 on that, close to WCAG 2.2's 4.5:1 for text (1.4.3), and the iOS 26.5 accessibility
 /// audit reported it as "Contrast nearly passed". On `#1C0000` the night red is 5.0:1.
+///
+/// With Standard in the dark appearance, where ``SwiftUICore/EnvironmentValues/drawsOpaqueSystemRows``
+/// is on (Settings over the camera, a popover on iPad), the rows are the system's own grouped
+/// row color drawn opaque (``NopeColor/systemGroupedRow``), as in the iPhone's sheet: the iPad popover
+/// otherwise draws its rows as a lighter translucent gray, on which a disabled row's name falls
+/// under 3:1 (issue #142).
 struct NightModeRowBackground: ViewModifier {
     /// Whether night mode is on.
     @Environment(\.isNightMode) private var isNightMode
 
+    /// Whether the system's rows are drawn opaque in the dark appearance.
+    @Environment(\.drawsOpaqueSystemRows) private var drawsOpaqueSystemRows
+
+    /// The light or dark appearance.
+    @Environment(\.colorScheme) private var colorScheme
+
     /// Creates the modifier. It holds no state.
     init() {}
+
+    /// The color behind a row, or `nil` for the system's own row background.
+    ///
+    /// - Parameters:
+    ///   - isNightMode: Whether night mode is on.
+    ///   - themeRow: The theme's row color, `nil` with Standard (``NopeColor/row``).
+    ///   - drawsOpaqueSystemRows: Whether the system's rows are drawn opaque in the dark appearance.
+    ///   - isDark: Whether the dark appearance is drawn.
+    /// - Returns: The night row in night mode; otherwise the theme's row; otherwise
+    ///   ``NopeColor/systemGroupedRow`` where asked for in the dark appearance; otherwise `nil`.
+    static func rowBackground(isNightMode: Bool, themeRow: Color?, drawsOpaqueSystemRows: Bool, isDark: Bool) -> Color? {
+        if isNightMode { return NopeColor.nightRowUnderMultiply }
+        if let themeRow { return themeRow }
+        return drawsOpaqueSystemRows && isDark ? NopeColor.systemGroupedRow : nil
+    }
 
     /// The rows, with the night row background in night mode and the theme's otherwise.
     ///
     /// - Parameter content: The sections and rows.
     func body(content: Content) -> some View {
         content
-            .listRowBackground(isNightMode ? NopeColor.nightRowUnderMultiply : NopeColor.row)
+            .listRowBackground(
+                Self.rowBackground(
+                    isNightMode: isNightMode, themeRow: NopeColor.row, drawsOpaqueSystemRows: drawsOpaqueSystemRows,
+                    isDark: colorScheme == .dark)
+            )
             .listRowSeparatorTint(isNightMode ? nil : NopeColor.separator)
     }
+}
+
+extension EnvironmentValues {
+    /// Whether ``NopeForm`` and ``NopeList`` draw the system's rows opaque in the dark appearance
+    /// with Standard (``NightModeRowBackground``). `false` by default; Settings over the camera
+    /// turns it on, so its iPad popover has the rows of the iPhone's sheet (issue #142).
+    @Entry var drawsOpaqueSystemRows = false
 }
 
 /// In night mode, draws a form's or list's page in black (``NopeColor/nightBackground``) behind

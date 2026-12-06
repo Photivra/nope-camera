@@ -130,7 +130,7 @@ struct LensButton: View {
         }
         .buttonStyle(
             NopeCapsuleStyle(
-                isSelected: isSelected, size: NopeSize.lensItem, isCompact: true, idleFill: .none, labelPadding: NopeSpace.xxs))
+                isSelected: isSelected, size: NopeSize.lensItem, isCompact: true, idleFill: .group, labelPadding: NopeSpace.xxs))
         .accessibilityLabel(Text(verbatim: LensName.string(for: lens.kind)))
         .accessibilityValue(title)
         // Disabled while the lens can't be changed, unless it is the lens in use (issue #96).
