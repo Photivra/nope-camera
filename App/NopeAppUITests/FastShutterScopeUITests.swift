@@ -130,9 +130,9 @@ extension NopeAppUITests {
     @MainActor
     func testFastShutterNoteLargestTextAndRightToLeft() throws {
         for (arguments, checksDynamicType) in [(Self.largestTextSize, true), (Self.rightToLeft, false)] {
-            // Opened at launch on the row (issue #157); the other tests here open it by tapping.
-            let app = launchForFastShutter(
-                manualControlsOn: true, arguments + Self.settingsPageArguments("settings", row: "settings.fastShutter"))
+            // Settings opened at launch on its list (issue #157); the other tests here open it by
+            // tapping. (The row's own identifier would open the Fast Shutter page instead.)
+            let app = launchForFastShutter(manualControlsOn: true, arguments + Self.settingsPageArguments("settings"))
             XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 20))
             let row = settingsElement(app, "settings.fastShutter")
             XCTAssertTrue(row.label.hasSuffix(Self.fastShutterNote), row.label)
