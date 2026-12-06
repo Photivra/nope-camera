@@ -10,8 +10,8 @@
     "covers": "the topic raw-preview"
   },
   "camera-paused": {
-    "state": "pending",
-    "decides": "Research step R15, issue 179",
+    "state": "shipped",
+    "decides": "Research step R15, issue 179: built by group CP part 2 (no research phase)",
     "covers": "the topic camera-paused"
   },
   "share-dng": {
