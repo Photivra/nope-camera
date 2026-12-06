@@ -34,7 +34,6 @@ extension NopeAppUITests {
         XCTAssertFalse(
             app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "help.openSetting.")).firstMatch
                 .exists, "no Open in Settings over a stack of sheets", file: file, line: line)
-        // The bar's inline title can be cut short; the topic's first row holds it whole (MA).
         if audits {
             try auditHelpTopic(app, title: title, file: file, line: line)
         }
@@ -45,19 +44,30 @@ extension NopeAppUITests {
     /// Audits a topic opened from a Help control. On iPad the topic is a sheet over the screen
     /// below, and the audit reports that screen's text cut by the sheet's edge as "Potentially
     /// inaccessible text" (or element) with no element, as it does beside a popover
-    /// (`isTextCutByAPopover`) and beside Bracket Settings (`auditBracketSettings`). There only
-    /// that element-less finding and "Text clipped" on the bar's title are skipped; every other
-    /// finding on an element still fails.
+    /// (`isTextCutByAPopover`) and beside Bracket Settings (`auditBracketSettings`). The screen
+    /// below is behind a modal sheet, so its text is not meant to be reached. There only that
+    /// element-less finding, an element-less contrast finding and "Text clipped" on the bar's
+    /// title are skipped; every other finding on an element still fails, contrast included.
+    ///
+    /// The bar's inline title can be cut short, so the topic's first row (`help.title`) holds
+    /// it whole; that row is checked here, and on iPad a "Text clipped" finding on it still fails.
     @MainActor
     func auditHelpTopic(_ app: XCUIApplication, title: String, file: StaticString = #filePath, line: UInt = #line) throws {
+        let titleRow = app.descendants(matching: .any).matching(identifier: "help.title").firstMatch
+        XCTAssertTrue(titleRow.exists, "the topic's first row holds its title", file: file, line: line)
+        XCTAssertEqual(titleRow.label, title, "the first row holds the whole title", file: file, line: line)
         guard isPad else {
             try audit(app, checksDynamicType: false, measuredTexts: [title], file: file, line: line)
             return
         }
         settle()
-        try app.performCompleteAccessibilityAudit(for: Self.auditTypes(contrast: false, dynamicType: false)) { issue in
+        try app.performCompleteAccessibilityAudit(for: Self.auditTypes(contrast: true, dynamicType: false)) { issue in
             if issue.auditType == .elementDetection, issue.element == nil { return true }
-            return issue.auditType == .textClipped && issue.currentElement?.label == title
+            // The dimmed screen below is measured where the sheet's edge cuts it, with no element
+            // (as in `auditBracketSettings`); contrast on every element still fails.
+            guard issue.element != nil else { return issue.auditType == .contrast }
+            guard issue.auditType == .textClipped, let element = issue.currentElement else { return false }
+            return element.label == title && element.identifier != "help.title"
         }
     }
 
@@ -143,6 +153,33 @@ extension NopeAppUITests {
         XCTAssertEqual(link.label, "Learn more about What a warning means")
         try openHelpTopic(app, from: link, title: "What a warning means")
         XCTAssertTrue(chip.isHittable, "back on the camera, the popover closed")
+    }
+
+    /// A warning's topic is a sheet over the camera, so on iPhone it turns with the phone as the
+    /// camera's other sheets do, and the camera is upright again after Done.
+    @MainActor
+    func testWarningTopicTurnsWithTheIPhone() throws {
+        guard !isPad else { throw XCTSkip("The iPad interface turns freely.") }
+        let app = launch("noRAW", extraArguments: ["-NopeSimulatedDeviceStatus", "lowStorage"])
+        let chip = app.buttons["Storage Low"]
+        XCTAssertTrue(chip.waitForExistence(timeout: 10))
+        chip.tap()
+        let link = helpControl(app, "learnMore", "screen.warning")
+        XCTAssertTrue(link.waitForExistence(timeout: 5))
+        link.tap()
+        let bar = app.navigationBars["What a warning means"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 5))
+        settle()
+        let upright = bar.frame.width
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let turned = NSPredicate { _, _ in bar.frame.width > upright + 100 }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: turned, object: nil)], timeout: 10), .completed, "the topic turned")
+        XCUIDevice.shared.orientation = .portrait
+        let back = NSPredicate { _, _ in abs(bar.frame.width - upright) < 1 }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: back, object: nil)], timeout: 10), .completed, "upright again")
+        bar.buttons["Done"].tap()
+        XCTAssertTrue(bar.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(chip.isHittable, "back on the camera")
     }
 
     @MainActor

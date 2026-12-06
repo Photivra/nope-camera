@@ -71,12 +71,23 @@ struct HelpTopicHost: ViewModifier {
     /// Whether Night Mode is on, for the sheet.
     @Environment(\.isNightMode) private var isNightMode
 
+    /// Tells the app that a sheet opened or closed over the camera.
+    @Environment(\.cameraPresentsSheet) private var presentsSheet
+
+    /// Whether the topic is a sheet over the ready camera, which then is covered as by its other
+    /// sheets: the sheet turns with the iPhone, the level's tap is held back and Keep Screen On
+    /// isn't used. A topic over another sheet leaves that to the sheet below.
+    private var coversCamera: Bool { key == \.cameraHelpTopicHost && shown != nil }
+
     /// The view, with the action its controls call and the sheet.
     ///
     /// - Parameter content: The view.
     func body(content: Content) -> some View {
         content
             .environment(key, PresentHelpTopicAction { request in shown = request })
+            .transformEnvironment(\.cameraIsCovered) { $0 = $0 || coversCamera }
+            .transformPreference(CameraCoveredPreference.self) { $0 = $0 || coversCamera }
+            .onChange(of: coversCamera) { _, isCovered in presentsSheet(isCovered) }
             .sheet(item: $shown) { request in
                 HelpTopicReader(manual: request.manual, topic: request.topic, screen: request.screen)
                     .nightModeStyle(isNightMode)

@@ -120,3 +120,27 @@ was busy): `check-repo.sh`, `check-localization.sh`, `check-manual.sh`, `check-n
   instead), and on iPad the screen below the topic's sheet, cut by the sheet's edge, reported
   as "Potentially inaccessible text" with no element (`auditHelpTopic` skips only that finding
   on iPad, as `auditBracketSettings` does).
+
+## Code review (2026-12-06)
+
+On `int-1.1.0` at `7a848730`, merged into this branch (`manual.json` rebuilt with
+`scripts/build-manual.py`; the three screens stay in the help map).
+
+- **The iPad audit of a topic's sheet** now follows `auditBracketSettings`: the contrast check
+  runs, and only the findings with no element are skipped ("Potentially inaccessible text" or
+  "element", and contrast, both on the dimmed screen that the sheet's edge cuts). The recordings
+  show the screen below cut at the sheet's two sides, behind a modal sheet. "Text clipped" on the
+  bar's title is skipped; on iPad a finding on the topic's first row (`help.title`) still fails,
+  and both devices check that the row holds the whole title.
+- **A warning's topic counts as a sheet over the camera** (`HelpTopicHost`): on iPhone it turns
+  with the phone as the camera's other sheets do, the level's tap is held back and Keep Screen On
+  isn't used (`testWarningTopicTurnsWithTheIPhone`, in the shards file).
+- **`IdleRulesTests/theCameraPausesAfterThreeMinutesWithoutActivity`** waits for the stop and the
+  rest, not only for the status.
+
+For the integrator, as above: the strings, `llms.txt`, `docs/api/`, and `docs/TESTING.md`, whose
+list of skipped findings names `auditHelpTopic` with the three findings of the first item.
+
+Tests on slot 5: 2,487 unit tests pass, coverage 100%; 12 UI tests on iPhone and 11 on iPad pass
+(the nine of `LearnMoreUITests.swift`, two of the warnings, one of landscape; one is iPhone only).
+On iPad the first run failed three tests on the element-less contrast finding, fixed as above.
