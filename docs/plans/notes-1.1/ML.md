@@ -58,9 +58,10 @@ Settings, M9's command if `CameraCommands.swift` is free, and `HelpLinksUITests`
    defaults: the screens outside Settings don't compute it. None of the five topics has a
    `needs`; a related topic that does may show "Not on this iPhone" wrongly. Part 2 can set
    `manualAvailability` where Settings computes it.
-4. **R26 with a topic's title:** the design reads "Learn more about" with the setting's title;
-   these screens aren't settings, so the topic's title is used ("Learn more about What a warning
-   means"). See "Questions".
+4. **R26 with a topic's title:** the design's strings list (20.2) gives Learn More's VoiceOver
+   label as R26, "Learn more about %@", with the link trait and no hint. These screens aren't
+   settings, so the placeholder is the topic's title ("Learn more about What a warning means").
+   No hint is added: the design has none for Learn More.
 
 ## Handed to the integrator
 
@@ -80,8 +81,7 @@ Settings, M9's command if `CameraCommands.swift` is free, and `HelpLinksUITests`
 
 ## Questions
 
-- R26 for the screens' Learn More: "Learn more about " and the topic's title (recommended, as
-  built), or "Learn More" alone with R24-style hint. Visible to VoiceOver users only.
+None open. Learn More's label follows the design's R26 (20.2); the design has no hint for it.
 
 ## Tests
 
