@@ -28,7 +28,7 @@ The camera and its settings are the same on iPad as on iPhone. The layout is dif
 
 - In a full-size window, **{ui:Settings}** and the format sheet open as popovers. With
   Night Mode on they open as sheets instead.
-- What's in This Photo and the Astro settings always open as sheets. While What's in This
+- What's in This Photo and Interval Shooting always open as sheets. While What's in This
   Photo is open over the Last Photo viewer in a wide window, the viewer's buttons and text
   are hidden.
 
