@@ -54,3 +54,13 @@ On the final tree (`int-1.1.0` at `69544d54`), iOS 27.2 Simulators:
 - The first run of the new tests found three test problems and one product problem, all fixed before the final run: the watch test didn't choose Burst on the strip; the list's cells scrolled away under the audit and on reopening, so the line was looked for off screen; and at the largest text size, right to left, the line pushed Open in Photos below the sheet (fixed in the sheet, above).
 - check-architecture, check-security, check-localization, check-repo, check-manual, `scripts/ui-test-shards.sh check` and `scripts/test-ui-test-shards.sh`: pass.
 - The watch app is not changed, so the watch tests were not run.
+
+### The review's run
+
+On the reviewed tree (this branch with `int-1.1.0` at `800b64a2` merged), iOS 27.2 Simulators:
+
+- Build for iOS 27.2: succeeded.
+- Unit tests with coverage: 2,426 tests pass (1,708 in 142 suites with 1 known issue from before, 401, 184, 74 and 59); `scripts/check-coverage.sh`: 100% of lines and regions (NopeCore 12,625/12,625 lines, 6,735/6,735 regions).
+- UI, the same 36 tests: iPhone 32 passed, 3 skipped (iPad only), 1 failed; iPad 34 passed, 1 skipped, 1 failed. The four new tests pass on both.
+- **The one failure is not this group's:** `testAstroCardsCoverage` fails the same way on iPhone and iPad, and on `int-1.1.0` at `800b64a2` alone (run once by itself there). After Stop Frames the Astro card doesn't return within the test's 10 seconds. Since group CP2, a series' frames are taken while earlier frames save; in the `astro` scenario a frame is taken at once and each save takes half a second, so the run is far ahead of its saves (frame 135 of 300 at Stop) and the card stays until they are all saved. It passed on this branch before CP2 was merged. For the integrator and CP2: give the `astro` scenario's frames a time to take, as `burst` has, or bound how many frames an Astro run lets wait; then run every test that launches `astro` (`AstroUITests`, `DriveCardsUITests`, `FocusBracketUITests`, `StatusLineUITests`, `LensPinchUITests`, `CameraShellUITests`, `BracketUITests`).
+- check-repo, check-no-ai, check-localization, check-architecture, check-security, check-manual and `scripts/ui-test-shards.sh check`: pass.
