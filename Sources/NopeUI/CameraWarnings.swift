@@ -121,8 +121,8 @@ extension CameraWarnings {
 
 /// An amber warning chip (docs/design/tokens.md, "Warning chip"): a triangle and words in the
 /// pill font on the dark backing, inside an amber outline, ``NopeSize/pill`` high in a 44-point
-/// target. Tapping it shows the explanation in a popover; VoiceOver reads the explanation as its
-/// value without opening it.
+/// target. Tapping it shows the explanation in a popover, with Learn More under it (Help's topic
+/// `warnings`); VoiceOver reads the explanation as its value without opening it.
 struct WarningChip: View {
     /// The warning.
     let warning: CameraWarning
@@ -132,6 +132,12 @@ struct WarningChip: View {
 
     /// Whether night mode is on, so the explanation is red too.
     @Environment(\.isNightMode) private var isNightMode
+
+    /// Presents a Help topic from the ready camera, or `nil` outside it.
+    @Environment(\.cameraHelpTopicHost) private var cameraHelpTopicHost
+
+    /// How long the popover takes to close before Learn More's topic is presented.
+    static let popoverCloseDelay = Duration.milliseconds(400)
 
     /// Creates the chip.
     ///
@@ -155,13 +161,29 @@ struct WarningChip: View {
         .accessibilityValue(warning.explanation)
         .accessibilityShowsLargeContentViewer()
         .popover(isPresented: $showsExplanation) {
-            warning.explanation
-                .font(.body)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(NopeSpace.m)
-                .frame(idealWidth: NopeSize.panelMaxWidth)
-                .presentationCompactAdaptation(.popover)
-                .nightModeStyle(isNightMode)
+            VStack(alignment: .leading, spacing: 0) {
+                warning.explanation
+                    .fixedSize(horizontal: false, vertical: true)
+                // Help's topic `warnings` (docs/design/manual-1.1.md, 20.4), as a sheet over the
+                // popover.
+                LearnMoreLink(screen: .warning)
+            }
+            .font(.body)
+            .padding(NopeSpace.m)
+            .frame(idealWidth: NopeSize.panelMaxWidth)
+            .presentationCompactAdaptation(.popover)
+            .nightModeStyle(isNightMode)
+            // Learn More's topic opens from the ready camera once the popover has closed: a
+            // popover can't stay under a sheet, and the chip may be drawn again while it is covered.
+            .environment(\.presentHelpTopic, cameraHelpTopicHost.map { host in
+                PresentHelpTopicAction { request in
+                    showsExplanation = false
+                    Task {
+                        try? await Task.sleep(for: Self.popoverCloseDelay)
+                        host(request)
+                    }
+                }
+            })
         }
     }
 }

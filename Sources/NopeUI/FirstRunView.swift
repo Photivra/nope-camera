@@ -1,9 +1,11 @@
+import NopeCore
 import SwiftUI
 
 /// The first screen before camera access is asked (issue #68, "First run"; docs/design/BUILD-SPEC.md,
 /// 3.8, figures `first-run` and `first-run-light`): the app's name, three statements about what it
 /// does, and Continue, which shows the system camera prompt in context. A note says Photos access
-/// is asked the first time a photo is saved. It follows the system's light or dark appearance.
+/// is asked the first time a photo is saved, with Learn More under it (Help's topic
+/// `camera-access`). It follows the system's light or dark appearance.
 ///
 /// The statements are honesty claims, so they live in `Honesty.xcstrings`; the second says that
 /// photos can be cryptographically signed, and that signing is the person's choice and off until
@@ -48,12 +50,16 @@ struct FirstRunView: View {
                                 "nope. never connects to the internet and collects nothing about you.", tableName: "Honesty", bundle: .module,
                                 comment: "First-run statement 3 of 3. Keep \"nope.\" unchanged: it is the app's name. Must not claim more than the English."))
                     }
-                    Text(
-                        "Next, iOS asks for camera access. Photos access is asked the first time you save.", bundle: .module,
-                        comment: "Note under Continue on the first-run screen. iOS is a product name; keep it unchanged.")
-                        .font(.footnote)
-                        .foregroundStyle(CameraStyle.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(
+                            "Next, iOS asks for camera access. Photos access is asked the first time you save.", bundle: .module,
+                            comment: "Note under Continue on the first-run screen. iOS is a product name; keep it unchanged.")
+                            .foregroundStyle(CameraStyle.secondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                        // Help's topic `camera-access`, under the explanation (manual-1.1.md, 20.4).
+                        LearnMoreLink(screen: .cameraAccess)
+                    }
+                    .font(.footnote)
                     Spacer(minLength: 0)
                 }
                 .padding(NopeSpace.l)

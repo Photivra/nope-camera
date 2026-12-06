@@ -5,6 +5,7 @@ summary: What the notice at the top of Settings means, what Try Again does, and 
 kind: problem
 keywords: lock screen, lock screen camera, settings not applied, notice, try again, settings copy, warning
 index: Lock Screen camera, its settings > #what; Try Again, in Settings > #try; Notice, at the top of Settings > #what
+screens: screen.lockScreenNotice
 since: 1.1.0
 claims: C6, C9
 related: open-the-camera, details-in-each-photo, shutter-sound

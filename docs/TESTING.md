@@ -299,6 +299,12 @@ nothing (`docs/design/manual-1.1.md`, sections 9 and 20). Its tests:
   accessibility audits in light, dark and Night Mode, at the default and the largest text size,
   and right to left; in Night Mode no pixel that isn't black or red on the home page, a topic
   with a picture, the full-screen picture, the A to Z and the results.
+- `App/NopeAppUITests/LearnMoreUITests.swift`: Help opened from screens outside Settings (5.2 and
+  20.4): the Every Tag page's "?", and Learn More on the share step and its summary, the
+  camera-access screens, a warning chip's explanation and the Lock Screen copy notice. Each opens
+  its topic as a sheet whose Done returns to the screen below; the topic is audited, at the
+  largest text size and right to left, all red in Night Mode, and on iPhone a warning's topic
+  turns with the phone; the Lock Screen camera draws no "?" or Learn More.
 
 Until Help has its entry points in Settings, the guide and About, two Debug launch arguments
 open it (`App/NopeApp/DebugTools/SimulatedHelp.swift`):
@@ -854,6 +860,13 @@ other finding fails the test:
     It is matched by the finding's description, where the other rules match the audit type,
     and only while the guide's Close button exists; every text of the page itself is an element
     and is audited (see "The how-to-use guide on a device").
+  - on iPad, while a Help topic opened from a "?" or Learn More is a sheet over another screen
+    (`LearnMoreUITests.auditHelpTopic`): "Potentially inaccessible text" (or element) with no
+    element and a contrast finding with no element, both on the dimmed screen below that the
+    sheet's edge cuts, as beside a popover and beside Bracket Settings; and "Text clipped" on the
+    bar's inline title, whose whole text the topic's first row (`help.title`) holds and both
+    devices check. A "Text clipped" finding on that row, and every other finding on an element,
+    contrast included, still fail;
   - on the Photo Format sheet after it was scrolled, every "Text clipped" finding: the audit
     reported the Show Processed Marker explanation on iPhone and the switch's title in the iPad
     popover (184.5 points wide beside the switch at the default size) as text that may be

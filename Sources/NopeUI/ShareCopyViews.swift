@@ -178,7 +178,8 @@ struct ShareButton<Content: View>: View {
 
 /// The step and the summary sheet: the share step (Ask Each Time), "Making the copy…", the
 /// summary, or why nothing was shared (docs/design/release-1.1.md, 7.3, 7.4 and 7.7; figure
-/// `release-1.1/share-copy.svg`, panels B and C).
+/// `release-1.1/share-copy.svg`, panels B and C). The step's note and the summary's each end
+/// with Learn More, which opens Help's topic `share-a-copy` as a sheet over this one.
 ///
 /// Continue and Close are rows at the end of the content, never pinned over it, as Done is in
 /// the other sheets. The step has no default action, so Return and the VoiceOver magic tap
@@ -215,6 +216,8 @@ struct ShareFlowSheet: View {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
         }
+        // Help's topic opens from here, not from the list's footer, which is rebuilt under it.
+        .helpTopicHost()
         // Privacy: no file name and no list of a photo's details in the app switcher's snapshot
         // while the scene isn't active (issue #136; docs/design/release-1.1.md, section 10).
         .privacyCover(.share, isNightMode: isNightMode)
@@ -256,8 +259,12 @@ struct ShareFlowSheet: View {
                 .accessibilityIdentifier(choice == .asSaved ? "share.step.asSaved" : "share.step.withoutOptionalDetails")
             }
         } footer: {
-            ShareText.note
-                .accessibilityIdentifier("share.note")
+            VStack(alignment: .leading, spacing: 0) {
+                ShareText.note
+                    .accessibilityIdentifier("share.note")
+                // Help's topic, under the note (docs/design/manual-1.1.md, 20.4).
+                LearnMoreLink(screen: .shareStep)
+            }
         }
         if let selection, let share = session.share {
             Section {
@@ -310,7 +317,11 @@ struct ShareFlowSheet: View {
                 .accessibilityFocused($isTitleFocused)
                 .accessibilityIdentifier("share.summary.title")
         } footer: {
-            ShareText.note
+            VStack(alignment: .leading, spacing: 0) {
+                ShareText.note
+                // Help's topic, under the note (docs/design/manual-1.1.md, 20.4).
+                LearnMoreLink(screen: .shareSummary)
+            }
         }
         ShareWithoutDetailsSummary(summary: summary)
         actions(canContinue: true)

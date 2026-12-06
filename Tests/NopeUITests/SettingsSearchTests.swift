@@ -295,6 +295,33 @@ struct SettingsSearchTests {
         #expect(OverlaySettingsView.onNames(of: options).count == 5)
     }
 
+    /// The Help row's place and keywords (`docs/design/manual-1.1.md`, 6.1 and 20.2, R29). Search
+    /// doesn't list it until the row is drawn in More.
+    @Test func theHelpRowHasItsKeywordsAndIsNotListedYet() throws {
+        #expect(SettingsID.help.rawValue == "settings.help")
+        let order = SettingsID.allCases
+        let help = try #require(order.firstIndex(of: .help))
+        #expect(order[help - 1] == .howToUse, "directly under How to Use nope.")
+        #expect(SettingsID.help.page == nil)
+        #expect(SettingsID.help.group == .more)
+        #expect(SettingsID.help.navigationPath.isEmpty)
+        #expect(SettingsID.help.scrollTarget == .help)
+        #expect(SettingsSearch.place(of: .help) == "More")
+        #expect(String(localized: SettingsText.title(of: .help)) == "Help")
+        #expect(SettingsSearch.Availability().offers(.help))
+        let keywords = SettingsSearch.keywords(from: String(localized: try #require(SettingsText.keywords(of: .help))))
+        #expect(keywords == ["manual", "user guide", "instructions", "how to", "help", "questions"])
+        // Each keyword, and the title, finds the row by the search's own matching.
+        for word in keywords + ["Help"] {
+            #expect(
+                SettingsSearch.matches(SettingsSearch.words(of: word), title: "Help", keywords: keywords, requiresAll: true),
+                "\(word)")
+        }
+        // Not listed until the row is drawn: a result must open a row that is there.
+        #expect(!SettingsSearch.searchable.contains(.help))
+        #expect(!SettingsSearch.settings(matching: "manual", availability: .init()).contains(.help))
+    }
+
     @Test func signatureRowIsInformationWhenSigningIsOff() {
         #expect(PhotoDetailsSections.signatureSymbol(.signed) == "checkmark.seal.fill")
         #expect(PhotoDetailsSections.signatureSymbol(.unsigned(.turnedOff)) == "info.circle")

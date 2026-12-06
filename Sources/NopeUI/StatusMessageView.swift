@@ -1,3 +1,4 @@
+import NopeCore
 import SwiftUI
 
 /// A centered message with a symbol, a title, an explanation and optional actions
@@ -19,6 +20,10 @@ struct StatusMessageView<Actions: View>: View {
     /// The explanation below the title.
     let message: Text
 
+    /// The screen whose Help topic a Learn More under the explanation opens, or `nil` for none
+    /// (`docs/design/manual-1.1.md`, 20.4).
+    let learnMore: HelpScreen?
+
     /// Buttons pinned below the message, if any.
     let actions: Actions
 
@@ -28,11 +33,16 @@ struct StatusMessageView<Actions: View>: View {
     ///   - title: The headline.
     ///   - systemImage: The SF Symbol shown above the title.
     ///   - message: The explanation below the title.
+    ///   - learnMore: The screen whose Help topic a Learn More under the explanation opens, or
+    ///     `nil` for none.
     ///   - actions: Buttons pinned below the message, drawn in the primary style.
-    init(title: Text, systemImage: String, message: Text, @ViewBuilder actions: () -> Actions) {
+    init(
+        title: Text, systemImage: String, message: Text, learnMore: HelpScreen? = nil, @ViewBuilder actions: () -> Actions
+    ) {
         self.title = title
         self.systemImage = systemImage
         self.message = message
+        self.learnMore = learnMore
         self.actions = actions()
     }
 
@@ -69,9 +79,15 @@ struct StatusMessageView<Actions: View>: View {
             title
                 .font(.title2.bold())
                 .accessibilityAddTraits(.isHeader)
-            message
-                .font(.body)
-                .foregroundStyle(CameraStyle.secondaryText)
+            VStack(spacing: 0) {
+                message
+                    .font(.body)
+                    .foregroundStyle(CameraStyle.secondaryText)
+                if let learnMore {
+                    LearnMoreLink(screen: learnMore)
+                        .font(.body)
+                }
+            }
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: NopeSize.pictureStackMaxWidth)
@@ -87,8 +103,10 @@ extension StatusMessageView where Actions == EmptyView {
     ///   - title: The headline.
     ///   - systemImage: The SF Symbol shown above the title.
     ///   - message: The explanation below the title.
-    init(title: Text, systemImage: String, message: Text) {
-        self.init(title: title, systemImage: systemImage, message: message) { EmptyView() }
+    ///   - learnMore: The screen whose Help topic a Learn More under the explanation opens, or
+    ///     `nil` for none.
+    init(title: Text, systemImage: String, message: Text, learnMore: HelpScreen? = nil) {
+        self.init(title: title, systemImage: systemImage, message: message, learnMore: learnMore) { EmptyView() }
     }
 }
 

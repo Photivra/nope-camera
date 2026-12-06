@@ -397,6 +397,10 @@
         }
       }
     },
+    "Help: %@" : {
+      "comment" : "VoiceOver label of the Help button (a question mark) on a page or sheet: the word Help, then the title of the Help topic it opens. Help is the name of the app's user manual.",
+      "extractionState" : "manual"
+    },
     "In This Sheet" : {
       "comment" : "Section header in Interval Shooting: options that change only what the sheet shows, such as the estimate (issue #213).",
       "extractionState" : "manual"
@@ -424,6 +428,14 @@
           }
         }
       }
+    },
+    "Learn More" : {
+      "comment" : "Link under an explanation that opens the Help topic about it. Help is the name of the app's user manual. Use the words the system uses for such a link.",
+      "extractionState" : "manual"
+    },
+    "Learn more about %@" : {
+      "comment" : "VoiceOver label of the Learn More link: the placeholder is the title of the Help topic it opens.",
+      "extractionState" : "manual"
     },
     "Lock Screen copy notice, VoiceOver: %@" : {
       "comment" : "VoiceOver label of the notice at the top of Settings while the Lock Screen camera hasn't received a change: the word Warning, then the notice's sentence (issue #134).",
@@ -475,6 +487,10 @@
     },
     "Opens Appearance." : {
       "comment" : "VoiceOver hint of the Appearance tile in the Quick Menu. Appearance is the tile's and the sheet's name.",
+      "extractionState" : "manual"
+    },
+    "Opens Help at this topic." : {
+      "comment" : "VoiceOver hint of the Help button (a question mark) on a page or sheet. Help is the name of the app's user manual.",
       "extractionState" : "manual"
     },
     "Opens Shutter Sound in Settings." : {
@@ -536,6 +552,18 @@
     "Resumes the camera. Doesn't take a photo." : {
       "comment" : "VoiceOver hint of the message shown when the camera paused after a while without use (design string 190). Must not claim more than the English: the touch only resumes the camera.",
       "extractionState" : "manual"
+    },
+    "Search keywords: Help" : {
+      "comment" : "Settings search keywords for the Help row, which opens the app's user manual, separated by commas. Not shown on screen: list the words people in your language would type to find the manual.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "manual, user guide, instructions, how to, help, questions"
+          }
+        }
+      }
     },
     "Search keywords: Neutral File Names" : {
       "comment" : "Settings search keywords for Neutral File Names, separated by commas. Not shown on screen: list the words people in your language would type to find how files are named (issue #133).",

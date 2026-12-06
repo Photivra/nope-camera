@@ -6,7 +6,7 @@ kind: task
 keywords: share, sharing, send, export, airdrop, messages, remove details, copy without details, strip
 index: Share…, in the viewer > #share; When Sharing = settings.whenSharing; As Saved > #setting; Without Optional Details > #setting; Ask Each Time > #setting; Share Without Optional Details > #copy; Export (see); AirDrop (see)
 settings: settings.whenSharing
-screens: settings.whenSharing, sheet.shareFlow
+screens: settings.whenSharing, sheet.shareFlow, screen.shareStep, screen.shareSummary
 since: 1.1.0
 claims: C6, C9
 related: last-photo, file-names, details-in-each-photo, remove-all-details

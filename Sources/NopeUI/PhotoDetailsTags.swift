@@ -42,7 +42,7 @@ struct EveryTagSection: View {
 /// One file's tags, blocks and properties, grouped by where they live in the file, each group
 /// closed at first, with search by name (the system field, or ``NightSearchField`` in Night
 /// Mode). Identifying values read "Hidden" until Show Hidden
-/// Values in their group.
+/// Values in their group. The bar's "?" opens Help's topic about What's in This Photo.
 struct EveryTagPage: View {
     /// The file.
     let file: PhotoDetails.File
@@ -114,6 +114,13 @@ struct EveryTagPage: View {
         .nightSearchable(text: $query, accessibilityName: NightSearchable.prompt)
         .navigationTitle(Text(verbatim: FormatsSettingsView.name(of: file.format)))
         .navigationBarTitleDisplayMode(.inline)
+        // Help's topic `whats-in-this-photo`, as a sheet over this one (docs/design/manual-1.1.md,
+        // 20.4). The page has no Done, so the "?" is the bar's trailing item.
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                HelpButton(screen: .everyTag)
+            }
+        }
     }
 
     /// Whether a group is open: opened by the person, or holding a match while searching.

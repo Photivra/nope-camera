@@ -70,6 +70,7 @@ The rules for contributors and coding agents are in AGENTS.md. Read it before ch
 - [docs/plans/notes-1.1/LM.md](docs/plans/notes-1.1/LM.md): group LM of release 1.1.0, the Light Meter (#184): what was built, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/M.md](docs/plans/notes-1.1/M.md): group M of release 1.1.0, About and first run (#139, #144): what was built, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/MA.md](docs/plans/notes-1.1/MA.md): group MA of release 1.1.0, Help in the app, the reader (#190): what was built, its tests and its hand-offs; removed before the release pull request
+- [docs/plans/notes-1.1/ML.md](docs/plans/notes-1.1/ML.md): group ML of release 1.1.0, Help links, part 1 (#192): the "?" and Learn More outside Settings, what was built, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/MT.md](docs/plans/notes-1.1/MT.md): group MT of release 1.1.0, the manual's tooling (#189): what was built, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/MW.md](docs/plans/notes-1.1/MW.md): group MW of release 1.1.0, the manual's topics: what was built, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/N.md](docs/plans/notes-1.1/N.md): group N of release 1.1.0, the level when pointing straight up (#152): what was built, its tests and its hand-offs; removed before the release pull request

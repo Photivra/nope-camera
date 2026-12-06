@@ -90,7 +90,8 @@ enum LockScreenCopyText {
 /// The notice at the top of a Settings page while the Lock Screen camera hasn't received a change
 /// (issue #134; design, release-1.1.md, 9.2 to 9.4; figure `settings-copy-and-cover.svg`, panel A).
 ///
-/// An amber triangle and the sentence, then Try Again, on the row fill of Settings with the
+/// An amber triangle and the sentence, Learn More (Help's topic `lock-screen-settings`), then
+/// Try Again, on the row fill of Settings with the
 /// warning chip's outline. It is not an alert and can't be dismissed: it goes when a hand-off is
 /// confirmed. It takes at most ``maxHeight``; when the words need more, the sentence scrolls
 /// inside it and the button stays in view, so a Settings row can always be reached. VoiceOver
@@ -135,6 +136,11 @@ struct LockScreenCopyNotice: View {
             }
             .scrollBounceBehavior(.basedOnSize)
             .frame(minHeight: 0, idealHeight: messageHeight, maxHeight: messageHeight)
+            // Help's topic, between the sentence and the button (release-1.1.md, 9.2), kept in
+            // view with the button when the sentence scrolls.
+            LearnMoreLink(screen: .lockScreenNotice)
+                .font(.subheadline)
+                .layoutPriority(1)
             tryAgainButton
                 .layoutPriority(1)
         }

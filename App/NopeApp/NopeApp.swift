@@ -207,6 +207,9 @@ struct NopeApp: App {
         // The notice in Settings while the Lock Screen camera hasn't received a change (issue
         // #134). The Lock Screen camera shows none: it can't know a newer copy exists.
         .environment(\.lockScreenCopyStatus, Self.simulatesLockScreenCamera ? nil : Self.lockScreenCopy)
+        // Help's "?" and Learn More (docs/design/manual-1.1.md, 20.4). The Lock Screen camera has
+        // no Help, as the capture extension leaves this off.
+        .environment(\.offersHelp, !Self.simulatesLockScreenCamera)
         .modifier(FollowsWindowSizeClasses())
         // Settings and the screens that aren't the camera follow the system's light or dark setting.
         .modifier(ProvidesSystemAppearance())

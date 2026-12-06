@@ -16642,8 +16642,7 @@ namespaces are listed in `docs/TESTING.md`, "The manual").
 A topic names the screens its "?" or Learn More serves in its header (`screens:
 screen.comparison`). This is a fixed list: `scripts/manual_tool.py` reads its cases from this
 file, so a topic can't name a screen that isn't here, and `ManualCoverageTests` fails when a
-case is claimed by no topic. A screen that a later group adds (the share step and summary of
-issue #132, the Lock Screen notice of issue #134) is added here with that screen.
+case is claimed by no topic. A screen that a later group adds is added here with that screen.
 
 ## `HelpScreen/cameraAccess`
 
@@ -16685,6 +16684,16 @@ case guideLastPage
 
 The last page of How to Use nope., whose link opens Help's home page, not a topic.
 
+## `HelpScreen/lockScreenNotice`
+
+public, declared in `Sources/NopeCore/ManualTopicID.swift`
+
+```swift
+case lockScreenNotice
+```
+
+The notice in Settings while the Lock Screen camera hasn't received a change (issue #134).
+
 ## `HelpScreen/opensHelpHome`
 
 public, declared in `Sources/NopeCore/ManualTopicID.swift`
@@ -16695,6 +16704,26 @@ var opensHelpHome: Bool { get }
 
 Whether the screen's link opens Help's home page rather than a topic, so no topic claims
 it.
+
+## `HelpScreen/shareStep`
+
+public, declared in `Sources/NopeCore/ManualTopicID.swift`
+
+```swift
+case shareStep
+```
+
+The step of Share… with the two options, while When Sharing is Ask Each Time (issue #132).
+
+## `HelpScreen/shareSummary`
+
+public, declared in `Sources/NopeCore/ManualTopicID.swift`
+
+```swift
+case shareSummary
+```
+
+The summary of Share…'s copy without optional details (issue #132).
 
 ## `HelpScreen/warning`
 
@@ -30830,6 +30859,16 @@ enum Key
 
 The `UserDefaults` keys.
 
+## `NopeSettings/Key/appearance`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let appearance: String
+```
+
+The chosen theme, a ``NopeTheme/Identifier`` raw value. In the snapshot and in presets.
+
 ## `NopeSettings/Key/assistantAccess`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -30861,6 +30900,26 @@ static let assistantKeys: Set<String>
 ```
 
 The Assistant Access keys, which no preset stores or applies.
+
+## `NopeSettings/Key/customBackground`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let customBackground: String
+```
+
+The custom background color, as `#RRGGBB`.
+
+## `NopeSettings/Key/customForeground`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let customForeground: String
+```
+
+The custom text and buttons color, as `#RRGGBB`.
 
 ## `NopeSettings/Key/dimAfter`
 
@@ -31135,6 +31194,26 @@ What Share… shares, a ``WhenSharing`` raw value. Inside
 ``SharedSettingsStore/keyPrefix``, so the Lock Screen camera's snapshot carries it;
 presets leave it out (``presetExcludedKeys``).
 
+## `NopeSettings/appearance`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var appearance: NopeTheme.Identifier { get set }
+```
+
+The chosen appearance theme (Appearance, issue #138; docs/design/release-1.1.md, section
+13): one of the provided themes, or ``NopeTheme/Identifier/custom`` for the person's own
+colors (``customColors``). ``NopeTheme/Identifier/standard`` by default, for new installs
+and for people who update from 1.0.0, which stored no value.
+
+It changes the interface's colors only, never a photo. Night Mode draws with Standard
+whatever is chosen (``NopeTheme/resolved(chosen:isNightMode:)``). It is in the Lock Screen
+camera's snapshot, so that camera has the same look, and in presets: a preset saved in
+1.1.0 holds it and the custom colors, and one saved before holds neither and leaves the
+look as it is (``SettingsPresets``). Factory Defaults returns to Standard. No Siri or
+Shortcuts action changes it by itself. Use ``theme`` for the theme to draw.
+
 ## `NopeSettings/apply(_:)`
 
 public, declared in `Sources/NopeCore/NopeSettingsSnapshot.swift`
@@ -31233,6 +31312,19 @@ turned off.
   - format: A selected format.
   - deviceSupportsBayerRAW: Whether any camera on the device gives Bayer RAW.
 - Returns: `false` when the format is the only one left that the device can save.
+
+## `NopeSettings/customColors`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var customColors: ThemeCustomColors { get set }
+```
+
+The person's two custom colors, used while ``appearance`` is Custom and kept while
+another theme is chosen, so Custom can be returned to. Standard's two (black and white) by
+default; Factory Defaults returns to them. They are not checked for contrast (decided:
+docs/design/release-1.1.md, 13.1).
 
 ## `NopeSettings/defaults`
 
@@ -31341,6 +31433,20 @@ still runs from Siri, Shortcuts, the Apple Watch and a preset. It is kept across
 is in the Lock Screen camera's snapshot, and is not stored in presets, so applying a saved
 preset never changes which controls exist (``Key/presetExcludedKeys``). Factory Defaults
 empties it. A stored mode this device doesn't offer is kept and has no effect.
+
+## `NopeSettings/holdsLook(_:)`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor static func holdsLook(_ snapshot: NopeSettingsSnapshot) -> Bool
+```
+
+Whether a snapshot holds a look: a preset saved in 1.1.0 or later does, one saved before
+does not, and an unreadable one is treated as holding none.
+
+- Parameter snapshot: A snapshot or a preset's settings.
+- Returns: `true` when it stores ``appearance``.
 
 ## `NopeSettings/init(defaults:)`
 
@@ -31630,12 +31736,12 @@ setting added to this type needs a line here.
 
 - Returns: `true` when any setting changed.
 
-## `NopeSettings/restore(metadata:assistant:shutterSound:whenSharing:neutralFileNames:hiddenDriveModes:)`
+## `NopeSettings/restore(metadata:assistant:shutterSound:whenSharing:neutralFileNames:hiddenDriveModes:look:)`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
 
 ```swift
-@MainActor func restore(metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?, shutterSound: Bool?, whenSharing: WhenSharing? = nil, neutralFileNames: Bool? = nil, hiddenDriveModes: Set<ShootingMode>? = nil)
+@MainActor func restore(metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?, shutterSound: Bool?, whenSharing: WhenSharing? = nil, neutralFileNames: Bool? = nil, hiddenDriveModes: Set<ShootingMode>? = nil, look: (appearance: NopeTheme.Identifier, colors: ThemeCustomColors)? = nil)
 ```
 
 Puts back the Privacy group's photo settings (Details in Each Photo, Location and Sign
@@ -31654,6 +31760,8 @@ either (3.9 and 3.10).
   - neutralFileNames: The Neutral File Names choice to keep, or `nil` to keep the
     preset's.
   - hiddenDriveModes: The Shooting Modes choice to keep, or `nil` to keep the preset's.
+  - look: The appearance and custom colors to keep, or `nil` to keep the preset's: kept
+    when a preset from before 1.1.0, which holds no look, is applied.
 
 ## `NopeSettings/save`
 
@@ -31693,6 +31801,19 @@ device can save; HEIF then stands in, the processed fallback a lens gives by def
 - Returns: ``orderedFormats`` without RAW on a device that has none, or HEIF when nothing
   else is left.
 
+## `NopeSettings/setAppearance(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setAppearance(_ identifier: NopeTheme.Identifier)
+```
+
+Chooses a theme, and saves the change. The custom colors are kept, so Custom can be
+returned to; choosing Custom applies them.
+
+- Parameter identifier: A provided theme, or Custom.
+
 ## `NopeSettings/setAssistantAccess(_:)`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -31718,6 +31839,22 @@ Sets when the app asks before an assistant action runs, and saves the change. On
 Assistant Access page calls it.
 
 - Parameter level: The choice.
+
+## `NopeSettings/setCustomColor(_:for:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setCustomColor(_ color: NopeRGB, for role: ThemeColorRole)
+```
+
+Stores one of the two custom colors, selects Custom, and saves the change. The other
+color keeps its stored value. The color is already 8-bit sRGB
+(``NopeRGB/init(clampingRed:green:blue:)`` clamps a picked one) and is not checked.
+
+- Parameters:
+  - color: The color.
+  - role: Which of the two it is.
 
 ## `NopeSettings/setDevelopedLook(_:)`
 
@@ -32300,6 +32437,30 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 
 Whether the camera screen starts in clean view, with only the viewfinder, the shutter
 and honesty warnings. Off by default.
+
+## `NopeSettings/storeLook()`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func storeLook()
+```
+
+Writes the look (``appearance`` and ``customColors``) to the store even where it is still
+the default, so a preset saved now holds it: a preset without it is one from before 1.1.0,
+which leaves the look as it is (``SettingsPresets``).
+
+## `NopeSettings/theme`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var theme: NopeTheme { get }
+```
+
+The theme the person chose, with its colors: a provided theme, or Custom with
+``customColors``. The interface draws ``NopeTheme/resolved(chosen:isNightMode:)`` of it
+(``NopeThemeState/draw(_:isNightMode:)``).
 
 ## `NopeSettings/tintsViewfinderInNightMode`
 
@@ -42281,6 +42442,11 @@ changes which controls exist; Factory Defaults shows every mode again
 (docs/design/release-1.1.md, section 27). A preset saved by 1.0.0 may hold a burst count,
 which 1.1.0 removed (issue #180): the preset applies, and the limit is ignored.
 
+The look (``NopeSettings/appearance`` and ``NopeSettings/customColors``) is stored in
+presets and applied with them, also through an assistant. A preset saved before 1.1.0
+holds no look and leaves it as it is; Factory Defaults returns to Standard and Standard's
+two custom colors (docs/design/release-1.1.md, 13.5 and 13.10).
+
 Assistant Access is never stored in a preset and never changed by one; Factory Defaults
 applied in the app (`keepsPrivacySettings` false) returns it to its defaults, off and
 Every Action, and removes the tip's counter (``AssistantSession/tipCounter``). Applied through an assistant (`keepsPrivacySettings` true), the Privacy
@@ -46574,6 +46740,118 @@ Reads a TIFF structure.
   - bytes: The bytes, starting at the `II` or `MM` byte order mark.
   - extractImageData: Whether to collect IFD0's image data (only for a DNG).
 - Returns: Every tag, the problems, and IFD0's image data if asked for.
+
+## `ThemeColorRole`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+enum ThemeColorRole
+```
+
+Which of a custom theme's two colors (Appearance, issue #138; docs/design/release-1.1.md,
+13.10, "The Custom Colors rows").
+
+## `ThemeColorRole/background`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+case background
+```
+
+The background: the camera's rows, the viewer and pages.
+
+## `ThemeColorRole/foreground`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+case foreground
+```
+
+Text, symbols and buttons.
+
+## `ThemeCustomColors`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+struct ThemeCustomColors
+```
+
+The person's two custom colors (``NopeSettings/customColors``), stored as `#RRGGBB`.
+
+## `ThemeCustomColors/background`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+var background: NopeRGB
+```
+
+The background.
+
+## `ThemeCustomColors/color(for:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+func color(for role: ThemeColorRole) -> NopeRGB
+```
+
+One of the two colors.
+
+- Parameter role: Which one.
+- Returns: The color.
+
+## `ThemeCustomColors/color(from:)`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static func color(from text: String) -> NopeRGB?
+```
+
+Reads a stored color.
+
+- Parameter text: The color as `#RRGGBB`, as ``NopeRGB/description`` writes it.
+- Returns: The color, or `nil` for any other text.
+
+## `ThemeCustomColors/foreground`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+var foreground: NopeRGB
+```
+
+The color for text and buttons.
+
+## `ThemeCustomColors/init(background:foreground:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+init(background: NopeRGB, foreground: NopeRGB)
+```
+
+Creates the pair.
+
+- Parameters:
+  - background: The background.
+  - foreground: The color for text and buttons.
+
+## `ThemeCustomColors/standard`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let standard: ThemeCustomColors
+```
+
+Standard's two colors, black and white: the default, before any color is chosen and after
+Factory Defaults (docs/design/release-1.1.md, 13.5).
 
 ## `TorchStatus`
 
