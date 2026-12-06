@@ -29,10 +29,11 @@ Q shows only the tiles that work on this lens and in this mode. In order:
 - **{ui:Night Mode}**. See [Night Mode](topic:night-mode).
 - **{ui:Compare}**. See [Compare](topic:compare).
 - **{ui:Presets}**. See [Presets](topic:presets).
+- **{ui:Appearance}**, always last. See [Appearance](topic:appearance).
 
 A tile that is a switch or a menu leaves Q open, so you can change several things.
-**{ui:Exposure}** and **{ui:Presets}** open their own controls and close Q. Each tile shows
-its current value under its name.
+**{ui:Exposure}**, **{ui:Presets}** and **{ui:Appearance}** open their own controls and close
+Q. Each tile but **{ui:Appearance}** shows its current value under its name.
 
 ## The foot {#foot}
 
