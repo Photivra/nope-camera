@@ -586,6 +586,7 @@
 2 3 NopeAppUITests/testBuiltFromCommitAtTheLargestTextSize 282e 246e
 1 2 NopeAppUITests/testBuiltFromCommitRightToLeft 82e 76e
 3 5 NopeAppUITests/testBuiltFromCommitInNightModeIsAllRed 102e 94e
+2 3 NopeAppUITests/testTheCopyrightLineEndsTheFirstSection 82e 82e
 5 2 NopeAppUITests/testNightModeShowsItsOwnTimeAndBattery 75e 78e
 5 2 NopeAppUITests/testCleanViewHidesTheStatusBarAndThePictureStays 53e 54e
 2 1 NopeAppUITests/testNightStatusLabelForms 51e 51e

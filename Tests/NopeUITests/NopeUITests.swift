@@ -120,6 +120,24 @@ struct AboutScreenTests {
         #expect(String(localized: AboutScreen.commitTitle) == "Built from Commit")
         #expect(String(localized: AboutScreen.commitNotRecorded) == "Not recorded")
     }
+
+    /// The copyright line is built from the bundled notice's own line (issue #209; design,
+    /// section 43). A bundled line the app can't read fails here, so it can't ship.
+    @Test func copyrightLineComesFromTheBundledNotice() throws {
+        let notice = try #require(AboutScreen.copyrightNotice)
+        #expect(notice.firstYear == CopyrightNotice.projectFirstYear)
+        #expect(AboutScreen.copyrightLine == notice.displayLine)
+        #expect(AboutScreen.copyrightLine?.hasPrefix("© \(notice.years) ") == true)
+        #expect(AboutScreen.copyrightSpokenLabel(notice) != nil)
+        #expect(AboutScreen.copyrightSpokenLabel(nil) == nil)
+    }
+
+    @Test func copyrightIsSpokenAsWords() throws {
+        let one = try #require(CopyrightNotice(firstYear: 2026, lastYear: 2026, holder: "Holder"))
+        let range = try #require(CopyrightNotice(firstYear: 2026, lastYear: 2027, holder: "Holder"))
+        #expect(String(localized: AboutScreen.copyrightSpokenText(one)) == "Copyright 2026 Holder")
+        #expect(String(localized: AboutScreen.copyrightSpokenText(range)) == "Copyright 2026 to 2027 Holder")
+    }
 }
 
 @MainActor

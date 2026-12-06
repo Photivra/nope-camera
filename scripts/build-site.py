@@ -736,7 +736,8 @@ def page_home(home, config, version, available, badge):
 
 
 def notice_holder():
-    match = re.search(r"^Copyright \(C\) [0-9]{4} (.+)$", read("NOTICE"), re.M)
+    # One year or a range ("2026" or "2026-2027", issue #209); the holder is what follows.
+    match = re.search(r"^Copyright \(C\) [0-9]{4}(?:-[0-9]{4})? (.+)$", read("NOTICE"), re.M)
     if not match:
         fail("NOTICE: no copyright line")
     return match.group(1).strip()

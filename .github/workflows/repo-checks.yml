@@ -22,10 +22,14 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: scripts/check-repo.sh
+      - name: Test the repository checks
+        run: scripts/test-check-repo.sh
       - name: Test the security checks
         run: scripts/test-check-security.sh
       - name: Security checks
         run: scripts/check-security.sh
+      - name: Test the no-AI check, then check that no AI or machine-learning framework is used
+        run: scripts/test-check-no-ai.sh && scripts/check-no-ai.sh
       - name: Test the architecture checks
         run: scripts/test-check-architecture.sh
       - name: Architecture checks

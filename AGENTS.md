@@ -67,6 +67,10 @@ files track the user. The full design is in issue #1.
   - Brand color is applied only through `tint`. Don't restyle system controls.
 - **The only non-platform dependency is the C2PA library.** Adding a dependency needs the
   maintainer's approval, and it must be GPLv3-compatible.
+- **No AI or machine-learning frameworks.** The app adds no AI image processing and bundles no
+  machine-learning model. App code doesn't import or link Core ML, Vision, Natural Language,
+  Speech, Sound Analysis, Create ML or Foundation Models. Changing this needs the maintainer's
+  approval, a change to the Honesty wording and a new Honesty review first.
 - **Every setting the device allows (issue #57).** Anything about the file or the exposure that
   the device lets an app control is the person's to control, behind the manual or advanced
   options, with full auto as the default that needs none of it. Every file the app can save must
@@ -104,6 +108,9 @@ files track the user. The full design is in issue #1.
   protection and is deleted immediately. One exception: the capture staging file that hands a
   RAW pair's second file to Photos uses protection until first unlock, so a save that finishes
   while the phone is locked keeps the pair together; it is still deleted right after the save.
+  The files of the newest photos may stay in memory, never on disk, so that they can be shared;
+  they are released when the app leaves the foreground. A copy being shared is a temporary file
+  with complete file protection, removed when the share ends and at the next launch.
   Logs mark every value private, and never contain photo data or metadata.
 - **Battery.**
   - The camera session runs only while the camera screen is in use. Stop it in the background,
@@ -142,9 +149,10 @@ Without Color Alone, Sufficient Contrast and Reduced Motion.
   - The shutter works with the volume buttons and the Camera Control button.
   - Haptics confirm the shutter and signal a lens or mode change.
   - A self-timer (off, 3 s, 10 s) is available.
-  - For selfies, optional on-device spoken framing guidance ("one face, slightly left") uses
-    Vision. It is analyzed in memory only: never stored, never written to the photo, and
-    disclosed on the Honesty screen.
+  - Spoken framing guidance for selfies ("one face, slightly left") is not built. It would need
+    on-device machine learning, which the app doesn't include (see "No AI or machine-learning
+    frameworks" under "Code"). Building it first needs the maintainer's approval, a change to the
+    Honesty wording and a new Honesty review.
 - **Voice Control, Switch Control and Full Keyboard Access.** Every action is reachable. Voice
   Control names match the visible labels ("Take photo", "Settings"). App Intents provide "Take a
   photo with nope." for Siri and Shortcuts.
@@ -290,6 +298,8 @@ and need no build.
   - adds an entitlement not in `security/allowed-entitlements.txt`;
   - has a privacy manifest that declares tracking or tracking domains, or no privacy manifest
     once an Xcode project exists.
+- `scripts/check-no-ai.sh` fails the pull request when app code imports or links an AI or
+  machine-learning framework, or the repository holds a model file.
 - **Allowlists are reviewed decisions.** A pull request that edits a file in `security/`
   explains why in its description. Never work around a check; change the allowlist openly or
   change the code. A new line in `security/allowed-networking.txt` needs the owner's review: it lets one file outside the app use networking APIs, and `scripts/check-security.sh` refuses an entry outside `Tools/` or one that names a missing file.
