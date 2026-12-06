@@ -26,7 +26,9 @@ extension EnvironmentValues {
 /// own selection copies it (no clipboard code). With uncommitted changes the value says so; with
 /// no commit recorded (a build started from Xcode) the row is plain text, "Not recorded". The
 /// footer says what the value is, and that it is not proof that the app on the device matches
-/// that source (AGENTS.md, "Honesty": the wording never claims more than is true).
+/// that source (AGENTS.md, "Honesty": the wording never claims more than is true). The
+/// section ends with the copyright line, "© 2026–2027" and the holder (issue #209; design,
+/// section 43), built from the bundled notice's own line, so the app holds the year in one place.
 ///
 /// The license and notice texts are bundled copies of the repository's `LICENSE` and `NOTICE`
 /// (`Resources/GPL-3.0.txt` and `Resources/NOTICE.txt`); a unit test keeps them identical. They
@@ -156,6 +158,7 @@ struct AboutScreen: View {
                 // The guide's own title, as in Settings › More, so the two rows read the same
                 // (owner decision 6 for issue #117).
                 GuideRow(id: .aboutHowToUse, lenses: lenses)
+                copyrightRow
             } header: {
                 Text(verbatim: "Photivra Nope Camera")
             } footer: {
@@ -378,6 +381,61 @@ struct AboutScreen: View {
 
     /// The identifier of the full hash under Built from Commit.
     static let fullCommitID = "settings.about.fullCommit"
+
+    /// The copyright line's accessibility identifier.
+    static let copyrightID = "settings.about.copyright"
+
+    /// The copyright years and holder, read from the bundled notice, or `nil` when its line isn't
+    /// in the expected form.
+    static let copyrightNotice = CopyrightNotice(notice: LegalTextView.text(named: "NOTICE"))
+
+    /// The copyright line (string 306): "© 2026–2027" and the holder, or the notice's line as
+    /// written when it can't be read in the expected form; `nil` without a copyright line.
+    static let copyrightLine = CopyrightNotice.displayLine(forNotice: LegalTextView.text(named: "NOTICE"))
+
+    /// The copyright line at the foot of the first section (string 306), shown as written and not
+    /// translated, as the notice is. VoiceOver reads "Copyright 2026 to 2027" and the holder, since
+    /// the sign and the en dash alone are read unevenly; a line that can't be read in the expected
+    /// form is read as written. The words label the row's element, not the drawn text itself, so
+    /// the audit doesn't take the longer words for clipped text.
+    @ViewBuilder private var copyrightRow: some View {
+        if let line = Self.copyrightLine {
+            HStack(spacing: 0) {
+                Text(verbatim: line)
+                Spacer(minLength: 0)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Self.copyrightSpokenLabel(Self.copyrightNotice) ?? Text(verbatim: line))
+            .accessibilityAddTraits(.isStaticText)
+            .accessibilityIdentifier(Self.copyrightID)
+        }
+    }
+
+    /// The copyright line as VoiceOver reads it: "Copyright 2026 Holder", or "Copyright 2026 to
+    /// 2027 Holder" for a range.
+    ///
+    /// - Parameter notice: The notice's years and holder, or `nil`.
+    /// - Returns: The label, or `nil` without a notice.
+    static func copyrightSpokenLabel(_ notice: CopyrightNotice?) -> Text? {
+        notice.map { Text(copyrightSpokenText($0)) }
+    }
+
+    /// The words of ``copyrightSpokenLabel(_:)``. The years are passed as text, so they are never
+    /// written with a group separator.
+    ///
+    /// - Parameter notice: The notice's years and holder.
+    /// - Returns: The words.
+    static func copyrightSpokenText(_ notice: CopyrightNotice) -> LocalizedStringResource {
+        let first = String(notice.firstYear), last = String(notice.lastYear), holder = notice.holder
+        if notice.firstYear == notice.lastYear {
+            return LocalizedStringResource(
+                "Copyright \(first) \(holder)", bundle: SettingsText.bundle,
+                comment: "VoiceOver label of the copyright line at the foot of the About screen's first section, which shows \"© 2026\" and the copyright holder. The first value is the year, the second the holder's name as the notice gives it; keep both unchanged.")
+        }
+        return LocalizedStringResource(
+            "Copyright \(first) to \(last) \(holder)", bundle: SettingsText.bundle,
+            comment: "VoiceOver label of the copyright line at the foot of the About screen's first section, which shows \"© 2026–2027\" and the copyright holder. The first two values are the first and last years, the third the holder's name as the notice gives it; keep them unchanged.")
+    }
 
     /// String 301: the row's title, also its VoiceOver label and its Voice Control name.
     static let commitTitle = LocalizedStringResource(

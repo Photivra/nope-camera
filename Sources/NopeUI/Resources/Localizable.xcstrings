@@ -285,6 +285,14 @@
       "comment" : "Focus bracket card while the series is paused: it goes on when the app is open and the camera runs again.",
       "extractionState" : "manual"
     },
+    "Copyright %@ %@" : {
+      "comment" : "VoiceOver label of the copyright line at the foot of the About screen's first section, which shows \"© 2026\" and the copyright holder. The first value is the year, the second the holder's name as the notice gives it; keep both unchanged.",
+      "extractionState" : "manual"
+    },
+    "Copyright %@ to %@ %@" : {
+      "comment" : "VoiceOver label of the copyright line at the foot of the About screen's first section, which shows \"© 2026–2027\" and the copyright holder. The first two values are the first and last years, the third the holder's name as the notice gives it; keep them unchanged.",
+      "extractionState" : "manual"
+    },
     "Darkest First" : {
       "comment" : "Choice of the bracket's Order: the darkest frame first, then brighter ones.",
       "extractionState" : "manual"

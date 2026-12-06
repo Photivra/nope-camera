@@ -62,6 +62,7 @@ The rules for contributors and coding agents are in AGENTS.md. Read it before ch
 - [docs/plans/notes-1.1/H.md](docs/plans/notes-1.1/H.md): group H of release 1.1.0, the Lock Screen settings copy (#134): what was built, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/I.md](docs/plans/notes-1.1/I.md): group I of release 1.1.0, the privacy cover (#136): what was built, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/J.md](docs/plans/notes-1.1/J.md): group J of release 1.1.0, leave less behind (#135): what was built, its tests and its hand-offs; removed before the release pull request
+- [docs/plans/notes-1.1/K.md](docs/plans/notes-1.1/K.md): group K of release 1.1.0, part 1: the no-AI check (#216), the copyright years (#209) and the approved AGENTS.md texts: what was built, its tests, its hand-offs and part 2's list; removed before the release pull request
 - [docs/plans/notes-1.1/L.md](docs/plans/notes-1.1/L.md): group L of release 1.1.0, a preview inside RAW files (#131): what was built, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/LM.md](docs/plans/notes-1.1/LM.md): group LM of release 1.1.0, the Light Meter (#184): what was built, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/M.md](docs/plans/notes-1.1/M.md): group M of release 1.1.0, About and first run (#139, #144): what was built, its tests and its hand-offs; removed before the release pull request

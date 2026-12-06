@@ -28,6 +28,8 @@ The public site, [nope.photivra.com](https://nope.photivra.com/), holds the priv
 
 ## License
 
+© 2026 Shackelford Creative, LLC
+
 The source code is licensed under the GNU General Public License, version 3 only (GPL-3.0-only); see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
 
 The Photivra and Nope Camera names, the app icon, the logo and the wordmark are not covered by the license; see [`TRADEMARKS.md`](TRADEMARKS.md).

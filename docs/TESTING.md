@@ -73,7 +73,9 @@ to that commit.
 
 ```sh
 scripts/check-repo.sh
+scripts/test-check-repo.sh
 scripts/test-check-security.sh && scripts/check-security.sh
+scripts/test-check-no-ai.sh && scripts/check-no-ai.sh
 scripts/test-check-architecture.sh && scripts/check-architecture.sh
 scripts/test-check-localization.sh && scripts/check-localization.sh
 scripts/test-check-coverage.sh

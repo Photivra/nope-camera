@@ -33,6 +33,12 @@ each publication of the website. None of these steps needs a coding agent.
   of `site/content/support.json` and `site/content/accessibility.json` (and the policy's), in UTC
   (see "What can stop a publication" below). For 1.0.0 these were left at their earlier dates on
   the integration branch on purpose, for this step.
+- In the same last push, after setting the release heading's date, set the copyright year:
+  `scripts/set-copyright-year.sh`. It takes the year from that date and writes it to `NOTICE`, the
+  app's bundled copy `Sources/NopeUI/Resources/NOTICE.txt`, `store/metadata/en-US/copyright.txt`
+  and `README.md`: "2026" while the release's year is 2026, then "2026-2027" in the notices and
+  "2026–2027" in the others (issue #209). Commit the four files with the push.
+  `scripts/check-repo.sh` fails while any of them ends in another year than the release's.
 - In the same last push, record the manual's released identifiers: run
   `scripts/build-manual.py --record-released`. It runs the release check first and changes
   nothing if that fails ("not recorded: the release check failed"); if it passes, it adds every
@@ -115,7 +121,8 @@ workflow sets the build number by itself, so with it step 3 is only a check that
    check in step 5 and isn't used for a release.
 
 5. **Check the archive.** The bundle identifier and versions, the launch screen, the App Store
-   ID, the source commit in every bundle (issue #203) and every embedded framework (issue #165):
+   ID, the source commit in every bundle (issue #203), every embedded framework (issue #165) and
+   the frameworks every binary links (issue #216):
 
    ```sh
    plutil -p build/nope.xcarchive/Products/Applications/nope.app/Info.plist \
@@ -133,7 +140,10 @@ workflow sets the build number by itself, so with it step 3 is only a check that
    uncommitted changes, and that commit is the one given with `--commit`: for a release, the
    commit the release tag points to. It also fails unless every embedded framework's
    `MinimumOSVersion` equals the one of the bundle that embeds it, and each has a dSYM with
-   matching UUIDs. App Store
+   matching UUIDs, and when any binary in the archive (each bundle's executable, each embedded
+   framework and dylib) links Core ML, Vision, Natural Language, Speech, Sound Analysis, Create
+   ML or Foundation Models (`otool -L`), so AGENTS.md's rule against AI and machine-learning
+   frameworks is checked on what ships, not only on the source (`scripts/check-no-ai.sh`). App Store
    Connect refuses an export when a framework's `MinimumOSVersion` differs from the app's: the
    1.0.0 archive's `C2PAC.framework` said 15.0 and the app 26.0, and the value was set by hand
    in that archive. Never edit an archive by hand to pass this check; rebuild the library
@@ -323,6 +333,12 @@ In this order (`docs/design/nope-site.md`, section 15):
   Nutrition Labels are declared.
 - **Each release:** pushing the tag `vX.Y.Z` rebuilds and republishes the site. Pre-release tags
   don't publish.
+- **After the 1.1.0 release only: the site's copyright years (pull request #210).** Until #210 is
+  merged the site's footer shows the year of `store/metadata/en-US/copyright.txt`, and no January 1
+  rebuild runs. Once the release pull request is merged and `main`'s checks pass, bring #210 up to
+  date with `main` (resolving `scripts/build-site.py`, `scripts/test_check_site.py`,
+  `site/content/` and `.github/workflows/pages.yml` against the release), merge it, and run the
+  `site` workflow by hand once from `main`, as its description says. Then remove this step.
 - **Once the app can be downloaded:** download Apple's black U.S. English "Download on the App
   Store" badge (SVG) from Apple's marketing resources, add it unchanged as
   `site/assets/app-store-badge.svg`, list it in `THIRD_PARTY.md` and `TRADEMARKS.md` as Apple's

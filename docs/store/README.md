@@ -135,7 +135,7 @@ Test. Draft, for the maintainer to review.
 - **Support URL:** required: `https://nope.photivra.com/support/`, a page the maintainer publishes
   on the same site as the privacy policy.
 - **Description, store only:** App Store Connect's description adds one last line that isn't in `store/metadata/en-US/description.txt`, because the website shows that file word for word and has no screenshots: "The camera screenshots show the app with a photo taken by the developer in place of the live camera picture." The camera screenshots are made in the Simulator with the developer's photo as the viewfinder picture (decided 2026-11-23).
-- **Copyright:** "2026 Shackelford Creative, LLC" (`store/metadata/en-US/copyright.txt`), the copyright holder named in `NOTICE`.
+- **Copyright:** "2026 Shackelford Creative, LLC" (`store/metadata/en-US/copyright.txt`), the copyright holder named in `NOTICE`. The field holds the years and the holder, without the sign, which the App Store adds: "2026" while the release's year is 2026, then "2026–2027" and so on, with an en dash and no spaces (issue #209; `docs/design/release-1.1.md`, section 43). The last year is the year of the release, the date of its `CHANGELOG.md` entry, so the field changes only with a new version. `scripts/set-copyright-year.sh` writes it with `NOTICE`, the app's bundled notice and `README.md`; `scripts/check-store.sh` checks its form and `scripts/check-repo.sh` that its year matches the others and the release.
 - **Category:** Photo & Video.
 - **Age rating:** the questionnaire answers are all "None" for an app with no user-generated
   content shown, no web access and no purchases (to confirm in App Store Connect).

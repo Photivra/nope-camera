@@ -1,0 +1,95 @@
+import Foundation
+import Testing
+
+@testable import NopeCore
+
+/// The copyright years and holder read from the notice's line (issue #209;
+/// `docs/design/release-1.1.md`, section 43): "© 2026" while the last year is 2026, "© 2026–2027"
+/// after it, and a line in any other form shown as written. The repository's `NOTICE` (which the
+/// app bundles unchanged, by `AboutScreenTests`) must be in the expected form, so a notice the app
+/// can't read can't ship.
+struct CopyrightNoticeTests {
+    /// The repository's root, three folders above this file.
+    static let repositoryRoot = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .deletingLastPathComponent()
+
+    @Test func oneYear() throws {
+        let notice = try #require(CopyrightNotice(line: "Copyright (C) 2026 Example Holder, LLC"))
+        #expect(notice.firstYear == 2026)
+        #expect(notice.lastYear == 2026)
+        #expect(notice.holder == "Example Holder, LLC")
+        #expect(notice.years == "2026")
+        #expect(notice.displayLine == "© 2026 Example Holder, LLC")
+        #expect(notice.noticeLine == "Copyright (C) 2026 Example Holder, LLC")
+    }
+
+    @Test func aRangeHasAnEnDashOnScreenAndAHyphenInTheNotice() throws {
+        let notice = try #require(CopyrightNotice(line: "Copyright (C) 2026-2027 Example Holder, LLC"))
+        #expect(notice.firstYear == 2026)
+        #expect(notice.lastYear == 2027)
+        #expect(notice.years == "2026\u{2013}2027")
+        #expect(notice.displayLine == "\u{00A9} 2026\u{2013}2027 Example Holder, LLC")
+        #expect(notice.noticeLine == "Copyright (C) 2026-2027 Example Holder, LLC")
+    }
+
+    @Test(arguments: [
+        "Copyright (C) 2026-2026 Holder",  // a range that ends where it starts
+        "Copyright (C) 2027-2026 Holder",  // a range that runs backward
+        "Copyright (C) 2026\u{2013}2027 Holder",  // an en dash in the plain-text notice
+        "Copyright (C) 2026 - 2027 Holder",  // spaces around the hyphen
+        "Copyright (C) 2026 2027 Holder",  // two years with no hyphen
+        "Copyright (C) 26 Holder",  // a two-digit year
+        "Copyright (C) 2026-27 Holder",  // a two-digit last year
+        "Copyright (C) 2026-2027-2028 Holder",  // three years
+        "Copyright (C) 2026- Holder",  // no last year
+        "Copyright (C) 2O26 Holder",  // a letter for a digit
+        "Copyright (C) ٢٠٢٦ Holder",  // digits that aren't ASCII
+        "Copyright (C) 2026",  // no holder
+        "Copyright (C) 2026 ",  // an empty holder
+        "Copyright (C) 2026  ",  // a holder of spaces
+        "© 2026 Holder",  // the display form, not the notice's
+        "Copyright 2026 Holder",  // no (C)
+        "",
+    ])
+    func aLineInAnotherFormIsRefused(line: String) {
+        #expect(CopyrightNotice(line: line) == nil)
+    }
+
+    @Test func theParts() throws {
+        #expect(CopyrightNotice(firstYear: 2027, lastYear: 2026, holder: "Holder") == nil)
+        #expect(CopyrightNotice(firstYear: 2026, lastYear: 2026, holder: " ") == nil)
+        let notice = try #require(CopyrightNotice(firstYear: 2026, lastYear: 2028, holder: " Holder "))
+        #expect(notice.holder == "Holder")
+        #expect(notice.displayLine == "© 2026–2028 Holder")
+    }
+
+    @Test func theLineIsFoundInTheNotice() throws {
+        let text = "Photivra Nope Camera\n  Copyright (C) 2026-2027 Holder  \n\nCopyright (C) 2030 Other\n"
+        #expect(CopyrightNotice.copyrightLine(in: text) == "Copyright (C) 2026-2027 Holder")
+        let notice = try #require(CopyrightNotice(notice: text))
+        #expect(notice.lastYear == 2027)
+        #expect(notice.holder == "Holder")
+        #expect(CopyrightNotice.displayLine(forNotice: text) == "© 2026–2027 Holder")
+    }
+
+    @Test func aNoticeLineThatCantBeReadIsShownAsWritten() {
+        let text = "Photivra Nope Camera\nCopyright (C) 2026, 2027 Holder\n"
+        #expect(CopyrightNotice(notice: text) == nil)
+        #expect(CopyrightNotice.displayLine(forNotice: text) == "Copyright (C) 2026, 2027 Holder")
+    }
+
+    @Test func aNoticeWithoutACopyrightLine() {
+        #expect(CopyrightNotice.copyrightLine(in: "Photivra Nope Camera\n\nNo line here.") == nil)
+        #expect(CopyrightNotice(notice: "Photivra Nope Camera") == nil)
+        #expect(CopyrightNotice.displayLine(forNotice: "") == nil)
+    }
+
+    /// The repository's notice is in the expected form and starts in 2026. Its last year is the
+    /// year of the newest dated release in `CHANGELOG.md`, which `scripts/check-repo.sh` holds.
+    @Test func theRepositoryNoticeIsInTheExpectedForm() throws {
+        let text = try String(contentsOf: Self.repositoryRoot.appending(path: "NOTICE"), encoding: .utf8)
+        let notice = try #require(CopyrightNotice(notice: text))
+        #expect(notice.firstYear == CopyrightNotice.projectFirstYear)
+        #expect(notice.noticeLine == CopyrightNotice.copyrightLine(in: text))
+    }
+}
