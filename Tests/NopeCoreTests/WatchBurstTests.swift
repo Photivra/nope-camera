@@ -262,6 +262,75 @@ struct WatchBurstTests {
         }
     }
 
+    /// The guard the app keeps says when the countdown is before the watch's burst, so the
+    /// phone's card says "Burst in 10s", and stops saying it when the countdown ends.
+    @Test func theGuardKnowsTheCountdownIsBeforeTheWatchsBurst() async {
+        let clock = FakeClock()
+        let (model, _) = await makeModel(clock: clock)
+        let burstGuard = WatchBurstGuard(clock: clock.clock)
+        let server = WatchCommandServer(model: model, inbox: ShortcutInbox(), link: FakeWatchLink(), burstGuard: burstGuard)
+        #expect(!burstGuard.isCountingDownToBurst)
+        _ = await server.reply(to: command(.startBurst(delay: .tenSeconds)))
+        await waitUntil { model.drive.countdown.isRunning }
+        #expect(burstGuard.isCountingDownToBurst)
+        #expect(server.isCountingDownToBurst)
+        _ = await server.reply(to: command(.cancelTimer))
+        await waitUntil { !burstGuard.isCountingDownToBurst }
+        #expect(!model.drive.countdown.isRunning)
+        #expect(!server.isCountingDownToBurst)
+    }
+
+    /// The Live Activity names the burst during the delay, as the phone's card does, and stays the
+    /// burst's activity when the burst begins. It can be seen while the countdown runs: the
+    /// countdown is cancelled only in the background, not while Notification Center or Control
+    /// Center covers the app, and the Apple Watch's Smart Stack shows the phone's activities.
+    @Test func theLiveActivityNamesTheBurstDuringTheWatchsDelay() async {
+        let clock = FakeClock()
+        let gate = CaptureGate()
+        let (model, probe) = await makeModel(clock: clock, gate: gate)
+        let burstGuard = WatchBurstGuard(clock: clock.clock)
+        let link = FakeWatchLink()
+        let server = WatchCommandServer(model: model, inbox: ShortcutInbox(), link: link, burstGuard: burstGuard)
+        let presenter = FakeLiveActivities()
+        let coordinator = LiveActivityCoordinator(presenter: presenter, backgroundTime: FakeBackgroundTime(), clock: clock.clock)
+        coordinator.isEnabled = true
+        coordinator.watchBurstGuard = burstGuard
+        _ = await server.reply(to: command(.startBurst(delay: .threeSeconds)))
+        await waitUntil { model.drive.countdown.remainingSeconds == 3 }
+        coordinator.apply(model)
+        #expect(presenter.started.last?.kind == .burst)
+        #expect(presenter.started.last?.statusLine == .burstIn)
+        #expect(presenter.started.last?.countdownEnd != nil)
+        // Covered by Notification Center, the app is still in the foreground: nothing changes.
+        coordinator.isActive = false
+        coordinator.apply(model)
+        #expect(presenter.started.count == 1)
+        #expect(presenter.ends.isEmpty)
+        coordinator.isActive = true
+        for _ in 0..<3 {
+            await waitForSleeps(clock)
+            clock.advanceToNextWake()
+        }
+        await waitUntil { probe.reached == 3 }
+        coordinator.apply(model)
+        // The burst's own activity, with its count.
+        #expect(coordinator.shown?.kind == .burst)
+        #expect(coordinator.shown?.statusLine == .burstPhotosTaken(2))
+        _ = await server.reply(to: command(.stopBurst))
+        await gate.open()
+        await waitUntil { !link.sent.isEmpty }
+        // Without the guard, as before it was given, the same delay is the self-timer's.
+        coordinator.watchBurstGuard = nil
+        coordinator.apply(model)
+        #expect(coordinator.shown == nil)
+        _ = await server.reply(to: command(.startBurst(delay: .tenSeconds)))
+        await waitUntil { model.drive.countdown.isRunning }
+        coordinator.apply(model)
+        #expect(coordinator.shown?.statusLine == .photoIn)
+        _ = await server.reply(to: command(.cancelTimer))
+        await waitUntil { !burstGuard.isCountingDownToBurst }
+    }
+
     @Test func cancelTimerEndsTheDelayedBurstBeforeItStarts() async {
         let clock = FakeClock()
         let (model, probe) = await makeModel(clock: clock)

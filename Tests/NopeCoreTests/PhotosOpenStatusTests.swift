@@ -80,6 +80,32 @@ struct PhotosOpenStatusTests {
         #expect(status.showsMessage(in: .viewer))
     }
 
+    /// Photo Details' own line shows while either place holds the message, and goes by that
+    /// place's rules: the next open, the next photo, and the viewer closing or opening.
+    @Test func photoDetailsShowsTheLineWhileTheMessageShows() {
+        let status = PhotosOpenStatus()
+        #expect(!status.showsMessageInPhotoDetails)
+        status.recordOpen(false, from: .viewer)
+        #expect(status.showsMessageInPhotoDetails)
+        status.recordOpen(true, from: .viewer)
+        #expect(!status.showsMessageInPhotoDetails)
+        status.recordOpen(false, from: .viewer)
+        status.photoTaken()
+        #expect(!status.showsMessageInPhotoDetails)
+        status.recordOpen(false, from: .viewer)
+        status.viewerOpened()
+        #expect(status.showsMessageInPhotoDetails, "opening the viewer leaves the viewer's message")
+        status.viewerClosed()
+        #expect(!status.showsMessageInPhotoDetails)
+        // Photo Details over the camera.
+        status.recordOpen(false, from: .camera)
+        #expect(status.showsMessageInPhotoDetails)
+        status.viewerClosed()
+        #expect(status.showsMessageInPhotoDetails, "closing the viewer leaves the camera's message")
+        status.viewerOpened()
+        #expect(!status.showsMessageInPhotoDetails)
+    }
+
     @Test func dismissingTheBannerClearsIt() {
         let status = PhotosOpenStatus()
         status.recordOpen(false, from: .camera)

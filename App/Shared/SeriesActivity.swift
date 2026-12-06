@@ -154,6 +154,8 @@ enum SeriesActivityText {
             Text("Photo in \(countdown)", comment: "Live Activity: the self-timer's countdown. The placeholder is the time left, such as 0:07, counted down by the system.")
         case .astroStartsIn:
             Text("First frame in \(countdown)", comment: "Live Activity: the countdown before the night sky helper's first frame. The placeholder is the time left, such as 0:07, counted down by the system.")
+        case .burstIn:
+            Text("Burst in \(countdown)", comment: "Live Activity: the countdown before a burst started from the Apple Watch with a delay. The burst starts when it ends and takes photos until it is stopped. The placeholder is the time left, such as 0:07, counted down by the system.")
         case .takingPhoto:
             Text("Taking the photo…", comment: "Live Activity: the self-timer's photo is being taken.")
         case .photosTaken(let taken, let total):
