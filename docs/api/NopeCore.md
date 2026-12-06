@@ -3567,6 +3567,61 @@ case storageFull
 
 The next frame wouldn't fit in the device's free storage (issue #44).
 
+## `BurstPreviewSize`
+
+public, declared in `Sources/NopeCore/BurstPreviewSize.swift`
+
+```swift
+enum BurstPreviewSize
+```
+
+The sizes of a burst's previews for the Last Photo viewer (issue #104; plan 1.1.0, 3.56,
+part 4; owner's decision of 2026-12-05; docs/design/BURST.md, section 9).
+
+Each frame gets a screen-size preview: its longest side is the device screen's long side in
+pixels (`UIScreen.nativeBounds`, which the app passes in as
+``CameraModel/screenPixelSize``), never more than the full preview size. The last frame of
+the burst then gets a full-size preview, ``lastFrame`` (3072 px), as a single photo does.
+Without a screen size, every frame gets the full size.
+
+## `BurstPreviewSize/bytes(longestSide:)`
+
+public, declared in `Sources/NopeCore/BurstPreviewSize.swift`
+
+```swift
+static func bytes(longestSide: Int) -> Int
+```
+
+The memory a preview of a size can take while it is made: its decoded pixels, 4 bytes
+each, for a 4:3 picture. The save buffer counts it with each frame
+(``SaveBufferPolicy``).
+
+- Parameter longestSide: The preview's longest side, in pixels.
+- Returns: The bytes.
+
+## `BurstPreviewSize/frame(screenLongSide:)`
+
+public, declared in `Sources/NopeCore/BurstPreviewSize.swift`
+
+```swift
+static func frame(screenLongSide: Int?) -> Int
+```
+
+The longest side of each frame's preview, in pixels.
+
+- Parameter screenLongSide: The screen's long side, in pixels, or `nil` when unknown.
+- Returns: The screen's long side, between 1 and ``lastFrame``; ``lastFrame`` when unknown.
+
+## `BurstPreviewSize/lastFrame`
+
+public, declared in `Sources/NopeCore/BurstPreviewSize.swift`
+
+```swift
+static let lastFrame: Int
+```
+
+The last frame's preview size: the full size, ``SessionPhotos/previewMaximumPixelSize``.
+
 ## `BurstProgress`
 
 public, declared in `Sources/NopeCore/DriveMode.swift`
@@ -4054,6 +4109,20 @@ case requestPermission
 Ask the person for camera access. Send it only from ``CameraState/needsPermission``,
 in response to a button the person pressed. When access is allowed, the camera starts.
 
+## `CameraIntent/resumeCamera`
+
+public, declared in `Sources/NopeCore/CameraIntent.swift`
+
+```swift
+case resumeCamera
+```
+
+Resumes a camera paused for being idle (``SessionStatus/pausedWhileIdle``; issue #179,
+docs/design/release-1.1.md, 37.3). Send it for any touch on the camera screen while it is
+paused, and from the paused message's button, however it is activated (a tap, VoiceOver,
+Voice Control's "Resume", a keyboard). It does nothing else: no control is pressed and no
+photo is taken. Ignored while the camera isn't paused for being idle.
+
 ## `CameraIntent/selectLens(_:)`
 
 public, declared in `Sources/NopeCore/CameraIntent.swift`
@@ -4066,6 +4135,23 @@ Switch to another lens. Send it when the person picks a lens.
 
 - Parameter id: The ``Lens/id`` of a lens in the ready state's capabilities. An unknown
   identifier, or the lens already selected, is ignored.
+
+## `CameraIntent/setAssistiveTechnologyRunning(_:)`
+
+public, declared in `Sources/NopeCore/CameraIntent.swift`
+
+```swift
+case setAssistiveTechnologyRunning(Bool)
+```
+
+Whether VoiceOver or Switch Control is running (``CameraModel/isAssistiveTechnologyRunning``).
+While one is, the camera never pauses for being idle, and turning one on while it is
+paused resumes it (plan 1.1.0, decision 73). Send it when the camera screen appears and
+whenever either changes. Not for Voice Control: iOS gives apps no way to ask whether it
+runs, and the paused message's Voice Control name resumes the camera (decision 73, as
+changed by the owner on 2026-12-05).
+
+- Parameter isRunning: Whether either is running now.
 
 ## `CameraIntent/setCleanView(_:)`
 
@@ -4097,6 +4183,20 @@ its start delay, starts the run paused; coming back with the camera running coun
 start delay down again and continues the run.
 
 - Parameter isInForeground: Whether the app is in the foreground now.
+
+## `CameraIntent/setLightMeterOpen(_:)`
+
+public, declared in `Sources/NopeCore/CameraIntent.swift`
+
+```swift
+case setLightMeterOpen(Bool)
+```
+
+Whether the Light Meter page is open (issue #184), during which the camera never pauses
+for being idle (docs/design/release-1.1.md, 37.3). Send it as the page appears and
+disappears.
+
+- Parameter isOpen: Whether the page is open now.
 
 ## `CameraIntent/setPhotoSizes(_:)`
 
@@ -4209,6 +4309,16 @@ Side effects: may switch the lens, which restarts the camera.
 - Returns: What couldn't be applied as saved: ``PresetNotice/cameraNotReady`` when the
   camera isn't on, ``PresetNotice/lensUnavailable`` when the device has no such lens, and
   ``PresetNotice/cameraValuesAdjusted`` when any other value differs from the preset's.
+
+## `CameraModel/applyIdleRules()`
+
+internal, declared in `Sources/NopeCore/CameraModel+IdlePause.swift`
+
+```swift
+@MainActor func applyIdleRules() async
+```
+
+Applies the idle pause, the viewfinder rate and the live aids' rest once.
 
 ## `CameraModel/applyPreset(_:presets:inbox:)`
 
@@ -4421,6 +4531,23 @@ public, declared in `Sources/NopeCore/CameraModel.swift`
 The bracket type and the focus bracket (``BracketModel``; docs/design/BRACKETING.md,
 section 8). The exposure bracket itself is ``ManualControlsModel/bracket``.
 
+## `CameraModel/bufferBytes(of:previewLongestSide:)`
+
+internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
+
+```swift
+@MainActor static func bufferBytes(of photo: CapturedPhoto, previewLongestSide: Int?) -> Int
+```
+
+The memory a frame holds while it waits to be saved (``SaveBufferPolicy``): its file, its
+reference RAW data when it has any, and its preview while it is made
+(``BurstPreviewSize/bytes(longestSide:)``).
+
+- Parameters:
+  - photo: The frame.
+  - previewLongestSide: The preview's longest side, or `nil` when no preview is made.
+- Returns: The bytes.
+
 ## `CameraModel/burstSpeed`
 
 public, declared in `Sources/NopeCore/CameraModel+Drive.swift`
@@ -4452,7 +4579,8 @@ internal, declared in `Sources/NopeCore/CameraModel+Shortcuts.swift`
 ```
 
 Waits for the camera to finish starting, at most ``ShortcutInbox/startTimeoutSeconds``,
-then says why it can't take a photo, if it can't.
+then says why it can't take a photo, if it can't. A camera paused for being idle starts
+first, and the request is then carried out (docs/design/release-1.1.md, 37.3).
 
 - Parameter inbox: The inbox, for its wait and timeout.
 - Returns: Why the camera can't take a photo, or `nil` when it can.
@@ -4895,6 +5023,38 @@ How many exposures have dimmed the picture since the model was created: an inter
 dims the picture for a moment each time it grows (design release-1.1.md, 3.2). The rule
 is ``CaptureDimming``: at most once in any 0.5 seconds, and never while a burst runs.
 
+## `CameraModel/exposureStartCount`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var exposureStartCount: Int
+```
+
+How many times the camera has said an exposure started (``CaptureEvent/exposureStarted``)
+since the model was created: a burst at Fast starts its next request once the current
+frame's exposure has begun (plan 1.1.0, 3.56, part 1; ``CaptureQueue``).
+
+## `CameraModel/exposureStarted()`
+
+internal, declared in `Sources/NopeCore/CaptureQueue.swift`
+
+```swift
+@MainActor func exposureStarted()
+```
+
+Counts an exposure that started, and ends a burst's wait for it.
+
+## `CameraModel/exposureWait`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var exposureWait: ExposureWait?
+```
+
+The burst's wait for an exposure to start or a request to return, or `nil`.
+
 ## `CameraModel/failedBracket`
 
 public, declared in `Sources/NopeCore/CameraModel.swift`
@@ -5113,7 +5273,7 @@ Privacy (AGENTS.md, "Photos never linger"): the files stay in memory only, and g
 app leaves the foreground or memory runs low (``SessionPhotos/releasePreviews()``).
 
 - Parameter files: The files exactly as they were added to Photos
-  (``PhotoSaver/saveReturningFiles(_:settings:captureDuration:distortionCorrection:makesPreview:)``).
+  (``PhotoSaver/saveReturningFiles(_:settings:captureDuration:distortionCorrection:makesPreview:previewPixelSize:)``).
 
 ## `CameraModel/holdsBackLevelTap`
 
@@ -5131,6 +5291,51 @@ or a focus bracket runs (paused included), and whenever the camera isn't running
 The Taptic Engine moves the device, so a tap is kept away from exposures and series; with
 the camera not running there is no live picture to level. An interface also holds the tap
 back while a sheet covers the camera or the app isn't active, which the model can't see.
+
+## `CameraModel/idlePause`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var idlePause: IdlePause
+```
+
+The idle pause's rule (issue #179; ``IdlePause``), applied by ``runIdleRules(pauseAfter:)``.
+
+## `CameraModel/idlePauseBlockers`
+
+internal, declared in `Sources/NopeCore/CameraModel+IdlePause.swift`
+
+```swift
+@MainActor var idlePauseBlockers: IdlePause.Blockers { get }
+```
+
+What keeps the camera from pausing for being idle now (``IdlePause/Blockers``): a
+countdown; a burst, bracket, focus bracket, interval or astro series; a photo being taken
+or saved; the watch app in use; Compare or the Light Meter page open; VoiceOver or Switch
+Control running.
+
+## `CameraModel/idlePauseStop`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var idlePauseStop: Task<Void, Never>?
+```
+
+The idle pause's stop of the camera while it is under way, or `nil`: a start waits for
+it (`startSession()`), so the two reach the camera in order.
+
+## `CameraModel/idleWasHeld`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var idleWasHeld: Bool
+```
+
+Whether something blocked the idle pause, or the camera wasn't running, when the idle
+rules last ran: the end of either restarts the idle time (``applyIdleRules()``).
 
 ## `CameraModel/init(backend:saver:clock:deviceStatusReader:)`
 
@@ -5238,6 +5443,18 @@ storage or the photo's size isn't known: before the camera is ready, and in the 
 Screen camera, which can't read the storage (``DeviceStatus/canRead``). Each photo's size
 is estimated with ``PhotoSizeEstimate`` for the selected formats and lens.
 
+## `CameraModel/isAssistiveTechnologyRunning`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var isAssistiveTechnologyRunning: Bool { get set }
+```
+
+Whether VoiceOver or Switch Control is running, as the interface last said
+(``CameraIntent/setAssistiveTechnologyRunning(_:)``). While it is `true` the camera never
+pauses for being idle (plan 1.1.0, decision 73).
+
 ## `CameraModel/isBracketOn`
 
 public, declared in `Sources/NopeCore/CameraModel+Bracket.swift`
@@ -5344,6 +5561,17 @@ public, declared in `Sources/NopeCore/CameraModel.swift`
 Whether the app is in the foreground, as the interface last said with
 ``CameraIntent/setInForeground(_:)``. `true` until it says otherwise.
 
+## `CameraModel/isLightMeterOpen`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var isLightMeterOpen: Bool { get set }
+```
+
+Whether the Light Meter page is open, as the interface last said
+(``CameraIntent/setLightMeterOpen(_:)``). The camera never pauses for being idle then.
+
 ## `CameraModel/isMagnifying`
 
 public, declared in `Sources/NopeCore/CameraModel.swift`
@@ -5403,12 +5631,23 @@ internal, declared in `Sources/NopeCore/CameraModel+Watch.swift`
 Whether a Start Burst from the watch starts a burst: the drive mode is Burst and the astro
 helper is off, as the phone's own Start Burst requires (``DriveIntent/startBurst``).
 
-## `CameraModel/keepInSession(_:lens:takenAt:)`
+## `CameraModel/isWatchInUse`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var isWatchInUse: Bool { get set }
+```
+
+Whether the Apple Watch app is in use: a ``WatchCommandServer`` serves it and the watch app
+is reachable. The camera never pauses for being idle then (docs/design/release-1.1.md, 37.3).
+
+## `CameraModel/keepInSession(_:lens:takenAt:previewWasSkipped:)`
 
 internal, declared in `Sources/NopeCore/CameraModel.swift`
 
 ```swift
-@MainActor func keepInSession(_ result: (saved: SavedPhoto, preview: PhotoPreview?), lens: Lens, takenAt: Date)
+@MainActor func keepInSession(_ result: (saved: SavedPhoto, preview: PhotoPreview?), lens: Lens, takenAt: Date, previewWasSkipped: Bool = false)
 ```
 
 Adds a saved photo and its preview to ``sessionPhotos``, and the photo to
@@ -5419,6 +5658,23 @@ once, so none outlasts the visit.
   - result: The saved photo and its preview.
   - lens: The lens it was taken with.
   - takenAt: When the shutter took it.
+  - previewWasSkipped: Whether no preview was made because the save started while the
+    app was in the background (issue #104): where previews are made at all, the viewer then
+    says the preview wasn't kept.
+
+## `CameraModel/keepsOneBurstFrameWaiting`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var keepsOneBurstFrameWaiting: Bool
+```
+
+Whether a burst keeps only one frame waiting to be saved, as in 1.0.0
+(``SaveBufferPolicy/fewestFrames``), whatever the device's memory. The Lock Screen camera
+sets it: it runs as an extension, whose memory limit is not the app's and is not measured
+yet (device check 28), and a frame waiting in memory is lost if the system ends the
+extension.
 
 ## `CameraModel/keepsScreenForSeries`
 
@@ -5432,6 +5688,18 @@ Whether a series that keeps the screen awake and dims it is going
 (``SeriesScreenKeeper``): an interval series (running or paused), an Astro run or a focus
 bracket (issue #90). Each can outlast the auto-lock. A countdown or a burst isn't one; Keep
 Screen On covers those.
+
+## `CameraModel/lastActivityInstant`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var lastActivityInstant: ContinuousClock.Instant
+```
+
+When the person last did something or a photo was saved (``activityCount``), on the
+monotonic clock, as ``runIdleRules(pauseAfter:)`` last saw it: the viewfinder rate counts
+its idle time from it (``PreviewRateRule``).
 
 ## `CameraModel/lastPressPhotos`
 
@@ -5647,6 +5915,18 @@ turns the helper off, because its frames need them; turning them on from elsewhe
 "Manual controls" option) makes them the person's, so the helper leaves them on.
 
 - Parameter intent: The manual control intent that was handled.
+
+## `CameraModel/nextIdleRuleChange`
+
+internal, declared in `Sources/NopeCore/CameraModel+IdlePause.swift`
+
+```swift
+@MainActor var nextIdleRuleChange: ContinuousClock.Instant? { get }
+```
+
+When a rule next changes on its own: the idle pause's deadline while the camera runs and
+nothing blocks it, or the moment the viewfinder rate may be lowered, whichever is first;
+`nil` for neither.
 
 ## `CameraModel/now`
 
@@ -5868,6 +6148,17 @@ public, declared in `Sources/NopeCore/CameraModel.swift`
 The person's photo size for each lens (``CameraIntent/setPhotoSizes(_:)``), applied when
 the camera starts with a lens. Empty by default: every lens at its default size.
 
+## `CameraModel/physicalMemory`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var physicalMemory: UInt64
+```
+
+The device's memory, in bytes, which bounds how many burst frames may wait to be saved
+(``SaveBufferPolicy``). `ProcessInfo.physicalMemory` unless a test sets another.
+
 ## `CameraModel/pinchSwitchesLenses(setting:)`
 
 public, declared in `Sources/NopeCore/LensPinch.swift`
@@ -5936,6 +6227,37 @@ bracket or an interval series. While the astro helper is on, it starts or stops 
 run instead (``AstroModel``). While any series runs, the shutter stops it, in every drive
 mode and with either type of bracket on.
 
+## `CameraModel/previewRate`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var previewRate: PreviewRate { get set }
+```
+
+The viewfinder rate last asked of a ``PreviewRateBackend`` (plan 1.1.0, 3.56, part 6), or
+``PreviewRate/full`` while the camera isn't running, when the backend is at its full rate
+by itself.
+
+## `CameraModel/previewRateRule(at:)`
+
+internal, declared in `Sources/NopeCore/CameraModel+IdlePause.swift`
+
+```swift
+@MainActor func previewRateRule(at instant: ContinuousClock.Instant) -> PreviewRate
+```
+
+The viewfinder rate the camera should run at now (``PreviewRateRule``): full during a
+series or a countdown, while the focus magnifier or a focus bracket's range is in use,
+and until the screen has gone untouched for the rule's delay.
+
+A menu or sheet that is merely open doesn't count as in use: using it sends intents, which
+count as activity, and the camera goes back to its full rate by itself whenever the
+picture changes (`PreviewFrameRate` in `NopeCapture`).
+
+- Parameter instant: Now, on the monotonic clock.
+- Returns: The rate.
+
 ## `CameraModel/previewSource`
 
 public, declared in `Sources/NopeCore/CameraModel.swift`
@@ -5945,6 +6267,21 @@ public, declared in `Sources/NopeCore/CameraModel.swift`
 ```
 
 The handle the app turns into the live viewfinder, or `nil` when there is no video.
+
+## `CameraModel/resumeFromIdlePause(by:)`
+
+internal, declared in `Sources/NopeCore/CameraModel+IdlePause.swift`
+
+```swift
+@discardableResult @MainActor func resumeFromIdlePause(by cause: IdlePause.ResumeCause) async -> Bool
+```
+
+Resumes a camera paused for being idle, as ``IdlePause/resume(at:by:)`` says, and restarts
+the idle time in any case.
+
+- Parameter cause: What resumed it.
+- Returns: Whether the input that resumed it is used up: `true` for a touch that resumed
+  the camera, which then does nothing else.
 
 ## `CameraModel/returnedPhotoCount`
 
@@ -5956,6 +6293,36 @@ internal, declared in `Sources/NopeCore/CameraModel.swift`
 
 The photos the camera has returned since the model was created, for
 ``PendingPhoto/number``.
+
+## `CameraModel/runIdleRules(pauseAfter:)`
+
+public, declared in `Sources/NopeCore/CameraModel+IdlePause.swift`
+
+```swift
+@MainActor func runIdleRules(pauseAfter: Duration = IdlePause.period) async
+```
+
+Runs the idle pause (``IdlePause``), the viewfinder rate (``PreviewRateRule``) and the live
+aids' rest, until the calling task is cancelled. Run it for as long as the camera screen is
+shown, for example in a SwiftUI `.task`.
+
+Each turn applies the rules, then waits until something they read changes (a touch or a
+photo, ``activityCount``; a blocker; the camera's status; the heat or Low Power Mode; the
+foreground) or until the next moment a rule changes on its own, whichever comes first, with
+one wait on the model's clock. Nothing polls (AGENTS.md, "no timers that keep running").
+
+The camera pauses after `pauseAfter` without activity and with nothing blocking it: the
+session stops (``SessionStatus/pausedWhileIdle``), the light turns off, and the camera
+starts again as ``IdlePause`` says: a touch (``CameraIntent/resumeCamera``), a watch, Siri
+or Shortcuts request, or VoiceOver or Switch Control turned on. A block that ends lets the
+idle time count again from that moment (``IdlePause/update(at:blockers:)`` is called at
+each change, also when a blocker ends).
+
+- Parameter pauseAfter: The time without activity before the camera pauses:
+  ``IdlePause/period``, except in a Debug build's UI tests.
+
+Side effects: stops and starts the capture session; asks a ``PreviewRateBackend`` for a
+rate; starts and stops the live aids' analysis.
 
 ## `CameraModel/saveComparing(_:started:takenAt:request:settings:backend:)`
 
@@ -6012,6 +6379,27 @@ release-1.1.md, 3.4). An interface shows ``SaveQueue/photoCount`` on the Last Ph
 from 2. Brackets, bursts, series and the comparison shot never wait in it: they start only
 when it is empty (``canCapture``).
 
+## `CameraModel/saveResult(_:saver:settings:captureDuration:distortionCorrection:makesPreview:previewPixelSize:)`
+
+internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
+
+```swift
+nonisolated static func saveResult(_ photo: CapturedPhoto, saver: PhotoSaver, settings: SaveSettings, captureDuration: Duration, distortionCorrection: DistortionCorrection?, makesPreview: Bool = true, previewPixelSize: Int = SessionPhotos.previewMaximumPixelSize) async -> FrameSaveResult
+```
+
+Saves one frame, off the main actor.
+
+- Parameters:
+  - photo: The frame.
+  - saver: The save pipeline.
+  - settings: The settings the burst is taken with.
+  - captureDuration: How long the camera took to return the frame.
+  - distortionCorrection: The lens's distortion correction, for the details.
+  - makesPreview: Whether to make the preview: not while the app is in the background
+    (issue #104).
+  - previewPixelSize: The preview's longest side, in pixels (``BurstPreviewSize``).
+- Returns: The saved photo, its preview and its saved files, or the error.
+
 ## `CameraModel/saveSettings`
 
 public, declared in `Sources/NopeCore/CameraModel.swift`
@@ -6063,6 +6451,18 @@ next trip to the background (final review of 1.0.0, S4). Call it from the scene 
 change, once for each change.
 
 - Parameter isInBackground: Whether the app is now in the background.
+
+## `CameraModel/screenPixelSize`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var screenPixelSize: Int?
+```
+
+The device screen's long side, in pixels (`UIScreen.nativeBounds`), which the app sets: a
+burst's frames get previews of this size (``BurstPreviewSize``). `nil` until set: every
+frame then gets the full size.
 
 ## `CameraModel/secondsLeft(of:before:)`
 
@@ -6394,6 +6794,29 @@ An interface shows the flash control and its state only while this is `true` (is
 docs/design/SETTING-SCOPE.md, 6). The person's choice (``LightModel/flashMode``) is kept
 and is used again in the other modes.
 
+## `CameraModel/startCapture(_:)`
+
+internal, declared in `Sources/NopeCore/CaptureQueue.swift`
+
+```swift
+@MainActor func startCapture(_ request: CaptureRequest) -> CaptureAttempt
+```
+
+Starts a frame's request.
+
+- Parameter request: The run's request.
+- Returns: The running request.
+
+## `CameraModel/startSession()`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor func startSession() async
+```
+
+Starts or reconfigures the camera for the selected lens, unless the device is too hot.
+
 ## `CameraModel/startTimer(seconds:shot:)`
 
 internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
@@ -6498,6 +6921,18 @@ next is taken: the loop behind a burst and an astro run (``AstroModel``). See
 `takeBurst()` for how frames are saved and when the run stops. Each frame carries the
 location when the Location switch is on, as a single photo does.
 
+At Fast the requests overlap (``CaptureQueue``; plan 1.1.0, 3.56, part 1): the next
+frame's request starts once the current frame's exposure has begun or its photo has
+returned, with at most two in flight. A stop starts no new request, and a request already
+in flight is finished and its photo saved.
+
+Frames wait to be saved in a buffer (``SaveBufferPolicy``; part 2): saves run one at a time
+in the order taken, each with its own development, read-back and signature, while the
+next frames are taken (part 3). A frame counts as saved, and as signed, only when its own
+save has ended with its signature written; a failed signature is only that frame's
+result; the run ends only when every frame's save has ended. When the buffer is full the
+run waits for the oldest save, and no frame is dropped.
+
 - Parameters:
   - limit: The most frames to take.
   - tracker: What the run reports its progress to.
@@ -6545,6 +6980,40 @@ The series' options (issue #213, ``IntervalSettings``) apply here:
   ``IntervalPhotoOutcome/canceled`` when the start delay was cancelled; otherwise
   ``IntervalPhotoOutcome/failed``: the camera stopped for good, or the photo failed for
   another reason (the camera says why). A stopped series is cancelled and ignores it.
+
+## `CameraModel/turnOffAstroInIntervalShooting(hidden:settings:)`
+
+public, declared in `Sources/NopeCore/DriveModeVisibility.swift`
+
+```swift
+@MainActor func turnOffAstroInIntervalShooting(hidden: Set<ShootingMode>, settings: NopeSettings) async
+```
+
+Turns the astro helper off from the Astro switch of Interval Shooting (issue #214;
+docs/design/release-1.1.md, section 45), as ``setAstro(_:settings:)`` does, then selects
+Interval in the camera's row: the person is in Interval Shooting, and the row showed
+Interval while the helper was on. Where the person hid Interval (Shooting Modes, issue
+#172; the helper was then turned on by Siri, Shortcuts or a preset), the camera stays in
+Single, the mode the helper chose, so that turning the helper off never selects a mode the
+person hid.
+
+Side effects: as ``setAstro(_:settings:)``, and may set the drive mode.
+
+- Parameters:
+  - hidden: The modes the person hid (``NopeSettings/hiddenDriveModes``).
+  - settings: The settings, for night mode when the astro helper turns off.
+
+## `CameraModel/waitForExposure(of:)`
+
+internal, declared in `Sources/NopeCore/CaptureQueue.swift`
+
+```swift
+@MainActor func waitForExposure(of attempt: CaptureAttempt) async
+```
+
+Waits until the request's exposure has started or the request has returned.
+
+- Parameter attempt: The request.
 
 ## `CameraModel/wallClock`
 
@@ -7899,6 +8368,72 @@ case permissionDenied
 
 Camera access is declined or restricted. Say it can be turned on in the Settings app.
 
+## `CaptureAttempt`
+
+internal, declared in `Sources/NopeCore/CaptureQueue.swift`
+
+```swift
+struct CaptureAttempt
+```
+
+A burst or series frame's request, from the moment it started.
+
+## `CaptureAttempt/exposureTarget`
+
+internal, declared in `Sources/NopeCore/CaptureQueue.swift`
+
+```swift
+let exposureTarget: Int
+```
+
+The value ``CameraModel/exposureStartCount`` reaches when this request's exposure starts.
+
+## `CaptureAttempt/init(task:start:takenAt:exposureTarget:)`
+
+internal, declared in `Sources/NopeCore/CaptureQueue.swift`
+
+```swift
+init(task: Task<Result<CapturedPhoto, CaptureError>, Never>, start: ContinuousClock.Instant, takenAt: Date, exposureTarget: Int)
+```
+
+Creates the record of a request that started.
+
+- Parameters:
+  - task: The request.
+  - start: When it started, on the monotonic clock.
+  - takenAt: When it started, on the wall clock.
+  - exposureTarget: The exposure count that marks its exposure's start.
+
+## `CaptureAttempt/start`
+
+internal, declared in `Sources/NopeCore/CaptureQueue.swift`
+
+```swift
+let start: ContinuousClock.Instant
+```
+
+When the request started, on the monotonic clock.
+
+## `CaptureAttempt/takenAt`
+
+internal, declared in `Sources/NopeCore/CaptureQueue.swift`
+
+```swift
+let takenAt: Date
+```
+
+When the request started, on the wall clock, for ``SessionPhoto/takenAt``.
+
+## `CaptureAttempt/task`
+
+internal, declared in `Sources/NopeCore/CaptureQueue.swift`
+
+```swift
+let task: Task<Result<CapturedPhoto, CaptureError>, Never>
+```
+
+The request, which returns the photo or the error.
+
 ## `CaptureBackend`
 
 public, declared in `Sources/NopeCore/CaptureBackend.swift`
@@ -8421,6 +8956,159 @@ The least-processed photo the lens can give without RAW, labeled as processed.
 
 Present it with the issue #1 wording: "This device can't save unprocessed RAW; this photo
 has some device processing."
+
+## `CaptureQueue`
+
+internal, declared in `Sources/NopeCore/CaptureQueue.swift`
+
+```swift
+struct CaptureQueue
+```
+
+The requests of a burst or series run, and whether the next one may start before the current
+frame's photo has returned (plan 1.1.0, 3.56, part 1; issue #179).
+
+At Fast, the next request starts as soon as the current frame's exposure has begun
+(``CaptureEvent/exposureStarted``) or its photo has returned, whichever is first, with at most
+``mostInFlight`` requests in flight. The camera's own readiness decides when each one is
+actually taken: `SystemCaptureHardware` waits for `captureReadiness == .ready` before every
+request (Apple: "Capturing only when the output is ready limits the number of requests
+inflight"). Each frame keeps its own request and result, in the order taken.
+
+No overlap for a Slow burst (its start-to-start schedule is kept), an astro run (only saving
+and signing overlap there, plan 3.56, part 5), or a run of one frame. A stop (the person, an
+error, the storage, the camera) starts no new request; one already in flight is finished and
+saved.
+
+Each frame is still one request for one Bayer RAW photo, checked by the capture policy as any
+photo is (`CapturePolicy.isSingleUnprocessedFrame` in `NopeCapture`): overlap merges nothing.
+
+## `CaptureQueue/finish()`
+
+internal, declared in `Sources/NopeCore/CaptureQueue.swift`
+
+```swift
+mutating func finish()
+```
+
+Records that the oldest request in flight returned.
+
+## `CaptureQueue/inFlight`
+
+internal, declared in `Sources/NopeCore/CaptureQueue.swift`
+
+```swift
+var inFlight: Int { get }
+```
+
+How many requests are in flight.
+
+## `CaptureQueue/init(limit:minimumInterval:pausesWithCamera:)`
+
+internal, declared in `Sources/NopeCore/CaptureQueue.swift`
+
+```swift
+init(limit: Int, minimumInterval: Duration?, pausesWithCamera: Bool)
+```
+
+Creates the queue of a run.
+
+- Parameters:
+  - limit: The most frames the run takes.
+  - minimumInterval: The Slow burst's least time between two frames' starts, or `nil` at
+    Fast.
+  - pausesWithCamera: Whether the run is an astro run, which pauses with the camera.
+
+## `CaptureQueue/isStopped`
+
+internal, declared in `Sources/NopeCore/CaptureQueue.swift`
+
+```swift
+var isStopped: Bool { get }
+```
+
+Whether the run stopped: no request starts any more.
+
+## `CaptureQueue/limit`
+
+internal, declared in `Sources/NopeCore/CaptureQueue.swift`
+
+```swift
+let limit: Int
+```
+
+The most frames the run takes.
+
+## `CaptureQueue/mayStartNext`
+
+internal, declared in `Sources/NopeCore/CaptureQueue.swift`
+
+```swift
+var mayStartNext: Bool { get }
+```
+
+Whether another request may start while the current one is in flight: the run overlaps,
+hasn't stopped or reached its limit, and fewer than ``mostInFlight`` are in flight.
+
+## `CaptureQueue/mostInFlight`
+
+internal, declared in `Sources/NopeCore/CaptureQueue.swift`
+
+```swift
+static let mostInFlight: Int
+```
+
+The most requests in flight at once: 2, the current frame and the next.
+
+## `CaptureQueue/overlaps`
+
+internal, declared in `Sources/NopeCore/CaptureQueue.swift`
+
+```swift
+let overlaps: Bool
+```
+
+Whether the run's requests may overlap.
+
+## `CaptureQueue/returned`
+
+internal, declared in `Sources/NopeCore/CaptureQueue.swift`
+
+```swift
+var returned: Int { get }
+```
+
+How many requests have returned, a photo or an error, in the order they started.
+
+## `CaptureQueue/start()`
+
+internal, declared in `Sources/NopeCore/CaptureQueue.swift`
+
+```swift
+mutating func start()
+```
+
+Records that a request started.
+
+## `CaptureQueue/started`
+
+internal, declared in `Sources/NopeCore/CaptureQueue.swift`
+
+```swift
+var started: Int { get }
+```
+
+How many requests have started.
+
+## `CaptureQueue/stop()`
+
+internal, declared in `Sources/NopeCore/CaptureQueue.swift`
+
+```swift
+mutating func stop()
+```
+
+Records that the run stopped.
 
 ## `CaptureRequest`
 
@@ -9800,6 +10488,184 @@ The account of a file.
   - data: The file's bytes.
   - format: The file's format.
 - Returns: The account, or `nil` when the file can't be walked to its end.
+
+## `CopyrightNotice`
+
+public, declared in `Sources/NopeCore/CopyrightNotice.swift`
+
+```swift
+struct CopyrightNotice
+```
+
+The copyright years and holder, read from the line of the project's `NOTICE` (issue #209;
+`docs/design/release-1.1.md`, section 43).
+
+`NOTICE` and its bundled copy hold one line in plain text, with a plain hyphen:
+"Copyright (C) 2026 <holder>" while the last year is the first, and
+"Copyright (C) 2026-2027 <holder>" after it. The last year is the year of the release, a
+committed value that `scripts/set-copyright-year.sh` writes and `scripts/check-repo.sh` holds,
+so one commit always builds the same text. The display form has the sign and an en dash with
+no spaces: "© 2026" or "© 2026–2027", then the holder.
+
+```swift
+if let notice = CopyrightNotice(notice: text) { notice.displayLine } // "© 2026–2027 Holder"
+```
+
+## `CopyrightNotice/copyrightLine(in:)`
+
+public, declared in `Sources/NopeCore/CopyrightNotice.swift`
+
+```swift
+static func copyrightLine(in notice: String) -> String?
+```
+
+The notice's first line that starts with "Copyright", as written.
+
+- Parameter notice: The notice's text.
+- Returns: The line, or `nil` when there is none.
+
+## `CopyrightNotice/displayLine`
+
+public, declared in `Sources/NopeCore/CopyrightNotice.swift`
+
+```swift
+var displayLine: String { get }
+```
+
+The display line: "© 2026–2027" and the holder.
+
+## `CopyrightNotice/displayLine(forNotice:)`
+
+public, declared in `Sources/NopeCore/CopyrightNotice.swift`
+
+```swift
+static func displayLine(forNotice notice: String) -> String?
+```
+
+The line an interface shows for a notice: the display line when the notice's copyright
+line is in the expected form, otherwise that line as written, so a notice that can't be
+read is still shown truthfully (a unit test over the bundled file keeps that from
+shipping).
+
+- Parameter notice: The notice's text.
+- Returns: The line, or `nil` when the notice has no copyright line.
+
+## `CopyrightNotice/firstYear`
+
+public, declared in `Sources/NopeCore/CopyrightNotice.swift`
+
+```swift
+let firstYear: Int
+```
+
+The first year.
+
+## `CopyrightNotice/holder`
+
+public, declared in `Sources/NopeCore/CopyrightNotice.swift`
+
+```swift
+let holder: String
+```
+
+The holder, as the notice names it.
+
+## `CopyrightNotice/init(firstYear:lastYear:holder:)`
+
+public, declared in `Sources/NopeCore/CopyrightNotice.swift`
+
+```swift
+init?(firstYear: Int, lastYear: Int, holder: String)
+```
+
+Creates a notice from its parts.
+
+- Parameters:
+  - firstYear: The first year.
+  - lastYear: The last year, not before the first.
+  - holder: The holder, starting with a letter.
+- Returns: `nil` when the last year is before the first or the holder doesn't start with a
+  letter (it is empty, or a stray year or dash was taken for it).
+
+## `CopyrightNotice/init(line:)`
+
+public, declared in `Sources/NopeCore/CopyrightNotice.swift`
+
+```swift
+init?(line: String)
+```
+
+Reads one line in the notice's form: "Copyright (C) 2026 <holder>" or
+"Copyright (C) 2026-2027 <holder>", with four-digit years, a plain hyphen, and a last year
+after the first.
+
+- Parameter line: The line, without its line break.
+- Returns: `nil` when the line is in any other form, such as "2026-2026", an en dash, a
+  two-digit year or no holder.
+
+## `CopyrightNotice/init(notice:)`
+
+public, declared in `Sources/NopeCore/CopyrightNotice.swift`
+
+```swift
+init?(notice: String)
+```
+
+Reads the copyright line of a notice: its first line that starts with ``noticePrefix``.
+
+- Parameter notice: The notice's text.
+- Returns: `nil` when the notice has no such line, or the line isn't in the expected form.
+
+## `CopyrightNotice/lastYear`
+
+public, declared in `Sources/NopeCore/CopyrightNotice.swift`
+
+```swift
+let lastYear: Int
+```
+
+The last year: the first year when the notice has one year.
+
+## `CopyrightNotice/noticeLine`
+
+public, declared in `Sources/NopeCore/CopyrightNotice.swift`
+
+```swift
+var noticeLine: String { get }
+```
+
+The line as `NOTICE` writes it, with a plain hyphen: "Copyright (C) 2026-2027" and the
+holder.
+
+## `CopyrightNotice/noticePrefix`
+
+public, declared in `Sources/NopeCore/CopyrightNotice.swift`
+
+```swift
+static let noticePrefix: String
+```
+
+What starts the line in `NOTICE`.
+
+## `CopyrightNotice/projectFirstYear`
+
+public, declared in `Sources/NopeCore/CopyrightNotice.swift`
+
+```swift
+static let projectFirstYear: Int
+```
+
+The year the project's copyright starts. It never changes.
+
+## `CopyrightNotice/years`
+
+public, declared in `Sources/NopeCore/CopyrightNotice.swift`
+
+```swift
+var years: String { get }
+```
+
+The years for display: "2026", or "2026–2027" with an en dash and no spaces.
 
 ## `Countdown`
 
@@ -11794,6 +12660,17 @@ public, declared in `Sources/NopeCore/DriveMode.swift`
 
 Whether a countdown or a burst runs, so the shutter stops it instead of taking a photo.
 
+## `DriveModel/isHeldBurst`
+
+internal, declared in `Sources/NopeCore/DriveMode.swift`
+
+```swift
+@MainActor var isHeldBurst: Bool { get }
+```
+
+Whether the running burst is held (``BurstStart/held``): it overlaps its requests only
+after its first photo, so a tap still takes one photo (``CaptureQueue``).
+
 ## `DriveModel/isShutterHeld`
 
 internal, declared in `Sources/NopeCore/DriveMode.swift`
@@ -12028,6 +12905,19 @@ The rate at Fast, in photos a second, below which Slow isn't offered on a lens: 
 second (owner decision 3, docs/design/BURST.md, 2026-11-18). Below it, Slow at up to 2 a
 second would barely differ from Fast. Measured in this session; no figure is assumed for
 a device.
+
+## `DriveModel/stopsAfterFrameInFlight`
+
+internal, declared in `Sources/NopeCore/DriveMode.swift`
+
+```swift
+@MainActor var stopsAfterFrameInFlight: Bool { get }
+```
+
+Whether the running burst stops after the frame in flight, before that frame has
+returned: the person asked it to stop, or it is held and no shutter is down any more. A
+held burst whose shutter came up before its first photo still takes that one photo
+(``isBurstStopRequested``), and starts no second request beside it (``CaptureQueue``).
 
 ## `ExportFileName`
 
@@ -12395,6 +13285,82 @@ let whiteBalance: WhiteBalance?
 ```
 
 The white balance in use, or `nil` when the camera can't convert its gains.
+
+## `ExposureWait`
+
+internal, declared in `Sources/NopeCore/CaptureQueue.swift`
+
+```swift
+struct ExposureWait
+```
+
+The burst's wait for an exposure to start or a request to return
+(``CameraModel/waitForExposure(of:)``).
+
+## `ExposureWait/continuation`
+
+internal, declared in `Sources/NopeCore/CaptureQueue.swift`
+
+```swift
+let continuation: CheckedContinuation<Void, Never>
+```
+
+The waiting run.
+
+## `ExposureWait/init(token:target:continuation:)`
+
+internal, declared in `Sources/NopeCore/CaptureQueue.swift`
+
+```swift
+init(token: ExposureWaitToken, target: Int, continuation: CheckedContinuation<Void, Never>)
+```
+
+Creates a wait.
+
+- Parameters:
+  - token: Its identity.
+  - target: The exposure count that ends it.
+  - continuation: The waiting run.
+
+## `ExposureWait/target`
+
+internal, declared in `Sources/NopeCore/CaptureQueue.swift`
+
+```swift
+let target: Int
+```
+
+The ``CameraModel/exposureStartCount`` that ends it.
+
+## `ExposureWait/token`
+
+internal, declared in `Sources/NopeCore/CaptureQueue.swift`
+
+```swift
+let token: ExposureWaitToken
+```
+
+Tells this wait apart from a later one.
+
+## `ExposureWaitToken`
+
+internal, declared in `Sources/NopeCore/CaptureQueue.swift`
+
+```swift
+final class ExposureWaitToken
+```
+
+The identity of one ``ExposureWait``.
+
+## `ExposureWaitToken/init()`
+
+internal, declared in `Sources/NopeCore/CaptureQueue.swift`
+
+```swift
+init()
+```
+
+Creates a token.
 
 ## `FastShutter`
 
@@ -14097,6 +15063,145 @@ let y: Double
 
 The vertical position, from 0 (top) to 1 (bottom).
 
+## `FrameRun`
+
+internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
+
+```swift
+struct FrameRun
+```
+
+The frames of one run that are taken and not yet recorded as saved, with the run's save
+pipeline: ``CameraModel`` saves them one at a time, in the order taken.
+
+## `FrameRun/failure`
+
+internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
+
+```swift
+var failure: CaptureError?
+```
+
+The first frame's error, or `nil`.
+
+## `FrameRun/init(saver:settings:lens:previewPixelSize:)`
+
+internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
+
+```swift
+init(saver: PhotoSaver, settings: SaveSettings, lens: Lens, previewPixelSize: Int = SessionPhotos.previewMaximumPixelSize)
+```
+
+Creates a run's record.
+
+- Parameters:
+  - saver: The save pipeline.
+  - settings: The settings the run is taken with.
+  - lens: The lens the run is taken with.
+  - previewPixelSize: The longest side of each frame's preview, in pixels.
+
+## `FrameRun/keepsNewestFiles`
+
+internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
+
+```swift
+var keepsNewestFiles: Bool { get }
+```
+
+Whether the run keeps its newest saved frame's files: while its previews are smaller
+than the full size, so the last frame can get a full-size one.
+
+## `FrameRun/lens`
+
+internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
+
+```swift
+let lens: Lens
+```
+
+The lens the run is taken with.
+
+## `FrameRun/newest`
+
+internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
+
+```swift
+var newest: [PhotoFile]?
+```
+
+The newest saved frame's files, kept while its previews are smaller than the full size,
+for the last frame's full-size preview; `nil` otherwise.
+
+## `FrameRun/previewPixelSize`
+
+internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
+
+```swift
+let previewPixelSize: Int
+```
+
+The longest side of each frame's preview, in pixels (``BurstPreviewSize``).
+
+## `FrameRun/save(_:captureDuration:takenAt:model:)`
+
+internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
+
+```swift
+@MainActor mutating func save(_ photo: CapturedPhoto, captureDuration: Duration, takenAt: Date, model: CameraModel)
+```
+
+Starts a frame's save after the save before it, and adds the frame to ``waiting``.
+
+- Parameters:
+  - photo: The frame.
+  - captureDuration: How long the camera took to return it.
+  - takenAt: When its request started.
+  - model: The model, for the lens's distortion correction and the foreground.
+
+Whether the save makes a preview is decided when the save starts, not when the photo
+returned: a frame that waited in the buffer while the app left the foreground gets none
+(issue #104), as a single photo's save decides after its wait for its turn.
+
+## `FrameRun/saved`
+
+internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
+
+```swift
+var saved: [SavedPhoto]
+```
+
+The frames saved, in order.
+
+## `FrameRun/saver`
+
+internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
+
+```swift
+let saver: PhotoSaver
+```
+
+The save pipeline.
+
+## `FrameRun/settings`
+
+internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
+
+```swift
+let settings: SaveSettings
+```
+
+The settings the run is taken with.
+
+## `FrameRun/waiting`
+
+internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
+
+```swift
+var waiting: [PendingFrame]
+```
+
+The frames waiting for their save to be recorded, oldest first.
+
 ## `FrameRunTracking`
 
 internal, declared in `Sources/NopeCore/AstroHelper.swift`
@@ -14159,6 +15264,16 @@ internal, declared in `Sources/NopeCore/AstroHelper.swift`
 ```
 
 Counts a frame taken.
+
+## `FrameSaveResult`
+
+internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
+
+```swift
+typealias FrameSaveResult = Result<(saved: SavedPhoto, preview: PhotoPreview?, files: [PhotoFile]), CaptureError>
+```
+
+A frame's save: the saved photo, its preview and its saved files, or the error.
 
 ## `GravitySource`
 
@@ -15995,17 +17110,20 @@ var deadline: ContinuousClock.Instant? { get }
 
 When the camera pauses if nothing happens before then. `nil` while it is paused.
 
-## `IdlePause/init(lastActivity:)`
+## `IdlePause/init(lastActivity:pauseAfter:)`
 
 public, declared in `Sources/NopeCore/IdlePause.swift`
 
 ```swift
-init(lastActivity: ContinuousClock.Instant)
+init(lastActivity: ContinuousClock.Instant, pauseAfter: Duration = Self.period)
 ```
 
 Creates the rule, with the idle time counted from a moment.
 
-- Parameter lastActivity: When the camera screen was last used, usually when it appeared.
+- Parameters:
+  - lastActivity: When the camera screen was last used, usually when it appeared.
+  - pauseAfter: The time without activity before the camera pauses; ``period`` by
+    default.
 
 ## `IdlePause/isPaused`
 
@@ -16041,6 +17159,17 @@ then, because a hardware press doesn't reach the app while the camera is stopped
 37.3) and a touch is a resume.
 
 - Parameter instant: When it happened.
+
+## `IdlePause/pauseAfter`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+let pauseAfter: Duration
+```
+
+The time without activity before this rule pauses the camera: ``period``, except in the
+UI tests of a Debug build, which can't wait 3 minutes (`CameraPausedView`).
 
 ## `IdlePause/period`
 
@@ -16090,6 +17219,91 @@ Decides whether the camera pauses or resumes now.
   - instant: Now, on the monotonic clock.
   - blockers: What keeps the camera from pausing now.
 - Returns: What to do.
+
+## `IdleRuleWaiter`
+
+internal, declared in `Sources/NopeCore/CameraModel+IdlePause.swift`
+
+```swift
+@MainActor final class IdleRuleWaiter
+```
+
+The idle rules' one wait: until an observed value changes, the wait's time comes, or the loop
+ends. On the main actor, so its continuation is set and resumed in order. A wake that comes
+while the loop isn't waiting is kept, so the next wait returns at once.
+
+## `IdleRuleWaiter/end()`
+
+internal, declared in `Sources/NopeCore/CameraModel+IdlePause.swift`
+
+```swift
+@MainActor func end()
+```
+
+Ends the current wait and every later one.
+
+## `IdleRuleWaiter/init()`
+
+internal, declared in `Sources/NopeCore/CameraModel+IdlePause.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates a waiter.
+
+## `IdleRuleWaiter/isEnded`
+
+internal, declared in `Sources/NopeCore/CameraModel+IdlePause.swift`
+
+```swift
+@MainActor var isEnded: Bool { get }
+```
+
+Whether the loop has ended: no wait starts any more.
+
+## `IdleRuleWaiter/isWaiting`
+
+internal, declared in `Sources/NopeCore/CameraModel+IdlePause.swift`
+
+```swift
+@MainActor var isWaiting: Bool { get }
+```
+
+Whether the loop waits now.
+
+## `IdleRuleWaiter/waitForWake()`
+
+internal, declared in `Sources/NopeCore/CameraModel+IdlePause.swift`
+
+```swift
+@MainActor func waitForWake() async
+```
+
+Waits until ``wake()`` or ``end()`` is called; returns at once if a wake came since the
+last wait.
+
+## `IdleRuleWaiter/wake()`
+
+internal, declared in `Sources/NopeCore/CameraModel+IdlePause.swift`
+
+```swift
+@MainActor func wake()
+```
+
+Ends the current wait, or the next one if the loop isn't waiting.
+
+## `IdleRuleWaiter/watch(_:)`
+
+internal, declared in `Sources/NopeCore/CameraModel+IdlePause.swift`
+
+```swift
+@MainActor func watch(_ reads: @escaping @MainActor () -> Void)
+```
+
+Wakes the loop at the first change of a value that `reads` reads.
+
+- Parameter reads: Reads the observed values.
 
 ## `ImageIOKey`
 
@@ -17381,7 +18595,9 @@ public, declared in `Sources/NopeCore/ShortcutRequest.swift`
 func settings(over chosen: IntervalSettings) -> IntervalSettings
 ```
 
-The series to run: this request's values over the chosen ones.
+The series to run: this request's values over the chosen ones. The series' options (its
+start delay, the battery and storage tests, retaking, the estimate; issue #213) are the
+chosen ones: a request has no parameter for them, and never changes them.
 
 - Parameter chosen: The series chosen in Interval Settings.
 - Returns: The settings, each value inside its allowed range.
@@ -21504,6 +22720,19 @@ nothing, so they weren't made again, and the histogram and readout never showed.
 
 Side effect: when no interface is left, stops the backend's video analysis and readings.
 
+## `LiveViewModel/isResting`
+
+public, declared in `Sources/NopeCore/LiveViewModel.swift`
+
+```swift
+@MainActor var isResting: Bool { get set }
+```
+
+Whether the analysis rests although something is asked for: while the app is in the
+background, Compare covers the aids, or the camera is paused for being idle (plan 1.1.0,
+3.56, part 6: "live aids computed only while shown"). ``CameraModel`` sets it; ``needs``
+is kept, and asked for again when the rest ends.
+
 ## `LiveViewModel/isSupported`
 
 public, declared in `Sources/NopeCore/LiveViewModel.swift`
@@ -21559,6 +22788,21 @@ Asks for what the screen shows now, and drops what it no longer needs.
 - Parameter needs: What to measure; see ``LiveAnalysisNeeds/needed(for:manualControlsShown:isCleanView:)``.
 
 Side effect: starts, changes or stops the backend's video analysis.
+
+## `LiveViewModel/setResting(_:)`
+
+internal, declared in `Sources/NopeCore/LiveViewModel.swift`
+
+```swift
+@MainActor func setResting(_ isResting: Bool) async
+```
+
+Rests the analysis, or ends the rest (``isResting``).
+
+- Parameter isResting: Whether the aids can't be seen now.
+
+Side effect: stops the backend's video analysis while resting, and asks for ``needs``
+again when the rest ends.
 
 ## `LiveViewModel/setShowsStats(_:)`
 
@@ -32510,12 +33754,23 @@ struct PendingFrame
 A burst or series frame whose save is running, with what ``CameraModel/sessionPhotos`` keeps
 about it.
 
-## `PendingFrame/init(save:lens:takenAt:)`
+## `PendingFrame/ended`
 
 internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
 
 ```swift
-init(save: Task<Result<(saved: SavedPhoto, preview: PhotoPreview?), CaptureError>, Never>, lens: Lens, takenAt: Date)
+let ended: SaveEnded
+```
+
+Whether the save has ended, so waiting for it doesn't wait, and whether it made no
+preview.
+
+## `PendingFrame/init(save:lens:takenAt:ended:)`
+
+internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
+
+```swift
+init(save: Task<FrameSaveResult, Never>, lens: Lens, takenAt: Date, ended: SaveEnded)
 ```
 
 Creates a pending frame.
@@ -32524,6 +33779,7 @@ Creates a pending frame.
   - save: The running save.
   - lens: The lens the frame was taken with.
   - takenAt: When the shutter took the frame.
+  - ended: Set when the save has ended.
 
 ## `PendingFrame/lens`
 
@@ -32540,7 +33796,7 @@ The lens the frame was taken with.
 internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
 
 ```swift
-let save: Task<Result<(saved: SavedPhoto, preview: PhotoPreview?), CaptureError>, Never>
+let save: Task<FrameSaveResult, Never>
 ```
 
 The save, which returns the saved photo and its preview, or the error.
@@ -36557,7 +37813,8 @@ Makes and decodes ``PhotoPreview`` values, in memory.
 
 `NopeDevelop` implements it with ImageIO (`ImageIOPreviewer`). ``PhotoSaver`` makes one
 preview per saved photo, after it is in Photos, from the file that is quickest to read: the
-HEIF or JPEG when there is one, otherwise the DNG.
+HEIF or JPEG when there is one, otherwise the DNG. A burst's frames get smaller previews
+(``BurstPreviewSize``).
 
 ## `PhotoPreviewing/decode(_:maximumPixelSize:)`
 
@@ -36584,11 +37841,28 @@ public, declared in `Sources/NopeCore/PhotoPreview.swift`
 func preview(of file: PhotoFile) -> PhotoPreview?
 ```
 
-Makes a compressed preview of a saved file.
+Makes a compressed preview of a saved file at the full preview size,
+``SessionPhotos/previewMaximumPixelSize``.
 
 - Parameter file: A file that was just saved.
-- Returns: The preview, upright, at most ``SessionPhotos/previewMaximumPixelSize`` on its
-  longest side, or `nil` if the file can't be read. A missing preview never fails the save.
+- Returns: The preview, or `nil` if the file can't be read.
+
+## `PhotoPreviewing/preview(of:maximumPixelSize:)`
+
+public, declared in `Sources/NopeCore/PhotoPreview.swift`
+
+```swift
+func preview(of file: PhotoFile, maximumPixelSize: Int) -> PhotoPreview?
+```
+
+Makes a compressed preview of a saved file, at most a given size.
+
+- Parameters:
+  - file: A file that was just saved.
+  - maximumPixelSize: The longest side of the preview, in pixels, at most
+    ``SessionPhotos/previewMaximumPixelSize``.
+- Returns: The preview, upright, or `nil` if the file can't be read. A missing preview
+  never fails the save.
 
 ## `PhotoSaver`
 
@@ -36714,6 +37988,24 @@ The metadata plan for a set of choices, with this app's version.
 - Parameter settings: The person's metadata choices.
 - Returns: The plan.
 
+## `PhotoSaver/preview(of:maximumPixelSize:)`
+
+internal, declared in `Sources/NopeCore/PhotoSaver.swift`
+
+```swift
+func preview(of files: [PhotoFile], maximumPixelSize: Int) -> PhotoPreview?
+```
+
+Makes a preview of a photo's saved files, from the one quickest to read, as a save does:
+for a burst's last frame, whose full-size preview is made after the burst
+(``BurstPreviewSize``).
+
+- Parameters:
+  - files: The files exactly as they were added to Photos.
+  - maximumPixelSize: The preview's longest side, in pixels.
+- Returns: The preview, or `nil` without a previewer, when previews are off, or when the
+  file can't be decoded.
+
 ## `PhotoSaver/previewer`
 
 internal, declared in `Sources/NopeCore/PhotoSaver.swift`
@@ -36751,12 +38043,12 @@ Side effects: may show the add-only Photos prompt; adds the photo to Photos.
   saved),
   or the library's ``CaptureError/photosAccessDenied`` or ``CaptureError/saveFailed``.
 
-## `PhotoSaver/saveReturningFiles(_:settings:captureDuration:distortionCorrection:makesPreview:)`
+## `PhotoSaver/saveReturningFiles(_:settings:captureDuration:distortionCorrection:makesPreview:previewPixelSize:)`
 
 internal, declared in `Sources/NopeCore/PhotoSaver.swift`
 
 ```swift
-func saveReturningFiles(_ photo: CapturedPhoto, settings: SaveSettings, captureDuration: Duration?, distortionCorrection: DistortionCorrection? = nil, makesPreview: Bool = true) async throws(CaptureError) -> (saved: SavedPhoto, files: [PhotoFile], preview: PhotoPreview?)
+func saveReturningFiles(_ photo: CapturedPhoto, settings: SaveSettings, captureDuration: Duration?, distortionCorrection: DistortionCorrection? = nil, makesPreview: Bool = true, previewPixelSize: Int = SessionPhotos.previewMaximumPixelSize) async throws(CaptureError) -> (saved: SavedPhoto, files: [PhotoFile], preview: PhotoPreview?)
 ```
 
 Saves one photo, as ``save(_:settings:captureDuration:distortionCorrection:)`` does, and also returns the
@@ -36773,6 +38065,8 @@ Side effects: may show the add-only Photos prompt; adds the photo to Photos.
     `nil`.
   - makesPreview: Whether to make the preview; `false` saves the work when the caller
     keeps none.
+  - previewPixelSize: The preview's longest side, in pixels: the full size unless a
+    burst asks for less (``BurstPreviewSize``).
 - Returns: What was saved, the saved files in the order they were built, and the
   compressed preview for ``SessionPhotos`` (`nil` when not asked for, without a
   previewer, or when the file can't be decoded).
@@ -37824,7 +39118,9 @@ preview cost first and never a silent change to a photo").
 The camera model decides from what it knows (touches, controls, series, heat and Low Power
 Mode); the hardware adds the last condition, that nothing in the picture moves, from the
 camera's own report that it is not adjusting exposure or focus
-(`PreviewFrameRate.applied(_:isAdjusting:)` in `NopeCapture`).
+(`PreviewFrameRate.applied(_:isAdjusting:zeroShutterLagOn:)` in `NopeCapture`), which also keeps
+the full rate while zero shutter lag is on, until device check 28 shows that the lower rate
+doesn't change a photo's exposure.
 
 ## `PreviewRateRule/constrainedIdleDelay`
 
@@ -38625,6 +39921,110 @@ Whether an event at a time should be let through, and records it if so.
     through.
 - Returns: `true` for the first event and for each one at least `interval` after the
   last one let through.
+
+## `SaveBufferPolicy`
+
+public, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+enum SaveBufferPolicy
+```
+
+How many frames of a burst may wait to be saved while the next ones are taken (plan 1.1.0,
+3.56, part 2; issue #179): the save queue's limit (``SaveQueue``, decision 10) extended to a
+burst, so frames are taken while earlier ones are developed, checked, signed and saved.
+
+The depth is bounded by memory: the frames waiting may hold at most ``memoryShare`` of the
+device's memory (`ProcessInfo.physicalMemory`), counting each frame's file and its reference
+RAW data. Storage bounds the run as before: no frame is taken unless it fits beside every frame
+not yet saved (`CameraModel.takeFrames`). When the buffer is full, the burst waits for the
+oldest frame's save; no frame is ever dropped. Once the system has said memory is low
+(``SaveQueue/isMemoryLow``), only ``fewestFrames`` may wait, as in 1.0.0; the same in the Lock
+Screen camera (``CameraModel/keepsOneBurstFrameWaiting``), an extension whose memory limit
+isn't measured yet.
+
+## `SaveBufferPolicy/depth(frameBytes:physicalMemory:isMemoryLow:)`
+
+public, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+static func depth(frameBytes: Int, physicalMemory: UInt64, isMemoryLow: Bool) -> Int
+```
+
+How many frames may wait to be saved.
+
+- Parameters:
+  - frameBytes: The bytes one frame holds in memory until it is saved, from the latest
+    frame.
+  - physicalMemory: The device's memory, in bytes.
+  - isMemoryLow: Whether the system has said memory is low.
+- Returns: The depth, at least ``fewestFrames``.
+
+## `SaveBufferPolicy/fewestFrames`
+
+public, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+static let fewestFrames: Int
+```
+
+The fewest frames that may wait: 1, as in 1.0.0, where one frame saves while the next is
+taken.
+
+## `SaveBufferPolicy/memoryShare`
+
+public, declared in `Sources/NopeCore/SaveQueue.swift`
+
+```swift
+static let memoryShare: Double
+```
+
+The share of the device's memory that frames waiting to be saved may hold: one sixteenth.
+A provisional tool setting, chosen low because zero shutter lag and responsive capture also
+use "additional memory" (Apple, `AVCapturePhotoOutput.h`); device check 28 records a
+burst's memory peak with it, and may change it.
+
+## `SaveEnded`
+
+internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
+
+```swift
+@MainActor final class SaveEnded
+```
+
+Whether a frame's save has ended (``PendingFrame/ended``), and whether it made no preview,
+set on the main actor by the save.
+
+## `SaveEnded/init()`
+
+internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
+
+```swift
+nonisolated init()
+```
+
+Creates a flag that isn't set.
+
+## `SaveEnded/previewWasSkipped`
+
+internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
+
+```swift
+@MainActor var previewWasSkipped: Bool
+```
+
+Whether the save made no preview because it started while the app was in the background
+(issue #104). Set when the save starts.
+
+## `SaveEnded/value`
+
+internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
+
+```swift
+@MainActor var value: Bool
+```
+
+Whether the save has ended.
 
 ## `SaveFailureCount`
 
@@ -40289,6 +41689,23 @@ Releases every preview and every held file, keeping the records. The model calls
 the app leaves the foreground and on a memory warning (``CameraIntent/releasePhotoPreviews``):
 the held files go then too (decision 36 (a) of docs/plans/1.1.0.md).
 
+## `SessionPhotos/replacePreview(of:with:)`
+
+internal, declared in `Sources/NopeCore/SessionPhotos.swift`
+
+```swift
+@MainActor func replacePreview(of id: Int, with preview: PhotoPreview)
+```
+
+Replaces a photo's preview with a larger one: a burst's last frame, which gets its
+full-size preview after the burst (``BurstPreviewSize``). Nothing happens for a photo that
+was dropped or whose preview was released or never made, so a released preview never
+comes back.
+
+- Parameters:
+  - id: The photo's ``SessionPhoto/id``.
+  - preview: The new preview.
+
 ## `SessionStatus`
 
 public, declared in `Sources/NopeCore/SessionStatus.swift`
@@ -40357,6 +41774,21 @@ case pausedForHeat
 
 The app paused the camera because the device is too hot. Say so; it resumes when the
 device cools down.
+
+## `SessionStatus/pausedWhileIdle`
+
+public, declared in `Sources/NopeCore/SessionStatus.swift`
+
+```swift
+case pausedWhileIdle
+```
+
+The app paused the camera after a period without use, to save battery (issue #179;
+docs/design/release-1.1.md, 37.2 and 37.3; ``IdlePause``). Show the pause symbol and
+"Camera paused to save battery. Tap to resume." in the picture's place, as one button
+that sends ``CameraIntent/resumeCamera``, and let a touch anywhere on the camera screen
+send the same intent. The touch that resumes does nothing else and takes no photo. A
+watch, Siri or Shortcuts request resumes the camera by itself.
 
 ## `SessionStatus/running`
 

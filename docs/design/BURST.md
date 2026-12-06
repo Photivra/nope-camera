@@ -1,10 +1,10 @@
 # Burst: continuous shooting
 
-Design version: 1.0.0, direction B · Reach. Proposed and accepted 2026-11-18 for release 1.0.0: the owner accepted all thirteen recommendations of section 7. This document is the specification of Burst; [BUILD-SPEC.md](BUILD-SPEC.md) section 3.5 points here. Part E (the saving buffer, decision 4) is not built until the device measurement; where this document describes the buffer, it describes that later option. The drawings are in [burst.html](burst.html); each figure named below is `screens/<name>.html` with a PNG beside it. Tokens are in [tokens.md](tokens.md).
+Design version: 1.0.0, direction B · Reach. Proposed and accepted 2026-11-18 for release 1.0.0: the owner accepted all thirteen recommendations of section 7. This document is the specification of Burst; [BUILD-SPEC.md](BUILD-SPEC.md) section 3.5 points here. Part E (the saving buffer, decision 4) was built in release 1.1.0, before the device measurement, by the owner's decision of 2026-11-29 (section 9). The drawings are in [burst.html](burst.html); each figure named below is `screens/<name>.html` with a PNG beside it. Tokens are in [tokens.md](tokens.md).
 
 The request: make Burst work as continuous shooting does on a dedicated camera with interchangeable lenses. Conventions of such cameras are described here in general terms.
 
-Contents: 1. Summary · 2. What the iPhone supports · 3. Behavior · 4. Interaction · 5. Build specification · 6. Strings · 7. Decisions for the owner · 8. When this is accepted
+Contents: 1. Summary · 2. What the iPhone supports · 3. Behavior · 4. Interaction · 5. Build specification · 6. Strings · 7. Decisions for the owner · 8. When this is accepted · 9. Capture speed in 1.1.0
 
 ## 1. Summary
 
@@ -373,3 +373,48 @@ Done on 2026-11-18, with one change: sections 3 to 6 stay in this file as the on
 - Add Burst to the page navigation of the set, to [overview.html](overview.html) and to the table in [README.md](README.md); update the screen counts.
 - Move sections 3 to 6 into [BUILD-SPEC.md](BUILD-SPEC.md) (3.5, section 4) and [ACCESSIBILITY.md](ACCESSIBILITY.md), with the decisions recorded in BUILD-SPEC.md section 7, and remove them from this file.
 - [navigation.md](navigation.md): Burst speed, home "Drive strip", path "Burst, Burst", 2 taps.
+
+## 9. Capture speed in 1.1.0 (issue #179)
+
+Built for release 1.1.0 (plan 1.1.0, 3.56; the owner's decision of 2026-11-29: built and on, with
+the measurements made afterwards as device check 28). Each frame is still one full-resolution
+Bayer RAW photo, through the same save path, checked, and signed when signing is on, before it
+counts as saved. Nothing below is measured on a device yet; the app, the store and the README
+quote no rate (section 2).
+
+- **Overlapping requests (part 1).** At Fast, the next frame's request starts as soon as the
+  current frame's exposure has begun (`CaptureEvent.exposureStarted`) or its photo has returned,
+  with at most two requests in flight (`CaptureQueue`). The camera's readiness still decides when
+  each one is taken. A stop (the shutter up, Stop Burst, an error, the storage, the camera) starts
+  no new request; a request already in flight is finished and its photo saved. A held burst whose
+  shutter came up before the first photo takes that one photo. Slow keeps its start-to-start
+  schedule and doesn't overlap; neither does an astro run.
+- **The saving buffer (part 2, decision 4).** Frames wait to be saved in a buffer bounded by
+  memory: the frames waiting may hold at most one sixteenth of the device's memory, and only one
+  after the system reports low memory (`SaveBufferPolicy`). A frame is taken only when it fits in
+  storage beside every frame not yet saved. When the buffer is full the burst waits for the
+  oldest save; no frame is dropped. The share is provisional; device check 28 records the memory
+  peak. The Lock Screen camera keeps one frame waiting, as in 1.0.0: it runs as an extension,
+  whose memory limit is not the app's and is not measured yet.
+- **Signing off the critical path (part 3).** Each frame is developed, read back, signed and
+  saved in its own save, one at a time in the order taken, while the next frames are taken. A
+  frame counts as saved, and as signed, only when its own save has ended with its signature
+  written; a failed signature is only that frame's result; the burst ends only when every frame's
+  save has ended. A failed save stops the burst, and every frame already taken is still saved.
+- **Previews (part 4, #104).** By the owner's decision of 2026-12-05, each burst frame gets a
+  screen-size preview for the Last Photo viewer, and the last frame a full-size one of up to 3072
+  pixels, as a single photo does. "Screen-size" means the device screen's long side in pixels
+  (`UIScreen.nativeBounds`, its pixels in portrait), never more than 3072
+  (`BurstPreviewSize`). The last frame's full-size preview is made from its saved files once the
+  burst has ended, and replaces its screen-size one; if it can't be made, the screen-size one
+  stays. Each frame's preview counts in the buffer's share of memory, at its decoded size (4
+  bytes per pixel, 4:3). No preview is made while the app is not in the foreground, and an astro
+  series keeps full-size previews.
+
+### Measurements (device check 28)
+
+The method is in `docs/TESTING.md`, "Capture timing". Not measured yet.
+
+| Device, lens | Photo size, formats, signing | 1.0.0: rate at Fast | 1.1.0: rate at Fast | Request to exposure (median) | Memory peak, 50 frames |
+| --- | --- | --- | --- | --- | --- |
+| | | | | | |

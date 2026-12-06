@@ -680,10 +680,14 @@ struct DriveTests {
         await model.send(.drive(.startBurst))
         #expect(model.captureStatus == .failed(.saveFailed))
         #expect(model.drive.lastBurst?.end == .failed)
-        // The frame taken while the failing one was saving is still saved: nothing is dropped.
-        #expect(model.drive.lastBurst?.saved == failingAdd)
+        // Every frame taken while the failing one was saving is still saved: nothing is
+        // dropped (issue #179, the save buffer). How many that is depends on how long the
+        // failing save took.
+        let adds = await library.adds
+        #expect(adds >= failingAdd)
+        #expect(model.drive.lastBurst?.saved == adds - 1)
         // Last Photo shows the newest of them.
-        #expect(model.lastPressPhotos.count == failingAdd)
+        #expect(model.lastPressPhotos.count == adds - 1)
         #expect(model.lastPressPhotos.last == model.sessionPhotos.newest?.photo)
     }
 

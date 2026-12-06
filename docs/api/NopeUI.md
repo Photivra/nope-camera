@@ -20,7 +20,9 @@ Version row, then Built from Commit with the short commit, a link that hands the
 own selection copies it (no clipboard code). With uncommitted changes the value says so; with
 no commit recorded (a build started from Xcode) the row is plain text, "Not recorded". The
 footer says what the value is, and that it is not proof that the app on the device matches
-that source (AGENTS.md, "Honesty": the wording never claims more than is true).
+that source (AGENTS.md, "Honesty": the wording never claims more than is true). The
+section ends with the copyright line, "© 2026–2027" and the holder (issue #209; design,
+section 43), built from the bundled notice's own line, so the app holds the year in one place.
 
 The license and notice texts are bundled copies of the repository's `LICENSE` and `NOTICE`
 (`Resources/GPL-3.0.txt` and `Resources/NOTICE.txt`); a unit test keeps them identical. They
@@ -112,6 +114,66 @@ String 302 for a short hash: "1a2b3c4, with uncommitted changes".
 
 - Parameter short: The short hash.
 - Returns: The string.
+
+## `AboutScreen/copyrightID`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static let copyrightID: String
+```
+
+The copyright line's accessibility identifier.
+
+## `AboutScreen/copyrightLine`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static let copyrightLine: String?
+```
+
+The copyright line (string 306): "© 2026–2027" and the holder, or the notice's line as
+written when it can't be read in the expected form; `nil` without a copyright line.
+
+## `AboutScreen/copyrightNotice`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static let copyrightNotice: CopyrightNotice?
+```
+
+The copyright years and holder, read from the bundled notice, or `nil` when its line isn't
+in the expected form.
+
+## `AboutScreen/copyrightSpokenLabel(_:)`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static func copyrightSpokenLabel(_ notice: CopyrightNotice?) -> Text?
+```
+
+The copyright line as VoiceOver reads it: "Copyright 2026 Holder", or "Copyright 2026 to
+2027 Holder" for a range.
+
+- Parameter notice: The notice's years and holder, or `nil`.
+- Returns: The label, or `nil` without a notice.
+
+## `AboutScreen/copyrightSpokenText(_:)`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static func copyrightSpokenText(_ notice: CopyrightNotice) -> LocalizedStringResource
+```
+
+The words of ``copyrightSpokenLabel(_:)``. The years are passed as text, so they are never
+written with a group separator.
+
+- Parameter notice: The notice's years and holder.
+- Returns: The words.
 
 ## `AboutScreen/dngNotice`
 
@@ -2907,6 +2969,74 @@ internal, declared in `Sources/NopeUI/FocusAids.swift`
 ```
 
 The camera model.
+
+## `CameraIdlePause`
+
+internal, declared in `Sources/NopeUI/CameraPausedView.swift`
+
+```swift
+@MainActor struct CameraIdlePause
+```
+
+The idle pause on the camera screen (issue #179; docs/design/release-1.1.md, 37.2 and 37.3).
+
+The message itself is one more case of ``SessionStatusView``, in the picture's place. This
+modifier adds what the camera screen as a whole does:
+- runs the model's idle rules (`CameraModel.runIdleRules(pauseAfter:)`) while the screen is
+  shown;
+- tells the model whether VoiceOver or Switch Control is running, so the camera never pauses
+  then (plan 1.1.0, decision 73);
+- while the camera is paused, lays a clear layer over the whole screen, so a touch anywhere
+  resumes the camera and reaches nothing under it: no control is pressed and no photo is
+  taken. The layer is hidden from VoiceOver, Voice Control and Full Keyboard Access, which
+  reach the message's own button instead.
+
+## `CameraIdlePause/body(content:)`
+
+internal, declared in `Sources/NopeUI/CameraPausedView.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The screen with the pause's layer, action and rules.
+
+- Parameter content: The camera screen.
+
+## `CameraIdlePause/init(model:)`
+
+internal, declared in `Sources/NopeUI/CameraPausedView.swift`
+
+```swift
+@MainActor init(model: CameraModel)
+```
+
+Creates the modifier.
+
+- Parameter model: The camera model.
+
+## `CameraIdlePause/model`
+
+internal, declared in `Sources/NopeUI/CameraPausedView.swift`
+
+```swift
+@MainActor let model: CameraModel
+```
+
+The camera model.
+
+## `CameraIdlePause/pauseAfter`
+
+internal, declared in `Sources/NopeUI/CameraPausedView.swift`
+
+```swift
+@MainActor static var pauseAfter: Duration { get }
+```
+
+Debug builds only: `-NopeSimulatedIdlePauseSeconds <seconds>` shortens the time before the
+pause for the UI tests, which can't wait 3 minutes. It changes only the wait; the rule is
+the same.
 
 ## `CameraLayout`
 
@@ -7543,6 +7673,18 @@ var photosOpenStatus: PhotosOpenStatus? { get set }
 Whether Photos could be opened from Open in Photos and Open Photos (issue #148), which the
 app target records from the open call's answer; `nil` where nothing opens Photos, as in
 the Lock Screen camera. The viewer and the camera show "Photos couldn't be opened." from it.
+
+## `EnvironmentValues/resumePausedCamera`
+
+internal, declared in `Sources/NopeUI/CameraPausedView.swift`
+
+```swift
+var resumePausedCamera: CameraAction? { get set }
+```
+
+Resumes a camera paused for being idle: the action of the paused message's button in
+``SessionStatusView``. Set by ``CameraIdlePause``; `nil` elsewhere, where the message
+shows without an action.
 
 ## `EnvironmentValues/seriesScreenKeeper`
 
@@ -25425,7 +25567,7 @@ open (issue #148; docs/design/release-1.1.md, section 21, string 148).
 
 On the camera it is the banner of the "Not saved" messages (``FailureBanner``), in its place
 and style, with only Dismiss; in the viewer it is one line above the actions, in the same
-warning style. It doesn't leave on a timer (``PhotosOpenStatus``). The symbol and the words
+warning style. It doesn't leave on a timer (`PhotosOpenStatus`). The symbol and the words
 carry it, not the color. Its one announcement is made when iOS answers (``PhotoViewerCover``);
 after that it is a static text element read before the actions.
 
@@ -29730,9 +29872,9 @@ internal, declared in `Sources/NopeUI/SessionStatusView.swift`
 A message in the middle of the picture when the camera isn't running (docs/design/BUILD-SPEC.md,
 3.7, figure `camera-paused`), on solid black so it stays readable over any scene. Every pause
 uses the same place: another app or a call, split view, cooling down, could not start, no
-picture, and the spinner while the camera starts. Nothing while the camera runs. No spinner
-during the camera's first start, while ``StartIndicator`` stands in its place
-(docs/design/LAUNCH-SCREEN.md, 6.3).
+picture, paused after a while without use, and the spinner while the camera starts. Nothing
+while the camera runs. No spinner during the camera's first start, while ``StartIndicator``
+stands in its place (docs/design/LAUNCH-SCREEN.md, 6.3).
 
 ## `SessionStatusView/body`
 
@@ -36584,6 +36726,20 @@ internal, declared in `Sources/NopeUI/BracketControls.swift`
 Adds the bracket's announcements (``BracketFeedback``).
 
 - Parameter model: The camera model.
+
+## `View/cameraIdlePause(_:)`
+
+internal, declared in `Sources/NopeUI/CameraPausedView.swift`
+
+```swift
+@MainActor func cameraIdlePause(_ model: CameraModel) -> some View
+
+```
+
+Adds the idle pause to the camera screen (``CameraIdlePause``).
+
+- Parameter model: The camera model.
+- Returns: The screen with the pause.
 
 ## `View/comparisonCover(_:isNightMode:)`
 

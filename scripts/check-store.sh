@@ -5,7 +5,10 @@
 # Text, store/metadata/<locale>/ (the limits of docs/store/README.md, "Field limits", from Apple's
 # "Platform version information" and "App information" pages; Tools/StorePage applies the same):
 #   name.txt and subtitle.txt at most 30 characters, promotional_text.txt 170, description.txt
-#   4,000, keywords.txt 100 bytes; no field file empty; the *_url.txt files https:// addresses.
+#   4,000, keywords.txt 100 bytes; no field file empty; the *_url.txt files https:// addresses;
+#   copyright.txt the years and the holder, without the sign, which the App Store adds:
+#   "2026 <holder>" or "2026–2027 <holder>", with an en dash and no spaces around it (issue #209;
+#   docs/design/release-1.1.md, section 43). scripts/check-repo.sh holds its last year.
 # Pictures, store/screenshots/<locale>/<placement group>/ (store/screenshots/README.md):
 #   each folder is a placement group listed below; a screenshot is a PNG or JPEG of a pixel size
 #   that group accepts, with no transparency; at most 10 screenshots and 3 app previews (.mov,
@@ -23,7 +26,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 if [[ "${1:-}" == "--root" ]]; then root="${2:?usage: check-store.sh [--root <dir>]}"; fi
 
 python3 -I - "$root" <<'PY'
-import os, struct, sys
+import os, re, struct, sys
 
 root = sys.argv[1]
 failures = []
@@ -41,6 +44,9 @@ BYTE_LIMITS = {"keywords.txt": 100}
 FIELDS = ["name.txt", "subtitle.txt", "promotional_text.txt", "description.txt", "keywords.txt",
           "copyright.txt", "support_url.txt", "marketing_url.txt", "privacy_url.txt"]
 IMAGES, VIDEOS = (".png", ".jpg", ".jpeg"), (".mov", ".mp4", ".m4v")
+# The first year never changes; a second year is later than it, after an en dash. The holder
+# starts with a letter.
+COPYRIGHT = re.compile(r"2026(?:\u2013(20[0-9]{2}))? ([^\W\d_].*)")
 
 def image_size(path):
     """(width, height, has_alpha) of a PNG or JPEG, read from its header."""
@@ -88,6 +94,11 @@ for locale in sorted(os.listdir(metadata)) if os.path.isdir(metadata) else []:
             failures.append(f"{where} has {len(value.encode())} bytes; the limit is {BYTE_LIMITS[name]}")
         if name.endswith("_url.txt") and not value.startswith("https://"):
             failures.append(f"{where} must be an https:// address")
+        if name == "copyright.txt" and value:
+            match = COPYRIGHT.fullmatch(value)
+            if not match or (match.group(1) and int(match.group(1)) <= 2026):
+                failures.append(f"{where} must be \"2026 <holder>\" or \"2026\u2013<year> <holder>\" (an en dash, no sign; "
+                                f"the App Store adds it), not {value!r}")
 
 screenshots = os.path.join(root, "store", "screenshots")
 for locale in sorted(os.listdir(screenshots)) if os.path.isdir(screenshots) else []:

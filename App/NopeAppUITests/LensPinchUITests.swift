@@ -153,7 +153,8 @@ extension NopeAppUITests {
     /// 4. During a countdown, a burst and an interval series.
     @MainActor
     func testPinchDoesNothingDuringACountdownBurstOrIntervalSeries() throws {
-        let app = launch("slowSaving")
+        // Photos taken at 0.4 seconds each keep the burst running while the pinch is tried.
+        let app = launch("burst")
         waitForThePinchCamera(app)
         chooseDrive(app, "Timer: 10s")
         app.buttons["Take Photo"].tap()
@@ -173,6 +174,9 @@ extension NopeAppUITests {
         assertPinchChangesNothing(app, lensInUse: "Wide", "burst", scales: [1.6])
         stop.tap()
         XCTAssertTrue(stop.waitForNonExistence(timeout: 10))
+        // The frames taken save after the last photo; the drive strip is free again when the
+        // ended card, with Start Burst, shows.
+        XCTAssertTrue(start.waitForExistence(timeout: 60))
 
         chooseDrive(app, "Interval")
         app.buttons["Take Photo"].tap()

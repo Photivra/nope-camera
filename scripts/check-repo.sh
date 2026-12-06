@@ -31,6 +31,59 @@ if [[ -z "$version" || "$version" != "$released" ]]; then
   echo "MARKETING_VERSION in Config/Base.xcconfig (${version:-none}) must be the newest release in CHANGELOG.md (${released:-none})"; fail=1
 fi
 
+# Copyright years (issue #209; docs/design/release-1.1.md, section 43): NOTICE, its bundled copy,
+# store/metadata/en-US/copyright.txt and README.md's "License" name the same holder and the same
+# last year, and that year is the year of the newest dated release in CHANGELOG.md. The first
+# year is always 2026, and the holder starts with a letter. NOTICE writes the same years wherever
+# it says "Copyright (C)" (its copyright line and the sentence on the brand files).
+# scripts/set-copyright-year.sh writes all four.
+if ! python3 -I - <<'PY'
+import re, sys
+
+def read(path):
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return handle.read()
+    except OSError:
+        return None
+
+failures = []
+release = re.search(r"^## \[[0-9]+\.[0-9]+\.[0-9]+\] - ([0-9]{4})-[0-9]{2}-[0-9]{2}", read("CHANGELOG.md") or "", re.M)
+places = [  # file, the line's form, what the line looks like
+    ("NOTICE", r"Copyright \(C\) 2026(?:-([0-9]{4}))? ([^\W\d_].*)", "Copyright (C) 2026-<year> <holder>"),
+    ("store/metadata/en-US/copyright.txt", r"2026(?:–([0-9]{4}))? ([^\W\d_].*)", "2026–<year> <holder>"),
+    ("README.md", r"© 2026(?:–([0-9]{4}))? ([^\W\d_].*)", "© 2026–<year> <holder>"),
+]
+found = {}
+for path, form, shape in places:
+    text = read(path)
+    match = next((m for m in (re.fullmatch(form, line.strip()) for line in (text or "").splitlines()) if m), None)
+    if not match or (match.group(1) and int(match.group(1)) <= 2026):
+        failures.append(f"{path} has no copyright line \"{shape}\" (or \"2026 <holder>\" in 2026)")
+        continue
+    found[path] = (int(match.group(1) or 2026), match.group(2))
+notice_years = sorted(set(re.findall(r"Copyright \(C\) ([0-9]{4}(?:\S*[0-9]{4})?)", read("NOTICE") or "")))
+if len(notice_years) > 1:
+    failures.append("NOTICE writes different copyright years: " + ", ".join(notice_years))
+if read("Sources/NopeUI/Resources/NOTICE.txt") != read("NOTICE"):
+    failures.append("Sources/NopeUI/Resources/NOTICE.txt is not a copy of NOTICE")
+if found:
+    if len(set(found.values())) > 1:
+        failures.append("the copyright lines differ: " + "; ".join(f"{path}: {year} {holder}" for path, (year, holder) in found.items()))
+    if not release:
+        failures.append("CHANGELOG.md has no dated release to take the copyright year from")
+    else:
+        for path, (year, _) in found.items():
+            if year != int(release.group(1)):
+                failures.append(f"{path} ends the copyright in {year}, but the newest release in CHANGELOG.md is from {release.group(1)}")
+for failure in failures:
+    print(failure)
+if failures:
+    print("run scripts/set-copyright-year.sh to set the year in every place")
+    sys.exit(1)
+PY
+then fail=1; fi
+
 # Sign-off: every commit in the range BASE..HEAD needs a Signed-off-by trailer.
 if [[ -n "${BASE_SHA:-}" && -n "${HEAD_SHA:-}" ]]; then
   while read -r sha; do

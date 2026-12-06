@@ -11,6 +11,9 @@ import XCTest
 /// device check 42. XCUITest can't read an element's VoiceOver hint or hear how a value is spoken,
 /// so the hint ("Opens in your browser.") and the spelled-out hash are checked on the manual
 /// VoiceOver pass (`docs/TESTING.md`).
+///
+/// The first section ends with the copyright line (issue #209; design, section 43), built from the
+/// bundled notice; its years and holder are unit-tested (`CopyrightNoticeTests`, `AboutScreenTests`).
 extension NopeAppUITests {
     /// The commit the clean-tree tests simulate.
     static let simulatedCommit = "1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d"
@@ -100,6 +103,23 @@ extension NopeAppUITests {
         XCTAssertTrue(element(app, containing: Self.commitFooter).waitForExistence(timeout: 5))
         XCTAssertFalse(element(app, containing: Self.noCommitFooter).exists)
         XCTAssertFalse(element(app, containing: "with uncommitted changes").exists)
+        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+    }
+
+    /// The copyright line: one text element at the foot of the first section, under How to Use,
+    /// read as words ("Copyright 2026" and the holder), not as the sign and the dash.
+    @MainActor
+    func testTheCopyrightLineEndsTheFirstSection() throws {
+        let app = openAbout(Self.cleanCommit)
+        let line = settingsElement(app, "settings.about.copyright")
+        XCTAssertTrue(line.exists)
+        XCTAssertEqual(line.elementType, .staticText, "\(line.elementType.rawValue)")
+        XCTAssertTrue(line.label.hasPrefix("Copyright 2026 "), line.label)
+        XCTAssertFalse(line.label.contains("\u{00A9}"), line.label)
+        let guide = settingsElement(app, "settings.about.howToUse")
+        if guide.exists { XCTAssertLessThan(guide.frame.minY, line.frame.minY) }
+        let footer = element(app, containing: Self.commitFooter)
+        if footer.exists { XCTAssertLessThanOrEqual(line.frame.maxY, footer.frame.minY + 1) }
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
     }
 

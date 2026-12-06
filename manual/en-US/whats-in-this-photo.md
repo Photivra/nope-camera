@@ -5,7 +5,7 @@ summary: See what the files of a photo you just took hold: exposure, lens, files
 kind: reference
 keywords: photo details, exif, metadata, tags, info, file info, exposure, read back, inspect
 index: What's in This Photo; Photo Details; Every Tag > #every-tag; Show Hidden Values > #every-tag; Timing, of a photo > #sections
-screens: sheet.photoDetails
+screens: sheet.photoDetails, screen.everyTag
 since: 1.0.0
 claims: C6, C9, C10
 related: last-photo, details-in-each-photo, sign-each-photo, not-signed, compare
@@ -28,6 +28,8 @@ added to Photos. {ui:Only for photos taken since nope. opened: nope. can't read 
 - **{ui:Photo details: Exposure}**, and **{ui:Lens and Camera}**.
 - **{ui:RAW Sensor Data}**, for a RAW file.
 - **{ui:Files}** and **{ui:Processing}**: each file saved, and what was done to its picture.
+  Under a RAW file, **{ui:Preview for file browsers}**; see
+  [A preview inside RAW files](topic:raw-preview).
 - **{ui:Details in This Photo}**: which optional details the files hold, which were left
   out, and what is always saved. To see the hidden location, tap **{ui:Show Value}**.
 - **{ui:Content Credentials}**: whether the files are signed. See

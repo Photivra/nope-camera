@@ -380,6 +380,20 @@ public final class DriveModel {
         return start == .held && !isShutterHeld && progress.taken >= 1
     }
 
+    /// Whether the running burst stops after the frame in flight, before that frame has
+    /// returned: the person asked it to stop, or it is held and no shutter is down any more. A
+    /// held burst whose shutter came up before its first photo still takes that one photo
+    /// (``isBurstStopRequested``), and starts no second request beside it (``CaptureQueue``).
+    var stopsAfterFrameInFlight: Bool {
+        isStopRequestedByPerson || (start == .held && !isShutterHeld)
+    }
+
+    /// Whether the running burst is held (``BurstStart/held``): it overlaps its requests only
+    /// after its first photo, so a tap still takes one photo (``CaptureQueue``).
+    var isHeldBurst: Bool {
+        start == .held
+    }
+
     /// Whether a countdown or a burst runs, so the shutter stops it instead of taking a photo.
     public var isBusy: Bool {
         countdown.isRunning || burstProgress != nil

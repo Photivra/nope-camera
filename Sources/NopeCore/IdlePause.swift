@@ -104,6 +104,10 @@ public struct IdlePause: Equatable, Sendable {
     /// reason for another period.
     public static let period: Duration = .seconds(180)
 
+    /// The time without activity before this rule pauses the camera: ``period``, except in the
+    /// UI tests of a Debug build, which can't wait 3 minutes (`CameraPausedView`).
+    public let pauseAfter: Duration
+
     /// The last activity, or the end of the last block, on the monotonic clock.
     public private(set) var lastActivity: ContinuousClock.Instant
 
@@ -112,14 +116,18 @@ public struct IdlePause: Equatable, Sendable {
 
     /// Creates the rule, with the idle time counted from a moment.
     ///
-    /// - Parameter lastActivity: When the camera screen was last used, usually when it appeared.
-    public init(lastActivity: ContinuousClock.Instant) {
+    /// - Parameters:
+    ///   - lastActivity: When the camera screen was last used, usually when it appeared.
+    ///   - pauseAfter: The time without activity before the camera pauses; ``period`` by
+    ///     default.
+    public init(lastActivity: ContinuousClock.Instant, pauseAfter: Duration = Self.period) {
         self.lastActivity = lastActivity
+        self.pauseAfter = pauseAfter
     }
 
     /// When the camera pauses if nothing happens before then. `nil` while it is paused.
     public var deadline: ContinuousClock.Instant? {
-        isPaused ? nil : lastActivity + Self.period
+        isPaused ? nil : lastActivity + pauseAfter
     }
 
     /// Records a touch, a photo, a hardware press or a watch request while the camera runs: the
@@ -155,7 +163,7 @@ public struct IdlePause: Equatable, Sendable {
             lastActivity = max(lastActivity, instant)
             return .none
         }
-        guard instant >= lastActivity + Self.period else { return .none }
+        guard instant >= lastActivity + pauseAfter else { return .none }
         isPaused = true
         return .pause
     }

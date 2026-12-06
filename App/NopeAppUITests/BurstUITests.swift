@@ -75,7 +75,7 @@ extension NopeAppUITests {
         let app = launchBurst(extraArguments: Self.signingOn)
         let shutter = app.buttons["Take Photo"]
         shutter.press(forDuration: 3.5)
-        let summary = element(app, containing: "photos saved")
+        let summary = burstSummary(app)
         XCTAssertTrue(summary.waitForExistence(timeout: 15))
         XCTAssertGreaterThanOrEqual(photosSaved(summary) ?? 0, 3, summary.label)
         XCTAssertTrue(summary.label.contains("a second"), summary.label)
@@ -96,9 +96,18 @@ extension NopeAppUITests {
         // Off the shutter within half a second, then held there for three seconds: about six
         // more photos if sliding off didn't stop the burst.
         start.press(forDuration: 0.3, thenDragTo: away, withVelocity: .fast, thenHoldForDuration: 3)
-        let summary = element(app, containing: "photos saved")
+        let summary = burstSummary(app)
         let saved = summary.waitForExistence(timeout: 10) ? photosSaved(summary) : 1
         XCTAssertLessThanOrEqual(saved ?? 0, 3, summary.label)
+    }
+
+    /// The burst's summary card, "12 photos saved …", and not the progress before it ("Saving: 8
+    /// of 17 photos saved"): frames taken while earlier ones save may still be saving after the
+    /// shutter is let go.
+    @MainActor
+    private func burstSummary(_ app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES %@", "(?s)[0-9]+ photos saved.*"))
+            .firstMatch
     }
 
     /// The count of a summary card, from "12 photos saved", or `nil`.
@@ -121,7 +130,7 @@ extension NopeAppUITests {
         XCTAssertFalse(app.buttons["Interval"].isEnabled, "the other words are disabled")
         stop.tap()
         XCTAssertTrue(stop.waitForNonExistence(timeout: 10))
-        XCTAssertTrue(element(app, containing: "photos saved").waitForExistence(timeout: 15))
+        XCTAssertTrue(burstSummary(app).waitForExistence(timeout: 15))
         // The shutter stops a started burst too.
         app.buttons["Start Burst"].tap()
         XCTAssertTrue(stop.waitForExistence(timeout: 5))
@@ -179,7 +188,7 @@ extension NopeAppUITests {
         XCTAssertTrue(stop.waitForExistence(timeout: 5))
         Thread.sleep(forTimeInterval: 1.5)
         stop.tap()
-        let summary = element(app, containing: "photos saved")
+        let summary = burstSummary(app)
         XCTAssertTrue(summary.waitForExistence(timeout: 15))
         Thread.sleep(forTimeInterval: 2)
         XCTAssertTrue(summary.exists, "nothing disappears on a timer")
@@ -223,7 +232,8 @@ extension NopeAppUITests {
         // ended on its own at 50 photos during the audit. "Saving: … photos saved" comes first,
         // so the card is waited for by Start Burst, which only the ended card has here.
         XCTAssertTrue(stop.waitForNonExistence(timeout: 30))
-        XCTAssertTrue(start.waitForExistence(timeout: 20))
+        // A burst's last saves may end well after its last photo.
+        XCTAssertTrue(start.waitForExistence(timeout: 60))
         XCTAssertTrue(
             element(app, containing: "photos saved").exists || element(app, containing: "Burst stopped at 50 photos").exists,
             "the ended card")
@@ -265,7 +275,9 @@ extension NopeAppUITests {
         // docs/design/BURST.md, 3.6). Only a burst the person stops has the "photos saved"
         // summary.
         XCTAssertTrue(stop.waitForNonExistence(timeout: 60), "the burst didn't end at 50 photos")
-        XCTAssertTrue(element(app, containing: "Burst stopped at 50 photos").waitForExistence(timeout: 15))
+        // Frames are taken while earlier ones save, so the last saves may end well after the
+        // 50th photo; the card comes after them.
+        XCTAssertTrue(element(app, containing: "Burst stopped at 50 photos").waitForExistence(timeout: 60))
         XCTAssertEqual(nonRedPixels(app, outside: app.otherElements["Viewfinder"].frame), 0)
     }
 
@@ -320,7 +332,7 @@ extension NopeAppUITests {
         let lastPhoto = app.descendants(matching: .any)["Last Photo"]
         XCTAssertTrue(burstWaitForValue(lastPhoto, containing: "Saved and signed."))
         shutter.press(forDuration: 3)
-        XCTAssertTrue(element(app, containing: "photos saved").waitForExistence(timeout: 15))
+        XCTAssertTrue(burstSummary(app).waitForExistence(timeout: 15))
         XCTAssertTrue(burstWaitForValue(lastPhoto, containing: "photos saved and signed."))
         try audit(app)
     }

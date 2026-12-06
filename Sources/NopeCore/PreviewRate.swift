@@ -19,7 +19,9 @@ public enum PreviewRate: Equatable, Sendable {
 /// The camera model decides from what it knows (touches, controls, series, heat and Low Power
 /// Mode); the hardware adds the last condition, that nothing in the picture moves, from the
 /// camera's own report that it is not adjusting exposure or focus
-/// (`PreviewFrameRate.applied(_:isAdjusting:)` in `NopeCapture`).
+/// (`PreviewFrameRate.applied(_:isAdjusting:zeroShutterLagOn:)` in `NopeCapture`), which also keeps
+/// the full rate while zero shutter lag is on, until device check 28 shows that the lower rate
+/// doesn't change a photo's exposure.
 public enum PreviewRateRule {
     /// How long the camera screen goes untouched before the rate is lowered, normally. A tool
     /// setting, provisional: device check 28 (plan, section 7) measures the idle power with it

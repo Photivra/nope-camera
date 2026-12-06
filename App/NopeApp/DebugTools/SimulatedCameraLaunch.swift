@@ -98,8 +98,9 @@ enum SimulatedCameraLaunch {
         /// and only P and M; the front camera has no manual focus. Pair it with
         /// `-NopeSettings.showsManualControls YES` to show the controls.
         case manual
-        /// Access already allowed; each save takes half a second, so a burst runs long enough
-        /// for the UI tests to see and stop it.
+        /// Access already allowed; each save takes half a second, so a photo stays saving long
+        /// enough for the UI tests to see it. A burst's frames are taken while earlier ones save,
+        /// so to see a burst run, use `burst`.
         case slowSaving
         /// As `slowSaving`, and each photo takes 0.4 seconds to take, so a tap on the shutter in
         /// burst mode ends before a second photo, and holding it takes a burst at a measurable
