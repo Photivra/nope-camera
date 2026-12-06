@@ -536,10 +536,8 @@ extension NopeAppUITests {
         let indicator = indicators.element(boundBy: indicators.count - 1)
         XCTAssertEqual(plainSpaces(indicator.label), "10:42 PM, battery 45 percent")
         XCTAssertEqual(nonRedPixels(night, inside: indicator.frame), 0, "the night status isn't red")
-        // Not audited here: with a battery reading shown, the audit of the viewer in Night Mode
-        // reports "Potentially inaccessible text" with no element, on the iPhone only (the
-        // camera's audit with the same reading passes; docs/plans/notes-1.1/O.md, "Open").
-        // testViewerNightModeIsAllRed audits the viewer in Night Mode without a battery reading.
+        // The night status is inside the viewer's modal element, so the audit reaches it.
+        try audit(night)
         night.terminate()
 
         let day = launch("noRAW", extraArguments: Self.signingOn)

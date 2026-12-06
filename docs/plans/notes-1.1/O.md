@@ -97,6 +97,8 @@ Reviewed with `int-1.1.0` at `70ea1f16` merged.
 - **Tests added to the existing ones:** Dismiss on the camera's banner and the second failure after it (`testPhotosCouldNotBeOpenedInTheViewerAndOnTheCamera`); the camera's banner in Night Mode (`testPhotosCouldNotBeOpenedInNightModeIsRed`, without the banner's rounded corners, where the viewfinder's picture shows).
 - `llms.txt` lists this file (`scripts/check-repo.sh` failed without it). The two new UI tests are in the shards.
 
+- **The viewer's audit in Night Mode with a battery reading ("Open", 3).** The viewer's screen was the modal element and Night Mode's time and battery sat outside it. The modal trait is now set outside the bars (`PhotoViewerCover`), a fix found in group R's review, and `testViewerNightModeHidesTheStatusBarAndShowsTheNightStatus` audits again.
+
 ### Checked, no change
 
 - `KeptTopInset.keptInset`: only a vertically compact window changes, which is never an iPad's. The SystemBars and camera spacing tests pass on both devices.

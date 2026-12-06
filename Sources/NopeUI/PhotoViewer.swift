@@ -739,6 +739,11 @@ struct PhotoViewerCover: ViewModifier {
                     .systemBars(
                         SystemBarsRule.bars(on: .viewer, isCleanView: false, isNightMode: isNightMode),
                         battery: model.deviceStatus.battery)
+                    // The camera shows through while the viewer fades; VoiceOver reads only the
+                    // viewer. Set outside the bars, so Night Mode's time and battery are inside
+                    // the modal element and VoiceOver reaches them.
+                    .accessibilityElement(children: .contain)
+                    .accessibilityAddTraits(.isModal)
                     .nightModeStyle(isNightMode)
                     .environment(
                         \.colorScheme,
@@ -1043,8 +1048,6 @@ struct PhotoViewerScreen: View {
         // stack measure wider than the window, which read as a resize and reset the zoom.
         .containerRelativeFrame([.horizontal, .vertical])
         .accessibilityElement(children: .contain)
-        // The camera shows through while the viewer fades; VoiceOver reads only the viewer.
-        .accessibilityAddTraits(.isModal)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frameInWindow = $0 }
         .background { keyCommands }
