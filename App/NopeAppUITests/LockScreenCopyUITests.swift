@@ -84,6 +84,8 @@ extension NopeAppUITests {
         XCTAssertEqual(app.buttons.matching(identifier: "lockScreenCopyTryAgain").count, 1, "one Try Again", file: file, line: line)
         XCTAssertTrue(button.exists && button.isHittable, "Try Again is in view: \(button.debugDescription)", file: file, line: line)
         XCTAssertEqual(button.label, "Try Again", file: file, line: line)
+        // Measured once still: just after a tap the pressed button measured 43.999 points.
+        settle()
         XCTAssertGreaterThanOrEqual(button.frame.height, 44, "Try Again is at least 44 points high", file: file, line: line)
         let bar = app.navigationBars.firstMatch
         if bar.exists {

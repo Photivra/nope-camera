@@ -48,6 +48,9 @@ extension NopeAppUITests {
         file: StaticString = #filePath, line: UInt = #line
     ) {
         guard element.appears(timeout: 5) else { return XCTFail("\(name) isn't on screen", file: file, line: line) }
+        // A sheet that is still sliding in is drawn over the dimmed camera: measure it once still
+        // (iPad, What's in This Photo's Shutter at 1.28:1 one frame after its title appeared).
+        settle()
         guard let measured = themeContrast(app, element) else {
             return XCTFail("\(name) couldn't be measured", file: file, line: line)
         }

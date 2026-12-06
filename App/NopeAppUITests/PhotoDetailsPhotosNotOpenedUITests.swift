@@ -61,6 +61,8 @@ extension NopeAppUITests {
         app.navigationBars["What's in This Photo"].buttons["Done"].tap()
         XCTAssertTrue(
             waitFor(app.navigationBars["What's in This Photo"], "exists == false"), "Photo Details didn't close", file: file, line: line)
+        // The sheet's dismissal first: a tap on the viewer during it found the sheet's leftovers.
+        settle()
     }
 
     /// The line shows inside Photo Details, stays without a timer, shows in the viewer after Done,

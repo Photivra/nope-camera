@@ -2808,7 +2808,13 @@ controls that end on their own", are unchanged.
   it checks `exists` at once and then polls every 0.2 seconds against a deadline on the monotonic
   clock, with the same timeout. Waits for an element to go away keep
   `waitForNonExistence(timeout:)`, and an element that can go away by itself is still tapped
-  with `tapIfStillThere(_:)`.
+  with `tapIfStillThere(_:)`. `waitForExistence(timeout:)` made its first check about a second
+  after the call even when the element was there (R14's logs), and that second had hidden
+  animations that were still running: a measurement or a tap that must wait for a transition to
+  end now calls `settle()` or waits for the state it needs (the theme contrast measurements, Try
+  Again's height, Clear Text in the red search, the viewer after a return, Photo Details' Done).
+  A row's own identifier in `-NopeSimulatedSettingsRow` opens the page that row leads to, not
+  the list (Fast Shutter's note test opens the list alone).
 - **The settle before an audit.** `settle()` waits until two pictures of the screen half a second
   apart are the same, with the three seconds it used to wait as its upper bound.
 - **Each state audited once.** The audit coverage table ("Audit coverage") lists every audit;

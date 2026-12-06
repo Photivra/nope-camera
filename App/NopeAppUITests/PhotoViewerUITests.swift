@@ -335,6 +335,8 @@ extension NopeAppUITests {
         app.activate()
         XCTAssertTrue(app.buttons["Last Photo"].appears(timeout: 15), "the viewer didn't close in the background")
         XCTAssertFalse(viewerPhoto(app).exists)
+        // The return's transition first: on iPad a tap during it didn't open the viewer.
+        settle()
         let photo = openViewer(app)
         XCTAssertTrue(wait(photo, "value CONTAINS 'Preview Not Kept.'"))
         let title = app.staticTexts["Preview Not Kept"]

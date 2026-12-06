@@ -118,6 +118,10 @@ extension NopeAppUITests {
         XCTAssertTrue(clear.appears(timeout: 5))
         XCTAssertEqual(clear.label, "Clear text")
         XCTAssertGreaterThanOrEqual(clear.frame.height, 44)
+        // The results first, and the keyboard's typing done: on iPad a tap while the field still
+        // took the text found no keyboard after it.
+        XCTAssertTrue(app.buttons["settings.search.settings.formats"].appears(timeout: 5))
+        settle()
         // Clear Text empties the field and keeps the keyboard; the list returns.
         clear.tap()
         XCTAssertTrue(app.keyboards.firstMatch.exists, "the keyboard stays after Clear Text")
