@@ -42,7 +42,7 @@ extension CameraModel {
             }
             return LiveActivityContent(
                 kind: .interval, phase: isInForeground && !progress.isPaused ? .running : .paused, taken: progress.taken,
-                total: progress.total, seriesTime: progress.timeSpan(date: now, now: clock.now()))
+                total: progress.total, seriesTime: progress.timeSpan(date: now, now: clock.now()), missed: progress.missed)
         }
         if let progress = astro.progress {
             return LiveActivityContent(
@@ -124,6 +124,7 @@ extension CameraModel {
         case .interval where last.seriesTime != nil:
             // A series that stops after a time ends when its time is up, however many photos it took.
             outcome.phase = manual.lastIntervalEnd == .finished ? .finished : .stopped
+            applyIntervalResult(to: &outcome)
         case .interval:
             // How the series ended, where the model knows it: the content shown last can be one
             // photo behind, when the last photo was saved and the series ended in one turn while
@@ -132,6 +133,7 @@ extension CameraModel {
             let isFinished = manual.lastIntervalEnd.map { $0 == .finished } ?? (last.taken >= (last.total ?? 0))
             outcome.phase = isFinished ? .finished : .stopped
             if isFinished, let total = last.total { outcome.taken = manual.lastIntervalResult?.taken ?? total }
+            applyIntervalResult(to: &outcome)
         case .astro:
             apply(astro.lastRun, finishesWhenStopped: false, to: &outcome)
         case .burst:
@@ -142,6 +144,30 @@ extension CameraModel {
             applyFocusBracketResult(to: &outcome)
         }
         return outcome
+    }
+
+    /// Fills in the missed photos of an ended interval series, and why it stopped by itself
+    /// (issue #213), from ``ManualControlsModel/lastIntervalResult``, where the model knows it.
+    /// A series that stopped for the battery or the storage, or finished with photos missed,
+    /// counts the photos the model recorded as saved, as the camera's card does: the content
+    /// shown last can be one photo behind.
+    ///
+    /// - Parameter outcome: The content to change.
+    private func applyIntervalResult(to outcome: inout LiveActivityContent) {
+        guard let result = manual.lastIntervalResult else { return }
+        outcome.missed = result.missed
+        switch result.end {
+        case .batteryLow:
+            outcome.stopReason = .batteryLow
+            outcome.taken = result.taken
+        case .storageFull:
+            outcome.stopReason = .storageFull
+            outcome.taken = result.taken
+        case .finished where result.missed > 0:
+            outcome.taken = result.taken
+        case .finished, .stopped:
+            break
+        }
     }
 
     /// Fills in how a burst or astro run ended.

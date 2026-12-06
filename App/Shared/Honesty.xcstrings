@@ -120,6 +120,94 @@
     "nope. didn't finish taking the photo in time. Open nope. to see whether it was saved." : {
       "comment" : "Siri's answer when it stopped waiting for the photo after a time limit, before the photo was taken and saved. The photo may still be saved; nope.'s camera screen shows it. Keep \"nope.\" unchanged. Draft for the Honesty review. Must not claim more than the English: it doesn't say whether a photo was taken or saved.",
       "extractionState" : "manual"
+    },
+    "%lld of %lld photos taken, %lld missed" : {
+      "comment" : "Live Activity: interval shooting progress when photos were missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The first two numbers are the photos taken of the series' photos; the third is the photos missed. The same text as the camera's interval card. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "%lld photos taken, %lld missed · %@ left" : {
+      "comment" : "Live Activity: interval shooting that stops after a time, when photos were missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The numbers are the photos taken and the photos missed; the placeholder is the time left, such as 1:12:00, counted down by the system. The same text as the camera's interval card. Must not claim more than the English.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@photos@, %2$lld missed · %3$@ left"
+          },
+          "substitutions" : {
+            "photos" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg photo taken"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg photos taken"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Paused: %lld of %lld photos taken, %lld missed. Open nope. to continue." : {
+      "comment" : "Live Activity after the person left nope. during interval shooting, when photos were missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The series continues when nope. is opened again. The first two numbers are the photos taken of the series' photos; the third is the photos missed. Keep \"nope.\" unchanged. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "Paused: %lld photos taken, %lld missed · %@ left. Open nope. to continue." : {
+      "comment" : "Live Activity after the person left nope. during interval shooting that stops after a time, when photos were missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The series continues when nope. is opened again, and its time keeps running meanwhile. The numbers are the photos taken and the photos missed; the placeholder is the time left, such as 1:12:00, counted down by the system. Keep \"nope.\" unchanged. Must not claim more than the English.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paused: %#@photos@, %2$lld missed · %3$@ left. Open nope. to continue."
+          },
+          "substitutions" : {
+            "photos" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg photo taken"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg photos taken"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Interval series finished. Photos saved: %lld. Missed: %lld." : {
+      "comment" : "Live Activity when interval shooting ended with photos missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The first number is the photos saved, the second the photos missed. The same text as the camera's interval card. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "Interval series stopped: the battery is low. Photos saved: %lld" : {
+      "comment" : "Live Activity when interval shooting stopped before a photo because the battery is nearly empty and not charging (Stop When Battery Is Low). The number is how many photos were saved. The same text as the camera's interval card. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "Interval series stopped: storage is full. Photos saved: %lld" : {
+      "comment" : "Live Activity when interval shooting stopped before a photo that might not fit in the free storage (Check Storage Before Each Photo). The number is how many photos were saved. The same text as the camera's interval card. Must not claim more than the English.",
+      "extractionState" : "manual"
     }
   },
   "version" : "1.0"

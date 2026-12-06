@@ -269,7 +269,8 @@ when the camera opens and when the option changes.
   unknown status (the Lock Screen camera) never stops it. `IntervalEstimate`
   (`CameraModel.intervalEstimate`) gives the sheet's bounds: the least time, the most photos and
   storage, and the photos that fit now. `ManualControlsModel.lastIntervalResult` holds how the
-  last series ended, with its photos taken and missed.
+  last series ended, with its photos taken and missed; the Live Activity carries both
+  (`LiveActivityContent.missed` and `stopReason`).
 - **Start to start** (issue #123, owner decision): each photo starts one interval after the last
   one really started (`takeIntervalPhoto()` returns the moment, after any wait for the camera),
   measured on the monotonic clock; the series waits on `CameraModel.clock` until then. A photo

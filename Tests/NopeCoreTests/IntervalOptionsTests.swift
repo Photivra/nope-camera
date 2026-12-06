@@ -287,6 +287,10 @@ struct IntervalOptionsTests {
         await waitUntil { model.manual.intervalProgress == nil }
         #expect(await backend.captures == 1)
         #expect(model.manual.lastIntervalResult == IntervalResult(end: .batteryLow, taken: 1))
+        // The Live Activity says why, with the photos saved, also when it was one photo behind.
+        let outcome = model.liveActivityOutcome(after: LiveActivityContent(kind: .interval, phase: .paused, taken: 0, total: 5))
+        #expect(outcome == LiveActivityContent(kind: .interval, phase: .stopped, taken: 1, total: 5, stopReason: .batteryLow))
+        #expect(outcome.statusLine == .seriesStoppedBatteryLow(saved: 1))
         await finish(backend, events)
     }
 
@@ -321,6 +325,9 @@ struct IntervalOptionsTests {
         await waitUntil { model.manual.intervalProgress == nil }
         #expect(await backend.captures == 1)
         #expect(model.manual.lastIntervalResult == IntervalResult(end: .storageFull, taken: 1))
+        let outcome = model.liveActivityOutcome(after: LiveActivityContent(kind: .interval, phase: .paused, taken: 1, total: 5))
+        #expect(outcome == LiveActivityContent(kind: .interval, phase: .stopped, taken: 1, total: 5, stopReason: .storageFull))
+        #expect(outcome.statusLine == .seriesStoppedStorageFull(saved: 1))
         await finish(backend, events)
     }
 
@@ -365,6 +372,10 @@ struct IntervalOptionsTests {
         await waitUntil { model.manual.intervalProgress?.isPaused == true }
         if !retakes {
             #expect(model.manual.intervalProgress?.missed == 1)
+            // The Live Activity counts the photo missed (issue #213).
+            let content = model.liveActivityContent(continuing: .interval, isInForeground: true, now: Self.start)
+            #expect(content?.missed == 1)
+            #expect(content?.statusLine == .pausedMissed(taken: 1, total: 3, missed: 1))
             await pass(60, on: clock)
         }
         backend.inner.emitEvent(.interruptionEnded)
@@ -382,9 +393,10 @@ struct IntervalOptionsTests {
     @Test func theLiveActivityOfAFinishedSeriesCountsOnlyThePhotosTaken() async {
         let behind = LiveActivityContent(kind: .interval, phase: .paused, taken: 1, total: 3)
         _ = await runInterruptedSeries(retakes: false) { model in
-            #expect(
-                model.liveActivityOutcome(after: behind)
-                    == LiveActivityContent(kind: .interval, phase: .finished, taken: 2, total: 3))
+            let outcome = model.liveActivityOutcome(after: behind)
+            #expect(outcome == LiveActivityContent(kind: .interval, phase: .finished, taken: 2, total: 3, missed: 1))
+            // It says the photos missed, as the camera's card does.
+            #expect(outcome.statusLine == .seriesFinishedMissed(saved: 2, missed: 1))
         }
         _ = await runInterruptedSeries(retakes: true) { model in
             #expect(
