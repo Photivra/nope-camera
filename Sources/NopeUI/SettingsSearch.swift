@@ -165,6 +165,9 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
 
     /// The How to Use nope. row (issue #117), first in More: opens the how-to-use guide.
     case howToUse = "settings.howToUse"
+    /// The Help row, under How to Use nope.: opens the user manual (`docs/design/manual-1.1.md`,
+    /// 6.1). Search lists it once the row is drawn in More (``SettingsSearch/searchable``).
+    case help = "settings.help"
     /// The Accessibility row and page.
     case accessibility = "settings.accessibility"
     /// The Shutter Sound row on the Accessibility page (issue #128), which opens the switch in
@@ -225,7 +228,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .photos, .privacy, .camera, .screen, .more, .presets, .formats, .copies, .photoSize, .mirrorFrontCamera,
             .details, .signEachPhoto, .whenSharing, .assistantAccess, .fastShutter, .focusOnFaces, .shootingModes, .pinch, .shutterSound,
             .startInCleanView, .overlays, .showProcessedMarker, .showSteadyHint, .nightMode, .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn,
-            .dimAfter, .liveActivity, .howToUse, .accessibility, .honesty, .about:
+            .dimAfter, .liveActivity, .howToUse, .help, .accessibility, .honesty, .about:
             nil
         case .assistantAccessSwitch, .assistantAsk: .assistantAccess
         case .honestyCloseUpFocus, .honestyShutterSound: .honesty
@@ -269,7 +272,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .showProcessedMarker, .showSteadyHint, .nightMode, .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn,
             .dimAfter, .liveActivity:
             .screen
-        case .more, .howToUse, .accessibility, .accessibilityShutterSound, .honesty, .honestyCloseUpFocus,
+        case .more, .howToUse, .help, .accessibility, .accessibilityShutterSound, .honesty, .honestyCloseUpFocus,
             .honestyShutterSound, .about, .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview,
             .aboutHowToUse:
             .more
@@ -700,6 +703,7 @@ enum SettingsText {
         case .reportProblem: reportProblem
         case .rateOrReview: rateOrReview
         case .howToUse, .aboutHowToUse: howToUse
+        case .help: ManualText.help
         }
     }
 
@@ -768,6 +772,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Honesty", defaultValue: "close-up, macro, close, near, blurry, soft, lens", bundle: bundle, comment: "Settings search keywords for the Honesty page, separated by commas. Not shown on screen: the page explains why nope. never changes lenses for a close-up. Keep nope. unchanged if it appears.")
         case .howToUse:
             LocalizedStringResource("Search keywords: How to Use nope.", defaultValue: "help, guide, how, instructions, tutorial, start", bundle: bundle, comment: "Settings search keywords for the How to Use nope. row, which opens the app's how-to-use guide, separated by commas. Not shown on screen: list the words people in your language would type to find help on using the app.")
+        case .help:
+            LocalizedStringResource("Search keywords: Help", defaultValue: "manual, user guide, instructions, how to, help, questions", bundle: bundle, comment: "Settings search keywords for the Help row, which opens the app's user manual, separated by commas. Not shown on screen: list the words people in your language would type to find the manual.")
         case .rateOrReview:
             LocalizedStringResource("Search keywords: Rate or Review", defaultValue: "rate, review, rating, App Store", bundle: bundle, comment: "Settings search keywords for the Rate or Review link on the About screen, separated by commas. Not shown on screen. App Store is Apple's name: use its name in the language's iOS.")
         case .sendFeedback:
@@ -1043,9 +1049,11 @@ enum SettingsSearch {
         }
     }
 
-    /// The items search lists: every row and page, without the group headers.
+    /// The items search lists: every row and page, without the group headers. The Help row
+    /// isn't listed until it is drawn in More (`docs/plans/notes-1.1/ML.md`): a result must open a
+    /// row that is there.
     static let searchable: [SettingsID] = SettingsID.allCases.filter {
-        ![.photos, .privacy, .camera, .screen, .more, .honestyCloseUpFocus, .aboutHowToUse, .accessibilityShutterSound]
+        ![.photos, .privacy, .camera, .screen, .more, .honestyCloseUpFocus, .aboutHowToUse, .accessibilityShutterSound, .help]
             .contains($0)
     }
 

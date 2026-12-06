@@ -313,7 +313,8 @@ public struct CameraScreen<Viewfinder: View>: View {
                     "To take photos, turn on camera access for nope. in the Settings app.",
                     bundle: .module,
                     comment: "Explains how to allow camera access after it was declined. Keep \"nope.\" unchanged: it is the app's name."
-                )
+                ),
+                learnMore: .cameraAccess
             ) {
                 if let openAppSettings {
                     Button {
