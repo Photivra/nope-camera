@@ -5,9 +5,12 @@ Run by scripts/test-check-site.sh. Works in a temporary copy of the files the bu
 fresh git repository, so the "Last updated" rules can be tested), with site/node_modules linked
 in for the Tailwind CLI. Standard library only.
 """
+import contextlib
 import datetime
 import hashlib
+import http.client
 import importlib.util
+import io
 import json
 import os
 import pathlib
@@ -16,13 +19,17 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.error
 import zlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+# The files the build reads, the site's checks and January 1 guard, and the pinned tools' files.
 COPY = [
-    "scripts/build-site.py", "scripts/site_checks.py", "site/site.json", "site/content", "site/templates",
-    "site/styles", "site/assets", "docs/store/privacy-policy-draft.md", "docs/store/accessibility-label.md",
-    "docs/store/README.md", "docs/design/tokens.md", "store/metadata/en-US", "store/accessibility-status.json",
+    "scripts/build-site.py", "scripts/site_checks.py", "scripts/site_release_guard.py",
+    "site/site.json", "site/content", "site/templates", "site/styles", "site/assets",
+    "site/package.json", "site/package-lock.json", "site/.nvmrc",
+    "docs/store/privacy-policy-draft.md", "docs/store/accessibility-label.md", "docs/store/README.md",
+    "docs/design/tokens.md", "store/metadata/en-US", "store/accessibility-status.json",
     "Config/Base.xcconfig", "CHANGELOG.md", "README.md", "NOTICE",
     "manual", "scripts/manual_tool.py", "scripts/site_manual.py",
 ]
@@ -33,6 +40,8 @@ MIRROR = ["Sources", "App", "Tests"]
 MIRROR_FILES = ["scripts/check-*.sh"]
 # The build reads every date in UTC, so the tests do too.
 TODAY = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+# The year the tests' builds are made in (UTC), for the footer's copyright years.
+BUILD_YEAR = int(TODAY[:4])
 # The test tree's first commit is dated before every "Last updated" in the repository, so the
 # staleness rules pass on the unchanged files whatever day the tests run.
 TREE_DATE = "2026-01-01T12:00:00+0000"
@@ -537,6 +546,34 @@ def build_cases(base):
     expect("last updated: one day earlier is accepted", dated_change("one-day", "2026-10-20", "2026-10-20T20:00:00-0500"), True)
     expect("last updated: two days earlier in UTC", dated_change("two-days", "2026-10-19", "2026-10-20T20:00:00-0500"), False,
            "Write \"Last updated\" 2026-10-21")
+    # Changing only a "Last updated" date isn't a change of the text it dates: a merge that moves
+    # only the date leaves the text's day where it was.
+    def date_only(name, path, written):
+        tree, out = fresh(name)
+        if path.endswith(".json"):
+            set_last_updated(tree, path, written)
+        else:
+            tree_policy_done(tree)
+            git(tree, "commit", "-q", "-am", "finish the policy", date=TREE_DATE)
+            policy = tree / path
+            policy.write_text(re.sub(r"Last updated: [0-9-]+\.", f"Last updated: {written}.", policy.read_text(), count=1))
+        git(tree, "commit", "-q", "-am", "only the date", date="2026-06-01T12:00:00+0000")
+        return build(tree, out, preview=path.endswith(".json"))
+
+    expect("last updated: a date-only commit, support", date_only("date-only-support", "site/content/support.json", "2026-01-01"), True)
+    expect("last updated: a date-only commit, accessibility",
+           date_only("date-only-accessibility", "site/content/accessibility.json", "2026-01-01"), True)
+    expect("last updated: a date-only commit, policy", date_only("date-only-policy", "docs/store/privacy-policy-draft.md", "2026-01-01"), True)
+    expect("last updated: a text commit moves the day", dated_change("text-commit", "2026-01-01", "2026-06-01T12:00:00+0000"), False,
+           "Write \"Last updated\" 2026-06-01")
+    tree, out = fresh("policy-text-commit")
+    tree_policy_done(tree)
+    git(tree, "commit", "-q", "-am", "finish the policy", date=TREE_DATE)
+    edit(tree, "docs/store/privacy-policy-draft.md", f"Last updated: {TODAY}.", "Last updated: 2026-01-01.")
+    edit(tree, "docs/store/privacy-policy-draft.md", "## Children\n", "## Children\n\nA new sentence.\n")
+    git(tree, "commit", "-q", "-am", "a policy change", date="2026-06-01T12:00:00+0000")
+    expect("last updated: a policy text commit moves the day", build(tree, out, preview=False), False, "Write \"Last updated\" 2026-06-01")
+
     tree, out = fresh("future-date")
     set_last_updated(tree, "site/content/support.json", "2099-01-01")
     expect("last updated: a future date", build(tree, out), False, "after today")
@@ -592,6 +629,254 @@ def build_cases(base):
         failures.append("a recorded pass: the page doesn't show the declared features and the pass")
 
 
+def copyright_cases(tree, good, year):
+    """The site's copyright years: 2026 alone in 2026, then 2026 to the build's year (issue #209)."""
+    global passed
+    spec = importlib.util.spec_from_file_location("build_site", tree / "scripts/build-site.py")
+    build_site = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(build_site)
+    holder = (tree / "store/metadata/en-US/copyright.txt").read_text(encoding="utf-8").strip().split(" ", 1)[1]
+    cases = [
+        ("copyright years: 2026", build_site.copyright_years(2026), "2026"),
+        ("copyright years: 2027", build_site.copyright_years(2027), "2026\u20132027"),
+        ("copyright years: 2031", build_site.copyright_years(2031), "2026\u20132031"),
+        ("copyright notice: 2026", build_site.copyright_notice(2026), f"2026 {holder}"),
+        ("copyright notice: 2027", build_site.copyright_notice(2027), f"2026\u20132027 {holder}"),
+    ]
+    store_file = tree / "store/metadata/en-US/copyright.txt"
+    original = store_file.read_text(encoding="utf-8")
+    try:
+        # The App Store line may carry its own range once a release writes one; the site's years
+        # still come from the build.
+        store_file.write_text(f"2026\u20132027 {holder}\n", encoding="utf-8")
+        cases.append(("copyright notice: the store line's range is ignored", build_site.copyright_notice(2028), f"2026\u20132028 {holder}"))
+        store_file.write_text(f"{holder}\n", encoding="utf-8")
+        try:
+            build_site.copyright_notice(2027)
+            failures.append("copyright notice: a store line without a year: expected to fail, passed")
+        except build_site.BuildError as error:
+            if "isn't a year" in str(error):
+                passed += 1
+            else:
+                failures.append(f"copyright notice: a store line without a year failed with {error}")
+    finally:
+        store_file.write_text(original, encoding="utf-8")
+    for name, got, want in cases:
+        if got != want:
+            failures.append(f"{name}: {got!r}, expected {want!r}")
+        else:
+            passed += 1
+    # Every page's footer carries the notice for the year the build was made in, UTC.
+    years = build_site.copyright_years(year)
+    for page in sorted(good.rglob("*.html")):
+        if f"\u00a9 {years} {holder}." not in page.read_text(encoding="utf-8"):
+            failures.append(f"copyright footer: {page.relative_to(good)} has no \u201c\u00a9 {years} {holder}.\u201d")
+            break
+    else:
+        passed += 1
+
+
+def guard_cases(base):
+    """The January 1 guard: main's built site may differ from the live site's only in the
+    copyright years and the commit stamp. The GitHub API is faked; nothing here uses the network."""
+    global passed
+    tree = make_tree(pathlib.Path(base) / "guard")
+
+    def head(where=tree):
+        return run(["git", "rev-parse", "HEAD"], where).stdout.strip()
+
+    def load(where):
+        spec = importlib.util.spec_from_file_location(f"guard_{where.name}", where / "scripts/site_release_guard.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    guard_module = load(tree)
+
+    def fake_api(deployments, statuses):
+        def fetch(path):
+            if "/statuses" in path:
+                deployment_id = int(re.search(r"/deployments/([0-9]+)/statuses", path).group(1))
+                return [{"state": state} for state in statuses.get(deployment_id, [])]
+            return [{"id": number, "sha": sha} for number, sha in deployments]
+        return fetch
+
+    def guard(fetch=None, argv=(), env=None, module=None):
+        stdout, stderr = io.StringIO(), io.StringIO()
+        env = {"GITHUB_REPOSITORY": "Photivra/nope-camera", "GITHUB_TOKEN": None} if env is None else env
+        saved = {key: os.environ.get(key) for key in env}
+        for key, value in env.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+        try:
+            with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+                main_function = (module or guard_module).main
+                code = main_function(list(argv), fetch=fetch) if fetch else main_function(list(argv))
+        finally:
+            for key, value in saved.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
+        return subprocess.CompletedProcess([], code, stdout.getvalue(), stderr.getvalue())
+
+    def commit_edit(path, old, new, message):
+        edit(tree, path, old, new)
+        git(tree, "commit", "-q", "-am", message)
+        return head()
+
+    # Finding the live site.
+    expect("guard: no GITHUB_REPOSITORY", guard(env={"GITHUB_REPOSITORY": None}), False, "GITHUB_REPOSITORY is not set")
+    expect("guard: no GITHUB_TOKEN", guard(env={"GITHUB_REPOSITORY": "Photivra/nope-camera", "GITHUB_TOKEN": None}), False,
+           "GITHUB_TOKEN is not set")
+    expect("guard: no deployment found", guard(fake_api([], {})), False, "no successful deployment to github-pages")
+    expect("guard: no successful deployment", guard(fake_api([(2, head())], {2: ["failure", "in_progress"]})), False,
+           "no successful deployment to github-pages")
+    expect("guard: an unexpected API answer", guard(lambda path: {"message": "Not Found"}), False, "isn't a list")
+    expect("guard: a deployment without a commit", guard(lambda path: [{"id": 1}]), False, "without an id and a commit SHA")
+    expect("guard: a deployment with a commit that isn't a SHA", guard(lambda path: [{"id": 1, "sha": "main"}]), False,
+           "without an id and a commit SHA")
+
+    def api_error(path):
+        raise guard_module.GuardError(f"the GitHub API request for {path} failed: HTTP Error 502")
+    expect("guard: an API error", guard(api_error), False, "HTTP Error 502")
+
+    # The API client: one retry after a pause on a transient error, none on a client error.
+    def opener_from(answers):
+        calls = []
+        def opener(request, timeout):
+            calls.append(request.full_url)
+            answer = answers[len(calls) - 1]
+            if isinstance(answer, Exception):
+                raise answer
+            return io.BytesIO(answer)
+        return opener, calls
+
+    def fetch_with(answers):
+        opener, calls = opener_from(answers)
+        pauses = []
+        saved = os.environ.get("GITHUB_TOKEN")
+        os.environ["GITHUB_TOKEN"] = "test-token"
+        try:
+            return guard_module.github_fetch("/x", opener=opener, sleep=pauses.append), calls, pauses
+        except guard_module.GuardError as error:
+            return error, calls, pauses
+        finally:
+            if saved is None:
+                os.environ.pop("GITHUB_TOKEN", None)
+            else:
+                os.environ["GITHUB_TOKEN"] = saved
+
+    def http_error(code):
+        return urllib.error.HTTPError("https://api.github.com/x", code, "error", {}, None)
+
+    api_cases = [
+        ("guard API: a transient error, then an answer", [http_error(503), b"[1]"], [1], 2, 1),
+        ("guard API: a network error twice", [urllib.error.URLError("down"), urllib.error.URLError("down")], "failed", 2, 1),
+        ("guard API: a client error isn't retried", [http_error(401)], "failed", 1, 0),
+        ("guard API: a broken HTTP answer, then an answer", [http.client.BadStatusLine("x"), b"[2]"], [2], 2, 1),
+        ("guard API: an answer that isn't JSON", [b"<html>"], "isn't JSON", 1, 0),
+    ]
+    for name, answers, want, want_calls, want_pauses in api_cases:
+        got, calls, pauses = fetch_with(answers)
+        if isinstance(want, str):
+            ok = isinstance(got, guard_module.GuardError) and want in str(got)
+        else:
+            ok = got == want
+        if ok and len(calls) == want_calls and len(pauses) == want_pauses:
+            passed += 1
+        else:
+            failures.append(f"{name}: {got!r} after {len(calls)} calls and {len(pauses)} pauses")
+
+    # Comparing the builds. Each case commits the live site's state and main's state on two
+    # branches from the same start, and compares them with --commit.
+    git(tree, "branch", "guard-start")
+    next_year = f"{max(BUILD_YEAR, 2026) + 1}-01-01"
+
+    def text_edit(path, old, new):
+        return lambda: edit(tree, path, old, new)
+
+    def bytes_edit(path):
+        return lambda: (tree / path).write_bytes((tree / path).read_bytes() + b"\0")
+
+    def pair(name, live_edits, head_edits, argv=()):
+        for branch, edits in (("guard-live", live_edits), ("guard-head", head_edits)):
+            git(tree, "checkout", "-q", "-B", branch, "guard-start")
+            for change in edits:
+                change()
+            git(tree, "commit", "-q", "--allow-empty", "-am", f"{name}: {branch}")
+        return guard(argv=["--commit", "guard-live", *argv])
+
+    pre_209 = text_edit("scripts/build-site.py", "copyright_notice(utc_today().year)", "copyright_notice(2026)")
+    support_h1 = "\"h1\": {\"md\": \"Support\""
+    support_title = lambda text: text_edit("site/content/support.json", support_h1, f"\"h1\": {{\"md\": \"{text}\"")
+    cases = [
+        ("guard: only the commit differs", [], [], (), True, None),
+        ("guard: only the copyright years and the commit differ", [pre_209], [], ("--date", next_year), True, None),
+        ("guard: a change that doesn't reach the site", [], [text_edit("README.md", "## ", "## \n\n## ")], (), True, None),
+        ("guard: a changed page", [], [support_title("Help")], (), False, "  support/index.html (changed)"),
+        ("guard: a changed binary file", [], [bytes_edit("site/assets/favicon.ico")], (), False, "  favicon.ico (changed)"),
+        ("guard: a file only in main's build", [], [bytes_edit("site/assets/apple-touch-icon.png")], (), False, "(only in main's build)"),
+        ("guard: a file only in the live site", [], [bytes_edit("site/assets/apple-touch-icon.png")], (), False, "(only in the live site)"),
+        ("guard: a changed date that isn't a copyright year", [],
+         [lambda: set_last_updated(tree, "site/content/support.json", "2026-01-01")], (), False, "  support/index.html (changed)"),
+        ("guard: a short hex string that isn't a commit", [support_title("Support 1234567")], [support_title("Support abcdef0")], (),
+         False, "  support/index.html (changed)"),
+        ("guard: wrong copyright years in main's build",
+         [], [text_edit("scripts/build-site.py", "FIRST_COPYRIGHT_YEAR = 2026", "FIRST_COPYRIGHT_YEAR = 2025")], (), False,
+         "main's build has"),
+        ("guard: copyright years from the future in the live site",
+         [text_edit("scripts/build-site.py", "copyright_notice(utc_today().year)", "copyright_notice(2099)")], [], (), False,
+         "the live site has"),
+        ("guard: a changed third-party copyright line", [support_title("Support \u00a9 2019 Example")],
+         [support_title("Support \u00a9 2020 Example")], (), False, "main's build has"),
+        ("guard: the site tools changed", [], [text_edit("site/.nvmrc", "\n", "\n\n")], (), False, "the site tools changed"),
+        ("guard: --date with a build script that can't take it",
+         [lambda: (tree / "scripts/build-site.py").write_text((tree / "scripts/build-site.py").read_text().replace("utc_today", "today_utc"))],
+         [], ("--date", TODAY), False, "no utc_today"),
+        ("guard: a build script without utc_today, without --date",
+         [lambda: (tree / "scripts/build-site.py").write_text((tree / "scripts/build-site.py").read_text().replace("utc_today", "today_utc"))],
+         [], (), True, None),
+        ("guard: a live commit that doesn't build", [text_edit("site/content/support.json", "\"lastUpdated\": ", "\"lastUpdated\":: ")], [],
+         (), False, "doesn't build"),
+    ]
+    for name, live_edits, head_edits, argv, ok, needle in cases:
+        result = pair(name, live_edits, head_edits, argv)
+        expect(name, result, ok, needle)
+        if name == "guard: a changed page" and "index.html (changed)" in result.stderr.replace("support/index.html", ""):
+            failures.append(f"guard: listed a page that didn't change:\n{result.stderr}")
+    git(tree, "checkout", "-q", "guard-start")
+
+    # The live site found through the API, past a newer failed deployment.
+    live = head()
+    deployments = fake_api([(3, "0" * 40), (2, live), (1, "1" * 40)], {3: ["failure"], 2: ["success"], 1: ["inactive", "success"]})
+    expect("guard: the live site from the API", guard(deployments), True)
+    commit_edit("site/content/support.json", support_h1, "\"h1\": {\"md\": \"Help\"", "a page change")
+    expect("guard: the live site from the API, a changed page", guard(deployments), False, f"differs from the live site ({live[:7]})")
+    expect("guard: a commit that can't be found", guard(argv=["--commit", "f" * 40]), False, "couldn't be fetched")
+    without_tools = load(tree)
+    without_tools.ROOT = pathlib.Path(base)
+    expect("guard: no site tools", guard(argv=["--commit", "HEAD"], module=without_tools), False, "run npm ci")
+
+    # A live commit this clone doesn't have is fetched from origin by its SHA.
+    clone = pathlib.Path(base) / "guard-clone"
+    git(pathlib.Path(base), "clone", "-q", str(tree), str(clone))
+    # The test tree tracks its site/node_modules link, so the clone has the tools too.
+    (tree / "docs/later.md").write_text("only in origin\n")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-q", "-m", "only in origin")
+    missing = head()
+    if run(["git", "cat-file", "-e", f"{missing}^{{commit}}"], clone).returncode == 0:
+        failures.append("guard: test setup, the clone already has the commit")
+    expect("guard: fetches the live commit by SHA", guard(argv=["--commit", missing], module=load(clone)), True)
+    if run(["git", "cat-file", "-e", f"{missing}^{{commit}}"], clone).returncode != 0:
+        failures.append("guard: the live commit wasn't fetched from origin")
+    git(tree, "branch", "only-in-origin", missing)
+    expect("guard: fetches a branch by name, then FETCH_HEAD", guard(argv=["--commit", "only-in-origin"], module=load(clone)), True)
+
+
 def tree_policy_done(tree):
     """Dates the finished policy today, so a publishing build reaches the later rules."""
     policy = tree / "docs/store/privacy-policy-draft.md"
@@ -621,6 +906,8 @@ def main():
         expect("a preview build", build(tree, good), True)
         expect("the checks pass on a good build", check(tree, good), True)
         page_cases(tree, good)
+        copyright_cases(tree, good, BUILD_YEAR)
+        guard_cases(base)
         build_cases(base)
     for failure in failures:
         print(f"FAIL {failure}", file=sys.stderr)
