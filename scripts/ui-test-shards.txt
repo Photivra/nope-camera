@@ -293,6 +293,7 @@
 6 5 NopeAppUITests/testLightMeterWithTheCameraNotRunning 44e 44e
 5 2 NopeAppUITests/testLightStaysOnWhileTakingPhotosAndTurnsOffFromItsPill 95 53
 2 1 NopeAppUITests/testLiveActivityLayoutsPassAccessibilityAudits 193 170
+3 2 NopeAppUITests/testLiveActivityLinesForMissedPhotosAndSeriesThatStopped 242e 297e
 3 1 NopeAppUITests/testLiveActivitySwitchAtTheLargestTextSize 58 70
 4 4 NopeAppUITests/testLiveActivitySwitchIsOffByDefaultAndTurnsOn 36 38
 6 3 NopeAppUITests/testLocationAsksThenShowsAPersistentWarning 67 64

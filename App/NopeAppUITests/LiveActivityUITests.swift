@@ -53,6 +53,52 @@ extension NopeAppUITests {
         try auditLiveActivityGallery(night, checksDynamicType: false)
     }
 
+    /// Issue #213: the lines of an interval series with photos missed, running and paused, counted
+    /// and timed, and of a series that finished with photos missed or stopped for the battery or
+    /// the storage, as the gallery draws them from the string catalog. The audit runs at the
+    /// longest line of the running and paused ones, and at the last of the ended ones.
+    @MainActor
+    private func checkMissedAndStoppedSeriesLines(_ app: XCUIApplication, checksDynamicType: Bool = true) throws {
+        XCTAssertTrue(element(app, containing: "Photo in").waitForExistence(timeout: 15))
+        let lines = [
+            "30 of 120 photos taken, 2 missed",
+            "Paused: 31 of 120 photos taken, 1 missed. Open nope. to continue.",
+            "1 photo taken, 1 missed · ",
+            "Paused: 10 photos taken, 1 missed · ",
+            "Interval series finished. Photos saved: 118. Missed: 2.",
+            "Interval series stopped: the battery is low. Photos saved: 57",
+            "Interval series stopped: storage is full. Photos saved: 64",
+        ]
+        for line in lines {
+            let shown = element(app, containing: line)
+            var swipes = 0
+            while !(shown.exists && shown.isHittable) && swipes < 40 {
+                app.swipeUp()
+                swipes += 1
+            }
+            XCTAssertTrue(shown.exists, line)
+            if line.hasPrefix("Paused: 10") || line.hasSuffix("64") {
+                try audit(app, afterScrolling: true, checksDynamicType: checksDynamicType)
+            }
+        }
+        // The timed lines end with the time left, and the paused one with how to continue.
+        XCTAssertTrue(element(app, containing: " left. Open nope. to continue.").exists)
+    }
+
+    @MainActor
+    func testLiveActivityLinesForMissedPhotosAndSeriesThatStopped() throws {
+        let app = launchLiveActivityGallery()
+        try checkMissedAndStoppedSeriesLines(app)
+        app.terminate()
+
+        let large = launchLiveActivityGallery(Self.largestTextSize)
+        try checkMissedAndStoppedSeriesLines(large)
+        large.terminate()
+
+        let night = launchLiveActivityGallery(["-NopeLiveActivityGallery.night", "YES"])
+        try checkMissedAndStoppedSeriesLines(night, checksDynamicType: false)
+    }
+
     /// Issue #150: each state that can go out of date, drawn a second time in the gallery as the
     /// system draws it after its stale date: "May be out of date" with the warning triangle, the
     /// last count and where to look, with no Stop, read by VoiceOver as one element. Audited in
@@ -78,6 +124,9 @@ extension NopeAppUITests {
         let lines = [
             "12 of 120 photos taken when last updated", "42 of 120 photos taken when last updated",
             "108 photos taken when last updated",
+            // A series with photos missed keeps the count of photos taken as its last count.
+            "30 of 120 photos taken when last updated", "31 of 120 photos taken when last updated",
+            "10 photos taken when last updated",
             "4 of 20 frames taken when last updated", "6 of 20 frames taken when last updated",
             "7 of 12 photos saved when last updated", "6 of 9 photos saved when last updated",
         ]
@@ -92,7 +141,7 @@ extension NopeAppUITests {
             let stops = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Stop")).allElementsBoundByIndex
             XCTAssertFalse(stops.contains { $0.frame.intersects(card.frame) }, "no Stop out of date: \(line)")
         }
-        XCTAssertEqual(stale.count, 11, "every state but the ended ones")
+        XCTAssertEqual(stale.count, 15, "every state but the ended ones")
         try audit(app, afterScrolling: true, checksDynamicType: checksDynamicType)
     }
 

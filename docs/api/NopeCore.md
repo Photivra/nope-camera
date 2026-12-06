@@ -21625,6 +21625,21 @@ can be the only change.
 - Parameter shown: The content shown now.
 - Returns: Whether a count differs.
 
+## `LiveActivityContent/init(from:)`
+
+public, declared in `Sources/NopeCore/LiveActivity.swift`
+
+```swift
+init(from decoder: any Decoder) throws
+```
+
+Reads content. ``missed`` was added in 1.1.0 (issue #213), and content written by 1.0.0 has
+none, so a missing count reads as 0 instead of failing: the content state of an activity
+started by the earlier version still decodes.
+
+- Parameter decoder: The decoder.
+- Throws: `DecodingError` when another value is missing or isn't of its type.
+
 ## `LiveActivityContent/init(kind:phase:taken:total:saved:countdownEnd:signing:isNightMode:seriesTime:missed:stopReason:)`
 
 public, declared in `Sources/NopeCore/LiveActivity.swift`

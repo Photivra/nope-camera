@@ -148,6 +148,27 @@ public struct LiveActivityContent: Codable, Hashable, Sendable {
         self.stopReason = stopReason
     }
 
+    /// Reads content. ``missed`` was added in 1.1.0 (issue #213), and content written by 1.0.0 has
+    /// none, so a missing count reads as 0 instead of failing: the content state of an activity
+    /// started by the earlier version still decodes.
+    ///
+    /// - Parameter decoder: The decoder.
+    /// - Throws: `DecodingError` when another value is missing or isn't of its type.
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        kind = try values.decode(Kind.self, forKey: .kind)
+        phase = try values.decode(Phase.self, forKey: .phase)
+        taken = try values.decode(Int.self, forKey: .taken)
+        total = try values.decodeIfPresent(Int.self, forKey: .total)
+        seriesTime = try values.decodeIfPresent(ClosedRange<Date>.self, forKey: .seriesTime)
+        saved = try values.decode(Int.self, forKey: .saved)
+        countdownEnd = try values.decodeIfPresent(Date.self, forKey: .countdownEnd)
+        signing = try values.decodeIfPresent(Signing.self, forKey: .signing)
+        isNightMode = try values.decode(Bool.self, forKey: .isNightMode)
+        missed = try values.decodeIfPresent(Int.self, forKey: .missed) ?? 0
+        stopReason = try values.decodeIfPresent(StopReason.self, forKey: .stopReason)
+    }
+
     /// Whether the activity offers Stop: for an interval series, astro run or focus bracket that
     /// runs or is paused, because they have photos still to take that Stop would prevent, and
     /// for a focus bracket's start delay (docs/design/device-feedback-1.0.md, section 6). Every

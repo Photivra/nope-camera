@@ -74,3 +74,42 @@ card shows the end reason in 1.1.0, as the Interval card does.
    missed · %@ left. Open nope. to continue."
 2. No watch change in 1.1.0. The watch never starts an interval series and shows only "busy" while
    one runs; its last result is the result of the watch's own request ("Last Photo", "Last Burst").
+
+## The review (2026-12-06)
+
+Merged `int-1.1.0` at `7a848730` (group MW). One conflict, in `manual/en-US/astro.md`: MW's text is
+kept with this group's sentence ("Astro's card and VoiceOver give the number saved"); the topic is
+within 250 words and `manual.json` is rebuilt. After the merge `scripts/check-docs.sh` exports
+nothing but this review's one symbol: the earlier export on this branch (group T2's Appearance
+symbols) matches the code.
+
+Fixed:
+
+- **The new Live Activity lines were drawn by no test.** The Debug gallery had no example with
+  photos missed or a stop reason, so the seven lines of `SeriesActivityText` were never read from
+  the catalog or audited. The gallery has the seven states now, and
+  `testLiveActivityLinesForMissedPhotosAndSeriesThatStopped` reads each (with "1 photo taken" for
+  the plural) and audits them at the default and the largest text size and in Night Mode. The
+  out-of-date test counts 15 cards. The test is in the shard list.
+- **Content written by 1.0.0 did not decode.** `LiveActivityContent.missed` is not optional, so
+  content state without it failed to decode. `init(from:)` reads a missing count as 0. Whether iOS
+  keeps an activity across an app update was not checked on a device.
+
+Checked, no change:
+
+- The card's end line clears on a new countdown, a new run, another lens, frame count or start
+  delay, and Astro off; it is part of the Astro Settings button's VoiceOver value. A change of
+  the exposure keeps the line, as a change of the exposure keeps the interval card's.
+- A photo is counted as missed once per pause, so a pause sends at most one more Live Activity
+  update than before.
+
+Results (iOS 27.2, slot 2): unit tests 2,483 passed, coverage 100% of lines and regions. UI, 39
+tests (Astro, Interval, Live Activity, drive cards): iPhone 39 passed; iPad 38 passed, 1 skipped
+by design; no retry. The repository checks, check-docs and the shard test pass.
+
+For the integrator, besides the list above: `manual/en-US/interval.md` says the card counts
+missed photos and says why a series ended; the Live Activity does too now (MW's words).
+
+Open for the owner: Astro's card also shows "Astro finished. Frames saved: N" after a complete
+run and "the camera stopped"; the interval card shows no line after a complete series with no
+photo missed. Kept as built until answered.

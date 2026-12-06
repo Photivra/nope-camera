@@ -184,6 +184,13 @@ struct LiveActivityTests {
         #expect(Content.StopReason.allCases.count == 2)
         let ended = Content(kind: .interval, phase: .stopped, taken: 4, total: 10, missed: 1, stopReason: .storageFull)
         #expect(try JSONDecoder().decode(Content.self, from: JSONEncoder().encode(ended)) == ended)
+        // Content written by 1.0.0 has no count of photos missed: it reads as 0. Another missing
+        // value still fails.
+        let before = Data(#"{"kind":"interval","phase":"paused","taken":4,"total":10,"saved":0,"isNightMode":false}"#.utf8)
+        #expect(try JSONDecoder().decode(Content.self, from: before) == Content(kind: .interval, phase: .paused, taken: 4, total: 10))
+        #expect(throws: DecodingError.self) {
+            try JSONDecoder().decode(Content.self, from: Data(#"{"kind":"interval","phase":"paused"}"#.utf8))
+        }
     }
 
     @Test func signingStopAndProgress() throws {
