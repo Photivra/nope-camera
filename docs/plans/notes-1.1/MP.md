@@ -25,9 +25,10 @@ Branch `n110-MP`, from `int-1.1.0` at `cdd3ee69`. Plan: [1.1.0.md](../1.1.0.md),
 - With the still (`viewfinder-creek.heic`): all 44 iPhone tests passed. The pictures were checked by eye: the creek fills the viewfinder, the status bar reads 9:41, and every crop holds what its step names.
   - The four expected-failure tests first ended before attaching, because an expected failure stops the test. The known-small checks now run after the attachments; a re-run of those four plus Storage (its crop margin was widened to 32) captured all five.
   - App copies: 726 KB in all.
-- **Size budget (owner question):** with the photo in the viewfinder, `camera-whole-screen`'s HEIC is 170 KB against the 60 KB per-picture budget. `camera-grid-level` is at 60 KB and `camera-focus-lock` is at 51 KB. The rest are well under. The budget is not raised here. The options are a lower HEIC quality for whole-screen pictures, a smaller width for them, or a raised budget, and the owner decides.
+- **Size budget:** with the photo in the viewfinder, `camera-whole-screen`'s HEIC was 170 KB at quality 70, against the 60 KB per-picture budget. Owner decision (2026-12-06): the budget stays at 60 KB, and pictures fit it by lower quality. The script now steps the quality down from `--quality` (70) by 5, then by 1 within 10% of the budget, to a floor of 20, keeps the 780-pixel width, and records each picture's quality in the manifest. A picture over budget at 20 fails the capture.
+- Trial 6 (all 44 iPhone pictures, with the still): all captured, 659 KB in all. Two pictures stepped down: `camera-whole-screen` to quality 24 (56,532 bytes) and `camera-grid-level` to quality 64 (56,418 bytes). None reached the floor. Checked by eye: text, controls, the grid and the level stay sharp, and only the photo's darkest shadows soften. The other 42 stay at quality 70; the largest is `camera-focus-lock` at 53,195 bytes.
 - The 6 watch pictures: built, not run. Slot 1 (the watch) was held by group X the whole time.
-- Output is in the scratchpad's `MP-work/trial2` to `trial5` and is not committed.
+- Output is in the scratchpad's `MP-work/trial2` to `trial6` and is not committed.
 
 ## For the integrator and the owner
 

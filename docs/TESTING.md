@@ -302,7 +302,7 @@ with a full battery), runs the picture tests, exports the attachments from the r
 crops each picture, removes its metadata (only the image and its color profile are kept), and
 writes the lossless PNG to `manual/shots/`, the app's HEIC (with `sips`, 780 pixels wide for a
 full-width iPhone crop, never enlarged) to `Sources/NopeUI/Resources/Manual/images/`, their
-SHA-256 and crop to `manual/shots/manifest.json`, and `review.html` (each picture at the size the
+SHA-256, crop and HEIC quality to `manual/shots/manifest.json`, and `review.html` (each picture at the size the
 reader draws it, with its step's crop, state and topic, for the look of 20.5, rule 4) beside its
 work files, not in the repository. `--out DIR` writes the same folders under `DIR` instead, for a
 trial. The viewfinder shows the store's still, `store/screenshots/source/viewfinder-creek.heic`
@@ -310,6 +310,13 @@ trial. The viewfinder shows the store's still, `store/screenshots/source/viewfin
 and `--still none` shows the simulated gray picture. The pictures of focus peaking and the histogram never use the still, since
 those overlays measure the simulated frame. Run it at integration on an idle Mac, after the last
 change to a pictured screen, then `scripts/check-manual.sh`.
+
+Each app copy must fit the 60 KB picture budget, and fits it by quality, never by width or by a
+larger budget (owner, 2026-12-06). The script writes the HEIC at `--quality` (default 70); if it
+is over 60 KB it writes it again 5 lower, then 1 lower once within 10% of the budget, down to a
+floor of 20, and records the quality used for each picture in the manifest. A picture still over
+60 KB at 20 fails the capture; crop it tighter. Check each stepped-down picture in `review.html`:
+its text and controls must stay sharp.
 
 ### Help in the app
 

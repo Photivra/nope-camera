@@ -8,7 +8,8 @@
 #   manual/shots/<name>.png                               the lossless crop
 #   Sources/NopeUI/Resources/Manual/images/<name>.heic    the app's copy (sips, 780 pixels wide
 #                                                         for a full-width iPhone crop, never enlarged)
-#   manual/shots/manifest.json                            each file's SHA-256 and crop, and the app version
+#   manual/shots/manifest.json                            each file's SHA-256, crop and HEIC quality, and
+#                                                         the app version
 #   <work>/review.html                                    each picture at the reader's size, for the
 #                                                         look of 20.5, rule 4 (not committed)
 #
@@ -29,7 +30,10 @@
 #   --skip-build  use the build already in --derived
 #   --work      where the result bundles, the exported attachments and review.html go
 #               (default a new temporary folder)
-#   --quality   the HEIC quality sips writes, in percent (default 70)
+#   --quality   the HEIC quality sips starts at, in percent (default 70). A copy over the 60 KB
+#               budget is written again 5 lower, then 1 lower once within 10% of the budget, down
+#               to 20, at the same width; one still over 60 KB at 20 fails the capture (crop it
+#               tighter; the budget is not raised). The quality used is in the manifest.
 #
 # Run it on an idle Mac after the last change to a pictured screen, then scripts/check-manual.sh.
 # It exits non-zero when a picture asked for was not captured, or its test failed.
@@ -37,7 +41,7 @@ set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 only='' out='' dry=0 still='' device='' watch='' os=27.2 watch_os=27.2 derived='' skip_build=0 work='' quality=70
-usage() { sed -n '15,19p' "$0" >&2; exit 2; }
+usage() { sed -n '16,20p' "$0" >&2; exit 2; }
 while [[ $# -gt 0 ]]; do
   case $1 in
     --only) only=${2:?}; shift 2 ;;
@@ -186,7 +190,9 @@ trap - EXIT
 status=0
 python3 -I - "$root" "$dest" "$work" "$iphone_names,$watch_names" "$dry" "$quality" <<'PY' || status=1
 import glob, hashlib, html, json, os, re, struct, subprocess, sys, zlib
-root, dest, work, names, dry, quality = sys.argv[1], sys.argv[2], sys.argv[3], [n for n in sys.argv[4].split(",") if n], sys.argv[5] == "1", sys.argv[6]
+root, dest, work, names, dry, quality = sys.argv[1], sys.argv[2], sys.argv[3], [n for n in sys.argv[4].split(",") if n], sys.argv[5] == "1", int(sys.argv[6])
+PICTURE_BYTES_MAX = 60 * 1024  # each app copy (manual_tool.py's PICTURE_BYTES_MAX; owner only, never raised here)
+QUALITY_FLOOR = 20
 shots = json.load(open(os.path.join(root, "manual/shots.json")))["shots"]
 APP_IMAGES = "Sources/NopeUI/Resources/Manual/images"
 # The app's copy: 780 pixels for a full-width iPhone crop (two pixels a point of the widest
@@ -277,11 +283,23 @@ for name in names:
     os.makedirs(os.path.dirname(heic_path), exist_ok=True)
     open(png_path, "wb").write(png)
     app_width = max(1, round(crop["width"] * min(1.0, APP_WIDTH / width)))
-    subprocess.run(["sips", "-s", "format", "heic", "-s", "formatOptions", quality, "--resampleWidth", str(app_width),
-                    png_path, "--out", heic_path], check=True, capture_output=True)
-    heic = open(heic_path, "rb").read()
-    manifest.setdefault("shots", {})[name] = {"png": hashlib.sha256(png).hexdigest(), "heic": hashlib.sha256(heic).hexdigest(), "crop": crop}
-    sizes[name] = (len(png), len(heic), app_width, round(crop["height"] * app_width / crop["width"]))
+    # The app's copy fits the 60 KB budget by quality, never by width: from --quality down by 5, then by 1 once
+    # the step before was within 10% of the budget, to QUALITY_FLOOR. Still over at the floor is a failure.
+    def encode(q):
+        subprocess.run(["sips", "-s", "format", "heic", "-s", "formatOptions", str(q), "--resampleWidth", str(app_width),
+                        png_path, "--out", heic_path], check=True, capture_output=True)
+        return open(heic_path, "rb").read()
+    q = quality
+    heic = encode(q)
+    while len(heic) > PICTURE_BYTES_MAX and q > QUALITY_FLOOR:
+        q = max(QUALITY_FLOOR, q - (1 if len(heic) <= PICTURE_BYTES_MAX * 1.1 else 5))
+        heic = encode(q)
+    if len(heic) > PICTURE_BYTES_MAX:
+        problems.append(f"{name}: the app's copy is {len(heic)} bytes at quality {q}, over the {PICTURE_BYTES_MAX // 1024} KB "
+                        f"budget at the floor; crop it tighter (the budget is not raised)")
+    manifest.setdefault("shots", {})[name] = {"png": hashlib.sha256(png).hexdigest(), "heic": hashlib.sha256(heic).hexdigest(),
+                                              "crop": crop, "quality": q}
+    sizes[name] = (len(png), len(heic), app_width, round(crop["height"] * app_width / crop["width"]), q)
     written.append(heic_path)
 
 if not dry and written:
@@ -320,8 +338,8 @@ for path in CommandLine.arguments.dropFirst() {
         if name not in sizes:
             continue
         entry = shots[name]
-        _, heic, w, h = sizes[name]
-        rows.append(f'''<section><h2>{html.escape(name)} <small>({html.escape(entry.get("topic", ""))}, {heic // 1024} KB)</small></h2>
+        _, heic, w, h, q = sizes[name]
+        rows.append(f'''<section><h2>{html.escape(name)} <small>({html.escape(entry.get("topic", ""))}, {heic // 1024} KB, quality {q})</small></h2>
 <img src="{html.escape(os.path.join(dest, "manual/shots", name + ".png"))}" width="{w // 2}" alt="">
 <p><b>State.</b> {html.escape(entry["state"])}<br><b>Crop.</b> {html.escape(entry["crop"])}<br><b>Shows.</b> {html.escape(", ".join(entry["shows"]))}</p>
 <p>1. Is the thing the step names the most prominent thing in the picture? 2. Can its label be read at arm's length on the smallest supported iPhone? 3. Does it make its point with the caption covered?</p></section>''')
@@ -329,8 +347,9 @@ for path in CommandLine.arguments.dropFirst() {
         "<style>body{background:#000;color:#ddd;font:15px -apple-system;max-width:420px;margin:2em auto}img{display:block;border:1px solid #333}</style>"
         + "\n".join(rows))
     total = sum(s[1] for s in sizes.values())
-    for name, (png_bytes, heic_bytes, w, h) in sizes.items():
-        print(f"{name}: PNG {png_bytes // 1024} KB, HEIC {heic_bytes // 1024} KB at {w}×{h}")
+    for name, (png_bytes, heic_bytes, w, h, q) in sizes.items():
+        print(f"{name}: PNG {png_bytes // 1024} KB, HEIC {heic_bytes // 1024} KB ({heic_bytes} bytes) at {w}×{h}, "
+              f"quality {q}{' (the floor)' if q == QUALITY_FLOOR else ''}")
     print(f"{len(sizes)} picture(s) written to {dest}; app copies {total // 1024} KB in all; review: {os.path.join(work, 'review.html')}")
 for problem in problems:
     print("error: " + problem, file=sys.stderr)
