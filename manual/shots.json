@@ -191,7 +191,8 @@
       "crop": "The sheet from its title to its first rows",
       "topic": "pro-tools",
       "shows": [
-        "Pro Tools"
+        "Pro Tools",
+        "exposure-mode"
       ],
       "whole": "The sheet is the subject: its rows are what the topic describes"
     },
@@ -281,7 +282,8 @@
       "topic": "compare",
       "shows": [
         "ComparisonPicture",
-        "Split"
+        "Split",
+        "Divider"
       ],
       "whole": "The comparison view is the subject: both pictures and the divider"
     },
@@ -410,7 +412,8 @@
       "topic": "appearance",
       "shows": [
         "appearance.theme.standard",
-        "appearance.theme.custom"
+        "appearance.theme.custom",
+        "appearance.done"
       ],
       "whole": "The sheet is the subject: its themes are what the topic describes"
     },
@@ -420,6 +423,7 @@
       "crop": "The saved preset and Save Current Settings, full width",
       "topic": "presets",
       "shows": [
+        "Selfie",
         "Save Current Settings"
       ]
     },

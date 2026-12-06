@@ -19,8 +19,9 @@
 #   --only      the pictures to capture (names of shots.json); all by default
 #   --out DIR   write the folders above under DIR, not into the repository (a trial)
 #   --dry-run   run the tests and check every crop against its capture; write nothing
-#   --still     the store's still for the viewfinder (-NopeSimulatedViewfinderImage); without it
-#               the pictures show the simulated picture, and the script says so
+#   --still     the still for the viewfinder (-NopeSimulatedViewfinderImage); by default the
+#               store's still, store/screenshots/source/viewfinder-creek.heic; --still none
+#               shows the simulated picture
 #   --device, --watch, --os, --watch-os
 #               the Simulators, by name (default: the models of shots.json, iOS and watchOS 27.2);
 #               each must be the model shots.json names
@@ -55,6 +56,8 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 [[ $quality =~ ^[0-9]+$ && $quality -ge 1 && $quality -le 100 ]] || { echo "error: --quality is 1 to 100" >&2; exit 2; }
+[[ -n $still ]] || still=$root/store/screenshots/source/viewfinder-creek.heic
+[[ $still != none ]] || still=''
 if [[ -n $still ]]; then
   [[ -f $still ]] || { echo "error: the still $still is not a file" >&2; exit 2; }
   still=$(cd "$(dirname "$still")" && pwd)/$(basename "$still")

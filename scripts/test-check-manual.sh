@@ -177,9 +177,9 @@ expect() {
   fi
   if output=$("$check" --root "$d" "$@" 2>&1); then got=pass; else got=fail; fi
   if [[ $got != "$want" ]]; then
-    echo "FAIL $name (expected $want, got $got)"; echo "$output" | sed 's/^/       /'; failures=$((failures + 1))
+    echo "FAIL $name (expected $want, got $got)"; printf '       %s\n' "${output//$'\n'/$'\n'       }"; failures=$((failures + 1))
   elif [[ -n $message && $output != *"$message"* ]]; then
-    echo "FAIL $name (no \"$message\" in the output)"; echo "$output" | sed 's/^/       /'; failures=$((failures + 1))
+    echo "FAIL $name (no \"$message\" in the output)"; printf '       %s\n' "${output//$'\n'/$'\n'       }"; failures=$((failures + 1))
   else
     echo "ok   $name"
   fi

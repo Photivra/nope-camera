@@ -281,7 +281,9 @@ topic's steps say and checks the three rules of 20.5 before it attaches anything
    `whole`, the reason in words that the subject is the screen or most of it.
 3. **At a size to read.** The crop is no wider than the screen, and each control of `shows`
    (a button, switch, slider or cell) is at least 44 points in each direction inside the crop.
-   A text is not measured: it is drawn at the app's own size.
+   A text is not measured: it is drawn at the app's own size. A control known to be smaller is
+   listed in `underMinimumTargets` with its hand-off and measured as a strict expected failure,
+   so the test fails once it is fixed until the entry is removed.
 
 The test then attaches the screen as `manual-shot.<name>.png` and the crop, the screen's size in
 points, `shows` and `whole` as `manual-shot.<name>.json`. The tests run in the UI test shards, so
@@ -303,9 +305,9 @@ full-width iPhone crop, never enlarged) to `Sources/NopeUI/Resources/Manual/imag
 SHA-256 and crop to `manual/shots/manifest.json`, and `review.html` (each picture at the size the
 reader draws it, with its step's crop, state and topic, for the look of 20.5, rule 4) beside its
 work files, not in the repository. `--out DIR` writes the same folders under `DIR` instead, for a
-trial. `--still PATH` is the store's still for the viewfinder (`-NopeSimulatedViewfinderImage`,
-the store screenshots' argument); without it the pictures show the simulated gray picture and
-the script says so. The pictures of focus peaking and the histogram never use the still, since
+trial. The viewfinder shows the store's still, `store/screenshots/source/viewfinder-creek.heic`
+(`-NopeSimulatedViewfinderImage`, the store screenshots' argument); `--still PATH` takes another,
+and `--still none` shows the simulated gray picture. The pictures of focus peaking and the histogram never use the still, since
 those overlays measure the simulated frame. Run it at integration on an idle Mac, after the last
 change to a pictured screen, then `scripts/check-manual.sh`.
 

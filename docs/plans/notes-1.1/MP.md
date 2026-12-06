@@ -12,18 +12,30 @@ Branch `n110-MP`, from `int-1.1.0` at `cdd3ee69`. Plan: [1.1.0.md](../1.1.0.md),
 - **`scripts/capture-manual-shots.sh`:** builds, sets the capture settings (status bar 9:41 and full battery, dark, default text size; restored after), runs the picture tests, exports the attachments, compares each test's `shows` and `whole` with `shots.json`, crops (`sips`), strips the PNG to its image and color chunks, writes the HEIC (`sips`, 780 pixels for a full-width iPhone crop), checks the HEIC holds only the encoder's technical tags, writes the manifest and `review.html` (in the work folder). `--out DIR` for a trial, `--dry-run`, `--only`, `--still`.
 - **`scripts/manual_tool.py`:** validates `shows` (required) and `whole` (a reason in words), refuses unknown keys, and requires each picture's test function in the right file. A picture no topic uses yet is a note before the release and an error with `--release`: MW writes the steps after MP lists the pictures (20.5).
 - **`scripts/test-check-manual.sh`:** ten new cases (180 in all). **`manual/FORMAT.md`**, **`docs/TESTING.md`** ("The manual's pictures"): the keys, the tests and the script.
+- **`store/screenshots/source/viewfinder-creek.heic`** (owner, 2026-12-06): the store's still, made from the owner's RAW photo taken with the app (`photo-2026-11-22-1623.dng`, kept outside the repository). Checked before: no people, screens, documents or readable house numbers or plates (two distant houses and a parked car at the right edge); the DNG had no location, maker, serial or owner fields, only its pixel tags and the app's C2PA manifest with the anonymous signer. The still is the picture decoded by macOS's ImageIO, turned upright, scaled to 1206 × 1608 (the iPhone viewfinder's pixels) and written as HEIC with no metadata (270 KB); its properties were read back to confirm. The capture script uses it by default. Recorded in `THIRD_PARTY.md` (design 11.2), as the project's own photo.
 - **`scripts/ui-test-shards.txt`:** the 44 iPhone picture tests, at twice their local time with "e"; on iPad 4e (skipped).
 
-## The trial capture (2026-12-06, slot 3, no still)
+## The trial captures (2026-12-06, slot 3)
 
-- A subset of 4, then all 44 iPhone pictures once: 38 captured; 6 tests failed and were fixed, then those 6 passed and were captured. 44 of 44 iPhone pictures are captured by the current code. App copies: 373 KB in all, the largest 26 KB (budget 60 KB each, 2 MB in all).
-- The fixes: Q's Flash and Light tiles exist only on a lens with a flash (the `burst` scenario's); Magnify's Q left open covered the Focus readout (Q is closed first); four controls the step named are drawn under 44 points (below), so the picture keeps them in the crop but does not name them in `shows`.
+- Without the still: a subset of 4, then all 44 iPhone pictures once. 38 were captured; 6 tests failed and were fixed, then those 6 passed and were captured.
+- The fixes:
+  - Q's Flash and Light tiles exist only on a lens with a flash (the `burst` scenario's).
+  - When Magnify's Q was left open it covered the Focus readout, so Q is now closed first.
+  - Four controls the steps name are drawn under 44 points (below).
+- With the still (`viewfinder-creek.heic`): all 44 iPhone tests passed. The pictures were checked by eye: the creek fills the viewfinder, the status bar reads 9:41, and every crop holds what its step names.
+  - The four expected-failure tests first ended before attaching, because an expected failure stops the test. The known-small checks now run after the attachments; a re-run of those four plus Storage (its crop margin was widened to 32) captured all five.
+  - App copies: 726 KB in all.
+- **Size budget (owner question):** with the photo in the viewfinder, `camera-whole-screen`'s HEIC is 170 KB against the 60 KB per-picture budget. `camera-grid-level` is at 60 KB and `camera-focus-lock` is at 51 KB. The rest are well under. The budget is not raised here. The options are a lower HEIC quality for whole-screen pictures, a smaller width for them, or a raised budget, and the owner decides.
 - The 6 watch pictures: built, not run. Slot 1 (the watch) was held by group X the whole time.
-- Output: the scratchpad's `MP-work/trial2` and `MP-work/trial3`, not committed.
+- Output is in the scratchpad's `MP-work/trial2` to `trial5` and is not committed.
 
 ## For the integrator and the owner
 
-- **Controls under 44 points** (rule 3, accessibility frames): Appearance's Done (`appearance.done`, 36 × 36; T2's sheet), the comparison's Divider slider (31 high, the system slider), the saved preset's name in Presets (20 high; its row may be the target), Pro Tools' Exposure Mode row (34 high). Owner or the groups that have those files to decide whether these are findings.
-- **The store's still** (`-NopeSimulatedViewfinderImage`) is not in the repository: `store/screenshots/source/` does not exist yet. The capture takes it with `--still`; without it the pictures show the simulated gray picture. `THIRD_PARTY.md` is unchanged.
+- **Controls under 44 points: hand-offs** (accessibility findings, the coordinator's call of 2026-12-06). Each needs a hit area and accessibility frame of at least 44 × 44 points without changing its drawing (a frame or `contentShape` on the hit area). The four files are ML's in wave 4 (its "?" toolbar items), so they are not changed here:
+  - `Sources/NopeUI/AppearanceSheet.swift`: Done (`appearance.done`) is 36 × 36. Next to ML's "?" in the same toolbar.
+  - `Sources/NopeUI/ComparisonScreen.swift`: the Divider slider is 31 high (`.frame(minHeight: NopeSize.minTarget)` on the slider).
+  - `Sources/NopeUI/ProToolsSheet.swift`: the Exposure Mode picker row (`exposure-mode`) is 34 high.
+  - `Sources/NopeUI/PresetsScreen.swift`, `PresetRow`: a saved preset's button (the preset's name) is 20 high; the frame should be the row's.
+  - **The check:** the picture tests name all four in `shows` (and `shots.json` does), so rule 3 measures them. Until each is fixed it is listed in `ManualShotsUITests.underMinimumTargets` and measured as a strict expected failure; when a fix lands the test fails until its entry is removed, so the list can't go stale.
 - **MW:** each of the 42 pictures no topic uses yet needs its step (`![alternative text](shot:<name>)` with a caption).
 - **`review.html`** is written to the capture's work folder, not `manual/shots/`, so nothing untracked is left in the repository.

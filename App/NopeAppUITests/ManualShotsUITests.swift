@@ -84,11 +84,22 @@ extension NopeAppUITests {
         }
         // 3. At a size to read.
         XCTAssertLessThanOrEqual(crop.width, screen.width + 0.5, "\(name): wider than the screen", file: file, line: line)
+        var knownSmall: [() -> Void] = []
         for (key, element) in shows where Self.manualShotControlTypes.contains(element.elementType) {
             let frame = element.frame
-            XCTAssertTrue(
-                frame.width >= 44 - 0.5 && frame.height >= 44 - 0.5,
-                "\(name): \(key) is \(frame.size), under 44 points", file: file, line: line)
+            let check = {
+                XCTAssertTrue(
+                    frame.width >= 44 - 0.5 && frame.height >= 44 - 0.5,
+                    "\(name): \(key) is \(frame.size), under 44 points", file: file, line: line)
+            }
+            if let handOff = Self.underMinimumTargets[key] {
+                // Strict: once the control is fixed this passes, and the expectation fails until
+                // the entry is removed. Measured after the attachments, since a failure, even an
+                // expected one, ends the test (continueAfterFailure is false).
+                knownSmall.append { XCTExpectFailure("\(key) is under 44 points: \(handOff)", strict: true) { check() } }
+            } else {
+                check()
+            }
         }
         let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         picture.name = "manual-shot.\(name).png"
@@ -105,7 +116,18 @@ extension NopeAppUITests {
         crops.name = "manual-shot.\(name).json"
         crops.lifetime = .keepAlways
         add(crops)
+        for check in knownSmall { check() }
     }
+
+    /// Controls a picture names that are drawn under 44 points today, each a finding handed to the
+    /// group that has its file (docs/plans/notes-1.1/MP.md). Rule 3 still measures them, as an
+    /// expected failure; remove an entry when its control is fixed.
+    static let underMinimumTargets: [String: String] = [
+        "appearance.done": "Appearance's Done, 36 × 36 (AppearanceSheet.swift)",
+        "Divider": "the comparison's divider slider, 31 high (ComparisonScreen.swift)",
+        "exposure-mode": "Pro Tools' Exposure Mode row, 34 high (ProToolsSheet.swift)",
+        "Selfie": "a saved preset's row, 20 high (PresetsScreen.swift, PresetRow)",
+    ]
 
     /// The camera's shutter row: the shutter, the spot beside it and Q's button.
     @MainActor
@@ -338,7 +360,7 @@ extension NopeAppUITests {
         XCTAssertTrue(mode.waitForExistence(timeout: 10))
         let bar = app.navigationBars["Pro Tools"]
         try captureManualShot(
-            "pro-tools-sheet", app, shows: [("Pro Tools", bar)], around: [mode],
+            "pro-tools-sheet", app, shows: [("Pro Tools", bar), ("exposure-mode", mode)],
             whole: "The sheet is the subject: its rows are what the topic describes")
     }
 
@@ -464,7 +486,7 @@ extension NopeAppUITests {
         XCTAssertTrue(picture.waitForExistence(timeout: 20))
         try captureManualShot(
             "comparison-split", app,
-            shows: [("ComparisonPicture", picture), ("Split", app.buttons["Split"])], around: [app.sliders["Divider"]],
+            shows: [("ComparisonPicture", picture), ("Split", app.buttons["Split"]), ("Divider", app.sliders["Divider"])],
             whole: "The comparison view is the subject: both pictures and the divider")
     }
 
@@ -550,7 +572,8 @@ extension NopeAppUITests {
         chip.tap()
         let explanation = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Photos that still fit on this device'")).firstMatch
         XCTAssertTrue(explanation.waitForExistence(timeout: 5), "the explanation opens")
-        try captureManualShot("camera-warning-storage", app, shows: [("Storage Low", chip)], around: [explanation])
+        // The explanation's bubble reaches past its text: a wider margin keeps it whole.
+        try captureManualShot("camera-warning-storage", app, shows: [("Storage Low", chip)], around: [explanation], margin: 32)
     }
 
     @MainActor
@@ -612,7 +635,10 @@ extension NopeAppUITests {
         openAppearance(app)
         try captureManualShot(
             "appearance-sheet", app,
-            shows: [("appearance.theme.standard", app.buttons["appearance.theme.standard"]), ("appearance.theme.custom", app.buttons["appearance.theme.custom"])],
+            shows: [
+                ("appearance.theme.standard", app.buttons["appearance.theme.standard"]),
+                ("appearance.theme.custom", app.buttons["appearance.theme.custom"]), ("appearance.done", app.buttons["appearance.done"]),
+            ],
             whole: "The sheet is the subject: its themes are what the topic describes")
     }
 
@@ -624,7 +650,7 @@ extension NopeAppUITests {
         savePreset(app, named: "Selfie")
         try captureManualShot(
             "presets-page", app,
-            shows: [("Save Current Settings", app.buttons["Save Current Settings"])], around: [app.buttons["Selfie"]])
+            shows: [("Selfie", app.buttons["Selfie"]), ("Save Current Settings", app.buttons["Save Current Settings"])])
     }
 
     @MainActor
