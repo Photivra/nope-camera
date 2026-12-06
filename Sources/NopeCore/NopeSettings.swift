@@ -109,10 +109,24 @@ public final class NopeSettings {
     /// The camera screen reads it with ``CameraModel/pinchSwitchesLenses(setting:)``.
     public private(set) var pinch: PinchAction
 
-    /// How many photos one press takes in Burst (Burst Limit, issue #121). ``BurstLimit/off`` by
-    /// default. Stored, in presets and in the Lock Screen camera's snapshot; not yet read by the
-    /// burst itself (see ``BurstLimit``).
-    public private(set) var burstLimit: BurstLimit
+    /// The modes left out of the camera's row of shooting modes (Shooting Modes, issue #172;
+    /// docs/design/release-1.1.md, section 27). Empty by default: every mode is shown. It never
+    /// holds ``ShootingMode/single``, so the camera always has a mode.
+    ///
+    /// A hidden mode leaves the row only (``DriveModeVisibility``): its settings are kept, and it
+    /// still runs from Siri, Shortcuts, the Apple Watch and a preset. It is kept across updates,
+    /// is in the Lock Screen camera's snapshot, and is not stored in presets, so applying a saved
+    /// preset never changes which controls exist (``Key/presetExcludedKeys``). Factory Defaults
+    /// empties it. A stored mode this device doesn't offer is kept and has no effect.
+    public private(set) var hiddenDriveModes: Set<ShootingMode>
+
+    /// Whether the camera shows "Hold it steady or use a tripod." when the shutter is slow for
+    /// hand-holding (Show Steady Hint, issue #178; docs/design/release-1.1.md, section 29). On by
+    /// default, for new installs and for people who update from 1.0.0, which stored no value.
+    /// Off hides that hint only (``CameraModel/showsSteadyHint``): the readout, Photo Details and
+    /// every warning are unchanged. Stored, in presets and in the Lock Screen camera's snapshot,
+    /// as Show Processed Marker is; Factory Defaults turns it on.
+    public private(set) var showsSteadyHint: Bool
 
     /// Whether the system plays its shutter sound for each photo (Shutter Sound, issue #128).
     /// Off by default, for new installs and for people who update from 1.0.0, which stored no
@@ -209,9 +223,13 @@ public final class NopeSettings {
         // A missing value (settings or a preset from before 1.0.0) or an unknown one is the
         // default, Switch Lenses.
         pinch = defaults.string(forKey: Key.pinch).flatMap(PinchAction.init(rawValue:)) ?? .switchLenses
-        // A missing value (settings or a preset from before the setting) or an unknown one is
-        // the default, Off.
-        burstLimit = defaults.string(forKey: Key.burstLimit).flatMap(BurstLimit.init(rawValue:)) ?? .standard
+        // A missing value is the default, every mode shown. A name this version doesn't know (a
+        // later version's mode) is dropped, and Single is never hidden.
+        hiddenDriveModes = DriveModeVisibility.storable(
+            Set((defaults.stringArray(forKey: Key.hiddenDriveModes) ?? []).compactMap(ShootingMode.init(rawValue:))))
+        // A missing value (a fresh install, the settings of 1.0.0, or a preset from before the
+        // setting) is the default, on.
+        showsSteadyHint = defaults.object(forKey: Key.showsSteadyHint) == nil || defaults.bool(forKey: Key.showsSteadyHint)
         // A missing value (a fresh install, the settings of 1.0.0, or a Lock Screen camera with
         // no snapshot) is the default, off.
         shutterSound = defaults.bool(forKey: Key.shutterSound)
@@ -229,11 +247,13 @@ public final class NopeSettings {
         // A missing value is the default, off; an unknown choice falls back to Every Action.
         assistantAccess = defaults.bool(forKey: Key.assistantAccess)
         assistantAsk = defaults.string(forKey: Key.assistantAsk).flatMap(AssistantAskLevel.init(rawValue:)) ?? .everyAction
-        // Never encoded with the save settings; carried in them to the camera (issues #132
-        // and #133).
+        // Never encoded with the save settings; carried in them to the camera (issues #132,
+        // #133 and #178).
         save.neutralFileNames = neutralFileNames
         save.whenSharing = whenSharing
+        save.showsSteadyHint = showsSteadyHint
         migrateManualControlsOption()
+        removeRetiredSettings()
     }
 
     /// The formats each photo is saved in. Never empty; RAW only by default.
@@ -575,7 +595,8 @@ public final class NopeSettings {
             update(\.showsLiveActivity, from: stored),
             update(\.followsFaces, from: stored),
             update(\.pinch, from: stored),
-            update(\.burstLimit, from: stored),
+            update(\.hiddenDriveModes, from: stored),
+            update(\.showsSteadyHint, from: stored),
             update(\.shutterSound, from: stored),
             update(\.whenSharing, from: stored),
             update(\.neutralFileNames, from: stored),
@@ -617,12 +638,38 @@ public final class NopeSettings {
         defaults.set(action.rawValue, forKey: Key.pinch)
     }
 
-    /// Sets how many photos one press takes in Burst, and saves the change.
+    /// Shows or hides one mode in the camera's row of shooting modes, and saves the change.
+    /// Single can't be hidden: hiding it does nothing.
     ///
-    /// - Parameter limit: Off, or the number of photos.
-    public func setBurstLimit(_ limit: BurstLimit) {
-        burstLimit = limit
-        defaults.set(limit.rawValue, forKey: Key.burstLimit)
+    /// Hiding the mode the camera is in doesn't change the camera by itself: the interface
+    /// that hides it also sends ``CameraModel/leaveHiddenShootingMode(hidden:settings:)``.
+    ///
+    /// - Parameters:
+    ///   - mode: The mode.
+    ///   - isShown: Whether the row shows it.
+    public func setShootingMode(_ mode: ShootingMode, isShown: Bool) {
+        var hidden = hiddenDriveModes
+        if isShown { hidden.remove(mode) } else { hidden.insert(mode) }
+        setHiddenDriveModes(hidden)
+    }
+
+    /// Replaces the hidden modes, and saves the change. Single is left out.
+    ///
+    /// - Parameter hidden: The modes to leave out of the row.
+    func setHiddenDriveModes(_ hidden: Set<ShootingMode>) {
+        hiddenDriveModes = DriveModeVisibility.storable(hidden)
+        // Sorted, so the same choice is always stored the same way.
+        defaults.set(hiddenDriveModes.map(\.rawValue).sorted(), forKey: Key.hiddenDriveModes)
+    }
+
+    /// Shows or hides the steady hint on the camera, and saves the change.
+    ///
+    /// - Parameter isOn: Whether the camera shows "Hold it steady or use a tripod." when the
+    ///   shutter is slow for hand-holding.
+    public func setShowsSteadyHint(_ isOn: Bool) {
+        showsSteadyHint = isOn
+        save.showsSteadyHint = isOn
+        defaults.set(isOn, forKey: Key.showsSteadyHint)
     }
 
     /// Turns Shutter Sound on or off, and saves the change. It applies from the next photo.
@@ -716,9 +763,10 @@ public final class NopeSettings {
     ///   - whenSharing: The When Sharing choice to keep, or `nil` to keep the preset's.
     ///   - neutralFileNames: The Neutral File Names choice to keep, or `nil` to keep the
     ///     preset's.
+    ///   - hiddenDriveModes: The Shooting Modes choice to keep, or `nil` to keep the preset's.
     func restore(
         metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?, shutterSound: Bool?,
-        whenSharing: WhenSharing? = nil, neutralFileNames: Bool? = nil
+        whenSharing: WhenSharing? = nil, neutralFileNames: Bool? = nil, hiddenDriveModes: Set<ShootingMode>? = nil
     ) {
         if let metadata {
             save.metadata = metadata
@@ -736,6 +784,9 @@ public final class NopeSettings {
         }
         if let neutralFileNames {
             setNeutralFileNames(neutralFileNames)
+        }
+        if let hiddenDriveModes {
+            setHiddenDriveModes(hiddenDriveModes)
         }
     }
 
@@ -756,6 +807,15 @@ public final class NopeSettings {
             setShowsManualControls(defaults.bool(forKey: Key.legacyManualControls))
         }
         defaults.removeObject(forKey: Key.legacyManualControls)
+    }
+
+    /// Deletes the stored values of settings that were removed (``Key/retiredKeys``), once at
+    /// the first launch of the version that removed them and whenever an older snapshot brings
+    /// one back. A removed setting has no effect, so nothing tells the person.
+    private func removeRetiredSettings() {
+        for key in Key.retiredKeys where defaults.object(forKey: key) != nil {
+            defaults.removeObject(forKey: key)
+        }
     }
 
     /// Writes the save settings to the store.
@@ -799,8 +859,18 @@ public final class NopeSettings {
         static let followsFaces = "NopeSettings.followsFaces"
         /// What a pinch on the viewfinder does, a ``PinchAction`` raw value.
         static let pinch = "NopeSettings.pinch"
-        /// How many photos one press takes in Burst, a ``BurstLimit`` raw value.
-        static let burstLimit = "NopeSettings.burstLimit"
+        /// The modes left out of the camera's row, an array of ``ShootingMode`` raw values.
+        /// Inside ``SharedSettingsStore/keyPrefix``, so the Lock Screen camera's snapshot carries
+        /// it; presets leave it out (``presetExcludedKeys``).
+        static let hiddenDriveModes = "NopeSettings.hiddenDriveModes"
+        /// Whether the steady hint is shown, a Boolean.
+        static let showsSteadyHint = "NopeSettings.showsSteadyHint"
+        /// The key of the burst count setting, which 1.0.0 stored (issue #121) and 1.1.0 removed (issue
+        /// #180). A 1.0.0 value is deleted at launch (``retiredKeys``) and ignored in a preset.
+        static let removedBurstLimit = "NopeSettings.burstLimit"
+        /// The keys of removed settings: deleted from the store at launch, and never written back
+        /// from a snapshot or a preset saved by an older version.
+        static let retiredKeys: Set<String> = [removedBurstLimit]
         /// Whether Shutter Sound is on, a Boolean. Inside ``SharedSettingsStore/keyPrefix``, so
         /// the Lock Screen camera's snapshot carries it; presets leave it out
         /// (``presetExcludedKeys``).
@@ -826,8 +896,11 @@ public final class NopeSettings {
         /// Every key no preset stores or applies: Assistant Access; Shutter Sound, because
         /// applying a preset should never make the phone start or stop making a sound
         /// (docs/plans/1.1.0.md, decision 5); When Sharing, so a preset never changes what a share
-        /// holds (3.9); and Neutral File Names (3.10).
-        static let presetExcludedKeys: Set<String> = assistantKeys.union([shutterSound, whenSharing, neutralFileNames])
+        /// holds (3.9); Neutral File Names (3.10); and Shooting Modes, so applying a preset never
+        /// changes which controls exist (docs/design/release-1.1.md, section 27).
+        static let presetExcludedKeys: Set<String> = assistantKeys.union([
+            shutterSound, whenSharing, neutralFileNames, hiddenDriveModes,
+        ])
     }
 }
 

@@ -103,7 +103,7 @@ final class ShortcutUITests: XCTestCase {
         let message = result(app)
         XCTAssertTrue(message.waitForExistence(timeout: 30))
         XCTAssertEqual(message.label, "Photos saved and signed.")
-        // The burst of a chosen count isn't announced as stopped at the burst limit.
+        // The burst of a chosen count isn't announced as stopped at the most one burst takes.
         XCTAssertFalse(app.staticTexts["Burst stopped at 3 photos, the most one burst takes."].exists)
     }
 

@@ -43,26 +43,28 @@ public struct NopeSettingsSnapshot: Codable, Sendable, Equatable {
 }
 
 extension NopeSettings {
-    /// Copies every stored setting, including values given as launch arguments.
+    /// Copies every stored setting, including values given as launch arguments. A removed
+    /// setting (``Key/retiredKeys``) is never copied.
     ///
     /// - Returns: The snapshot.
     /// - Throws: An error from `PropertyListSerialization` if a stored value isn't a property
     ///   list value, which ``NopeSettings`` never stores.
     public func makeSnapshot() throws -> NopeSettingsSnapshot {
-        let values = defaults.dictionaryRepresentation().filter { SharedSettingsStore.isSettingsKey($0.key) }
+        let values = defaults.dictionaryRepresentation().filter { Self.isCopied($0.key) }
         return NopeSettingsSnapshot(
             values: try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0))
     }
 
-    /// Copies every stored setting a preset holds: all of ``makeSnapshot()`` except Assistant
-    /// Access (`docs/design/assistant-access.md`, 3.5) and Shutter Sound (docs/plans/1.1.0.md,
-    /// decision 5), which no preset stores (``Key/presetExcludedKeys``).
+    /// Copies every stored setting a preset holds: all of ``makeSnapshot()`` except the keys no
+    /// preset stores (``Key/presetExcludedKeys``), such as Assistant Access
+    /// (`docs/design/assistant-access.md`, 3.5), Shutter Sound (docs/plans/1.1.0.md, decision 5)
+    /// and Shooting Modes (docs/design/release-1.1.md, section 27).
     ///
     /// - Returns: The snapshot.
     /// - Throws: As ``makeSnapshot()``.
     func makePresetSnapshot() throws -> NopeSettingsSnapshot {
         let values = defaults.dictionaryRepresentation().filter {
-            SharedSettingsStore.isSettingsKey($0.key) && !Key.presetExcludedKeys.contains($0.key)
+            Self.isCopied($0.key) && !Key.presetExcludedKeys.contains($0.key)
         }
         return NopeSettingsSnapshot(
             values: try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0))
@@ -73,6 +75,9 @@ extension NopeSettings {
     /// A setting missing from the snapshot goes back to its default. Every value is read back
     /// through the same rules as a stored one, so a value this version doesn't know falls back to
     /// the default (AGENTS.md, "Fail closed"). A snapshot that can't be read changes nothing.
+    ///
+    /// A removed setting in the snapshot (from an older version or a preset it saved) is not
+    /// written back (``Key/retiredKeys``): the snapshot still applies, and the value is ignored.
     ///
     /// Night mode then is the snapshot's, a choice the person made by applying it (a preset), so
     /// the astro helper no longer turns it off when it ends (``isNightModeFromAstro``).
@@ -89,11 +94,20 @@ extension NopeSettings {
         where SharedSettingsStore.isSettingsKey(key) && values[key] == nil {
             defaults.removeObject(forKey: key)
         }
-        for (key, value) in values where SharedSettingsStore.isSettingsKey(key) {
+        for (key, value) in values where Self.isCopied(key) {
             defaults.set(value, forKey: key)
         }
         setNightModeFromAstro(false)
         reload()
         return true
+    }
+
+    /// Whether a snapshot carries a key: a settings key (``SharedSettingsStore/isSettingsKey(_:)``)
+    /// of a setting this version has, not a removed one (``Key/retiredKeys``).
+    ///
+    /// - Parameter key: A store key.
+    /// - Returns: `true` when snapshots copy and apply it.
+    static func isCopied(_ key: String) -> Bool {
+        SharedSettingsStore.isSettingsKey(key) && !Key.retiredKeys.contains(key)
     }
 }

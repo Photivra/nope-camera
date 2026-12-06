@@ -30,7 +30,7 @@ struct SettingsPresetsTests {
         "keepsNightModeAfterAstro": { $0.setKeepsNightModeAfterAstro(true) },
         "followsFaces": { $0.setFollowsFaces(true) },
         "pinch": { $0.setPinch(.off) },
-        "burstLimit": { $0.setBurstLimit(.ten) },
+        "showsSteadyHint": { $0.setShowsSteadyHint(false) },
         "showsProcessedMarker": { $0.setShowsProcessedMarker(false) },
         "showsLiveActivity": { $0.setShowsLiveActivity(true) },
         "photoSizes": {
@@ -47,10 +47,11 @@ struct SettingsPresetsTests {
     /// preset never carries; `AstroNightModeTests`), Assistant Access, which no preset stores
     /// (issue #82; `AssistantAccessTests`), Shutter Sound, which no preset stores either
     /// (issue #128; `ShutterSoundTests`), and When Sharing and Neutral File Names (issues #132
-    /// and #133; `ShareSettingsTests`).
+    /// and #133; `ShareSettingsTests`), and the hidden shooting modes, which no preset stores
+    /// either (issue #172; `ShootingModesTests`).
     static let notSettings: Set<String> = [
         "defaults", "$observationRegistrar", "isNightModeFromAstro", "assistantAccess", "assistantAsk", "shutterSound",
-        "whenSharing", "neutralFileNames",
+        "whenSharing", "neutralFileNames", "hiddenDriveModes",
     ]
 
     /// The names of the stored properties of a value, without Observation's `_` prefix.
@@ -132,6 +133,35 @@ struct SettingsPresetsTests {
 
         #expect(settings.apply(older.settings))
         #expect(!settings.isNightModeOn)
+    }
+
+    @Test func aPresetSavedWithABurstCountByVersion1AppliesAndIsSavedAgainWithoutIt() async throws {
+        // A library as 1.0.0 stored it: one preset whose settings hold the burst count that 1.1.0
+        // removed (issue #180; docs/design/release-1.1.md, section 32).
+        let values: [String: Any] = [NopeSettings.Key.removedBurstLimit: "ten", NopeSettings.Key.isNightModeOn: true]
+        let old = SettingsPreset(
+            name: "Sports",
+            settings: NopeSettingsSnapshot(
+                values: try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0)),
+            camera: .factory)
+        let scratch = ScratchDefaults()
+        scratch.defaults.set(
+            try JSONEncoder().encode(SettingsPresets.Library(presets: [old])), forKey: SettingsPresets.storageKey)
+        let settings = NopeSettings(defaults: scratch.defaults)
+        let presets = SettingsPresets(settings: settings)
+        #expect(presets.saved.map(\.name) == ["Sports"], "the preset still opens")
+
+        let result = await presets.apply(.saved(old.id), camera: nil, location: nil)
+
+        #expect(result.isApplied)
+        #expect(settings.isNightModeOn, "its other settings apply")
+        #expect(scratch.defaults.object(forKey: NopeSettings.Key.removedBurstLimit) == nil, "the count is ignored")
+        // Saved again from the settings it applied: no count is written.
+        let again = try presets.saveCurrent(named: "Sports 2", camera: nil)
+        let saved = try #require(
+            PropertyListSerialization.propertyList(from: again.settings.values, format: nil) as? [String: Any])
+        #expect(saved[NopeSettings.Key.removedBurstLimit] == nil)
+        #expect(saved[NopeSettings.Key.isNightModeOn] as? Bool == true)
     }
 
     @Test func aPresetWithARemovedGoldenGridAppliesThirds() throws {
