@@ -179,10 +179,12 @@ extension NopeAppUITests {
 
     @MainActor
     func testSettingsRowsAlignTheirMarksWithTheTitlesFirstLine() throws {
-        for appearance in [XCUIDevice.Appearance.light, .dark] {
-            useAppearance(appearance)
+        // Light, then dark in the same run on iPhone (``inLightAndDark(navigationBar:_:_:)``).
+        inLightAndDark(navigationBar: "Settings", {
             let app = launch("denied")
             openSettingsScreen(app)
+            return app
+        }) { app in
             assertSettingsRowsAligned(app)
         }
     }

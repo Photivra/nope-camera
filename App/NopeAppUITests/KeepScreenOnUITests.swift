@@ -41,10 +41,12 @@ extension NopeAppUITests {
 
     @MainActor
     func testKeepScreenOnRow() throws {
-        for appearance in [XCUIDevice.Appearance.light, .dark] {
-            useAppearance(appearance)
+        // Light, then dark in the same run on iPhone (``inLightAndDark(navigationBar:_:_:)``).
+        try inLightAndDark(navigationBar: "Settings", {
             let app = launch("denied")
             openSettingsScreen(app)
+            return app
+        }) { app in
             let red = settingsElement(app, "settings.redViewfinder")
             let row = settingsElement(app, "settings.keepScreenOn")
             XCTAssertTrue(row.exists, "Keep Screen On is in Settings")
@@ -58,9 +60,7 @@ extension NopeAppUITests {
             }
             XCTAssertEqual(row.switches.firstMatch.value as? String, "0", "off by default")
             try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
-            app.terminate()
         }
-        useAppearance(.light)
         let night = launch("denied", extraArguments: Self.nightModeOn)
         openSettingsScreen(night)
         let row = settingsElement(night, "settings.keepScreenOn")
@@ -271,9 +271,9 @@ extension NopeAppUITests {
 
     @MainActor
     func testDimAfterRow() throws {
-        for appearance in [XCUIDevice.Appearance.light, .dark] {
-            useAppearance(appearance)
-            let app = launch("denied", extraArguments: Self.dimAfterRowAtLaunch)
+        // Light, then dark in the same run on iPhone (``inLightAndDark(navigationBar:_:_:)``). The
+        // checks end on 2 Minutes, the default, as they start.
+        try inLightAndDark(navigationBar: "Settings", { launch("denied", extraArguments: Self.dimAfterRowAtLaunch) }) { app in
             let row = checkDimAfterRow(app)
             XCTAssertTrue(self.row(row, shows: "2 Minutes"), "2 Minutes by default: \(row.debugDescription)")
             XCTAssertFalse(self.row(row, shows: "Never uses more battery"), "no Never note by default")
@@ -289,9 +289,7 @@ extension NopeAppUITests {
                     try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
                 }
             }
-            app.terminate()
         }
-        useAppearance(.light)
         // Night mode: red on black, with the Never note.
         let night = launch("denied", extraArguments: Self.nightModeOn + ["-NopeSettings.dimAfter", "never"] + Self.dimAfterRowAtLaunch)
         let row = checkDimAfterRow(night)

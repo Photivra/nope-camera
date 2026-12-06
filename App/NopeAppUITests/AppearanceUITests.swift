@@ -71,6 +71,39 @@ extension NopeAppUITests {
         }
     }
 
+    /// Runs a Settings check in the light and then in the dark system setting, with one launch on
+    /// iPhone (issue #157): the iPhone's Settings sheet follows a change of the setting while it
+    /// is open (`testSettingsAndPresetsFollowTheLightSetting`), so the setting changes in the same
+    /// run, and the sheet is checked to be dark before the second check. The iPad popover keeps the
+    /// setting it opened with until it closes, so on iPad the app is launched again in dark.
+    ///
+    /// The check must leave Settings open on the same screen and its settings as they were.
+    ///
+    /// - Parameters:
+    ///   - navigationBar: The navigation title of the screen the check leaves open.
+    ///   - open: Launches the app and opens Settings where the check starts.
+    ///   - check: The checks and audits, run once in each setting.
+    @MainActor
+    func inLightAndDark(
+        navigationBar title: String, _ open: () -> XCUIApplication, _ check: (XCUIApplication) throws -> Void
+    ) rethrows {
+        useAppearance(.light)
+        var app = open()
+        try check(app)
+        if isPad {
+            app.terminate()
+            useAppearance(.dark)
+            app = open()
+        } else {
+            useAppearance(.dark)
+            settle()
+            assertAppearance(app, isLight: false, in: presentedSample(app, navigationBar: title), "\(title) in dark")
+        }
+        try check(app)
+        app.terminate()
+        useAppearance(.light)
+    }
+
     /// In the light setting, first run, Settings, a pushed Settings page and Presets are light,
     /// while the camera behind them stays dark; the Settings sheet turns dark when the setting
     /// changes while it is open, and back (the iPad popover keeps its setting while open).

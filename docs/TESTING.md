@@ -2829,6 +2829,13 @@ controls that end on their own", are unchanged.
   Shutter in `FastShutterScopeUITests`, and the other pages in their own tests, which don't use
   the argument; the Settings list in every test that calls `openSettings` or
   `openSettingsScreen`.
+- **Fewer relaunches.** `inLightAndDark(navigationBar:_:_:)` (`AppearanceUITests.swift`) runs a
+  Settings check in light and then dark with one launch on iPhone, whose Settings sheet follows a
+  change of the setting while it is open; it checks that the sheet turned dark before the second
+  check. The iPad popover keeps its setting until it closes, so on iPad the app is launched again.
+  `testKeepScreenOnRow`, `testDimAfterRow` and `testSettingsRowsAlignTheirMarksWithTheTitlesFirstLine`
+  use it. The other light and dark loops change a setting or leave Settings during the check,
+  and keep their relaunch.
 
 #### The Simulator's push service on the runner
 
