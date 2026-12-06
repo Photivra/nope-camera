@@ -47,6 +47,12 @@ struct PhotoDetailsSheet: View {
     /// Closes the sheet.
     @Environment(\.dismiss) private var dismiss
 
+    /// Whether Photos could be opened (issue #148), or `nil` where nothing opens it.
+    @Environment(\.photosOpenStatus) private var photosOpenStatus
+
+    /// Whether Reduce Motion is on: the list then jumps to Open in Photos instead of scrolling.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     /// Creates the sheet.
     ///
     /// - Parameters:
@@ -66,6 +72,10 @@ struct PhotoDetailsSheet: View {
         _selection = State(initialValue: selection)
     }
 
+    /// The scroll identity of the Open in Photos row, which the list keeps in view when the line
+    /// about Photos comes in above it.
+    private static let openInPhotosRow = "PhotoDetails.openInPhotos"
+
     /// The photo shown.
     private var photo: SavedPhoto? {
         photos.indices.contains(selection) ? photos[selection] : photos.last
@@ -79,34 +89,50 @@ struct PhotoDetailsSheet: View {
     /// The list, with a Done button, covered while the app isn't active.
     var body: some View {
         NavigationStack {
-            NopeList {
-                if photos.count > 1 {
-                    Picker(selection: $selection) {
-                        ForEach(photos.indices, id: \.self) { index in
-                            Text(
-                                "Photo \(index + 1) of \(photos.count)", bundle: .module,
-                                comment: "Choice in the photo details of an exposure bracket: which of its photos to show. The first number is the photo, the second the count.")
-                                .tag(index)
-                        }
-                    } label: {
-                        Text("Photo", bundle: .module, comment: "Label of the picker that chooses which photo of an exposure bracket the details show.")
-                    }
-                }
-                if let photo, let details = photo.details {
-                    PhotoDetailsSections(
-                        photo: photo, details: details, lens: record?.lens ?? lens(of: details),
-                        takenAt: record?.takenAt, revealed: $revealed)
-                }
-                if let openPhoto {
-                    Section {
-                        Button(action: openPhoto) {
-                            Label {
-                                Text("Open in Photos", bundle: .module, comment: "Button that opens the Photos app, where the saved photo is. Photos is the system photo library app.")
-                            } icon: {
-                                Image(systemName: "photo.on.rectangle")
+            ScrollViewReader { proxy in
+                NopeList {
+                    if photos.count > 1 {
+                        Picker(selection: $selection) {
+                            ForEach(photos.indices, id: \.self) { index in
+                                Text(
+                                    "Photo \(index + 1) of \(photos.count)", bundle: .module,
+                                    comment: "Choice in the photo details of an exposure bracket: which of its photos to show. The first number is the photo, the second the count.")
+                                    .tag(index)
                             }
+                        } label: {
+                            Text("Photo", bundle: .module, comment: "Label of the picker that chooses which photo of an exposure bracket the details show.")
                         }
                     }
+                    if let photo, let details = photo.details {
+                        PhotoDetailsSections(
+                            photo: photo, details: details, lens: record?.lens ?? lens(of: details),
+                            takenAt: record?.takenAt, revealed: $revealed)
+                    }
+                    if let openPhoto {
+                        Section {
+                            // When iOS answered that Photos did not open, the sheet says so above the
+                            // button, so the person sees it without closing the sheet (issue #148).
+                            if photosOpenStatus?.showsMessageInPhotoDetails == true {
+                                PhotoDetailsPhotosNotOpenedLine()
+                            }
+                            Button(action: openPhoto) {
+                                Label {
+                                    Text("Open in Photos", bundle: .module, comment: "Button that opens the Photos app, where the saved photo is. Photos is the system photo library app.")
+                                } icon: {
+                                    Image(systemName: "photo.on.rectangle")
+                                }
+                            }
+                            .accessibilityIdentifier("PhotoDetails.openInPhotos")
+                            .id(Self.openInPhotosRow)
+                        }
+                    }
+                }
+                // The line comes in above the button the person just tapped. At the larger text sizes
+                // it is several lines tall and would push the button below the sheet's edge, so the
+                // list scrolls to keep the button, and the line above it, in view.
+                .onChange(of: photosOpenStatus?.showsMessageInPhotoDetails == true) { _, shows in
+                    guard shows else { return }
+                    withAnimation(reduceMotion ? nil : NopeMotion.panel) { proxy.scrollTo(Self.openInPhotosRow, anchor: .bottom) }
                 }
             }
             .navigationTitle(Text("What's in This Photo", bundle: .module, comment: "Title of the sheet that lists the facts read back from the photo nope. just saved: files, exposure, signature, details kept and removed."))
@@ -131,6 +157,29 @@ struct PhotoDetailsSheet: View {
     /// - Returns: The lens, or `nil` when it isn't known.
     private func lens(of details: PhotoDetails) -> Lens? {
         details.capture.flatMap { capture in lenses.first { $0.id == capture.lensID } }
+    }
+}
+
+/// "Photos couldn't be opened." as one line of Photo Details, above its Open in Photos, while iOS's
+/// last answer was that Photos did not open (issue #148; docs/design/release-1.1.md, section 21,
+/// string 148). It goes by the rules of the viewer's line (`PhotosOpenStatus`), and nothing
+/// takes it away on a timer.
+///
+/// The warning symbol stands beside the page's text, so it is drawn as the other warning symbols
+/// of Photo Details (``SymbolLine``; design 13.11), and the words keep the page's text color. It is
+/// one static text element. It makes no announcement of its own: the camera's watcher announces
+/// each failure once (``PhotosNotOpenedMessage``), also while Photo Details is open.
+struct PhotoDetailsPhotosNotOpenedLine: View {
+    /// Creates the line.
+    init() {}
+
+    /// The line.
+    var body: some View {
+        SymbolLine(
+            text: Text(verbatim: PhotosNotOpenedMessage.text), symbol: "exclamationmark.triangle.fill",
+            style: AnyShapeStyle(CameraStyle.warning))
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("PhotoDetails.photosNotOpened")
     }
 }
 

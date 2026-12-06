@@ -146,6 +146,9 @@
     "Burst" : {
       "comment" : "Title on nope.'s Live Activity: a rapid run of single photos."
     },
+    "Burst in %@" : {
+      "comment" : "Live Activity: the countdown before a burst started from the Apple Watch with a delay. The burst starts when it ends and takes photos until it is stopped. The placeholder is the time left, such as 0:07, counted down by the system."
+    },
     "Camera access is off for nope. You can turn it on in the Settings app." : {
       "comment" : "Siri's answer when camera access was declined. Keep \"nope.\" unchanged; Settings is the iOS app."
     },

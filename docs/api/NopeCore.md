@@ -5797,12 +5797,12 @@ stale date (issue #150): an interval series' interval; otherwise one frame's lon
 exposure (``longestPhotoExposureSeconds(bracketed:)``) and ``photoSaveAllowanceSeconds``,
 as for the photos of a burst, an astro run or a focus bracket, taken one after another.
 
-## `CameraModel/liveActivityContent(continuing:isInForeground:now:)`
+## `CameraModel/liveActivityContent(continuing:isInForeground:now:isCountdownToBurst:)`
 
 public, declared in `Sources/NopeCore/CameraModel+LiveActivity.swift`
 
 ```swift
-@MainActor func liveActivityContent(continuing kind: LiveActivityContent.Kind?, isInForeground: Bool, now: Date) -> LiveActivityContent?
+@MainActor func liveActivityContent(continuing kind: LiveActivityContent.Kind?, isInForeground: Bool, now: Date, isCountdownToBurst: Bool = false) -> LiveActivityContent?
 ```
 
 The Live Activity's content for what runs now, or `nil` when nothing runs that it shows.
@@ -5819,6 +5819,9 @@ taken and saved.
   - isInForeground: Whether the app is in the foreground.
   - now: The wall clock's date now, which the dates of a countdown's end and a timed
     series' time are counted from; the time left is measured on ``clock``.
+  - isCountdownToBurst: Whether the self-timer counts down before a burst the Apple Watch
+    started (``WatchBurstGuard/isCountingDownToBurst``), so the countdown is the burst's
+    ("Burst in"), not a photo's (issue #181).
 - Returns: The content, without night mode (the coordinator adds it).
 
 ## `CameraModel/liveActivityNextChange(at:)`
@@ -6926,9 +6929,10 @@ frame's request starts once the current frame's exposure has begun or its photo 
 returned, with at most two in flight. A stop starts no new request, and a request already
 in flight is finished and its photo saved.
 
-Frames wait to be saved in a buffer (``SaveBufferPolicy``; part 2): saves run one at a time
-in the order taken, each with its own development, read-back and signature, while the
-next frames are taken (part 3). A frame counts as saved, and as signed, only when its own
+A burst's frames wait to be saved in a buffer (``SaveBufferPolicy``; part 2); an astro run
+keeps one frame waiting, as in 1.0.0 (part 5). Saves run one at a time in the order taken,
+each with its own development, read-back and signature, while the next frames are taken
+(part 3). A frame counts as saved, and as signed, only when its own
 save has ended with its signature written; a failed signature is only that frame's
 result; the run ends only when every frame's save has ended. When the buffer is full the
 run waits for the oldest save, and no frame is dropped.
@@ -21348,7 +21352,8 @@ public, declared in `Sources/NopeCore/LiveActivity.swift`
 case burst
 ```
 
-A burst (issue #46).
+A burst (issue #46), and the countdown before one the Apple Watch started with a delay
+(issue #181).
 
 ## `LiveActivityContent/Kind/focusBracket`
 
@@ -22015,6 +22020,19 @@ activity at once, with every photo already taken saved.
 
 - Parameter model: The camera model.
 
+## `LiveActivityCoordinator/watchBurstGuard`
+
+public, declared in `Sources/NopeCore/LiveActivityCoordinator.swift`
+
+```swift
+@MainActor var watchBurstGuard: WatchBurstGuard?
+```
+
+The app's guard of bursts the Apple Watch starts, or `nil` without one. It says when the
+self-timer counts down before such a burst, so the activity says "Burst in" as the camera's
+card does, not the self-timer's "Photo in" (issue #181). The app sets it before
+``observe(_:notifications:)``.
+
 ## `LiveActivityDismissal`
 
 public, declared in `Sources/NopeCore/LiveActivity.swift`
@@ -22264,6 +22282,17 @@ case bracketStopped(saved: Int, total: Int)
 
 "Bracket stopped: 4 of 12 photos saved", as the focus bracket's card says it: a focus
 bracket ended before its last frame.
+
+## `LiveActivityStatusLine/burstIn`
+
+public, declared in `Sources/NopeCore/LiveActivity.swift`
+
+```swift
+case burstIn
+```
+
+"Burst in" followed by the system's countdown: the delay before a burst the Apple Watch
+started (issue #181), as the camera's card says it.
 
 ## `LiveActivityStatusLine/burstPhotosTaken(_:)`
 
@@ -38733,6 +38762,23 @@ Whether the message shows in a place.
 - Parameter place: The viewer or the camera.
 - Returns: `true` while the last answer for that place was that Photos did not open.
 
+## `PhotosOpenStatus/showsMessageInPhotoDetails`
+
+public, declared in `Sources/NopeCore/PhotosOpenStatus.swift`
+
+```swift
+@MainActor var showsMessageInPhotoDetails: Bool { get }
+```
+
+Whether Photo Details shows the message as one line of its own, so a failure of its Open
+in Photos is seen without closing it.
+
+Photo Details is a sheet over the place that opened it, and a request from inside it is
+that place's request (``Place/current(isViewerOpen:)``). Only one place holds the message
+at a time, and the other place's message can't stay while Photo Details is open (opening
+the viewer takes the camera's away, closing it the viewer's), so the line shows whenever a
+message does, and goes by that place's rules.
+
 ## `PhotosOpenStatus/viewerClosed()`
 
 public, declared in `Sources/NopeCore/PhotosOpenStatus.swift`
@@ -39941,8 +39987,8 @@ not yet saved (`CameraModel.takeFrames`). When the buffer is full, the burst wai
 oldest frame's save; no frame is ever dropped. Once the system has said memory is low
 (``SaveQueue/isMemoryLow``), only ``fewestFrames`` may wait, as in 1.0.0; the same in the Lock
 Screen camera (``CameraModel/keepsOneBurstFrameWaiting``), an extension whose memory limit
-isn't measured yet, and in an astro series, whose long exposures gain nothing from a deeper
-buffer and whose Stop and pause wait for every frame taken to be saved.
+isn't measured yet. An astro run is not a burst: it keeps ``fewestFrames`` waiting (part 5,
+only saving and signing overlap its frames), so a stop leaves at most one save to finish.
 
 ## `SaveBufferPolicy/depth(frameBytes:physicalMemory:isMemoryLow:)`
 
@@ -46702,6 +46748,20 @@ Creates a guard with no burst to watch.
 - Parameter clock: The clock the grace period is measured on. ``NopeClock/system`` by
   default; tests pass one they move.
 
+## `WatchBurstGuard/isCountingDownToBurst`
+
+public, declared in `Sources/NopeCore/WatchBurstGuard.swift`
+
+```swift
+@MainActor var isCountingDownToBurst: Bool { get set }
+```
+
+Whether the camera's self-timer is counting down before a burst the watch started, so the
+phone's card says "Burst in 10s" and not the self-timer's "Photo in 10s", and the watch's
+status is ``WatchStatus/countingDownToBurst(secondsLeft:)``. ``WatchCommandServer`` sets it
+around the countdown; the guard keeps it because the app keeps the guard for the camera
+screen to read.
+
 ## `WatchBurstGuard/isGuarding`
 
 internal, declared in `Sources/NopeCore/WatchBurstGuard.swift`
@@ -47045,7 +47105,8 @@ internal, declared in `Sources/NopeCore/WatchCommandServer.swift`
 ```
 
 Whether the self-timer runs before a burst the watch started, so its status is
-``WatchStatus/countingDownToBurst(secondsLeft:)``.
+``WatchStatus/countingDownToBurst(secondsLeft:)``. Kept by ``burstGuard``, where the
+phone's card reads it too.
 
 ## `WatchCommandServer/isServing`
 

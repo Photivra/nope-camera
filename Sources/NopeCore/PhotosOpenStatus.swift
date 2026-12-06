@@ -78,6 +78,18 @@ public final class PhotosOpenStatus {
         failedPlace == place
     }
 
+    /// Whether Photo Details shows the message as one line of its own, so a failure of its Open
+    /// in Photos is seen without closing it.
+    ///
+    /// Photo Details is a sheet over the place that opened it, and a request from inside it is
+    /// that place's request (``Place/current(isViewerOpen:)``). Only one place holds the message
+    /// at a time, and the other place's message can't stay while Photo Details is open (opening
+    /// the viewer takes the camera's away, closing it the viewer's), so the line shows whenever a
+    /// message does, and goes by that place's rules.
+    public var showsMessageInPhotoDetails: Bool {
+        failedPlace != nil
+    }
+
     /// The person dismissed the camera's banner: the message goes.
     public func dismissMessage() {
         failedPlace = nil

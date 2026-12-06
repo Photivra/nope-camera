@@ -177,11 +177,15 @@ struct AstroRun: Equatable {
 /// docs/design/BURST.md, 5.3): one case per state that has a card. Single has none, and Timer
 /// has none while idle: the shutter shows the delay, and the strip names the mode.
 ///
-/// It is plain data worked out from the camera's state (``resolve(mode:countdownRemaining:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``),
+/// It is plain data worked out from the camera's state (``resolve(mode:countdownRemaining:isCountdownToBurst:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``),
 /// so which card shows is tested without drawing.
 enum ModeCardState: Equatable {
     /// The self-timer counts down: "Photo in 3s" and Cancel Timer.
     case timerCountdown(remaining: Int)
+
+    /// The self-timer counts down before a burst the Apple Watch started: "Burst in 10s" and
+    /// Cancel Timer (`WatchBurstGuard/isCountingDownToBurst`).
+    case burstCountdown(remaining: Int)
 
     /// Astro's start delay counts down before the first frame: "First frame in 8s" and Stop
     /// Frames.
@@ -230,8 +234,8 @@ enum ModeCardState: Equatable {
     /// depends on bringing the controls back.
     var isRunning: Bool {
         switch self {
-        case .timerCountdown, .astroCountdown, .burstRunning, .burstSaving, .intervalCountdown, .intervalRunning,
-            .astroRunning:
+        case .timerCountdown, .burstCountdown, .astroCountdown, .burstRunning, .burstSaving, .intervalCountdown,
+            .intervalRunning, .astroRunning:
             true
         case .burstIdle, .burstEnded, .intervalIdle, .astroReady: false
         case .bracket(let bracket): bracket.isRunning
@@ -245,6 +249,8 @@ enum ModeCardState: Equatable {
     /// - Parameters:
     ///   - mode: The drive mode.
     ///   - countdownRemaining: The self-timer's seconds left, or `nil` when it isn't counting.
+    ///   - isCountdownToBurst: Whether the countdown is before a burst the Apple Watch started,
+    ///     not before a photo.
     ///   - burst: The running burst, or `nil`.
     ///   - endedBurst: A burst whose summary or end message still shows, or `nil`.
     ///   - burstSpeed: The speed a burst on the selected lens uses, for the idle card.
@@ -258,7 +264,7 @@ enum ModeCardState: Equatable {
     ///   - showsControls: Whether the controls are shown (not clean view).
     /// - Returns: The card, or `nil`.
     static func resolve(
-        mode: DriveMode, countdownRemaining: Int?, burst: BurstProgress?, endedBurst: BurstResult?,
+        mode: DriveMode, countdownRemaining: Int?, isCountdownToBurst: Bool = false, burst: BurstProgress?, endedBurst: BurstResult?,
         burstSpeed: BurstSpeed = .fast, intervalProgress: IntervalProgress?,
         intervalSettings: IntervalSettings, endedInterval: IntervalResult? = nil, isAstroOn: Bool, astroRun: AstroRun?,
         astroStartDelay: SelfTimerDelay, astroEstimate: AstroEstimate?, showsControls: Bool
@@ -271,7 +277,8 @@ enum ModeCardState: Equatable {
         // After a pause, Astro runs its start delay again; the card keeps the run's progress.
         if let astroRun { return .astroRunning(astroRun) }
         if let countdownRemaining {
-            return isAstroOn ? .astroCountdown(remaining: countdownRemaining) : .timerCountdown(remaining: countdownRemaining)
+            if isAstroOn { return .astroCountdown(remaining: countdownRemaining) }
+            return isCountdownToBurst ? .burstCountdown(remaining: countdownRemaining) : .timerCountdown(remaining: countdownRemaining)
         }
         if let burst {
             return burst.isSaving ? .burstSaving(saved: burst.saved, taken: burst.taken) : .burstRunning(burst)
@@ -296,10 +303,12 @@ enum ModeCardState: Equatable {
         result.hasSummary || DriveText.endMessage(result) != nil
     }
 
-    /// The card for the camera model's state, or `nil` (see ``resolve(mode:countdownRemaining:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``).
+    /// The card for the camera model's state, or `nil` (see ``resolve(mode:countdownRemaining:isCountdownToBurst:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``).
     ///
     /// - Parameters:
     ///   - model: The camera model.
+    ///   - isCountdownToBurst: Whether the self-timer counts down before a burst the Apple Watch
+    ///     started (`WatchBurstGuard/isCountingDownToBurst`).
     ///   - endedBurst: A burst whose summary or end message still shows, or `nil`.
     ///   - showsControls: Whether the controls are shown.
     ///   - savedBracket: The card of the last bracket saved, shown until the next action, or `nil`.
@@ -307,8 +316,8 @@ enum ModeCardState: Equatable {
     /// - Returns: The card, or `nil`.
     @MainActor
     static func current(
-        _ model: CameraModel, endedBurst: BurstResult?, showsControls: Bool, savedBracket: BracketCardState? = nil,
-        endedInterval: IntervalResult? = nil
+        _ model: CameraModel, isCountdownToBurst: Bool = false, endedBurst: BurstResult?, showsControls: Bool,
+        savedBracket: BracketCardState? = nil, endedInterval: IntervalResult? = nil
     ) -> ModeCardState? {
         // A bracket's card, unless a series runs (a series started by Siri while a bracket is on).
         if model.manual.intervalProgress == nil, model.astro.progress == nil, model.drive.burstProgress == nil,
@@ -323,9 +332,9 @@ enum ModeCardState: Equatable {
         }
         let ready = resolve(
             mode: model.drive.mode, countdownRemaining: model.drive.countdown.remainingSeconds,
-            burst: model.drive.burstProgress, endedBurst: endedBurst, burstSpeed: model.burstSpeed,
-            intervalProgress: model.manual.intervalProgress, intervalSettings: model.manual.interval,
-            endedInterval: endedInterval, isAstroOn: astro.isOn, astroRun: run,
+            isCountdownToBurst: isCountdownToBurst, burst: model.drive.burstProgress, endedBurst: endedBurst,
+            burstSpeed: model.burstSpeed, intervalProgress: model.manual.intervalProgress,
+            intervalSettings: model.manual.interval, endedInterval: endedInterval, isAstroOn: astro.isOn, astroRun: run,
             astroStartDelay: astro.startDelay, astroEstimate: estimate, showsControls: showsControls)
         // The frame count is Astro's own, whether or not the camera can estimate the run yet.
         if case .astroReady(_, let delay, let estimate) = ready {
@@ -657,6 +666,15 @@ enum ModeCardText {
         Text("Photo in \(DriveText.shortSeconds(seconds))", bundle: .module, comment: "Self-timer progress on the camera: the photo is taken after this many seconds. The value is a short number of seconds, such as 3s, formatted by the system.")
     }
 
+    /// "Burst in 10s": the self-timer's countdown before a burst the Apple Watch started.
+    ///
+    /// - Parameter seconds: The seconds left.
+    static func burstIn(_ seconds: Int) -> String {
+        String(
+            localized: "Burst in \(DriveText.shortSeconds(seconds))", bundle: .module,
+            comment: "Card on the camera while the self-timer counts down before a burst started from the Apple Watch: the burst starts after this many seconds and takes photos until it is stopped. The value is a short number of seconds, such as 10s, formatted by the system.")
+    }
+
     /// "Photos taken: 12".
     ///
     /// - Parameter taken: The photos taken so far.
@@ -887,7 +905,8 @@ struct ModeCards: View {
     /// The card for now.
     private var state: ModeCardState? {
         ModeCardState.current(
-            model, endedBurst: endedBurst, showsControls: showsControls, savedBracket: savedBracket, endedInterval: endedInterval)
+            model, isCountdownToBurst: watchBurstGuard?.isCountingDownToBurst == true, endedBurst: endedBurst,
+            showsControls: showsControls, savedBracket: savedBracket, endedInterval: endedInterval)
     }
 
     /// The card, or nothing.
@@ -950,6 +969,12 @@ struct ModeCards: View {
         switch state {
         case .timerCountdown(let remaining):
             ModeCard(title: ModeCardText.photoIn(remaining)) {
+                stopButton(ModeCardText.cancelTimer, isDestructive: false) { send(.drive(.cancelTimer)) }
+            }
+        case .burstCountdown(let remaining):
+            // The watch's Start Burst with a delay: the self-timer counts down, then the burst
+            // starts. Cancel Timer ends it before any photo, as on the watch.
+            ModeCard(title: Text(verbatim: ModeCardText.burstIn(remaining))) {
                 stopButton(ModeCardText.cancelTimer, isDestructive: false) { send(.drive(.cancelTimer)) }
             }
         case .astroCountdown(let remaining):

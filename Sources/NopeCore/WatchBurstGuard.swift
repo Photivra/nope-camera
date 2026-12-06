@@ -34,6 +34,13 @@ public final class WatchBurstGuard {
     /// it ended one.
     public private(set) var lastEndedBurst: BurstResult?
 
+    /// Whether the camera's self-timer is counting down before a burst the watch started, so the
+    /// phone's card says "Burst in 10s" and not the self-timer's "Photo in 10s", and the watch's
+    /// status is ``WatchStatus/countingDownToBurst(secondsLeft:)``. ``WatchCommandServer`` sets it
+    /// around the countdown; the guard keeps it because the app keeps the guard for the camera
+    /// screen to read.
+    public internal(set) var isCountingDownToBurst = false
+
     /// The clock the grace period is measured on.
     let clock: NopeClock
 

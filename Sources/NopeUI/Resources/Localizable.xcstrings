@@ -233,6 +233,10 @@
       "comment" : "Choice of the bracket's Order: the brightest frame first, then darker ones.",
       "extractionState" : "manual"
     },
+    "Burst in %@" : {
+      "comment" : "Card on the camera while the self-timer counts down before a burst started from the Apple Watch: the burst starts after this many seconds and takes photos until it is stopped. The value is a short number of seconds, such as 10s, formatted by the system.",
+      "extractionState" : "manual"
+    },
     "Burst Speed" : {
       "comment" : "Title of the menu of the selected Burst word on the camera: how fast a burst takes its photos.",
       "extractionState" : "manual"

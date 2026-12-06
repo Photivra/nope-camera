@@ -17398,7 +17398,7 @@ What the mode card on the picture's lower edge shows (docs/design/BUILD-SPEC.md,
 docs/design/BURST.md, 5.3): one case per state that has a card. Single has none, and Timer
 has none while idle: the shutter shows the delay, and the strip names the mode.
 
-It is plain data worked out from the camera's state (``resolve(mode:countdownRemaining:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``),
+It is plain data worked out from the camera's state (``resolve(mode:countdownRemaining:isCountdownToBurst:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``),
 so which card shows is tested without drawing.
 
 ## `ModeCardState/astroCountdown(remaining:)`
@@ -17443,6 +17443,17 @@ case bracket(BracketCardState)
 
 An exposure bracket: idle, counting down, taking, saving or saved (``BracketCardState``).
 
+## `ModeCardState/burstCountdown(remaining:)`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+case burstCountdown(remaining: Int)
+```
+
+The self-timer counts down before a burst the Apple Watch started: "Burst in 10s" and
+Cancel Timer (`WatchBurstGuard/isCountingDownToBurst`).
+
 ## `ModeCardState/burstEnded(_:)`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
@@ -17486,18 +17497,20 @@ case burstSaving(saved: Int, taken: Int)
 A burst took its last photo and the last ones are being saved: "Saving: 9 of 12 photos
 saved" and a bar. The shutter is dimmed until they are.
 
-## `ModeCardState/current(_:endedBurst:showsControls:savedBracket:endedInterval:)`
+## `ModeCardState/current(_:isCountdownToBurst:endedBurst:showsControls:savedBracket:endedInterval:)`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 ```swift
-@MainActor static func current(_ model: CameraModel, endedBurst: BurstResult?, showsControls: Bool, savedBracket: BracketCardState? = nil, endedInterval: IntervalResult? = nil) -> ModeCardState?
+@MainActor static func current(_ model: CameraModel, isCountdownToBurst: Bool = false, endedBurst: BurstResult?, showsControls: Bool, savedBracket: BracketCardState? = nil, endedInterval: IntervalResult? = nil) -> ModeCardState?
 ```
 
-The card for the camera model's state, or `nil` (see ``resolve(mode:countdownRemaining:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``).
+The card for the camera model's state, or `nil` (see ``resolve(mode:countdownRemaining:isCountdownToBurst:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``).
 
 - Parameters:
   - model: The camera model.
+  - isCountdownToBurst: Whether the self-timer counts down before a burst the Apple Watch
+    started (`WatchBurstGuard/isCountingDownToBurst`).
   - endedBurst: A burst whose summary or end message still shows, or `nil`.
   - showsControls: Whether the controls are shown.
   - savedBracket: The card of the last bracket saved, shown until the next action, or `nil`.
@@ -17550,12 +17563,12 @@ var isRunning: Bool { get }
 Whether the card shows something that runs, and so stays in clean view: stopping never
 depends on bringing the controls back.
 
-## `ModeCardState/resolve(mode:countdownRemaining:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)`
+## `ModeCardState/resolve(mode:countdownRemaining:isCountdownToBurst:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 ```swift
-static func resolve(mode: DriveMode, countdownRemaining: Int?, burst: BurstProgress?, endedBurst: BurstResult?, burstSpeed: BurstSpeed = .fast, intervalProgress: IntervalProgress?, intervalSettings: IntervalSettings, endedInterval: IntervalResult? = nil, isAstroOn: Bool, astroRun: AstroRun?, astroStartDelay: SelfTimerDelay, astroEstimate: AstroEstimate?, showsControls: Bool) -> ModeCardState?
+static func resolve(mode: DriveMode, countdownRemaining: Int?, isCountdownToBurst: Bool = false, burst: BurstProgress?, endedBurst: BurstResult?, burstSpeed: BurstSpeed = .fast, intervalProgress: IntervalProgress?, intervalSettings: IntervalSettings, endedInterval: IntervalResult? = nil, isAstroOn: Bool, astroRun: AstroRun?, astroStartDelay: SelfTimerDelay, astroEstimate: AstroEstimate?, showsControls: Bool) -> ModeCardState?
 ```
 
 The card for the camera's state, or `nil` for none. A running series or countdown comes
@@ -17565,6 +17578,8 @@ burst mode: running, saving, ended (until the next action), idle.
 - Parameters:
   - mode: The drive mode.
   - countdownRemaining: The self-timer's seconds left, or `nil` when it isn't counting.
+  - isCountdownToBurst: Whether the countdown is before a burst the Apple Watch started,
+    not before a photo.
   - burst: The running burst, or `nil`.
   - endedBurst: A burst whose summary or end message still shows, or `nil`.
   - burstSpeed: The speed a burst on the selected lens uses, for the idle card.
@@ -17739,6 +17754,18 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 The idle card's title: "Fast burst", or "Slow burst: up to 2 a second".
 
 - Parameter speed: The burst speed.
+
+## `ModeCardText/burstIn(_:)`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor static func burstIn(_ seconds: Int) -> String
+```
+
+"Burst in 10s": the self-timer's countdown before a burst the Apple Watch started.
+
+- Parameter seconds: The seconds left.
 
 ## `ModeCardText/burstRate(_:)`
 
@@ -22937,6 +22964,44 @@ internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
 ```
 
 The spot's VoiceOver name while the photo saves (design string 8).
+
+## `PhotoDetailsPhotosNotOpenedLine`
+
+internal, declared in `Sources/NopeUI/PhotoDetailsSheet.swift`
+
+```swift
+@MainActor struct PhotoDetailsPhotosNotOpenedLine
+```
+
+"Photos couldn't be opened." as one line of Photo Details, above its Open in Photos, while iOS's
+last answer was that Photos did not open (issue #148; docs/design/release-1.1.md, section 21,
+string 148). It goes by the rules of the viewer's line (`PhotosOpenStatus`), and nothing
+takes it away on a timer.
+
+The warning symbol stands beside the page's text, so it is drawn as the other warning symbols
+of Photo Details (``SymbolLine``; design 13.11), and the words keep the page's text color. It is
+one static text element. It makes no announcement of its own: the camera's watcher announces
+each failure once (``PhotosNotOpenedMessage``), also while Photo Details is open.
+
+## `PhotoDetailsPhotosNotOpenedLine/body`
+
+internal, declared in `Sources/NopeUI/PhotoDetailsSheet.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The line.
+
+## `PhotoDetailsPhotosNotOpenedLine/init()`
+
+internal, declared in `Sources/NopeUI/PhotoDetailsSheet.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the line.
 
 ## `PhotoDetailsSections`
 

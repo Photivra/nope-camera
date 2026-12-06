@@ -136,7 +136,7 @@ Fixed:
   run. `testAstroCardsCoverage`, `testAstroFramesShowProgressAndStop` and
   `testAstroFramesPauseWhenLeavingAndContinueOnReturn` failed on the merged tree for that reason.
   An astro series now keeps one frame waiting, as in 1.0.0 (`CameraModel.takeFrames`,
-  `SaveBufferPolicy`'s comment). Test: `framesNeverRunFarAheadOfTheirSaves`. Bursts are unchanged.
+  `SaveBufferPolicy`'s comment). Test: `anAstroRunKeepsOneFrameWaitingToBeSaved`. Bursts are unchanged.
 - **`llms.txt`** lists this file.
 
 The idle pause (#104) and a series: `CameraModel.idlePauseBlockers` holds `.countdown` during the
@@ -188,3 +188,17 @@ Questions (texts the design doesn't draft; each is kept as built until answered)
 4. "Paused: %lld photos taken, %lld missed · %@ left" (the same, paused)
 5. Turning Astro off in the sheet selects Interval in the camera's row, or leaves Single when
    Interval is hidden.
+
+### After the owner's answers
+
+The five questions are answered: all kept as built.
+
+Merged `int-1.1.0` at `88d01e36` (group FU1). Conflicts in `DriveControls.swift` and
+`DriveCardsTests.swift`: `ModeCardState.resolve` and `current` take both `isCountdownToBurst`
+(FU1) and `endedInterval` (this group); `isRunning` lists both `.burstCountdown` and
+`.intervalCountdown`; both groups' tests are kept. A doc link in `PhotoDetailsSheet.swift` that
+made `scripts/check-docs.sh` fail on the merged tree is now plain code text.
+
+The astro save-buffer change now reads exactly as group AF's (`CameraModel+Drive.swift`,
+`SaveQueue.swift`, and the test `anAstroRunKeepsOneFrameWaitingToBeSaved`, which replaces this
+review's own), so the two branches merge without a conflict there.

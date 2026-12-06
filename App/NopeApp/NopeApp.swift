@@ -283,6 +283,8 @@ struct NopeApp: App {
         .environment(\.offersLiveActivity, ActivityAuthorizationInfo().areActivitiesEnabled)
         .task {
             SeriesActivityActions.stop = { [liveActivities, model] in await liveActivities.stopSeries(model) }
+            // The delay before a burst the watch started is the burst's countdown (issue #181).
+            liveActivities.watchBurstGuard = Self.watchSession.burstGuard
             await liveActivities.observe(model)
         }
         // Inactive (Control Center, a system alert) is still the foreground: the camera keeps
@@ -310,6 +312,8 @@ struct NopeApp: App {
         // UI tests only: `-NopeSimulatedHardwareButton` takes a hardware shutter press from the
         // test, which the Simulator can't make (issue #109).
         .task { await SimulatedHardwareButton.run(model: model) }
+        // UI tests only: `-NopeSimulatedWatchBurst <seconds>` sends the watch's Start Burst.
+        .task { await SimulatedWatchBurst.run(model: model, inbox: Self.shortcuts, burstGuard: Self.watchSession.burstGuard) }
         .overlay(alignment: .center) { SimulatedShortcut.ResultView() }
         // UI tests only: `-NopeSimulatedSilenceLog` shows what each photo asked for (issue #128).
         .overlay(alignment: .top) { SimulatedShutterSound.LogView(model: model) }
