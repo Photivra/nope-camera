@@ -199,10 +199,7 @@ extension NopeAppUITests {
         pinchLens(astro, "Ultra Wide").tap()
         XCTAssertTrue(lensBecomesSelected(astro, "Ultra Wide"))
         waitForThePinchCamera(astro)
-        driveStripWord(astro, "Astro").tap()
-        XCTAssertTrue(
-            astro.buttons.matching(NSPredicate(format: "label == %@ AND selected == YES", "Astro")).firstMatch
-                .waitForExistence(timeout: 5))
+        turnOnAstro(astro)
         assertPinchChangesNothing(astro, lensInUse: "Ultra Wide", "Astro on", scales: [1.6])
 
         let withQ = launch("aids")

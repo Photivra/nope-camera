@@ -5225,6 +5225,19 @@ Why an interval series can't start now, or `nil` when it can as far as these rul
 Start and says why; ``CameraIntent/manual(_:)`` with
 ``ManualControlIntent/startInterval`` is ignored while it isn't `nil`.
 
+## `CameraModel/intervalEstimate`
+
+public, declared in `Sources/NopeCore/IntervalEstimate.swift`
+
+```swift
+@MainActor var intervalEstimate: IntervalEstimate? { get }
+```
+
+What the next interval series will take (``IntervalEstimate``), or `nil` when the free
+storage or the photo's size isn't known: before the camera is ready, and in the Lock
+Screen camera, which can't read the storage (``DeviceStatus/canRead``). Each photo's size
+is estimated with ``PhotoSizeEstimate`` for the selected formats and lens.
+
 ## `CameraModel/isBracketOn`
 
 public, declared in `Sources/NopeCore/CameraModel+Bracket.swift`
@@ -5666,8 +5679,8 @@ public, declared in `Sources/NopeCore/DriveModeVisibility.swift`
 ```
 
 The modes this device offers, in the row's order, for Shooting Modes in Settings: Bracket
-and Astro only where a lens supports them (``deviceOffersBracket``,
-``deviceOffersAstro``).
+only where a lens supports it (``deviceOffersBracket``). Astro is part of Interval
+(issue #214): hiding Interval hides its Astro switch too.
 
 ## `CameraModel/offersBracket`
 
@@ -6515,11 +6528,21 @@ Takes one photo of the running interval series, the way the shutter does. While 
 series should pause (``seriesShouldPause``) it waits, marked as paused, instead of
 skipping the photo; it also waits while another photo is being taken or saved (such as
 the photo the shutter took just before the series started) or the compare view is open.
-A photo cut short by a pause is taken again after it.
+
+The series' options (issue #213, ``IntervalSettings``) apply here:
+- With a start delay, the self-timer's countdown runs before the first photo and again
+  after a pause, so touching the phone doesn't shake the photo. Leaving the app during it
+  pauses the series, which counts again when it continues; Stop or the shutter cancels it.
+- Before each photo, the battery (when Stop When Battery Is Low is on) and the storage (when
+  Check Storage Before Each Photo is on) are tested (``SeriesGuard``).
+- A photo cut short by a pause is taken again after it, or, with Retake Interrupted Photos
+  off, is missed.
 
 - Returns: ``IntervalPhotoOutcome/taken(startedAt:)`` when the photo was taken and saved,
-  with the moment it started;
-  ``IntervalPhotoOutcome/timeUp`` when the series' time was up while it waited; otherwise
+  with the moment it started; ``IntervalPhotoOutcome/missed(startedAt:)`` when it was cut
+  short and isn't taken again; ``IntervalPhotoOutcome/timeUp`` when the series' time was up
+  while it waited; ``IntervalPhotoOutcome/stopped(_:)`` for the battery or the storage;
+  ``IntervalPhotoOutcome/canceled`` when the start delay was cancelled; otherwise
   ``IntervalPhotoOutcome/failed``: the camera stopped for good, or the photo failed for
   another reason (the camera says why). A stopped series is cancelled and ignores it.
 
@@ -6899,6 +6922,16 @@ case focusBracket
 
 ``CameraSetup/focusBracket``.
 
+## `CameraSetup/CodingKeys/intervalChecksStorage`
+
+internal, declared in `Sources/NopeCore/CameraSetup.swift`
+
+```swift
+case intervalChecksStorage
+```
+
+``CameraSetup/intervalChecksStorage``.
+
 ## `CameraSetup/CodingKeys/intervalCount`
 
 internal, declared in `Sources/NopeCore/CameraSetup.swift`
@@ -6919,6 +6952,16 @@ case intervalDuration
 
 ``CameraSetup/intervalDuration``.
 
+## `CameraSetup/CodingKeys/intervalRetakesInterruptedPhotos`
+
+internal, declared in `Sources/NopeCore/CameraSetup.swift`
+
+```swift
+case intervalRetakesInterruptedPhotos
+```
+
+``CameraSetup/intervalRetakesInterruptedPhotos``.
+
 ## `CameraSetup/CodingKeys/intervalSeconds`
 
 internal, declared in `Sources/NopeCore/CameraSetup.swift`
@@ -6929,6 +6972,26 @@ case intervalSeconds
 
 ``CameraSetup/intervalSeconds``.
 
+## `CameraSetup/CodingKeys/intervalShowsEstimate`
+
+internal, declared in `Sources/NopeCore/CameraSetup.swift`
+
+```swift
+case intervalShowsEstimate
+```
+
+``CameraSetup/intervalShowsEstimate``.
+
+## `CameraSetup/CodingKeys/intervalStartDelay`
+
+internal, declared in `Sources/NopeCore/CameraSetup.swift`
+
+```swift
+case intervalStartDelay
+```
+
+``CameraSetup/intervalStartDelay``.
+
 ## `CameraSetup/CodingKeys/intervalStopAfter`
 
 internal, declared in `Sources/NopeCore/CameraSetup.swift`
@@ -6938,6 +7001,16 @@ case intervalStopAfter
 ```
 
 ``CameraSetup/intervalStopAfter``.
+
+## `CameraSetup/CodingKeys/intervalStopsOnLowBattery`
+
+internal, declared in `Sources/NopeCore/CameraSetup.swift`
+
+```swift
+case intervalStopsOnLowBattery
+```
+
+``CameraSetup/intervalStopsOnLowBattery``.
 
 ## `CameraSetup/CodingKeys/iso`
 
@@ -7259,6 +7332,17 @@ earlier version still opens.
 - Parameter decoder: The decoder.
 - Throws: A `DecodingError` only when the data isn't a keyed container.
 
+## `CameraSetup/intervalChecksStorage`
+
+public, declared in `Sources/NopeCore/CameraSetup.swift`
+
+```swift
+var intervalChecksStorage: Bool
+```
+
+Whether an interval series checks the storage before each photo
+(``IntervalSettings/checksStorage``). On in a preset saved before the option existed.
+
 ## `CameraSetup/intervalCount`
 
 public, declared in `Sources/NopeCore/CameraSetup.swift`
@@ -7279,6 +7363,18 @@ var intervalDuration: Double
 
 How long an interval series runs when it stops after a time, in seconds.
 
+## `CameraSetup/intervalRetakesInterruptedPhotos`
+
+public, declared in `Sources/NopeCore/CameraSetup.swift`
+
+```swift
+var intervalRetakesInterruptedPhotos: Bool
+```
+
+Whether an interval series takes a photo cut short by a pause again
+(``IntervalSettings/retakesInterruptedPhotos``). On in a preset saved before the option
+existed, the behavior of 1.0.0.
+
 ## `CameraSetup/intervalSeconds`
 
 public, declared in `Sources/NopeCore/CameraSetup.swift`
@@ -7297,8 +7393,32 @@ public, declared in `Sources/NopeCore/CameraSetup.swift`
 var intervalSettings: IntervalSettings { get }
 ```
 
-The interval series this setup holds. A stored end this version doesn't know reads as
-``IntervalSettings/StopAfter/numberOfPhotos``.
+The interval series this setup holds, with its five options (issue #213). A stored end
+this version doesn't know reads as ``IntervalSettings/StopAfter/numberOfPhotos``, and a
+start delay it doesn't know as none.
+
+## `CameraSetup/intervalShowsEstimate`
+
+public, declared in `Sources/NopeCore/CameraSetup.swift`
+
+```swift
+var intervalShowsEstimate: Bool
+```
+
+Whether Interval Shooting shows the series' estimate (``IntervalSettings/showsEstimate``).
+On in a preset saved before the option existed.
+
+## `CameraSetup/intervalStartDelay`
+
+public, declared in `Sources/NopeCore/CameraSetup.swift`
+
+```swift
+var intervalStartDelay: Int
+```
+
+The countdown before an interval series' first photo, in seconds: 0 for none, 3 or 10
+(``IntervalSettings/startDelay``, issue #213). A preset saved before the option existed
+reads as 0, its default; so does a value this version doesn't know.
 
 ## `CameraSetup/intervalStopAfter`
 
@@ -7311,6 +7431,17 @@ var intervalStopAfter: String
 What ends an interval series, as an ``IntervalSettings/StopAfter`` raw value:
 `numberOfPhotos` or `time`. A preset saved before the choice existed reads as
 `numberOfPhotos`, the series it ran then.
+
+## `CameraSetup/intervalStopsOnLowBattery`
+
+public, declared in `Sources/NopeCore/CameraSetup.swift`
+
+```swift
+var intervalStopsOnLowBattery: Bool
+```
+
+Whether an interval series stops when the battery is low
+(``IntervalSettings/stopsOnLowBattery``). Off in a preset saved before the option existed.
 
 ## `CameraSetup/iso`
 
@@ -16192,6 +16323,56 @@ The series stops after a time, and the interval is as long as the time or longer
 would take only one photo. Choose a shorter interval or a longer time
 (``IntervalSettings/isIntervalShorterThanTime``).
 
+## `IntervalCountdownEnd`
+
+internal, declared in `Sources/NopeCore/CameraModel+Interval.swift`
+
+```swift
+enum IntervalCountdownEnd
+```
+
+How the start delay before an interval photo ended (`CameraModel.takeIntervalPhoto()`).
+
+## `IntervalCountdownEnd/canceled`
+
+internal, declared in `Sources/NopeCore/CameraModel+Interval.swift`
+
+```swift
+case canceled
+```
+
+It was cancelled: the series stopped.
+
+## `IntervalCountdownEnd/paused`
+
+internal, declared in `Sources/NopeCore/CameraModel+Interval.swift`
+
+```swift
+case paused
+```
+
+The app left or the camera paused during it: the series pauses and counts again after.
+
+## `IntervalCountdownEnd/reachedZero`
+
+internal, declared in `Sources/NopeCore/CameraModel+Interval.swift`
+
+```swift
+case reachedZero
+```
+
+It reached zero: take the photo.
+
+## `IntervalCountdownEnd/timeUp`
+
+internal, declared in `Sources/NopeCore/CameraModel+Interval.swift`
+
+```swift
+case timeUp
+```
+
+The series' time was up during it: the series finished.
+
 ## `IntervalEnd`
 
 public, declared in `Sources/NopeCore/Bracketing.swift`
@@ -16201,6 +16382,18 @@ enum IntervalEnd
 ```
 
 How the last interval series ended (``ManualControlsModel/lastIntervalEnd``).
+
+## `IntervalEnd/batteryLow`
+
+public, declared in `Sources/NopeCore/Bracketing.swift`
+
+```swift
+case batteryLow
+```
+
+It stopped before a photo because the battery was at or below
+``AstroModel/stopBatteryLevel`` and not charging
+(``IntervalSettings/stopsOnLowBattery``, issue #213).
 
 ## `IntervalEnd/finished`
 
@@ -16220,8 +16413,114 @@ public, declared in `Sources/NopeCore/Bracketing.swift`
 case stopped
 ```
 
-It ended early: it was stopped, the camera stopped for good, or a photo couldn't be taken
-or saved (the camera says why).
+It ended early: it was stopped (also during its start delay), the camera stopped for good,
+or a photo couldn't be taken or saved (the camera says why).
+
+## `IntervalEnd/storageFull`
+
+public, declared in `Sources/NopeCore/Bracketing.swift`
+
+```swift
+case storageFull
+```
+
+It stopped before a photo that might not have fit in the free storage
+(``IntervalSettings/checksStorage``, issue #213). Every photo taken is saved.
+
+## `IntervalEstimate`
+
+public, declared in `Sources/NopeCore/IntervalEstimate.swift`
+
+```swift
+struct IntervalEstimate
+```
+
+What an interval series will take, for the line above Start in Interval Shooting (issue #213,
+docs/design/release-1.1.md, section 44): the least time a counted series runs, or the most
+photos a timed series takes, the most storage it can need, and how many photos fit now.
+
+Every figure is a bound, never an exact claim: the storage is an upper bound
+(``PhotoSizeEstimate``, as ``CameraModel/astroEstimate`` uses), and the time of a counted
+series is a lower bound, because a photo that takes longer than the interval delays the rest.
+An interface says "up to", "at least", "at most" and "about".
+
+## `IntervalEstimate/bytes`
+
+public, declared in `Sources/NopeCore/IntervalEstimate.swift`
+
+```swift
+let bytes: Int64
+```
+
+The most bytes the series' files can take: ``photoCount`` photos at the upper estimate.
+
+## `IntervalEstimate/fits`
+
+public, declared in `Sources/NopeCore/IntervalEstimate.swift`
+
+```swift
+var fits: Bool { get }
+```
+
+Whether every photo is expected to fit in the free storage now.
+
+## `IntervalEstimate/init(settings:bytesPerPhoto:availableBytes:)`
+
+public, declared in `Sources/NopeCore/IntervalEstimate.swift`
+
+```swift
+init(settings: IntervalSettings, bytesPerPhoto: Int64, availableBytes: Int64)
+```
+
+Works out the estimate.
+
+- Parameters:
+  - settings: The series.
+  - bytesPerPhoto: The upper estimate of one photo's files (``PhotoSizeEstimate``).
+  - availableBytes: The free storage, in bytes.
+
+## `IntervalEstimate/leastSeconds`
+
+public, declared in `Sources/NopeCore/IntervalEstimate.swift`
+
+```swift
+let leastSeconds: Double
+```
+
+The least time a series that stops after a number of photos runs, in seconds: the
+interval times one less than the count, from the first photo's start to the last one's.
+For a series that stops after a time, its time.
+
+## `IntervalEstimate/photoCount`
+
+public, declared in `Sources/NopeCore/IntervalEstimate.swift`
+
+```swift
+let photoCount: Int
+```
+
+The photos the series takes: its count, or for a series that stops after a time the most
+it can take (``IntervalSettings/maximumPhotoCount``).
+
+## `IntervalEstimate/photosThatFit`
+
+public, declared in `Sources/NopeCore/IntervalEstimate.swift`
+
+```swift
+let photosThatFit: Int
+```
+
+How many photos fit in the free storage now.
+
+## `IntervalEstimate/stopAfter`
+
+public, declared in `Sources/NopeCore/IntervalEstimate.swift`
+
+```swift
+let stopAfter: IntervalSettings.StopAfter
+```
+
+What ends the series.
 
 ## `IntervalPhotoOutcome`
 
@@ -16233,6 +16532,16 @@ enum IntervalPhotoOutcome
 
 What came of one photo of an interval series (`CameraModel.takeIntervalPhoto()`).
 
+## `IntervalPhotoOutcome/canceled`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+case canceled
+```
+
+The start delay was cancelled: the series stopped before the photo.
+
 ## `IntervalPhotoOutcome/failed`
 
 internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
@@ -16243,6 +16552,29 @@ case failed
 
 The photo couldn't be taken or saved, or the camera stopped for good: the series stopped,
 and the camera says why.
+
+## `IntervalPhotoOutcome/missed(startedAt:)`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+case missed(startedAt: ContinuousClock.Instant)
+```
+
+The photo was cut short by a pause and isn't taken again
+(``IntervalSettings/retakesInterruptedPhotos`` off, issue #213): it is counted as missed
+and keeps its place. `startedAt` is when it started: the next photo is due one interval
+later.
+
+## `IntervalPhotoOutcome/stopped(_:)`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+case stopped(SeriesStop)
+```
+
+The series stopped before the photo, for the battery or the storage (``SeriesGuard``).
 
 ## `IntervalPhotoOutcome/taken(startedAt:)`
 
@@ -16285,7 +16617,9 @@ let deadline: ContinuousClock.Instant?
 ```
 
 When a series that stops after a time ends, on the monotonic clock (``NopeClock/now``), or
-`nil` for a series that stops after a number of photos. It is set when the series starts
+`nil` for a series that stops after a number of photos, and before the first photo of a
+series with a start delay, whose time starts at that photo (issue #213). It is set when the
+series starts, or at that first photo,
 and keeps running while the series is paused and while the device sleeps
 (``IntervalSettings/StopAfter/time``); a change of the device's time doesn't move it
 (issue #106). Show it as a date with ``endDate(clock:)``.
@@ -16330,12 +16664,12 @@ time, otherwise by the photos taken.
 - Parameter now: The current moment of the monotonic clock (``NopeClock/now``).
 - Returns: The share done.
 
-## `IntervalProgress/init(taken:total:isPaused:deadline:duration:nextPhotoStart:isBehindSchedule:)`
+## `IntervalProgress/init(taken:total:isPaused:deadline:duration:nextPhotoStart:isBehindSchedule:missed:)`
 
 public, declared in `Sources/NopeCore/Bracketing.swift`
 
 ```swift
-init(taken: Int, total: Int?, isPaused: Bool = false, deadline: ContinuousClock.Instant? = nil, duration: Duration? = nil, nextPhotoStart: ContinuousClock.Instant? = nil, isBehindSchedule: Bool = false)
+init(taken: Int, total: Int?, isPaused: Bool = false, deadline: ContinuousClock.Instant? = nil, duration: Duration? = nil, nextPhotoStart: ContinuousClock.Instant? = nil, isBehindSchedule: Bool = false, missed: Int = 0)
 ```
 
 Creates a progress value.
@@ -16348,6 +16682,7 @@ Creates a progress value.
   - duration: How long a series that stops after a time runs, or `nil`.
   - nextPhotoStart: When the next photo is due to start, on the monotonic clock, or `nil`.
   - isBehindSchedule: Whether the last photo took longer than the interval.
+  - missed: The photos missed so far. 0 by default.
 
 ## `IntervalProgress/isBehindSchedule`
 
@@ -16380,7 +16715,20 @@ public, declared in `Sources/NopeCore/Bracketing.swift`
 var isTimed: Bool { get }
 ```
 
-Whether the series stops after a time.
+Whether the series stops after a time, also before its time starts: with a start delay,
+the time starts at the first photo (``deadline`` is `nil` until then).
+
+## `IntervalProgress/missed`
+
+public, declared in `Sources/NopeCore/Bracketing.swift`
+
+```swift
+let missed: Int
+```
+
+The photos missed so far: cut short by a pause while
+``IntervalSettings/retakesInterruptedPhotos`` is off (issue #213). Each keeps its place in
+the series, so ``taken`` and ``missed`` together count toward ``total``.
 
 ## `IntervalProgress/nextPhotoStart`
 
@@ -16446,6 +16794,20 @@ let total: Int?
 
 The photos in the series, or `nil` for a series that stops after a time.
 
+## `IntervalProgress/with(deadline:)`
+
+internal, declared in `Sources/NopeCore/Bracketing.swift`
+
+```swift
+func with(deadline: ContinuousClock.Instant) -> IntervalProgress
+```
+
+This progress with its time starting now: a series that stops after a time and has a
+start delay starts its time at the first photo, after the delay (issue #213).
+
+- Parameter deadline: When the series ends, on the monotonic clock.
+- Returns: The progress.
+
 ## `IntervalProgress/with(isPaused:)`
 
 internal, declared in `Sources/NopeCore/Bracketing.swift`
@@ -16459,21 +16821,80 @@ This progress, marked as paused or running.
 - Parameter isPaused: Whether the series is paused.
 - Returns: The progress.
 
-## `IntervalProgress/with(taken:nextPhotoStart:isBehindSchedule:)`
+## `IntervalProgress/with(taken:missed:nextPhotoStart:isBehindSchedule:)`
 
 internal, declared in `Sources/NopeCore/Bracketing.swift`
 
 ```swift
-func with(taken: Int, nextPhotoStart: ContinuousClock.Instant, isBehindSchedule: Bool) -> IntervalProgress
+func with(taken: Int, missed: Int, nextPhotoStart: ContinuousClock.Instant, isBehindSchedule: Bool) -> IntervalProgress
 ```
 
-This progress after another photo was taken, running.
+This progress after another photo was taken or missed, running.
 
 - Parameters:
   - taken: The photos taken so far.
+  - missed: The photos missed so far.
   - nextPhotoStart: When the next photo is due to start, on the monotonic clock.
   - isBehindSchedule: Whether the photo took longer than the interval.
 - Returns: The progress.
+
+## `IntervalResult`
+
+public, declared in `Sources/NopeCore/Bracketing.swift`
+
+```swift
+struct IntervalResult
+```
+
+How the last interval series ended, with its counts (``ManualControlsModel/lastIntervalResult``,
+issue #213): an interface announces a series that finished with photos missed, or stopped for
+the battery or the storage, and the card, the Live Activity and the watch can show the counts.
+
+## `IntervalResult/end`
+
+public, declared in `Sources/NopeCore/Bracketing.swift`
+
+```swift
+let end: IntervalEnd
+```
+
+Why it ended.
+
+## `IntervalResult/init(end:taken:missed:)`
+
+public, declared in `Sources/NopeCore/Bracketing.swift`
+
+```swift
+init(end: IntervalEnd, taken: Int, missed: Int = 0)
+```
+
+Creates a result.
+
+- Parameters:
+  - end: Why it ended.
+  - taken: The photos taken and saved.
+  - missed: The photos missed.
+
+## `IntervalResult/missed`
+
+public, declared in `Sources/NopeCore/Bracketing.swift`
+
+```swift
+let missed: Int
+```
+
+The photos missed: cut short by a pause while
+``IntervalSettings/retakesInterruptedPhotos`` was off.
+
+## `IntervalResult/taken`
+
+public, declared in `Sources/NopeCore/Bracketing.swift`
+
+```swift
+let taken: Int
+```
+
+The photos taken and saved.
 
 ## `IntervalSettings`
 
@@ -16521,6 +16942,18 @@ The series ends once ``IntervalSettings/duration`` has passed since it started, 
 monotonic clock: the time keeps running while the series is paused and while the
 device sleeps, so a series of one hour started at 8:41 PM ends at 9:41 PM, and a change
 of the device's time doesn't make it end early or late (``IntervalProgress/deadline``).
+
+## `IntervalSettings/checksStorage`
+
+public, declared in `Sources/NopeCore/Bracketing.swift`
+
+```swift
+var checksStorage: Bool
+```
+
+Whether the series stops before a photo whose files might not fit in the free storage
+(the upper estimate, ``PhotoSizeEstimate``; issue #213). On by default. Off, nothing is
+checked, and a photo that doesn't fit fails to save, which ends the series.
 
 ## `IntervalSettings/count`
 
@@ -16594,12 +17027,12 @@ static let durationRange: ClosedRange<Double>
 
 The times a series can run for, in seconds: 1 minute to 24 hours.
 
-## `IntervalSettings/init(interval:count:stopAfter:duration:)`
+## `IntervalSettings/init(interval:count:stopAfter:duration:startDelay:stopsOnLowBattery:checksStorage:retakesInterruptedPhotos:showsEstimate:)`
 
 public, declared in `Sources/NopeCore/Bracketing.swift`
 
 ```swift
-init(interval: Double, count: Int, stopAfter: StopAfter = .numberOfPhotos, duration: Double = standardDuration)
+init(interval: Double, count: Int, stopAfter: StopAfter = .numberOfPhotos, duration: Double = standardDuration, startDelay: SelfTimerDelay? = nil, stopsOnLowBattery: Bool = false, checksStorage: Bool = true, retakesInterruptedPhotos: Bool = true, showsEstimate: Bool = true)
 ```
 
 Creates interval settings, moving each value into its allowed range.
@@ -16610,6 +17043,13 @@ Creates interval settings, moving each value into its allowed range.
   - stopAfter: What ends the series. ``StopAfter/numberOfPhotos`` by default.
   - duration: How long the series runs, in seconds, used when it stops after a time.
     ``standardDuration`` by default.
+  - startDelay: The countdown before the first photo, or `nil` for none (the default).
+  - stopsOnLowBattery: Whether a low battery stops the series. `false` by default.
+  - checksStorage: Whether the series stops before a photo that might not fit. `true` by
+    default.
+  - retakesInterruptedPhotos: Whether a photo cut short by a pause is taken again. `true`
+    by default.
+  - showsEstimate: Whether Interval Shooting shows the estimate. `true` by default.
 
 ## `IntervalSettings/interval`
 
@@ -16710,6 +17150,30 @@ Photos are spaced start to start (`ManualControlsModel`, issue #123), so the ser
 this many while each photo fits its interval; a photo that takes longer delays the ones
 after it, so an interface says "at most".
 
+## `IntervalSettings/retakesInterruptedPhotos`
+
+public, declared in `Sources/NopeCore/Bracketing.swift`
+
+```swift
+var retakesInterruptedPhotos: Bool
+```
+
+Whether a photo cut short by a pause (a call, another app, leaving the app) is taken again
+when the series continues (issue #213). On by default, the behavior of 1.0.0. Off, the photo
+is counted as missed (``IntervalProgress/missed``) and keeps its place in the series: the
+next photo is on schedule, and a series of 10 with one missed saves 9.
+
+## `IntervalSettings/showsEstimate`
+
+public, declared in `Sources/NopeCore/Bracketing.swift`
+
+```swift
+var showsEstimate: Bool
+```
+
+Whether Interval Shooting shows the series' estimate (``IntervalEstimate``; issue #213). On
+by default. It changes only what the sheet shows, not the series.
+
 ## `IntervalSettings/standard`
 
 public, declared in `Sources/NopeCore/Bracketing.swift`
@@ -16718,7 +17182,7 @@ public, declared in `Sources/NopeCore/Bracketing.swift`
 static let standard: IntervalSettings
 ```
 
-The default series: 10 photos, starting one every 10 seconds.
+The default series: 10 photos, starting one every 10 seconds, with the options' defaults.
 
 ## `IntervalSettings/standardDuration`
 
@@ -16730,6 +17194,19 @@ static let standardDuration: Double
 
 The time a series runs for until another is chosen, in seconds: 1 hour.
 
+## `IntervalSettings/startDelay`
+
+public, declared in `Sources/NopeCore/Bracketing.swift`
+
+```swift
+var startDelay: SelfTimerDelay?
+```
+
+The countdown before the first photo, and again before the next photo when a paused
+series continues, or `nil` for none, the default (issue #213). It is the self-timer's
+countdown (``Countdown/run(seconds:)``), as Astro's start delay is. For a series that stops
+after a time, the time starts at the first photo, after the delay.
+
 ## `IntervalSettings/stopAfter`
 
 public, declared in `Sources/NopeCore/Bracketing.swift`
@@ -16739,6 +17216,19 @@ let stopAfter: StopAfter
 ```
 
 What ends the series.
+
+## `IntervalSettings/stopsOnLowBattery`
+
+public, declared in `Sources/NopeCore/Bracketing.swift`
+
+```swift
+var stopsOnLowBattery: Bool
+```
+
+Whether the series stops before the next photo when the battery is at or below
+``AstroModel/stopBatteryLevel`` and not charging (issue #213). Off by default, so a series
+behaves as in 1.0.0 until the person chooses it. Only where the battery can be read
+(``DeviceStatus/canRead``): the Lock Screen camera has no reader, and never stops for it.
 
 ## `IntervalSettings/with(count:)`
 
@@ -16794,6 +17284,19 @@ These settings with another interval.
 
 - Parameter interval: The time between photos, in seconds.
 - Returns: The settings, each value inside its allowed range.
+
+## `IntervalSettings/with(startDelay:)`
+
+public, declared in `Sources/NopeCore/Bracketing.swift`
+
+```swift
+func with(startDelay: SelfTimerDelay?) -> IntervalSettings
+```
+
+These settings with another start delay.
+
+- Parameter startDelay: The countdown before the first photo, or `nil` for none.
+- Returns: The settings.
 
 ## `IntervalSettings/with(stopAfter:)`
 
@@ -23620,6 +24123,18 @@ internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
 
 The hardware, or `nil` when the backend has no manual controls.
 
+## `ManualControlsModel/beginIntervalTime()`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+@MainActor func beginIntervalTime()
+```
+
+Marks the running series' first photo as begun, after its start delay, and starts the time
+of a series that stops after a time and has a start delay (issue #213): its time starts at
+the first photo. Does nothing after the first call for the series.
+
 ## `ManualControlsModel/bracket`
 
 public, declared in `Sources/NopeCore/ManualControlsModel.swift`
@@ -23986,6 +24501,17 @@ public, declared in `Sources/NopeCore/ManualControlsModel.swift`
 
 The interval, and the number of photos or the time, of the next interval series.
 
+## `ManualControlsModel/intervalHasBegun`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+@MainActor var intervalHasBegun: Bool { get set }
+```
+
+Whether the running series has taken, or tried to take, its first photo, after its start
+delay: the delay before the first photo is counted only once.
+
 ## `ManualControlsModel/intervalProgress`
 
 public, declared in `Sources/NopeCore/ManualControlsModel.swift`
@@ -24057,11 +24583,22 @@ as the drive mode isn't (AGENTS.md, "Cognitive": no surprise modes).
 public, declared in `Sources/NopeCore/ManualControlsModel.swift`
 
 ```swift
-@MainActor var lastIntervalEnd: IntervalEnd? { get set }
+@MainActor var lastIntervalEnd: IntervalEnd? { get }
 ```
 
 How the last interval series ended, or `nil` before the first one ends. Cleared when the
 next starts.
+
+## `ManualControlsModel/lastIntervalResult`
+
+public, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+@MainActor var lastIntervalResult: IntervalResult? { get set }
+```
+
+How the last interval series ended, with its counts, or `nil` before the first one ends.
+Cleared when the next starts.
 
 ## `ManualControlsModel/lastReading`
 
@@ -24251,6 +24788,17 @@ forgetting the last reading: after a lens change, and when manual controls turn 
 (Astro too), the readings taken before belong to another exposure. Without this, a limit
 lifted before Manual stayed lifted after it, and the hint stayed until enough new
 readings brought the limit back past the half-stop ``AutoShutter/returnMargin``.
+
+## `ManualControlsModel/runningInterval`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+@MainActor var runningInterval: IntervalSettings { get set }
+```
+
+The settings of the running series, or of the last one: the options a series reads
+before each photo are the ones it started with, even if ``interval`` changes meanwhile.
 
 ## `ManualControlsModel/scale(for:)`
 
@@ -31006,6 +31554,76 @@ let controlFill: NopeRGB
 
 The fill of unselected buttons.
 
+## `NopeThemePalette/disabledFill`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+let disabledFill: NopeRGB
+```
+
+The fill of a disabled control: the background mixed ``disabledFillShare`` toward
+``controlFill``.
+
+## `NopeThemePalette/disabledFillShare`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let disabledFillShare: Double
+```
+
+The share of the way from the background to the fill of unselected buttons for the fill
+of a disabled control: 0.40, 1.0.0's disabled opacity kept as a share of the fill
+(release-1.1.md, 18.1). Standard's `#141414`.
+
+## `NopeThemePalette/disabledHighContrastMinimum`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let disabledHighContrastMinimum: Double
+```
+
+The same with Increase Contrast, outside Night Mode: 4.65:1, the 4.5:1 floor with the
+same margin.
+
+## `NopeThemePalette/disabledLabel`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+let disabledLabel: NopeRGB
+```
+
+The text and symbols of a disabled control: the background mixed toward the text color by
+the smallest share that keeps ``disabledMinimum`` on the background, on rows and on
+``disabledFill``. A selected control that is disabled is filled with it.
+
+## `NopeThemePalette/disabledLabelHighContrast`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+let disabledLabelHighContrast: NopeRGB
+```
+
+``disabledLabel`` with Increase Contrast: the smallest share that keeps
+``disabledHighContrastMinimum`` on the same three colors.
+
+## `NopeThemePalette/disabledMinimum`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let disabledMinimum: Double
+```
+
+The contrast the disabled color keeps on the background, on rows and on the disabled
+fill: 3.15:1, the decided 3:1 floor with a margin of 0.15, so that a measurement from a
+screenshot, which reads a little lower after anti-aliasing, still passes (release-1.1.md,
+18.1; decision 51).
+
 ## `NopeThemePalette/fillStepAway`
 
 public, declared in `Sources/NopeCore/NopeTheme.swift`
@@ -31051,6 +31669,8 @@ text, darker under light text), so text keeps its contrast on them; a background
 room to step away steps toward the text color instead, as 1.0.0 does. Secondary text and
 idle words are the text color mixed toward the background, raised in steps of 0.01 until
 secondary text keeps 4.5:1 on the background, rows, button fills and the backing over the picture.
+The disabled colors are worked out the same way, from 0, until they keep 3.15:1 (4.65:1
+with Increase Contrast) on the background, rows and the disabled fill (release-1.1.md, 18.1).
 
 - Parameters:
   - background: The background.
@@ -31274,6 +31894,25 @@ static let separatorShare: Double
 The share of the way from the row color to the text color for the separators between
 rows: Standard's `#373737` on `#1C1C1C` (the system draws `#38383A`).
 
+## `NopeThemePalette/smallestShare(from:toward:on:keeping:)`
+
+internal, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static func smallestShare(from background: NopeRGB, toward foreground: NopeRGB, on grounds: [NopeRGB], keeping minimum: Double) -> Int
+```
+
+The smallest share of the way from the background to the text color, in hundredths, at
+which the mixed color keeps `minimum` on every ground; 100, the text color itself, when no
+share reaches it (two custom colors too close to each other, which are not checked).
+
+- Parameters:
+  - background: The background.
+  - foreground: The text color.
+  - grounds: Every color the mixed color is drawn on.
+  - minimum: The contrast to keep on each, 1 to 21.
+- Returns: The share, 0 to 100.
+
 ## `NopeThemePalette/stripIdle`
 
 public, declared in `Sources/NopeCore/NopeTheme.swift`
@@ -31283,6 +31922,91 @@ let stripIdle: NopeRGB
 ```
 
 Unselected drive words and tile names.
+
+## `NopeThemePalette/systemRowDisabledLabel(isDark:increaseContrast:)`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static func systemRowDisabledLabel(isDark: Bool, increaseContrast: Bool) -> NopeRGB
+```
+
+The name of a disabled settings row with Standard outside night mode, drawn on the
+system's own rows: the page's background mixed toward the text color (black toward white
+in the dark appearance, white toward black in the light one) by the smallest share that
+keeps ``disabledMinimum``, or ``disabledHighContrastMinimum`` with Increase Contrast, on
+every one of the system's grounds for that appearance and setting
+(``systemRowGrounds(isDark:increaseContrast:)``). Light `#878787` (Increase Contrast
+`#666666`), dark `#787878` (`#A1A1A1`). The camera and every other theme keep the
+palette's disabled colors.
+
+- Parameters:
+  - isDark: Whether the dark appearance is drawn.
+  - increaseContrast: Whether Increase Contrast is on.
+- Returns: The color.
+
+## `NopeThemePalette/systemRowGrounds(isDark:increaseContrast:)`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static func systemRowGrounds(isDark: Bool, increaseContrast: Bool) -> [NopeRGB]
+```
+
+The system's grounds for an appearance and setting: the page and the rows of a settings
+page or sheet as iOS draws them (`systemGroupedBackground` and
+`secondarySystemGroupedBackground`, at the base and the elevated level). A unit test of
+the interface module resolves the system's colors and holds them to these lists.
+
+- Parameters:
+  - isDark: Whether the dark appearance is drawn.
+  - increaseContrast: Whether Increase Contrast is on.
+- Returns: The grounds.
+
+## `NopeThemePalette/systemRowGroundsDark`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let systemRowGroundsDark: [NopeRGB]
+```
+
+The same in the dark appearance: black, and the rows of a page (`#1C1C1E`) and of a sheet
+(`#2C2C2E`).
+
+## `NopeThemePalette/systemRowGroundsDarkHighContrast`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let systemRowGroundsDarkHighContrast: [NopeRGB]
+```
+
+The dark appearance's grounds with Increase Contrast, which lightens the system's rows:
+black, and the rows of a page (`#242426`) and of a sheet (`#363638`).
+
+## `NopeThemePalette/systemRowGroundsLight`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let systemRowGroundsLight: [NopeRGB]
+```
+
+The colors the system draws a settings page's rows on, and the rows, in the light
+appearance: `#FFFFFF` and `#F2F2F7`. With Standard outside night mode the app keeps the
+system's rows (release-1.1.md, 18.1; owner decision on #142, option (a)).
+
+## `NopeThemePalette/systemRowGroundsLightHighContrast`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let systemRowGroundsLightHighContrast: [NopeRGB]
+```
+
+The light appearance's grounds with Increase Contrast, which changes the system's page:
+`#FFFFFF` and `#EBEBF0`.
 
 ## `NopeThemeState`
 
@@ -38725,6 +39449,43 @@ case threeSeconds
 
 Three seconds.
 
+## `SeriesGuard`
+
+public, declared in `Sources/NopeCore/SeriesGuard.swift`
+
+```swift
+@MainActor enum SeriesGuard
+```
+
+The battery and storage tests made before each photo of a series (issue #213): one function
+for an astro run, a focus bracket, a burst's storage stop and an interval series, so the rule
+is written once.
+
+It reads the device's status again first. Where the status can't be read (the Lock Screen
+camera, ``DeviceStatus/canRead``) an unknown value never stops a series: the free storage
+fits every photo and the battery is never low (``DeviceStatus/fits(bytes:)``,
+``DeviceStatus/isBatteryBelow(_:)``).
+
+## `SeriesGuard/stop(_:bytesPerPhoto:checksBattery:checksStorage:)`
+
+public, declared in `Sources/NopeCore/SeriesGuard.swift`
+
+```swift
+@MainActor static func stop(_ status: DeviceStatus, bytesPerPhoto: Int64, checksBattery: Bool, checksStorage: Bool = true) -> SeriesStop?
+```
+
+Why the series should stop before its next photo, or `nil` to take it.
+
+- Parameters:
+  - status: The device's free storage and battery, read again here.
+  - bytesPerPhoto: The upper estimate of one photo's files (``PhotoSizeEstimate``).
+  - checksBattery: Whether a battery at or below ``AstroModel/stopBatteryLevel``, not
+    charging, stops the series.
+  - checksStorage: Whether a photo that might not fit stops the series. `true` by default.
+- Returns: The reason, or `nil`. The battery is tested first.
+
+Side effects: refreshes `status`.
+
 ## `SeriesScreenKeeper`
 
 public, declared in `Sources/NopeCore/SeriesScreenKeeper.swift`
@@ -38846,6 +39607,58 @@ Screen On is used, and puts both back otherwise.
     the camera screen (``CameraModel/keepsScreenForSeries``).
   - isInForeground: Whether the app is in the foreground.
   - keepScreenOn: Keep Screen On's conditions; ``KeepScreenOnConditions/off`` by default.
+
+## `SeriesStop`
+
+public, declared in `Sources/NopeCore/SeriesGuard.swift`
+
+```swift
+enum SeriesStop
+```
+
+Why a series of photos stops before its next photo by itself, for the battery or the storage
+(``SeriesGuard``).
+
+## `SeriesStop/batteryLow`
+
+public, declared in `Sources/NopeCore/SeriesGuard.swift`
+
+```swift
+case batteryLow
+```
+
+The battery is at or below ``AstroModel/stopBatteryLevel`` and not charging.
+
+## `SeriesStop/burstEnd`
+
+public, declared in `Sources/NopeCore/SeriesGuard.swift`
+
+```swift
+var burstEnd: BurstEnd { get }
+```
+
+The same reason as a run of frames reports it (an astro run, a burst, a focus bracket).
+
+## `SeriesStop/intervalEnd`
+
+public, declared in `Sources/NopeCore/SeriesGuard.swift`
+
+```swift
+var intervalEnd: IntervalEnd { get }
+```
+
+The same reason as an interval series reports it.
+
+## `SeriesStop/storageFull`
+
+public, declared in `Sources/NopeCore/SeriesGuard.swift`
+
+```swift
+case storageFull
+```
+
+The next photo's files might not fit in the free storage (the upper estimate,
+``PhotoSizeEstimate``).
 
 ## `SessionPhoto`
 
@@ -41115,22 +41928,14 @@ One mode of the camera's row of shooting modes, the drive strip above the shutte
 press of the shutter does (docs/design/BUILD-SPEC.md, 3.5; Shooting Modes, issue #172).
 
 Four modes are ``DriveMode`` values; Bracket is an exposure or focus bracket with the mode
-Single or Timer as its start delay; Astro is the astro helper, which has its own shutter.
+Single or Timer as its start delay. Astro is not a mode of the row: it is a switch in Interval
+Shooting (issue #214), so the row shows Interval while the astro helper is on.
 ``current(mode:isAstroOn:isBracketOn:)`` names the one the camera is in, and
 ``DriveModeVisibility`` decides which the row shows.
 
 The raw values are stored in ``NopeSettings/hiddenDriveModes`` and the Lock Screen camera's
-snapshot: never rename one.
-
-## `ShootingMode/astro`
-
-public, declared in `Sources/NopeCore/DriveModeVisibility.swift`
-
-```swift
-case astro
-```
-
-The astro helper (``AstroModel/isOn``).
+snapshot: never rename one. A stored "astro" from version 1.0 is a name this version doesn't
+know, and is dropped when the settings are read.
 
 ## `ShootingMode/bracket`
 
@@ -41165,7 +41970,7 @@ The mode the camera is in.
 - Parameters:
   - mode: The drive mode.
   - isAstroOn: Whether the astro helper is on; it takes over the shutter whatever the
-    mode.
+    mode, and is turned on in Interval Shooting, so the mode is Interval (issue #214).
   - isBracketOn: Whether a bracket is on; Single and Timer are then the bracket's start
     delay, so the mode is Bracket.
 - Returns: The mode.
@@ -41188,7 +41993,8 @@ public, declared in `Sources/NopeCore/DriveModeVisibility.swift`
 case interval
 ```
 
-An interval series: ``DriveMode/interval``.
+An interval series: ``DriveMode/interval``, and the astro helper (``AstroModel/isOn``),
+which is turned on in Interval Shooting.
 
 ## `ShootingMode/single`
 

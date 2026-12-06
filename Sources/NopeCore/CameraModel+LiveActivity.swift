@@ -31,6 +31,12 @@ extension CameraModel {
         continuing kind: LiveActivityContent.Kind?, isInForeground: Bool, now: Date
     ) -> LiveActivityContent? {
         if let progress = manual.intervalProgress {
+            // The series' start delay (issue #213) counts down as the self-timer's does.
+            if let deadline = drive.countdown.deadline {
+                return LiveActivityContent(
+                    kind: .interval, phase: .countingDown, taken: progress.taken, total: progress.total,
+                    countdownEnd: now.addingTimeInterval((deadline - clock.now()) / .seconds(1)))
+            }
             return LiveActivityContent(
                 kind: .interval, phase: isInForeground && !progress.isPaused ? .running : .paused, taken: progress.taken,
                 total: progress.total, seriesTime: progress.timeSpan(date: now, now: clock.now()))

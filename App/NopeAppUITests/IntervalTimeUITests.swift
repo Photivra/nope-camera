@@ -32,7 +32,8 @@ extension NopeAppUITests {
     @MainActor
     private func openTimedIntervalSettings(_ app: XCUIApplication) {
         chooseDrive(app, "Interval Shooting")
-        XCTAssertTrue(app.buttons["Start"].waitForExistence(timeout: 10))
+        // Start may be below the window at the largest text size (issue #213's rows).
+        XCTAssertTrue(app.navigationBars["Interval Shooting"].waitForExistence(timeout: 10))
         chooseInPicker(app, "Stop After", "Time")
         XCTAssertTrue(formRow(app, "Hours").waitForExistence(timeout: 5))
     }

@@ -10,13 +10,10 @@ extension NopeAppUITests {
     /// Keep Night Mode After Astro on, as a launch argument.
     static let keepsNightModeAfterAstro = ["-NopeSettings.keepsNightModeAfterAstro", "YES"]
 
-    /// Chooses Astro on the drive strip and waits until it is selected.
+    /// Turns Astro on in Interval Shooting (issue #214) and waits for its card.
     @MainActor
     private func chooseAstro(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        driveStripWord(app, "Astro").tap()
-        let selected = app.buttons.matching(NSPredicate(format: "label == %@ AND selected == YES", "Astro")).firstMatch
-        XCTAssertTrue(selected.waitForExistence(timeout: 5), file: file, line: line)
-        XCTAssertTrue(element(app, containing: "Astro frames").waitForExistence(timeout: 10), file: file, line: line)
+        turnOnAstro(app, file: file, line: line)
     }
 
     /// Leaves Astro for Single on the drive strip and waits until Astro is off.

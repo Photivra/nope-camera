@@ -4,15 +4,6 @@ import XCTest
 /// simulated backend. The `manual` scenario's wide lens has Bayer RAW, manual exposure and
 /// manual focus, so the helper is offered there.
 extension NopeAppUITests {
-    /// Turns the astro helper on from the drive strip's Astro word (docs/design/BUILD-SPEC.md,
-    /// 3.5), which replaced the quick-controls tray's Astro item, and waits until it is selected.
-    @MainActor
-    private func turnOnAstro(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        driveStripWord(app, "Astro").tap()
-        let selected = app.buttons.matching(NSPredicate(format: "label == %@ AND selected == YES", "Astro")).firstMatch
-        XCTAssertTrue(selected.waitForExistence(timeout: 5), file: file, line: line)
-    }
-
     /// Opens a pushed-list picker in a form and chooses a value.
     @MainActor
     private func choose(_ app: XCUIApplication, _ value: String, in picker: String) {
@@ -25,35 +16,90 @@ extension NopeAppUITests {
         XCTAssertTrue(row.waitForExistence(timeout: 10), "back from the \(picker) list")
     }
 
-    /// While Astro is on, no interval series runs with it. Astro and Interval are now words of
-    /// one drive strip, and Pro Tools no longer has Start (BUILD-SPEC.md, 3.4 and 3.5), so the
-    /// series is reached only by choosing Interval, which turns Astro off; its Start is enabled.
+    /// Astro is a switch at the head of Interval Shooting (issue #214): turning it on puts
+    /// Astro's settings in place of the interval rows, with no Start; turning it off brings the
+    /// rows back with their values. The camera shows Interval selected and Astro's card.
     @MainActor
-    func testIntervalStartIsDisabledWhileAstroIsOn() throws {
+    func testTheAstroSwitchReplacesTheIntervalRows() throws {
         let app = launch("manual")
-        turnOnAstro(app)
-        XCTAssertTrue(element(app, containing: "Astro frames").waitForExistence(timeout: 10))
         chooseDrive(app, "Interval Shooting")
-        let start = app.buttons["Start"]
-        XCTAssertTrue(start.waitForExistence(timeout: 10))
-        XCTAssertTrue(start.isEnabled)
-        XCTAssertFalse(element(app, containing: "Turn off Astro to start interval shooting.").exists)
+        let row = astroSwitch(app)
+        XCTAssertFalse(isOn(row))
+        XCTAssertTrue(app.buttons["Start"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Interval Shooting"].exists)
+
+        flipSwitch(row)
+        XCTAssertTrue(app.descendants(matching: .any)["AstroStartsFromShutter"].waitForExistence(timeout: 10))
+        XCTAssertTrue(isOn(astroSwitch(app)))
+        XCTAssertFalse(app.buttons["Start"].exists, "Astro starts from the shutter")
+        XCTAssertTrue(element(app, containing: "Exposure Time in All").exists)
+        XCTAssertTrue(app.navigationBars["Interval Shooting"].exists, "the title stays")
         // As for the other form screens at the default size, the iOS 27.2 Simulator reports form
         // text as "partially unsupported" Dynamic Type; the form is audited at the largest size
-        // in testIntervalSheetAtTheLargestTextSizeAndRightToLeft.
-        try audit(app, checksDynamicType: false)
-        app.buttons["Done"].tap()
-        XCTAssertFalse(
-            app.buttons.matching(NSPredicate(format: "label == %@ AND selected == YES", "Astro")).firstMatch.exists,
-            "Astro stayed on with Interval")
+        // in testAstroAtTheLargestTextSizeAndRightToLeft.
+        try auditVisibleElements(app, skipDynamicType: true)
+
+        flipSwitch(astroSwitch(app))
+        XCTAssertTrue(app.buttons["Start"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.descendants(matching: .any)["AstroStartsFromShutter"].exists)
+        let done = app.buttons["Done"]
+        var swipes = 0
+        while !(done.exists && done.isHittable) && swipes < 8 {
+            app.swipeUp()
+            swipes += 1
+        }
+        done.tap()
+        XCTAssertTrue(
+            app.buttons.matching(NSPredicate(format: "label == %@ AND selected == YES", "Interval")).firstMatch
+                .waitForExistence(timeout: 5))
         XCTAssertFalse(element(app, containing: "Astro frames").exists)
+        XCTAssertTrue(app.buttons["Interval Settings"].exists)
+
+        // On: Interval stays selected, the card is Astro's, and its settings open the same sheet.
+        turnOnAstro(app)
+        XCTAssertTrue(
+            app.buttons.matching(NSPredicate(format: "label == %@ AND selected == YES", "Interval")).firstMatch.exists)
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label == %@", "Astro")).firstMatch.exists, "no Astro word")
+        app.buttons["Astro Settings"].tap()
+        XCTAssertTrue(isOn(astroSwitch(app)))
+        XCTAssertTrue(app.navigationBars["Interval Shooting"].exists)
+    }
+
+    /// While the frames run, the switch is disabled, with its reason under it.
+    @MainActor
+    func testTheAstroSwitchIsDisabledWhileTheFramesRun() throws {
+        let app = launch("astro")
+        turnOnAstro(app, closesSheet: false)
+        choose(app, "300", in: "Frames")
+        let done = app.buttons["Done"]
+        var swipes = 0
+        while !(done.exists && done.isHittable) && swipes < 8 {
+            app.swipeUp()
+            swipes += 1
+        }
+        done.tap()
+        app.buttons["Take Photo"].tap()
+        let stop = app.buttons["Stop Frames"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 20))
+        let brighten = app.buttons["Brighten Screen"]
+        if brighten.waitForExistence(timeout: 2) { brighten.tap() }
+        // The card is the running one; the selected Interval word still opens the sheet.
+        driveStripWord(app, "Interval").tap()
+        let row = astroSwitch(app)
+        XCTAssertFalse(row.isEnabled)
+        XCTAssertTrue(element(app, containing: "Astro can be turned off when the frames end.").exists)
+        try auditVisibleElements(app, skipDynamicType: true)
+        app.swipeDown(velocity: .fast)
+        if brighten.waitForExistence(timeout: 2) { brighten.tap() }
+        stop.tap()
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 10))
     }
 
     @MainActor
     func testAstroHelperIsRedOnBlackAndSetsUpTheFrames() throws {
         let app = launch("manual", extraArguments: Self.signingOn + ["-NopeSimulatedViewfinder", "white"])
-        // Astro is one choice of the drive strip, so no self-timer or burst runs with its own
-        // start delay and frame count.
+        // Astro turns on in Interval Shooting and selects no Timer, so no self-timer or burst
+        // runs with its own start delay and frame count.
         turnOnAstro(app)
         XCTAssertFalse(
             app.buttons.matching(NSPredicate(format: "label == %@ AND selected == YES", "Timer")).firstMatch.exists)
@@ -68,7 +114,12 @@ extension NopeAppUITests {
         app.buttons["Astro Settings"].tap()
         XCTAssertTrue(element(app, containing: "doesn't stack, merge or process them").waitForExistence(timeout: 10))
         XCTAssertTrue(element(app, containing: "Exposure Time in All").exists)
-        XCTAssertTrue(element(app, containing: "Storage, at Most").exists)
+        // Below the Astro switch the estimate may start below the window (issue #214).
+        let storage = element(app, containing: "Storage, at Most")
+        for _ in 0..<4 where !storage.exists || !storage.isHittable {
+            app.swipeUp()
+        }
+        XCTAssertTrue(storage.exists)
         // The natural-color viewfinder (white here) shows at the sheet's rounded top corners.
         XCTAssertEqual(nonRedPixels(app, outside: viewfinderFrame), 0, "the settings are red on black too")
         try auditVisibleElements(app, skipDynamicType: true)
@@ -97,7 +148,7 @@ extension NopeAppUITests {
                 timeout: 45) == .completed)
         try audit(app)
 
-        // Single on the drive strip, which replaced the Astro pill, turns the helper off; night
+        // Single on the drive strip turns the helper off; night
         // mode, which the helper turned on, goes back off with the manual controls
         // (AstroNightModeUITests covers the other cases).
         driveStripWord(app, "Single").tap()

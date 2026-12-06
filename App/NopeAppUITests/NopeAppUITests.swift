@@ -2372,6 +2372,52 @@ final class NopeAppUITests: XCTestCase {
         }
     }
 
+    /// The Astro switch at the head of Interval Shooting (issue #214, docs/design/release-1.1.md,
+    /// section 45), once it exists.
+    @MainActor
+    func astroSwitch(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let row = app.descendants(matching: .any)["IntervalAstroSwitch"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "the Astro switch", file: file, line: line)
+        return row
+    }
+
+    /// Whether the Astro switch is on.
+    @MainActor
+    func isOn(_ row: XCUIElement) -> Bool {
+        let inner = row.switches.firstMatch
+        return ((inner.exists ? inner.value : row.value) as? String) == "1"
+    }
+
+    /// Turns the astro helper on from Interval Shooting's Astro switch (issue #214), which
+    /// replaced the drive strip's Astro word: selects Interval, opens its sheet, turns the switch
+    /// on and, unless `closesSheet` is `false`, closes the sheet with Done. The strip then shows
+    /// Interval selected, and the card is Astro's.
+    @MainActor
+    func turnOnAstro(
+        _ app: XCUIApplication, closesSheet: Bool = true, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let interval = driveStripWord(app, "Interval")
+        if interval.isSelected {
+            // Selected already: choosing it again opens its sheet.
+            interval.tap()
+        } else {
+            chooseDrive(app, "Interval Shooting")
+        }
+        let row = astroSwitch(app, file: file, line: line)
+        if !isOn(row) { flipSwitch(row) }
+        XCTAssertTrue(waitUntil(timeout: .seconds(10)) { self.isOn(row) }, "the Astro switch is on", file: file, line: line)
+        guard closesSheet else { return }
+        let done = app.buttons["Done"]
+        var swipes = 0
+        while !(done.exists && done.isHittable) && swipes < 8 {
+            app.swipeUp()
+            swipes += 1
+        }
+        done.tap()
+        XCTAssertTrue(
+            element(app, containing: "Astro frames").waitForExistence(timeout: 10), "the Astro card", file: file, line: line)
+    }
+
     /// Interval shooting from the drive strip, in full auto (manual controls off): its sheet, the
     /// Interval card, the shutter starting and stopping the series, and the dimmed screen.
     @MainActor
@@ -2381,8 +2427,15 @@ final class NopeAppUITests: XCTestCase {
         let start = app.buttons["Start"]
         XCTAssertTrue(start.waitForExistence(timeout: 10))
         XCTAssertTrue(element(app, containing: "Each photo is taken in full auto").exists)
-        try audit(app)
-        app.buttons["Done"].tap()
+        // As for the other form screens at the default size, the iOS 27.2 Simulator reports form
+        // text as "partially unsupported" Dynamic Type; the form is audited at the largest size
+        // in testIntervalSheetAtTheLargestTextSizeAndRightToLeft.
+        try audit(app, checksDynamicType: false)
+        let done = app.buttons["Done"]
+        for _ in 0..<8 where !done.exists || !done.isHittable {
+            app.collectionViews.firstMatch.swipeUp()
+        }
+        done.tap()
         XCTAssertTrue(app.buttons["Interval Settings"].waitForExistence(timeout: 5))
         let shutter = app.buttons["Take Photo"]
         XCTAssertEqual(shutter.value as? String, "Interval shooting. Press to start the series.")
@@ -2403,8 +2456,11 @@ final class NopeAppUITests: XCTestCase {
         for arguments in [Self.largestTextSize, Self.rightToLeft] {
             let app = launch("noRAW", extraArguments: arguments)
             chooseDrive(app, "Interval Shooting")
-            XCTAssertTrue(app.buttons["Start"].waitForExistence(timeout: 10))
-            try audit(app)
+            // Start may be below the window at the largest text size (issue #213's rows).
+            XCTAssertTrue(app.navigationBars["Interval Shooting"].waitForExistence(timeout: 10))
+            // Right to left is at the default size, where the Simulator reports form text as
+            // "partially unsupported" Dynamic Type (see testIntervalShootingFromTheDriveMenuInFullAuto).
+            try audit(app, checksDynamicType: arguments == Self.largestTextSize)
             app.terminate()
         }
     }

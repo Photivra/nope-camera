@@ -177,7 +177,7 @@ struct AstroRun: Equatable {
 /// docs/design/BURST.md, 5.3): one case per state that has a card. Single has none, and Timer
 /// has none while idle: the shutter shows the delay, and the strip names the mode.
 ///
-/// It is plain data worked out from the camera's state (``resolve(mode:countdownRemaining:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``),
+/// It is plain data worked out from the camera's state (``resolve(mode:countdownRemaining:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``),
 /// so which card shows is tested without drawing.
 enum ModeCardState: Equatable {
     /// The self-timer counts down: "Photo in 3s" and Cancel Timer.
@@ -203,15 +203,21 @@ enum ModeCardState: Equatable {
     case burstEnded(BurstResult)
 
     /// Interval is chosen and no series runs: "Every 10 seconds, 10 photos", or "Every 10
-    /// seconds, for 1 hour, 30 minutes". The whole card is the button Interval Settings.
-    case intervalIdle(IntervalSettings)
+    /// seconds, for 1 hour, 30 minutes". The whole card is the button Interval Settings. After a
+    /// series that missed photos or stopped for the battery or the storage, its second line says
+    /// so until the next action (issue #213).
+    case intervalIdle(IntervalSettings, ended: IntervalResult?)
+
+    /// An interval series' start delay counts down (issue #213): "Photo in 3s", in place of its
+    /// progress, and Stop.
+    case intervalCountdown(remaining: Int)
 
     /// An interval series runs or is paused: the count, or for a series that stops after a time
     /// the count and the time left, a progress bar and Stop.
     case intervalRunning(IntervalProgress)
 
     /// Astro is on and ready: the frames and the estimate. The whole card is the button Astro
-    /// Settings.
+    /// Settings, which opens Interval Shooting with Astro's settings (issue #214).
     case astroReady(frameCount: Int, startDelay: SelfTimerDelay, estimate: AstroEstimate?)
 
     /// Astro's frames run or are paused: the frame, a progress bar and Stop Frames.
@@ -224,7 +230,9 @@ enum ModeCardState: Equatable {
     /// depends on bringing the controls back.
     var isRunning: Bool {
         switch self {
-        case .timerCountdown, .astroCountdown, .burstRunning, .burstSaving, .intervalRunning, .astroRunning: true
+        case .timerCountdown, .astroCountdown, .burstRunning, .burstSaving, .intervalCountdown, .intervalRunning,
+            .astroRunning:
+            true
         case .burstIdle, .burstEnded, .intervalIdle, .astroReady: false
         case .bracket(let bracket): bracket.isRunning
         }
@@ -242,6 +250,7 @@ enum ModeCardState: Equatable {
     ///   - burstSpeed: The speed a burst on the selected lens uses, for the idle card.
     ///   - intervalProgress: The running interval series, or `nil`.
     ///   - intervalSettings: The next interval series.
+    ///   - endedInterval: A series whose end message still shows, or `nil`.
     ///   - isAstroOn: Whether Astro is on.
     ///   - astroRun: Astro's running frames, or `nil`.
     ///   - astroStartDelay: Astro's start delay.
@@ -251,10 +260,14 @@ enum ModeCardState: Equatable {
     static func resolve(
         mode: DriveMode, countdownRemaining: Int?, burst: BurstProgress?, endedBurst: BurstResult?,
         burstSpeed: BurstSpeed = .fast, intervalProgress: IntervalProgress?,
-        intervalSettings: IntervalSettings, isAstroOn: Bool, astroRun: AstroRun?,
+        intervalSettings: IntervalSettings, endedInterval: IntervalResult? = nil, isAstroOn: Bool, astroRun: AstroRun?,
         astroStartDelay: SelfTimerDelay, astroEstimate: AstroEstimate?, showsControls: Bool
     ) -> ModeCardState? {
-        if let intervalProgress { return .intervalRunning(intervalProgress) }
+        if let intervalProgress {
+            // The series' start delay is the self-timer's countdown (issue #213).
+            if let countdownRemaining { return .intervalCountdown(remaining: countdownRemaining) }
+            return .intervalRunning(intervalProgress)
+        }
         // After a pause, Astro runs its start delay again; the card keeps the run's progress.
         if let astroRun { return .astroRunning(astroRun) }
         if let countdownRemaining {
@@ -268,7 +281,7 @@ enum ModeCardState: Equatable {
             return .astroReady(frameCount: astroEstimate?.frameCount ?? 0, startDelay: astroStartDelay, estimate: astroEstimate)
         }
         switch mode {
-        case .interval: return .intervalIdle(intervalSettings)
+        case .interval: return .intervalIdle(intervalSettings, ended: endedInterval)
         case .burst: return endedBurst.map { .burstEnded($0) } ?? .burstIdle(burstSpeed)
         case .single, .timer: return nil
         }
@@ -283,17 +296,19 @@ enum ModeCardState: Equatable {
         result.hasSummary || DriveText.endMessage(result) != nil
     }
 
-    /// The card for the camera model's state, or `nil` (see ``resolve(mode:countdownRemaining:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``).
+    /// The card for the camera model's state, or `nil` (see ``resolve(mode:countdownRemaining:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``).
     ///
     /// - Parameters:
     ///   - model: The camera model.
     ///   - endedBurst: A burst whose summary or end message still shows, or `nil`.
     ///   - showsControls: Whether the controls are shown.
     ///   - savedBracket: The card of the last bracket saved, shown until the next action, or `nil`.
+    ///   - endedInterval: An interval series whose end message still shows, or `nil`.
     /// - Returns: The card, or `nil`.
     @MainActor
     static func current(
-        _ model: CameraModel, endedBurst: BurstResult?, showsControls: Bool, savedBracket: BracketCardState? = nil
+        _ model: CameraModel, endedBurst: BurstResult?, showsControls: Bool, savedBracket: BracketCardState? = nil,
+        endedInterval: IntervalResult? = nil
     ) -> ModeCardState? {
         // A bracket's card, unless a series runs (a series started by Siri while a bracket is on).
         if model.manual.intervalProgress == nil, model.astro.progress == nil, model.drive.burstProgress == nil,
@@ -309,7 +324,8 @@ enum ModeCardState: Equatable {
         let ready = resolve(
             mode: model.drive.mode, countdownRemaining: model.drive.countdown.remainingSeconds,
             burst: model.drive.burstProgress, endedBurst: endedBurst, burstSpeed: model.burstSpeed,
-            intervalProgress: model.manual.intervalProgress, intervalSettings: model.manual.interval, isAstroOn: astro.isOn, astroRun: run,
+            intervalProgress: model.manual.intervalProgress, intervalSettings: model.manual.interval,
+            endedInterval: endedInterval, isAstroOn: astro.isOn, astroRun: run,
             astroStartDelay: astro.startDelay, astroEstimate: estimate, showsControls: showsControls)
         // The frame count is Astro's own, whether or not the camera can estimate the run yet.
         if case .astroReady(_, let delay, let estimate) = ready {
@@ -453,6 +469,7 @@ enum ModeCardText {
         _ progress: IntervalProgress, at now: ContinuousClock.Instant, width: Duration.UnitsFormatStyle.UnitWidth = .abbreviated
     ) -> String {
         let left = timeLeftDuration(progress.secondsLeft(at: now) ?? 0, width: width)
+        if progress.missed > 0 { return intervalTimeProgressWithMissed(progress, left: left) }
         if progress.isPaused {
             return String(
                 localized: "Paused: \(progress.taken) photos taken · \(left) left", bundle: .module,
@@ -461,6 +478,24 @@ enum ModeCardText {
         return String(
             localized: "\(progress.taken) photos taken · \(left) left", bundle: .module,
             comment: "Interval shooting progress for a series that stops after a time: how many photos are taken so far, and the time left. The number is a count of photos; the placeholder is the time left, such as \"1 hr, 12 min\", formatted by the system.")
+    }
+
+    /// "12 photos taken, 1 missed · 1 hr, 12 min left", or paused: a series that stops after a
+    /// time with photos missed (issue #213, the pattern of string 319).
+    ///
+    /// - Parameters:
+    ///   - progress: The series' progress, with photos missed.
+    ///   - left: The time left, formatted.
+    private static func intervalTimeProgressWithMissed(_ progress: IntervalProgress, left: String) -> String {
+        if progress.isPaused {
+            return String(
+                localized: "Paused: \(progress.taken) photos taken, \(progress.missed) missed · \(left) left", table: "Honesty",
+                bundle: .module,
+                comment: "Interval card for a series that stops after a time, paused (the camera is paused or nope. is in the background), when photos were missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The numbers are the photos taken and the photos missed; the placeholder is the time left, such as \"1 hr, 12 min\", formatted by the system. Keep \"nope.\" unchanged. Must not claim more than the English.")
+        }
+        return String(
+            localized: "\(progress.taken) photos taken, \(progress.missed) missed · \(left) left", table: "Honesty", bundle: .module,
+            comment: "Interval card for a series that stops after a time, when photos were missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The numbers are the photos taken and the photos missed; the placeholder is the time left, such as \"1 hr, 12 min\", formatted by the system. Must not claim more than the English.")
     }
 
     /// "Ends at 9:41 PM", or with the day when the series ends on another day: "Ends at Tue 9:41
@@ -483,15 +518,59 @@ enum ModeCardText {
         Text("Interval Settings", bundle: .module, comment: "Action of the interval pill on the camera: opens the time between photos and the number of photos.")
     }
 
-    /// "3 of 10 photos taken", or "Paused: 3 of 10 photos taken".
+    /// "3 of 10 photos taken", or "Paused: 3 of 10 photos taken"; with photos missed (issue
+    /// #213), "3 of 10 photos taken, 1 missed" (string 319).
     ///
     /// - Parameter progress: The series' progress.
     static func intervalProgress(_ progress: IntervalProgress) -> Text {
         let total = progress.total ?? progress.taken
+        if progress.missed > 0 { return intervalProgressWithMissed(progress, total: total) }
         return if progress.isPaused {
             Text("Paused: \(progress.taken) of \(total) photos taken", bundle: .module, comment: "Interval shooting progress while the series is paused because the camera is paused (for example by a call) or nope. is in the background: it continues when the camera is back. Both numbers are counts of photos; the second is at least 2. Keep \"nope.\" unchanged.")
         } else {
             Text("\(progress.taken) of \(total) photos taken", bundle: .module, comment: "Interval shooting progress: how many photos of the series are taken so far. Both numbers are counts of photos; the second is at least 2.")
+        }
+    }
+
+    /// "3 of 10 photos taken, 1 missed", or paused (string 319).
+    ///
+    /// - Parameters:
+    ///   - progress: The series' progress, with photos missed.
+    ///   - total: The photos in the series.
+    private static func intervalProgressWithMissed(_ progress: IntervalProgress, total: Int) -> Text {
+        if progress.isPaused {
+            Text(
+                "Paused: \(progress.taken) of \(total) photos taken, \(progress.missed) missed", tableName: "Honesty", bundle: .module,
+                comment: "Interval card on the camera while a series is paused (the camera is paused or nope. is in the background), when photos were missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The first two numbers are the photos taken of the series' photos; the third is the photos missed. Keep \"nope.\" unchanged. Must not claim more than the English.")
+        } else {
+            Text(
+                "\(progress.taken) of \(total) photos taken, \(progress.missed) missed", tableName: "Honesty", bundle: .module,
+                comment: "Interval card on the camera while a series runs, when photos were missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The first two numbers are the photos taken of the series' photos; the third is the photos missed. Must not claim more than the English.")
+        }
+    }
+
+    /// What to say when an interval series ends with photos missed, or stops for the battery or
+    /// the storage (strings 320 and 321), or `nil`: a series that finished with none missed, or
+    /// that the person, the camera or a failed photo stopped, is reported as before.
+    ///
+    /// - Parameter result: How the series ended.
+    static func intervalEndMessage(_ result: IntervalResult) -> String? {
+        switch result.end {
+        case .finished where result.missed > 0:
+            String(
+                localized: "Interval series finished. Photos saved: \(result.taken). Missed: \(result.missed).", table: "Honesty",
+                bundle: .module,
+                comment: "Interval card and VoiceOver announcement when a series ends with photos missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The first number is the photos saved, the second the photos missed. Must not claim more than the English.")
+        case .finished, .stopped:
+            nil
+        case .batteryLow:
+            String(
+                localized: "Interval series stopped: the battery is low. Photos saved: \(result.taken)", table: "Honesty", bundle: .module,
+                comment: "Interval card and VoiceOver announcement when a series stops before a photo because the battery is nearly empty and not charging (Stop When Battery Is Low). The number is how many photos were saved. Must not claim more than the English.")
+        case .storageFull:
+            String(
+                localized: "Interval series stopped: storage is full. Photos saved: \(result.taken)", table: "Honesty", bundle: .module,
+                comment: "Interval card and VoiceOver announcement when a series stops before a photo that might not fit in the free storage (Check Storage Before Each Photo). The number is how many photos were saved. Must not claim more than the English.")
         }
     }
 
@@ -768,17 +847,18 @@ struct ModeCards: View {
     /// Whether the controls are shown (not clean view).
     let showsControls: Bool
 
-    /// Opens Interval Settings.
+    /// Opens Interval Settings, also from Astro's card: Astro's settings are in Interval Shooting
+    /// (issue #214).
     let openIntervalSettings: () -> Void
-
-    /// Opens Astro Settings.
-    let openAstroSettings: () -> Void
 
     /// Opens Bracket Settings.
     let openBracketSettings: () -> Void
 
     /// A burst whose summary or end message the card shows until the next action.
     @State private var endedBurst: BurstResult?
+
+    /// An interval series whose end message the card shows until the next action (issue #213).
+    @State private var endedInterval: IntervalResult?
 
     /// The last bracket saved, whose card shows until the next action.
     @State private var savedBracket: BracketCardState?
@@ -793,22 +873,21 @@ struct ModeCards: View {
     ///   - model: The camera model.
     ///   - showsControls: Whether the controls are shown.
     ///   - openIntervalSettings: Opens Interval Settings.
-    ///   - openAstroSettings: Opens Astro Settings.
     ///   - openBracketSettings: Opens Bracket Settings.
     init(
         model: CameraModel, showsControls: Bool, openIntervalSettings: @escaping () -> Void,
-        openAstroSettings: @escaping () -> Void, openBracketSettings: @escaping () -> Void = {}
+        openBracketSettings: @escaping () -> Void = {}
     ) {
         self.model = model
         self.showsControls = showsControls
         self.openIntervalSettings = openIntervalSettings
-        self.openAstroSettings = openAstroSettings
         self.openBracketSettings = openBracketSettings
     }
 
     /// The card for now.
     private var state: ModeCardState? {
-        ModeCardState.current(model, endedBurst: endedBurst, showsControls: showsControls, savedBracket: savedBracket)
+        ModeCardState.current(
+            model, endedBurst: endedBurst, showsControls: showsControls, savedBracket: savedBracket, endedInterval: endedInterval)
     }
 
     /// The card, or nothing.
@@ -851,6 +930,17 @@ struct ModeCards: View {
         .onChange(of: model.manual.intervalProgress?.isBehindSchedule == true) { _, isBehind in
             if isBehind { AccessibilityNotification.Announcement(ModeCardText.behindScheduleString).post() }
         }
+        // A series that missed photos, or stopped for the battery or the storage, says so on its
+        // card until the next action, and VoiceOver hears it once (issue #213).
+        .onChange(of: model.manual.lastIntervalResult) { _, result in
+            let message = result.flatMap(ModeCardText.intervalEndMessage)
+            endedInterval = message == nil ? nil : result
+            if let message { AccessibilityNotification.Announcement(message).post() }
+        }
+        .onChange(of: model.drive.mode) { endedInterval = nil }
+        .onChange(of: model.selectedLensID) { endedInterval = nil }
+        .onChange(of: model.astro.isOn) { endedInterval = nil }
+        .onChange(of: model.manual.interval) { endedInterval = nil }
     }
 
     /// One state's card.
@@ -897,10 +987,15 @@ struct ModeCards: View {
             ) {
                 stopButton(ModeCardText.startBurst, isDestructive: false) { send(.drive(.startBurst)) }
             }
-        case .intervalIdle(let settings):
+        case .intervalIdle(let settings, let ended):
             SettingsCard(
-                title: ModeCardText.intervalSummary(settings), detail: ModeCardText.intervalIdleDetail(settings),
+                title: ModeCardText.intervalSummary(settings),
+                detail: ended.flatMap(ModeCardText.intervalEndMessage) ?? ModeCardText.intervalIdleDetail(settings),
                 name: ModeCardText.intervalSettings, action: openIntervalSettings)
+        case .intervalCountdown(let remaining):
+            ModeCard(title: ModeCardText.photoIn(remaining)) {
+                stopButton(ModeCardText.stopInterval) { send(.manual(.stopInterval)) }
+            }
         case .intervalRunning(let progress) where progress.isTimed:
             IntervalTimeCard(progress: progress, nextPhoto: NextPhotoTiming(progress), clock: model.clock) {
                 stopButton(ModeCardText.stopInterval) { send(.manual(.stopInterval)) }
@@ -917,7 +1012,7 @@ struct ModeCards: View {
             SettingsCard(
                 title: ModeCardText.astroFrames(frameCount),
                 detail: ModeCardText.astroSummary(startDelay: startDelay, estimate: estimate), name: AstroText.settings,
-                action: openAstroSettings)
+                action: openIntervalSettings)
         case .astroRunning(let run):
             ModeCard(
                 title: ModeCardText.astroProgress(run),

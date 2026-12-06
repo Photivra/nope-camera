@@ -26,7 +26,7 @@ signed with Content Credentials when signing is on.
 
 | Module | Holds | May import |
 |---|---|---|
-| `NopeCore` | `CameraModel` (the state machine), `CameraState`, `SessionStatus`, `CaptureStatus`, `CameraIntent`, `DeviceCapabilities`, `Lens`, `CaptureFormat` (RAW or the labeled fallback), `CapturedPhoto`, `CaptureEvent`, the `CaptureBackend` and `CameraPreviewSource` protocols, `SimulatedCaptureBackend`; the settings (`SaveSettings`, `MetadataSettings`); the metadata allowlist (`MetadataPlan`, `MetadataField`, `MetadataAllowlist`), the project's own tag reader (`MetadataFileReader`: TIFF/DNG, JPEG, HEIF, XMP) and `MetadataVerifier`; the save pipeline `PhotoSaver` and its protocols (`PhotoDeveloping`, `PhotoSigning`, `MetadataReading`, `PhotoLibrary`), and the manual controls: `ManualControlsModel`, `ManualControlIntent`, `ManualCapabilities`, `ControlScale`, `ManualSettings`, `DeviceControls` and the `ManualCaptureBackend` protocol, the full-auto aids (`AutoControlIntent`, `FastShutter`, `FocusTarget`, `FramePoint`, `AssistSettings`, and the internal `AutoShutter` and `CloseUpDetector` rules), and the settings model `NopeSettings` (which stores `SaveSettings`) with `LockedMetadataItem`; the drive modes (`DriveModel`, `DriveMode`, `DriveIntent`, the self-timer `Countdown`, bursts), the astro helper (`AstroModel`, `AstroIntent`, `AstroExposure`, `AstroEstimate`), the Siri and Shortcuts requests (`ShortcutInbox`, `ShortcutRequest`, `PhotoShortcut`, `BracketShortcut`, `IntervalShortcut`, `ShortcutOutcome`, `CameraUnavailability`), the Apple Watch messages and both ends of their protocol (`WatchCommand`, `PhoneUpdate`, `WatchStatus`, `WatchResult`, `WatchMessageCoding`, `WatchCommandServer` with the `WatchLink` protocol, `WatchRemote` with the `PhoneLink` protocol), the storage and battery warnings (`DeviceStatus`, `DeviceStatusReading`, `PhotoSizeEstimate`) and `SeriesScreenKeeper` with the `ScreenControlling` protocol, and the Live Activity (`LiveActivityCoordinator`, `LiveActivityContent`, the `LiveActivityPresenting` and `BackgroundTimeRequesting` protocols) | Foundation |
+| `NopeCore` | `CameraModel` (the state machine), `CameraState`, `SessionStatus`, `CaptureStatus`, `CameraIntent`, `DeviceCapabilities`, `Lens`, `CaptureFormat` (RAW or the labeled fallback), `CapturedPhoto`, `CaptureEvent`, the `CaptureBackend` and `CameraPreviewSource` protocols, `SimulatedCaptureBackend`; the settings (`SaveSettings`, `MetadataSettings`); the metadata allowlist (`MetadataPlan`, `MetadataField`, `MetadataAllowlist`), the project's own tag reader (`MetadataFileReader`: TIFF/DNG, JPEG, HEIF, XMP) and `MetadataVerifier`; the save pipeline `PhotoSaver` and its protocols (`PhotoDeveloping`, `PhotoSigning`, `MetadataReading`, `PhotoLibrary`), and the manual controls: `ManualControlsModel`, `ManualControlIntent`, `ManualCapabilities`, `ControlScale`, `ManualSettings`, `DeviceControls` and the `ManualCaptureBackend` protocol, the full-auto aids (`AutoControlIntent`, `FastShutter`, `FocusTarget`, `FramePoint`, `AssistSettings`, and the internal `AutoShutter` and `CloseUpDetector` rules), and the settings model `NopeSettings` (which stores `SaveSettings`) with `LockedMetadataItem`; the drive modes (`DriveModel`, `DriveMode`, `DriveIntent`, the self-timer `Countdown`, bursts), the astro helper (`AstroModel`, `AstroIntent`, `AstroExposure`, `AstroEstimate`), the Siri and Shortcuts requests (`ShortcutInbox`, `ShortcutRequest`, `PhotoShortcut`, `BracketShortcut`, `IntervalShortcut`, `ShortcutOutcome`, `CameraUnavailability`), the Apple Watch messages and both ends of their protocol (`WatchCommand`, `PhoneUpdate`, `WatchStatus`, `WatchResult`, `WatchMessageCoding`, `WatchCommandServer` with the `WatchLink` protocol, `WatchRemote` with the `PhoneLink` protocol), the storage and battery warnings (`DeviceStatus`, `DeviceStatusReading`, `PhotoSizeEstimate`, `SeriesGuard`) and `SeriesScreenKeeper` with the `ScreenControlling` protocol, and the Live Activity (`LiveActivityCoordinator`, `LiveActivityContent`, the `LiveActivityPresenting` and `BackgroundTimeRequesting` protocols) | Foundation |
 | `NopeCapture` | AVFoundation and PhotoKit adapters: `AVFoundationCaptureBackend` (writes each file with allowlisted metadata), `PhotoKitLibrary` (add-only saving) and the camera permission adapter | `NopeCore`, AVFoundation, Photos |
 | `NopeDevelop` | RAW development and encoding: `RAWDeveloper` (Core Image, system encoders, `EncodingSettings`) and `ImageIOReadBack` | `NopeCore`, Core Image, ImageIO |
 | `NopeSigning` | C2PA signing. Now: `ContentCredentialsSigner` (implements `PhotoSigning`), a new Secure Enclave key and self-issued certificate for every file, fully offline | `NopeCore`, CryptoKit, Security, C2PA, X509 and SwiftASN1 (swift-certificates, for the certificate) |
@@ -253,10 +253,23 @@ when the camera opens and when the option changes.
   camera is paused (`seriesShouldPause`, the same rule as an astro run) the photo waits and the
   series is marked paused (`IntervalProgress.isPaused`); it also waits while another photo is
   being taken or saved. A photo cut short by a pause is taken again, also when its error arrives
-  before the pause (`failureWasAPause()` waits `CameraModel.pauseAfterErrorSeconds` for it); any
+  before the pause (`failureWasAPause()` waits `CameraModel.pauseAfterErrorSeconds` for it), or,
+  with `IntervalSettings.retakesInterruptedPhotos` off, counted as missed
+  (`IntervalProgress.missed`) and keeps its place in the schedule; any
   other failure ends the series, as stopped, also when it fails at or after a timed series' end
   (issue #105). A series doesn't start while Astro is on or the self-timer or a burst runs
   (`CameraModel.intervalBlocker`).
+- **Options** (issue #213, `IntervalSettings`, stored in presets): a start delay
+  (`startDelay`) counts down with the self-timer's `Countdown` before the first photo and again
+  after a pause, and a timed series' time starts at the first photo, after it
+  (`ManualControlsModel.beginIntervalTime()`); leaving the app during it pauses the series, and
+  Stop cancels it. Before each photo `SeriesGuard` tests the battery (`stopsOnLowBattery`, at
+  `AstroModel.stopBatteryLevel` and not charging) and the storage (`checksStorage`, the upper
+  `PhotoSizeEstimate`), and ends the series as `IntervalEnd.batteryLow` or `.storageFull`; an
+  unknown status (the Lock Screen camera) never stops it. `IntervalEstimate`
+  (`CameraModel.intervalEstimate`) gives the sheet's bounds: the least time, the most photos and
+  storage, and the photos that fit now. `ManualControlsModel.lastIntervalResult` holds how the
+  last series ended, with its photos taken and missed.
 - **Start to start** (issue #123, owner decision): each photo starts one interval after the last
   one really started (`takeIntervalPhoto()` returns the moment, after any wait for the camera),
   measured on the monotonic clock; the series waits on `CameraModel.clock` until then. A photo
@@ -402,8 +415,10 @@ Q, the Control Center and Lock Screen control, Siri and Shortcuts, all through
 turned on is recorded in the shared store (`NopeSettings.isNightModeFromAstro`, under a key outside
 the settings prefix, so presets and the Lock Screen snapshot never carry it), so a change from
 another process clears it; applying a preset or snapshot clears it. The helper
-alone (`CameraIntent.astro`, as a preset turns it on) never changes night mode. `NopeUI` shows it as the Astro word of the drive strip
-with its mode card and an Astro Settings sheet, and keeps the screen awake and dimmed while frames run
+alone (`CameraIntent.astro`, as a preset turns it on) never changes night mode. `NopeUI` shows it as the Astro switch at the head of Interval
+Shooting (issue #214), which replaces the interval rows with Astro's settings (`AstroSections`)
+while it is on, with its mode card, and the drive strip shows Interval selected
+(`DriveModeVisibility.current()`); Astro is not a shooting mode of its own. It keeps the screen awake and dimmed while frames run
 (`SeriesScreenKeeper`).
 
 ### Storage and battery

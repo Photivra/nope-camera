@@ -97,6 +97,22 @@
       "comment" : "When Sharing choice and the row's value: Share… in nope. asks each time whether to share the file as saved or a copy without optional details (issue #132). Draft wording for the string review.",
       "extractionState" : "manual"
     },
+    "Astro can be turned off when the frames end." : {
+      "comment" : "Shown under the disabled Astro switch of Interval Shooting while the night sky helper counts down or takes its frames (issue #214). Astro is the helper's name on the camera.",
+      "extractionState" : "manual"
+    },
+    "Astro can be turned on when the series ends." : {
+      "comment" : "Shown under the disabled Astro switch of Interval Shooting while an interval series runs (issue #214). Astro is the night sky helper's name on the camera.",
+      "extractionState" : "manual"
+    },
+    "Astro isn't available on this lens." : {
+      "comment" : "Shown under the disabled Astro switch of Interval Shooting when the selected lens can't be used for the night sky helper (issue #214). Astro is the helper's name on the camera.",
+      "extractionState" : "manual"
+    },
+    "Astro starts from the shutter button." : {
+      "comment" : "Interval Shooting while its Astro switch is on, where the Start button is otherwise: the night sky helper's frames start when the shutter button is pressed. Astro is the helper's name on the camera.",
+      "extractionState" : "manual"
+    },
     "Auto and manual" : {
       "comment" : "Title of page 6 of the how-to-use guide: full auto and the manual controls. A heading.",
       "extractionState" : "manual"
@@ -257,6 +273,10 @@
       "comment" : "Button beside the Night Mode search field: ends the search and closes the keyboard. Use the word iOS shows beside its own search fields (issue #88).",
       "extractionState" : "manual"
     },
+    "Check Storage Before Each Photo" : {
+      "comment" : "Switch in Interval Shooting: the series stops before a photo that might not fit in the free storage (issue #213).",
+      "extractionState" : "manual"
+    },
     "Choose one to continue." : {
       "comment" : "Under the dimmed Continue button of the share step before an option is chosen, and its VoiceOver hint (issue #132, string 240).",
       "extractionState" : "manual"
@@ -279,6 +299,10 @@
     },
     "Continues when the camera is back" : {
       "comment" : "Focus bracket card while the series is paused: it goes on when the app is open and the camera runs again.",
+      "extractionState" : "manual"
+    },
+    "Counts down before the first photo, and again when a paused series continues." : {
+      "comment" : "Explanation under the Start Delay picker of Interval Shooting (issue #213).",
       "extractionState" : "manual"
     },
     "Darkest First" : {
@@ -317,6 +341,10 @@
         }
       }
     },
+    "During the Series" : {
+      "comment" : "Section header in Interval Shooting: the options a series checks while it runs (issue #213).",
+      "extractionState" : "manual"
+    },
     "Guide: Hide the Controls" : {
       "comment" : "Title of page 5 of the how-to-use guide: hiding the camera's controls so only the picture and the shutter show. A heading. Use the same word for the controls as in Hide Controls and Show Controls.",
       "extractionState" : "manual",
@@ -325,6 +353,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hide the Controls"
+          }
+        }
+      }
+    },
+    "In This Sheet" : {
+      "comment" : "Section header in Interval Shooting: options that change only what the sheet shows, such as the estimate (issue #213).",
+      "extractionState" : "manual"
+    },
+    "Interval start delay: Off" : {
+      "comment" : "Choice of the Start Delay picker of Interval Shooting: no countdown before the first photo (issue #213).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
+    "Interval: Start Delay" : {
+      "comment" : "Picker in Interval Shooting: a countdown before the first photo of a series, and again when a paused series continues, so touching the phone doesn't shake the photo (issue #213). The same label as the night sky helper's start delay.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start Delay"
           }
         }
       }
@@ -365,12 +421,20 @@
         }
       }
     },
+    "Long exposures for the night sky, taken back to back." : {
+      "comment" : "Explanation of the Astro switch in Interval Shooting: the night sky helper takes long exposures one after another (issue #214). Astro is the helper's name on the camera.",
+      "extractionState" : "manual"
+    },
     "Making the Preview" : {
       "comment" : "Timing in the photo details: making the small preview picture inside the RAW file that file browsers show, and placing it in the file.",
       "extractionState" : "manual"
     },
     "Opens Shutter Sound in Settings." : {
       "comment" : "VoiceOver hint of the Shutter Sound row on the Accessibility page: choosing it shows the Shutter Sound switch in Settings › Camera (issue #128). Shutter Sound and Settings are names in the app; use their translations.",
+      "extractionState" : "manual"
+    },
+    "Retake Interrupted Photos" : {
+      "comment" : "Switch in Interval Shooting: a photo cut short by a pause is taken again when the series continues (issue #213).",
       "extractionState" : "manual"
     },
     "Search keywords: Neutral File Names" : {
@@ -433,6 +497,10 @@
       "comment" : "Button in the Last Photo viewer that shares the photo shown, as the When Sharing setting says (issue #132, string 104).",
       "extractionState" : "manual"
     },
+    "Show Estimate" : {
+      "comment" : "Switch in Interval Shooting: shows the line with the series' time and the storage it can need (issue #213).",
+      "extractionState" : "manual"
+    },
     "Shutter Sound" : {
       "comment" : "Switch in Settings › Camera, its Voice Control name, and the row on the Accessibility page that opens it: whether iOS plays its shutter sound for each photo (issue #128).",
       "extractionState" : "manual"
@@ -473,8 +541,16 @@
         }
       }
     },
+    "Stop When Battery Is Low" : {
+      "comment" : "Switch in Interval Shooting: the series stops before the next photo when the battery is nearly empty and not charging (issue #213).",
+      "extractionState" : "manual"
+    },
     "Swipe down on the picture, or on the empty space below it, to hide everything except the shutter. Swipe up to bring the controls back. While the controls are hidden, the status bar is hidden too. Hide Controls in the Quick Menu and the Show Controls button do the same. Warnings about the photo always show. With VoiceOver or Switch Control, use the Hide Controls and Show Controls buttons." : {
       "comment" : "Page 5 of the how-to-use guide. Hide Controls is the Quick Menu's tile and Show Controls the button that replaces Last Photo while the controls are hidden: use the same translations. The status bar is the system's time and battery at the top of the screen. VoiceOver and Switch Control are Apple's names: use their names in the language's iOS.",
+      "extractionState" : "manual"
+    },
+    "Takes photos at a set interval, as a series. Includes Astro." : {
+      "comment" : "Shooting Modes page in Settings: what the Interval mode does, on a device that offers Astro, the night sky helper, which is a switch in Interval Shooting: hiding Interval hides Astro too (issues #172, #214). Astro is the helper's name on the camera.",
       "extractionState" : "manual"
     },
     "Tap Q to open the Quick Menu. Its last tile, Appearance, changes the app's colors. Everything else is in Settings." : {
@@ -3665,10 +3741,6 @@
       "comment" : "White balance preset for incandescent (tungsten) light.",
       "extractionState" : "manual"
     },
-    "Turn off Astro to start interval shooting." : {
-      "comment" : "Shown under the disabled Start button of interval shooting while the night sky helper is on. Astro is the helper's name on the camera.",
-      "extractionState" : "manual"
-    },
     "Turn Off Close-Up" : {
       "comment" : "Action of the Close-Up pill on the camera: lets autofocus focus at any distance again.",
       "extractionState" : "manual"
@@ -4721,10 +4793,6 @@
     },
     "Takes photos at a set interval, as a series." : {
       "comment" : "Shooting Modes page in Settings: what the Interval mode does (issue #172).",
-      "extractionState" : "manual"
-    },
-    "Long exposures for the night sky." : {
-      "comment" : "Shooting Modes page in Settings: what the Astro mode does, the helper for night sky photos (issue #172).",
       "extractionState" : "manual"
     },
     "Always Shown" : {

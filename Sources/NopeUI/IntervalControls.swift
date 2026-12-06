@@ -1,10 +1,10 @@
 import NopeCore
 import SwiftUI
 
-/// The interval, and the number of photos or the time, of interval shooting (issue #48), with
-/// Start or Stop: one section, shown in Interval Settings (``IntervalSheet``). The drive strip
-/// and its card are the one home of Interval; Pro Tools has no Interval section
-/// (docs/design/BUILD-SPEC.md, 3.4).
+/// The interval, and the number of photos or the time, of interval shooting (issue #48), with the
+/// start delay (issue #213), the estimate and Start or Stop: one section, shown in Interval
+/// Settings (``IntervalSheet``). The drive strip and its card are the one home of Interval; Pro
+/// Tools has no Interval section (docs/design/BUILD-SPEC.md, 3.4).
 ///
 /// A series works in full auto and with manual controls on; `NopeCore` holds the series
 /// (`ManualControlsModel.interval` and `ManualControlIntent.startInterval`).
@@ -31,31 +31,43 @@ struct IntervalSection: View {
     /// The settings in use.
     private var settings: IntervalSettings { manual.interval }
 
+    /// Whether a series runs: every row but Stop is disabled, so the options of a running series
+    /// don't change under it.
+    private var isRunning: Bool { manual.intervalProgress != nil }
+
     /// The pickers and the button, with the honesty footer.
     var body: some View {
         // No title row: the sheet's title says "Interval Shooting", and Stop After takes the row
         // the title had, so the form for a number of photos is no taller than before.
         Section {
-            Picker(selection: Binding(get: { settings.interval }, set: { send(.setInterval(settings.with(interval: $0))) })) {
-                // The listed values, plus the one in use when Siri, Shortcuts or a preset set
-                // another, so the picker never shows a blank selection.
-                ForEach(settings.intervalChoices, id: \.self) { seconds in
-                    Text(verbatim: Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated)))
-                        .tag(seconds)
+            Group {
+                Picker(selection: Binding(get: { settings.interval }, set: { send(.setInterval(settings.with(interval: $0))) })) {
+                    // The listed values, plus the one in use when Siri, Shortcuts or a preset set
+                    // another, so the picker never shows a blank selection.
+                    ForEach(settings.intervalChoices, id: \.self) { seconds in
+                        Text(verbatim: Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated)))
+                            .tag(seconds)
+                    }
+                } label: {
+                    Text("Interval", bundle: .module, comment: "Picker for the time between photos in interval shooting.")
+                        .nopeRowLabel()
                 }
-            } label: {
-                Text("Interval", bundle: .module, comment: "Picker for the time between photos in interval shooting.")
+                stopAfterPicker
+                switch settings.stopAfter {
+                case .numberOfPhotos: countPicker
+                case .time: timeRows
+                }
+                startDelayPicker
             }
-            stopAfterPicker
-            switch settings.stopAfter {
-            case .numberOfPhotos: countPicker
-            case .time: timeRows
+            .disabled(isRunning)
+            if settings.showsEstimate, let estimate = model.intervalEstimate {
+                IntervalEstimateLine(estimate: estimate, checksStorage: settings.checksStorage)
             }
             startOrStop
         } footer: {
             VStack(alignment: .leading, spacing: NopeSpace.xs) {
-                if manual.intervalProgress == nil, let blocker = model.intervalBlocker {
-                    Self.reason(blocker)
+                if manual.intervalProgress == nil, let blocker = model.intervalBlocker, let reason = Self.reason(blocker) {
+                    reason
                 }
                 Text(verbatim: Self.scheduleSentence(settings, shutterIsLonger: manual.isShutterLongerThanInterval))
                     .accessibilityIdentifier("IntervalSchedule")
@@ -88,8 +100,25 @@ struct IntervalSection: View {
             }
         } label: {
             Text("Stop After", bundle: .module, comment: "Picker for what ends an interval series: a number of photos, or a time.")
+                .nopeRowLabel()
         }
         .pickerStyle(.navigationLink)
+    }
+
+    /// Start Delay (issue #213; strings 307 and 309): Off, 3 or 10 seconds, on a page of its own
+    /// as Astro's start delay, with its explanation under the name.
+    private var startDelayPicker: some View {
+        Picker(selection: Binding(get: { settings.startDelay }, set: { send(.setInterval(settings.with(startDelay: $0))) })) {
+            IntervalOptionsText.noStartDelay.tag(SelfTimerDelay?.none)
+            ForEach(SelfTimerDelay.allCases, id: \.self) { delay in
+                Text(verbatim: DriveText.spokenSeconds(delay.seconds)).tag(SelfTimerDelay?.some(delay))
+            }
+        } label: {
+            SettingLabel(title: IntervalOptionsText.startDelay, explanation: IntervalOptionsText.startDelayExplanation)
+                .nopeRowLabel()
+        }
+        .pickerStyle(.navigationLink)
+        .accessibilityIdentifier("IntervalStartDelay")
     }
 
     /// The number of photos, for a series that stops after a number of photos.
@@ -100,6 +129,7 @@ struct IntervalSection: View {
             }
         } label: {
             Text("Photos", bundle: .module, comment: "Picker for how many photos an interval series takes.")
+                .nopeRowLabel()
         }
     }
 
@@ -115,6 +145,7 @@ struct IntervalSection: View {
             }
         } label: {
             Text("Hours", bundle: .module, comment: "Picker for the whole hours of the time an interval series runs before it stops.")
+                .nopeRowLabel()
         }
         Picker(
             selection: Binding(
@@ -126,6 +157,7 @@ struct IntervalSection: View {
             }
         } label: {
             Text("Minutes", bundle: .module, comment: "Picker for the minutes, past the whole hours, of the time an interval series runs before it stops.")
+                .nopeRowLabel()
         }
         if settings.isIntervalShorterThanTime {
             // A plain row rather than LabeledContent, whose label the audit found doesn't fully
@@ -206,14 +238,15 @@ struct IntervalSection: View {
         }
     }
 
-    /// Why Start is unavailable, said beside the disabled button.
+    /// Why Start is unavailable, said beside the disabled button, or `nil` while Astro is on:
+    /// Interval Shooting then shows Astro's settings, with no Start (issue #214).
     ///
     /// - Parameter blocker: Why a series can't start now.
-    /// - Returns: The sentence.
-    static func reason(_ blocker: IntervalBlocker) -> Text {
+    /// - Returns: The sentence, or `nil`.
+    static func reason(_ blocker: IntervalBlocker) -> Text? {
         switch blocker {
         case .astroIsOn:
-            Text("Turn off Astro to start interval shooting.", bundle: .module, comment: "Shown under the disabled Start button of interval shooting while the night sky helper is on. Astro is the helper's name on the camera.")
+            nil
         case .driveIsBusy:
             Text("Interval shooting can start when the self-timer or burst ends.", bundle: .module, comment: "Shown under the disabled Start button of interval shooting while the self-timer counts down or a burst runs.")
         case .intervalNotShorterThanTime:
@@ -229,28 +262,368 @@ struct IntervalSection: View {
     }
 }
 
-/// Interval Settings, opened from the selected Interval word of the drive strip and from the
-/// interval card (docs/design/BUILD-SPEC.md, 3.5): the series' interval, what ends it (a number
-/// of photos or a time), and Start. In the Interval drive mode the shutter starts the series too.
-struct IntervalSheet: View {
+/// The options a series checks while it runs (issue #213; docs/design/release-1.1.md, section
+/// 44): During the Series, with Stop When Battery Is Low and Check Storage Before Each Photo where
+/// the device's status can be read (not in the Lock Screen camera), and Retake Interrupted Photos;
+/// then In This Sheet, with Show Estimate. Each is a switch with its explanation under its name,
+/// disabled while a series runs.
+struct IntervalOptionsSections: View {
     /// The camera model.
     let model: CameraModel
 
-    /// Dismisses the sheet.
-    @Environment(\.dismiss) private var dismiss
-
-    /// Creates the sheet.
+    /// Creates the sections.
     ///
     /// - Parameter model: The camera model.
     init(model: CameraModel) {
         self.model = model
     }
 
+    /// The settings in use.
+    private var settings: IntervalSettings { model.manual.interval }
+
+    /// Whether the battery and the storage can be read (``DeviceStatus/canRead``): the two tests
+    /// and the estimate are offered only then (AGENTS.md, "Progressive enhancement").
+    private var canReadStatus: Bool { model.deviceStatus.canRead }
+
+    /// The two sections.
+    var body: some View {
+        Group {
+            Section {
+                if canReadStatus {
+                    toggle(
+                        \.stopsOnLowBattery, title: IntervalOptionsText.stopOnLowBattery,
+                        explanation: IntervalOptionsText.stopOnLowBatteryExplanation, id: "IntervalStopsOnLowBattery")
+                    toggle(
+                        \.checksStorage, title: IntervalOptionsText.checkStorage,
+                        explanation: IntervalOptionsText.checkStorageExplanation, id: "IntervalChecksStorage")
+                }
+                toggle(
+                    \.retakesInterruptedPhotos, title: IntervalOptionsText.retake,
+                    explanation: IntervalOptionsText.retakeExplanation, id: "IntervalRetakes")
+            } header: {
+                IntervalOptionsText.duringTheSeries
+            }
+            if canReadStatus {
+                Section {
+                    toggle(\.showsEstimate, title: IntervalOptionsText.showEstimate, explanation: nil, id: "IntervalShowsEstimate")
+                } header: {
+                    IntervalOptionsText.inThisSheet
+                }
+            }
+        }
+        .disabled(model.manual.intervalProgress != nil)
+    }
+
+    /// One option's switch.
+    ///
+    /// - Parameters:
+    ///   - option: The option.
+    ///   - title: Its name.
+    ///   - explanation: Its explanation, or `nil` for none.
+    ///   - id: Its accessibility identifier, for the UI tests.
+    @ViewBuilder
+    private func toggle(
+        _ option: WritableKeyPath<IntervalSettings, Bool>, title: Text, explanation: Text?, id: String
+    ) -> some View {
+        let isOn = Binding(
+            get: { settings[keyPath: option] },
+            set: { value in
+                var next = settings
+                next[keyPath: option] = value
+                send(.setInterval(next))
+            })
+        Group {
+            if let explanation {
+                ExplainedToggle(isOn: isOn, title: title, explanation: explanation)
+            } else {
+                Toggle(isOn: isOn) { title.nopeRowLabel() }
+            }
+        }
+        .accessibilityIdentifier(id)
+    }
+
+    /// Sends a manual intent.
+    ///
+    /// - Parameter intent: The intent.
+    private func send(_ intent: ManualControlIntent) {
+        let model = model
+        Task { await model.send(.manual(intent)) }
+    }
+}
+
+/// The estimate above Start (issue #213; strings 317 and 318): the least time a counted series
+/// runs, or the most photos a timed series takes, and the most storage it can need; when not every
+/// photo fits in the free storage now, a second sentence in the warning style, with its symbol.
+/// One element for VoiceOver.
+struct IntervalEstimateLine: View {
+    /// The estimate.
+    let estimate: IntervalEstimate
+
+    /// Whether the series stops before a photo that might not fit.
+    let checksStorage: Bool
+
+    /// Creates the line.
+    ///
+    /// - Parameters:
+    ///   - estimate: The estimate.
+    ///   - checksStorage: Whether the series checks the storage before each photo.
+    init(estimate: IntervalEstimate, checksStorage: Bool) {
+        self.estimate = estimate
+        self.checksStorage = checksStorage
+    }
+
+    /// The line.
+    var body: some View {
+        VStack(alignment: .leading, spacing: NopeSpace.xxs) {
+            Text(verbatim: IntervalOptionsText.estimate(estimate))
+                .fixedSize(horizontal: false, vertical: true)
+            if !estimate.fits {
+                Label {
+                    Text(verbatim: IntervalOptionsText.photosThatFit(estimate.photosThatFit, checksStorage: checksStorage))
+                        .fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                }
+            }
+        }
+        .font(.footnote)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("IntervalEstimate")
+    }
+}
+
+/// The words of Interval's options (issue #213; docs/design/release-1.1.md, section 49, strings
+/// 307 to 318). The claims of what the options do are in the Honesty table.
+@MainActor
+enum IntervalOptionsText {
+    /// "Start Delay" (string 307), the label Astro's settings use.
+    static var startDelay: Text {
+        Text(String(localized: "Interval: Start Delay", defaultValue: "Start Delay", bundle: .module, comment: "Picker in Interval Shooting: a countdown before the first photo of a series, and again when a paused series continues, so touching the phone doesn't shake the photo (issue #213). The same label as the night sky helper's start delay."))
+    }
+
+    /// The start delay's explanation (string 309).
+    static var startDelayExplanation: Text {
+        Text("Counts down before the first photo, and again when a paused series continues.", bundle: .module, comment: "Explanation under the Start Delay picker of Interval Shooting (issue #213).")
+    }
+
+    /// "Off": no start delay (string 309).
+    static var noStartDelay: Text {
+        Text(String(localized: "Interval start delay: Off", defaultValue: "Off", bundle: .module, comment: "Choice of the Start Delay picker of Interval Shooting: no countdown before the first photo (issue #213)."))
+    }
+
+    /// "During the Series" (string 308).
+    static var duringTheSeries: Text {
+        Text("During the Series", bundle: .module, comment: "Section header in Interval Shooting: the options a series checks while it runs (issue #213).")
+    }
+
+    /// "In This Sheet" (string 308).
+    static var inThisSheet: Text {
+        Text("In This Sheet", bundle: .module, comment: "Section header in Interval Shooting: options that change only what the sheet shows, such as the estimate (issue #213).")
+    }
+
+    /// "Stop When Battery Is Low" (string 310).
+    static var stopOnLowBattery: Text {
+        Text("Stop When Battery Is Low", bundle: .module, comment: "Switch in Interval Shooting: the series stops before the next photo when the battery is nearly empty and not charging (issue #213).")
+    }
+
+    /// Its explanation (string 311), with the level the series tests, read from the code
+    /// (`AstroModel.stopBatteryLevel`) so the number isn't typed twice.
+    static var stopOnLowBatteryExplanation: Text {
+        Text(
+            "Stops the series before the next photo when the battery is at \(AstroModel.stopBatteryLevel.formatted(.percent)) or less and not charging.",
+            tableName: "Honesty", bundle: .module,
+            comment: "Explanation of the Stop When Battery Is Low switch in Interval Shooting (issue #213). The placeholder is the battery level formatted as a percentage, such as 10%. Must not claim more than the English.")
+    }
+
+    /// "Check Storage Before Each Photo" (string 312).
+    static var checkStorage: Text {
+        Text("Check Storage Before Each Photo", bundle: .module, comment: "Switch in Interval Shooting: the series stops before a photo that might not fit in the free storage (issue #213).")
+    }
+
+    /// Its explanation (string 313).
+    static var checkStorageExplanation: Text {
+        Text(
+            "Stops the series before a photo that might not fit. Off: a photo that doesn't fit isn't saved, and the series ends there.",
+            tableName: "Honesty", bundle: .module,
+            comment: "Explanation of the Check Storage Before Each Photo switch in Interval Shooting (issue #213). \"Might\": the test uses an upper estimate of a photo's size. Must not claim more than the English.")
+    }
+
+    /// "Retake Interrupted Photos" (string 314).
+    static var retake: Text {
+        Text("Retake Interrupted Photos", bundle: .module, comment: "Switch in Interval Shooting: a photo cut short by a pause is taken again when the series continues (issue #213).")
+    }
+
+    /// Its explanation (string 315).
+    static var retakeExplanation: Text {
+        Text(
+            "A photo cut short by a call, or by leaving the app, is taken again when the series continues. Off: it is skipped and counted as missed.",
+            tableName: "Honesty", bundle: .module,
+            comment: "Explanation of the Retake Interrupted Photos switch in Interval Shooting (issue #213). Must not claim more than the English.")
+    }
+
+    /// "Show Estimate" (string 316).
+    static var showEstimate: Text {
+        Text("Show Estimate", bundle: .module, comment: "Switch in Interval Shooting: shows the line with the series' time and the storage it can need (issue #213).")
+    }
+
+    /// The estimate's first sentence (strings 317 and 318): "Runs for at least 1 minute, 30
+    /// seconds. Needs up to 486 MB of storage.", or for a series that stops after a time, "Takes
+    /// at most 360 photos. Needs up to 8.7 GB of storage.".
+    ///
+    /// - Parameter estimate: The estimate.
+    static func estimate(_ estimate: IntervalEstimate) -> String {
+        let bytes = estimate.bytes.formatted(.byteCount(style: .file))
+        switch estimate.stopAfter {
+        case .numberOfPhotos:
+            return String(
+                localized: "Runs for at least \(ModeCardText.spokenDuration(estimate.leastSeconds)). Needs up to \(bytes) of storage.",
+                table: "Honesty", bundle: .module,
+                comment: "The estimate in Interval Shooting, for a series that stops after a number of photos (issue #213): the least time it runs (the interval times one less than the count; longer if a photo takes longer than the interval) and the most storage its photos can take. The placeholders are a duration and a size formatted by the system, such as \"1 minute, 30 seconds\" and \"486 MB\". Must not claim more than the English.")
+        case .time:
+            return String(
+                localized: "Takes at most \(estimate.photoCount) photos. Needs up to \(bytes) of storage.", table: "Honesty",
+                bundle: .module,
+                comment: "The estimate in Interval Shooting, for a series that stops after a time (issue #213): the most photos it can take, and the most storage they can take. The number is a count of photos; the placeholder is a size formatted by the system, such as \"8.7 GB\". Must not claim more than the English.")
+        }
+    }
+
+    /// The estimate's second sentence when not every photo fits in the free storage now (string
+    /// 318).
+    ///
+    /// - Parameters:
+    ///   - count: How many photos fit now.
+    ///   - checksStorage: Whether the series stops there (Check Storage Before Each Photo).
+    static func photosThatFit(_ count: Int, checksStorage: Bool) -> String {
+        if checksStorage {
+            String(
+                localized: "About \(count) photos fit in the free storage now. The series stops there.", table: "Honesty",
+                bundle: .module,
+                comment: "Warning under the estimate in Interval Shooting when not every photo of the series fits in the free storage, with Check Storage Before Each Photo on: the series stops before the photo that wouldn't fit (issue #213). The number is a count of photos, an estimate. Must not claim more than the English.")
+        } else {
+            String(
+                localized: "About \(count) photos fit in the free storage now.", table: "Honesty", bundle: .module,
+                comment: "Warning under the estimate in Interval Shooting when not every photo of the series fits in the free storage, with Check Storage Before Each Photo off (issue #213). The number is a count of photos, an estimate. Must not claim more than the English.")
+        }
+    }
+
+    /// Astro's explanation in Interval Shooting (string 323).
+    static var astroExplanation: Text {
+        Text("Long exposures for the night sky, taken back to back.", bundle: .module, comment: "Explanation of the Astro switch in Interval Shooting: the night sky helper takes long exposures one after another (issue #214). Astro is the helper's name on the camera.")
+    }
+
+    /// Why the Astro switch is disabled, or `nil` while it can be used (string 323 and the
+    /// pattern of the "can start when" sentences).
+    ///
+    /// - Parameter model: The camera model.
+    static func astroReason(_ model: CameraModel) -> Text? {
+        if model.manual.intervalProgress != nil {
+            return Text("Astro can be turned on when the series ends.", bundle: .module, comment: "Shown under the disabled Astro switch of Interval Shooting while an interval series runs (issue #214). Astro is the night sky helper's name on the camera.")
+        }
+        if model.astro.isOn, model.astro.isRunning || model.drive.countdown.isRunning {
+            return Text("Astro can be turned off when the frames end.", bundle: .module, comment: "Shown under the disabled Astro switch of Interval Shooting while the night sky helper counts down or takes its frames (issue #214). Astro is the helper's name on the camera.")
+        }
+        if !model.astro.isOn, !model.canUseAstro {
+            return Text("Astro isn't available on this lens.", bundle: .module, comment: "Shown under the disabled Astro switch of Interval Shooting when the selected lens can't be used for the night sky helper (issue #214). Astro is the helper's name on the camera.")
+        }
+        return nil
+    }
+}
+
+/// The Astro switch, the first row of Interval Shooting (issue #214; docs/design/release-1.1.md,
+/// section 45), in a section of its own where the device offers Astro. Turning it on turns the
+/// astro helper on as the drive strip's Astro word did, with night mode
+/// (`CameraModel.setAstro(_:settings:)`), and the sheet shows Astro's settings in place of the
+/// interval rows; turning it off turns the helper off, brings the interval rows back with their
+/// values, and selects Interval again in the camera's row. Disabled, with the reason under it,
+/// while a series or a run is going and on a lens that can't use it.
+struct AstroSwitchSection: View {
+    /// The camera model.
+    let model: CameraModel
+
+    /// The person's settings, where night mode is stored.
+    let settings: NopeSettings
+
+    /// Creates the section.
+    ///
+    /// - Parameters:
+    ///   - model: The camera model.
+    ///   - settings: The person's settings.
+    init(model: CameraModel, settings: NopeSettings) {
+        self.model = model
+        self.settings = settings
+    }
+
+    /// The switch, with the reason under it while it is disabled.
+    var body: some View {
+        let reason = IntervalOptionsText.astroReason(model)
+        Section {
+            ExplainedToggle(
+                isOn: Binding(get: { model.astro.isOn }, set: { setAstro($0) }), title: AstroText.title,
+                explanation: IntervalOptionsText.astroExplanation
+            )
+            .disabled(reason != nil)
+            .accessibilityIdentifier("IntervalAstroSwitch")
+        } footer: {
+            if let reason { reason }
+        }
+    }
+
+    /// Turns the helper on or off. Off, the camera's row selects Interval again, since the person
+    /// is in Interval Shooting.
+    ///
+    /// - Parameter isOn: Whether the helper is on.
+    private func setAstro(_ isOn: Bool) {
+        let model = model
+        let settings = settings
+        Task {
+            await model.setAstro(isOn, settings: settings)
+            if !isOn { await model.send(.drive(.setMode(.interval))) }
+        }
+    }
+}
+
+/// Interval Settings, opened from the selected Interval word of the drive strip and from the
+/// interval and Astro cards (docs/design/BUILD-SPEC.md, 3.5): the Astro switch where the device
+/// offers Astro (issue #214), then the series' interval, what ends it (a number of photos or a
+/// time), the start delay, the estimate and Start, and the options of issue #213; or, while Astro
+/// is on, Astro's settings in their place. In the Interval drive mode the shutter starts the
+/// series too. The title stays "Interval Shooting" in both states (owner decision on #214).
+struct IntervalSheet: View {
+    /// The camera model.
+    let model: CameraModel
+
+    /// The person's settings, where Astro stores night mode.
+    let settings: NopeSettings
+
+    /// Dismisses the sheet.
+    @Environment(\.dismiss) private var dismiss
+
+    /// Whether Reduce Motion is on: the rows are replaced with a crossfade.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Creates the sheet.
+    ///
+    /// - Parameters:
+    ///   - model: The camera model.
+    ///   - settings: The person's settings.
+    init(model: CameraModel, settings: NopeSettings) {
+        self.model = model
+        self.settings = settings
+    }
+
     /// The form.
     var body: some View {
         NavigationStack {
             NopeForm {
-                IntervalSection(model: model) { dismiss() }
+                if model.deviceOffersAstro {
+                    AstroSwitchSection(model: model, settings: settings)
+                }
+                if model.astro.isOn {
+                    AstroSections(model: model)
+                } else {
+                    IntervalSection(model: model) { dismiss() }
+                    IntervalOptionsSections(model: model)
+                }
                 // Done is a row of the form, not a bar button, as in Pro Tools: the audit can't
                 // measure the contrast of the glass bar button.
                 Section {
@@ -261,6 +634,7 @@ struct IntervalSheet: View {
                     }
                 }
             }
+            .animation(reduceMotion ? .easeInOut : .default, value: model.astro.isOn)
             .navigationTitle(Text("Interval Shooting", bundle: .module, comment: "Section title: a series of photos taken at a fixed interval."))
             .navigationBarTitleDisplayMode(.inline)
         }

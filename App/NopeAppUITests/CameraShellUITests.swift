@@ -278,21 +278,21 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 5))
     }
 
-    /// Astro from the strip turns the helper on with manual controls and night mode; the
-    /// selected word opens its settings; choosing Single turns it off.
+    /// Astro, turned on in Interval Shooting (issue #214), turns the helper on with manual
+    /// controls and night mode; the strip shows Interval selected, whose word opens the same
+    /// sheet; choosing Single turns it off.
     @MainActor
     func testAstroFromStrip() throws {
         let app = launch("astro")
-        XCTAssertTrue(app.buttons["Astro"].waitForExistence(timeout: 20))
-        driveWord(app, "Astro").tap()
-        let selected = app.buttons.matching(NSPredicate(format: "label == %@ AND selected == YES", "Astro")).firstMatch
+        turnOnAstro(app)
+        let selected = app.buttons.matching(NSPredicate(format: "label == %@ AND selected == YES", "Interval")).firstMatch
         XCTAssertTrue(selected.waitForExistence(timeout: 5))
         let manual = app.buttons["ManualControlsButton"]
         XCTAssertTrue(waitForValue(manual, "On"))
-        XCTAssertTrue(element(app, containing: "Astro frames").waitForExistence(timeout: 5))
         try audit(app)
-        driveWord(app, "Astro").tap()
-        XCTAssertTrue(app.navigationBars["Astro Settings"].waitForExistence(timeout: 5))
+        driveWord(app, "Interval").tap()
+        XCTAssertTrue(app.navigationBars["Interval Shooting"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["AstroStartsFromShutter"].exists)
         app.swipeDown(velocity: .fast)
         XCTAssertTrue(app.buttons["Single"].waitForExistence(timeout: 5))
         app.buttons["Single"].tap()

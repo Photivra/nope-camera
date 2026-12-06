@@ -10,14 +10,14 @@ struct DriveCardsTests {
     /// The card for a state; every value not given is idle.
     private func card(
         mode: DriveMode = .single, countdown: Int? = nil, burst: BurstProgress? = nil, endedBurst: BurstResult? = nil,
-        burstSpeed: BurstSpeed = .fast, interval: IntervalProgress? = nil, isAstroOn: Bool = false,
-        astroRun: AstroRun? = nil, estimate: AstroEstimate? = nil, showsControls: Bool = true
+        burstSpeed: BurstSpeed = .fast, interval: IntervalProgress? = nil, endedInterval: IntervalResult? = nil,
+        isAstroOn: Bool = false, astroRun: AstroRun? = nil, estimate: AstroEstimate? = nil, showsControls: Bool = true
     ) -> ModeCardState? {
         ModeCardState.resolve(
             mode: mode, countdownRemaining: countdown, burst: burst, endedBurst: endedBurst, burstSpeed: burstSpeed,
             intervalProgress: interval,
-            intervalSettings: .standard, isAstroOn: isAstroOn, astroRun: astroRun, astroStartDelay: .tenSeconds,
-            astroEstimate: estimate, showsControls: showsControls)
+            intervalSettings: .standard, endedInterval: endedInterval, isAstroOn: isAstroOn, astroRun: astroRun,
+            astroStartDelay: .tenSeconds, astroEstimate: estimate, showsControls: showsControls)
     }
 
     @Test func singleAndTimerHaveNoIdleCard() {
@@ -64,8 +64,20 @@ struct DriveCardsTests {
         #expect(card(mode: .single, interval: progress) == .intervalRunning(progress))
     }
 
+    @Test func anIntervalSeriesStartDelayShowsItsCountdownInPlaceOfItsProgress() {
+        let progress = IntervalProgress(taken: 0, total: 10)
+        #expect(card(mode: .interval, countdown: 3, interval: progress) == .intervalCountdown(remaining: 3))
+        #expect(card(mode: .interval, countdown: 3, interval: progress, showsControls: false) == .intervalCountdown(remaining: 3))
+    }
+
+    @Test func anIntervalSeriesEndKeepsItsCardUntilTheNextAction() {
+        let ended = IntervalResult(end: .batteryLow, taken: 4)
+        #expect(card(mode: .interval, endedInterval: ended) == .intervalIdle(.standard, ended: ended))
+        #expect(card(mode: .interval, endedInterval: ended, showsControls: false) == nil)
+    }
+
     @Test func idleCardsOpenTheirSettingsAndHideInCleanView() {
-        #expect(card(mode: .interval) == .intervalIdle(.standard))
+        #expect(card(mode: .interval) == .intervalIdle(.standard, ended: nil))
         #expect(card(mode: .interval, showsControls: false) == nil)
         let estimate = AstroEstimate(frameCount: 20, shutter: 1, bytes: 486_000_000, framesThatFit: nil)
         #expect(card(isAstroOn: true, estimate: estimate) == .astroReady(frameCount: 20, startDelay: .tenSeconds, estimate: estimate))
@@ -78,7 +90,8 @@ struct DriveCardsTests {
         #expect(card(isAstroOn: true, astroRun: run, showsControls: false) == .astroRunning(run))
         #expect(ModeCardState.timerCountdown(remaining: 1).isRunning)
         #expect(ModeCardState.astroRunning(run).isRunning)
-        #expect(!ModeCardState.intervalIdle(.standard).isRunning)
+        #expect(!ModeCardState.intervalIdle(.standard, ended: nil).isRunning)
+        #expect(ModeCardState.intervalCountdown(remaining: 3).isRunning)
         #expect(!ModeCardState.astroReady(frameCount: 20, startDelay: .tenSeconds, estimate: nil).isRunning)
         #expect(!ModeCardState.burstEnded(BurstResult(end: .storageFull, saved: 2)).isRunning)
         #expect(ModeCardState.astroCountdown(remaining: 2).isRunning)

@@ -4,12 +4,14 @@ import Foundation
 /// press of the shutter does (docs/design/BUILD-SPEC.md, 3.5; Shooting Modes, issue #172).
 ///
 /// Four modes are ``DriveMode`` values; Bracket is an exposure or focus bracket with the mode
-/// Single or Timer as its start delay; Astro is the astro helper, which has its own shutter.
+/// Single or Timer as its start delay. Astro is not a mode of the row: it is a switch in Interval
+/// Shooting (issue #214), so the row shows Interval while the astro helper is on.
 /// ``current(mode:isAstroOn:isBracketOn:)`` names the one the camera is in, and
 /// ``DriveModeVisibility`` decides which the row shows.
 ///
 /// The raw values are stored in ``NopeSettings/hiddenDriveModes`` and the Lock Screen camera's
-/// snapshot: never rename one.
+/// snapshot: never rename one. A stored "astro" from version 1.0 is a name this version doesn't
+/// know, and is dropped when the settings are read.
 public enum ShootingMode: String, CaseIterable, Codable, Identifiable, Sendable {
     /// One photo for each press: ``DriveMode/single``.
     case single
@@ -23,11 +25,9 @@ public enum ShootingMode: String, CaseIterable, Codable, Identifiable, Sendable 
     /// An exposure or focus bracket (``CameraModel/isBracketOn``).
     case bracket
 
-    /// An interval series: ``DriveMode/interval``.
+    /// An interval series: ``DriveMode/interval``, and the astro helper (``AstroModel/isOn``),
+    /// which is turned on in Interval Shooting.
     case interval
-
-    /// The astro helper (``AstroModel/isOn``).
-    case astro
 
     /// The mode itself, so the cases can be listed by identity.
     public var id: Self { self }
@@ -37,12 +37,12 @@ public enum ShootingMode: String, CaseIterable, Codable, Identifiable, Sendable 
     /// - Parameters:
     ///   - mode: The drive mode.
     ///   - isAstroOn: Whether the astro helper is on; it takes over the shutter whatever the
-    ///     mode.
+    ///     mode, and is turned on in Interval Shooting, so the mode is Interval (issue #214).
     ///   - isBracketOn: Whether a bracket is on; Single and Timer are then the bracket's start
     ///     delay, so the mode is Bracket.
     /// - Returns: The mode.
     public static func current(mode: DriveMode, isAstroOn: Bool, isBracketOn: Bool) -> ShootingMode {
-        if isAstroOn { return .astro }
+        if isAstroOn { return .interval }
         switch mode {
         case .single: return isBracketOn ? .bracket : .single
         case .timer: return isBracketOn ? .bracket : .timer
@@ -126,13 +126,12 @@ extension CameraModel {
     }
 
     /// The modes this device offers, in the row's order, for Shooting Modes in Settings: Bracket
-    /// and Astro only where a lens supports them (``deviceOffersBracket``,
-    /// ``deviceOffersAstro``).
+    /// only where a lens supports it (``deviceOffersBracket``). Astro is part of Interval
+    /// (issue #214): hiding Interval hides its Astro switch too.
     public var offeredShootingModes: [ShootingMode] {
         ShootingMode.allCases.filter { mode in
             switch mode {
             case .bracket: deviceOffersBracket
-            case .astro: deviceOffersAstro
             case .single, .timer, .burst, .interval: true
             }
         }

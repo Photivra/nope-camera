@@ -1347,19 +1347,21 @@ let taken: Int
 
 The frames taken so far.
 
-## `AstroSheet`
+## `AstroSections`
 
 internal, declared in `Sources/NopeUI/AstroControls.swift`
 
 ```swift
-@MainActor struct AstroSheet
+@MainActor struct AstroSections
 ```
 
 The astro helper's settings: what the app does with the frames, the frame count and start
-delay, each frame's exposure, and what the run will take. A standard form with pushed-list
-pickers.
+delay, each frame's exposure, what the run will take, and the tripod tip. A standard form's
+sections with pushed-list pickers. Interval Shooting shows them in place of the interval rows
+while its Astro switch is on (issue #214, ``IntervalSheet``); before 1.1 they were a sheet of
+their own, Astro Settings.
 
-## `AstroSheet/body`
+## `AstroSections/body`
 
 internal, declared in `Sources/NopeUI/AstroControls.swift`
 
@@ -1367,9 +1369,9 @@ internal, declared in `Sources/NopeUI/AstroControls.swift`
 @MainActor var body: some View { get }
 ```
 
-The form.
+The sections.
 
-## `AstroSheet/init(model:)`
+## `AstroSections/init(model:)`
 
 internal, declared in `Sources/NopeUI/AstroControls.swift`
 
@@ -1377,11 +1379,11 @@ internal, declared in `Sources/NopeUI/AstroControls.swift`
 @MainActor init(model: CameraModel)
 ```
 
-Creates the sheet.
+Creates the sections.
 
 - Parameter model: The camera model.
 
-## `AstroSheet/model`
+## `AstroSections/model`
 
 internal, declared in `Sources/NopeUI/AstroControls.swift`
 
@@ -1390,6 +1392,66 @@ internal, declared in `Sources/NopeUI/AstroControls.swift`
 ```
 
 The camera model.
+
+## `AstroSwitchSection`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor struct AstroSwitchSection
+```
+
+The Astro switch, the first row of Interval Shooting (issue #214; docs/design/release-1.1.md,
+section 45), in a section of its own where the device offers Astro. Turning it on turns the
+astro helper on as the drive strip's Astro word did, with night mode
+(`CameraModel.setAstro(_:settings:)`), and the sheet shows Astro's settings in place of the
+interval rows; turning it off turns the helper off, brings the interval rows back with their
+values, and selects Interval again in the camera's row. Disabled, with the reason under it,
+while a series or a run is going and on a lens that can't use it.
+
+## `AstroSwitchSection/body`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The switch, with the reason under it while it is disabled.
+
+## `AstroSwitchSection/init(model:settings:)`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor init(model: CameraModel, settings: NopeSettings)
+```
+
+Creates the section.
+
+- Parameters:
+  - model: The camera model.
+  - settings: The person's settings.
+
+## `AstroSwitchSection/model`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor let model: CameraModel
+```
+
+The camera model.
+
+## `AstroSwitchSection/settings`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor let settings: NopeSettings
+```
+
+The person's settings, where night mode is stored.
 
 ## `AstroText`
 
@@ -5874,6 +5936,123 @@ static let note: Text
 
 The note under the row, for every choice.
 
+## `DisabledIncreasedContrastSample`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@MainActor struct DisabledIncreasedContrastSample
+```
+
+A disabled control as Increase Contrast draws it, in the gallery (issue #142): the appearance
+``NopeControlAppearance/disabled(isSelected:idleFill:isNightMode:increaseContrast:)`` gives
+with Increase Contrast, drawn by ``NopeControlBackground`` as the styles draw it. A disabled
+button each, so the UI tests measure it as a disabled control.
+
+## `DisabledIncreasedContrastSample/Kind`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+enum Kind
+```
+
+Which kind of control the sample is.
+
+## `DisabledIncreasedContrastSample/Kind/capsule`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+case capsule
+```
+
+A capsule that isn't selected.
+
+## `DisabledIncreasedContrastSample/Kind/destructive`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+case destructive
+```
+
+A destructive capsule, such as Stop.
+
+## `DisabledIncreasedContrastSample/Kind/selected`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+case selected
+```
+
+A capsule that is selected or on.
+
+## `DisabledIncreasedContrastSample/Kind/word`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+case word
+```
+
+A drive word without a fill.
+
+## `DisabledIncreasedContrastSample/appearance`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@MainActor var appearance: NopeControlAppearance { get }
+```
+
+The appearance the sample draws.
+
+## `DisabledIncreasedContrastSample/body`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The sample's words in its capsule.
+
+## `DisabledIncreasedContrastSample/init(kind:isNightMode:)`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@MainActor init(kind: Kind, isNightMode: Bool)
+```
+
+Creates the sample.
+
+- Parameters:
+  - kind: Which kind of control.
+  - isNightMode: Whether the gallery is in night mode.
+
+## `DisabledIncreasedContrastSample/isNightMode`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@MainActor let isNightMode: Bool
+```
+
+Whether the gallery is in night mode.
+
+## `DisabledIncreasedContrastSample/kind`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@MainActor let kind: Kind
+```
+
+Which kind of control the sample is.
+
 ## `DoneButton`
 
 internal, declared in `Sources/NopeUI/FormatChip.swift`
@@ -5975,7 +6154,8 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 
 The selected drive mode's name as a pill on the picture, while the iPhone is held sideways
 and the strip shows only symbols (BUILD-SPEC.md, 3.1). It is a label, not a control: the
-strip changes the mode.
+strip changes the mode. While Astro is on it says Astro, as before Astro moved into Interval
+Shooting (issue #214), so no state is hidden.
 
 ## `DriveModePill/body`
 
@@ -5987,17 +6167,29 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 
 The pill.
 
-## `DriveModePill/init(word:)`
+## `DriveModePill/init(word:isAstroOn:)`
 
 internal, declared in `Sources/NopeUI/DriveStrip.swift`
 
 ```swift
-@MainActor init(word: DriveWord)
+@MainActor init(word: DriveWord, isAstroOn: Bool = false)
 ```
 
 Creates the pill.
 
-- Parameter word: The selected word.
+- Parameters:
+  - word: The selected word.
+  - isAstroOn: Whether the astro helper is on.
+
+## `DriveModePill/isAstroOn`
+
+internal, declared in `Sources/NopeUI/DriveStrip.swift`
+
+```swift
+@MainActor let isAstroOn: Bool
+```
+
+Whether the astro helper is on.
 
 ## `DriveModePill/word`
 
@@ -6017,9 +6209,10 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 @MainActor struct DriveStrip
 ```
 
-The drive strip above the shutter: Single, Timer, Burst, Bracket, Interval and Astro, exactly
-one selected (docs/design/BUILD-SPEC.md, 3.5). It replaces the Drive menu of the quick-controls
-tray and the Astro switch, and with them the Drive and Astro pills.
+The drive strip above the shutter: Single, Timer, Burst, Bracket and Interval, exactly one
+selected (docs/design/BUILD-SPEC.md, 3.5). It replaces the Drive menu of the quick-controls
+tray, and with it the Drive pill. Astro is a switch in Interval Shooting (issue #214): while it
+is on, Interval is selected.
 
 - Choosing a word sets that mode; choosing another word while Astro is on turns Astro off
   first, and while Bracket is on turns the bracket off first. Choosing Interval only selects
@@ -6027,7 +6220,8 @@ tray and the Astro switch, and with them the Drive and Astro pills.
   with its start delay; it doesn't open Bracket Settings by itself.
 - Tapping the selected word again: Timer opens a menu of 3 and 10 seconds; Burst a menu of
   its speeds, Fast and Slow (docs/design/BURST.md, 3.2), where the lens offers both;
-  Bracket, Interval and Astro open their settings; Single does nothing.
+  Bracket and Interval open their settings (Interval Shooting shows Astro's while it is on);
+  Single does nothing.
 - While a countdown, burst, interval series or astro run is going, the other words are
   disabled.
 - It shows the modes the person keeps in Settings › Shooting Modes (issue #172,
@@ -6103,12 +6297,12 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 
 The strip.
 
-## `DriveStrip/init(model:settings:presentation:timerDelay:openIntervalSettings:openAstroSettings:openBracketSettings:)`
+## `DriveStrip/init(model:settings:presentation:timerDelay:openIntervalSettings:openBracketSettings:)`
 
 internal, declared in `Sources/NopeUI/DriveStrip.swift`
 
 ```swift
-@MainActor init(model: CameraModel, settings: NopeSettings, presentation: Presentation, timerDelay: Binding<SelfTimerDelay>, openIntervalSettings: @escaping () -> Void, openAstroSettings: @escaping () -> Void, openBracketSettings: @escaping () -> Void = {})
+@MainActor init(model: CameraModel, settings: NopeSettings, presentation: Presentation, timerDelay: Binding<SelfTimerDelay>, openIntervalSettings: @escaping () -> Void, openBracketSettings: @escaping () -> Void = {})
 ```
 
 Creates the strip.
@@ -6119,7 +6313,6 @@ Creates the strip.
   - presentation: How the strip is drawn.
   - timerDelay: The self-timer delay Timer chooses, kept for the session by the camera.
   - openIntervalSettings: Opens the interval settings.
-  - openAstroSettings: Opens the astro settings.
   - openBracketSettings: Opens Bracket Settings.
 
 ## `DriveStrip/model`
@@ -6131,16 +6324,6 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 ```
 
 The camera model.
-
-## `DriveStrip/openAstroSettings`
-
-internal, declared in `Sources/NopeUI/DriveStrip.swift`
-
-```swift
-@MainActor let openAstroSettings: () -> Void
-```
-
-Opens the astro settings.
 
 ## `DriveStrip/openBracketSettings`
 
@@ -6160,7 +6343,7 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 @MainActor let openIntervalSettings: () -> Void
 ```
 
-Opens the interval settings.
+Opens the interval settings, which hold the Astro switch.
 
 ## `DriveStrip/presentation`
 
@@ -6180,8 +6363,8 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 @MainActor let settings: NopeSettings
 ```
 
-The person's settings: choosing Astro turns night mode on, as the astro switch did, and
-Shooting Modes decides which words show.
+The person's settings: leaving Astro returns night mode to what it was, and Shooting
+Modes decides which words show.
 
 ## `DriveStrip/timerDelay`
 
@@ -6289,18 +6472,9 @@ One word of the drive strip: what the shutter does (docs/design/BUILD-SPEC.md, 3
 
 Four words are drive modes of `NopeCore` (`DriveMode`); Bracket is the exposure bracket
 (`ManualControlsModel.bracket`) with the mode Single, or the self-timer for its start delay
-(docs/design/BRACKETING.md, section 3); Astro is the astro helper, which has its own shutter.
-The words are an interface's names for existing intents; they hold no rules.
-
-## `DriveWord/astro`
-
-internal, declared in `Sources/NopeUI/DriveStrip.swift`
-
-```swift
-case astro
-```
-
-The astro helper (issue #60).
+(docs/design/BRACKETING.md, section 3). Astro has no word: it is a switch in Interval Shooting
+(issue #214), and Interval is selected while it is on. The words are an interface's names for
+existing intents; they hold no rules.
 
 ## `DriveWord/bracket`
 
@@ -6352,7 +6526,7 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 case interval
 ```
 
-An interval series: `DriveMode/interval`.
+An interval series: `DriveMode/interval`, and the astro helper while it is on.
 
 ## `DriveWord/mode(timerDelay:)`
 
@@ -6362,26 +6536,24 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 func mode(timerDelay: SelfTimerDelay) -> DriveMode?
 ```
 
-The drive mode the word chooses, or `nil` for Bracket and Astro, which are turned on with
-their own intents.
+The drive mode the word chooses, or `nil` for Bracket, which is turned on with its own
+intent.
 
 - Parameter timerDelay: The self-timer's delay for ``timer``.
 - Returns: The mode, or `nil`.
 
-## `DriveWord/offered(offersAstro:offersBracket:)`
+## `DriveWord/offered(offersBracket:)`
 
 internal, declared in `Sources/NopeUI/DriveStrip.swift`
 
 ```swift
-static func offered(offersAstro: Bool, offersBracket: Bool = false) -> [DriveWord]
+static func offered(offersBracket: Bool = false) -> [DriveWord]
 ```
 
-The words the strip offers: the four drive modes, Bracket where the lens can take a
-bracket or one is on, and Astro where the astro helper can be used or is on.
+The words the strip offers: the four drive modes, and Bracket where the lens can take a
+bracket or one is on.
 
-- Parameters:
-  - offersAstro: Whether Astro is offered.
-  - offersBracket: Whether Bracket is offered.
+- Parameter offersBracket: Whether Bracket is offered.
 - Returns: The words, in display order.
 
 ## `DriveWord/opensSettingsHint`
@@ -6408,7 +6580,7 @@ The word that shows what the shutter does now.
 - Parameters:
   - mode: The drive mode.
   - isAstroOn: Whether the astro helper is on; it takes over the shutter whatever the
-    mode.
+    mode, and Interval is selected (issue #214).
   - isBracketOn: Whether a bracket is on (`CameraModel.isBracketOn`); Single and Timer
     are then the bracket's start delay, so Bracket is selected.
 - Returns: The selected word.
@@ -7010,9 +7182,23 @@ internal, declared in `Sources/NopeUI/LensBusy.swift`
 var drawsDisabledDimmed: Bool { get set }
 ```
 
-Whether a disabled custom button is drawn at ``NopeMotion/disabledOpacity``. `true` by
-default; the lens controls set it `false` while a photo is still too short to dim them
-(``LensBusyState/isDrawnDimmed``), so they are disabled but drawn as before.
+Whether a disabled custom button is drawn with the disabled look: the disabled color on
+the dimmed fill (``NopeControlAppearance/disabled(isSelected:idleFill:isNightMode:increaseContrast:)``),
+never an opacity. `true` by default; the lens controls set it `false` while a photo is
+still too short to dim them (``LensBusyState/isDrawnDimmed``), so they are disabled but
+drawn as before (``NopeDrawnEnabled``).
+
+## `EnvironmentValues/drawsOpaqueSystemRows`
+
+internal, declared in `Sources/NopeUI/NightModeRows.swift`
+
+```swift
+var drawsOpaqueSystemRows: Bool { get set }
+```
+
+Whether ``NopeForm`` and ``NopeList`` draw the system's rows opaque in the dark appearance
+with Standard (``NightModeRowBackground``). `false` by default; Settings over the camera
+turns it on, so its iPad popover has the rows of the iPhone's sheet (issue #142).
 
 ## `EnvironmentValues/guideInvitation`
 
@@ -7488,6 +7674,10 @@ about 1,146 points tall at the largest size, more than the screen, and pushed th
 it far down. There the explanation goes below the switch, across the row's full width, and
 the two are combined into one accessibility element, so VoiceOver still reads the name and
 the explanation as the switch, as at the standard sizes.
+
+While the row is disabled its name takes the disabled color (``SwiftUICore/View/nopeRowLabel(enabledStyle:)``); the
+explanation keeps the secondary color, because it is the reason and is not itself
+unavailable (issue #142; release-1.1.md, 18.1).
 
 ## `ExplainedToggle/body`
 
@@ -11315,6 +11505,293 @@ An image of a photo's thumbnail, made from its RGBA pixels with Core Graphics.
 - Parameter thumbnail: The thumbnail.
 - Returns: The image, or `nil` if Core Graphics can't make one.
 
+## `IntervalEstimateLine`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor struct IntervalEstimateLine
+```
+
+The estimate above Start (issue #213; strings 317 and 318): the least time a counted series
+runs, or the most photos a timed series takes, and the most storage it can need; when not every
+photo fits in the free storage now, a second sentence in the warning style, with its symbol.
+One element for VoiceOver.
+
+## `IntervalEstimateLine/body`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The line.
+
+## `IntervalEstimateLine/checksStorage`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor let checksStorage: Bool
+```
+
+Whether the series stops before a photo that might not fit.
+
+## `IntervalEstimateLine/estimate`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor let estimate: IntervalEstimate
+```
+
+The estimate.
+
+## `IntervalEstimateLine/init(estimate:checksStorage:)`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor init(estimate: IntervalEstimate, checksStorage: Bool)
+```
+
+Creates the line.
+
+- Parameters:
+  - estimate: The estimate.
+  - checksStorage: Whether the series checks the storage before each photo.
+
+## `IntervalOptionsSections`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor struct IntervalOptionsSections
+```
+
+The options a series checks while it runs (issue #213; docs/design/release-1.1.md, section
+44): During the Series, with Stop When Battery Is Low and Check Storage Before Each Photo where
+the device's status can be read (not in the Lock Screen camera), and Retake Interrupted Photos;
+then In This Sheet, with Show Estimate. Each is a switch with its explanation under its name,
+disabled while a series runs.
+
+## `IntervalOptionsSections/body`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The two sections.
+
+## `IntervalOptionsSections/init(model:)`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor init(model: CameraModel)
+```
+
+Creates the sections.
+
+- Parameter model: The camera model.
+
+## `IntervalOptionsSections/model`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor let model: CameraModel
+```
+
+The camera model.
+
+## `IntervalOptionsText`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor enum IntervalOptionsText
+```
+
+The words of Interval's options (issue #213; docs/design/release-1.1.md, section 49, strings
+307 to 318). The claims of what the options do are in the Honesty table.
+
+## `IntervalOptionsText/astroExplanation`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var astroExplanation: Text { get }
+```
+
+Astro's explanation in Interval Shooting (string 323).
+
+## `IntervalOptionsText/astroReason(_:)`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static func astroReason(_ model: CameraModel) -> Text?
+```
+
+Why the Astro switch is disabled, or `nil` while it can be used (string 323 and the
+pattern of the "can start when" sentences).
+
+- Parameter model: The camera model.
+
+## `IntervalOptionsText/checkStorage`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var checkStorage: Text { get }
+```
+
+"Check Storage Before Each Photo" (string 312).
+
+## `IntervalOptionsText/checkStorageExplanation`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var checkStorageExplanation: Text { get }
+```
+
+Its explanation (string 313).
+
+## `IntervalOptionsText/duringTheSeries`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var duringTheSeries: Text { get }
+```
+
+"During the Series" (string 308).
+
+## `IntervalOptionsText/estimate(_:)`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static func estimate(_ estimate: IntervalEstimate) -> String
+```
+
+The estimate's first sentence (strings 317 and 318): "Runs for at least 1 minute, 30
+seconds. Needs up to 486 MB of storage.", or for a series that stops after a time, "Takes
+at most 360 photos. Needs up to 8.7 GB of storage.".
+
+- Parameter estimate: The estimate.
+
+## `IntervalOptionsText/inThisSheet`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var inThisSheet: Text { get }
+```
+
+"In This Sheet" (string 308).
+
+## `IntervalOptionsText/noStartDelay`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var noStartDelay: Text { get }
+```
+
+"Off": no start delay (string 309).
+
+## `IntervalOptionsText/photosThatFit(_:checksStorage:)`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static func photosThatFit(_ count: Int, checksStorage: Bool) -> String
+```
+
+The estimate's second sentence when not every photo fits in the free storage now (string
+318).
+
+- Parameters:
+  - count: How many photos fit now.
+  - checksStorage: Whether the series stops there (Check Storage Before Each Photo).
+
+## `IntervalOptionsText/retake`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var retake: Text { get }
+```
+
+"Retake Interrupted Photos" (string 314).
+
+## `IntervalOptionsText/retakeExplanation`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var retakeExplanation: Text { get }
+```
+
+Its explanation (string 315).
+
+## `IntervalOptionsText/showEstimate`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var showEstimate: Text { get }
+```
+
+"Show Estimate" (string 316).
+
+## `IntervalOptionsText/startDelay`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var startDelay: Text { get }
+```
+
+"Start Delay" (string 307), the label Astro's settings use.
+
+## `IntervalOptionsText/startDelayExplanation`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var startDelayExplanation: Text { get }
+```
+
+The start delay's explanation (string 309).
+
+## `IntervalOptionsText/stopOnLowBattery`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var stopOnLowBattery: Text { get }
+```
+
+"Stop When Battery Is Low" (string 310).
+
+## `IntervalOptionsText/stopOnLowBatteryExplanation`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var stopOnLowBatteryExplanation: Text { get }
+```
+
+Its explanation (string 311), with the level the series tests, read from the code
+(`AstroModel.stopBatteryLevel`) so the number isn't typed twice.
+
 ## `IntervalSection`
 
 internal, declared in `Sources/NopeUI/IntervalControls.swift`
@@ -11323,10 +11800,10 @@ internal, declared in `Sources/NopeUI/IntervalControls.swift`
 @MainActor struct IntervalSection
 ```
 
-The interval, and the number of photos or the time, of interval shooting (issue #48), with
-Start or Stop: one section, shown in Interval Settings (``IntervalSheet``). The drive strip
-and its card are the one home of Interval; Pro Tools has no Interval section
-(docs/design/BUILD-SPEC.md, 3.4).
+The interval, and the number of photos or the time, of interval shooting (issue #48), with the
+start delay (issue #213), the estimate and Start or Stop: one section, shown in Interval
+Settings (``IntervalSheet``). The drive strip and its card are the one home of Interval; Pro
+Tools has no Interval section (docs/design/BUILD-SPEC.md, 3.4).
 
 A series works in full auto and with manual controls on; `NopeCore` holds the series
 (`ManualControlsModel.interval` and `ManualControlIntent.startInterval`).
@@ -11393,13 +11870,14 @@ The name of what ends a series, in the Stop After picker.
 internal, declared in `Sources/NopeUI/IntervalControls.swift`
 
 ```swift
-@MainActor static func reason(_ blocker: IntervalBlocker) -> Text
+@MainActor static func reason(_ blocker: IntervalBlocker) -> Text?
 ```
 
-Why Start is unavailable, said beside the disabled button.
+Why Start is unavailable, said beside the disabled button, or `nil` while Astro is on:
+Interval Shooting then shows Astro's settings, with no Start (issue #214).
 
 - Parameter blocker: Why a series can't start now.
-- Returns: The sentence.
+- Returns: The sentence, or `nil`.
 
 ## `IntervalSection/scheduleSentence(_:shutterIsLonger:)`
 
@@ -11430,8 +11908,11 @@ internal, declared in `Sources/NopeUI/IntervalControls.swift`
 ```
 
 Interval Settings, opened from the selected Interval word of the drive strip and from the
-interval card (docs/design/BUILD-SPEC.md, 3.5): the series' interval, what ends it (a number
-of photos or a time), and Start. In the Interval drive mode the shutter starts the series too.
+interval and Astro cards (docs/design/BUILD-SPEC.md, 3.5): the Astro switch where the device
+offers Astro (issue #214), then the series' interval, what ends it (a number of photos or a
+time), the start delay, the estimate and Start, and the options of issue #213; or, while Astro
+is on, Astro's settings in their place. In the Interval drive mode the shutter starts the
+series too. The title stays "Interval Shooting" in both states (owner decision on #214).
 
 ## `IntervalSheet/body`
 
@@ -11443,17 +11924,19 @@ internal, declared in `Sources/NopeUI/IntervalControls.swift`
 
 The form.
 
-## `IntervalSheet/init(model:)`
+## `IntervalSheet/init(model:settings:)`
 
 internal, declared in `Sources/NopeUI/IntervalControls.swift`
 
 ```swift
-@MainActor init(model: CameraModel)
+@MainActor init(model: CameraModel, settings: NopeSettings)
 ```
 
 Creates the sheet.
 
-- Parameter model: The camera model.
+- Parameters:
+  - model: The camera model.
+  - settings: The person's settings.
 
 ## `IntervalSheet/model`
 
@@ -11464,6 +11947,16 @@ internal, declared in `Sources/NopeUI/IntervalControls.swift`
 ```
 
 The camera model.
+
+## `IntervalSheet/settings`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor let settings: NopeSettings
+```
+
+The person's settings, where Astro stores night mode.
 
 ## `IntervalTimeCard`
 
@@ -11875,7 +12368,8 @@ close-up hint's switch button.
 
 While ``blocker`` is not `nil`, every lens control except the lens in use is disabled at once
 and stays where it is; nothing is hidden or moved. ``isDrawnDimmed`` says whether the disabled
-controls are drawn at ``NopeMotion/disabledOpacity`` yet: at once for a countdown, burst,
+controls are drawn with the disabled look yet (the disabled color on the dimmed fill,
+``NopeColor/disabledLabel`` and ``NopeColor/disabledFill``; issue #142): at once for a countdown, burst,
 interval series or astro run, and for a single photo or bracket only after
 ``NopeMotion/busyDimDelay``, so a normal photo doesn't make the lens row blink.
 
@@ -16586,7 +17080,7 @@ What the mode card on the picture's lower edge shows (docs/design/BUILD-SPEC.md,
 docs/design/BURST.md, 5.3): one case per state that has a card. Single has none, and Timer
 has none while idle: the shutter shows the delay, and the strip names the mode.
 
-It is plain data worked out from the camera's state (``resolve(mode:countdownRemaining:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``),
+It is plain data worked out from the camera's state (``resolve(mode:countdownRemaining:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``),
 so which card shows is tested without drawing.
 
 ## `ModeCardState/astroCountdown(remaining:)`
@@ -16609,7 +17103,7 @@ case astroReady(frameCount: Int, startDelay: SelfTimerDelay, estimate: AstroEsti
 ```
 
 Astro is on and ready: the frames and the estimate. The whole card is the button Astro
-Settings.
+Settings, which opens Interval Shooting with Astro's settings (issue #214).
 
 ## `ModeCardState/astroRunning(_:)`
 
@@ -16674,33 +17168,47 @@ case burstSaving(saved: Int, taken: Int)
 A burst took its last photo and the last ones are being saved: "Saving: 9 of 12 photos
 saved" and a bar. The shutter is dimmed until they are.
 
-## `ModeCardState/current(_:endedBurst:showsControls:savedBracket:)`
+## `ModeCardState/current(_:endedBurst:showsControls:savedBracket:endedInterval:)`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 ```swift
-@MainActor static func current(_ model: CameraModel, endedBurst: BurstResult?, showsControls: Bool, savedBracket: BracketCardState? = nil) -> ModeCardState?
+@MainActor static func current(_ model: CameraModel, endedBurst: BurstResult?, showsControls: Bool, savedBracket: BracketCardState? = nil, endedInterval: IntervalResult? = nil) -> ModeCardState?
 ```
 
-The card for the camera model's state, or `nil` (see ``resolve(mode:countdownRemaining:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``).
+The card for the camera model's state, or `nil` (see ``resolve(mode:countdownRemaining:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``).
 
 - Parameters:
   - model: The camera model.
   - endedBurst: A burst whose summary or end message still shows, or `nil`.
   - showsControls: Whether the controls are shown.
   - savedBracket: The card of the last bracket saved, shown until the next action, or `nil`.
+  - endedInterval: An interval series whose end message still shows, or `nil`.
 - Returns: The card, or `nil`.
 
-## `ModeCardState/intervalIdle(_:)`
+## `ModeCardState/intervalCountdown(remaining:)`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 ```swift
-case intervalIdle(IntervalSettings)
+case intervalCountdown(remaining: Int)
+```
+
+An interval series' start delay counts down (issue #213): "Photo in 3s", in place of its
+progress, and Stop.
+
+## `ModeCardState/intervalIdle(_:ended:)`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+case intervalIdle(IntervalSettings, ended: IntervalResult?)
 ```
 
 Interval is chosen and no series runs: "Every 10 seconds, 10 photos", or "Every 10
-seconds, for 1 hour, 30 minutes". The whole card is the button Interval Settings.
+seconds, for 1 hour, 30 minutes". The whole card is the button Interval Settings. After a
+series that missed photos or stopped for the battery or the storage, its second line says
+so until the next action (issue #213).
 
 ## `ModeCardState/intervalRunning(_:)`
 
@@ -16724,12 +17232,12 @@ var isRunning: Bool { get }
 Whether the card shows something that runs, and so stays in clean view: stopping never
 depends on bringing the controls back.
 
-## `ModeCardState/resolve(mode:countdownRemaining:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)`
+## `ModeCardState/resolve(mode:countdownRemaining:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 ```swift
-static func resolve(mode: DriveMode, countdownRemaining: Int?, burst: BurstProgress?, endedBurst: BurstResult?, burstSpeed: BurstSpeed = .fast, intervalProgress: IntervalProgress?, intervalSettings: IntervalSettings, isAstroOn: Bool, astroRun: AstroRun?, astroStartDelay: SelfTimerDelay, astroEstimate: AstroEstimate?, showsControls: Bool) -> ModeCardState?
+static func resolve(mode: DriveMode, countdownRemaining: Int?, burst: BurstProgress?, endedBurst: BurstResult?, burstSpeed: BurstSpeed = .fast, intervalProgress: IntervalProgress?, intervalSettings: IntervalSettings, endedInterval: IntervalResult? = nil, isAstroOn: Bool, astroRun: AstroRun?, astroStartDelay: SelfTimerDelay, astroEstimate: AstroEstimate?, showsControls: Bool) -> ModeCardState?
 ```
 
 The card for the camera's state, or `nil` for none. A running series or countdown comes
@@ -16744,6 +17252,7 @@ burst mode: running, saving, ended (until the next action), idle.
   - burstSpeed: The speed a burst on the selected lens uses, for the idle card.
   - intervalProgress: The running interval series, or `nil`.
   - intervalSettings: The next interval series.
+  - endedInterval: A series whose end message still shows, or `nil`.
   - isAstroOn: Whether Astro is on.
   - astroRun: Astro's running frames, or `nil`.
   - astroStartDelay: Astro's start delay.
@@ -17022,6 +17531,20 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 - Parameter seconds: The seconds left.
 
+## `ModeCardText/intervalEndMessage(_:)`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor static func intervalEndMessage(_ result: IntervalResult) -> String?
+```
+
+What to say when an interval series ends with photos missed, or stops for the battery or
+the storage (strings 320 and 321), or `nil`: a series that finished with none missed, or
+that the person, the camera or a failed photo stopped, is reported as before.
+
+- Parameter result: How the series ended.
+
 ## `ModeCardText/intervalEnds(at:now:)`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
@@ -17078,7 +17601,8 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 @MainActor static func intervalProgress(_ progress: IntervalProgress) -> Text
 ```
 
-"3 of 10 photos taken", or "Paused: 3 of 10 photos taken".
+"3 of 10 photos taken", or "Paused: 3 of 10 photos taken"; with photos missed (issue
+#213), "3 of 10 photos taken, 1 missed" (string 319).
 
 - Parameter progress: The series' progress.
 
@@ -17302,12 +17826,12 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 The card, or nothing.
 
-## `ModeCards/init(model:showsControls:openIntervalSettings:openAstroSettings:openBracketSettings:)`
+## `ModeCards/init(model:showsControls:openIntervalSettings:openBracketSettings:)`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 ```swift
-@MainActor init(model: CameraModel, showsControls: Bool, openIntervalSettings: @escaping () -> Void, openAstroSettings: @escaping () -> Void, openBracketSettings: @escaping () -> Void = {})
+@MainActor init(model: CameraModel, showsControls: Bool, openIntervalSettings: @escaping () -> Void, openBracketSettings: @escaping () -> Void = {})
 ```
 
 Creates the cards.
@@ -17316,7 +17840,6 @@ Creates the cards.
   - model: The camera model.
   - showsControls: Whether the controls are shown.
   - openIntervalSettings: Opens Interval Settings.
-  - openAstroSettings: Opens Astro Settings.
   - openBracketSettings: Opens Bracket Settings.
 
 ## `ModeCards/model`
@@ -17328,16 +17851,6 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 ```
 
 The camera model.
-
-## `ModeCards/openAstroSettings`
-
-internal, declared in `Sources/NopeUI/DriveControls.swift`
-
-```swift
-@MainActor let openAstroSettings: () -> Void
-```
-
-Opens Astro Settings.
 
 ## `ModeCards/openBracketSettings`
 
@@ -17357,7 +17870,8 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 @MainActor let openIntervalSettings: () -> Void
 ```
 
-Opens Interval Settings.
+Opens Interval Settings, also from Astro's card: Astro's settings are in Interval Shooting
+(issue #214).
 
 ## `ModeCards/showsControls`
 
@@ -17570,6 +18084,12 @@ mode's multiply by red (``NightModeStyle``) turns into `#2C0000`. The night red 
 4.74:1 on that, close to WCAG 2.2's 4.5:1 for text (1.4.3), and the iOS 26.5 accessibility
 audit reported it as "Contrast nearly passed". On `#1C0000` the night red is 5.0:1.
 
+With Standard in the dark appearance, where ``SwiftUICore/EnvironmentValues/drawsOpaqueSystemRows``
+is on (Settings over the camera, a popover on iPad), the rows are the system's own grouped
+row color drawn opaque (``NopeColor/systemGroupedRow``), as in the iPhone's sheet: the iPad popover
+otherwise draws its rows as a lighter translucent gray, on which a disabled row's name falls
+under 3:1 (issue #142).
+
 ## `NightModeRowBackground/body(content:)`
 
 internal, declared in `Sources/NopeUI/NightModeRows.swift`
@@ -17592,6 +18112,24 @@ internal, declared in `Sources/NopeUI/NightModeRows.swift`
 ```
 
 Creates the modifier. It holds no state.
+
+## `NightModeRowBackground/rowBackground(isNightMode:themeRow:drawsOpaqueSystemRows:isDark:)`
+
+internal, declared in `Sources/NopeUI/NightModeRows.swift`
+
+```swift
+@MainActor static func rowBackground(isNightMode: Bool, themeRow: Color?, drawsOpaqueSystemRows: Bool, isDark: Bool) -> Color?
+```
+
+The color behind a row, or `nil` for the system's own row background.
+
+- Parameters:
+  - isNightMode: Whether night mode is on.
+  - themeRow: The theme's row color, `nil` with Standard (``NopeColor/row``).
+  - drawsOpaqueSystemRows: Whether the system's rows are drawn opaque in the dark appearance.
+  - isDark: Whether the dark appearance is drawn.
+- Returns: The night row in night mode; otherwise the theme's row; otherwise
+  ``NopeColor/systemGroupedRow`` where asked for in the dark appearance; otherwise `nil`.
 
 ## `NightModeRows`
 
@@ -17796,6 +18334,26 @@ internal, declared in `Sources/NopeUI/CameraStyle.swift`
 ```
 
 The toggle's label and state.
+
+## `NightModeSwitch/disabledColors(isNightMode:theme:increaseContrast:)`
+
+internal, declared in `Sources/NopeUI/CameraStyle.swift`
+
+```swift
+@MainActor static func disabledColors(isNightMode: Bool, theme: NopeTheme, increaseContrast: Bool) -> (fill: Color, label: Color)?
+```
+
+The colors of a disabled switch drawn by the app (issue #142; release-1.1.md, 18.1): the
+track filled with the disabled fill, and the track's outline, the knob and the label in the
+disabled color, on or off; in night mode the night values under the red multiply, in a
+theme the palette's. No opacity. `nil` with Standard outside night mode, where the
+system's switch keeps the system's disabled drawing.
+
+- Parameters:
+  - isNightMode: Whether night mode is on.
+  - theme: The theme drawn now.
+  - increaseContrast: Whether Increase Contrast is on.
+- Returns: The track's fill, the disabled color, or `nil` for the system's switch.
 
 ## `NightModeSwitch/init(configuration:)`
 
@@ -18545,6 +19103,77 @@ dark appearance is `#FF453A`, 3.7:1 on ``controlFill``, and `#FF6961` is 4.48:1;
 below the 4.5:1 WCAG 2.2 asks for text (1.4.3) at 15 points semibold, so this is the
 nearest red that passes.
 
+## `NopeColor/disabledFill`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var disabledFill: Color { get }
+```
+
+Themed. An 8% gray (`#141414`): the fill of a disabled control, ``controlFill`` mixed 0.40
+of the way from the background (``NopeMotion/disabledFillShare``). In another theme, the
+palette's disabled fill. In night mode, ``nightDisabledFillUnderMultiply``.
+
+## `NopeColor/disabledFill(isNightMode:)`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static func disabledFill(isNightMode: Bool) -> Color
+```
+
+The fill of a disabled control for the mode: ``nightDisabledFillUnderMultiply`` in night
+mode, otherwise ``disabledFill``.
+
+- Parameter isNightMode: Whether night mode is on.
+- Returns: The color to draw.
+
+## `NopeColor/disabledLabel`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var disabledLabel: Color { get }
+```
+
+Themed. A 42% gray (`#6B6B6B`): the text and symbols of a disabled control, and the fill
+of one that is selected or on (issue #142; release-1.1.md, 18.1). 3.94:1 on black, 3.20:1
+on a row (`#1C1C1C`) and 3.46:1 on ``disabledFill``: the decided 3:1 floor with a margin
+for anti-aliasing (decision 51). In another theme, the palette's disabled color, worked
+out to the same floor. In night mode, ``nightDisabledLabelUnderMultiply``; with Increase
+Contrast, ``disabledLabelHighContrast``. Pick one with ``disabledLabel(isNightMode:increaseContrast:)``.
+
+## `NopeColor/disabledLabel(isNightMode:increaseContrast:)`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static func disabledLabel(isNightMode: Bool, increaseContrast: Bool) -> Color
+```
+
+The color of a disabled control's text and symbols for the mode and setting: in night mode
+``nightDisabledLabelUnderMultiply`` (with or without Increase Contrast: in red on black
+there is no room for both a higher floor and a visible difference from enabled); with
+Increase Contrast ``disabledLabelHighContrast``; otherwise ``disabledLabel``.
+
+- Parameters:
+  - isNightMode: Whether night mode is on.
+  - increaseContrast: Whether Increase Contrast is on.
+- Returns: The color to draw.
+
+## `NopeColor/disabledLabelHighContrast`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var disabledLabelHighContrast: Color { get }
+```
+
+Themed. A 53% gray (`#878787`): ``disabledLabel`` with Increase Contrast, outside night
+mode. 5.85:1 on black, 4.74:1 on a row and 5.13:1 on ``disabledFill``: the 4.5:1 floor
+with a margin. In another theme, the palette's Increase Contrast disabled color.
+
 ## `NopeColor/fact`
 
 internal, declared in `Sources/NopeUI/DesignTokens.swift`
@@ -18688,6 +19317,32 @@ static var nightBackground: Color { get }
 Black (`#000000`): night mode's background, behind and inside the Night Mode search field
 (docs/design/night-search-field.md), which stays black under the red multiply. Not in
 tokens.md.
+
+## `NopeColor/nightDisabledFillUnderMultiply`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var nightDisabledFillUnderMultiply: Color { get }
+```
+
+A 3% gray (`#080808`), shown as `#080000` under the night multiply: the fill of a disabled
+control in night mode, ``controlFillNight`` (`#140000`) mixed 0.40 of the way from black,
+as ``disabledFill`` is. In tokens.md under "Disabled controls".
+
+## `NopeColor/nightDisabledLabelUnderMultiply`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var nightDisabledLabelUnderMultiply: Color { get }
+```
+
+A 78% gray (`#C8C8C8`), shown as `#C80000` under the night multiply: the text and symbols
+of a disabled control in night mode (issue #142; release-1.1.md, 18.1). 3.46:1 on black,
+3.29:1 on a night row (``nightRowUnderMultiply``) and 3.42:1 on
+``nightDisabledFillUnderMultiply``, against 5.25:1 for the full night red. The same with
+Increase Contrast. In tokens.md under "Disabled controls".
 
 ## `NopeColor/nightInk`
 
@@ -18937,6 +19592,27 @@ Themed. The rows of settings pages and lists outside night mode (``NopeForm``,
 ``NopeList``): `nil` with Standard, which keeps the system's rows (`#1C1C1E` in the dark
 appearance); the palette's row color in another theme.
 
+## `NopeColor/rowDisabledLabel(isNightMode:increaseContrast:isDark:drawing:)`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static func rowDisabledLabel(isNightMode: Bool, increaseContrast: Bool, isDark: Bool, drawing drawn: (theme: NopeTheme, palette: NopeThemePalette) = NopeThemeState.drawn) -> Color
+```
+
+The color of a disabled settings row's name: in night mode and in a theme other than
+Standard, ``disabledLabel(isNightMode:increaseContrast:)``; with Standard outside night
+mode, where the app keeps the system's rows, the light and dark pair worked out on those
+rows (`NopeThemePalette.systemRowDisabledLabel(isDark:increaseContrast:)`): `#878787`
+light and `#787878` dark, `#666666` and `#A1A1A1` with Increase Contrast.
+
+- Parameters:
+  - isNightMode: Whether night mode is on.
+  - increaseContrast: Whether Increase Contrast is on.
+  - isDark: Whether the dark appearance is drawn.
+  - drawn: The theme drawn and its palette; the theme drawn now by default.
+- Returns: The color.
+
 ## `NopeColor/selectedFill`
 
 internal, declared in `Sources/NopeUI/DesignTokens.swift`
@@ -19017,6 +19693,37 @@ sheet. Views use this instead of `Color(red:green:blue:)`.
 
 - Parameter rgb: The color.
 - Returns: The color in sRGB.
+
+## `NopeColor/systemGroupedPage`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var systemGroupedPage: Color { get }
+```
+
+The system's grouped page color (`systemGroupedBackground`: `#F2F2F7` in the light
+appearance; black, or `#1C1C1E` in a sheet or popover, in the dark one). Drawn under
+Settings over the camera, whose iPad popover is otherwise translucent (issue #142). Used
+with Standard only: a theme and night mode draw their own page (``page``). Not in
+tokens.md's tables; described there under "Disabled controls". Black on watchOS, which has
+no grouped colors and no settings pages.
+
+## `NopeColor/systemGroupedRow`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var systemGroupedRow: Color { get }
+```
+
+The system's grouped row color (`secondarySystemGroupedBackground`: white in the light
+appearance; `#1C1C1E`, or `#2C2C2E` in a sheet or popover, in the dark one): the rows of
+``NopeForm`` and ``NopeList`` where they are drawn opaque (``NightModeRowBackground``).
+One of the grounds a disabled row's name is worked out on
+(`NopeThemePalette.systemRowGrounds(isDark:increaseContrast:)`). Not in tokens.md's
+tables; described there under "Disabled controls". A dark gray on watchOS, which has no
+grouped colors and no settings pages.
 
 ## `NopeColor/tertiaryStyle`
 
@@ -19140,6 +19847,39 @@ case none
 
 No fill.
 
+## `NopeControlAppearance/disabled(isSelected:idleFill:isNightMode:increaseContrast:)`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+static func disabled(isSelected: Bool, idleFill: NopeIdleFill, isNightMode: Bool, increaseContrast: Bool) -> NopeControlAppearance
+```
+
+The look of a disabled control (issue #142; release-1.1.md, 18.1, "Each kind of control,
+disabled"). No opacity: the text and symbols take one disabled color
+(``NopeColor/disabledLabel(isNightMode:increaseContrast:)``), which keeps 3:1 on what is
+behind it, and 4.5:1 with Increase Contrast outside night mode.
+
+| Control | Fill | Text and symbols | Outline |
+| --- | --- | --- | --- |
+| Not selected (capsule, icon, lens, tile, pill) | ``NopeColor/disabledFill`` | the disabled color | none; 1 pt in the disabled color with Increase Contrast |
+| Selected or on | the disabled color | ``NopeColor/selectedLabel`` (the background) | as above |
+| Words without a fill (``NopeIdleFill/none``) | none | the disabled color | none |
+| A lens in the lens group (``NopeIdleFill/group``) | ``NopeColor/disabledFill`` | the disabled color | as not selected |
+| Destructive (Stop) | as not selected | the disabled color, not red | as not selected |
+
+Night mode uses ``NopeColor/nightDisabledFillUnderMultiply`` and
+``NopeColor/nightDisabledLabelUnderMultiply``. The prominence doesn't change it: a
+disabled quiet button is drawn as any other.
+
+- Parameters:
+  - isSelected: Whether the control is selected or on.
+  - idleFill: What the control is filled with when it isn't selected; only ``NopeIdleFill/none``
+    changes the disabled look, which then has no fill.
+  - isNightMode: Whether night mode is on.
+  - increaseContrast: Whether Increase Contrast is on.
+- Returns: The disabled appearance.
+
 ## `NopeControlAppearance/fill`
 
 internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
@@ -19158,7 +19898,7 @@ internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
 init(fill: Fill, label: Color, secondaryLabel: Color, outline: Color?, outlineWidth: CGFloat = NopeSize.outline)
 ```
 
-Creates an appearance. Use ``resolve(isSelected:idleFill:isDestructive:prominence:isNightMode:increaseContrast:)``
+Creates an appearance. Use ``resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:)``
 to get the one the design gives a state.
 
 - Parameters:
@@ -19226,12 +19966,12 @@ mode the theme drawn is Standard, so the two night rows hold in every theme.
   - increaseContrast: Whether Increase Contrast is on.
 - Returns: The quiet appearance, or `nil` for the standard one.
 
-## `NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isNightMode:increaseContrast:)`
+## `NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:)`
 
 internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
 
 ```swift
-static func resolve(isSelected: Bool, idleFill: NopeIdleFill, isDestructive: Bool = false, prominence: NopeControlProminence = .standard, isNightMode: Bool, increaseContrast: Bool) -> NopeControlAppearance
+static func resolve(isSelected: Bool, idleFill: NopeIdleFill, isDestructive: Bool = false, prominence: NopeControlProminence = .standard, isEnabled: Bool = true, isNightMode: Bool, increaseContrast: Bool) -> NopeControlAppearance
 ```
 
 The appearance of a control.
@@ -19243,6 +19983,8 @@ The appearance of a control.
   - prominence: How strongly the control is drawn when it isn't selected. Defaults to
     ``NopeControlProminence/standard``; ``NopeControlProminence/quiet`` is for Show
     Controls (``quiet(isNightMode:increaseContrast:)``).
+  - isEnabled: Whether the control is drawn as enabled. Defaults to `true`; `false` gives
+    the disabled look (``disabled(isSelected:idleFill:isNightMode:increaseContrast:)``).
   - isNightMode: Whether night mode is on.
   - increaseContrast: Whether Increase Contrast is on.
 - Returns: The fill, label colors and outline.
@@ -19381,6 +20123,55 @@ internal, declared in `Sources/NopeUI/DesignTokens.swift`
 ```
 
 Creates the modifier. It holds no state of its own.
+
+## `NopeDrawnEnabled`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@propertyWrapper struct NopeDrawnEnabled
+```
+
+Whether a custom button is drawn with the enabled look: it is enabled, or it is disabled
+while ``SwiftUICore/EnvironmentValues/drawsDisabledDimmed`` is off (a lens control during the
+first moment of a photo, docs/design/lens-while-busy.md), when it keeps its look although it
+can't be pressed. Each button style reads it and passes it to
+``NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:)``.
+
+## `NopeDrawnEnabled/init()`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+init()
+```
+
+Creates the property. It holds no state of its own.
+
+## `NopeDrawnEnabled/isDrawnEnabled(isEnabled:drawsDisabledDimmed:)`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+static func isDrawnEnabled(isEnabled: Bool, drawsDisabledDimmed: Bool) -> Bool
+```
+
+The rule, for the tests.
+
+- Parameters:
+  - isEnabled: Whether the button is enabled.
+  - drawsDisabledDimmed: Whether a disabled button is drawn with the disabled look.
+- Returns: `true` unless the button is disabled and drawn so.
+
+## `NopeDrawnEnabled/wrappedValue`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+var wrappedValue: Bool { get }
+```
+
+Whether the button is drawn with the enabled look.
 
 ## `NopeFont`
 
@@ -19917,6 +20708,29 @@ case control
 ``NopeColor/controlFill``, or ``NopeColor/controlFillNight`` in night mode: buttons on the
 camera's black rows.
 
+## `NopeIdleFill/group`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+case group
+```
+
+No fill of its own, inside a group drawn with the control fill: the lenses in the lens
+group. Enabled it is ``none``; disabled it takes the dimmed fill, because the disabled
+color is held to its floor on the dimmed fill and the background, not on the group's
+control fill (issue #142; release-1.1.md, 18.1, "a lens").
+
+## `NopeIdleFill/isUnfilled`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+var isUnfilled: Bool { get }
+```
+
+Whether the control draws no fill of its own when enabled and not selected.
+
 ## `NopeIdleFill/none`
 
 internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
@@ -20226,16 +21040,19 @@ How long a single photo or bracket must last before the lens controls are drawn 
 disabled at once; a photo that ends sooner draws nothing, so a normal photo doesn't make
 the lens row blink.
 
-## `NopeMotion/disabledOpacity`
+## `NopeMotion/disabledFillShare`
 
 internal, declared in `Sources/NopeUI/DesignTokens.swift`
 
 ```swift
-static let disabledOpacity: Double
+static let disabledFillShare: Double
 ```
 
-The opacity of a disabled custom button, and of the other drive words while the drive is
-busy: 40%.
+The share of the way from the background to the control fill for the fill of a disabled
+control: 0.40, 1.0.0's disabled opacity, kept only as that share (issue #142;
+release-1.1.md, 18.1). No control is drawn at an opacity when disabled: its text and
+symbols take ``NopeColor/disabledLabel`` and its fill ``NopeColor/disabledFill``. The same
+value as `NopeThemePalette.disabledFillShare`, which works out each theme's fill.
 
 ## `NopeMotion/fade`
 
@@ -20261,20 +21078,19 @@ How long the focus square and Lock stay after a tap before they fade: 3 seconds
 may set it between 2 and 5 seconds. A locked square never fades, and nothing fades while
 VoiceOver or Switch Control is on (``FocusAidLinger``).
 
-## `NopeMotion/opacity(isPressed:isEnabled:)`
+## `NopeMotion/opacity(isPressed:)`
 
 internal, declared in `Sources/NopeUI/DesignTokens.swift`
 
 ```swift
-static func opacity(isPressed: Bool, isEnabled: Bool) -> Double
+static func opacity(isPressed: Bool) -> Double
 ```
 
-A button's opacity for its press and enabled states.
+A button's opacity for its press state. A disabled button isn't dimmed by an opacity: the
+button styles draw it in the disabled colors (``NopeControlAppearance``).
 
-- Parameters:
-  - isPressed: Whether the button is pressed.
-  - isEnabled: Whether the button is enabled.
-- Returns: ``disabledOpacity`` when disabled, ``pressedOpacity`` while pressed, otherwise 1.
+- Parameter isPressed: Whether the button is pressed.
+- Returns: ``pressedOpacity`` while pressed, otherwise 1.
 
 ## `NopeMotion/panel`
 
@@ -20476,10 +21292,9 @@ internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
 @MainActor struct NopePressEffect
 ```
 
-The press and enabled states every custom button shares: 70% opacity and 97% scale while
-pressed (opacity only with Reduce Motion), and 40% opacity when disabled, unless
-``SwiftUICore/EnvironmentValues/drawsDisabledDimmed`` is off (a lens control during the first
-moment of a photo, docs/design/lens-while-busy.md).
+The press state every custom button shares: 70% opacity and 97% scale while pressed (opacity
+only with Reduce Motion). A disabled button isn't faded: each style draws it in the disabled
+colors (``NopeControlAppearance/disabled(isSelected:idleFill:isNightMode:increaseContrast:)``).
 
 ## `NopePressEffect/body(content:)`
 
@@ -20490,7 +21305,7 @@ internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
 
 ```
 
-The content, faded and scaled for its state.
+The content, faded and scaled while pressed.
 
 - Parameter content: The styled button.
 
@@ -20599,6 +21414,153 @@ static let small: CGFloat
 ```
 
 12 points: tiles, readouts, the thumbnail, hints and the magnifier.
+
+## `NopeRowActionButton`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor struct NopeRowActionButton<Label> where Label : View
+```
+
+A row that is a button in a settings page or sheet and can be disabled, such as Start in
+the Interval sheet or Continue in the share step.
+
+While it can be used it is the form's own button, unchanged. While it can't, its name takes
+the disabled color (issue #142) with ``NopeRowButtonStyle``: a `Form` draws a disabled
+button's name faded on top of whatever color it is given (Continue measured 1.79:1 on its
+row on the iPhone 18 Pro Simulator, iOS 27.2, with the disabled color set and the form's own
+button style), so the disabled row doesn't use the form's style.
+
+## `NopeRowActionButton/body`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The form's button while enabled; the name in the disabled color, not faded, otherwise.
+
+## `NopeRowActionButton/init(isEnabled:action:label:)`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor init(isEnabled: Bool, action: @escaping () -> Void, @ViewBuilder label: () -> Label)
+```
+
+Creates the row.
+
+- Parameters:
+  - isEnabled: Whether the row can be used.
+  - action: What the row does.
+  - label: The row's name.
+
+## `NopeRowButtonStyle`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@MainActor struct NopeRowButtonStyle
+```
+
+A plain button for a row or a control drawn by the app, such as a format's row in Photo
+Format or Night Mode's switch: no fill or decoration, 70% opacity while pressed, and, unlike
+`.plain`, never faded when disabled. A disabled row says so through its colors instead: its
+name in the disabled color (``SwiftUICore/View/nopeRowLabel(enabledStyle:)``), never an opacity (issue #142).
+
+## `NopeRowButtonStyle/init()`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the style. It holds no state.
+
+## `NopeRowButtonStyle/makeBody(configuration:)`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@MainActor func makeBody(configuration: Configuration) -> some View
+
+```
+
+The label as it is, faded only while pressed.
+
+- Parameter configuration: The button's label and press state.
+
+## `NopeRowLabel`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor struct NopeRowLabel
+```
+
+The name of a row in a settings page or sheet that the system draws (a `Toggle`, `Picker` or
+`Button` in a `Form`), in the disabled color while the row is disabled (issue #142;
+release-1.1.md, 18.1, "Each kind of control, disabled"). The row, the system's switch, its
+menu arrows and chevron keep the system's drawing; only the name, and a symbol the app draws
+in the row such as a format's checkmark, change. Enabled, the name keeps the color it
+inherits, or the style it is given.
+
+## `NopeRowLabel/body(content:)`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The name, in the disabled color while the row is disabled.
+
+- Parameter content: The row's name.
+
+## `NopeRowLabel/color(isEnabled:isNightMode:increaseContrast:isDark:)`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor static func color(isEnabled: Bool, isNightMode: Bool, increaseContrast: Bool, isDark: Bool) -> Color?
+```
+
+The color of a disabled row's name, or `nil` while the row is enabled.
+
+- Parameters:
+  - isEnabled: Whether the row is enabled.
+  - isNightMode: Whether night mode is on.
+  - increaseContrast: Whether Increase Contrast is on.
+  - isDark: Whether the dark appearance is drawn.
+- Returns: ``NopeColor/rowDisabledLabel(isNightMode:increaseContrast:isDark:drawing:)``
+  when disabled.
+
+## `NopeRowLabel/enabledStyle`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor let enabledStyle: AnyShapeStyle?
+```
+
+The style while the row is enabled, or `nil` to keep the inherited one.
+
+## `NopeRowLabel/init(enabledStyle:)`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor init(enabledStyle: AnyShapeStyle? = nil)
+```
+
+Creates the modifier.
+
+- Parameter enabledStyle: The style while the row is enabled, or `nil` to keep the
+  inherited one.
 
 ## `NopeSize`
 
@@ -26983,7 +27945,7 @@ internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
 ```
 
 The quiet icon button as Increase Contrast draws it, in the gallery: the eye in
-``NopeSize/thumbnail`` with the appearance ``NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isNightMode:increaseContrast:)``
+``NopeSize/thumbnail`` with the appearance ``NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:)``
 gives the quiet prominence with Increase Contrast, drawn by ``NopeControlBackground`` as
 ``NopeIconButtonStyle`` draws it.
 
@@ -32486,17 +33448,21 @@ static let alwaysShown: Text
 
 Single's value in place of a switch (string 171): it can't be hidden.
 
-## `ShootingModesText/description(of:)`
+## `ShootingModesText/description(of:includesAstro:)`
 
 internal, declared in `Sources/NopeUI/ShootingModesSettingsView.swift`
 
 ```swift
-static func description(of mode: ShootingMode) -> Text
+static func description(of mode: ShootingMode, includesAstro: Bool = false) -> Text
 ```
 
-A mode's one-line description on the page (string 170).
+A mode's one-line description on the page (string 170). Interval's says it includes Astro
+where the device offers Astro (string 326, decision 87): Astro is a switch in Interval
+Shooting (issue #214), so hiding Interval hides it too.
 
-- Parameter mode: The mode.
+- Parameters:
+  - mode: The mode.
+  - includesAstro: Whether the device offers Astro (`CameraModel.deviceOffersAstro`).
 - Returns: The description.
 
 ## `ShootingModesText/hidingFooter`
@@ -33053,6 +34019,24 @@ internal, declared in `Sources/NopeUI/ShutterButton.swift`
 ```
 
 Called when the press state changes.
+
+## `ShutterStyle/ringColor(isEnabled:isNightMode:increaseContrast:)`
+
+internal, declared in `Sources/NopeUI/ShutterButton.swift`
+
+```swift
+@MainActor static func ringColor(isEnabled: Bool, isNightMode: Bool, increaseContrast: Bool) -> Color
+```
+
+The color of the ring: the text color, or while a photo can't be taken the disabled
+color, which is also the disc's (issue #142; release-1.1.md, 18.1). Nothing else of the
+shutter changes, and it is never drawn at an opacity.
+
+- Parameters:
+  - isEnabled: Whether a photo can be taken now.
+  - isNightMode: Whether night mode is on.
+  - increaseContrast: Whether Increase Contrast is on.
+- Returns: The ring's color.
 
 ## `ShutterStyle/showsHeld`
 
@@ -35444,6 +36428,23 @@ internal, declared in `Sources/NopeUI/DesignTokens.swift`
 
 Makes the view's hit target at least ``NopeSize/minTarget`` (44 points) in each direction,
 with the whole frame tappable, without changing how large it is drawn.
+
+## `View/nopeRowLabel(enabledStyle:)`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor func nopeRowLabel(enabledStyle: AnyShapeStyle? = nil) -> some View
+
+```
+
+Draws this settings row's name in the disabled color while the row is disabled
+(``NopeRowLabel``). Put it on the name only: a text inside it that sets its own color,
+such as an explanation in the secondary color, keeps that color.
+
+- Parameter enabledStyle: The style while the row is enabled, such as `.tint` for a
+  checkmark, or `nil` to keep the inherited one.
+- Returns: The view.
 
 ## `View/photoViewerCover(_:isNightMode:didClose:)`
 
