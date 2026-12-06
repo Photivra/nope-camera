@@ -115,6 +115,13 @@ enum SimulatedShortcut {
     static func run(with inbox: ShortcutInbox, gate: AssistantGate) async {
         let requests = requests
         guard !requests.isEmpty, result.message == nil else { return }
+        // `-NopeSimulatedShortcutAfter <seconds>` sends the requests that long after launch, so
+        // one can reach a camera paused for being idle (issue #179).
+        let delay = UserDefaults.standard.double(forKey: "NopeSimulatedShortcutAfter")
+        if delay > 0 {
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled else { return }
+        }
         var message: String?
         for request in requests {
             do {

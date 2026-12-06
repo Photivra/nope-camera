@@ -3330,12 +3330,12 @@ full rate is `kCMTimeInvalid`, which returns it "to its default value for the gi
 activeFormat" (`AVCaptureDevice.h`). The camera's longest frame duration
 (`activeVideoMaxFrameDuration`), which bounds auto exposure, is never changed.
 
-## `PreviewFrameRate/applied(_:isAdjusting:)`
+## `PreviewFrameRate/applied(_:isAdjusting:zeroShutterLagOn:)`
 
 internal, declared in `Sources/NopeCapture/PreviewFrameRate.swift`
 
 ```swift
-static func applied(_ requested: PreviewRate, isAdjusting: Bool) -> PreviewRate
+static func applied(_ requested: PreviewRate, isAdjusting: Bool, zeroShutterLagOn: Bool) -> PreviewRate
 ```
 
 The rate the hardware applies: the asked-for rate, except that it stays full while the
@@ -3344,9 +3344,18 @@ something in the picture moved or changed (`AVCaptureDevice.isAdjustingExposure`
 the camera exposure is stable or is being automatically adjusted", and
 `isAdjustingFocus`).
 
+It also stays full while the photo output has zero shutter lag on. With it, a photo can be
+a frame from just before the press (`AVCapturePhotoOutput.isZeroShutterLagEnabled`), so a
+frame exposed at the lower rate could become the photo, and a longer frame duration lets
+auto exposure choose a longer shutter. Going back to the full rate at the request doesn't
+change a frame already taken. Until device check 28 shows that a photo taken at the lower
+rate has the same shutter and ISO as one at the full rate with zero shutter lag on, the
+lower rate isn't used then: never a silent change to a photo (plan 1.1.0, 3.56, part 6).
+
 - Parameters:
   - requested: The rate the model asked for (`PreviewRateBackend.setPreviewRate(_:)`).
   - isAdjusting: Whether the camera is adjusting exposure or focus now.
+  - zeroShutterLagOn: Whether the photo output has zero shutter lag on.
 - Returns: The rate to apply.
 
 ## `PreviewFrameRate/minimumFrameDuration(for:defaultMinimum:currentMaximum:supportedRanges:)`

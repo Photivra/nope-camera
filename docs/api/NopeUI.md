@@ -2882,6 +2882,74 @@ internal, declared in `Sources/NopeUI/FocusAids.swift`
 
 The camera model.
 
+## `CameraIdlePause`
+
+internal, declared in `Sources/NopeUI/CameraPausedView.swift`
+
+```swift
+@MainActor struct CameraIdlePause
+```
+
+The idle pause on the camera screen (issue #179; docs/design/release-1.1.md, 37.2 and 37.3).
+
+The message itself is one more case of ``SessionStatusView``, in the picture's place. This
+modifier adds what the camera screen as a whole does:
+- runs the model's idle rules (`CameraModel.runIdleRules(pauseAfter:)`) while the screen is
+  shown;
+- tells the model whether VoiceOver or Switch Control is running, so the camera never pauses
+  then (plan 1.1.0, decision 73);
+- while the camera is paused, lays a clear layer over the whole screen, so a touch anywhere
+  resumes the camera and reaches nothing under it: no control is pressed and no photo is
+  taken. The layer is hidden from VoiceOver, Voice Control and Full Keyboard Access, which
+  reach the message's own button instead.
+
+## `CameraIdlePause/body(content:)`
+
+internal, declared in `Sources/NopeUI/CameraPausedView.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The screen with the pause's layer, action and rules.
+
+- Parameter content: The camera screen.
+
+## `CameraIdlePause/init(model:)`
+
+internal, declared in `Sources/NopeUI/CameraPausedView.swift`
+
+```swift
+@MainActor init(model: CameraModel)
+```
+
+Creates the modifier.
+
+- Parameter model: The camera model.
+
+## `CameraIdlePause/model`
+
+internal, declared in `Sources/NopeUI/CameraPausedView.swift`
+
+```swift
+@MainActor let model: CameraModel
+```
+
+The camera model.
+
+## `CameraIdlePause/pauseAfter`
+
+internal, declared in `Sources/NopeUI/CameraPausedView.swift`
+
+```swift
+@MainActor static var pauseAfter: Duration { get }
+```
+
+Debug builds only: `-NopeSimulatedIdlePauseSeconds <seconds>` shortens the time before the
+pause for the UI tests, which can't wait 3 minutes. It changes only the wait; the rule is
+the same.
+
 ## `CameraLayout`
 
 internal, declared in `Sources/NopeUI/CameraLayout.swift`
@@ -3402,7 +3470,9 @@ hints, the open dial, the running mode's card and the manual readouts.
 
 Clean view leaves only the picture, the shutter, a Show Controls button in the last photo's
 place, any warning and any running series. Every gesture has a button: swiping the picture
-down or up is a shortcut for Hide Controls (in the quick menu) and Show Controls.
+down or up is a shortcut for Hide Controls (in the quick menu) and Show Controls. The same
+swipe works in the empty area below the picture, or beside it in the column layout, on a
+layer behind the controls (``CleanViewSwipeArea``, issue #166).
 
 The picture's frame is left clear and reported (``ViewfinderFrame``): ``CameraScreen`` draws
 the live viewfinder there, behind this view, so it stays the same view in every mode. The view
@@ -4068,6 +4138,237 @@ let spacing: CGFloat
 ```
 
 The smallest space between neighbors, in points.
+
+## `CleanViewSwipeArea`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor struct CleanViewSwipeArea
+```
+
+The clean-view swipe in the empty area of the camera screen (issue #166;
+docs/design/release-1.1.md, 30.1): a clear layer behind the controls, so a touch that starts on
+a control, or on its 44-point target, is the control's, and one that starts in the space around
+and between them is this layer's. A vertical swipe by the picture's rule
+(``ViewfinderTouches/cleanViewSwipe(_:)``) sends the picture's action: down hides the controls,
+up shows them.
+
+It takes nothing that starts above the picture's top edge (the status line, and the system's
+swipes from the top edge) or in the bottom ``bottomMargin`` of the window (the system's Home
+gesture), and nothing that starts on a control's frame (``View/excludedFromCleanViewSwipe(in:)``),
+enabled or not: an unavailable control (the shutter while the camera is paused, a lens while
+the lens can't change, Q or a drive word while disabled) takes no touch of its own, so the
+layer behind it would get the swipe. It is a shortcut only: hidden from assistive
+technologies, which keep Hide Controls and Show Controls.
+
+## `CleanViewSwipeArea/accepts(start:pictureTop:bottomEdge:controls:)`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor static func accepts(start: CGPoint, pictureTop: CGFloat, bottomEdge: CGFloat, controls: some Collection<CGRect>) -> Bool
+```
+
+Whether a swipe that starts at a point may toggle clean view: at or below the picture's
+top edge, above the bottom margin, and on no control.
+
+- Parameters:
+  - start: Where the finger landed, in the window's points.
+  - pictureTop: The picture's top edge, in points from the window's top.
+  - bottomEdge: The window's bottom edge, in the same points.
+  - controls: The frames of the controls shown, in the window, enabled or not.
+- Returns: Whether the start is in the area.
+
+## `CleanViewSwipeArea/body`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The clear layer and its swipe.
+
+## `CleanViewSwipeArea/bottomMargin`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor static var bottomMargin: CGFloat { get }
+```
+
+The margin at the window's bottom edge left to the system's Home gesture, in points
+(release-1.1.md, 30.1).
+
+## `CleanViewSwipeArea/edges`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor let edges: CleanViewSwipeEdges
+```
+
+The picture's top edge, the window's bottom edge and the controls' frames, read when a
+swipe ends.
+
+## `CleanViewSwipeArea/init(isEnabled:edges:swipe:)`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor init(isEnabled: Bool, edges: CleanViewSwipeEdges, swipe: @escaping (CGFloat) -> Void)
+```
+
+Creates the layer.
+
+- Parameters:
+  - isEnabled: Whether the layer takes touches now.
+  - edges: The picture's top edge and the window's bottom edge, as measured.
+  - swipe: Called with the swipe's vertical distance, positive downward.
+
+## `CleanViewSwipeArea/isEnabled`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor let isEnabled: Bool
+```
+
+Whether the layer takes touches now; off, a touch here does nothing, as in 1.0.0.
+
+## `CleanViewSwipeArea/swipe`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor let swipe: (CGFloat) -> Void
+```
+
+Called with the swipe's vertical distance: positive downward.
+
+## `CleanViewSwipeEdges`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor final class CleanViewSwipeEdges
+```
+
+The edges of the area where the clean-view swipe may start, in points in the window
+(``CleanViewSwipeArea``). A plain reference, not observed: the camera measures them on every
+layout and the swipe reads them when it ends, so a measurement never draws the camera again
+(as during the accessibility audit's text-size sweep behind the iPad's Settings popover).
+
+## `CleanViewSwipeEdges/bottomEdge`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor var bottomEdge: CGFloat
+```
+
+The window's bottom edge: the camera's lower edge plus its bottom safe area; no limit until
+it is measured.
+
+## `CleanViewSwipeEdges/controls`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor var controls: [ObjectIdentifier : CGRect]
+```
+
+The frames of the controls shown, each under its own view's key
+(``CleanViewSwipeExclusion``); a control leaves when it is no longer shown.
+
+## `CleanViewSwipeEdges/init()`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the edges, not yet measured.
+
+## `CleanViewSwipeEdges/pictureTop`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor var pictureTop: CGFloat
+```
+
+The picture's top edge; 0 until it is measured.
+
+## `CleanViewSwipeExclusion`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor struct CleanViewSwipeExclusion
+```
+
+Keeps one control's frame in ``CleanViewSwipeEdges/controls`` while the control is shown
+(``View/excludedFromCleanViewSwipe(in:)``).
+
+The frame is kept under a key of this view's own, not under a name for its place: when the
+layout changes (an iPad window resized between the stacked and the column layout), the new
+layout's shutter is measured while the old layout's shutter is still leaving, and a shared
+name would let the one that leaves take the new one's frame with it.
+
+## `CleanViewSwipeExclusion/Measured`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor final class Measured
+```
+
+This view's key, and the frame last measured.
+
+## `CleanViewSwipeExclusion/Measured/frame`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor var frame: CGRect?
+```
+
+The control's frame in the window; `nil` until it is measured.
+
+## `CleanViewSwipeExclusion/Measured/init()`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the key, with nothing measured.
+
+## `CleanViewSwipeExclusion/body(content:)`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The control, measured. A control that comes back with the frame it had (it disappeared
+without being removed) is kept again from the frame last measured.
+
+## `CleanViewSwipeExclusion/edges`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor let edges: CleanViewSwipeEdges
+```
+
+Where the frame is kept.
 
 ## `CloseUpSuggestion`
 
@@ -7051,6 +7352,18 @@ Opens Settings at an item, or `nil` where Settings can't be opened. The camera s
 sets it; the Photo Format sheet's All Photo Settings and Look rows and the Location
 warning's explanation use it, for example `openSettingsAt?(.photos)`.
 
+## `EnvironmentValues/resumePausedCamera`
+
+internal, declared in `Sources/NopeUI/CameraPausedView.swift`
+
+```swift
+var resumePausedCamera: CameraAction? { get set }
+```
+
+Resumes a camera paused for being idle: the action of the paused message's button in
+``SessionStatusView``. Set by ``CameraIdlePause``; `nil` elsewhere, where the message
+shows without an action.
+
 ## `EnvironmentValues/seriesScreenKeeper`
 
 public, declared in `Sources/NopeUI/SeriesScreen.swift`
@@ -9850,7 +10163,10 @@ explanation in Settings.
 
 The pages follow the owner's list for 1.0.0 (2026-11-21): shooting, the two key ideas
 (unprocessed photos and privacy) right after it, then lenses, Auto and manual, drive modes
-and Q. The words describe only what ships, and name nothing a device may lack: the lens
+and Q. Release 1.1.0 adds Hide the Controls after Lenses, so the two pages about the picture's
+gestures are together (issue #174; docs/design/release-1.1.md, 30.3). The page order is the
+enum's order; the raw values are not stored (`GuideInvitation` stores one Boolean). The words
+describe only what ships, and name nothing a device may lack: the lens
 sentence depends on the device's lenses, and the drive sentence names only Single, Timer
 and Burst, which every device offers. Q is described as it is: a button that opens the
 Quick Menu (its tiles are fixed; nothing here changes them).
@@ -9874,6 +10190,16 @@ case driveModes
 ```
 
 The drive modes.
+
+## `GuidePage/hideControls`
+
+internal, declared in `Sources/NopeUI/GuideView.swift`
+
+```swift
+case hideControls
+```
+
+Hiding the controls: the clean-view swipe and its buttons (issue #174).
 
 ## `GuidePage/id`
 
@@ -10140,7 +10466,7 @@ internal, declared in `Sources/NopeUI/GuideView.swift`
 static func announcement(for page: GuidePage) -> String
 ```
 
-What VoiceOver hears when a page shows: "Page 2 of 7: Photos as the camera took them".
+What VoiceOver hears when a page shows: "Page 2 of 8: Photos as the camera took them".
 
 - Parameter page: The page.
 - Returns: The announcement.
@@ -10153,7 +10479,7 @@ internal, declared in `Sources/NopeUI/GuideView.swift`
 static let autoAndManualText: LocalizedStringResource
 ```
 
-Page 5's text.
+Page 6's text.
 
 ## `GuideText/autoAndManualTitle`
 
@@ -10233,7 +10559,7 @@ internal, declared in `Sources/NopeUI/GuideView.swift`
 static let driveModesText: LocalizedStringResource
 ```
 
-Page 6's text.
+Page 7's text.
 
 ## `GuideText/driveModesTitle`
 
@@ -10244,6 +10570,28 @@ static let driveModesTitle: LocalizedStringResource
 ```
 
 "One photo or a series".
+
+## `GuideText/hideControlsText`
+
+internal, declared in `Sources/NopeUI/GuideView.swift`
+
+```swift
+static let hideControlsText: LocalizedStringResource
+```
+
+Page 5's text (string 174 of docs/design/release-1.1.md, 39.2): the release has both the
+swipe in the empty area (issue #166) and the hidden status bar (issue #175), so the whole
+string names both; strings 213 and 214 are its forms for a release without one of them.
+
+## `GuideText/hideControlsTitle`
+
+internal, declared in `Sources/NopeUI/GuideView.swift`
+
+```swift
+static let hideControlsTitle: LocalizedStringResource
+```
+
+"Hide the Controls".
 
 ## `GuideText/hidesCard`
 
@@ -10326,7 +10674,7 @@ internal, declared in `Sources/NopeUI/GuideView.swift`
 static let page: LocalizedStringResource
 ```
 
-"Page": what VoiceOver calls the page number, read before it as "Page, 2 of 7". The
+"Page": what VoiceOver calls the page number, read before it as "Page, 2 of 8". The
 number is the element's value, so the label and the shown text don't differ in length:
 a shown "2 of 7" labelled "Page 2 of 7" was reported as clipped text by the accessibility
 audit on iPad.
@@ -10339,7 +10687,7 @@ internal, declared in `Sources/NopeUI/GuideView.swift`
 static func pageNumber(_ number: Int, of total: Int) -> LocalizedStringResource
 ```
 
-"2 of 7".
+"2 of 8".
 
 - Parameters:
   - number: The page's number, from 1.
@@ -10384,7 +10732,8 @@ internal, declared in `Sources/NopeUI/GuideView.swift`
 static let quickMenuText: LocalizedStringResource
 ```
 
-Page 7's text.
+Page 8's text (string 211 of docs/design/release-1.1.md, 39.2): it names the one tile
+release 1.1.0 adds, Appearance (issue #138), and ships only with that tile.
 
 ## `GuideText/quickMenuTitle`
 
@@ -10454,13 +10803,14 @@ internal, declared in `Sources/NopeUI/GuideView.swift`
 @MainActor struct GuideView
 ```
 
-The how-to-use guide (issue #117; `docs/design/finish-1.0.md`, section 2.2): seven short
+The how-to-use guide (issue #117; `docs/design/finish-1.0.md`, section 2.2): eight short
 pages in a sheet, one idea each, opened from the camera's invitation card and from the How to
 Use nope. rows in Settings and About.
 
-Each page has a picture, a title (a heading), its text and, for the two key ideas, a link
-that closes the guide and opens Settings at the full explanation. The pictures are the camera's
-own controls (the shutter, the lens buttons, Auto, the drive words, Q) or a symbol, drawn by
+Each page has a picture, a title (a heading), its text and, for the two key ideas and Hide the
+Controls, a link that closes the guide and opens Settings at the full explanation or the row.
+The pictures are the camera's own controls (the shutter, the lens buttons, Auto, the drive
+words, Q) or a symbol, drawn by
 the same views the camera uses, so no picture carries baked-in text and each follows text size,
 language and night mode. They are decoration: hidden from VoiceOver and not buttons.
 
@@ -28151,9 +28501,9 @@ internal, declared in `Sources/NopeUI/SessionStatusView.swift`
 A message in the middle of the picture when the camera isn't running (docs/design/BUILD-SPEC.md,
 3.7, figure `camera-paused`), on solid black so it stays readable over any scene. Every pause
 uses the same place: another app or a call, split view, cooling down, could not start, no
-picture, and the spinner while the camera starts. Nothing while the camera runs. No spinner
-during the camera's first start, while ``StartIndicator`` stands in its place
-(docs/design/LAUNCH-SCREEN.md, 6.3).
+picture, paused after a while without use, and the spinner while the camera starts. Nothing
+while the camera runs. No spinner during the camera's first start, while ``StartIndicator``
+stands in its place (docs/design/LAUNCH-SCREEN.md, 6.3).
 
 ## `SessionStatusView/body`
 
@@ -34462,6 +34812,20 @@ Adds the bracket's announcements (``BracketFeedback``).
 
 - Parameter model: The camera model.
 
+## `View/cameraIdlePause(_:)`
+
+internal, declared in `Sources/NopeUI/CameraPausedView.swift`
+
+```swift
+@MainActor func cameraIdlePause(_ model: CameraModel) -> some View
+
+```
+
+Adds the idle pause to the camera screen (``CameraIdlePause``).
+
+- Parameter model: The camera model.
+- Returns: The screen with the pause.
+
 ## `View/comparisonCover(_:isNightMode:)`
 
 internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
@@ -34523,6 +34887,20 @@ technologies, so a word under it keeps its target and VoiceOver reads it.
 - Parameter axis: The scroll axis: the leading and trailing edges for `.horizontal`, the
   top and bottom for `.vertical`.
 - Returns: The scroll view with the fade.
+
+## `View/excludedFromCleanViewSwipe(in:)`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor func excludedFromCleanViewSwipe(in edges: CleanViewSwipeEdges) -> some View
+
+```
+
+Leaves this control's frame out of the clean-view swipe's area (``CleanViewSwipeArea``),
+whether the control is enabled or not, for as long as it is shown.
+
+- Parameter edges: Where the frame is kept.
 
 ## `View/focusMagnified(_:)`
 
@@ -35180,6 +35558,23 @@ internal, declared in `Sources/NopeUI/FocusAids.swift`
 The content with its gestures.
 
 - Parameter content: The viewfinder.
+
+## `ViewfinderTouches/cleanViewSwipe(_:)`
+
+internal, declared in `Sources/NopeUI/FocusAids.swift`
+
+```swift
+@MainActor static func cleanViewSwipe(_ translation: CGSize) -> CGFloat?
+```
+
+The clean-view swipe rule, shared by the picture and the empty area around the controls
+(issue #166; docs/design/release-1.1.md, 30.1): a movement of at least ``swipeDistance``
+that is more vertical than horizontal.
+
+- Parameter translation: The finger's movement from where it landed to where it lifted,
+  in points.
+- Returns: The vertical distance, positive downward, when the movement is a clean-view
+  swipe; otherwise `nil` (a sideways drag, or one shorter than ``swipeDistance``).
 
 ## `ViewfinderTouches/hold`
 

@@ -372,6 +372,18 @@ extension CameraModel {
     /// `takeBurst()` for how frames are saved and when the run stops. Each frame carries the
     /// location when the Location switch is on, as a single photo does.
     ///
+    /// At Fast the requests overlap (``CaptureQueue``; plan 1.1.0, 3.56, part 1): the next
+    /// frame's request starts once the current frame's exposure has begun or its photo has
+    /// returned, with at most two in flight. A stop starts no new request, and a request already
+    /// in flight is finished and its photo saved.
+    ///
+    /// Frames wait to be saved in a buffer (``SaveBufferPolicy``; part 2): saves run one at a time
+    /// in the order taken, each with its own development, read-back and signature, while the
+    /// next frames are taken (part 3). A frame counts as saved, and as signed, only when its own
+    /// save has ended with its signature written; a failed signature is only that frame's
+    /// result; the run ends only when every frame's save has ended. When the buffer is full the
+    /// run waits for the oldest save, and no frame is dropped.
+    ///
     /// - Parameters:
     ///   - limit: The most frames to take.
     ///   - tracker: What the run reports its progress to.
@@ -407,78 +419,149 @@ extension CameraModel {
         tracker.beginRun()
         lastPressPhotos = []
         captureStatus = .capturing
-        var saved: [SavedPhoto] = []
-        var failure: CaptureError?
+        // Why the run must stop before another frame, with this many frames not yet saved.
+        func reasonToStop(notYetSaved: Int) -> BurstEnd? {
+            stopReason(tracker, bytesPerPhoto: bytesPerPhoto, stopsOnLowBattery: stopsOnLowBattery, notYetSaved: notYetSaved)
+        }
+        var run = FrameRun(saver: saver, settings: settings, lens: lens)
+        var queue = CaptureQueue(limit: limit, minimumInterval: minimumInterval, pausesWithCamera: pausesWithCamera)
         var end = endAtLimit
-        var pending: PendingFrame?
+        var next: CaptureAttempt?
+        // Why the run stops after the frame in flight, found when the next request would have
+        // started.
+        var stopAfterCurrent: BurstEnd?
         var taken = 0
         var lastStart: ContinuousClock.Instant?
-        while taken < limit {
+        frames: while taken < limit {
             if pausesWithCamera, seriesShouldPause {
                 // Every frame taken is saved before the pause, so nothing waits in memory.
-                if let previous = pending {
-                    pending = nil
-                    if let error = await collect(previous, into: &saved, tracker: tracker) {
-                        failure = error
-                        break
-                    }
-                }
+                guard await drain(&run, tracker: tracker) else { break }
                 guard await pauseAstroRun() else {
                     end = .stopped
                     break
                 }
                 continue
             }
-            if let reason = stopReason(tracker, bytesPerPhoto: bytesPerPhoto, stopsOnLowBattery: stopsOnLowBattery) {
-                end = reason
-                break
+            let attempt: CaptureAttempt
+            if let early = next {
+                attempt = early
+                next = nil
+            } else {
+                if let reason = stopAfterCurrent ?? reasonToStop(notYetSaved: run.waiting.count) {
+                    end = reason
+                    break
+                }
+                // A Slow burst waits, then asks again whether to stop: a stop during the wait
+                // takes no further photo.
+                if let minimumInterval, let lastStart, await waitUntil(lastStart + minimumInterval),
+                    let reason = reasonToStop(notYetSaved: run.waiting.count)
+                {
+                    end = reason
+                    break
+                }
+                attempt = startCapture(request)
+                queue.start()
+                lastStart = attempt.start
             }
-            // A Slow burst waits, then asks again whether to stop: a stop during the wait takes
-            // no further photo.
-            if let minimumInterval, let lastStart, await waitUntil(lastStart + minimumInterval),
-                let reason = stopReason(tracker, bytesPerPhoto: bytesPerPhoto, stopsOnLowBattery: stopsOnLowBattery)
-            {
-                end = reason
-                break
+            // A held burst overlaps only after its first photo, so a tap still takes one photo
+            // (BURST.md, 3.1): the shutter's release before that photo ends the burst with it.
+            if queue.mayStartNext, taken > 0 || (tracker as? DriveModel)?.isHeldBurst != true {
+                // The next request starts once this frame's exposure has begun, unless the run
+                // is to stop: then the frame in flight is the last. A frame that returned an
+                // error first ends the run with no request beside it.
+                await waitForExposure(of: attempt)
+                let failedFirst: Bool
+                if exposureStartCount < attempt.exposureTarget, case .failure = await attempt.task.value {
+                    failedFirst = true
+                } else {
+                    failedFirst = false
+                }
+                if failedFirst {
+                    queue.stop()
+                } else if let reason = (tracker as? DriveModel)?.stopsAfterFrameInFlight == true
+                    ? .stopped : reasonToStop(notYetSaved: run.waiting.count + 1)
+                {
+                    stopAfterCurrent = reason
+                    queue.stop()
+                } else {
+                    next = startCapture(request)
+                    queue.start()
+                }
             }
-            let photo: CapturedPhoto
-            let start = now()
-            lastStart = start
-            let takenAt = wallClock()
-            do {
-                photo = try await backend.capturePhoto(request)
-            } catch {
+            let result = await attempt.task.value
+            queue.finish()
+            switch result {
+            case .failure(let error):
                 // A frame cut short by leaving the app or a camera pause is taken again after it.
                 if pausesWithCamera, await failureWasAPause() { continue }
-                failure = error
-                break
+                run.failure = error
+                break frames
+            case .success(let photo):
+                taken += 1
+                tracker.recordTaken()
+                run.save(photo, captureDuration: now() - attempt.start, takenAt: attempt.takenAt, model: self)
+                let depth = SaveBufferPolicy.depth(
+                    frameBytes: Self.bufferBytes(of: photo), physicalMemory: physicalMemory,
+                    isMemoryLow: saveQueue.isMemoryLow)
+                // Saves that have ended are recorded at once, so the saved count moves and a
+                // failed save stops the run; when the buffer is full, the run waits for the
+                // oldest frame's save.
+                while let oldest = run.waiting.first, oldest.ended.value || run.waiting.count > depth {
+                    guard await collectOldest(&run, tracker: tracker) else { break frames }
+                }
             }
+        }
+        // A request still in flight is finished, and its photo saved.
+        if let next, case .success(let photo) = await next.task.value {
             taken += 1
             tracker.recordTaken()
-            let previous = pending
-            let captureDuration = now() - start
-            let distortionCorrection = distortionCorrection(of: photo)
-            pending = PendingFrame(
-                save: Task {
-                    await Self.saveResult(
-                        photo, saver: saver, settings: settings, captureDuration: captureDuration,
-                        distortionCorrection: distortionCorrection)
-                }, lens: lens, takenAt: takenAt)
-            if let previous, let error = await collect(previous, into: &saved, tracker: tracker) {
-                failure = error
-                break
-            }
+            run.save(photo, captureDuration: now() - next.start, takenAt: next.takenAt, model: self)
         }
-        if let pending {
+        if !run.waiting.isEmpty {
             // No more photos are taken; a new burst waits until the last one is saved.
             (tracker as? DriveModel)?.beginSaving()
-            if let error = await collect(pending, into: &saved, tracker: tracker) {
-                failure = failure ?? error
-            }
+            _ = await drain(&run, tracker: tracker)
         }
         deviceStatus.refresh()
-        finishRun(saved: saved, end: end, failure: failure, tracker: tracker)
+        finishRun(saved: run.saved, end: end, failure: run.failure, tracker: tracker)
         return true
+    }
+
+    /// The memory a frame holds while it waits to be saved (``SaveBufferPolicy``): its file and
+    /// its reference RAW data, when it has any.
+    ///
+    /// - Parameter photo: The frame.
+    /// - Returns: The bytes.
+    static func bufferBytes(of photo: CapturedPhoto) -> Int {
+        photo.data.count + (photo.rawImageData?.count ?? 0)
+    }
+
+    /// Waits for the oldest waiting frame's save and records it.
+    ///
+    /// - Parameters:
+    ///   - run: The run's frames.
+    ///   - tracker: The run's progress.
+    /// - Returns: `false` when the save failed: the run stops, keeping the first failure.
+    private func collectOldest(_ run: inout FrameRun, tracker: any FrameRunTracking) async -> Bool {
+        let oldest = run.waiting.removeFirst()
+        guard let error = await collect(oldest, into: &run.saved, tracker: tracker) else { return true }
+        run.failure = run.failure ?? error
+        return false
+    }
+
+    /// Waits for every waiting frame's save, in order, and records each. A failed save doesn't
+    /// stop the others: every frame taken is still saved.
+    ///
+    /// - Parameters:
+    ///   - run: The run's frames.
+    ///   - tracker: The run's progress.
+    /// - Returns: `false` when a save failed.
+    private func drain(_ run: inout FrameRun, tracker: any FrameRunTracking) async -> Bool {
+        var succeeded = true
+        while !run.waiting.isEmpty {
+            if await !collectOldest(&run, tracker: tracker) { succeeded = false }
+        }
+        return succeeded
     }
 
     /// Waits until a time on the model's clock, with the drive's sleep: before the next frame of
@@ -499,12 +582,16 @@ extension CameraModel {
     ///   - tracker: The run's progress.
     ///   - bytesPerPhoto: The estimated size of one frame's files.
     ///   - stopsOnLowBattery: Whether a low battery stops the run.
-    private func stopReason(_ tracker: any FrameRunTracking, bytesPerPhoto: Int64, stopsOnLowBattery: Bool) -> BurstEnd? {
+    ///   - notYetSaved: How many frames were taken or are in flight whose files aren't saved
+    ///     yet: the next frame must fit in storage beside them.
+    private func stopReason(
+        _ tracker: any FrameRunTracking, bytesPerPhoto: Int64, stopsOnLowBattery: Bool, notYetSaved: Int
+    ) -> BurstEnd? {
         if tracker.isStopRequested { return .stopped }
         guard sessionStatus.canCapture else { return .cameraStopped }
         deviceStatus.refresh()
         if stopsOnLowBattery, deviceStatus.isBatteryBelow(AstroModel.stopBatteryLevel) { return .batteryLow }
-        return deviceStatus.fits(bytes: bytesPerPhoto) ? nil : .storageFull
+        return deviceStatus.fits(bytes: bytesPerPhoto * Int64(notYetSaved + 1)) ? nil : .storageFull
     }
 
     /// Waits for a frame's save and adds it to the saved frames and ``sessionPhotos``.
@@ -519,7 +606,7 @@ extension CameraModel {
     ) async -> CaptureError? {
         switch await frame.save.value {
         case .success(let result):
-            keepInSession(result, lens: frame.lens, takenAt: frame.takenAt)
+            keepInSession(result, lens: frame.lens, takenAt: frame.takenAt, previewWasSkipped: !frame.makesPreview)
             saved.append(result.saved)
             tracker.recordSaved()
             return nil
@@ -553,19 +640,85 @@ extension CameraModel {
     ///   - settings: The settings the burst is taken with.
     ///   - captureDuration: How long the camera took to return the frame.
     ///   - distortionCorrection: The lens's distortion correction, for the details.
+    ///   - makesPreview: Whether to make the screen-size preview: not while the app is in the
+    ///     background (issue #104).
     /// - Returns: The saved photo and its preview, or the error.
-    private nonisolated static func saveResult(
+    nonisolated static func saveResult(
         _ photo: CapturedPhoto, saver: PhotoSaver, settings: SaveSettings, captureDuration: Duration,
-        distortionCorrection: DistortionCorrection?
+        distortionCorrection: DistortionCorrection?, makesPreview: Bool = true
     ) async -> Result<(saved: SavedPhoto, preview: PhotoPreview?), CaptureError> {
         do {
-            return .success(
-                try await saver.saveWithPreview(
-                    photo, settings: settings, captureDuration: captureDuration,
-                    distortionCorrection: distortionCorrection))
+            let result = try await saver.saveReturningFiles(
+                photo, settings: settings, captureDuration: captureDuration,
+                distortionCorrection: distortionCorrection, makesPreview: makesPreview)
+            return .success((result.saved, result.preview))
         } catch {
             return .failure(error)
         }
+    }
+}
+
+/// The frames of one run that are taken and not yet recorded as saved, with the run's save
+/// pipeline: ``CameraModel`` saves them one at a time, in the order taken.
+struct FrameRun {
+    /// The save pipeline.
+    let saver: PhotoSaver
+
+    /// The settings the run is taken with.
+    let settings: SaveSettings
+
+    /// The lens the run is taken with.
+    let lens: Lens
+
+    /// The frames waiting for their save to be recorded, oldest first.
+    var waiting: [PendingFrame] = []
+
+    /// The frames saved, in order.
+    var saved: [SavedPhoto] = []
+
+    /// The first frame's error, or `nil`.
+    var failure: CaptureError?
+
+    /// The newest save, which the next one waits for, so saves run one at a time in order.
+    private var lastSave: Task<Result<(saved: SavedPhoto, preview: PhotoPreview?), CaptureError>, Never>?
+
+    /// Creates a run's record.
+    ///
+    /// - Parameters:
+    ///   - saver: The save pipeline.
+    ///   - settings: The settings the run is taken with.
+    ///   - lens: The lens the run is taken with.
+    init(saver: PhotoSaver, settings: SaveSettings, lens: Lens) {
+        self.saver = saver
+        self.settings = settings
+        self.lens = lens
+    }
+
+    /// Starts a frame's save after the save before it, and adds the frame to ``waiting``.
+    ///
+    /// - Parameters:
+    ///   - photo: The frame.
+    ///   - captureDuration: How long the camera took to return it.
+    ///   - takenAt: When its request started.
+    ///   - model: The model, for the lens's distortion correction and the foreground.
+    @MainActor
+    mutating func save(_ photo: CapturedPhoto, captureDuration: Duration, takenAt: Date, model: CameraModel) {
+        let previous = lastSave
+        let distortionCorrection = model.distortionCorrection(of: photo)
+        let makesPreview = model.isInForeground
+        let saver = saver
+        let settings = settings
+        let ended = SaveEnded()
+        let save = Task { @MainActor in
+            _ = await previous?.value
+            let result = await CameraModel.saveResult(
+                photo, saver: saver, settings: settings, captureDuration: captureDuration,
+                distortionCorrection: distortionCorrection, makesPreview: makesPreview)
+            ended.value = true
+            return result
+        }
+        lastSave = save
+        waiting.append(PendingFrame(save: save, lens: lens, takenAt: takenAt, makesPreview: makesPreview, ended: ended))
     }
 }
 
@@ -578,6 +731,11 @@ struct PendingFrame {
     let lens: Lens
     /// When the shutter took the frame.
     let takenAt: Date
+    /// Whether the save makes a preview: not when it started while the app was in the
+    /// background (issue #104).
+    let makesPreview: Bool
+    /// Whether the save has ended, so waiting for it doesn't wait.
+    let ended: SaveEnded
 
     /// Creates a pending frame.
     ///
@@ -585,9 +743,26 @@ struct PendingFrame {
     ///   - save: The running save.
     ///   - lens: The lens the frame was taken with.
     ///   - takenAt: When the shutter took the frame.
-    init(save: Task<Result<(saved: SavedPhoto, preview: PhotoPreview?), CaptureError>, Never>, lens: Lens, takenAt: Date) {
+    ///   - makesPreview: Whether the save makes a preview.
+    ///   - ended: Set when the save has ended.
+    init(
+        save: Task<Result<(saved: SavedPhoto, preview: PhotoPreview?), CaptureError>, Never>, lens: Lens, takenAt: Date,
+        makesPreview: Bool, ended: SaveEnded
+    ) {
         self.save = save
         self.lens = lens
         self.takenAt = takenAt
+        self.makesPreview = makesPreview
+        self.ended = ended
     }
+}
+
+/// Whether a frame's save has ended (``PendingFrame/ended``), set on the main actor by the save.
+@MainActor
+final class SaveEnded {
+    /// Whether the save has ended.
+    var value = false
+
+    /// Creates a flag that isn't set.
+    nonisolated init() {}
 }

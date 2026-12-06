@@ -227,3 +227,84 @@ Both were answered by the owner on 2026-12-05: 1 (a) and 2 (a) (plan, decision 7
    changes in the viewer. (b) No preview for burst frames but the last; the others show the
    existing "only the thumbnail is left" fallback. (c) Keep the frames in memory until the burst
    ends and make the previews then (against the two AGENTS.md rules above).
+
+## Built in the second part (branch `n110-CP2`)
+
+From `int-1.1.0` at 70ea1f16. Items 1 to 5 and 7 to 10 of "What waits" are built; item 6 is not
+(below).
+
+- **Overlap (item 1).** `NopeCore/CaptureQueue.swift`: `CaptureQueue` (at most two in flight; Fast
+  only, not Slow, astro or a run of one), `CaptureAttempt`, and the model's wait for
+  `CaptureEvent.exposureStarted` or the request's return. `CameraModel+Drive.swift`,
+  `takeFrames`: the next request starts after that wait unless the run is to stop; a frame that
+  returned an error first starts nothing; a held burst overlaps only after its first photo, so a
+  tap still takes one photo (`DriveModel.isHeldBurst`, `stopsAfterFrameInFlight`). A stop lets the
+  request in flight finish and save.
+- **The buffer (item 3).** `SaveQueue.swift`: `SaveBufferPolicy` (1/16 of
+  `ProcessInfo.physicalMemory`, one frame after low memory). Storage counts every frame not yet
+  saved (`stopReason(notYetSaved:)`). Saves that have ended are recorded at once (`SaveEnded`), so
+  the saved count moves and a failed save stops the run; every frame taken is still saved.
+- **Signing (item 4).** `FrameRun.save`: each frame's own `saveReturningFiles` (development,
+  read-back, signature), chained after the one before, so saves run one at a time in order. No
+  change to `PhotoSaver.swift` was needed.
+- **Previews (item 5, part 4 first half).** A single photo and each burst frame saved while the app
+  is in the background get no preview (`makesPreview`); the viewer says "Preview Not Kept", as for a
+  released one (`keepInSession(previewWasSkipped:)`).
+- **The idle pause (item 7).** `SessionStatus.pausedWhileIdle`; `CameraModel+IdlePause.swift`
+  (`runIdleRules(pauseAfter:)`, one loop with one clock wait plus observation, no polling; the
+  blockers; a block, or the camera not running, restarts the idle time when it ends, as the
+  reviewer asked); intents `resumeCamera`, `setAssistiveTechnologyRunning`,
+  `setLightMeterOpen`; `NopeUI/CameraPausedView.swift` (the touch layer, VoiceOver and Switch
+  Control from the environment, the rules' task); `SessionStatusView` (the message as a button:
+  strings 190 and 245, hint); Honesty strings 290 and 291; manual topic `camera-paused` behind its
+  gate. Watch and Siri requests resume first (`WatchCommandServer`, `cameraProblem`).
+- **Preview rate and live aids (item 8).** The model asks a `PreviewRateBackend` for the rule's
+  rate. `PreviewFrameRate.applied` keeps the full rate while zero shutter lag is on: the
+  reviewer's question about a pre-press frame at the lower rate can't be answered in the
+  Simulator, so it is device check 28 (`docs/TESTING.md`). `LiveViewModel.setResting` stops the
+  analysis in the background, in Compare and while paused. `SimulatedCaptureBackend` needed no
+  change: the model tests use their own fake.
+- **Fixture test (item 9).** `CaptureQueueTests.everyFrameKeepsItsRAWBytesAndTags`.
+- **Documents (item 10).** `docs/design/BURST.md`, section 9; new `docs/POWER.md` (in `llms.txt`);
+  `docs/TESTING.md`, "Capture timing"; `CHANGELOG.md`.
+- **Tests.** New `CaptureQueueTests`, `IdleRulesTests`, `CameraPausedUITests` (5 tests, added to
+  `scripts/ui-test-shards.txt` with estimated times). `DriveTests.aFrameThatCantBeSavedEndsTheBurst`
+  now expects every frame taken before the failure was noticed to be saved (the count depends on
+  the save's timing with the buffer). `BurstUITests`: the summary waits match the final card, not
+  the "Saving: 8 of 17 photos saved" progress before it, and the end-at-50 card gets 60 s, since
+  the last saves now end after the last photo.
+- **The rules' wait.** `IdleRuleWaiter` watches from before the rules run and keeps a wake that
+  comes while they run, so a change during a pass (for example a block ending while the rules
+  wait on the backend) isn't missed until the next timed wake.
+
+### Not built
+
+- **Item 6, the Save, Sign and Read-back signposts.** They need an `OSSignposter` in the App target
+  passed in through `NopeApp.swift`, which groups O and SE are changing now. For the integrator or
+  a later part: a `CaptureTimingMarks` protocol in `NopeCore`, the App's implementation, three
+  rows in `docs/TESTING.md`, "Capture timing".
+- **Part 4, second half: the owner's decision of 2026-12-05** (each burst frame a screen-size
+  preview, the last frame a full-size one of up to 3072 px). The previewer makes one size for every
+  photo, and "screen-size" isn't defined in the code. A question in the report.
+
+### For the integrator
+
+Lines in files outside the group's list:
+
+- `CameraModel+Astro.swift` (SE): `.pausedWhileIdle` added to `seriesShouldPause`'s exhaustive
+  switch (the pause can't happen during a series, which blocks it). `LensPinch.swift`: the same
+  case.
+- `LightMeterSheet.swift` (LM): `onAppear`/`onDisappear` send `setLightMeterOpen`.
+- `HonestyScreen.swift`: entries 290 (after "Before an App Gets the RAW") and 291 (after "Keep
+  Screen On").
+- `CameraScreen.swift`: one line, `.cameraIdlePause(model)`.
+- `WatchCommandServer.swift`, `CameraModel+Shortcuts.swift`: resume before a request.
+- `App/NopeApp/DebugTools/SimulatedShortcut.swift`: `-NopeSimulatedShortcutAfter <seconds>`
+  delays the simulated request (Debug only).
+- `scripts/ui-test-shards.txt` (SE also edits it): five lines; replace the estimates with CI's
+  times.
+- `docs/api/NopeUI.md` was regenerated by hand: `scripts/check-docs.sh` stops at CV's existing
+  DocC warnings in `CameraReadyView.swift` (`CleanViewSwipeExclusion`, `CleanViewSwipeArea`, and
+  the missing comment on `CleanViewSwipeExclusion.init(edges:)`).
+- `manual/gates.json`: `camera-paused` stays pending; flip it to shipped at the release step, as for
+  `light-meter`.

@@ -54,6 +54,12 @@ public final class LiveViewModel {
     /// Whether the live readout is on.
     public private(set) var showsStats = false
 
+    /// Whether the analysis rests although something is asked for: while the app is in the
+    /// background, Compare covers the aids, or the camera is paused for being idle (plan 1.1.0,
+    /// 3.56, part 6: "live aids computed only while shown"). ``CameraModel`` sets it; ``needs``
+    /// is kept, and asked for again when the rest ends.
+    public private(set) var isResting = false
+
     /// The hardware, or `nil` when the backend has no live view.
     private let backend: (any LiveViewBackend)?
 
@@ -84,7 +90,22 @@ public final class LiveViewModel {
         guard needs != self.needs else { return }
         self.needs = needs
         analysis = analysis?.keeping(needs)
+        guard !isResting else { return }
         await backend?.setFrameAnalysis(needs)
+    }
+
+    /// Rests the analysis, or ends the rest (``isResting``).
+    ///
+    /// - Parameter isResting: Whether the aids can't be seen now.
+    ///
+    /// Side effect: stops the backend's video analysis while resting, and asks for ``needs``
+    /// again when the rest ends.
+    func setResting(_ isResting: Bool) async {
+        guard isResting != self.isResting else { return }
+        self.isResting = isResting
+        if isResting { analysis = nil }
+        guard !needs.isEmpty else { return }
+        await backend?.setFrameAnalysis(isResting ? [] : needs)
     }
 
     /// Turns the live readout on or off.
@@ -127,7 +148,8 @@ public final class LiveViewModel {
     /// analysis started before a change can arrive after it).
     public func observeAnalyses() async {
         guard let backend else { return }
-        for await analysis in backend.frameAnalyses {
+        // One started before a rest can arrive after it: the aids stay empty while resting.
+        for await analysis in backend.frameAnalyses where !isResting {
             self.analysis = analysis.keeping(needs)
         }
     }
