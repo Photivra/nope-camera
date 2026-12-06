@@ -142,7 +142,7 @@ struct IntervalScheduleTests {
         #expect(progress.nextPhotoStart == nil)
         #expect(!progress.isBehindSchedule)
         let next = ContinuousClock.now
-        let behind = progress.with(taken: 1, nextPhotoStart: next, isBehindSchedule: true)
+        let behind = progress.with(taken: 1, missed: 0, nextPhotoStart: next, isBehindSchedule: true)
         #expect(behind == IntervalProgress(taken: 1, total: 3, nextPhotoStart: next, isBehindSchedule: true))
         #expect(behind.with(isPaused: true).isBehindSchedule, "pausing keeps the schedule")
         #expect(behind.with(isPaused: true).nextPhotoStart == next)

@@ -74,56 +74,40 @@ enum AstroText {
 }
 
 /// The astro helper's settings: what the app does with the frames, the frame count and start
-/// delay, each frame's exposure, and what the run will take. A standard form with pushed-list
-/// pickers.
-struct AstroSheet: View {
+/// delay, each frame's exposure, what the run will take, and the tripod tip. A standard form's
+/// sections with pushed-list pickers. Interval Shooting shows them in place of the interval rows
+/// while its Astro switch is on (issue #214, ``IntervalSheet``); before 1.1 they were a sheet of
+/// their own, Astro Settings.
+struct AstroSections: View {
     /// The camera model.
     let model: CameraModel
 
-    /// Dismisses the sheet.
-    @Environment(\.dismiss) private var dismiss
-
-    /// Creates the sheet.
+    /// Creates the sections.
     ///
     /// - Parameter model: The camera model.
     init(model: CameraModel) {
         self.model = model
     }
 
-    /// The form.
+    /// The sections.
     var body: some View {
-        NavigationStack {
-            NopeForm {
-                Section {
-                    AstroText.honesty
-                }
-                framesSection
-                exposureSection
-                if let estimate = model.astroEstimate {
-                    estimateSection(estimate)
-                }
-                Section {
-                    Label {
-                        Text(
-                            "Use a tripod. Turn on Magnify to check focus on a bright star or a distant light, and fine-tune it with the Focus control.",
-                            bundle: .module,
-                            comment: "Tip in the night sky helper's settings. Magnify and Focus are the names of the camera's focus magnifier and manual focus control.")
-                    } icon: {
-                        Image(systemName: "hand.raised")
-                    }
-                }
-                // Done is a row of the form, not a bar button, as in Pro Tools: the audit can't
-                // measure the contrast of the glass bar button.
-                Section {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Text("Done", bundle: .module, comment: "Button that closes a sheet, such as Settings or Pro Tools.")
-                    }
-                }
+        Section {
+            AstroText.honesty
+        }
+        framesSection
+        exposureSection
+        if let estimate = model.astroEstimate {
+            estimateSection(estimate)
+        }
+        Section {
+            Label {
+                Text(
+                    "Use a tripod. Turn on Magnify to check focus on a bright star or a distant light, and fine-tune it with the Focus control.",
+                    bundle: .module,
+                    comment: "Tip in the night sky helper's settings. Magnify and Focus are the names of the camera's focus magnifier and manual focus control.")
+            } icon: {
+                Image(systemName: "hand.raised")
             }
-            .navigationTitle(AstroText.settings)
-            .navigationBarTitleDisplayMode(.inline)
         }
     }
 
@@ -146,6 +130,11 @@ struct AstroSheet: View {
                 Text("Start Delay", bundle: .module, comment: "Picker in the night sky helper's settings: how long the self-timer waits before the first frame, so touching the phone doesn't shake it.")
             }
             .pickerStyle(.navigationLink)
+        } footer: {
+            // Where Start is while Astro is off (string 324): Astro's frames start from the
+            // shutter.
+            Text("Astro starts from the shutter button.", bundle: .module, comment: "Interval Shooting while its Astro switch is on, where the Start button is otherwise: the night sky helper's frames start when the shutter button is pressed. Astro is the helper's name on the camera.")
+                .accessibilityIdentifier("AstroStartsFromShutter")
         }
     }
 

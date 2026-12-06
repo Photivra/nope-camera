@@ -162,7 +162,7 @@ struct PhotoDetailsSheet: View {
 
 /// "Photos couldn't be opened." as one line of Photo Details, above its Open in Photos, while iOS's
 /// last answer was that Photos did not open (issue #148; docs/design/release-1.1.md, section 21,
-/// string 148). It goes by the rules of the viewer's line (``PhotosOpenStatus``), and nothing
+/// string 148). It goes by the rules of the viewer's line (`PhotosOpenStatus`), and nothing
 /// takes it away on a timer.
 ///
 /// The warning symbol stands beside the page's text, so it is drawn as the other warning symbols

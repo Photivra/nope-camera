@@ -20,7 +20,9 @@ Version row, then Built from Commit with the short commit, a link that hands the
 own selection copies it (no clipboard code). With uncommitted changes the value says so; with
 no commit recorded (a build started from Xcode) the row is plain text, "Not recorded". The
 footer says what the value is, and that it is not proof that the app on the device matches
-that source (AGENTS.md, "Honesty": the wording never claims more than is true).
+that source (AGENTS.md, "Honesty": the wording never claims more than is true). The
+section ends with the copyright line, "© 2026–2027" and the holder (issue #209; design,
+section 43), built from the bundled notice's own line, so the app holds the year in one place.
 
 The license and notice texts are bundled copies of the repository's `LICENSE` and `NOTICE`
 (`Resources/GPL-3.0.txt` and `Resources/NOTICE.txt`); a unit test keeps them identical. They
@@ -112,6 +114,66 @@ String 302 for a short hash: "1a2b3c4, with uncommitted changes".
 
 - Parameter short: The short hash.
 - Returns: The string.
+
+## `AboutScreen/copyrightID`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static let copyrightID: String
+```
+
+The copyright line's accessibility identifier.
+
+## `AboutScreen/copyrightLine`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static let copyrightLine: String?
+```
+
+The copyright line (string 306): "© 2026–2027" and the holder, or the notice's line as
+written when it can't be read in the expected form; `nil` without a copyright line.
+
+## `AboutScreen/copyrightNotice`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static let copyrightNotice: CopyrightNotice?
+```
+
+The copyright years and holder, read from the bundled notice, or `nil` when its line isn't
+in the expected form.
+
+## `AboutScreen/copyrightSpokenLabel(_:)`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static func copyrightSpokenLabel(_ notice: CopyrightNotice?) -> Text?
+```
+
+The copyright line as VoiceOver reads it: "Copyright 2026 Holder", or "Copyright 2026 to
+2027 Holder" for a range.
+
+- Parameter notice: The notice's years and holder, or `nil`.
+- Returns: The label, or `nil` without a notice.
+
+## `AboutScreen/copyrightSpokenText(_:)`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static func copyrightSpokenText(_ notice: CopyrightNotice) -> LocalizedStringResource
+```
+
+The words of ``copyrightSpokenLabel(_:)``. The years are passed as text, so they are never
+written with a group separator.
+
+- Parameter notice: The notice's years and holder.
+- Returns: The words.
 
 ## `AboutScreen/dngNotice`
 
@@ -1347,19 +1409,21 @@ let taken: Int
 
 The frames taken so far.
 
-## `AstroSheet`
+## `AstroSections`
 
 internal, declared in `Sources/NopeUI/AstroControls.swift`
 
 ```swift
-@MainActor struct AstroSheet
+@MainActor struct AstroSections
 ```
 
 The astro helper's settings: what the app does with the frames, the frame count and start
-delay, each frame's exposure, and what the run will take. A standard form with pushed-list
-pickers.
+delay, each frame's exposure, what the run will take, and the tripod tip. A standard form's
+sections with pushed-list pickers. Interval Shooting shows them in place of the interval rows
+while its Astro switch is on (issue #214, ``IntervalSheet``); before 1.1 they were a sheet of
+their own, Astro Settings.
 
-## `AstroSheet/body`
+## `AstroSections/body`
 
 internal, declared in `Sources/NopeUI/AstroControls.swift`
 
@@ -1367,9 +1431,9 @@ internal, declared in `Sources/NopeUI/AstroControls.swift`
 @MainActor var body: some View { get }
 ```
 
-The form.
+The sections.
 
-## `AstroSheet/init(model:)`
+## `AstroSections/init(model:)`
 
 internal, declared in `Sources/NopeUI/AstroControls.swift`
 
@@ -1377,11 +1441,11 @@ internal, declared in `Sources/NopeUI/AstroControls.swift`
 @MainActor init(model: CameraModel)
 ```
 
-Creates the sheet.
+Creates the sections.
 
 - Parameter model: The camera model.
 
-## `AstroSheet/model`
+## `AstroSections/model`
 
 internal, declared in `Sources/NopeUI/AstroControls.swift`
 
@@ -1390,6 +1454,66 @@ internal, declared in `Sources/NopeUI/AstroControls.swift`
 ```
 
 The camera model.
+
+## `AstroSwitchSection`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor struct AstroSwitchSection
+```
+
+The Astro switch, the first row of Interval Shooting (issue #214; docs/design/release-1.1.md,
+section 45), in a section of its own where the device offers Astro. Turning it on turns the
+astro helper on as the drive strip's Astro word did, with night mode
+(`CameraModel.setAstro(_:settings:)`), and the sheet shows Astro's settings in place of the
+interval rows; turning it off turns the helper off, brings the interval rows back with their
+values, and selects Interval again in the camera's row. Disabled, with the reason under it,
+while a series or a run is going and on a lens that can't use it.
+
+## `AstroSwitchSection/body`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The switch, with the reason under it while it is disabled.
+
+## `AstroSwitchSection/init(model:settings:)`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor init(model: CameraModel, settings: NopeSettings)
+```
+
+Creates the section.
+
+- Parameters:
+  - model: The camera model.
+  - settings: The person's settings.
+
+## `AstroSwitchSection/model`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor let model: CameraModel
+```
+
+The camera model.
+
+## `AstroSwitchSection/settings`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor let settings: NopeSettings
+```
+
+The person's settings, where night mode is stored.
 
 ## `AstroText`
 
@@ -6267,7 +6391,8 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 
 The selected drive mode's name as a pill on the picture, while the iPhone is held sideways
 and the strip shows only symbols (BUILD-SPEC.md, 3.1). It is a label, not a control: the
-strip changes the mode.
+strip changes the mode. While Astro is on it says Astro, as before Astro moved into Interval
+Shooting (issue #214), so no state is hidden.
 
 ## `DriveModePill/body`
 
@@ -6279,17 +6404,29 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 
 The pill.
 
-## `DriveModePill/init(word:)`
+## `DriveModePill/init(word:isAstroOn:)`
 
 internal, declared in `Sources/NopeUI/DriveStrip.swift`
 
 ```swift
-@MainActor init(word: DriveWord)
+@MainActor init(word: DriveWord, isAstroOn: Bool = false)
 ```
 
 Creates the pill.
 
-- Parameter word: The selected word.
+- Parameters:
+  - word: The selected word.
+  - isAstroOn: Whether the astro helper is on.
+
+## `DriveModePill/isAstroOn`
+
+internal, declared in `Sources/NopeUI/DriveStrip.swift`
+
+```swift
+@MainActor let isAstroOn: Bool
+```
+
+Whether the astro helper is on.
 
 ## `DriveModePill/word`
 
@@ -6309,9 +6446,10 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 @MainActor struct DriveStrip
 ```
 
-The drive strip above the shutter: Single, Timer, Burst, Bracket, Interval and Astro, exactly
-one selected (docs/design/BUILD-SPEC.md, 3.5). It replaces the Drive menu of the quick-controls
-tray and the Astro switch, and with them the Drive and Astro pills.
+The drive strip above the shutter: Single, Timer, Burst, Bracket and Interval, exactly one
+selected (docs/design/BUILD-SPEC.md, 3.5). It replaces the Drive menu of the quick-controls
+tray, and with it the Drive pill. Astro is a switch in Interval Shooting (issue #214): while it
+is on, Interval is selected.
 
 - Choosing a word sets that mode; choosing another word while Astro is on turns Astro off
   first, and while Bracket is on turns the bracket off first. Choosing Interval only selects
@@ -6319,7 +6457,8 @@ tray and the Astro switch, and with them the Drive and Astro pills.
   with its start delay; it doesn't open Bracket Settings by itself.
 - Tapping the selected word again: Timer opens a menu of 3 and 10 seconds; Burst a menu of
   its speeds, Fast and Slow (docs/design/BURST.md, 3.2), where the lens offers both;
-  Bracket, Interval and Astro open their settings; Single does nothing.
+  Bracket and Interval open their settings (Interval Shooting shows Astro's while it is on);
+  Single does nothing.
 - While a countdown, burst, interval series or astro run is going, the other words are
   disabled.
 - It shows the modes the person keeps in Settings › Shooting Modes (issue #172,
@@ -6395,12 +6534,12 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 
 The strip.
 
-## `DriveStrip/init(model:settings:presentation:timerDelay:openIntervalSettings:openAstroSettings:openBracketSettings:)`
+## `DriveStrip/init(model:settings:presentation:timerDelay:openIntervalSettings:openBracketSettings:)`
 
 internal, declared in `Sources/NopeUI/DriveStrip.swift`
 
 ```swift
-@MainActor init(model: CameraModel, settings: NopeSettings, presentation: Presentation, timerDelay: Binding<SelfTimerDelay>, openIntervalSettings: @escaping () -> Void, openAstroSettings: @escaping () -> Void, openBracketSettings: @escaping () -> Void = {})
+@MainActor init(model: CameraModel, settings: NopeSettings, presentation: Presentation, timerDelay: Binding<SelfTimerDelay>, openIntervalSettings: @escaping () -> Void, openBracketSettings: @escaping () -> Void = {})
 ```
 
 Creates the strip.
@@ -6411,7 +6550,6 @@ Creates the strip.
   - presentation: How the strip is drawn.
   - timerDelay: The self-timer delay Timer chooses, kept for the session by the camera.
   - openIntervalSettings: Opens the interval settings.
-  - openAstroSettings: Opens the astro settings.
   - openBracketSettings: Opens Bracket Settings.
 
 ## `DriveStrip/model`
@@ -6423,16 +6561,6 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 ```
 
 The camera model.
-
-## `DriveStrip/openAstroSettings`
-
-internal, declared in `Sources/NopeUI/DriveStrip.swift`
-
-```swift
-@MainActor let openAstroSettings: () -> Void
-```
-
-Opens the astro settings.
 
 ## `DriveStrip/openBracketSettings`
 
@@ -6452,7 +6580,7 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 @MainActor let openIntervalSettings: () -> Void
 ```
 
-Opens the interval settings.
+Opens the interval settings, which hold the Astro switch.
 
 ## `DriveStrip/presentation`
 
@@ -6472,8 +6600,8 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 @MainActor let settings: NopeSettings
 ```
 
-The person's settings: choosing Astro turns night mode on, as the astro switch did, and
-Shooting Modes decides which words show.
+The person's settings: leaving Astro returns night mode to what it was, and Shooting
+Modes decides which words show.
 
 ## `DriveStrip/timerDelay`
 
@@ -6581,18 +6709,9 @@ One word of the drive strip: what the shutter does (docs/design/BUILD-SPEC.md, 3
 
 Four words are drive modes of `NopeCore` (`DriveMode`); Bracket is the exposure bracket
 (`ManualControlsModel.bracket`) with the mode Single, or the self-timer for its start delay
-(docs/design/BRACKETING.md, section 3); Astro is the astro helper, which has its own shutter.
-The words are an interface's names for existing intents; they hold no rules.
-
-## `DriveWord/astro`
-
-internal, declared in `Sources/NopeUI/DriveStrip.swift`
-
-```swift
-case astro
-```
-
-The astro helper (issue #60).
+(docs/design/BRACKETING.md, section 3). Astro has no word: it is a switch in Interval Shooting
+(issue #214), and Interval is selected while it is on. The words are an interface's names for
+existing intents; they hold no rules.
 
 ## `DriveWord/bracket`
 
@@ -6644,7 +6763,7 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 case interval
 ```
 
-An interval series: `DriveMode/interval`.
+An interval series: `DriveMode/interval`, and the astro helper while it is on.
 
 ## `DriveWord/mode(timerDelay:)`
 
@@ -6654,26 +6773,24 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 func mode(timerDelay: SelfTimerDelay) -> DriveMode?
 ```
 
-The drive mode the word chooses, or `nil` for Bracket and Astro, which are turned on with
-their own intents.
+The drive mode the word chooses, or `nil` for Bracket, which is turned on with its own
+intent.
 
 - Parameter timerDelay: The self-timer's delay for ``timer``.
 - Returns: The mode, or `nil`.
 
-## `DriveWord/offered(offersAstro:offersBracket:)`
+## `DriveWord/offered(offersBracket:)`
 
 internal, declared in `Sources/NopeUI/DriveStrip.swift`
 
 ```swift
-static func offered(offersAstro: Bool, offersBracket: Bool = false) -> [DriveWord]
+static func offered(offersBracket: Bool = false) -> [DriveWord]
 ```
 
-The words the strip offers: the four drive modes, Bracket where the lens can take a
-bracket or one is on, and Astro where the astro helper can be used or is on.
+The words the strip offers: the four drive modes, and Bracket where the lens can take a
+bracket or one is on.
 
-- Parameters:
-  - offersAstro: Whether Astro is offered.
-  - offersBracket: Whether Bracket is offered.
+- Parameter offersBracket: Whether Bracket is offered.
 - Returns: The words, in display order.
 
 ## `DriveWord/opensSettingsHint`
@@ -6700,7 +6817,7 @@ The word that shows what the shutter does now.
 - Parameters:
   - mode: The drive mode.
   - isAstroOn: Whether the astro helper is on; it takes over the shutter whatever the
-    mode.
+    mode, and Interval is selected (issue #214).
   - isBracketOn: Whether a bracket is on (`CameraModel.isBracketOn`); Single and Timer
     are then the bracket's start delay, so Bracket is selected.
 - Returns: The selected word.
@@ -11671,6 +11788,293 @@ An image of a photo's thumbnail, made from its RGBA pixels with Core Graphics.
 - Parameter thumbnail: The thumbnail.
 - Returns: The image, or `nil` if Core Graphics can't make one.
 
+## `IntervalEstimateLine`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor struct IntervalEstimateLine
+```
+
+The estimate above Start (issue #213; strings 317 and 318): the least time a counted series
+runs, or the most photos a timed series takes, and the most storage it can need; when not every
+photo fits in the free storage now, a second sentence in the warning style, with its symbol.
+One element for VoiceOver.
+
+## `IntervalEstimateLine/body`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The line.
+
+## `IntervalEstimateLine/checksStorage`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor let checksStorage: Bool
+```
+
+Whether the series stops before a photo that might not fit.
+
+## `IntervalEstimateLine/estimate`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor let estimate: IntervalEstimate
+```
+
+The estimate.
+
+## `IntervalEstimateLine/init(estimate:checksStorage:)`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor init(estimate: IntervalEstimate, checksStorage: Bool)
+```
+
+Creates the line.
+
+- Parameters:
+  - estimate: The estimate.
+  - checksStorage: Whether the series checks the storage before each photo.
+
+## `IntervalOptionsSections`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor struct IntervalOptionsSections
+```
+
+The options a series checks while it runs (issue #213; docs/design/release-1.1.md, section
+44): During the Series, with Stop When Battery Is Low and Check Storage Before Each Photo where
+the device's status can be read (not in the Lock Screen camera), and Retake Interrupted Photos;
+then In This Sheet, with Show Estimate. Each is a switch with its explanation under its name,
+disabled while a series runs.
+
+## `IntervalOptionsSections/body`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The two sections.
+
+## `IntervalOptionsSections/init(model:)`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor init(model: CameraModel)
+```
+
+Creates the sections.
+
+- Parameter model: The camera model.
+
+## `IntervalOptionsSections/model`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor let model: CameraModel
+```
+
+The camera model.
+
+## `IntervalOptionsText`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor enum IntervalOptionsText
+```
+
+The words of Interval's options (issue #213; docs/design/release-1.1.md, section 49, strings
+307 to 318). The claims of what the options do are in the Honesty table.
+
+## `IntervalOptionsText/astroExplanation`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var astroExplanation: Text { get }
+```
+
+Astro's explanation in Interval Shooting (string 323).
+
+## `IntervalOptionsText/astroReason(_:)`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static func astroReason(_ model: CameraModel) -> Text?
+```
+
+Why the Astro switch is disabled, or `nil` while it can be used (string 323 and the
+pattern of the "can start when" sentences).
+
+- Parameter model: The camera model.
+
+## `IntervalOptionsText/checkStorage`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var checkStorage: Text { get }
+```
+
+"Check Storage Before Each Photo" (string 312).
+
+## `IntervalOptionsText/checkStorageExplanation`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var checkStorageExplanation: Text { get }
+```
+
+Its explanation (string 313).
+
+## `IntervalOptionsText/duringTheSeries`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var duringTheSeries: Text { get }
+```
+
+"During the Series" (string 308).
+
+## `IntervalOptionsText/estimate(_:)`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static func estimate(_ estimate: IntervalEstimate) -> String
+```
+
+The estimate's first sentence (strings 317 and 318): "Runs for at least 1 minute, 30
+seconds. Needs up to 486 MB of storage.", or for a series that stops after a time, "Takes
+at most 360 photos. Needs up to 8.7 GB of storage.".
+
+- Parameter estimate: The estimate.
+
+## `IntervalOptionsText/inThisSheet`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var inThisSheet: Text { get }
+```
+
+"In This Sheet" (string 308).
+
+## `IntervalOptionsText/noStartDelay`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var noStartDelay: Text { get }
+```
+
+"Off": no start delay (string 309).
+
+## `IntervalOptionsText/photosThatFit(_:checksStorage:)`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static func photosThatFit(_ count: Int, checksStorage: Bool) -> String
+```
+
+The estimate's second sentence when not every photo fits in the free storage now (string
+318).
+
+- Parameters:
+  - count: How many photos fit now.
+  - checksStorage: Whether the series stops there (Check Storage Before Each Photo).
+
+## `IntervalOptionsText/retake`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var retake: Text { get }
+```
+
+"Retake Interrupted Photos" (string 314).
+
+## `IntervalOptionsText/retakeExplanation`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var retakeExplanation: Text { get }
+```
+
+Its explanation (string 315).
+
+## `IntervalOptionsText/showEstimate`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var showEstimate: Text { get }
+```
+
+"Show Estimate" (string 316).
+
+## `IntervalOptionsText/startDelay`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var startDelay: Text { get }
+```
+
+"Start Delay" (string 307), the label Astro's settings use.
+
+## `IntervalOptionsText/startDelayExplanation`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var startDelayExplanation: Text { get }
+```
+
+The start delay's explanation (string 309).
+
+## `IntervalOptionsText/stopOnLowBattery`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var stopOnLowBattery: Text { get }
+```
+
+"Stop When Battery Is Low" (string 310).
+
+## `IntervalOptionsText/stopOnLowBatteryExplanation`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var stopOnLowBatteryExplanation: Text { get }
+```
+
+Its explanation (string 311), with the level the series tests, read from the code
+(`AstroModel.stopBatteryLevel`) so the number isn't typed twice.
+
 ## `IntervalSection`
 
 internal, declared in `Sources/NopeUI/IntervalControls.swift`
@@ -11679,10 +12083,10 @@ internal, declared in `Sources/NopeUI/IntervalControls.swift`
 @MainActor struct IntervalSection
 ```
 
-The interval, and the number of photos or the time, of interval shooting (issue #48), with
-Start or Stop: one section, shown in Interval Settings (``IntervalSheet``). The drive strip
-and its card are the one home of Interval; Pro Tools has no Interval section
-(docs/design/BUILD-SPEC.md, 3.4).
+The interval, and the number of photos or the time, of interval shooting (issue #48), with the
+start delay (issue #213), the estimate and Start or Stop: one section, shown in Interval
+Settings (``IntervalSheet``). The drive strip and its card are the one home of Interval; Pro
+Tools has no Interval section (docs/design/BUILD-SPEC.md, 3.4).
 
 A series works in full auto and with manual controls on; `NopeCore` holds the series
 (`ManualControlsModel.interval` and `ManualControlIntent.startInterval`).
@@ -11749,13 +12153,14 @@ The name of what ends a series, in the Stop After picker.
 internal, declared in `Sources/NopeUI/IntervalControls.swift`
 
 ```swift
-@MainActor static func reason(_ blocker: IntervalBlocker) -> Text
+@MainActor static func reason(_ blocker: IntervalBlocker) -> Text?
 ```
 
-Why Start is unavailable, said beside the disabled button.
+Why Start is unavailable, said beside the disabled button, or `nil` while Astro is on:
+Interval Shooting then shows Astro's settings, with no Start (issue #214).
 
 - Parameter blocker: Why a series can't start now.
-- Returns: The sentence.
+- Returns: The sentence, or `nil`.
 
 ## `IntervalSection/scheduleSentence(_:shutterIsLonger:)`
 
@@ -11786,8 +12191,11 @@ internal, declared in `Sources/NopeUI/IntervalControls.swift`
 ```
 
 Interval Settings, opened from the selected Interval word of the drive strip and from the
-interval card (docs/design/BUILD-SPEC.md, 3.5): the series' interval, what ends it (a number
-of photos or a time), and Start. In the Interval drive mode the shutter starts the series too.
+interval and Astro cards (docs/design/BUILD-SPEC.md, 3.5): the Astro switch where the device
+offers Astro (issue #214), then the series' interval, what ends it (a number of photos or a
+time), the start delay, the estimate and Start, and the options of issue #213; or, while Astro
+is on, Astro's settings in their place. In the Interval drive mode the shutter starts the
+series too. The title stays "Interval Shooting" in both states (owner decision on #214).
 
 ## `IntervalSheet/body`
 
@@ -11799,17 +12207,19 @@ internal, declared in `Sources/NopeUI/IntervalControls.swift`
 
 The form.
 
-## `IntervalSheet/init(model:)`
+## `IntervalSheet/init(model:settings:)`
 
 internal, declared in `Sources/NopeUI/IntervalControls.swift`
 
 ```swift
-@MainActor init(model: CameraModel)
+@MainActor init(model: CameraModel, settings: NopeSettings)
 ```
 
 Creates the sheet.
 
-- Parameter model: The camera model.
+- Parameters:
+  - model: The camera model.
+  - settings: The person's settings.
 
 ## `IntervalSheet/model`
 
@@ -11820,6 +12230,16 @@ internal, declared in `Sources/NopeUI/IntervalControls.swift`
 ```
 
 The camera model.
+
+## `IntervalSheet/settings`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor let settings: NopeSettings
+```
+
+The person's settings, where Astro stores night mode.
 
 ## `IntervalTimeCard`
 
@@ -16978,7 +17398,7 @@ What the mode card on the picture's lower edge shows (docs/design/BUILD-SPEC.md,
 docs/design/BURST.md, 5.3): one case per state that has a card. Single has none, and Timer
 has none while idle: the shutter shows the delay, and the strip names the mode.
 
-It is plain data worked out from the camera's state (``resolve(mode:countdownRemaining:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``),
+It is plain data worked out from the camera's state (``resolve(mode:countdownRemaining:isCountdownToBurst:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``),
 so which card shows is tested without drawing.
 
 ## `ModeCardState/astroCountdown(remaining:)`
@@ -17001,7 +17421,7 @@ case astroReady(frameCount: Int, startDelay: SelfTimerDelay, estimate: AstroEsti
 ```
 
 Astro is on and ready: the frames and the estimate. The whole card is the button Astro
-Settings.
+Settings, which opens Interval Shooting with Astro's settings (issue #214).
 
 ## `ModeCardState/astroRunning(_:)`
 
@@ -17022,6 +17442,17 @@ case bracket(BracketCardState)
 ```
 
 An exposure bracket: idle, counting down, taking, saving or saved (``BracketCardState``).
+
+## `ModeCardState/burstCountdown(remaining:)`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+case burstCountdown(remaining: Int)
+```
+
+The self-timer counts down before a burst the Apple Watch started: "Burst in 10s" and
+Cancel Timer (`WatchBurstGuard/isCountingDownToBurst`).
 
 ## `ModeCardState/burstEnded(_:)`
 
@@ -17066,33 +17497,49 @@ case burstSaving(saved: Int, taken: Int)
 A burst took its last photo and the last ones are being saved: "Saving: 9 of 12 photos
 saved" and a bar. The shutter is dimmed until they are.
 
-## `ModeCardState/current(_:endedBurst:showsControls:savedBracket:)`
+## `ModeCardState/current(_:isCountdownToBurst:endedBurst:showsControls:savedBracket:endedInterval:)`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 ```swift
-@MainActor static func current(_ model: CameraModel, endedBurst: BurstResult?, showsControls: Bool, savedBracket: BracketCardState? = nil) -> ModeCardState?
+@MainActor static func current(_ model: CameraModel, isCountdownToBurst: Bool = false, endedBurst: BurstResult?, showsControls: Bool, savedBracket: BracketCardState? = nil, endedInterval: IntervalResult? = nil) -> ModeCardState?
 ```
 
-The card for the camera model's state, or `nil` (see ``resolve(mode:countdownRemaining:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``).
+The card for the camera model's state, or `nil` (see ``resolve(mode:countdownRemaining:isCountdownToBurst:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``).
 
 - Parameters:
   - model: The camera model.
+  - isCountdownToBurst: Whether the self-timer counts down before a burst the Apple Watch
+    started (`WatchBurstGuard/isCountingDownToBurst`).
   - endedBurst: A burst whose summary or end message still shows, or `nil`.
   - showsControls: Whether the controls are shown.
   - savedBracket: The card of the last bracket saved, shown until the next action, or `nil`.
+  - endedInterval: An interval series whose end message still shows, or `nil`.
 - Returns: The card, or `nil`.
 
-## `ModeCardState/intervalIdle(_:)`
+## `ModeCardState/intervalCountdown(remaining:)`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 ```swift
-case intervalIdle(IntervalSettings)
+case intervalCountdown(remaining: Int)
+```
+
+An interval series' start delay counts down (issue #213): "Photo in 3s", in place of its
+progress, and Stop.
+
+## `ModeCardState/intervalIdle(_:ended:)`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+case intervalIdle(IntervalSettings, ended: IntervalResult?)
 ```
 
 Interval is chosen and no series runs: "Every 10 seconds, 10 photos", or "Every 10
-seconds, for 1 hour, 30 minutes". The whole card is the button Interval Settings.
+seconds, for 1 hour, 30 minutes". The whole card is the button Interval Settings. After a
+series that missed photos or stopped for the battery or the storage, its second line says
+so until the next action (issue #213).
 
 ## `ModeCardState/intervalRunning(_:)`
 
@@ -17116,12 +17563,12 @@ var isRunning: Bool { get }
 Whether the card shows something that runs, and so stays in clean view: stopping never
 depends on bringing the controls back.
 
-## `ModeCardState/resolve(mode:countdownRemaining:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)`
+## `ModeCardState/resolve(mode:countdownRemaining:isCountdownToBurst:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 ```swift
-static func resolve(mode: DriveMode, countdownRemaining: Int?, burst: BurstProgress?, endedBurst: BurstResult?, burstSpeed: BurstSpeed = .fast, intervalProgress: IntervalProgress?, intervalSettings: IntervalSettings, isAstroOn: Bool, astroRun: AstroRun?, astroStartDelay: SelfTimerDelay, astroEstimate: AstroEstimate?, showsControls: Bool) -> ModeCardState?
+static func resolve(mode: DriveMode, countdownRemaining: Int?, isCountdownToBurst: Bool = false, burst: BurstProgress?, endedBurst: BurstResult?, burstSpeed: BurstSpeed = .fast, intervalProgress: IntervalProgress?, intervalSettings: IntervalSettings, endedInterval: IntervalResult? = nil, isAstroOn: Bool, astroRun: AstroRun?, astroStartDelay: SelfTimerDelay, astroEstimate: AstroEstimate?, showsControls: Bool) -> ModeCardState?
 ```
 
 The card for the camera's state, or `nil` for none. A running series or countdown comes
@@ -17131,11 +17578,14 @@ burst mode: running, saving, ended (until the next action), idle.
 - Parameters:
   - mode: The drive mode.
   - countdownRemaining: The self-timer's seconds left, or `nil` when it isn't counting.
+  - isCountdownToBurst: Whether the countdown is before a burst the Apple Watch started,
+    not before a photo.
   - burst: The running burst, or `nil`.
   - endedBurst: A burst whose summary or end message still shows, or `nil`.
   - burstSpeed: The speed a burst on the selected lens uses, for the idle card.
   - intervalProgress: The running interval series, or `nil`.
   - intervalSettings: The next interval series.
+  - endedInterval: A series whose end message still shows, or `nil`.
   - isAstroOn: Whether Astro is on.
   - astroRun: Astro's running frames, or `nil`.
   - astroStartDelay: Astro's start delay.
@@ -17305,6 +17755,18 @@ The idle card's title: "Fast burst", or "Slow burst: up to 2 a second".
 
 - Parameter speed: The burst speed.
 
+## `ModeCardText/burstIn(_:)`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor static func burstIn(_ seconds: Int) -> String
+```
+
+"Burst in 10s": the self-timer's countdown before a burst the Apple Watch started.
+
+- Parameter seconds: The seconds left.
+
 ## `ModeCardText/burstRate(_:)`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
@@ -17414,6 +17876,20 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 - Parameter seconds: The seconds left.
 
+## `ModeCardText/intervalEndMessage(_:)`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor static func intervalEndMessage(_ result: IntervalResult) -> String?
+```
+
+What to say when an interval series ends with photos missed, or stops for the battery or
+the storage (strings 320 and 321), or `nil`: a series that finished with none missed, or
+that the person, the camera or a failed photo stopped, is reported as before.
+
+- Parameter result: How the series ended.
+
 ## `ModeCardText/intervalEnds(at:now:)`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
@@ -17470,7 +17946,8 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 @MainActor static func intervalProgress(_ progress: IntervalProgress) -> Text
 ```
 
-"3 of 10 photos taken", or "Paused: 3 of 10 photos taken".
+"3 of 10 photos taken", or "Paused: 3 of 10 photos taken"; with photos missed (issue
+#213), "3 of 10 photos taken, 1 missed" (string 319).
 
 - Parameter progress: The series' progress.
 
@@ -17694,12 +18171,12 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 The card, or nothing.
 
-## `ModeCards/init(model:showsControls:openIntervalSettings:openAstroSettings:openBracketSettings:)`
+## `ModeCards/init(model:showsControls:openIntervalSettings:openBracketSettings:)`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 ```swift
-@MainActor init(model: CameraModel, showsControls: Bool, openIntervalSettings: @escaping () -> Void, openAstroSettings: @escaping () -> Void, openBracketSettings: @escaping () -> Void = {})
+@MainActor init(model: CameraModel, showsControls: Bool, openIntervalSettings: @escaping () -> Void, openBracketSettings: @escaping () -> Void = {})
 ```
 
 Creates the cards.
@@ -17708,7 +18185,6 @@ Creates the cards.
   - model: The camera model.
   - showsControls: Whether the controls are shown.
   - openIntervalSettings: Opens Interval Settings.
-  - openAstroSettings: Opens Astro Settings.
   - openBracketSettings: Opens Bracket Settings.
 
 ## `ModeCards/model`
@@ -17720,16 +18196,6 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 ```
 
 The camera model.
-
-## `ModeCards/openAstroSettings`
-
-internal, declared in `Sources/NopeUI/DriveControls.swift`
-
-```swift
-@MainActor let openAstroSettings: () -> Void
-```
-
-Opens Astro Settings.
 
 ## `ModeCards/openBracketSettings`
 
@@ -17749,7 +18215,8 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 @MainActor let openIntervalSettings: () -> Void
 ```
 
-Opens Interval Settings.
+Opens Interval Settings, also from Astro's card: Astro's settings are in Interval Shooting
+(issue #214).
 
 ## `ModeCards/showsControls`
 
@@ -22497,6 +22964,44 @@ internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
 ```
 
 The spot's VoiceOver name while the photo saves (design string 8).
+
+## `PhotoDetailsPhotosNotOpenedLine`
+
+internal, declared in `Sources/NopeUI/PhotoDetailsSheet.swift`
+
+```swift
+@MainActor struct PhotoDetailsPhotosNotOpenedLine
+```
+
+"Photos couldn't be opened." as one line of Photo Details, above its Open in Photos, while iOS's
+last answer was that Photos did not open (issue #148; docs/design/release-1.1.md, section 21,
+string 148). It goes by the rules of the viewer's line (`PhotosOpenStatus`), and nothing
+takes it away on a timer.
+
+The warning symbol stands beside the page's text, so it is drawn as the other warning symbols
+of Photo Details (``SymbolLine``; design 13.11), and the words keep the page's text color. It is
+one static text element. It makes no announcement of its own: the camera's watcher announces
+each failure once (``PhotosNotOpenedMessage``), also while Photo Details is open.
+
+## `PhotoDetailsPhotosNotOpenedLine/body`
+
+internal, declared in `Sources/NopeUI/PhotoDetailsSheet.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The line.
+
+## `PhotoDetailsPhotosNotOpenedLine/init()`
+
+internal, declared in `Sources/NopeUI/PhotoDetailsSheet.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the line.
 
 ## `PhotoDetailsSections`
 
@@ -33564,17 +34069,21 @@ static let alwaysShown: Text
 
 Single's value in place of a switch (string 171): it can't be hidden.
 
-## `ShootingModesText/description(of:)`
+## `ShootingModesText/description(of:includesAstro:)`
 
 internal, declared in `Sources/NopeUI/ShootingModesSettingsView.swift`
 
 ```swift
-static func description(of mode: ShootingMode) -> Text
+static func description(of mode: ShootingMode, includesAstro: Bool = false) -> Text
 ```
 
-A mode's one-line description on the page (string 170).
+A mode's one-line description on the page (string 170). Interval's says it includes Astro
+where the device offers Astro (string 326, decision 87): Astro is a switch in Interval
+Shooting (issue #214), so hiding Interval hides it too.
 
-- Parameter mode: The mode.
+- Parameters:
+  - mode: The mode.
+  - includesAstro: Whether the device offers Astro (`CameraModel.deviceOffersAstro`).
 - Returns: The description.
 
 ## `ShootingModesText/hidingFooter`

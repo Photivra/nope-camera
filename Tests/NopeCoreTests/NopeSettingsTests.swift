@@ -245,9 +245,10 @@ struct NopeSettingsTests {
 
     @Test func aStoredSingleOrAnUnknownModeIsDropped() {
         let scratch = ScratchDefaults()
-        scratch.defaults.set(["single", "panorama", "astro"], forKey: NopeSettings.Key.hiddenDriveModes)
-        #expect(NopeSettings(defaults: scratch.defaults).hiddenDriveModes == [.astro])
-        scratch.defaults.set("astro", forKey: NopeSettings.Key.hiddenDriveModes)
+        // "astro" was a mode of the row in 1.0 (issue #214): it is unknown now, and dropped.
+        scratch.defaults.set(["single", "panorama", "astro", "burst"], forKey: NopeSettings.Key.hiddenDriveModes)
+        #expect(NopeSettings(defaults: scratch.defaults).hiddenDriveModes == [.burst])
+        scratch.defaults.set("burst", forKey: NopeSettings.Key.hiddenDriveModes)
         #expect(NopeSettings(defaults: scratch.defaults).hiddenDriveModes.isEmpty, "not a list: the default")
     }
 

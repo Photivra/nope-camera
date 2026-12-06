@@ -39,7 +39,7 @@ extension NopeAppUITests {
     /// The camera's controls, by accessibility identifier or label, that must never overlap.
     private static let controlNames = [
         "Photo Format", "ManualControlsButton", "Ultra Wide", "Wide", "Telephoto", "Switch Camera", "Single", "Timer",
-        "Burst", "Interval", "Astro", "Take Photo", "Quick Menu", "Settings", "More Manual Controls",
+        "Burst", "Interval", "Take Photo", "Quick Menu", "Settings", "More Manual Controls",
         "Exposure Compensation", "ISO", "Aperture", "Focus", "White Balance",
     ]
 
@@ -92,7 +92,7 @@ extension NopeAppUITests {
             .filter(\.exists)
             .map(\.frame)
             .reduce(CGRect.null) { $0.union($1) }
-        let strip = ["Single", "Timer", "Burst", "Interval", "Astro"]
+        let strip = ["Single", "Timer", "Burst", "Interval"]
             .map { app.buttons[$0].firstMatch }
             .filter(\.exists)
             .map(\.frame)
@@ -213,7 +213,7 @@ extension NopeAppUITests {
                 guard control.exists else { continue }
                 XCTAssertGreaterThanOrEqual(control.frame.minX - picture.maxX, Self.pictureInset - Self.rounding, "\(context): \(name) is too close to the picture")
             }
-            for name in ["Photo Format", "Single", "Astro", "Exposure Compensation", "More Manual Controls"] {
+            for name in ["Photo Format", "Single", "Interval", "Exposure Compensation", "More Manual Controls"] {
                 let item = app.buttons[name].firstMatch
                 guard item.exists else { continue }
                 assertInside(item.frame, picture, inset: Self.pictureInset, "\(context): \(name) is too close to the picture's edge")
@@ -318,7 +318,7 @@ extension NopeAppUITests {
         }
         return (
             frames(["ManualControlsButton", "Ultra Wide", "Wide", "Telephoto", "Switch Camera"]),
-            frames(["Single", "Timer", "Burst", "Bracket", "Interval", "Astro"]),
+            frames(["Single", "Timer", "Burst", "Bracket", "Interval"]),
             frames(["openPhotos", "Last Photo", "Take Photo", "quickMenuButton"])
         )
     }
@@ -521,7 +521,7 @@ extension NopeAppUITests {
     }
 
     /// The drive words, in the strip's order.
-    private static let driveWords = ["Single", "Timer", "Burst", "Bracket", "Interval", "Astro"]
+    private static let driveWords = ["Single", "Timer", "Burst", "Bracket", "Interval"]
 
     /// The manual readouts, in the row's order.
     private static let readouts = ["Exposure Compensation", "ISO", "Shutter", "Aperture", "Focus", "White Balance"]
@@ -536,10 +536,7 @@ extension NopeAppUITests {
     private func launchInAstro(_ arguments: [String]) -> XCUIApplication {
         let app = launch("manual", extraArguments: arguments)
         XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
-        driveStripWord(app, "Astro").tap()
-        let selected = app.buttons.matching(NSPredicate(format: "label == %@ AND selected == YES", "Astro")).firstMatch
-        XCTAssertTrue(selected.waitForExistence(timeout: 5), "Astro is selected")
-        XCTAssertTrue(element(app, containing: "Astro frames").waitForExistence(timeout: 10))
+        turnOnAstro(app)
         settle()
         return app
     }
@@ -690,6 +687,19 @@ extension NopeAppUITests {
             XCTAssertFalse(app.scrollViews["driveStripScroll"].exists, "the iPad's drive strip scrolls")
             return
         }
+        // With five words (issue #214: Astro left the row) the strip fits wider iPhones at the
+        // default text size; there it neither scrolls nor fades, as on iPad.
+        let fits = launch("manual")
+        XCTAssertTrue(fits.buttons["Take Photo"].waitForExistence(timeout: 20))
+        settle()
+        if !fits.scrollViews["driveStripScroll"].waitForExistence(timeout: 3) {
+            XCTAssertEqual(driveWordFrames(fits).count, Self.driveWords.count, "every word is offered")
+            for name in Self.driveWords {
+                XCTAssertTrue(driveStripWord(fits, name).isHittable, "\(name) isn't hittable")
+            }
+            return
+        }
+        fits.terminate()
         for (direction, arguments) in [("left to right", [String]()), ("right to left", Self.rightToLeft)] {
             let isRightToLeft = !arguments.isEmpty
             // The edge that hides words at the start: trailing, which is the left right to left.
@@ -793,7 +803,7 @@ extension NopeAppUITests {
         XCTAssertTrue(
             last.minX >= frame.minX - Self.rounding && last.maxX <= frame.maxX + Self.rounding,
             "\(context): the row doesn't scroll to its last word: \(last) in \(frame)")
-        XCTAssertTrue(driveStripWord(app, "Astro").isHittable, "\(context): the last word isn't hittable")
+        XCTAssertTrue(driveStripWord(app, "Interval").isHittable, "\(context): the last word isn't hittable")
         try audit(app)
         app.terminate()
     }

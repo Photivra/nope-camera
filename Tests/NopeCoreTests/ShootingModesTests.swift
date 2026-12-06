@@ -20,12 +20,13 @@ struct ShootingModesTests {
         #expect(ShootingMode.current(mode: .timer(.threeSeconds), isAstroOn: false, isBracketOn: true) == .bracket)
         #expect(ShootingMode.current(mode: .burst, isAstroOn: false, isBracketOn: true) == .burst)
         #expect(ShootingMode.current(mode: .interval, isAstroOn: false, isBracketOn: true) == .interval)
-        // Astro takes over the shutter whatever the mode.
-        #expect(ShootingMode.current(mode: .burst, isAstroOn: true, isBracketOn: true) == .astro)
+        // Astro takes over the shutter whatever the mode, and is part of Interval (issue #214).
+        #expect(ShootingMode.current(mode: .burst, isAstroOn: true, isBracketOn: true) == .interval)
+        #expect(ShootingMode.current(mode: .single, isAstroOn: true, isBracketOn: false) == .interval)
     }
 
     @Test func theRawValuesAreStable() {
-        #expect(ShootingMode.allCases.map(\.rawValue) == ["single", "timer", "burst", "bracket", "interval", "astro"])
+        #expect(ShootingMode.allCases.map(\.rawValue) == ["single", "timer", "burst", "bracket", "interval"])
         #expect(ShootingMode.timer.id == .timer)
     }
 
@@ -33,8 +34,8 @@ struct ShootingModesTests {
         let all = ShootingMode.allCases
         #expect(DriveModeVisibility.shown(offered: all, hidden: [], current: .single) == all)
         #expect(
-            DriveModeVisibility.shown(offered: all, hidden: [.single, .timer, .astro], current: .single)
-                == [.single, .burst, .bracket, .interval])
+            DriveModeVisibility.shown(offered: all, hidden: [.single, .timer, .interval], current: .single)
+                == [.single, .burst, .bracket])
         #expect(
             DriveModeVisibility.shown(offered: all, hidden: Set(all), current: .single) == [.single], "never fewer than one")
     }
@@ -45,17 +46,17 @@ struct ShootingModesTests {
         // chosen.
         #expect(
             DriveModeVisibility.shown(offered: all, hidden: [.burst, .interval], current: .interval)
-                == [.single, .timer, .bracket, .interval, .astro])
+                == [.single, .timer, .bracket, .interval])
     }
 
     @Test func theCountLeavesOutModesTheDeviceDoesNotOffer() {
-        let withoutAstro: [ShootingMode] = [.single, .timer, .burst, .bracket, .interval]
-        #expect(DriveModeVisibility.shownCount(offered: withoutAstro, hidden: []) == 5)
-        #expect(DriveModeVisibility.shownCount(offered: withoutAstro, hidden: [.burst]) == 4, "4 of 5")
+        let withoutBracket: [ShootingMode] = [.single, .timer, .burst, .interval]
+        #expect(DriveModeVisibility.shownCount(offered: withoutBracket, hidden: []) == 4)
+        #expect(DriveModeVisibility.shownCount(offered: withoutBracket, hidden: [.burst]) == 3, "3 of 4")
         // A stored mode this device doesn't offer is kept and has no effect.
-        #expect(DriveModeVisibility.shownCount(offered: withoutAstro, hidden: [.astro]) == 5, "All")
-        #expect(DriveModeVisibility.shownCount(offered: withoutAstro, hidden: [.single]) == 5)
-        #expect(DriveModeVisibility.storable([.single, .astro]) == [.astro])
+        #expect(DriveModeVisibility.shownCount(offered: withoutBracket, hidden: [.bracket]) == 4, "All")
+        #expect(DriveModeVisibility.shownCount(offered: withoutBracket, hidden: [.single]) == 4)
+        #expect(DriveModeVisibility.storable([.single, .bracket]) == [.bracket])
     }
 
     @Test func hidingTheModeInUseSwitchesToSingleUnlessPhotosAreBeingTaken() {
@@ -67,7 +68,7 @@ struct ShootingModesTests {
 
     // MARK: - The camera
 
-    /// A started camera with manual controls on every lens: all six modes.
+    /// A started camera with manual controls on every lens: all five modes.
     func manualModel(
         reader: (any DeviceStatusReading)? = FakeStatusReader(bytes: nil),
         sleep: @escaping @Sendable (Double) async throws -> Void = { _ in }
@@ -79,10 +80,12 @@ struct ShootingModesTests {
         return model
     }
 
-    @Test func aDeviceOffersBracketAndAstroOnlyWhereALensSupportsThem() async {
+    @Test func aDeviceOffersBracketOnlyWhereALensSupportsItAndAstroIsPartOfInterval() async {
         #expect(await manualModel().offeredShootingModes == ShootingMode.allCases)
-        // No storage and battery reading (the Lock Screen camera): no Astro.
+        #expect(ShootingMode.allCases.count == 5, "Astro is a switch in Interval Shooting (issue #214)")
+        // No storage and battery reading (the Lock Screen camera): the same modes.
         let withoutAstro = await manualModel(reader: nil)
+        #expect(!withoutAstro.deviceOffersAstro)
         #expect(withoutAstro.offeredShootingModes == [.single, .timer, .burst, .bracket, .interval])
         // A lens without brackets or manual controls: the four basic modes.
         let basic = await CameraModelTests.runningModel(ScriptedBackend(capabilities: CameraModelTests.oneLens))
@@ -137,12 +140,35 @@ struct ShootingModesTests {
         #expect(model.currentShootingMode == .single)
     }
 
-    @Test func hidingAstroTurnsTheHelperOff() async {
+    /// Issue #214: the Astro switch of Interval Shooting, turned off, selects Interval in the row,
+    /// unless the person hid Interval; then the camera stays in Single.
+    @Test func turningAstroOffInIntervalShootingSelectsIntervalUnlessItIsHidden() async {
+        let model = await manualModel()
+        let settings = NopeSettings(defaults: ScratchDefaults().defaults)
+        await model.send(.drive(.setMode(.interval)))
+        await model.setAstro(true, settings: settings)
+        #expect(model.astro.isOn)
+        #expect(model.drive.mode == .single, "the helper chose Single")
+        await model.turnOffAstroInIntervalShooting(hidden: settings.hiddenDriveModes, settings: settings)
+        #expect(!model.astro.isOn)
+        #expect(model.drive.mode == .interval)
+
+        settings.setShootingMode(.interval, isShown: false)
+        await model.send(.drive(.setMode(.single)))
+        await model.setAstro(true, settings: settings)
+        #expect(model.currentShootingMode == .interval, "the row shows Interval while the helper is on")
+        await model.turnOffAstroInIntervalShooting(hidden: settings.hiddenDriveModes, settings: settings)
+        #expect(!model.astro.isOn)
+        #expect(model.drive.mode == .single)
+        #expect(model.currentShootingMode == .single)
+    }
+
+    @Test func hidingIntervalTurnsAstroOff() async {
         let model = await manualModel()
         let settings = NopeSettings(defaults: ScratchDefaults().defaults)
         await model.send(.astro(.setOn(true)))
-        #expect(model.currentShootingMode == .astro)
-        settings.setShootingMode(.astro, isShown: false)
+        #expect(model.currentShootingMode == .interval)
+        settings.setShootingMode(.interval, isShown: false)
         await model.leaveHiddenShootingMode(hidden: settings.hiddenDriveModes, settings: settings)
         #expect(!model.astro.isOn)
         #expect(model.currentShootingMode == .single)

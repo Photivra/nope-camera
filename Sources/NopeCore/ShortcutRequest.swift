@@ -311,16 +311,17 @@ public struct IntervalShortcut: Equatable, Sendable {
         self.durationSeconds = durationSeconds
     }
 
-    /// The series to run: this request's values over the chosen ones.
+    /// The series to run: this request's values over the chosen ones. The series' options (its
+    /// start delay, the battery and storage tests, retaking, the estimate; issue #213) are the
+    /// chosen ones: a request has no parameter for them, and never changes them.
     ///
     /// - Parameter chosen: The series chosen in Interval Settings.
     /// - Returns: The settings, each value inside its allowed range.
     public func settings(over chosen: IntervalSettings) -> IntervalSettings {
         let stopAfter: IntervalSettings.StopAfter =
             if durationSeconds != nil { .time } else if count != nil { .numberOfPhotos } else { chosen.stopAfter }
-        return IntervalSettings(
-            interval: intervalSeconds ?? chosen.interval, count: count ?? chosen.count, stopAfter: stopAfter,
-            duration: durationSeconds ?? chosen.duration)
+        return chosen.with(interval: intervalSeconds ?? chosen.interval).with(count: count ?? chosen.count)
+            .with(stopAfter: stopAfter).with(duration: durationSeconds ?? chosen.duration)
     }
 }
 

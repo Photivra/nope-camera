@@ -9,6 +9,10 @@
       "comment" : "A choice of the Range setting of nope.'s Take Bracket action: the focus range set in the app. Keep \"nope.\" unchanged.",
       "extractionState" : "manual"
     },
+    "Astro is on. Turn it off in Interval Shooting to start a series." : {
+      "comment" : "Siri's answer when interval shooting was asked for while nope.'s night sky helper is on. Astro is the helper's name on the camera; it is a switch in Interval Shooting, the settings of the camera's Interval mode.",
+      "extractionState" : "manual"
+    },
     "Astro is on. Turn it off to take a focus bracket." : {
       "comment" : "Siri's answer when a focus bracket was asked for while nope.'s night sky helper is on; nothing was taken. Astro is the helper's name on the camera.",
       "extractionState" : "manual"
@@ -135,9 +139,6 @@
     },
     "Astro" : {
       "comment" : "Title on nope.'s Live Activity: the night sky helper, which takes a series of single RAW frames."
-    },
-    "Astro is on. Turn it off to start interval shooting." : {
-      "comment" : "Siri's answer when interval shooting was asked for while nope.'s night sky helper is on. Astro is the helper's name on the camera."
     },
     "Autofocus has no range limit." : {
       "comment" : "Siri's answer after nope.'s autofocus range limit (Close-Up or Far Focus) was lifted."

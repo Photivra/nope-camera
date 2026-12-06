@@ -237,9 +237,9 @@ public struct SettingsScreen: View {
     }
 
     /// The modes this device offers in the camera's row, for Shooting Modes: Single, Timer, Burst
-    /// and Interval, with Bracket and Astro where a lens supports them; the four without a camera.
+    /// and Interval, with Bracket where a lens supports it; the four without a camera.
     private var offeredShootingModes: [ShootingMode] {
-        camera?.offeredShootingModes ?? ShootingMode.allCases.filter { $0 != .bracket && $0 != .astro }
+        camera?.offeredShootingModes ?? ShootingMode.allCases.filter { $0 != .bracket }
     }
 
     /// A page.

@@ -353,9 +353,10 @@ extension CameraModel {
     /// returned, with at most two in flight. A stop starts no new request, and a request already
     /// in flight is finished and its photo saved.
     ///
-    /// Frames wait to be saved in a buffer (``SaveBufferPolicy``; part 2): saves run one at a time
-    /// in the order taken, each with its own development, read-back and signature, while the
-    /// next frames are taken (part 3). A frame counts as saved, and as signed, only when its own
+    /// A burst's frames wait to be saved in a buffer (``SaveBufferPolicy``; part 2); an astro run
+    /// keeps one frame waiting, as in 1.0.0 (part 5). Saves run one at a time in the order taken,
+    /// each with its own development, read-back and signature, while the next frames are taken
+    /// (part 3). A frame counts as saved, and as signed, only when its own
     /// save has ended with its signature written; a failed signature is only that frame's
     /// result; the run ends only when every frame's save has ended. When the buffer is full the
     /// run waits for the oldest save, and no frame is dropped.
@@ -481,10 +482,15 @@ extension CameraModel {
                 taken += 1
                 tracker.recordTaken()
                 run.save(photo, captureDuration: now() - attempt.start, takenAt: attempt.takenAt, model: self)
-                let depth = SaveBufferPolicy.depth(
-                    frameBytes: Self.bufferBytes(of: photo, previewLongestSide: saver.makesPreviews ? run.previewPixelSize : nil),
-                    physicalMemory: physicalMemory,
-                    isMemoryLow: saveQueue.isMemoryLow || keepsOneBurstFrameWaiting)
+                // An astro run keeps one frame waiting, as in 1.0.0: only saving and signing
+                // overlap its frames (plan 1.1.0, 3.56, part 5; BURST.md, decision 12), so a stop
+                // leaves at most one save to finish besides the last frame's own.
+                let depth = pausesWithCamera
+                    ? SaveBufferPolicy.fewestFrames
+                    : SaveBufferPolicy.depth(
+                        frameBytes: Self.bufferBytes(of: photo, previewLongestSide: saver.makesPreviews ? run.previewPixelSize : nil),
+                        physicalMemory: physicalMemory,
+                        isMemoryLow: saveQueue.isMemoryLow || keepsOneBurstFrameWaiting)
                 // Saves that have ended are recorded at once, so the saved count moves and a
                 // failed save stops the run; when the buffer is full, the run waits for the
                 // oldest frame's save.

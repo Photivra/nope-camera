@@ -3,7 +3,7 @@ import XCTest
 /// UI tests for Shooting Modes (issue #172; docs/design/release-1.1.md, section 27): the row in
 /// Settings › Camera with its value, the page with a switch for each mode and "Always Shown" for
 /// Single, a hidden mode leaving the camera's row, the switch to Single when the mode in use is
-/// hidden, and search. The `manual` scenario offers all six modes. Each screen is audited in light
+/// hidden, and search. The `manual` scenario offers all five modes. Each screen is audited in light
 /// and dark, at the largest text size and right to left.
 extension NopeAppUITests {
     /// Opens Settings › Shooting Modes from its row, checking the row's value first.
@@ -51,9 +51,10 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5), file: file, line: line)
     }
 
-    /// The page lists the six modes in the row's order; Single reads "Always Shown" and has no
-    /// switch; every other mode has a switch, on, with its description as the VoiceOver hint.
-    /// Hiding Burst takes it out of the camera's row and the row's value reads "5 of 6".
+    /// The page lists the five modes in the row's order; Single reads "Always Shown" and has no
+    /// switch; every other mode has a switch, on, with its description as the VoiceOver hint;
+    /// Astro is no mode of its own, and Interval's description says it includes Astro (issue
+    /// #214). Hiding Burst takes it out of the camera's row and the row's value reads "4 of 5".
     @MainActor
     func testShootingModesHidesAModeFromTheRow() throws {
         for appearance in [XCUIDevice.Appearance.light, .dark] {
@@ -67,7 +68,9 @@ extension NopeAppUITests {
             XCTAssertEqual(single.value as? String, "Always Shown")
             XCTAssertFalse(app.switches["settings.shootingModes.single"].exists, "Single has no switch")
             var previous = single.frame.minY
-            for mode in ["timer", "burst", "bracket", "interval", "astro"] {
+            XCTAssertFalse(app.switches["settings.shootingModes.astro"].exists, "Astro is in Interval")
+            XCTAssertTrue(element(app, containing: "Includes Astro.").exists)
+            for mode in ["timer", "burst", "bracket", "interval"] {
                 let toggle = shootingModeSwitch(app, mode)
                 XCTAssertTrue(toggle.exists, mode)
                 XCTAssertEqual(switchValue(toggle), "1", "\(mode) is shown by default")
@@ -82,7 +85,7 @@ extension NopeAppUITests {
             XCTAssertEqual(switchValue(shootingModeSwitch(app, "burst")), "0")
             app.navigationBars.buttons.element(boundBy: 0).tap()
             XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
-            XCTAssertTrue(row(settingsElement(app, "settings.shootingModes"), shows: "5 of 6"))
+            XCTAssertTrue(row(settingsElement(app, "settings.shootingModes"), shows: "4 of 5"))
             closeSettingsToCamera(app)
             XCTAssertTrue(driveStripWord(app, "Single").exists)
             XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label == %@", "Burst")).firstMatch.exists, "Burst left the row")
@@ -91,7 +94,8 @@ extension NopeAppUITests {
         }
     }
 
-    /// A stored choice applies at launch, and Single can't be hidden even when stored.
+    /// A stored choice applies at launch, and Single can't be hidden even when stored; a stored
+    /// "astro", from before Astro moved into Interval Shooting, is ignored.
     @MainActor
     func testShootingModesStoredChoiceAppliesAtLaunch() throws {
         let app = launch("manual", extraArguments: ["-NopeSettings.hiddenDriveModes", "(single, timer, astro)"])
@@ -99,17 +103,17 @@ extension NopeAppUITests {
         XCTAssertTrue(driveStripWord(app, "Burst").exists)
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label == %@", "Timer")).firstMatch.exists)
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label == %@", "Astro")).firstMatch.exists)
-        openShootingModes(app, value: "4 of 6")
+        openShootingModes(app, value: "4 of 5")
         XCTAssertEqual(switchValue(shootingModeSwitch(app, "timer")), "0")
         XCTAssertEqual(switchValue(shootingModeSwitch(app, "burst")), "1")
     }
 
     /// With every mode but Single hidden the camera's row stays, with its one word, so the layout
-    /// doesn't change; with three shown it has those three, in the row's order. (All six are
+    /// doesn't change; with three shown it has those three, in the row's order. (All five are
     /// checked in `testShootingModesHidesAModeFromTheRow`.)
     @MainActor
     func testShootingModesRowWithOneAndThreeModes() throws {
-        let one = launch("manual", extraArguments: ["-NopeSettings.hiddenDriveModes", "(timer, burst, bracket, interval, astro)"])
+        let one = launch("manual", extraArguments: ["-NopeSettings.hiddenDriveModes", "(timer, burst, bracket, interval)"])
         let single = driveStripWord(one, "Single")
         XCTAssertTrue(single.exists && single.isHittable, "the row stays, with Single")
         XCTAssertTrue(single.isSelected)
@@ -117,9 +121,9 @@ extension NopeAppUITests {
             XCTAssertFalse(one.buttons.matching(NSPredicate(format: "label == %@", hidden)).firstMatch.exists, hidden)
         }
         try audit(one)
-        openShootingModes(one, value: "1 of 6")
+        openShootingModes(one, value: "1 of 5")
 
-        let three = launch("manual", extraArguments: ["-NopeSettings.hiddenDriveModes", "(burst, bracket, astro)"])
+        let three = launch("manual", extraArguments: ["-NopeSettings.hiddenDriveModes", "(burst, bracket)"])
         let shown = ["Single", "Timer", "Interval"].map { driveStripWord(three, $0) }
         for word in shown {
             XCTAssertTrue(word.exists, word.label)
@@ -130,7 +134,7 @@ extension NopeAppUITests {
             XCTAssertFalse(three.buttons.matching(NSPredicate(format: "label == %@", hidden)).firstMatch.exists, hidden)
         }
         try audit(three)
-        openShootingModes(three, value: "3 of 6")
+        openShootingModes(three, value: "3 of 5")
     }
 
     /// In Night Mode the page is red on black: the switches, "Always Shown" and the footers.

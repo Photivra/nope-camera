@@ -163,7 +163,8 @@ extension NopeAppUITests {
         chooseDrive(app, "Interval Shooting")
         XCTAssertTrue(app.buttons["Start"].waitForExistence(timeout: 10))
         assertAppearance(app, isLight: false, "the interval settings")
-        app.buttons["Done"].tap()
+        // Done is the sheet's last row, below the options on an iPhone.
+        closeIntervalOptions(app)
 
         let manual = launch("manual", extraArguments: ["-NopeSettings.showsManualControls", "YES"])
         manualMenu(manual, "Pro Tools")

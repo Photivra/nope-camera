@@ -5,8 +5,9 @@ import SwiftUI
 ///
 /// Four words are drive modes of `NopeCore` (`DriveMode`); Bracket is the exposure bracket
 /// (`ManualControlsModel.bracket`) with the mode Single, or the self-timer for its start delay
-/// (docs/design/BRACKETING.md, section 3); Astro is the astro helper, which has its own shutter.
-/// The words are an interface's names for existing intents; they hold no rules.
+/// (docs/design/BRACKETING.md, section 3). Astro has no word: it is a switch in Interval Shooting
+/// (issue #214), and Interval is selected while it is on. The words are an interface's names for
+/// existing intents; they hold no rules.
 enum DriveWord: CaseIterable, Identifiable, Hashable, Sendable {
     /// One photo per press: `DriveMode/single`.
     case single
@@ -20,11 +21,8 @@ enum DriveWord: CaseIterable, Identifiable, Hashable, Sendable {
     /// An exposure bracket: `ManualControlsModel.bracket`, with Single or the self-timer.
     case bracket
 
-    /// An interval series: `DriveMode/interval`.
+    /// An interval series: `DriveMode/interval`, and the astro helper while it is on.
     case interval
-
-    /// The astro helper (issue #60).
-    case astro
 
     /// The word itself, so the cases can be listed with `ForEach`.
     var id: Self { self }
@@ -39,7 +37,6 @@ enum DriveWord: CaseIterable, Identifiable, Hashable, Sendable {
         case .burst: self = .burst
         case .bracket: self = .bracket
         case .interval: self = .interval
-        case .astro: self = .astro
         }
     }
 
@@ -51,7 +48,6 @@ enum DriveWord: CaseIterable, Identifiable, Hashable, Sendable {
         case .burst: .burst
         case .bracket: .bracket
         case .interval: .interval
-        case .astro: .astro
         }
     }
 
@@ -60,7 +56,7 @@ enum DriveWord: CaseIterable, Identifiable, Hashable, Sendable {
     /// - Parameters:
     ///   - mode: The drive mode.
     ///   - isAstroOn: Whether the astro helper is on; it takes over the shutter whatever the
-    ///     mode.
+    ///     mode, and Interval is selected (issue #214).
     ///   - isBracketOn: Whether a bracket is on (`CameraModel.isBracketOn`); Single and Timer
     ///     are then the bracket's start delay, so Bracket is selected.
     /// - Returns: The selected word.
@@ -68,25 +64,22 @@ enum DriveWord: CaseIterable, Identifiable, Hashable, Sendable {
         DriveWord(ShootingMode.current(mode: mode, isAstroOn: isAstroOn, isBracketOn: isBracketOn))
     }
 
-    /// The words the strip offers: the four drive modes, Bracket where the lens can take a
-    /// bracket or one is on, and Astro where the astro helper can be used or is on.
+    /// The words the strip offers: the four drive modes, and Bracket where the lens can take a
+    /// bracket or one is on.
     ///
-    /// - Parameters:
-    ///   - offersAstro: Whether Astro is offered.
-    ///   - offersBracket: Whether Bracket is offered.
+    /// - Parameter offersBracket: Whether Bracket is offered.
     /// - Returns: The words, in display order.
-    static func offered(offersAstro: Bool, offersBracket: Bool = false) -> [DriveWord] {
+    static func offered(offersBracket: Bool = false) -> [DriveWord] {
         allCases.filter { word in
             switch word {
-            case .astro: offersAstro
             case .bracket: offersBracket
             case .single, .timer, .burst, .interval: true
             }
         }
     }
 
-    /// The drive mode the word chooses, or `nil` for Bracket and Astro, which are turned on with
-    /// their own intents.
+    /// The drive mode the word chooses, or `nil` for Bracket, which is turned on with its own
+    /// intent.
     ///
     /// - Parameter timerDelay: The self-timer's delay for ``timer``.
     /// - Returns: The mode, or `nil`.
@@ -96,7 +89,7 @@ enum DriveWord: CaseIterable, Identifiable, Hashable, Sendable {
         case .timer: .timer(timerDelay)
         case .burst: .burst
         case .interval: .interval
-        case .bracket, .astro: nil
+        case .bracket: nil
         }
     }
 
@@ -108,7 +101,6 @@ enum DriveWord: CaseIterable, Identifiable, Hashable, Sendable {
         case .burst: "square.stack.3d.down.right"
         case .bracket: "square.3.layers.3d"
         case .interval: "timer"
-        case .astro: "moon.stars"
         }
     }
 
@@ -125,8 +117,6 @@ enum DriveWord: CaseIterable, Identifiable, Hashable, Sendable {
             Text(verbatim: BracketText.word)
         case .interval:
             Text(String(localized: "Drive strip: Interval", defaultValue: "Interval", bundle: .module, comment: "Drive mode word in the strip above the shutter: a series of photos at a fixed interval. A short word; the strip holds five."))
-        case .astro:
-            AstroText.title
         }
     }
 
@@ -149,15 +139,14 @@ enum DriveWord: CaseIterable, Identifiable, Hashable, Sendable {
             BracketText.word
         case .interval:
             String(localized: "Drive strip: Interval", defaultValue: "Interval", bundle: .module, comment: "Drive mode word in the strip above the shutter: a series of photos at a fixed interval. A short word; the strip holds five.")
-        case .astro:
-            String(localized: "Astro", bundle: .module, comment: "Quick control, pill and its Voice Control name on the camera: the helper for night sky photos, which takes a series of single RAW frames for stacking in other software.")
         }
     }
 }
 
-/// The drive strip above the shutter: Single, Timer, Burst, Bracket, Interval and Astro, exactly
-/// one selected (docs/design/BUILD-SPEC.md, 3.5). It replaces the Drive menu of the quick-controls
-/// tray and the Astro switch, and with them the Drive and Astro pills.
+/// The drive strip above the shutter: Single, Timer, Burst, Bracket and Interval, exactly one
+/// selected (docs/design/BUILD-SPEC.md, 3.5). It replaces the Drive menu of the quick-controls
+/// tray, and with it the Drive pill. Astro is a switch in Interval Shooting (issue #214): while it
+/// is on, Interval is selected.
 ///
 /// - Choosing a word sets that mode; choosing another word while Astro is on turns Astro off
 ///   first, and while Bracket is on turns the bracket off first. Choosing Interval only selects
@@ -165,7 +154,8 @@ enum DriveWord: CaseIterable, Identifiable, Hashable, Sendable {
 ///   with its start delay; it doesn't open Bracket Settings by itself.
 /// - Tapping the selected word again: Timer opens a menu of 3 and 10 seconds; Burst a menu of
 ///   its speeds, Fast and Slow (docs/design/BURST.md, 3.2), where the lens offers both;
-///   Bracket, Interval and Astro open their settings; Single does nothing.
+///   Bracket and Interval open their settings (Interval Shooting shows Astro's while it is on);
+///   Single does nothing.
 /// - While a countdown, burst, interval series or astro run is going, the other words are
 ///   disabled.
 /// - It shows the modes the person keeps in Settings › Shooting Modes (issue #172,
@@ -199,8 +189,8 @@ struct DriveStrip: View {
     /// The camera model.
     let model: CameraModel
 
-    /// The person's settings: choosing Astro turns night mode on, as the astro switch did, and
-    /// Shooting Modes decides which words show.
+    /// The person's settings: leaving Astro returns night mode to what it was, and Shooting
+    /// Modes decides which words show.
     let settings: NopeSettings
 
     /// How the strip is drawn.
@@ -210,11 +200,8 @@ struct DriveStrip: View {
     /// first. It isn't stored (BUILD-SPEC.md, section 6, item 8).
     @Binding var timerDelay: SelfTimerDelay
 
-    /// Opens the interval settings.
+    /// Opens the interval settings, which hold the Astro switch.
     let openIntervalSettings: () -> Void
-
-    /// Opens the astro settings.
-    let openAstroSettings: () -> Void
 
     /// Opens Bracket Settings.
     let openBracketSettings: () -> Void
@@ -227,19 +214,16 @@ struct DriveStrip: View {
     ///   - presentation: How the strip is drawn.
     ///   - timerDelay: The self-timer delay Timer chooses, kept for the session by the camera.
     ///   - openIntervalSettings: Opens the interval settings.
-    ///   - openAstroSettings: Opens the astro settings.
     ///   - openBracketSettings: Opens Bracket Settings.
     init(
         model: CameraModel, settings: NopeSettings, presentation: Presentation, timerDelay: Binding<SelfTimerDelay>,
-        openIntervalSettings: @escaping () -> Void, openAstroSettings: @escaping () -> Void,
-        openBracketSettings: @escaping () -> Void = {}
+        openIntervalSettings: @escaping () -> Void, openBracketSettings: @escaping () -> Void = {}
     ) {
         self.model = model
         self.settings = settings
         self.presentation = presentation
         self._timerDelay = timerDelay
         self.openIntervalSettings = openIntervalSettings
-        self.openAstroSettings = openAstroSettings
         self.openBracketSettings = openBracketSettings
     }
 
@@ -251,7 +235,7 @@ struct DriveStrip: View {
     /// The words shown: the ones offered, less the modes hidden in Shooting Modes, except the
     /// selected one.
     private var words: [DriveWord] {
-        let offered = DriveWord.offered(offersAstro: model.canUseAstro || model.astro.isOn, offersBracket: model.offersBracket)
+        let offered = DriveWord.offered(offersBracket: model.offersBracket)
         return DriveModeVisibility.shown(
             offered: offered.map(\.shootingMode), hidden: settings.hiddenDriveModes, current: selected.shootingMode
         ).map(DriveWord.init)
@@ -385,15 +369,15 @@ struct DriveStrip: View {
         .disabled(isBusy && !isSelected)
         .accessibilityLabel(word.title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        // The selected Interval or Astro opens its settings on a second tap, which nothing on
-        // the word shows (docs/design/ACCESSIBILITY.md, the drive strip).
+        // The selected Interval opens its settings on a second tap, which nothing on the word
+        // shows (docs/design/ACCESSIBILITY.md, the drive strip).
         .accessibilityHint(hint(for: word, isSelected: isSelected))
         .accessibilityShowsLargeContentViewer {
             Label { word.title } icon: { Image(systemName: word.systemImage) }
         }
     }
 
-    /// The VoiceOver hint of a word: the selected Bracket, Interval or Astro opens its settings.
+    /// The VoiceOver hint of a word: the selected Bracket or Interval opens its settings.
     ///
     /// - Parameters:
     ///   - word: The word.
@@ -402,7 +386,7 @@ struct DriveStrip: View {
         guard isSelected else { return Text(verbatim: "") }
         switch word {
         case .bracket: return BracketText.opensSettingsHint
-        case .interval, .astro: return DriveWord.opensSettingsHint
+        case .interval: return DriveWord.opensSettingsHint
         case .single, .timer, .burst: return Text(verbatim: "")
         }
     }
@@ -443,7 +427,6 @@ struct DriveStrip: View {
         guard word != selected else {
             switch word {
             case .interval: openIntervalSettings()
-            case .astro: openAstroSettings()
             case .bracket: openBracketSettings()
             case .single, .timer, .burst: break
             }
@@ -453,13 +436,7 @@ struct DriveStrip: View {
         let settings = settings
         let delay = timerDelay
         Task {
-            if word == .astro {
-                // Turns night mode on too (issue #60), and leaving Astro turns it off again if
-                // Astro turned it on; the helper turns manual controls on itself. It turns a
-                // bracket off.
-                await model.setAstro(true, settings: settings)
-                return
-            }
+            // Leaving Astro turns night mode off again if Astro turned it on (issue #60).
             if model.astro.isOn { await model.setAstro(false, settings: settings) }
             if word == .bracket {
                 // The session's type: the last exposure bracket with its start delay, or the
@@ -584,24 +561,31 @@ struct DriveWordStyle: ButtonStyle {
 
 /// The selected drive mode's name as a pill on the picture, while the iPhone is held sideways
 /// and the strip shows only symbols (BUILD-SPEC.md, 3.1). It is a label, not a control: the
-/// strip changes the mode.
+/// strip changes the mode. While Astro is on it says Astro, as before Astro moved into Interval
+/// Shooting (issue #214), so no state is hidden.
 struct DriveModePill: View {
     /// The selected word.
     let word: DriveWord
 
+    /// Whether the astro helper is on.
+    let isAstroOn: Bool
+
     /// Creates the pill.
     ///
-    /// - Parameter word: The selected word.
-    init(word: DriveWord) {
+    /// - Parameters:
+    ///   - word: The selected word.
+    ///   - isAstroOn: Whether the astro helper is on.
+    init(word: DriveWord, isAstroOn: Bool = false) {
         self.word = word
+        self.isAstroOn = isAstroOn
     }
 
     /// The pill.
     var body: some View {
         Label {
-            word.title
+            if isAstroOn { AstroText.title } else { word.title }
         } icon: {
-            Image(systemName: word.systemImage)
+            Image(systemName: isAstroOn ? "moon.stars" : word.systemImage)
         }
         .labelStyle(NopePillLabelStyle())
         .font(NopeFont.pill)

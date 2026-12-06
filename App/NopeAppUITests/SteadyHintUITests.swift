@@ -69,10 +69,8 @@ extension NopeAppUITests {
         let hint = element(app, containing: "Hold it steady or use a tripod.")
         XCTAssertTrue(hint.waitForExistence(timeout: 20))
         try audit(app)
-        driveStripWord(app, "Astro").tap()
-        let astro = app.buttons.matching(NSPredicate(format: "label == %@ AND selected == YES", "Astro")).firstMatch
-        XCTAssertTrue(astro.waitForExistence(timeout: 5))
-        XCTAssertTrue(element(app, containing: "Astro frames").waitForExistence(timeout: 10))
+        turnOnAstro(app)
+        let astro = element(app, containing: "Astro frames")
         XCTAssertFalse(hint.exists)
         try audit(app)
         driveStripWord(app, "Single").tap()

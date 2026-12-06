@@ -62,7 +62,14 @@ extension NopeAppUITests {
         card.tap()
         XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Start"].exists)
-        app.buttons["Done"].tap()
+        // Done is the form's last row, below the options (issue #213).
+        let done = app.buttons["Done"]
+        var swipes = 0
+        while !(done.exists && done.isHittable) && swipes < 8 {
+            app.swipeUp()
+            swipes += 1
+        }
+        done.tap()
         XCTAssertTrue(card.waitForExistence(timeout: 5))
         // Clean view hides the idle card.
         app.otherElements["Viewfinder"].swipeUp()
@@ -166,9 +173,7 @@ extension NopeAppUITests {
     @MainActor
     func testAstroCardsCoverage() throws {
         let app = launch("astro", extraArguments: Self.nightModeOn)
-        let astro = driveCardsWord(app, "Astro")
-        XCTAssertTrue(astro.waitForExistence(timeout: 20))
-        astro.tap()
+        turnOnAstro(app)
         let card = app.buttons["Astro Settings"]
         XCTAssertTrue(card.waitForExistence(timeout: 5))
         XCTAssertTrue((card.value as? String)?.hasPrefix("Astro frames: 20") == true, "\(card.value ?? "")")

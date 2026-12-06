@@ -34,6 +34,12 @@ extension CameraModel {
         continuing kind: LiveActivityContent.Kind?, isInForeground: Bool, now: Date, isCountdownToBurst: Bool = false
     ) -> LiveActivityContent? {
         if let progress = manual.intervalProgress {
+            // The series' start delay (issue #213) counts down as the self-timer's does.
+            if let deadline = drive.countdown.deadline {
+                return LiveActivityContent(
+                    kind: .interval, phase: .countingDown, taken: progress.taken, total: progress.total,
+                    countdownEnd: now.addingTimeInterval((deadline - clock.now()) / .seconds(1)))
+            }
             return LiveActivityContent(
                 kind: .interval, phase: isInForeground && !progress.isPaused ? .running : .paused, taken: progress.taken,
                 total: progress.total, seriesTime: progress.timeSpan(date: now, now: clock.now()))
@@ -121,10 +127,11 @@ extension CameraModel {
         case .interval:
             // How the series ended, where the model knows it: the content shown last can be one
             // photo behind, when the last photo was saved and the series ended in one turn while
-            // the phone was locked (final review of 1.0.0, S7). A finished series took its count.
+            // the phone was locked (final review of 1.0.0, S7). A finished series took its count,
+            // less the photos it missed (issue #213): a missed photo is never shown as taken.
             let isFinished = manual.lastIntervalEnd.map { $0 == .finished } ?? (last.taken >= (last.total ?? 0))
             outcome.phase = isFinished ? .finished : .stopped
-            if isFinished, let total = last.total { outcome.taken = total }
+            if isFinished, let total = last.total { outcome.taken = manual.lastIntervalResult?.taken ?? total }
         case .astro:
             apply(astro.lastRun, finishesWhenStopped: false, to: &outcome)
         case .burst:

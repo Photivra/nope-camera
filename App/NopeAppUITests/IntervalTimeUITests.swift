@@ -32,7 +32,8 @@ extension NopeAppUITests {
     @MainActor
     private func openTimedIntervalSettings(_ app: XCUIApplication) {
         chooseDrive(app, "Interval Shooting")
-        XCTAssertTrue(app.buttons["Start"].waitForExistence(timeout: 10))
+        // Start may be below the window at the largest text size (issue #213's rows).
+        XCTAssertTrue(app.navigationBars["Interval Shooting"].waitForExistence(timeout: 10))
         chooseInPicker(app, "Stop After", "Time")
         XCTAssertTrue(formRow(app, "Hours").waitForExistence(timeout: 5))
     }
@@ -48,11 +49,12 @@ extension NopeAppUITests {
         try audit(app, checksDynamicType: false)
     }
 
-    /// Closes Interval Settings with its Done row, scrolling to it at the largest text sizes.
+    /// Closes Interval Settings with its Done row, scrolling to it at the largest text sizes,
+    /// below the options of issue #213.
     @MainActor
     private func closeIntervalSettings(_ app: XCUIApplication) {
         let done = app.buttons["Done"]
-        for _ in 0..<6 where !done.exists || !done.isHittable {
+        for _ in 0..<14 where !done.exists || !done.isHittable {
             app.collectionViews.firstMatch.swipeUp()
         }
         done.tap()
