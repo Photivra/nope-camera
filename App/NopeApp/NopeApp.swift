@@ -283,6 +283,8 @@ struct NopeApp: App {
         .environment(\.offersLiveActivity, ActivityAuthorizationInfo().areActivitiesEnabled)
         .task {
             SeriesActivityActions.stop = { [liveActivities, model] in await liveActivities.stopSeries(model) }
+            // The delay before a burst the watch started is the burst's countdown (issue #181).
+            liveActivities.watchBurstGuard = Self.watchSession.burstGuard
             await liveActivities.observe(model)
         }
         // Inactive (Control Center, a system alert) is still the foreground: the camera keeps

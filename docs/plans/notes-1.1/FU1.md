@@ -29,14 +29,20 @@ Branch `n110-FU1`, from `int-1.1.0` at `69544d54` (group O merged). Two owner de
 - **T2:** the new line's triangle is a `SymbolLine` in Photo Details, so T2's `warningMark()` change there covers it; if T2 changes each call site instead, add `PhotoDetailsPhotosNotOpenedLine` (`PhotoDetailsSheet.swift`).
 - **MW, `manual/en-US/whats-in-this-photo.md`** (or `last-photo.md`): when Open in Photos in Photo Details doesn't open Photos, the same message shows above the button, and goes as the viewer's does. **`manual/en-US/watch-burst.md`, "With a delay":** the iPhone's card says "Burst in 10s" during the countdown, with Cancel Timer.
 - **`docs/TESTING.md`:** the Debug launch argument `-NopeSimulatedWatchBurst`.
-- **`docs/api/`:** `PhotosOpenStatus.showsMessageInPhotoDetails`, `WatchBurstGuard.isCountingDownToBurst`.
-- **`CHANGELOG.md`** (1.1.0, under the #148 and #181 lines): "Photos couldn't be opened." also shows inside Photo Details; the iPhone's card says "Burst in 10s" during a watch burst's delay.
+- **`docs/api/`:** `PhotosOpenStatus.showsMessageInPhotoDetails`, `WatchBurstGuard.isCountingDownToBurst`, `LiveActivityStatusLine.burstIn`, `LiveActivityCoordinator.watchBurstGuard`, and the new parameter of `CameraModel.liveActivityContent`.
+- **`CHANGELOG.md`** (1.1.0, under the #148 and #181 lines): "Photos couldn't be opened." also shows inside Photo Details; the iPhone's card and the Live Activity say "Burst in" during a watch burst's delay.
 - **`scripts/ui-test-shards.txt`:** the four new UI tests are added on this branch, at the end, each in the least-loaded shard of each device at twice its local time with an "e".
+- **Device check:** during a watch burst's delay, with Live Activity on, the Apple Watch's Smart Stack and Notification Center over the app show "Burst in" with the time left.
 - **Device check:** VoiceOver hears "Photos couldn't be opened." once when Open in Photos fails inside Photo Details (XCTest can't hear announcements).
 
-## Open
+## Review
 
-1. The Live Activity's countdown (`LiveActivityContent.Kind.timer`, "Photo in 0:07") would also show during a watch burst's delay, but only while the app is off screen, where the camera stops and the countdown is cancelled. Not changed.
+- **The Live Activity names the burst too.** The builder's open item said the Live Activity's "Photo in 0:07" could show during a watch burst's delay only while the app is off screen, where the countdown is cancelled. That is not so: the countdown is cancelled only in the background (`CameraModel.setInForeground`), and the activity starts with the countdown, so it is on screen while Notification Center or Control Center covers the app, and in the Apple Watch's Smart Stack. Fixed with the same words:
+  - `NopeCore`: `LiveActivityStatusLine.burstIn`; `CameraModel.liveActivityContent(continuing:isInForeground:now:isCountdownToBurst:)` gives the delay the burst's kind, so the activity stays the burst's when the burst begins; `LiveActivityCoordinator.watchBurstGuard`, which the app sets (one line in `App/NopeApp/NopeApp.swift`, beside `liveActivities.observe`).
+  - `App/Shared/SeriesActivity.swift` and `App/Shared/Localizable.xcstrings`: "Burst in %@", with its translator comment (the Live Activity's own catalog; the same words as the card's).
+  - Unit tests: `statusLines`, `contentForEachRun` (`LiveActivityTests`), `theLiveActivityNamesTheBurstDuringTheWatchsDelay` (`WatchBurstTests`).
+  - Not changed: the Debug gallery of Live Activities (`LiveActivityGallery`) has no example of the burst's countdown; its layout is the self-timer's countdown with the Burst title and symbol.
+- Merged `int-1.1.0` at `800b64a2` (CP2 and K1) without conflicts; the three lines in `WatchCommandServer.swift` and the Debug line in `NopeApp.swift` are in place beside CP2's.
 
 ## Tests
 
