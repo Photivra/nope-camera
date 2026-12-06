@@ -15632,6 +15632,387 @@ static let shadowThreshold: UInt8
 
 The highest brightness, 0 to 255, counted as clipped shadows.
 
+## `IdlePause`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+struct IdlePause
+```
+
+The idle pause (issue #179; docs/design/release-1.1.md, 37.2 and 37.3): after a period with no
+touch, photo, hardware press or watch request, the camera stops to save battery, and the
+picture's place says so. Any touch, a watch request or a Siri or Shortcuts request resumes it.
+
+The rule only; ``CameraModel`` owns one, tells it about activity and about what blocks a pause,
+stops and starts the session when it says so, and waits for ``deadline`` with its clock
+instead of polling (AGENTS.md, "no timers that keep running").
+
+- **Never paused** during a countdown, a burst, a bracket, a series or a save; while the watch
+  app is in use; while Compare or the Light Meter page is open; and while VoiceOver or Switch
+  Control is running (plan, decision 73). Voice Control doesn't block it (changed by the owner
+  on 2026-12-05): the paused message's button has the Voice Control name "Resume", and iOS
+  gives apps no way to ask whether Voice Control is running. While anything blocks it, the
+  idle time doesn't run: it counts again from the moment the block ends. Keep Screen On
+  doesn't block it.
+- **Resuming:** a touch, or the message's button activated another way (Voice Control's
+  "Resume", a keyboard), resumes the camera and does nothing else (the control under it isn't
+  pressed and no photo is taken); a watch, Siri or Shortcuts request resumes it and is then
+  carried out; VoiceOver or Switch Control turned on while paused resumes it.
+
+```swift
+var pause = IdlePause(lastActivity: clock.now())
+pause.noteActivity(at: clock.now())             // a touch, a photo, a press
+if pause.update(at: clock.now(), blockers: []) == .pause { await stopForIdle() }
+let outcome = pause.resume(at: clock.now(), by: .touch)  // outcome.consumesInput == true
+```
+
+## `IdlePause/Action`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+enum Action
+```
+
+What ``update(at:blockers:)`` asks the model to do.
+
+## `IdlePause/Action/none`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+case none
+```
+
+Nothing changes.
+
+## `IdlePause/Action/pause`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+case pause
+```
+
+Stop the session and show the paused message.
+
+## `IdlePause/Action/resume`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+case resume
+```
+
+Start the session again, as when the app comes back from the background.
+
+## `IdlePause/Blockers`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+struct Blockers
+```
+
+What keeps the camera from pausing.
+
+## `IdlePause/Blockers/assistiveTechnology`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+static let assistiveTechnology: IdlePause.Blockers
+```
+
+VoiceOver or Switch Control running (decision 73). Not Voice Control (changed
+2026-12-05).
+
+## `IdlePause/Blockers/compare`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+static let compare: IdlePause.Blockers
+```
+
+Compare open.
+
+## `IdlePause/Blockers/countdown`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+static let countdown: IdlePause.Blockers
+```
+
+A self-timer countdown.
+
+## `IdlePause/Blockers/init(rawValue:)`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+init(rawValue: Int)
+```
+
+Creates a set from its bits.
+
+- Parameter rawValue: The bits.
+
+## `IdlePause/Blockers/lightMeter`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+static let lightMeter: IdlePause.Blockers
+```
+
+The Light Meter page open.
+
+## `IdlePause/Blockers/rawValue`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+let rawValue: Int
+```
+
+The bits.
+
+## `IdlePause/Blockers/saving`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+static let saving: IdlePause.Blockers
+```
+
+A photo still being saved or signed.
+
+## `IdlePause/Blockers/series`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+static let series: IdlePause.Blockers
+```
+
+A burst, a bracket, a focus bracket, an interval or astro series.
+
+## `IdlePause/Blockers/watchInUse`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+static let watchInUse: IdlePause.Blockers
+```
+
+The watch app in use.
+
+## `IdlePause/ResumeCause`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+enum ResumeCause
+```
+
+What resumed a paused camera.
+
+## `IdlePause/ResumeCause/assistantRequest`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+case assistantRequest
+```
+
+A Siri or Shortcuts request.
+
+## `IdlePause/ResumeCause/assistiveTechnology`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+case assistiveTechnology
+```
+
+VoiceOver or Switch Control turned on.
+
+## `IdlePause/ResumeCause/touch`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+case touch
+```
+
+A touch anywhere on the camera screen, or the paused message's button activated another
+way (Voice Control's "Resume", a keyboard). It resumes and does nothing else.
+
+## `IdlePause/ResumeCause/watchRequest`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+case watchRequest
+```
+
+A request from the watch.
+
+## `IdlePause/ResumeOutcome`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+struct ResumeOutcome
+```
+
+How a resume is carried out.
+
+## `IdlePause/ResumeOutcome/consumesInput`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+let consumesInput: Bool
+```
+
+Whether the input that resumed is used up by the resume: `true` for a touch, which
+presses nothing and takes no photo (design 37.3); `false` for a watch, Siri or
+Shortcuts request, which is carried out once the camera runs.
+
+## `IdlePause/ResumeOutcome/init(startsCamera:consumesInput:)`
+
+internal, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+init(startsCamera: Bool, consumesInput: Bool)
+```
+
+Creates an outcome.
+
+- Parameters:
+  - startsCamera: Whether the camera must start again.
+  - consumesInput: Whether the input that resumed is used up.
+
+## `IdlePause/ResumeOutcome/startsCamera`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+let startsCamera: Bool
+```
+
+Whether the camera was paused, so it must start again.
+
+## `IdlePause/deadline`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+var deadline: ContinuousClock.Instant? { get }
+```
+
+When the camera pauses if nothing happens before then. `nil` while it is paused.
+
+## `IdlePause/init(lastActivity:)`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+init(lastActivity: ContinuousClock.Instant)
+```
+
+Creates the rule, with the idle time counted from a moment.
+
+- Parameter lastActivity: When the camera screen was last used, usually when it appeared.
+
+## `IdlePause/isPaused`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+var isPaused: Bool { get }
+```
+
+Whether the camera is paused for being idle.
+
+## `IdlePause/lastActivity`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+var lastActivity: ContinuousClock.Instant { get }
+```
+
+The last activity, or the end of the last block, on the monotonic clock.
+
+## `IdlePause/noteActivity(at:)`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+mutating func noteActivity(at instant: ContinuousClock.Instant)
+```
+
+Records a touch, a photo, a hardware press or a watch request while the camera runs: the
+idle time starts again. While paused, use ``resume(at:by:)`` instead; this does nothing
+then, because a hardware press doesn't reach the app while the camera is stopped (design
+37.3) and a touch is a resume.
+
+- Parameter instant: When it happened.
+
+## `IdlePause/period`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+static let period: Duration
+```
+
+The time without activity before the camera pauses: 3 minutes (design 37.2; plan,
+decision table of 4.5). Provisional: device check 28 measures the idle power and may give a
+reason for another period.
+
+## `IdlePause/resume(at:by:)`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+mutating func resume(at instant: ContinuousClock.Instant, by cause: ResumeCause) -> ResumeOutcome
+```
+
+Resumes for a touch, a request or an assistive technology, and restarts the idle time.
+
+- Parameters:
+  - instant: Now, on the monotonic clock.
+  - cause: What resumed it.
+- Returns: Whether the camera must start, and whether the input is used up. When the camera
+  wasn't paused, nothing starts and nothing is used up: the input does what it always does.
+
+## `IdlePause/update(at:blockers:)`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+mutating func update(at instant: ContinuousClock.Instant, blockers: Blockers) -> Action
+```
+
+Decides whether the camera pauses or resumes now.
+
+- While running: ``Action/pause`` when nothing blocks and ``deadline`` has passed; with
+  any blocker the idle time restarts from `instant`.
+- While paused: ``Action/resume`` when VoiceOver or Switch Control is running (turning one on
+  while paused resumes, design 37.3); other blockers can't appear while paused, because
+  they start with an action that resumes first.
+
+- Parameters:
+  - instant: Now, on the monotonic clock.
+  - blockers: What keeps the camera from pausing now.
+- Returns: What to do.
+
 ## `ImageIOKey`
 
 public, declared in `Sources/NopeCore/MetadataField.swift`
@@ -36417,6 +36798,149 @@ case unreadable
 ```
 
 The preset can't be read, so nothing changed.
+
+## `PreviewRate`
+
+public, declared in `Sources/NopeCore/PreviewRate.swift`
+
+```swift
+enum PreviewRate
+```
+
+How often the viewfinder's picture is refreshed (plan 3.56, part 6; issue #179).
+
+The rate changes only what the screen shows between photos, never a photo: the camera goes
+back to ``full`` before every photo it takes (`SystemCaptureHardware`), and a series always
+runs at ``full``.
+
+## `PreviewRate/full`
+
+public, declared in `Sources/NopeCore/PreviewRate.swift`
+
+```swift
+case full
+```
+
+The camera format's own rate.
+
+## `PreviewRate/reduced`
+
+public, declared in `Sources/NopeCore/PreviewRate.swift`
+
+```swift
+case reduced
+```
+
+A lower rate, while nothing on the camera screen is being used.
+
+## `PreviewRateBackend`
+
+public, declared in `Sources/NopeCore/PreviewRate.swift`
+
+```swift
+protocol PreviewRateBackend : CaptureBackend
+```
+
+A backend whose viewfinder rate can be lowered (plan 3.56, part 6).
+
+## `PreviewRateBackend/setPreviewRate(_:)`
+
+public, declared in `Sources/NopeCore/PreviewRate.swift`
+
+```swift
+func setPreviewRate(_ rate: PreviewRate) async
+```
+
+Asks for a viewfinder rate. The backend goes back to the full rate by itself before every
+photo and when the camera starts.
+
+- Parameter rate: The rate ``PreviewRateRule`` gave.
+
+## `PreviewRateRule`
+
+public, declared in `Sources/NopeCore/PreviewRate.swift`
+
+```swift
+enum PreviewRateRule
+```
+
+When the viewfinder may run at the lower rate (plan 3.56, part 6: "a lower preview rate when
+nothing moves and no control is in use; under serious thermal state or Low Power Mode, lower
+preview cost first and never a silent change to a photo").
+
+The camera model decides from what it knows (touches, controls, series, heat and Low Power
+Mode); the hardware adds the last condition, that nothing in the picture moves, from the
+camera's own report that it is not adjusting exposure or focus
+(`PreviewFrameRate.applied(_:isAdjusting:)` in `NopeCapture`).
+
+## `PreviewRateRule/constrainedIdleDelay`
+
+public, declared in `Sources/NopeCore/PreviewRate.swift`
+
+```swift
+static let constrainedIdleDelay: Duration
+```
+
+The same wait at a serious heat level or in Low Power Mode, shorter so the preview's cost
+is the first thing lowered (Apple asks apps to reduce work at the serious thermal state:
+[ProcessInfo.ThermalState.serious](https://developer.apple.com/documentation/foundation/processinfo/thermalstate/serious)).
+Provisional, as ``idleDelay``.
+
+## `PreviewRateRule/idleDelay`
+
+public, declared in `Sources/NopeCore/PreviewRate.swift`
+
+```swift
+static let idleDelay: Duration
+```
+
+How long the camera screen goes untouched before the rate is lowered, normally. A tool
+setting, provisional: device check 28 (plan, section 7) measures the idle power with it
+and may change it.
+
+## `PreviewRateRule/rate(idleFor:isSeriesRunning:isControlInUse:heat:isLowPowerMode:)`
+
+public, declared in `Sources/NopeCore/PreviewRate.swift`
+
+```swift
+static func rate(idleFor: Duration, isSeriesRunning: Bool, isControlInUse: Bool, heat: HeatLevel, isLowPowerMode: Bool) -> PreviewRate
+```
+
+The rate the viewfinder should run at.
+
+Always ``PreviewRate/full`` while a series (a burst, a bracket, an interval, a timer, an
+astro or focus bracket run) is running or a control is in use; otherwise
+``PreviewRate/reduced`` once the screen has gone untouched for ``idleDelay``, or
+``constrainedIdleDelay`` at a serious or critical heat level or in Low Power Mode.
+
+- Parameters:
+  - idleFor: The time since the last touch, press, photo or control change, on the
+    monotonic clock.
+  - isSeriesRunning: Whether a series or a countdown is running.
+  - isControlInUse: Whether a control (a dial, a slider, a menu, a sheet) is open or held.
+  - heat: The device's heat level.
+  - isLowPowerMode: Whether Low Power Mode is on.
+- Returns: The rate.
+
+## `PreviewRateRule/timeUntilReduced(idleFor:isSeriesRunning:isControlInUse:heat:isLowPowerMode:)`
+
+public, declared in `Sources/NopeCore/PreviewRate.swift`
+
+```swift
+static func timeUntilReduced(idleFor: Duration, isSeriesRunning: Bool, isControlInUse: Bool, heat: HeatLevel, isLowPowerMode: Bool) -> Duration?
+```
+
+How long until the rate may next change on its own: the time left until the idle delay
+ends, so the model waits once instead of polling (AGENTS.md, "no timers that keep
+running"). `nil` when the rate is already reduced or can't be reduced now.
+
+- Parameters:
+  - idleFor: The time since the last activity.
+  - isSeriesRunning: Whether a series or a countdown is running.
+  - isControlInUse: Whether a control is in use.
+  - heat: The device's heat level.
+  - isLowPowerMode: Whether Low Power Mode is on.
+- Returns: The wait, or `nil`.
 
 ## `PrivacyCoverRule`
 

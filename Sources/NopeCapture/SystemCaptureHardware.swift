@@ -5,7 +5,9 @@ import os
 // Hardware adapter: every call here needs a camera, so this file is listed in
 // scripts/coverage-exclusions.txt and verified on a device (docs/TESTING.md, "On-device checks").
 // Decisions are made in tested files: LensCatalog (which cameras), CapturePolicy (which
-// switches), PhotoSettingsFactory (which photo settings) and CaptureReadiness (when to capture).
+// switches, and whether a delivered photo is one unprocessed Bayer frame), PhotoSettingsFactory
+// (which photo settings), CaptureReadiness (when to capture) and PreviewFrameRate (the
+// viewfinder's rate).
 
 extension AVFoundationCaptureBackend {
     /// Creates the backend for the device's cameras, with the system permission prompt.
@@ -109,6 +111,35 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     /// Logs failures without values (AGENTS.md, "Logs mark every value private").
     private let logger = Logger(subsystem: "com.photivra.nope", category: "Capture")
 
+    /// Marks each stage of a capture for Instruments' Points of Interest (docs/TESTING.md,
+    /// "Capture timing"; plan 3.56 and device checks 28 and 39). Privacy: a signpost records only
+    /// a stage's name and time, and whether zero shutter lag was on, under the app's subsystem, on
+    /// the device; no photo data, metadata or setting value. Nothing leaves the device unless the
+    /// person records it with Instruments.
+    static let signposter = OSSignposter(subsystem: "com.photivra.nope", category: .pointsOfInterest)
+
+    /// The cameras whose zero shutter lag is off for as long as the app runs (design 37.4,
+    /// rule 3). Queue-confined.
+    private var zeroShutterLagRefusals = ZeroShutterLagRefusals()
+
+    /// The switches of the session as configured, which a comparison shot puts back after its one
+    /// processed photo; `nil` with no camera attached. Queue-confined.
+    private var sessionSwitches: ProcessingSwitches?
+
+    /// The viewfinder rate the model asked for (``setPreviewRate(_:)``). Queue-confined.
+    private var requestedPreviewRate: PreviewRate = .full
+
+    /// The viewfinder rate applied to the attached camera. Queue-confined.
+    private var appliedPreviewRate: PreviewRate = .full
+
+    /// The attached camera's default shortest frame duration, in seconds, read while the full rate
+    /// is applied; `nil` when the camera reported none. Queue-confined.
+    private var defaultMinFrameDuration: Double?
+
+    /// Observes whether the attached camera is adjusting exposure or focus, while the lower rate is
+    /// asked for. Queue-confined.
+    private var adjustingObservations: [NSKeyValueObservation] = []
+
     /// Creates the hardware adapter and starts observing interruptions, runtime errors and the
     /// thermal state.
     init() {
@@ -124,6 +155,7 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     deinit {
         observers.forEach(NotificationCenter.default.removeObserver)
         readingObservations.forEach { $0.invalidate() }
+        adjustingObservations.forEach { $0.invalidate() }
         torchObservation?.invalidate()
         continuation.finish()
         readingsContinuation.finish()
@@ -184,11 +216,7 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
 
     /// Waits until the output is ready, then takes one photo.
     func capture(_ plan: PhotoSettingsPlan, metadata: MetadataPlan) async throws(CaptureError) -> HardwarePhoto {
-        _ = try await CaptureReadiness.waitUntilReady(
-            timeout: Self.readinessTimeoutSeconds, interval: Self.readinessPollSeconds
-        ) {
-            await self.perform { CaptureReadiness(self.photoOutput.captureReadiness) }
-        }
+        try await waitUntilReady()
         let result: Result<HardwarePhoto, CaptureError> = await withCheckedContinuation { continuation in
             queue.async { self.startCapture(plan, metadata: metadata) { continuation.resume(returning: $0) } }
         }
@@ -244,11 +272,7 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     ) async throws(CaptureError)
         -> [HardwarePhoto]
     {
-        _ = try await CaptureReadiness.waitUntilReady(
-            timeout: Self.readinessTimeoutSeconds, interval: Self.readinessPollSeconds
-        ) {
-            await self.perform { CaptureReadiness(self.photoOutput.captureReadiness) }
-        }
+        try await waitUntilReady()
         let result: Result<[HardwarePhoto], CaptureError> = await withCheckedContinuation { continuation in
             queue.async {
                 guard
@@ -261,7 +285,9 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
                 let settings = PhotoSettingsFactory.makeBracketSettings(
                     for: plan, frames: frames, maxPhotoDimensions: self.appliedMaxDimensions,
                     shutterSoundSuppressionSupported: self.photoOutput.isShutterSoundSuppressionSupported)
-                self.startCapture(settings, device: device, plan: plan, metadata: metadata) {
+                self.startCapture(
+                    settings, device: device, plan: plan, bracketFrameCount: frames.count, metadata: metadata
+                ) {
                     continuation.resume(returning: $0)
                 }
             }
@@ -272,6 +298,25 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     /// Turns the attached camera's torch on at a level, or off, on `queue`.
     func setTorch(level: Double?) async -> TorchStatus {
         await perform { self.switchTorch(level: level) }
+    }
+
+    /// Waits until the photo output is ready for a request (``CaptureReadiness``), inside a
+    /// "Capture readiness" signpost interval.
+    ///
+    /// With responsive capture on, this is what lets the next request start while the previous
+    /// photo is still processed: Apple: "Capturing only when the output is ready limits the
+    /// number of requests inflight to minimize shutter lag while maintaining the fastest shot to
+    /// shot time" (`AVCapturePhotoOutput.captureReadiness`).
+    ///
+    /// - Throws: `CaptureError.notRunning` as soon as the session isn't running.
+    private func waitUntilReady() async throws(CaptureError) {
+        let state = Self.signposter.beginInterval("Capture readiness")
+        defer { Self.signposter.endInterval("Capture readiness", state) }
+        _ = try await CaptureReadiness.waitUntilReady(
+            timeout: Self.readinessTimeoutSeconds, interval: Self.readinessPollSeconds
+        ) {
+            await self.perform { CaptureReadiness(self.photoOutput.captureReadiness) }
+        }
     }
 
     // MARK: - Queue-confined work
@@ -353,6 +398,10 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         appliedMaxDimensions = nil
         observeReadings()
         live.cameraDidChange(nil)
+        sessionSwitches = nil
+        requestedPreviewRate = .full
+        applyPreviewRate()
+        observeAdjusting()
     }
 
     /// Runs work on `queue` and returns its result.
@@ -856,9 +905,8 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         session.beginConfiguration()
         photoOutput.isAppleProRAWEnabled = switches.appleProRAW && photoOutput.isAppleProRAWSupported
         photoOutput.maxPhotoQualityPrioritization = switches.qualityPrioritization
-        // Responsive capture requires zero shutter lag, so it is set first.
-        photoOutput.isResponsiveCaptureEnabled = switches.responsiveCapture && photoOutput.isResponsiveCaptureSupported
-        photoOutput.isZeroShutterLagEnabled = switches.zeroShutterLag && photoOutput.isZeroShutterLagSupported
+        applyZeroShutterLag(switches, cameraID: device.uniqueID)
+        sessionSwitches = switches
         if photoOutput.isAutoDeferredPhotoDeliverySupported {
             photoOutput.isAutoDeferredPhotoDeliveryEnabled = switches.deferredDelivery
         }
@@ -877,6 +925,12 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         // The teardown removed every output; the live analysis output comes back if it is on.
         live.updateVideoOutput()
         session.commitConfiguration()
+        // Adding the camera input reset its frame rate to the format's default
+        // (AVCaptureDevice.h, activeVideoMinFrameDuration); a newly configured camera starts at
+        // the full rate.
+        requestedPreviewRate = .full
+        appliedPreviewRate = .full
+        observeAdjusting()
 
         do {
             try device.lockForConfiguration()
@@ -901,6 +955,103 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             logger.error("Capture: the session did not start")
             throw .configurationFailed
         }
+    }
+
+    /// Sets zero shutter lag, responsive capture and fast capture prioritization on the photo
+    /// output, as ``CapturePolicy`` decides (design 37.4, rules 1 and 4; plan 3.56, part 1). Call
+    /// only on `queue`, inside a configuration transaction.
+    ///
+    /// The order follows `AVCapturePhotoOutput.h`: fast capture prioritization needs responsive
+    /// capture, which needs zero shutter lag, so turning off goes from the top and turning on
+    /// from the bottom; responsive capture's support is read after zero shutter lag is set,
+    /// because enabling it "may change" that support.
+    ///
+    /// - Parameters:
+    ///   - switches: The session's switches.
+    ///   - cameraID: The attached camera's `uniqueID`.
+    private func applyZeroShutterLag(_ switches: ProcessingSwitches, cameraID: String) {
+        // Fast capture prioritization can lower a photo's quality; it is never on.
+        if photoOutput.isFastCapturePrioritizationSupported {
+            photoOutput.isFastCapturePrioritizationEnabled = switches.fastCapturePrioritization
+        }
+        photoOutput.isResponsiveCaptureEnabled = false
+        let zeroShutterLag = CapturePolicy.zeroShutterLag(
+            requested: switches.zeroShutterLag, supported: photoOutput.isZeroShutterLagSupported,
+            refused: zeroShutterLagRefusals.isRefused(cameraID))
+        photoOutput.isZeroShutterLagEnabled = zeroShutterLag
+        photoOutput.isResponsiveCaptureEnabled = CapturePolicy.responsiveCapture(
+            requested: switches.responsiveCapture, zeroShutterLagOn: zeroShutterLag,
+            supported: photoOutput.isResponsiveCaptureSupported)
+    }
+
+    /// Turns zero shutter lag off for a camera whose photo was not one unprocessed Bayer frame,
+    /// for as long as the app runs (design 37.4, rule 3). The refused photo itself already failed
+    /// closed (``PhotoCaptureDelegate``). Call only on `queue`.
+    ///
+    /// - Parameter cameraID: The camera's `uniqueID`.
+    private func refuseZeroShutterLag(for cameraID: String) {
+        guard zeroShutterLagRefusals.refuse(cameraID) else { return }
+        logger.error("Capture: a photo was not a single unprocessed frame; zero shutter lag is off for this camera")
+        guard currentInput?.device.uniqueID == cameraID, photoOutput.isZeroShutterLagEnabled else { return }
+        session.beginConfiguration()
+        photoOutput.isResponsiveCaptureEnabled = false
+        photoOutput.isZeroShutterLagEnabled = false
+        session.commitConfiguration()
+    }
+
+    /// Applies the viewfinder rate to the attached camera (``PreviewFrameRate``). Call only on
+    /// `queue`.
+    ///
+    /// The lower rate never applies to a photo: ``startCapture(_:device:plan:bracketFrameCount:metadata:completion:)``
+    /// returns to the full rate before every capture. Where the format offers no slower rate, or
+    /// the camera sets its own frame rate (`isAutoVideoFrameRateEnabled`, where setting one
+    /// "throws an NSInvalidArgumentException"), the rate stays full.
+    private func applyPreviewRate() {
+        guard let device = currentInput?.device else {
+            appliedPreviewRate = .full
+            return
+        }
+        let rate = PreviewFrameRate.applied(
+            requestedPreviewRate, isAdjusting: device.isAdjustingExposure || device.isAdjustingFocus)
+        guard rate != appliedPreviewRate else { return }
+        guard !device.isAutoVideoFrameRateEnabled, (try? device.lockForConfiguration()) != nil else { return }
+        defer { device.unlockForConfiguration() }
+        let format = device.activeFormat
+        // At the full rate the camera reports the format's default, which may be slower than the
+        // fastest rate the format supports; the lower rate is measured from that default.
+        if appliedPreviewRate == .full {
+            let current = device.activeVideoMinFrameDuration
+            defaultMinFrameDuration = current.isValid && current.seconds > 0 ? current.seconds : nil
+        }
+        guard let defaultMinimum = defaultMinFrameDuration else {
+            device.activeVideoMinFrameDuration = .invalid
+            appliedPreviewRate = .full
+            return
+        }
+        let seconds = PreviewFrameRate.minimumFrameDuration(
+            for: rate, defaultMinimum: defaultMinimum, currentMaximum: device.activeVideoMaxFrameDuration.seconds,
+            supportedRanges: format.videoSupportedFrameRateRanges.map { $0.minFrameDuration.seconds...$0.maxFrameDuration.seconds })
+        device.activeVideoMinFrameDuration =
+            seconds.map { CMTime(seconds: $0, preferredTimescale: PhotoSettingsFactory.durationTimescale) } ?? .invalid
+        appliedPreviewRate = seconds == nil ? .full : .reduced
+    }
+
+    /// Follows whether the attached camera is adjusting exposure or focus, so the viewfinder goes
+    /// back to the full rate as soon as something in the picture changes
+    /// (``PreviewFrameRate/applied(_:isAdjusting:)``). Observes only while the lower rate is asked
+    /// for. Call only on `queue`.
+    private func observeAdjusting() {
+        adjustingObservations.forEach { $0.invalidate() }
+        adjustingObservations = []
+        guard requestedPreviewRate == .reduced, let device = currentInput?.device else { return }
+        let changed: @Sendable () -> Void = { [weak self] in
+            guard let self else { return }
+            self.queue.async { self.applyPreviewRate() }
+        }
+        adjustingObservations = [
+            device.observe(\.isAdjustingExposure, options: [.new]) { _, _ in changed() },
+            device.observe(\.isAdjustingFocus, options: [.new]) { _, _ in changed() },
+        ]
     }
 
     /// Prepares the photo output for a plan, then calls `done` once, when preparation finishes,
@@ -952,7 +1103,7 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         let settings = PhotoSettingsFactory.makeSettings(
             for: plan, maxPhotoDimensions: appliedMaxDimensions,
             shutterSoundSuppressionSupported: photoOutput.isShutterSoundSuppressionSupported)
-        startCapture(settings, device: device, plan: plan, metadata: metadata) { result in
+        startCapture(settings, device: device, plan: plan, bracketFrameCount: nil, metadata: metadata) { result in
             completion(result.flatMap { photos in photos.first.map { .success($0) } ?? .failure(.captureFailed) })
         }
     }
@@ -960,20 +1111,33 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     /// Starts a capture with prepared settings (one photo, or a bracket) and reports every photo
     /// it delivers. Call only on `queue`.
     ///
+    /// Before the capture the viewfinder goes back to the full rate, so the lower rate never
+    /// applies to a photo (plan 3.56, part 6: "never a silent change to a photo").
+    ///
     /// - Parameters:
     ///   - settings: The photo or bracket settings.
     ///   - device: The attached camera.
     ///   - plan: The photo settings plan, which gives the file format.
+    ///   - bracketFrameCount: The number of bracket frames, or `nil` for a single photo.
     ///   - metadata: The plan each file's metadata is built from.
     ///   - completion: Called once with the photos or the error.
     private func startCapture(
-        _ settings: AVCapturePhotoSettings, device: AVCaptureDevice, plan: PhotoSettingsPlan, metadata: MetadataPlan,
-        completion: @escaping @Sendable (Result<[HardwarePhoto], CaptureError>) -> Void
+        _ settings: AVCapturePhotoSettings, device: AVCaptureDevice, plan: PhotoSettingsPlan, bracketFrameCount: Int?,
+        metadata: MetadataPlan, completion: @escaping @Sendable (Result<[HardwarePhoto], CaptureError>) -> Void
     ) {
+        requestedPreviewRate = .full
+        applyPreviewRate()
+        observeAdjusting()
         let id = settings.uniqueID
+        let cameraID = device.uniqueID
+        let continuation = continuation
+        let signpost = Self.signposter.beginInterval("Capture", id: Self.signposter.makeSignpostID())
         let delegate = PhotoCaptureDelegate(
             exposureDuration: device.exposureDuration.seconds, iso: Double(device.iso), metadata: metadata,
-            format: CapturePolicy.fileFormat(of: plan), events: continuation
+            plan: plan, bracketFrameCount: bracketFrameCount,
+            zeroShutterLagOn: photoOutput.isZeroShutterLagEnabled, exposureIsCustom: device.exposureMode == .custom,
+            signpost: signpost, onExposureStarted: { continuation.yield(.exposureStarted) },
+            onRefused: { self.queue.async { self.refuseZeroShutterLag(for: cameraID) } }
         ) { result in
             self.queue.async { self.captureDelegates[id] = nil }
             completion(result)
@@ -1060,16 +1224,30 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unch
     private let iso: Double
     /// The plan the file's metadata is built from.
     private let metadata: MetadataPlan
-    /// The format of the file, which chooses its allowlist.
-    private let format: PhotoFormat
+    /// The photo's plan, which gives the file's format and what each photo must be.
+    private let plan: PhotoSettingsPlan
+    /// The number of bracket frames, or `nil` for a single photo.
+    private let bracketFrameCount: Int?
+    /// Whether the output's zero shutter lag was on when the capture was asked for.
+    private let zeroShutterLagOn: Bool
+    /// Whether the camera's exposure was custom (manual) when the capture was asked for.
+    private let exposureIsCustom: Bool
+    /// The capture's "Capture" signpost interval.
+    private let signpost: OSSignpostIntervalState
+    /// Called for each photo when its exposure starts.
+    private let onExposureStarted: @Sendable () -> Void
+    /// Called once, at the end, if any photo was not one unprocessed Bayer frame.
+    private let onRefused: @Sendable () -> Void
     /// Called once with the result.
     private let completion: @Sendable (Result<[HardwarePhoto], CaptureError>) -> Void
     /// The photos delivered so far: one, or one per bracket frame.
     private var photos: [HardwarePhoto] = []
     /// Whether any photo failed.
     private var failed = false
-    /// Where the capture's exposure event goes (the hardware's events, issue #129).
-    private let events: AsyncStream<CaptureEvent>.Continuation
+    /// Whether any photo was refused by ``CapturePolicy/isSingleUnprocessedFrame(_:plan:bracketFrameCount:)``.
+    private var refused = false
+    /// Whether zero shutter lag may have chosen any photo's frame, for the signpost.
+    private var zeroShutterLagMayHaveApplied = false
 
     /// Creates a delegate for one capture.
     ///
@@ -1077,27 +1255,41 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unch
     ///   - exposureDuration: The exposure duration before the capture, in seconds.
     ///   - iso: The ISO before the capture.
     ///   - metadata: The plan the file's metadata is built from.
-    ///   - format: The file's format.
-    ///   - events: Where `CaptureEvent.exposureStarted` is sent when the capture begins.
+    ///   - plan: The photo's plan.
+    ///   - bracketFrameCount: The number of bracket frames, or `nil` for a single photo.
+    ///   - zeroShutterLagOn: The output's `isZeroShutterLagEnabled` at the request.
+    ///   - exposureIsCustom: Whether the exposure mode was custom at the request.
+    ///   - signpost: The capture's signpost interval, ended when the capture finishes.
+    ///   - onExposureStarted: Called for each photo when its exposure starts.
+    ///   - onRefused: Called once if any photo was refused.
     ///   - completion: Called once with the result.
     init(
-        exposureDuration: Double, iso: Double, metadata: MetadataPlan, format: PhotoFormat,
-        events: AsyncStream<CaptureEvent>.Continuation,
+        exposureDuration: Double, iso: Double, metadata: MetadataPlan, plan: PhotoSettingsPlan, bracketFrameCount: Int?,
+        zeroShutterLagOn: Bool, exposureIsCustom: Bool, signpost: OSSignpostIntervalState,
+        onExposureStarted: @escaping @Sendable () -> Void, onRefused: @escaping @Sendable () -> Void,
         completion: @escaping @Sendable (Result<[HardwarePhoto], CaptureError>) -> Void
     ) {
-        self.events = events
         self.exposureDuration = exposureDuration
         self.iso = iso
         self.metadata = metadata
-        self.format = format
+        self.plan = plan
+        self.bracketFrameCount = bracketFrameCount
+        self.zeroShutterLagOn = zeroShutterLagOn
+        self.exposureIsCustom = exposureIsCustom
+        self.signpost = signpost
+        self.onExposureStarted = onExposureStarted
+        self.onRefused = onRefused
         self.completion = completion
     }
 
-    /// Sends `CaptureEvent.exposureStarted` at the camera's "will capture" moment
-    /// (`AVCapturePhotoCaptureDelegate.photoOutput(_:willCapturePhotoFor:)`), so the interface
-    /// can dim the picture for the exposure (issue #129, design 3.2).
+    /// The format of the file, which chooses its allowlist.
+    private var format: PhotoFormat { CapturePolicy.fileFormat(of: plan) }
+
+    /// Reports that a photo's exposure started: the system's own "will capture" moment, sent once
+    /// for each photo, a bracket's frames included (`CaptureEvent.exposureStarted`, issue #129).
     func photoOutput(_ output: AVCapturePhotoOutput, willCapturePhotoFor resolvedSettings: AVCaptureResolvedPhotoSettings) {
-        events.yield(.exposureStarted)
+        SystemCaptureHardware.signposter.emitEvent("Exposure started")
+        onExposureStarted()
     }
 
     /// Writes the photo's file with metadata built from the allowlist, keeps the reference RAW
@@ -1110,16 +1302,47 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unch
     /// read-back compares with; that DNG is dropped at once. The bytes stay in memory. A bracket
     /// frame reports the exposure it was asked for; a single photo the exposure read before the
     /// capture.
+    ///
+    /// Before anything is written, the photo must be what was asked for: one unmerged,
+    /// unprocessed Bayer RAW frame for a RAW plan (``CapturePolicy/isSingleUnprocessedFrame(_:plan:bracketFrameCount:)``,
+    /// design 37.4, rule 3). A photo that isn't is dropped, the capture fails closed, and zero
+    /// shutter lag is turned off for the camera (`onRefused`).
     func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: (any Error)?) {
-        let customizer = MetadataCustomizer(properties: metadata.properties(for: format, from: photo.metadata))
-        guard error == nil, let data = photo.fileDataRepresentation(with: customizer) else {
+        let signposter = SystemCaptureHardware.signposter
+        signposter.emitEvent("Photo delivered")
+        guard error == nil else {
             failed = true
             return
         }
+        let resolved = photo.resolvedSettings
+        guard CapturePolicy.isSingleUnprocessedFrame(Self.report(of: photo), plan: plan, bracketFrameCount: bracketFrameCount)
+        else {
+            failed = true
+            refused = true
+            return
+        }
+        if CapturePolicy.zeroShutterLagMayApply(
+            outputEnabled: zeroShutterLagOn, plan: plan, isBracketFrame: bracketFrameCount != nil,
+            exposureIsCustom: exposureIsCustom, flashFired: resolved.isFlashEnabled)
+        {
+            zeroShutterLagMayHaveApplied = true
+        }
+        let customizer = MetadataCustomizer(properties: metadata.properties(for: format, from: photo.metadata))
+        let fileState = signposter.beginInterval("File with metadata")
+        let file = photo.fileDataRepresentation(with: customizer)
+        signposter.endInterval("File with metadata", fileState)
+        guard let data = file else {
+            failed = true
+            return
+        }
+        let referenceState = signposter.beginInterval("Reference RAW data")
         let systemDNG = photo.isRawPhoto ? photo.fileDataRepresentation().map { MetadataFileReader.read($0, format: .raw) } : nil
+        signposter.endInterval("Reference RAW data", referenceState)
+        let clippingState = signposter.beginInterval("RAW clipping")
         let rawClipping = systemDNG.map { dng in
             photo.pixelBuffer.map { Self.clipping(of: $0, dng: dng.inventory) } ?? .notMeasured(.noSamples)
         }
+        signposter.endInterval("RAW clipping", clippingState)
         let size = photo.isRawPhoto ? photo.resolvedSettings.rawPhotoDimensions : photo.resolvedSettings.photoDimensions
         let frame = photo.bracketSettings as? AVCaptureManualExposureBracketedStillImageSettings
         photos.append(
@@ -1128,6 +1351,26 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unch
                 exposureDuration: frame.map { $0.exposureDuration.seconds } ?? exposureDuration,
                 iso: frame.map { Double($0.iso) } ?? iso, pixelSample: photo.pixelBuffer.flatMap(Self.sample),
                 rawImageData: systemDNG?.rawImageData, rawClipping: rawClipping))
+    }
+
+    /// What the camera reported for a photo, as plain values for ``CapturePolicy``.
+    ///
+    /// - Parameter photo: The delivered photo.
+    /// - Returns: The report.
+    private static func report(of photo: AVCapturePhoto) -> DeliveredPhotoReport {
+        let resolved = photo.resolvedSettings
+        let isBayer = photo.pixelBuffer.map {
+            AVCapturePhotoOutput.isBayerRAWPixelFormat(CVPixelBufferGetPixelFormatType($0))
+        } ?? false
+        return DeliveredPhotoReport(
+            isRAW: photo.isRawPhoto, isBayerRAW: isBayer,
+            hasProcessedImage: resolved.photoDimensions.width > 0 || resolved.photoDimensions.height > 0,
+            hasDeferredProxy: resolved.deferredPhotoProxyDimensions.width > 0
+                || resolved.deferredPhotoProxyDimensions.height > 0,
+            virtualDeviceFusion: resolved.isVirtualDeviceFusionEnabled,
+            contentAwareDistortionCorrection: resolved.isContentAwareDistortionCorrectionEnabled,
+            fastCapturePrioritization: resolved.isFastCapturePrioritizationEnabled,
+            expectedPhotoCount: resolved.expectedPhotoCount, sequenceCount: photo.sequenceCount)
     }
 
     /// Counts the clipped photosites of a RAW photo's sensor buffer (``RAWClippingMeter``),
@@ -1189,6 +1432,13 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unch
         _ output: AVCapturePhotoOutput, didFinishCaptureFor resolvedSettings: AVCaptureResolvedPhotoSettings,
         error: (any Error)?
     ) {
+        // Two fixed messages, so the signpost carries no value (scripts/check-security.sh).
+        if zeroShutterLagMayHaveApplied {
+            SystemCaptureHardware.signposter.endInterval("Capture", signpost, "zero shutter lag on")
+        } else {
+            SystemCaptureHardware.signposter.endInterval("Capture", signpost, "zero shutter lag off")
+        }
+        if refused { onRefused() }
         completion(error == nil && !failed && !photos.isEmpty ? .success(photos) : .failure(.captureFailed))
     }
 }
@@ -1221,16 +1471,13 @@ final class MetadataCustomizer: NSObject, AVCapturePhotoFileDataRepresentationCu
 
 extension SystemCaptureHardware: ComparisonHardware {
     /// Waits until the output is ready, raises its maximum prioritization for one `.quality`
-    /// photo, takes it, then sets the maximum back and prepares the session's own photo settings
-    /// again, all on `queue`, before returning.
+    /// photo with zero shutter lag and responsive capture off, takes it, then sets the session's
+    /// own switches back and prepares the session's own photo settings again, all on `queue`,
+    /// before returning.
     func captureComparison(_ plan: PhotoSettingsPlan, restoring sessionPlan: PhotoSettingsPlan)
         async throws(CaptureError) -> HardwarePhoto
     {
-        _ = try await CaptureReadiness.waitUntilReady(
-            timeout: Self.readinessTimeoutSeconds, interval: Self.readinessPollSeconds
-        ) {
-            await self.perform { CaptureReadiness(self.photoOutput.captureReadiness) }
-        }
+        try await waitUntilReady()
         let result: Result<HardwarePhoto, CaptureError> = await withCheckedContinuation { continuation in
             queue.async {
                 guard
@@ -1240,7 +1487,10 @@ extension SystemCaptureHardware: ComparisonHardware {
                     continuation.resume(returning: .failure(.notRunning))
                     return
                 }
-                self.setMaximumQualityPrioritization(plan.switches.qualityPrioritization)
+                self.requestedPreviewRate = .full
+                self.applyPreviewRate()
+                self.observeAdjusting()
+                self.setPhotoPipeline(plan.switches)
                 let settings = PhotoSettingsFactory.makeSettings(
                     for: plan, maxPhotoDimensions: self.appliedMaxDimensions,
                     shutterSoundSuppressionSupported: self.photoOutput.isShutterSoundSuppressionSupported)
@@ -1249,7 +1499,7 @@ extension SystemCaptureHardware: ComparisonHardware {
                     self.queue.async {
                         self.captureDelegates[id] = nil
                         // nope.'s next photo needs the session exactly as it was.
-                        self.setMaximumQualityPrioritization(sessionPlan.switches.qualityPrioritization)
+                        self.setPhotoPipeline(self.sessionSwitches ?? sessionPlan.switches)
                         self.prepare(sessionPlan) { continuation.resume(returning: result) }
                     }
                 }
@@ -1262,15 +1512,33 @@ extension SystemCaptureHardware: ComparisonHardware {
         return try result.get()
     }
 
-    /// Sets the photo output's maximum prioritization in one configuration transaction, as
-    /// `AVCapturePhotoOutput.h` asks for settings that reconfigure the pipeline. Does nothing
-    /// when it is already that value. Call only on `queue`.
+    /// Sets the photo output's maximum prioritization, zero shutter lag and responsive capture
+    /// in one configuration transaction, as `AVCapturePhotoOutput.h` asks for settings that
+    /// reconfigure the pipeline. Does nothing when nothing would change. Call only on `queue`.
     ///
-    /// - Parameter prioritization: The new maximum.
-    private func setMaximumQualityPrioritization(_ prioritization: AVCapturePhotoOutput.QualityPrioritization) {
-        guard photoOutput.maxPhotoQualityPrioritization != prioritization else { return }
+    /// The comparison photo is processed by the phone and may be made from several frames, so
+    /// zero shutter lag and responsive capture are off for it (``ProcessingSwitches/phoneProcessing``;
+    /// design 37.4: off wherever iOS would merge or process frames), and come back with the
+    /// session's own switches afterwards, by the same rule as when the camera was configured.
+    ///
+    /// - Parameter switches: The switches to apply: the comparison photo's, or the session's.
+    private func setPhotoPipeline(_ switches: ProcessingSwitches) {
+        let cameraID = currentInput?.device.uniqueID
+        let zeroShutterLag = CapturePolicy.zeroShutterLag(
+            requested: switches.zeroShutterLag && cameraID != nil, supported: photoOutput.isZeroShutterLagSupported,
+            refused: cameraID.map(zeroShutterLagRefusals.isRefused) ?? true)
+        guard
+            photoOutput.maxPhotoQualityPrioritization != switches.qualityPrioritization
+                || photoOutput.isZeroShutterLagEnabled != zeroShutterLag
+        else { return }
         session.beginConfiguration()
-        photoOutput.maxPhotoQualityPrioritization = prioritization
+        photoOutput.maxPhotoQualityPrioritization = switches.qualityPrioritization
+        if let cameraID {
+            applyZeroShutterLag(switches, cameraID: cameraID)
+        } else {
+            photoOutput.isResponsiveCaptureEnabled = false
+            photoOutput.isZeroShutterLagEnabled = false
+        }
         session.commitConfiguration()
     }
 }
@@ -1316,5 +1584,21 @@ final class ComparisonCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate, 
             return
         }
         completion(.success(photo))
+    }
+}
+
+// MARK: - Viewfinder rate (plan 3.56, part 6)
+
+extension SystemCaptureHardware: PreviewRateHardware {
+    /// Asks for a viewfinder rate on `queue`, and follows the camera's adjusting while the lower
+    /// rate is asked for.
+    ///
+    /// - Parameter rate: The rate.
+    func setPreviewRate(_ rate: PreviewRate) async {
+        await perform {
+            self.requestedPreviewRate = rate
+            self.observeAdjusting()
+            self.applyPreviewRate()
+        }
     }
 }

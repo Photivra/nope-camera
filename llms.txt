@@ -52,6 +52,7 @@ The rules for contributors and coding agents are in AGENTS.md. Read it before ch
 - [docs/plans/notes-1.1/AB.md](docs/plans/notes-1.1/AB.md): group AB of release 1.1.0, About shows the build and its source commit (#203): what was built, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/B.md](docs/plans/notes-1.1/B.md): group B of release 1.1.0, Show Controls in clean view, quieter (#120): what was built, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/C.md](docs/plans/notes-1.1/C.md): group C of release 1.1.0, Shutter Sound (#128): what was built, its tests and its hand-offs; removed before the release pull request
+- [docs/plans/notes-1.1/CP.md](docs/plans/notes-1.1/CP.md): group CP of release 1.1.0, capture speed (#179, #104): what was built, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/CV.md](docs/plans/notes-1.1/CV.md): group CV of release 1.1.0, the clean view swipe and the Guide: what was built, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/D.md](docs/plans/notes-1.1/D.md): group D of release 1.1.0, capture status (#129, steps 1 and 2): what was built, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/E.md](docs/plans/notes-1.1/E.md): group E of release 1.1.0, taking the next photo while the last one saves (#129, step 3): what was built, its tests and its hand-offs; removed before the release pull request

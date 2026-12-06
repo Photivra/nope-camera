@@ -134,8 +134,10 @@ target after 0.25 s without change or when the fingers lift, and keeps the lens 
 ```
  AVFoundationCaptureBackend (actor, tested with fakes)
    ├─ LensCatalog: physical cameras only, first Bayer RAW format, labels, order
-   ├─ CapturePolicy: ProcessingSwitches (.speed, no ProRAW, no zero shutter lag, no deferred
-   │                 delivery, constant color or distortion correction, zoom 1.0) and photo plans
+   ├─ CapturePolicy: ProcessingSwitches (.speed, no ProRAW, no deferred delivery, constant
+   │                 color or distortion correction, zoom 1.0; zero shutter lag only for a
+   │                 Bayer RAW session, with each photo checked to be one unprocessed frame)
+   │                 and photo plans
    └─ CaptureHardware protocol
         └─ SystemCaptureHardware (AVCaptureSession on a serial queue; device-only, excluded
            from the coverage gate): applies the plan, prepares the output, waits for

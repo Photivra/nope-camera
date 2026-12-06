@@ -376,9 +376,26 @@ re-encoding by a sharing app) breaks the signature or removes it.
 
 The app asks the camera for as little processing as the device allows
 (`ProcessingSwitches.leastProcessing` in `NopeCapture`): `.speed` quality prioritization; Apple
-ProRAW, zero shutter lag, responsive capture, deferred delivery, constant color and
-content-aware distortion correction off where the photo output offers them; the camera's
-geometric distortion correction off where the camera allows it; and zoom 1.0.
+ProRAW, fast capture prioritization, deferred delivery, constant color and content-aware
+distortion correction off where the photo output offers them; the camera's geometric distortion
+correction off where the camera allows it; and zoom 1.0.
+
+- **Zero shutter lag and responsive capture (issue #179):** on a lens with Bayer RAW the app
+  turns these two on where the photo output reports them supported
+  (`ProcessingSwitches.bayerRAWSession`, `CapturePolicy.zeroShutterLag`). With zero shutter lag
+  the photo output keeps its most recent frames in memory, and a photo can be a frame exposed
+  just before the press was registered; Apple's header says "The timestamp of the AVCapturePhoto
+  may be slightly earlier than when -capturePhotoWithSettings:delegate: was called". Responsive
+  capture lets the next request start while the previous photo is delivered. Each photo's own
+  request is unchanged: one Bayer RAW frame at `.speed`. Before a RAW photo is accepted the app
+  checks what the camera reports for it (`CapturePolicy.isSingleUnprocessedFrame`): a RAW photo
+  with a Bayer buffer, no processed image, no deferred proxy, no fusion, and exactly the photos
+  asked for. A photo that fails is not saved, and both switches are off for that camera until
+  the app is closed. They are off on a lens without Bayer RAW and for the comparison photo
+  (issue #55), where the phone processes the photo. Apple's header says zero shutter lag "isn't
+  available when using manual exposure or bracketed capture". Whether iOS offers zero shutter
+  lag for a Bayer RAW request, and that each file is the same single frame, is not yet checked
+  on a device (docs/TESTING.md, "Capture timing", device check 39).
 
 - **A lens with Bayer RAW:** the DNG holds the sensor data. Apple's documentation says "RAW photo
   captures never have GDC applied, regardless of the value of
