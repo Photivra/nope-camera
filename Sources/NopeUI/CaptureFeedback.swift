@@ -259,7 +259,7 @@ struct FailureBanner: View {
     private var sentence: some View {
         HStack(alignment: .firstTextBaseline, spacing: NopeSpace.s) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(CameraStyle.warning)
+                .warningMark()
                 .accessibilityHidden(true)
             Text(verbatim: message)
                 .font(.subheadline.weight(.medium))
@@ -403,13 +403,14 @@ struct PhotosNotOpenedMessage: View {
     private var sentence: some View {
         HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xs) {
             Image(systemName: "exclamationmark.triangle.fill")
+                .warningMark()
                 .accessibilityHidden(true)
             Text(verbatim: Self.text)
                 .font(.subheadline.weight(.semibold))
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: placement == .cameraBanner ? .infinity : nil, alignment: .leading)
+                .foregroundStyle(CameraStyle.warningWords)
         }
-        .foregroundStyle(CameraStyle.warning)
         .accessibilityElement(children: .combine)
     }
 }
@@ -741,7 +742,7 @@ struct ThumbnailSlot: View {
             if let badge = photos.flatMap(Self.badge(for:)) {
                 Image(systemName: badge == .signed ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
                     .font(.caption2.weight(.bold))
-                    .foregroundStyle(badge == .signed ? CameraStyle.fact : CameraStyle.warning)
+                    .warningMark(when: badge != .signed, otherwise: AnyShapeStyle(CameraStyle.fact))
                     .padding(NopeSpace.xxs / 2)
                     .background(NopeColor.background, in: .circle)
                     .padding(NopeSpace.xxs / 2)

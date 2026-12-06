@@ -151,7 +151,71 @@ struct QuickPanelTests {
         #expect(QuickControls.readoutValue(context) == QuickControlsText.on)
         context.settings.setPinsLiveReadout(true)
         #expect(QuickControls.readoutValue(context) == QuickControlsText.pinned)
-        #expect(QuickControls.presetsValue(context) == QuickControlsText.saved(0))
+    }
+
+    @Test func presetsTileSaysNoneAndReadsItInFull() throws {
+        var context = RegistryTests.context(suite: "QuickPanelTests.presets")
+        #expect(QuickControls.presetsWithValue(context) == nil, "no presets: the Lock Screen camera")
+        let presets = SettingsPresets(settings: context.settings)
+        context.presets = presets
+        let none = try #require(QuickControls.presetsWithValue(context))
+        #expect(none.value == QuickControlsText.saved(0))
+        #expect(none.tileValue == QuickControlsText.saved(0))
+        #expect(none.accessibilityValue == QuickControlsText.spokenSaved(0))
+        #expect(none.hint == nil)
+        try presets.saveCurrent(named: "One", camera: nil)
+        let one = try #require(QuickControls.presetsWithValue(context))
+        #expect(one.value != none.value)
+        #expect(one.accessibilityValue != none.accessibilityValue)
+        #expect(QuickControlsText.spokenSaved(0) != QuickControlsText.spokenSaved(1))
+    }
+
+    /// Q's rule (AGENTS.md; docs/plans/1.1.0.md, 3.16): tiles are fixed. The files that draw Q
+    /// and its tiles, the Appearance tile's included, use none of SwiftUI's edit, reorder,
+    /// long-press, drag or swipe actions.
+    @Test func quickMenuSourcesHaveNoEditReorderLongPressOrSwipeAction() throws {
+        let root = ManualCoverageTests.repositoryRoot
+        let forbidden = [
+            ".contextMenu", ".onLongPressGesture", "LongPressGesture(", ".swipeActions", ".onMove", ".onDelete", ".onDrag",
+            ".draggable", ".dropDestination", ".onDrop", "EditButton", ".editMode", "DragGesture(",
+        ]
+        for file in ["QuickPanel.swift", "QuickControls.swift", "ThemeTile.swift"] {
+            let source = try String(contentsOf: root.appending(path: "Sources/NopeUI/\(file)"), encoding: .utf8)
+            for call in forbidden {
+                #expect(!source.contains(call), "\(file) uses \(call)")
+            }
+        }
+    }
+
+    @Test func appearanceTileIsLastAndShowsNoValue() throws {
+        var context = RegistryTests.context(suite: "QuickPanelTests.appearance")
+        #expect(QuickControls.appearance(context) == nil, "left out without the sheet: the Lock Screen camera")
+        var isShown = false
+        context.presets = SettingsPresets(settings: context.settings)
+        context.showsAppearance = Binding(get: { isShown }, set: { isShown = $0 })
+        context.settings.setAppearance(.hotPink)
+        let item = try #require(QuickControls.appearance(context))
+        #expect(item.id == "appearance")
+        #expect(item.closesPanel)
+        #expect(item.tileValue == nil)
+        #expect(item.accessibilityValue == Text(AppearanceText.name(of: .hotPink)))
+        #expect(item.hint == AppearanceText.hint)
+        #expect(QuickControls.current(context).last?.id == "appearance")
+        if case .button(let action) = item.kind { action() }
+        #expect(isShown)
+    }
+
+    @Test func themeTilesAreTheNineProvidedThenCustom() {
+        #expect(ThemeTileMetrics.order.count == 10)
+        #expect(ThemeTileMetrics.order.first == .standard)
+        #expect(ThemeTileMetrics.order.last == .custom)
+        #expect(Set(ThemeTileMetrics.order) == Set(NopeTheme.Identifier.allCases))
+        #expect(ThemeTileMetrics.columns(isAccessibilitySize: false) == 2)
+        #expect(ThemeTileMetrics.columns(isAccessibilitySize: true) == 1)
+        #expect(ThemeColorRole.allCases.map(\.identifier) == ["background", "foreground"])
+        let names = NopeTheme.Identifier.allCases.map { String(localized: AppearanceText.name(of: $0)) }
+        #expect(Set(names).count == names.count)
+        #expect(names.contains("Purple and Yellow"))
     }
 
     @Test func withValueReplacesTheValue() {

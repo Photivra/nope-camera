@@ -37,11 +37,16 @@ struct ManualCoverageTests {
         "intent.stopInterval", "intent.switchLens", "intent.takeBracket", "intent.takePhoto", "intent.turnOffLight",
         "intent.turnOnLight",
         "warning.battery", "warning.lightUnavailable", "warning.location", "warning.signing", "warning.storage",
+        // The Appearance tile of group T2 (#138): no topic names it yet.
+        "q.appearance",
     ]
 
     /// The Help screens no topic claims yet in its `screens:` (the namespace is new with the
     /// reader). Group MW claims each, then removes it here.
-    static let awaitingScreens: Set<String> = []
+    static let awaitingScreens: Set<String> = [
+        // The Appearance sheet of group T2 (#138): no topic claims it yet.
+        "sheet.appearance",
+    ]
 
     /// Screens that have no "?" on purpose (20.4): the guide itself, and its last page, whose
     /// link opens Help's home page.

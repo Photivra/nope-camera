@@ -1594,6 +1594,10 @@
       "comment" : "Second line of the summary row Not signed in the photo details: a signed file failed the app's read-back check, so the unsigned file, which passed, was saved instead. Shown as a warning. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
+    "Themes change the app's colors only. Your photos are not changed. Night Mode keeps its own colors. Presets save the theme." : {
+      "comment" : "Footer of the Appearance sheet. Night Mode is the switch that turns the screens red; Presets are the saved settings. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
     "These files include their location." : {
       "comment" : "Confirmation before sharing a RAW pair as saved when its files hold where the photo was taken (issue #132, string 238). Share and Cancel follow.",
       "extractionState" : "manual"

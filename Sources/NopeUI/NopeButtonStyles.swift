@@ -160,6 +160,8 @@ struct NopeControlAppearance: Equatable {
             case .backing: .material(.backing)
             case .none, .group: .none
             }
+        // A theme other than Standard draws Stop and Delete as a filled mark (13.11).
+        if isDestructive, !NopeColor.isStandardTheme { return .stopFilled }
         let label = isDestructive ? NopeColor.destructive : (idleFill.isUnfilled ? NopeColor.stripIdle : NopeColor.label)
         return NopeControlAppearance(
             fill: fill, label: label, secondaryLabel: NopeColor.stripIdle,

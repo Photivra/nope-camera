@@ -1,0 +1,298 @@
+import NopeCore
+import SwiftUI
+
+/// The Appearance sheet (issue #138; docs/design/release-1.1.md, 13.5 and 13.10; figure
+/// `release-1.1/appearance-sheet.svg`): the ten theme tiles, the two custom color rows and the
+/// footer, opened from the Appearance tile, the last tile of Q (``QuickControls/appearance(_:)``).
+///
+/// A tap on a theme applies and stores it at once; the sheet stays open, keeps its scrolling and
+/// VoiceOver's focus, and the camera behind it is drawn again in the new colors without being
+/// rebuilt (`NopeThemeState`). There is no Cancel: Done, a swipe down and Escape only close.
+/// Choosing a custom color selects Custom and applies it while the picker is open. While night
+/// mode is on the color rows are unavailable, because a color can't be judged in red light and
+/// the system's picker isn't red (decision 70); a theme can still be chosen and shows when night
+/// mode goes off. The screen renders `NopeSettings` and changes it only through its methods.
+struct AppearanceSheet: View {
+    /// The person's settings.
+    let settings: NopeSettings
+
+    /// Closes the sheet.
+    @Environment(\.dismiss) private var dismiss
+
+    /// Creates the sheet.
+    ///
+    /// - Parameter settings: The person's settings.
+    init(settings: NopeSettings) {
+        self.settings = settings
+    }
+
+    /// The sheet's content in a navigation stack, with Done.
+    var body: some View {
+        NavigationStack {
+            AppearanceScreen(settings: settings)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        // Escape closes the sheet too; Done only closes, a choice is already stored.
+                        DoneButton { dismiss() }
+                            .keyboardShortcut(.cancelAction)
+                            .accessibilityIdentifier("appearance.done")
+                    }
+                }
+        }
+    }
+}
+
+/// The Appearance sheet's list: Themes, then Custom Colors with the footer.
+struct AppearanceScreen: View {
+    /// The person's settings.
+    let settings: NopeSettings
+
+    /// Whether night mode is on, so the color rows are unavailable.
+    @Environment(\.isNightMode) private var isNightMode
+
+    /// The environment, to read a picked color in sRGB.
+    @Environment(\.self) private var environment
+
+    /// Creates the list.
+    ///
+    /// - Parameter settings: The person's settings.
+    init(settings: NopeSettings) {
+        self.settings = settings
+    }
+
+    /// The list.
+    var body: some View {
+        NopeList {
+            Section {
+                ThemeTileGrid(settings: settings)
+                    .listRowBackground(Color.clear)
+            } header: {
+                AppearanceText.themes
+                    .accessibilityAddTraits(.isHeader)
+            }
+            Section {
+                ForEach(ThemeColorRole.allCases, id: \.self) { role in
+                    colorRow(role)
+                }
+                #if DEBUG
+                if let pick = SimulatedColorPick.requested {
+                    // UI tests only: XCTest can't drive the system's color picker, so this row
+                    // stores a color through the same path as the picker (`pick(_:for:)`).
+                    Button {
+                        self.pick(NopeColor.swatch(pick.color), for: pick.role)
+                    } label: {
+                        Text(verbatim: pick.color.description)
+                    }
+                    .accessibilityIdentifier("appearance.simulatedPick")
+                    .disabled(isNightMode)
+                }
+                #endif
+            } header: {
+                AppearanceText.customColors
+                    .accessibilityAddTraits(.isHeader)
+            } footer: {
+                VStack(alignment: .leading, spacing: NopeSpace.xs) {
+                    if isNightMode {
+                        AppearanceText.nightModeColors
+                        AppearanceText.nightModeFooter
+                    }
+                    AppearanceText.footer
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("appearance.footer")
+            }
+        }
+        .navigationTitle(AppearanceText.titleString)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// A custom color row: the system's color picker with no opacity; in night mode an
+    /// unavailable row that never opens the picker.
+    ///
+    /// - Parameter role: Which color.
+    @ViewBuilder private func colorRow(_ role: ThemeColorRole) -> some View {
+        if isNightMode {
+            // Not the system's picker with `disabled`: its label would be faded below the floor
+            // of disabled text (release-1.1.md, 18.1). The row is a button that can't be used,
+            // with the disabled color and the not-enabled trait, and the stored color's well.
+            Button {} label: {
+                HStack {
+                    AppearanceText.name(of: role)
+                        .nopeRowLabel()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Circle()
+                        .fill(NopeColor.swatch(settings.customColors.color(for: role)))
+                        .overlay(Circle().strokeBorder(NopeColor.disabledLabel(isNightMode: true, increaseContrast: false)))
+                        .frame(width: ThemeTileMetrics.disc, height: ThemeTileMetrics.disc)
+                        .accessibilityHidden(true)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(NopeRowButtonStyle())
+            .disabled(true)
+            .accessibilityIdentifier("appearance.\(role.identifier)")
+        } else {
+            ColorPicker(
+                selection: Binding(
+                    get: { NopeColor.swatch(settings.customColors.color(for: role)) },
+                    set: { pick($0, for: role) }),
+                supportsOpacity: false
+            ) {
+                AppearanceText.name(of: role)
+            }
+            .accessibilityIdentifier("appearance.\(role.identifier)")
+        }
+    }
+
+    /// Stores a picked color, clamped to 8-bit sRGB, and selects Custom.
+    ///
+    /// - Parameters:
+    ///   - color: The color the picker gives.
+    ///   - role: Which of the two colors.
+    private func pick(_ color: Color, for role: ThemeColorRole) {
+        let resolved = color.resolve(in: environment)
+        settings.setCustomColor(
+            NopeRGB(clampingRed: Double(resolved.red), green: Double(resolved.green), blue: Double(resolved.blue)),
+            for: role)
+    }
+}
+
+#if DEBUG
+/// UI tests only: `-NopeSimulatedColorPick <role>:<#RRGGBB>` (role `background` or `foreground`)
+/// adds a row to the Appearance sheet that stores that color as the picker would.
+enum SimulatedColorPick {
+    /// The requested pick, or `nil`.
+    static var requested: (role: ThemeColorRole, color: NopeRGB)? {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: "-NopeSimulatedColorPick"), index + 1 < arguments.count else {
+            return nil
+        }
+        let parts = arguments[index + 1].split(separator: ":")
+        guard parts.count == 2, let role = ThemeColorRole.allCases.first(where: { $0.identifier == parts[0] }),
+            parts[1].count == 7, let value = UInt32(parts[1].dropFirst(), radix: 16)
+        else { return nil }
+        return (role, NopeRGB(hex: value))  // not-a-color
+    }
+}
+#endif
+
+extension ThemeColorRole {
+    /// The row's identifier for the UI tests: `background` or `foreground`.
+    var identifier: String {
+        switch self {
+        case .background: "background"
+        case .foreground: "foreground"
+        }
+    }
+}
+
+/// The Appearance tile's and sheet's words (strings 122 to 129 and 210 of
+/// docs/design/release-1.1.md).
+enum AppearanceText {
+    /// The catalog's bundle.
+    static let bundle = SettingsText.bundle
+
+    /// "Appearance": the tile in Q and the sheet's title (string 122).
+    static var title: Text {
+        Text(titleString)
+    }
+
+    /// "Appearance", as a resource.
+    static let titleString = LocalizedStringResource(
+        "Appearance", bundle: bundle,
+        comment: "Name of the last tile of the Quick Menu, and title of the sheet it opens, where the app's colors (a theme) are chosen. Also its Voice Control name.")
+
+    /// "Opens Appearance.", the tile's VoiceOver hint (string 129).
+    static var hint: Text {
+        Text(
+            LocalizedStringResource(
+                "Opens Appearance.", bundle: bundle,
+                comment: "VoiceOver hint of the Appearance tile in the Quick Menu. Appearance is the tile's and the sheet's name."))
+    }
+
+    /// "Themes", the first heading (string 125).
+    static var themes: Text {
+        Text(LocalizedStringResource("Themes", bundle: bundle, comment: "Heading in the Appearance sheet, above the tiles of the color themes to choose from."))
+    }
+
+    /// "Custom Colors", the second heading (string 125).
+    static var customColors: Text {
+        Text(
+            LocalizedStringResource(
+                "Custom Colors", bundle: bundle,
+                comment: "Heading in the Appearance sheet, above the two rows where the person picks their own background and text colors."))
+    }
+
+    /// A color row's name (string 126).
+    ///
+    /// - Parameter role: Which color.
+    /// - Returns: "Background" or "Text and Buttons".
+    static func name(of role: ThemeColorRole) -> Text {
+        switch role {
+        case .background:
+            Text(
+                LocalizedStringResource(
+                    "Appearance: Background", defaultValue: "Background", bundle: bundle,
+                    comment: "Row in the Appearance sheet that opens the system's color picker for the app's background color."))
+        case .foreground:
+            Text(
+                LocalizedStringResource(
+                    "Text and Buttons", bundle: bundle,
+                    comment: "Row in the Appearance sheet that opens the system's color picker for the color of the app's text and buttons."))
+        }
+    }
+
+    /// The footer (string 127, in the Honesty table: it says photos are not changed).
+    static var footer: Text {
+        Text(
+            LocalizedStringResource(
+                "Themes change the app's colors only. Your photos are not changed. Night Mode keeps its own colors. Presets save the theme.",
+                table: "Honesty", bundle: bundle,
+                comment: "Footer of the Appearance sheet. Night Mode is the switch that turns the screens red; Presets are the saved settings. Must not claim more than the English."))
+    }
+
+    /// The footer's first line while night mode is on (string 128).
+    static var nightModeFooter: Text {
+        Text(
+            LocalizedStringResource(
+                "Night Mode is on. The theme you choose shows when Night Mode is off.", bundle: bundle,
+                comment: "First line of the Appearance sheet's footer while Night Mode (the red screens) is on: a theme can be chosen, and it shows once Night Mode is off."))
+    }
+
+    /// Why the color rows are unavailable in night mode (string 210).
+    static var nightModeColors: Text {
+        Text(
+            LocalizedStringResource(
+                "Turn off Night Mode to choose custom colors.", bundle: bundle,
+                comment: "Shown under the two custom color rows of the Appearance sheet while Night Mode (the red screens) is on, when the rows can't be used."))
+    }
+
+    /// A theme's name: the sheet's tiles and the tile's value in Q (string 124).
+    ///
+    /// - Parameter identifier: The theme.
+    /// - Returns: The name.
+    static func name(of identifier: NopeTheme.Identifier) -> LocalizedStringResource {
+        switch identifier {
+        case .standard:
+            LocalizedStringResource("Theme: Standard", defaultValue: "Standard", bundle: bundle, comment: "Name of the default color theme in the Appearance sheet: black, white and aqua, the app's usual look.")
+        case .hotPink:
+            LocalizedStringResource("Theme: Hot Pink", defaultValue: "Hot Pink", bundle: bundle, comment: "Name of a color theme in the Appearance sheet: a hot pink background with black text.")
+        case .green:
+            LocalizedStringResource("Theme: Green", defaultValue: "Green", bundle: bundle, comment: "Name of a color theme in the Appearance sheet: an earth-tone green background with white text.")
+        case .red:
+            LocalizedStringResource("Theme: Red", defaultValue: "Red", bundle: bundle, comment: "Name of a color theme in the Appearance sheet: a deep red background with white text.")
+        case .blue:
+            LocalizedStringResource("Theme: Blue", defaultValue: "Blue", bundle: bundle, comment: "Name of a color theme in the Appearance sheet: a deep blue background with white text.")
+        case .orange:
+            LocalizedStringResource("Theme: Orange", defaultValue: "Orange", bundle: bundle, comment: "Name of a color theme in the Appearance sheet: an orange background with black text.")
+        case .purpleAndYellow:
+            LocalizedStringResource("Theme: Purple and Yellow", defaultValue: "Purple and Yellow", bundle: bundle, comment: "Name of a color theme in the Appearance sheet: a purple background with yellow text and buttons. One theme.")
+        case .white:
+            LocalizedStringResource("Theme: White", defaultValue: "White", bundle: bundle, comment: "Name of a color theme in the Appearance sheet: a white background with dark gray text.")
+        case .gray:
+            LocalizedStringResource("Theme: Gray", defaultValue: "Gray", bundle: bundle, comment: "Name of a color theme in the Appearance sheet: a dark gray background with white text.")
+        case .custom:
+            LocalizedStringResource("Theme: Custom", defaultValue: "Custom", bundle: bundle, comment: "Name of the theme in the Appearance sheet that uses the person's own two colors, chosen in the rows below it.")
+        }
+    }
+}

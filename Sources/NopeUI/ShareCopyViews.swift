@@ -343,7 +343,7 @@ struct ShareFlowSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
             } icon: {
                 Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(CameraStyle.warning)
+                    .warningMark()
                     .accessibilityHidden(true)
             }
             .accessibilityElement(children: .combine)

@@ -7,7 +7,7 @@ extension NopeAppUITests {
     /// The tiles' identifiers in display order (``QuickControls/builders``).
     static let quickTileOrder = [
         "flash", "light", "exposure", "closeUp", "farFocus", "fastShutter", "magnifier", "focusPeaking", "grid", "level",
-        "liveReadout", "night", "compare", "presets",
+        "liveReadout", "night", "compare", "presets", "appearance",
     ]
 
     /// The launch arguments that turn manual controls on.
@@ -118,6 +118,42 @@ extension NopeAppUITests {
         let y = (max(viewfinder.minY, app.buttons["Photo Format"].frame.maxY) + reopened.frame.minY) / 2
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: viewfinder.midX, dy: y)).tap()
         XCTAssertTrue(panel.waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testPresetsAndAppearanceTilesAddNoHeight() throws {
+        // Issue #167 and decision 69: the Presets tile says "None" and the Appearance tile shows
+        // no value, so their row is no taller than Q's shortest, in Standard and in a theme.
+        for arguments in [[], ["-NopeSettings.appearance", "purpleAndYellow"]] {
+            let app = launch("aids", extraArguments: arguments)
+            openQuickMenu(app)
+            let presets = quickTile(app, "presets")
+            XCTAssertEqual(presets.value as? String, "None saved", "VoiceOver reads it in full")
+            XCTAssertTrue(presets.label.hasPrefix("Presets"))
+            let heights = shownQuickTiles(app).map { quickTile(app, $0).frame.height }
+            XCTAssertGreaterThanOrEqual(heights.count, 12, "the scenario's tiles")
+            // A row is as tall as its tallest tile; the row of Presets and Appearance is no
+            // taller than the shortest row.
+            XCTAssertEqual(quickTile(app, "presets").frame.height, heights.min()!, accuracy: 0.5, "\(heights)")
+            XCTAssertEqual(quickTile(app, "appearance").frame.height, heights.min()!, accuracy: 0.5, "\(heights)")
+            XCTAssertEqual(shownQuickTiles(app).last, "appearance")
+            try auditContrastOnly(app)
+            app.terminate()
+        }
+        // With one saved preset the tile says "1 Saved"; Settings' row keeps "None Saved" for none.
+        let app = launch("aids")
+        openSettings(app)
+        XCTAssertTrue(element(app, containing: "None Saved").exists)
+        open(app, row: "Presets")
+        savePreset(app, named: "One")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.buttons["Done"].tap()
+        openQuickMenu(app)
+        XCTAssertEqual(quickTile(app, "presets").value as? String, "1 saved")
+        XCTAssertTrue(element(app, containing: "1 Saved").exists, "the tile shows 1 Saved")
+        let heights = shownQuickTiles(app).map { quickTile(app, $0).frame.height }
+        XCTAssertEqual(quickTile(app, "presets").frame.height, heights.min()!, accuracy: 0.5, "\(heights)")
+        XCTAssertEqual(quickTile(app, "appearance").frame.height, heights.min()!, accuracy: 0.5, "\(heights)")
     }
 
     @MainActor

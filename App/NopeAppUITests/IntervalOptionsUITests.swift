@@ -74,7 +74,7 @@ extension NopeAppUITests {
 
     /// Closes Interval Shooting with its Done row, scrolling to it.
     @MainActor
-    private func closeIntervalOptions(_ app: XCUIApplication) {
+    func closeIntervalOptions(_ app: XCUIApplication) {
         let done = app.buttons["Done"]
         for _ in 0..<8 where !done.exists || !done.isHittable {
             app.collectionViews.firstMatch.swipeUp()

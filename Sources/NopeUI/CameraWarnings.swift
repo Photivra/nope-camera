@@ -147,7 +147,7 @@ struct WarningChip: View {
         } label: {
             HStack(spacing: NopeSpace.xxs) {
                 Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(CameraStyle.warning)
+                    .warningMark()
                 warning.title
             }
         }
@@ -168,8 +168,13 @@ struct WarningChip: View {
 
 /// The look of a warning chip: the pill font in white on ``NopeMaterial/backing``, with an amber
 /// outline (``NopeSize/warningOutline``), ``NopeSize/pill`` high in a 44-point target, and the
-/// shared press effect. Night mode draws the outline and the triangle in its red.
+/// shared press effect. Night mode draws the outline and the triangle in its red. In a theme
+/// other than Standard the chip is a filled warning mark: amber with black words and an outline
+/// in the theme's text color (``WarningFilled``; docs/design/release-1.1.md, 13.11).
 struct WarningChipStyle: ButtonStyle {
+    /// Whether night mode is on, for the outline's red.
+    @Environment(\.isNightMode) private var isNightMode
+
     /// Creates the style. It holds no state.
     init() {}
 
@@ -179,12 +184,14 @@ struct WarningChipStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(NopeFont.pill)
-            .foregroundStyle(NopeColor.label)
             .padding(.leading, NopeSpace.xs)
             .padding(.trailing, NopeSpace.s)
             .frame(minHeight: NopeSize.pill)
-            .nopeBackground(.backing, in: Capsule())
-            .overlay(Capsule().strokeBorder(CameraStyle.warning, lineWidth: NopeSize.warningOutline))
+            .warningFilled(
+                in: Capsule(),
+                standard: NopeControlAppearance(
+                    fill: .material(.backing), label: NopeColor.label, secondaryLabel: NopeColor.label,
+                    outline: isNightMode ? NopeColor.nightInk : NopeColor.warning, outlineWidth: NopeSize.warningOutline))
             .nopeHitTarget()
             .contentShape(.hoverEffect, .capsule)
             .hoverEffect(.highlight)

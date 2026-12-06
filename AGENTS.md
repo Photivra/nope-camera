@@ -64,7 +64,10 @@ files track the user. The full design is in issue #1.
   - **Custom drawing** is allowed only where no system element exists (the viewfinder overlays,
     shutter button, histogram and focus peaking). It must still support VoiceOver, Dynamic Type,
     Reduce Motion, Increase Contrast, and light and dark appearance.
-  - Brand color is applied only through `tint`. Don't restyle system controls.
+  - Brand color is applied only through `tint`. Don't restyle system controls. The Appearance
+    themes are the exception: they set the background and the text color of the app's own
+    screens through the design tokens. What iOS draws (menus, alerts, the share sheet, the
+    keyboard) keeps the system's look.
 - **The only non-platform dependency is the C2PA library.** Adding a dependency needs the
   maintainer's approval, and it must be GPLv3-compatible.
 - **No AI or machine-learning frameworks.** The app adds no AI image processing and bundles no
@@ -169,6 +172,8 @@ Without Color Alone, Sufficient Contrast and Reduced Motion.
     Every status has text or a symbol, never color alone.
   - Disabled text and symbols keep at least 3:1 contrast against what is behind them, measured,
     in the normal colors and in Night Mode; with Increase Contrast, 4.5:1 outside Night Mode.
+  - The app's own themes are measured at 7:1 for text. Custom colors are the person's choice
+    and are not checked.
 - **Motion and timing.** Respect Reduce Motion (crossfades instead of slides, no animated
   badges). Nothing important disappears on a timer; a confirmation stays until it has been
   announced.

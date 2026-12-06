@@ -210,6 +210,18 @@ extension NopeAppUITests {
         makeSceneActive { showsPicture(app) }
     }
 
+    /// Under a theme other than Standard the cover is still black with the mark: it reads only
+    /// fixed colors (issue #138; docs/plans/notes-1.1/I.md).
+    @MainActor
+    func testPrivacyCoverStaysBlackInATheme() throws {
+        let app = launch("manual", extraArguments: Self.coverArguments + ["-NopeSettings.appearance", "white"])
+        takeCoverPhoto(app)
+        let mark = [Self.markSquare(centeredOn: windowCenter(app))]
+        makeSceneInactive { showsCover(app, marks: mark) }
+        assertCovered(app, marks: mark)
+        makeSceneActive { showsPicture(app) }
+    }
+
     /// Settings open over the camera: Settings itself isn't covered, but the camera behind it
     /// is, so no pixel of the picture shows around the sheet or the popover.
     ///

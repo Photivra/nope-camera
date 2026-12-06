@@ -184,12 +184,21 @@ struct IntervalSection: View {
             } label: {
                 Text("Start", bundle: .module, comment: "Button that starts interval shooting.")
             }
-        } else {
+        } else if NopeColor.isStandardTheme {
             Button(role: .destructive) {
                 send(.stopInterval)
             } label: {
                 Text("Stop", bundle: .module, comment: "Button that stops interval shooting.")
             }
+        } else {
+            // In a theme other than Standard, Stop is the filled mark, as on the camera's card
+            // (design 13.11): the system's red can't be relied on over the theme's row.
+            Button {
+                send(.stopInterval)
+            } label: {
+                Text("Stop", bundle: .module, comment: "Button that stops interval shooting.")
+            }
+            .buttonStyle(NopeCapsuleStyle(role: .destructive, isCompact: true))
         }
     }
 

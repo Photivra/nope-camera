@@ -77,6 +77,10 @@
       "comment" : "Card on the camera after an exposure bracket or a burst: how many separate photos were saved to the photo library.",
       "extractionState" : "manual"
     },
+    "A preset holds every setting: photos, privacy, camera, the app's colors, and the lens, exposure and drive mode. A preset that includes Location still asks for location access." : {
+      "comment" : "Explains what a settings preset contains. \"The app's colors\" is the Appearance theme chosen from the Quick Menu. Location is the name of the privacy switch.",
+      "extractionState" : "manual"
+    },
     "About processing" : {
       "comment" : "Link on page 2 of the how-to-use guide: closes the guide and opens the Honesty page in Settings, which explains what nope. does and doesn't process.",
       "extractionState" : "manual"
@@ -84,6 +88,22 @@
     "App Store" : {
       "comment" : "Section header on the About screen above the Rate or Review row. App Store is Apple's name; use its name in the language's iOS.",
       "extractionState" : "manual"
+    },
+    "Appearance" : {
+      "comment" : "Name of the last tile of the Quick Menu, and title of the sheet it opens, where the app's colors (a theme) are chosen. Also its Voice Control name.",
+      "extractionState" : "manual"
+    },
+    "Appearance: Background" : {
+      "comment" : "Row in the Appearance sheet that opens the system's color picker for the app's background color.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Background"
+          }
+        }
+      }
     },
     "As fast as the camera is ready" : {
       "comment" : "Detail of the Fast burst speed in the Burst menu. It makes no claim about a rate.",
@@ -321,6 +341,10 @@
       "comment" : "VoiceOver label of the copyright line at the foot of the About screen's first section, which shows \"© 2026–2027\" and the copyright holder. The first two values are the first and last years, the third the holder's name as the notice gives it; keep them unchanged.",
       "extractionState" : "manual"
     },
+    "Custom Colors" : {
+      "comment" : "Heading in the Appearance sheet, above the two rows where the person picks their own background and text colors.",
+      "extractionState" : "manual"
+    },
     "Darkest First" : {
       "comment" : "Choice of the bracket's Order: the darkest frame first, then brighter ones.",
       "extractionState" : "manual"
@@ -445,9 +469,65 @@
       "comment" : "Timing in the photo details: making the small preview picture inside the RAW file that file browsers show, and placing it in the file.",
       "extractionState" : "manual"
     },
+    "Night Mode is on. The theme you choose shows when Night Mode is off." : {
+      "comment" : "First line of the Appearance sheet's footer while Night Mode (the red screens) is on: a theme can be chosen, and it shows once Night Mode is off.",
+      "extractionState" : "manual"
+    },
+    "Opens Appearance." : {
+      "comment" : "VoiceOver hint of the Appearance tile in the Quick Menu. Appearance is the tile's and the sheet's name.",
+      "extractionState" : "manual"
+    },
     "Opens Shutter Sound in Settings." : {
       "comment" : "VoiceOver hint of the Shutter Sound row on the Accessibility page: choosing it shows the Shutter Sound switch in Settings › Camera (issue #128). Shutter Sound and Settings are names in the app; use their translations.",
       "extractionState" : "manual"
+    },
+    "Presets tile, spoken: %lld saved" : {
+      "comment" : "VoiceOver value of the Presets tile in the Quick Menu: how many presets the person has saved, at least 1, read after the name Presets. Use plural rules.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld saved"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld saved"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Presets tile, spoken: None saved" : {
+      "comment" : "VoiceOver value of the Presets tile in the Quick Menu: the person has saved no presets. Read in full after the name Presets; the tile itself shows a shorter word.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None saved"
+          }
+        }
+      }
+    },
+    "Presets tile: None" : {
+      "comment" : "Value of the Presets tile in the Quick Menu: the person has saved no presets (Factory Defaults is still there). It sits beside the tile's symbol under the name Presets, so keep it one short word. Not the Presets row in Settings, which says None Saved.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        }
+      }
     },
     "Retake Interrupted Photos" : {
       "comment" : "Switch in Interval Shooting: a photo cut short by a pause is taken again when the series continues (issue #213).",
@@ -575,6 +655,138 @@
     },
     "Tap Q to open the Quick Menu. Its last tile, Appearance, changes the app's colors. Everything else is in Settings." : {
       "comment" : "Page 8 of the how-to-use guide. Q is the letter on the button, the same in every language; Quick Menu is the button's name; Appearance is the name of the Quick Menu's last tile, which opens the color themes: use the same translation; Settings is the app's settings screen. Describe Q only as a button that opens the menu.",
+      "extractionState" : "manual"
+    },
+    "Text and Buttons" : {
+      "comment" : "Row in the Appearance sheet that opens the system's color picker for the color of the app's text and buttons.",
+      "extractionState" : "manual"
+    },
+    "Theme: Blue" : {
+      "comment" : "Name of a color theme in the Appearance sheet: a deep blue background with white text.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blue"
+          }
+        }
+      }
+    },
+    "Theme: Custom" : {
+      "comment" : "Name of the theme in the Appearance sheet that uses the person's own two colors, chosen in the rows below it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom"
+          }
+        }
+      }
+    },
+    "Theme: Gray" : {
+      "comment" : "Name of a color theme in the Appearance sheet: a dark gray background with white text.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gray"
+          }
+        }
+      }
+    },
+    "Theme: Green" : {
+      "comment" : "Name of a color theme in the Appearance sheet: an earth-tone green background with white text.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Green"
+          }
+        }
+      }
+    },
+    "Theme: Hot Pink" : {
+      "comment" : "Name of a color theme in the Appearance sheet: a hot pink background with black text.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hot Pink"
+          }
+        }
+      }
+    },
+    "Theme: Orange" : {
+      "comment" : "Name of a color theme in the Appearance sheet: an orange background with black text.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orange"
+          }
+        }
+      }
+    },
+    "Theme: Purple and Yellow" : {
+      "comment" : "Name of a color theme in the Appearance sheet: a purple background with yellow text and buttons. One theme.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purple and Yellow"
+          }
+        }
+      }
+    },
+    "Theme: Red" : {
+      "comment" : "Name of a color theme in the Appearance sheet: a deep red background with white text.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Red"
+          }
+        }
+      }
+    },
+    "Theme: Standard" : {
+      "comment" : "Name of the default color theme in the Appearance sheet: black, white and aqua, the app's usual look.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard"
+          }
+        }
+      }
+    },
+    "Theme: White" : {
+      "comment" : "Name of a color theme in the Appearance sheet: a white background with dark gray text.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "White"
+          }
+        }
+      }
+    },
+    "Themes" : {
+      "comment" : "Heading in the Appearance sheet, above the tiles of the color themes to choose from.",
+      "extractionState" : "manual"
+    },
+    "Turn off Night Mode to choose custom colors." : {
+      "comment" : "Shown under the two custom color rows of the Appearance sheet while Night Mode (the red screens) is on, when the rows can't be used.",
       "extractionState" : "manual"
     },
     "When Sharing" : {
@@ -1657,10 +1869,6 @@
       "comment" : "Explains the HEIF bit depth picker.",
       "extractionState" : "manual"
     },
-    "A preset holds every setting: photos, privacy, camera, and the lens, exposure and drive mode. A preset that includes Location still asks for location access." : {
-      "comment" : "Explains what a settings preset contains. Location is the name of the privacy switch.",
-      "extractionState" : "manual"
-    },
     "About and Licenses" : {
       "comment" : "Settings row and screen title: version, license and third-party notices.",
       "extractionState" : "manual"
@@ -2575,7 +2783,7 @@
       "extractionState" : "manual"
     },
     "None Saved" : {
-      "comment" : "Value of the Presets tile in the Quick Menu and of the Presets row in Settings: the person has saved no presets (Factory Defaults is still there). Keep it short: it sits in a small tile under the name Presets, so \"None\" alone is enough where that reads naturally.",
+      "comment" : "Value of the Presets row in Settings: no preset is saved yet. The Presets tile in the Quick Menu says None instead.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera is free software: you can redistribute it and modify it under the terms of this license." : {

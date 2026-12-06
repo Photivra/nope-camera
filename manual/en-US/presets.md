@@ -13,7 +13,7 @@ related: find-a-setting, quick-menu, assistant-access
 tests: SettingsPresetsTests, PresetsUITests
 ---
 
-{ui:A preset holds every setting: photos, privacy, camera, and the lens, exposure and drive mode. A preset that includes Location still asks for location access.}
+{ui:A preset holds every setting: photos, privacy, camera, the app's colors, and the lens, exposure and drive mode. A preset that includes Location still asks for location access.}
 
 Open [Presets](settings:settings.presets) in Settings, or tap **Q**, then **{ui:Presets}**.
 

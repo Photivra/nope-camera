@@ -758,7 +758,7 @@ struct BracketFrameRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             if frame.isLimited {
                 Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(CameraStyle.warning)
+                    .warningMark()
                     .accessibilityHidden(true)
             }
             Text(verbatim: exposureText)

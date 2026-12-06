@@ -161,6 +161,27 @@ extension NopeAppUITests {
         XCTAssertTrue(quickMenuButton(app).waitForExistence(timeout: 10))
     }
 
+    /// In every provided theme the quiet Show Controls is measured at 3:1 or more against the
+    /// row behind it, the eye and its ring alike (issue #138; docs/plans/notes-1.1/B.md).
+    @MainActor
+    func testShowControlsIsReadableInEveryTheme() throws {
+        for theme in ["hotPink", "green", "red", "blue", "orange", "purpleAndYellow", "white", "gray"] {
+            let app = launch("manual", extraArguments: ["-NopeSettings.appearance", theme])
+            let show = showControlsInCleanView(app)
+            let image = try XCTUnwrap(cutOut(app, show))
+            let bytes = try XCTUnwrap(rgba(image))
+            let background = try XCTUnwrap(mostCommonColor(bytes))
+            let measured = try XCTUnwrap(MeasuredContrast.ratio(ofRGBA: bytes))
+            let ring = ringContrast(
+                bytes, width: image.width, height: image.height, scale: CGFloat(image.width) / show.frame.width,
+                background: background)
+            NSLog("Show Controls in %@: measured %.2f:1, ring %.2f:1", theme, measured, ring)
+            XCTAssertGreaterThanOrEqual(measured, Self.quietMinimumContrast, theme)
+            XCTAssertGreaterThanOrEqual(ring, Self.quietMinimumContrast, "the ring in \(theme)")
+            app.terminate()
+        }
+    }
+
     /// In Night Mode the quiet button drops its fill and draws the eye and its ring in the night
     /// outline's red (#CC0000, 3.57:1): measured at 3:1 or more, below the full red of the
     /// standard look, and with no pixel in its frame that isn't red or black.

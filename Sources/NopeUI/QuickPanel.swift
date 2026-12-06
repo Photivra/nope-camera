@@ -154,7 +154,7 @@ struct QuickTiles: View {
                     .font(NopeFont.tileName)
                     .hidden()
                     .accessibilityHidden(true)
-                (item.value ?? Text(verbatim: ""))
+                (item.tileValue ?? Text(verbatim: ""))
                     .font(NopeFont.tileValue)
                     .hidden()
                     .accessibilityHidden(true)
@@ -200,7 +200,8 @@ struct QuickTile: View {
     var body: some View {
         control
             .accessibilityLabel(item.title)
-            .accessibilityValue(item.value ?? Text(verbatim: ""))
+            .accessibilityValue(item.accessibilityValue ?? Text(verbatim: ""))
+            .accessibilityHint(item.hint ?? Text(verbatim: ""))
             .accessibilityIdentifier("quick.\(item.id)")
     }
 
@@ -321,7 +322,7 @@ struct QuickTileValueRow: View {
     /// The symbol and the value.
     var body: some View {
         Group {
-            if let value = item.value {
+            if let value = item.tileValue {
                 SymbolAndValueLayout(spacing: NopeSpace.xxs) {
                     symbol
                     value
@@ -605,7 +606,8 @@ struct QuickListRow: View {
     var body: some View {
         control
             .accessibilityLabel(item.title)
-            .accessibilityValue(item.value ?? Text(verbatim: ""))
+            .accessibilityValue(item.accessibilityValue ?? Text(verbatim: ""))
+            .accessibilityHint(item.hint ?? Text(verbatim: ""))
             .accessibilityIdentifier("quick.\(item.id)")
     }
 

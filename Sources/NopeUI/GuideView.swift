@@ -512,7 +512,7 @@ struct GuideFigure: View {
         } else {
             HStack(spacing: NopeSpace.xs) {
                 Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(CameraStyle.warning)
+                    .warningMark()
                 Text(GuideText.processed)
             }
             .font(NopeFont.status)

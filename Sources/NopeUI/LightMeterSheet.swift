@@ -181,7 +181,7 @@ struct LightMeterSheet: View {
         VStack(alignment: .leading, spacing: NopeSpace.xxs) {
             HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xs) {
                 Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(NopeColor.warning)
+                    .warningMark()
                     .accessibilityHidden(true)
                 (isDark ? LightMeterText.tooDark : LightMeterText.tooBright)
                     .font(.title3.weight(.semibold))

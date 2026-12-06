@@ -122,4 +122,21 @@ extension NopeAppUITests {
         XCTAssertGreaterThan(redPixels(app, inside: message.frame), 0, "the line isn't drawn")
         try audit(app, afterScrolling: true, checksDynamicType: false)
     }
+
+    /// Outside Standard the line's symbol is a filled mark (design 13.11): black on an amber
+    /// square, so it reads on White, where an amber triangle alone would not.
+    @MainActor
+    func testPhotosCouldNotBeOpenedInsidePhotoDetailsInAThemeIsAFilledMark() throws {
+        let app = launch("noRAW", extraArguments: Self.signingOn + Self.theme("white") + ["-NopeSimulatedPhotosOpen", "fail"])
+        openPhotoDetails(app)
+        let message = failOpenInDetails(app)
+        settle()
+        // The symbol's square is at the row's leading edge, level with the middle of the row; an
+        // amber triangle alone would cover a third as much of this part.
+        let row = message.frame
+        let mark = CGRect(x: row.minX, y: row.midY - 16, width: 50, height: 32)
+        XCTAssertGreaterThan(share(app, of: Self.warningFill, in: mark), 0.2, "the symbol has no amber square")
+        XCTAssertGreaterThan(share(app, of: (0, 0, 0), in: mark), 0.01, "the symbol isn't black on its square")
+        try audit(app, afterScrolling: true, checksDynamicType: false)
+    }
 }

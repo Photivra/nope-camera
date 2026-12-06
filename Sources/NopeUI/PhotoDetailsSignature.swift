@@ -23,7 +23,8 @@ struct ContentCredentialsSection: View {
                 SymbolLine(
                     text: Text(verbatim: CaptureMessages.message(for: details.signature)),
                     symbol: PhotoDetailsSections.signatureSymbol(details.signature),
-                    style: PhotoDetailsSections.signatureStyle(details.signature))
+                    style: PhotoDetailsSections.signatureStyle(details.signature),
+                    isWarning: details.signature != .signed && details.signature != .unsigned(.turnedOff))
                 Self.explanation(of: details.signature)
                     .font(.footnote)
                     .foregroundStyle(CameraStyle.secondaryText)

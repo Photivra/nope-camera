@@ -54,12 +54,15 @@ struct LockedCameraView: View {
     /// (a white screen in night mode) before they arrive.
     @State private var hasSettings = false
 
-    /// Black until the settings from the app are applied, then the camera screen.
+    /// The background (black with Standard) until the settings from the app are applied, then the
+    /// camera screen.
     var body: some View {
         if hasSettings {
             camera
         } else {
-            Color.black
+            // The drawn theme's background (issue #138; Standard's black until the copy's theme
+            // is drawn), so no black band shows around the camera in another theme.
+            Self.background(NopeThemeState.drawn.palette.background)
                 .ignoresSafeArea()
                 .task {
                     // No copy yet (the app hasn't run since it was installed), or one that
@@ -69,6 +72,16 @@ struct LockedCameraView: View {
                     hasSettings = true
                 }
         }
+    }
+
+    /// A theme's background color for the placeholder; the app's interface draws its colors
+    /// through `NopeUI`'s tokens, which the extension's own code can't reach.
+    ///
+    /// - Parameter rgb: The color.
+    /// - Returns: The color as SwiftUI draws it.
+    private static func background(_ rgb: NopeRGB) -> Color {
+        let components = rgb.components
+        return Color(.sRGB, red: components.red, green: components.green, blue: components.blue)
     }
 
     /// The camera screen, with the hardware shutter buttons.

@@ -128,6 +128,25 @@ public final class NopeSettings {
     /// as Show Processed Marker is; Factory Defaults turns it on.
     public private(set) var showsSteadyHint: Bool
 
+    /// The chosen appearance theme (Appearance, issue #138; docs/design/release-1.1.md, section
+    /// 13): one of the provided themes, or ``NopeTheme/Identifier/custom`` for the person's own
+    /// colors (``customColors``). ``NopeTheme/Identifier/standard`` by default, for new installs
+    /// and for people who update from 1.0.0, which stored no value.
+    ///
+    /// It changes the interface's colors only, never a photo. Night Mode draws with Standard
+    /// whatever is chosen (``NopeTheme/resolved(chosen:isNightMode:)``). It is in the Lock Screen
+    /// camera's snapshot, so that camera has the same look, and in presets: a preset saved in
+    /// 1.1.0 holds it and the custom colors, and one saved before holds neither and leaves the
+    /// look as it is (``SettingsPresets``). Factory Defaults returns to Standard. No Siri or
+    /// Shortcuts action changes it by itself. Use ``theme`` for the theme to draw.
+    public private(set) var appearance: NopeTheme.Identifier
+
+    /// The person's two custom colors, used while ``appearance`` is Custom and kept while
+    /// another theme is chosen, so Custom can be returned to. Standard's two (black and white) by
+    /// default; Factory Defaults returns to them. They are not checked for contrast (decided:
+    /// docs/design/release-1.1.md, 13.1).
+    public private(set) var customColors: ThemeCustomColors
+
     /// Whether the system plays its shutter sound for each photo (Shutter Sound, issue #128).
     /// Off by default, for new installs and for people who update from 1.0.0, which stored no
     /// value (decision 3 of docs/plans/1.1.0.md): each photo then asks the system for silence,
@@ -230,6 +249,15 @@ public final class NopeSettings {
         // A missing value (a fresh install, the settings of 1.0.0, or a preset from before the
         // setting) is the default, on.
         showsSteadyHint = defaults.object(forKey: Key.showsSteadyHint) == nil || defaults.bool(forKey: Key.showsSteadyHint)
+        // A missing value (a fresh install, the settings of 1.0.0, a Lock Screen camera with no
+        // snapshot) or an unknown one (a later version's theme) is the default, Standard.
+        appearance = defaults.string(forKey: Key.appearance).flatMap(NopeTheme.Identifier.init(rawValue:)) ?? .standard
+        // A missing or unreadable color is Standard's.
+        customColors = ThemeCustomColors(
+            background: defaults.string(forKey: Key.customBackground).flatMap(ThemeCustomColors.color(from:))
+                ?? ThemeCustomColors.standard.background,
+            foreground: defaults.string(forKey: Key.customForeground).flatMap(ThemeCustomColors.color(from:))
+                ?? ThemeCustomColors.standard.foreground)
         // A missing value (a fresh install, the settings of 1.0.0, or a Lock Screen camera with
         // no snapshot) is the default, off.
         shutterSound = defaults.bool(forKey: Key.shutterSound)
@@ -597,6 +625,8 @@ public final class NopeSettings {
             update(\.pinch, from: stored),
             update(\.hiddenDriveModes, from: stored),
             update(\.showsSteadyHint, from: stored),
+            update(\.appearance, from: stored),
+            update(\.customColors, from: stored),
             update(\.shutterSound, from: stored),
             update(\.whenSharing, from: stored),
             update(\.neutralFileNames, from: stored),
@@ -670,6 +700,67 @@ public final class NopeSettings {
         showsSteadyHint = isOn
         save.showsSteadyHint = isOn
         defaults.set(isOn, forKey: Key.showsSteadyHint)
+    }
+
+    /// The theme the person chose, with its colors: a provided theme, or Custom with
+    /// ``customColors``. The interface draws ``NopeTheme/resolved(chosen:isNightMode:)`` of it
+    /// (``NopeThemeState/draw(_:isNightMode:)``).
+    public var theme: NopeTheme {
+        NopeTheme.provided(appearance)
+            ?? .custom(background: customColors.background, foreground: customColors.foreground)
+    }
+
+    /// Chooses a theme, and saves the change. The custom colors are kept, so Custom can be
+    /// returned to; choosing Custom applies them.
+    ///
+    /// - Parameter identifier: A provided theme, or Custom.
+    public func setAppearance(_ identifier: NopeTheme.Identifier) {
+        appearance = identifier
+        defaults.set(identifier.rawValue, forKey: Key.appearance)
+    }
+
+    /// Stores one of the two custom colors, selects Custom, and saves the change. The other
+    /// color keeps its stored value. The color is already 8-bit sRGB
+    /// (``NopeRGB/init(clampingRed:green:blue:)`` clamps a picked one) and is not checked.
+    ///
+    /// - Parameters:
+    ///   - color: The color.
+    ///   - role: Which of the two it is.
+    public func setCustomColor(_ color: NopeRGB, for role: ThemeColorRole) {
+        var colors = customColors
+        switch role {
+        case .background: colors.background = color
+        case .foreground: colors.foreground = color
+        }
+        storeCustomColors(colors)
+        setAppearance(.custom)
+    }
+
+    /// Records the custom colors, and saves them.
+    ///
+    /// - Parameter colors: The two colors.
+    private func storeCustomColors(_ colors: ThemeCustomColors) {
+        customColors = colors
+        defaults.set(colors.background.description, forKey: Key.customBackground)
+        defaults.set(colors.foreground.description, forKey: Key.customForeground)
+    }
+
+    /// Writes the look (``appearance`` and ``customColors``) to the store even where it is still
+    /// the default, so a preset saved now holds it: a preset without it is one from before 1.1.0,
+    /// which leaves the look as it is (``SettingsPresets``).
+    func storeLook() {
+        setAppearance(appearance)
+        storeCustomColors(customColors)
+    }
+
+    /// Whether a snapshot holds a look: a preset saved in 1.1.0 or later does, one saved before
+    /// does not, and an unreadable one is treated as holding none.
+    ///
+    /// - Parameter snapshot: A snapshot or a preset's settings.
+    /// - Returns: `true` when it stores ``appearance``.
+    static func holdsLook(_ snapshot: NopeSettingsSnapshot) -> Bool {
+        let values = try? PropertyListSerialization.propertyList(from: snapshot.values, format: nil) as? [String: Any]
+        return values?[Key.appearance] != nil
     }
 
     /// Turns Shutter Sound on or off, and saves the change. It applies from the next photo.
@@ -764,9 +855,12 @@ public final class NopeSettings {
     ///   - neutralFileNames: The Neutral File Names choice to keep, or `nil` to keep the
     ///     preset's.
     ///   - hiddenDriveModes: The Shooting Modes choice to keep, or `nil` to keep the preset's.
+    ///   - look: The appearance and custom colors to keep, or `nil` to keep the preset's: kept
+    ///     when a preset from before 1.1.0, which holds no look, is applied.
     func restore(
         metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?, shutterSound: Bool?,
-        whenSharing: WhenSharing? = nil, neutralFileNames: Bool? = nil, hiddenDriveModes: Set<ShootingMode>? = nil
+        whenSharing: WhenSharing? = nil, neutralFileNames: Bool? = nil, hiddenDriveModes: Set<ShootingMode>? = nil,
+        look: (appearance: NopeTheme.Identifier, colors: ThemeCustomColors)? = nil
     ) {
         if let metadata {
             save.metadata = metadata
@@ -787,6 +881,10 @@ public final class NopeSettings {
         }
         if let hiddenDriveModes {
             setHiddenDriveModes(hiddenDriveModes)
+        }
+        if let look {
+            storeCustomColors(look.colors)
+            setAppearance(look.appearance)
         }
     }
 
@@ -865,6 +963,12 @@ public final class NopeSettings {
         static let hiddenDriveModes = "NopeSettings.hiddenDriveModes"
         /// Whether the steady hint is shown, a Boolean.
         static let showsSteadyHint = "NopeSettings.showsSteadyHint"
+        /// The chosen theme, a ``NopeTheme/Identifier`` raw value. In the snapshot and in presets.
+        static let appearance = "NopeSettings.appearance"
+        /// The custom background color, as `#RRGGBB`.
+        static let customBackground = "NopeSettings.customColors.background"
+        /// The custom text and buttons color, as `#RRGGBB`.
+        static let customForeground = "NopeSettings.customColors.foreground"
         /// The key of the burst count setting, which 1.0.0 stored (issue #121) and 1.1.0 removed (issue
         /// #180). A 1.0.0 value is deleted at launch (``retiredKeys``) and ignored in a preset.
         static let removedBurstLimit = "NopeSettings.burstLimit"
@@ -916,4 +1020,59 @@ public enum WhenSharing: String, CaseIterable, Sendable {
     case withoutOptionalDetails
     /// The share step asks each time, with neither option chosen.
     case askEachTime
+}
+
+/// Which of a custom theme's two colors (Appearance, issue #138; docs/design/release-1.1.md,
+/// 13.10, "The Custom Colors rows").
+public enum ThemeColorRole: CaseIterable, Sendable {
+    /// The background: the camera's rows, the viewer and pages.
+    case background
+    /// Text, symbols and buttons.
+    case foreground
+}
+
+/// The person's two custom colors (``NopeSettings/customColors``), stored as `#RRGGBB`.
+public struct ThemeCustomColors: Hashable, Sendable {
+    /// The background.
+    public var background: NopeRGB
+
+    /// The color for text and buttons.
+    public var foreground: NopeRGB
+
+    /// Creates the pair.
+    ///
+    /// - Parameters:
+    ///   - background: The background.
+    ///   - foreground: The color for text and buttons.
+    public init(background: NopeRGB, foreground: NopeRGB) {
+        self.background = background
+        self.foreground = foreground
+    }
+
+    /// Standard's two colors, black and white: the default, before any color is chosen and after
+    /// Factory Defaults (docs/design/release-1.1.md, 13.5).
+    public static let standard = ThemeCustomColors(
+        background: NopeTheme.standard.background, foreground: NopeTheme.standard.foreground)
+
+    /// One of the two colors.
+    ///
+    /// - Parameter role: Which one.
+    /// - Returns: The color.
+    public func color(for role: ThemeColorRole) -> NopeRGB {
+        switch role {
+        case .background: background
+        case .foreground: foreground
+        }
+    }
+
+    /// Reads a stored color.
+    ///
+    /// - Parameter text: The color as `#RRGGBB`, as ``NopeRGB/description`` writes it.
+    /// - Returns: The color, or `nil` for any other text.
+    static func color(from text: String) -> NopeRGB? {
+        guard text.count == 7, text.first == "#", text.dropFirst().allSatisfy(\.isHexDigit),
+            let value = UInt32(text.dropFirst(), radix: 16)
+        else { return nil }
+        return NopeRGB(hex: value)
+    }
 }

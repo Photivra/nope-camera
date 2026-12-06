@@ -1,0 +1,230 @@
+import XCTest
+
+/// UI tests for the Appearance tile and sheet (issue #138; docs/design/release-1.1.md, 13.5 and
+/// 13.10): the tile last in Q, the ten theme tiles, the custom color rows, Night Mode, presets,
+/// and accessibility audits at the default and largest text sizes, right to left and in Night
+/// Mode.
+///
+/// The theme is chosen through the interface here, not with a launch argument: a launch
+/// argument overrides the stored value, so a choice couldn't be seen to change it.
+extension NopeAppUITests {
+    /// The theme tiles' identifiers in the sheet's order.
+    static let themeTileOrder = [
+        "standard", "hotPink", "green", "red", "blue", "orange", "purpleAndYellow", "white", "gray", "custom",
+    ]
+
+    /// The names the theme tiles show, by identifier.
+    static let themeNames = [
+        "standard": "Standard", "hotPink": "Hot Pink", "green": "Green", "red": "Red", "blue": "Blue",
+        "orange": "Orange", "purpleAndYellow": "Purple and Yellow", "white": "White", "gray": "Gray", "custom": "Custom",
+    ]
+
+    /// A theme tile in the sheet.
+    @MainActor
+    func themeTile(_ app: XCUIApplication, _ id: String) -> XCUIElement {
+        app.buttons["appearance.theme.\(id)"]
+    }
+
+    /// Opens the Appearance sheet from its tile in Q and waits for it.
+    @MainActor
+    func openAppearance(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        quickControl(app, "Appearance")
+        XCTAssertTrue(app.navigationBars["Appearance"].waitForExistence(timeout: 5), file: file, line: line)
+        settle()
+    }
+
+    /// Chooses a theme in the open sheet, scrolling to its tile, and checks it is selected.
+    @MainActor
+    func chooseTheme(_ app: XCUIApplication, _ id: String, file: StaticString = #filePath, line: UInt = #line) {
+        let tile = themeTile(app, id)
+        scrollUntilHittable(app, tile)
+        tile.tap()
+        XCTAssertTrue(
+            waitUntil(timeout: .seconds(5)) { tile.isSelected }, "\(id) isn't selected", file: file, line: line)
+    }
+
+    /// Closes the open sheet with Done and waits for the camera.
+    @MainActor
+    func closeAppearance(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        app.buttons["appearance.done"].tap()
+        XCTAssertTrue(app.navigationBars["Appearance"].waitForNonExistence(timeout: 5), file: file, line: line)
+    }
+
+    @MainActor
+    func testAppearanceTileOpensTheSheetAndEveryThemeCanBeChosen() throws {
+        let app = launch("aids")
+        openQuickMenu(app)
+        // The last tile, after Presets; VoiceOver reads the theme as its value.
+        let tile = quickTile(app, "appearance")
+        XCTAssertTrue(tile.exists)
+        XCTAssertEqual(shownQuickTiles(app).last, "appearance")
+        XCTAssertEqual(tile.value as? String, "Standard")
+        XCTAssertEqual(tile.label, "Appearance")
+        // A button tile: it closes Q and opens the sheet.
+        tile.tap()
+        XCTAssertTrue(app.navigationBars["Appearance"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.descendants(matching: .any)["quickMenu"].exists)
+        settle()
+        attachQuickScreenshot("Appearance, Standard")
+        // Every theme in the design's order, Standard chosen, the footer under the color rows.
+        for id in Self.themeTileOrder {
+            XCTAssertTrue(themeTile(app, id).exists, id)
+            XCTAssertEqual(themeTile(app, id).label, Self.themeNames[id])
+        }
+        XCTAssertTrue(themeTile(app, "standard").isSelected)
+        XCTAssertEqual(Self.themeTileOrder.filter { themeTile(app, $0).isSelected }, ["standard"])
+        let first = themeTile(app, "standard").frame, second = themeTile(app, "hotPink").frame
+        XCTAssertEqual(first.minY, second.minY, accuracy: 1, "two columns")
+        XCTAssertLessThan(first.maxX, second.minX)
+        XCTAssertGreaterThanOrEqual(themeTile(app, "standard").frame.height, 60)
+        XCTAssertTrue(element(app, containing: "Themes change the app's colors only.").exists)
+        try audit(app, checksDynamicType: false)
+        // Each theme applies at once and the sheet stays open.
+        for id in Self.themeTileOrder.dropFirst() where id != "custom" {
+            chooseTheme(app, id)
+            XCTAssertTrue(app.navigationBars["Appearance"].exists, "the sheet stays open")
+            XCTAssertEqual(Self.themeTileOrder.filter { themeTile(app, $0).isSelected }, [id])
+        }
+        attachQuickScreenshot("Appearance, Gray")
+        try audit(app, checksDynamicType: false)
+        // A tap on the chosen theme changes nothing.
+        themeTile(app, "gray").tap()
+        XCTAssertTrue(themeTile(app, "gray").isSelected)
+        closeAppearance(app)
+        // The tile names the theme (a simulated launch starts from fresh settings, so keeping
+        // it across launches is covered by the unit tests, `AppearanceTests`).
+        openQuickMenu(app)
+        XCTAssertEqual(quickTile(app, "appearance").value as? String, "Gray")
+        try audit(app)
+    }
+
+    @MainActor
+    func testAppearanceCustomColorsAndClosing() throws {
+        let app = launch("aids", extraArguments: ["-NopeSimulatedColorPick", "background:#204060"])
+        openAppearance(app)
+        let background = app.descendants(matching: .any)["appearance.background"]
+        let foreground = app.descendants(matching: .any)["appearance.foreground"]
+        scrollUntilHittable(app, foreground)
+        XCTAssertTrue(background.exists && foreground.exists)
+        XCTAssertTrue(background.isEnabled && foreground.isEnabled)
+        // The picker's choice (simulated: XCTest can't drive the system's picker) selects Custom.
+        let pick = app.buttons["appearance.simulatedPick"]
+        scrollUntilHittable(app, pick)
+        pick.tap()
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { self.themeTile(app, "custom").isSelected })
+        XCTAssertFalse(themeTile(app, "standard").isSelected)
+        attachQuickScreenshot("Appearance, Custom")
+        try audit(app, checksDynamicType: false)
+        // A swipe down closes the sheet, keeping the choice.
+        let bar = app.navigationBars["Appearance"]
+        bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
+        XCTAssertTrue(app.navigationBars["Appearance"].waitForNonExistence(timeout: 5))
+        openQuickMenu(app)
+        XCTAssertEqual(quickTile(app, "appearance").value as? String, "Custom")
+        quickTile(app, "appearance").tap()
+        XCTAssertTrue(app.navigationBars["Appearance"].waitForExistence(timeout: 5))
+        chooseTheme(app, "standard")
+        closeAppearance(app)
+    }
+
+    @MainActor
+    func testAppearanceInNightMode() throws {
+        let app = launch(
+            "aids", extraArguments: Self.quickNightModeOn + ["-NopeSimulatedViewfinder", "white"])
+        let viewfinder = app.otherElements["Viewfinder"]
+        XCTAssertTrue(viewfinder.waitForExistence(timeout: 20))
+        openAppearance(app)
+        // The color rows can't be used, and the footer says why.
+        let background = app.descendants(matching: .any)["appearance.background"]
+        let foreground = app.descendants(matching: .any)["appearance.foreground"]
+        scrollUntilHittable(app, foreground)
+        XCTAssertFalse(background.isEnabled)
+        XCTAssertFalse(foreground.isEnabled)
+        XCTAssertTrue(element(app, containing: "Turn off Night Mode to choose custom colors.").exists)
+        XCTAssertTrue(element(app, containing: "Night Mode is on.").exists)
+        // The sheet is red on black, whatever the tiles' own colors would be: Night Mode draws
+        // with Standard.
+        XCTAssertEqual(nonRedPixels(app, outside: viewfinder.frame), 0, "the Appearance sheet is red on black")
+        // Disabled rows are measured at their 3:1 floor.
+        try audit(app, checksDynamicType: false)
+        // A theme can still be chosen; it shows once Night Mode is off.
+        chooseTheme(app, "orange")
+        closeAppearance(app)
+        openQuickMenu(app)
+        XCTAssertEqual(quickTile(app, "appearance").value as? String, "Orange")
+        XCTAssertEqual(nonRedPixels(app, outside: viewfinder.frame), 0, "Q stays red on black")
+        quickTile(app, "appearance").tap()
+        XCTAssertTrue(app.navigationBars["Appearance"].waitForExistence(timeout: 5))
+        chooseTheme(app, "standard")
+        closeAppearance(app)
+    }
+
+    @MainActor
+    func testAppearanceAtTheLargestTextSize() throws {
+        let app = launch("aids", extraArguments: Self.largestTextSize)
+        openAppearance(app)
+        // One column.
+        let first = themeTile(app, "standard").frame, second = themeTile(app, "hotPink").frame
+        XCTAssertEqual(first.minX, second.minX, accuracy: 1)
+        XCTAssertGreaterThan(second.minY, first.maxY)
+        attachQuickScreenshot("Appearance, largest text")
+        try audit(app)
+        chooseTheme(app, "purpleAndYellow")
+        try audit(app, afterScrolling: true)
+        chooseTheme(app, "standard")
+    }
+
+    @MainActor
+    func testAppearanceInRightToLeftLayout() throws {
+        let app = launch("aids", extraArguments: Self.rightToLeft)
+        openAppearance(app)
+        // The first tile is on the right.
+        let first = themeTile(app, "standard").frame, second = themeTile(app, "hotPink").frame
+        XCTAssertEqual(first.minY, second.minY, accuracy: 1)
+        XCTAssertGreaterThan(first.minX, second.maxX)
+        attachQuickScreenshot("Appearance, right to left")
+        try audit(app, checksDynamicType: false)
+    }
+
+    @MainActor
+    func testPresetsSaveAndApplyTheLook() throws {
+        let app = launch("aids")
+        openAppearance(app)
+        chooseTheme(app, "white")
+        closeAppearance(app)
+        // Saved with White.
+        quickControl(app, "Presets")
+        XCTAssertTrue(app.navigationBars["Presets"].waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "the app's colors").exists)
+        savePreset(app, named: "Bright")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Presets"].waitForNonExistence(timeout: 5))
+        openAppearance(app)
+        chooseTheme(app, "blue")
+        closeAppearance(app)
+        // The preset applies White, and Undo returns Blue.
+        quickControl(app, "Presets")
+        XCTAssertTrue(app.navigationBars["Presets"].waitForExistence(timeout: 5))
+        tapListButton(app, "Bright")
+        XCTAssertTrue(element(app, containing: "“Bright” applied.").waitForExistence(timeout: 5))
+        app.buttons["Done"].tap()
+        openQuickMenu(app)
+        XCTAssertEqual(quickTile(app, "appearance").value as? String, "White")
+        quickTile(app, "presets").tap()
+        XCTAssertTrue(app.navigationBars["Presets"].waitForExistence(timeout: 5))
+        tapListButton(app, "Undo")
+        XCTAssertFalse(app.buttons["Undo"].waitForExistence(timeout: 2))
+        app.buttons["Done"].tap()
+        openQuickMenu(app)
+        XCTAssertEqual(quickTile(app, "appearance").value as? String, "Blue")
+        // Factory Defaults returns to Standard.
+        quickTile(app, "presets").tap()
+        XCTAssertTrue(app.navigationBars["Presets"].waitForExistence(timeout: 5))
+        factoryDefaults(app).tap()
+        XCTAssertTrue(element(app, containing: "Factory Defaults applied.").waitForExistence(timeout: 5))
+        app.buttons["Done"].tap()
+        openQuickMenu(app)
+        XCTAssertEqual(quickTile(app, "appearance").value as? String, "Standard")
+    }
+}

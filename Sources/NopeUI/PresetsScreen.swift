@@ -82,7 +82,7 @@ struct PresetsScreen: View {
                 .settingsRow(.saveCurrentSettings)
             } footer: {
                 VStack(alignment: .leading, spacing: NopeSpace.xs) {
-                    Text("A preset holds every setting: photos, privacy, camera, and the lens, exposure and drive mode. A preset that includes Location still asks for location access.", bundle: .module, comment: "Explains what a settings preset contains. Location is the name of the privacy switch.")
+                    Text("A preset holds every setting: photos, privacy, camera, the app's colors, and the lens, exposure and drive mode. A preset that includes Location still asks for location access.", bundle: .module, comment: "Explains what a settings preset contains. \"The app's colors\" is the Appearance theme chosen from the Quick Menu. Location is the name of the privacy switch.")
                     Text("nope. doesn't sync or send presets. Your device backups include them, like other app settings.", tableName: "Honesty", bundle: .module, comment: "Privacy note under the settings presets. Must not claim more than the English.")
                 }
             }
@@ -441,7 +441,7 @@ enum PresetText {
     /// - Returns: The localized value.
     static func savedCount(_ count: Int) -> Text {
         count == 0
-            ? Text("None Saved", bundle: .module, comment: "Value of the Presets row in Settings and of the Presets tile in Q: no preset is saved yet.")
+            ? Text("None Saved", bundle: .module, comment: "Value of the Presets row in Settings: no preset is saved yet. The Presets tile in the Quick Menu says None instead.")
             : Text("\(count) Saved", bundle: .module, comment: "Value of the Presets row in Settings and of the Presets tile in Q: how many presets are saved. Use plural rules.")
     }
 
