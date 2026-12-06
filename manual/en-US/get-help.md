@@ -4,7 +4,8 @@ title: Report a problem or ask a question
 summary: Write to the project from About with Send Feedback, or report a problem on GitHub, and what each one sends.
 kind: task
 keywords: feedback, email, mail, contact, bug, issue, report, support, help, question, github, problem
-index: Send Feedback > #mail; Report a Problem on GitHub > #github; Feedback, on the About screen > #mail; Contact (see); Support (see); Bug report (see)
+index: Send Feedback > #mail = settings.about.sendFeedback; Report a Problem on GitHub > #github = settings.about.reportProblem; Feedback, on the About screen > #mail; Contact (see); Support (see); Bug report (see)
+settings: settings.about.sendFeedback, settings.about.reportProblem
 since: 1.1.0
 claims: C4
 related: about-and-licenses, devices, no-connections
@@ -17,7 +18,7 @@ your own mail app or browser.
 ## Write to the project {#mail}
 
 1. Open [About and Licenses](settings:settings.about).
-2. Tap **Send Feedback**. Mail opens with a new message to hello@photivra.com.
+2. Tap **{ui:Send Feedback}**. Mail opens with a new message to hello@photivra.com.
 3. Write your message, then send it from Mail.
 
 The message starts with two lines: the app's version and your system's version. You can edit
@@ -29,7 +30,7 @@ write from any mail app.
 ## Report a problem on GitHub {#github}
 
 1. Open [About and Licenses](settings:settings.about).
-2. Tap **Report a Problem on GitHub**. The project's issues open in your browser.
+2. Tap **{ui:Report a Problem on GitHub}**. The project's issues open in your browser.
 
 Issues are public and need a free GitHub account. Don't include personal information, and
 attach a photo only if you're willing to make it public: a photo can carry its location and

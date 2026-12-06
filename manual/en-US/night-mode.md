@@ -4,12 +4,12 @@ title: Night Mode
 summary: Night Mode shows the app in red on black, to keep your eyes used to the dark.
 kind: task
 keywords: night, dark, red, red light, astronomy, stars, night vision, dark mode
-index: Night Mode = settings.nightMode; Night Mode, in Q = q.night; Red Viewfinder = settings.redViewfinder; Keep Night Mode After Astro = settings.keepNightModeAfterAstro; Red light (see); Night vision (see)
+index: Night Mode = settings.nightMode; Time and battery, in Night Mode > #time; Status bar, in Night Mode > #time; Night Mode, in Q = q.night; Red Viewfinder = settings.redViewfinder; Keep Night Mode After Astro = settings.keepNightModeAfterAstro; Red light (see); Night vision (see)
 settings: settings.nightMode, settings.redViewfinder, settings.keepNightModeAfterAstro
 controls: q.night
 since: 1.0.0
 related: astro, keep-screen-on, flash-and-light, open-the-camera
-tests: LightAndNightModeUITests, NightModeViewfinderTests, QuickMenuUITests/testQuickMenuNightMode, AstroNightModeUITests, AstroNightModeTests
+tests: LightAndNightModeUITests, SystemBarsUITests/testNightModeShowsItsOwnTimeAndBattery, NightStatusTests, NightModeViewfinderTests, QuickMenuUITests/testQuickMenuNightMode, AstroNightModeUITests, AstroNightModeTests
 ---
 
 In Night Mode every screen of the app is red on black: the camera, Q, Settings and the
@@ -41,16 +41,12 @@ Astro. {ui:When Astro turns Night Mode on, it stays on after you leave Astro ins
 That is [Keep Night Mode After Astro](settings:settings.keepNightModeAfterAstro). A Night Mode
 you turned on yourself stays on.
 
-::: gate night-status
-> **Draft.** Written from the design before group Z was built. Confirm against the built group, then ship the gate.
-
 ## The time and battery {#time}
 
-On the camera and in the Last Photo viewer, Night Mode hides the status bar and shows the
-app's own time and battery in red: the time in your 12- or 24-hour format, and the battery's
-percentage in steps of 5%, with a bolt while the device is plugged in. It shows no reception
-bars, which an app can't read.
-:::
+On the camera, Night Mode hides the status bar and shows the app's own time and battery in
+red: the time in your 12- or 24-hour format, and the battery's level in steps of 5%, with a
+bolt while it charges. Where the battery level can't be read, only the time shows. They stay
+in clean view and under Settings.
 
 ## Good to know {#notes}
 

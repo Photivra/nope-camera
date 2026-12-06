@@ -27,9 +27,6 @@ struct ManualCoverageTests {
     /// What the committed manual doesn't cover yet, each with what is missing. Group MW names
     /// each in a topic and the A to Z, and removes it from this list (`docs/plans/notes-1.1/MA.md`).
     static let awaitingTopics: Set<String> = [
-        // A setting no topic names: the Accessibility page (its topic names it as a screen only)
-        // and How to Use nope.
-        "settings.accessibility", "settings.howToUse",
         // The new namespaces: no topic names them yet.
         "camera.astro", "camera.burst", "camera.closeUp", "camera.compare", "camera.exposure", "camera.farFocus",
         "camera.flash", "camera.grid", "camera.interval", "camera.level", "camera.light", "camera.magnify",
@@ -40,28 +37,11 @@ struct ManualCoverageTests {
         "intent.stopInterval", "intent.switchLens", "intent.takeBracket", "intent.takePhoto", "intent.turnOffLight",
         "intent.turnOnLight",
         "warning.battery", "warning.lightUnavailable", "warning.location", "warning.signing", "warning.storage",
-        // About's feedback rows of group M (#144): no topic yet (about-and-licenses).
-        "settings.about.reportProblem", "settings.about.sendFeedback",
-        // Settings of group G (#132, #133): no topic yet (the share topic names them).
-        "settings.whenSharing", "settings.details.neutralFileNames",
-        // Settings of group SE (#172, #178): no topic yet (group MW adds them to the drive-mode
-        // and exposure topics).
-        "settings.shootingModes", "settings.showSteadyHint",
-        // Named by a topic, with no A to Z entry that carries the identifier.
-        "q.fastShutter", "watch.result", "watch.status",
     ]
 
     /// The Help screens no topic claims yet in its `screens:` (the namespace is new with the
     /// reader). Group MW claims each, then removes it here.
-    static let awaitingScreens: Set<String> = [
-        "screen.cameraAccess", "screen.comparison", "screen.everyTag", "screen.warning",
-        // The When Sharing page and the share step of group G (#132): no topic claims them yet.
-        "settings.whenSharing", "sheet.shareFlow",
-        // The Light Meter page (#184, group LM): its topic, light-meter, is behind its gate.
-        "sheet.lightMeter",
-        // The Shooting Modes page of group SE (#172): no topic claims it yet.
-        "settings.shootingModes",
-    ]
+    static let awaitingScreens: Set<String> = []
 
     /// Screens that have no "?" on purpose (20.4): the guide itself, and its last page, whose
     /// link opens Help's home page.

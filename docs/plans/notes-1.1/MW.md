@@ -212,3 +212,49 @@ tokens, add `settings:` identifiers and A to Z identifiers, `tests:` with the re
 remove the **Draft.** note and the gate's `draft` key, set the gate `shipped`, and remove the
 group's ids from `awaitingTopics`. The gates' `draft` key is read by nothing; `manual_tool.py`
 and `ManualFactsTests` ignore unknown keys.
+
+## Third batch (2026-12-05): the wave 2 and wave 3 groups merged so far
+
+Branch `n110-MW` with `int-1.1.0` at 7344d51c merged (groups E, W, Z, H, LM, U2, AB, G, INT1,
+CV, CP part 1, R and SE). Every topic below is checked against the merged code and strings.
+
+### Topics
+
+- **Drafts confirmed and shipped** (the **Draft.** notes and the gates' `draft` keys removed,
+  the gates `shipped`): `light-meter` (LM), `share-a-copy` and `file-names` (G; their DNG and
+  names-in-Photos parts are plain text now), `lock-screen-settings` (H, with the four notice
+  forms of strings 111 and 112), the bars part of `clean-view` and the time and battery part
+  of `night-mode` (Z: camera only; the viewer's lines are O's, wave 3), the save queue part of
+  `take-a-photo` (E).
+- **New:** `shooting-modes` (SE, #172).
+- **Passes:** `clean-view` and `camera-screen` (CV's swipe below the picture; R's dimmed
+  controls; the row's link to Shooting Modes), `fast-shutter` (Show Steady Hint, #178),
+  `take-a-photo` (the guide, `settings.howToUse`, with its two links), `last-photo` (Share…),
+  `photo-not-saved` (several photos not saved, E), `pro-tools` (the Light Meter row),
+  `find-a-setting` (the Lock Screen notice), `about-and-licenses` (Built from Commit, AB),
+  `get-help` (the feedback rows' identifiers and `{ui:}` names), `shutter-sound` (tests),
+  `unprocessed` (zero shutter lag).
+- **Screens claimed:** `screen.comparison` (compare), `screen.cameraAccess` (camera-access),
+  `screen.warning` (warnings), `screen.everyTag` (whats-in-this-photo), as design 20.4 maps them.
+- **Burst Limit:** no topic, entry, fact or setting names it (int's `burst` rewrite kept).
+
+### Outside the four files
+
+- `manual/settings.json`: seven entries (When Sharing, Neutral File Names, Shooting Modes, Show
+  Steady Hint, Send Feedback, Report a Problem on GitHub, How to Use nope.). The check fails
+  without an entry for every setting a topic names.
+- `Tests/NopeUITests/ManualCoverageTests.swift`: `awaitingTopics` keeps only the `camera`,
+  `drive`, `intent` and `warning` namespaces; `awaitingScreens` is empty.
+
+### Not written: groups still building
+
+`camera-paused` (CP part 2), `appearance` (T2) have no file; the viewer's Night Mode status
+(O) and the `interval` and `astro` rewrites (IV) wait for those groups.
+
+### Left out or typed
+
+- Typed, not quoted: Built from Commit, Not recorded and the About footers (AB's strings are not
+  in the catalogs on `int-1.1.0`), the Always On sentence (device variants).
+- Zero shutter lag (CP part 1): two sentences in `unprocessed`, in the CHANGELOG's terms
+  ("where iOS supports it"); whether iOS offers it for Bayer RAW is device check 39.
+- Left out: the guide's Q page (it names T2's Appearance tile).

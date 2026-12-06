@@ -9,7 +9,7 @@ settings: settings.shutterSound, settings.honesty.shutterSound
 screens: settings.shutterSound
 since: 1.1.0
 related: honesty-screen, accessibility-settings, presets
-tests: ShutterSoundTests, ShutterSoundUITests
+tests: ShutterSoundTests, ShutterSoundCaptureTests, ShutterSoundUITests
 ---
 
 The shutter sound belongs to iOS. The app plays no sound of its own; this setting decides

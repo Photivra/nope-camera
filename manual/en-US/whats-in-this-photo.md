@@ -5,7 +5,7 @@ summary: See what the files of a photo you just took hold: exposure, lens, files
 kind: reference
 keywords: photo details, exif, metadata, tags, info, file info, exposure, read back, inspect
 index: What's in This Photo; Photo Details; Every Tag > #every-tag; Show Hidden Values > #every-tag; Timing, of a photo > #sections
-screens: sheet.photoDetails
+screens: sheet.photoDetails, screen.everyTag
 since: 1.0.0
 claims: C6, C9, C10
 related: last-photo, details-in-each-photo, sign-each-photo, not-signed, compare

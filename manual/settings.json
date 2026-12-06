@@ -250,5 +250,33 @@
   "settings.honesty.shutterSound": {
     "title": "The Shutter Sound",
     "place": "More › Honesty"
+  },
+  "settings.whenSharing": {
+    "title": "When Sharing",
+    "place": "Privacy"
+  },
+  "settings.details.neutralFileNames": {
+    "title": "Neutral File Names",
+    "place": "Privacy › Details in Each Photo"
+  },
+  "settings.shootingModes": {
+    "title": "Shooting Modes",
+    "place": "Camera"
+  },
+  "settings.showSteadyHint": {
+    "title": "Show Steady Hint",
+    "place": "Screen"
+  },
+  "settings.about.sendFeedback": {
+    "title": "Send Feedback",
+    "place": "More › About and Licenses"
+  },
+  "settings.about.reportProblem": {
+    "title": "Report a Problem on GitHub",
+    "place": "More › About and Licenses"
+  },
+  "settings.howToUse": {
+    "title": "How to Use nope.",
+    "place": "More"
   }
 }

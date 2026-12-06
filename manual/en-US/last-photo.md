@@ -20,8 +20,8 @@ since the app opened.
 3. Double-tap or pinch to zoom in. Double-tap again to zoom out.
 4. Tap the photo to hide or show the controls.
 5. Tap **{ui:Photo Details}** to see
-   [what's in this photo](topic:whats-in-this-photo), or **{ui:Open in Photos}** to open the
-   Photos app.
+   [what's in this photo](topic:whats-in-this-photo), **{ui:Share…}** to
+   [share it](topic:share-a-copy), or **{ui:Open in Photos}** to open the Photos app.
 6. Tap **{ui:Close}**, or swipe down, to go back to the camera. The swipe is off while the
    photo is zoomed in.
 
@@ -36,4 +36,5 @@ since the app opened.
 - When you leave the app, the viewer closes and the previews are cleared from memory.
   When the app starts again after it has quit, the spot shows **{ui:Open Photos}**. See
   [Where your photos go](topic:where-photos-go).
-- In the Lock Screen camera there are no previews and no **{ui:Open in Photos}**.
+- In the Lock Screen camera there are no previews, no **{ui:Share…}** and no
+  **{ui:Open in Photos}**.
