@@ -25,7 +25,7 @@ new_tree() {
   printf '# Example\n' >"$d/llms.txt"
   printf 'MARKETING_VERSION = 1.1.0\n' >"$d/Config/Base.xcconfig"
   printf '# Changelog\n\n## [Unreleased]\n\n## [1.1.0] - %s\n\n## [1.0.0] - 2026-11-23\n' "$2" >"$d/CHANGELOG.md"
-  printf 'Example\nCopyright (C) %s %s\n\nMore text.\n' "$years_hyphen" "$holder" >"$d/NOTICE"
+  printf 'Example\nCopyright (C) %s %s\n\nMore text.\nThe brand files are Copyright (C) %s Example\nHolder, LLC, all rights reserved.\n' "$years_hyphen" "$holder" "$years_hyphen" >"$d/NOTICE"
   cp "$d/NOTICE" "$d/Sources/NopeUI/Resources/NOTICE.txt"
   printf '%s %s\n' "$years_dash" "$holder" >"$d/store/metadata/en-US/copyright.txt"
   printf '# Example\n\n## License\n\n© %s %s\n\nThe source code is licensed.\n' "$years_dash" "$holder" >"$d/README.md"
@@ -47,6 +47,8 @@ d=$(new_tree stale 2027-01-15 2026)
 expect fail "every place still ends in 2026 after a 2027 release" "$d" "NOTICE ends the copyright in 2026"
 
 # One failing tree for each file whose year differs.
+d=$(new_tree notice-second 2027-01-15 2027); sed -i.bak 's/are Copyright (C) 2026-2027/are Copyright (C) 2026/' "$d/NOTICE" && cp "$d/NOTICE" "$d/Sources/NopeUI/Resources/NOTICE.txt"
+expect fail "NOTICE's second mention keeps the old year" "$d" "NOTICE writes different copyright years: 2026, 2026-2027"
 d=$(new_tree notice 2027-01-15 2027); sed -i.bak 's/2026-2027/2026-2028/' "$d/NOTICE" && cp "$d/NOTICE" "$d/Sources/NopeUI/Resources/NOTICE.txt"
 expect fail "NOTICE's year differs" "$d" "the copyright lines differ"
 d=$(new_tree store 2027-01-15 2027); printf '2026–2028 %s\n' "$holder" >"$d/store/metadata/en-US/copyright.txt"
@@ -83,9 +85,11 @@ expect pass "set-copyright-year.sh takes the year from CHANGELOG.md" "$d"
 grep -qx "Copyright (C) 2026-2027 $holder" "$d/NOTICE" || { echo "FAIL NOTICE has the range with a hyphen"; failures=$((failures + 1)); }
 grep -qx "2026–2027 $holder" "$d/store/metadata/en-US/copyright.txt" || { echo "FAIL copyright.txt has the range with an en dash"; failures=$((failures + 1)); }
 grep -qx "© 2026–2027 $holder" "$d/README.md" || { echo "FAIL README.md has the range with an en dash"; failures=$((failures + 1)); }
+grep -qx "The brand files are Copyright (C) 2026-2027 Example" "$d/NOTICE" || { echo "FAIL NOTICE's second mention has the range"; failures=$((failures + 1)); }
 grep -qx "More text." "$d/NOTICE" || { echo "FAIL the rest of NOTICE is kept"; failures=$((failures + 1)); }
 "$set_year" --root "$d" 2026 >/dev/null
 expect fail "set-copyright-year.sh with another year than the release's" "$d" "ends the copyright in 2026"
+grep -qx "The brand files are Copyright (C) 2026 Example" "$d/NOTICE" || { echo "FAIL 2026 writes the one-year form in the second mention"; failures=$((failures + 1)); }
 grep -qx "Copyright (C) 2026 $holder" "$d/NOTICE" || { echo "FAIL 2026 writes the one-year form"; failures=$((failures + 1)); }
 for bad in 2025 27 abcd "2026 2027"; do
   if "$set_year" --root "$d" "$bad" >/dev/null 2>&1; then echo "FAIL set-copyright-year.sh accepted '$bad'"; failures=$((failures + 1)); else echo "ok   set-copyright-year.sh refuses '$bad'"; fi

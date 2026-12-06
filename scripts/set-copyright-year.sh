@@ -2,6 +2,7 @@
 # Sets the last copyright year in every place the repository holds it (issue #209;
 # docs/design/release-1.1.md, section 43; docs/RELEASING.md), so a release needs no hand edit:
 #   NOTICE and its bundled copy Sources/NopeUI/Resources/NOTICE.txt  "Copyright (C) 2026-2027 <holder>"
+#     (its copyright line, and the same years wherever else the notice writes "Copyright (C) 2026")
 #   store/metadata/en-US/copyright.txt                              "2026–2027 <holder>"
 #   README.md, "License"                                            "© 2026–2027 <holder>"
 # With one year, "2026" alone. The first year is always 2026, and the holder is NOTICE's.
@@ -53,7 +54,9 @@ holder = match.group(1)
 def years(dash):
     return f"{FIRST}" if last == FIRST else f"{FIRST}{dash}{last}"
 
-notice = line.sub(lambda _: f"Copyright (C) {years('-')} {holder}", notice, count=1)
+# Every "Copyright (C) 2026" of the notice gets the same years: its copyright line, and the
+# sentence on the brand files further down.
+notice = re.sub(r"Copyright \(C\) 2026(?:-[0-9]{4})?(?= )", lambda _: f"Copyright (C) {years('-')}", notice)
 write("NOTICE", notice)
 write("Sources/NopeUI/Resources/NOTICE.txt", notice)
 write("store/metadata/en-US/copyright.txt", f"{years(chr(0x2013))} {holder}\n")

@@ -44,28 +44,46 @@ for line in '@preconcurrency import Vision' '@_exported import CoreML' '@_implem
   'import SwiftUI; import Speech' 'import Vision.VNRequest'; do
   expect fail "the import form: $line" "$(tree Sources/NopeCore/A.swift "$line\n")"
 done
+expect fail "the name on the line after import" "$(tree Sources/NopeCore/A.swift 'import\n  Vision\n')"
+expect fail "an import after a block comment" "$(tree Sources/NopeCore/A.swift '/* x */ import CoreML\n')"
+expect fail "a name in backticks" "$(tree Sources/NopeCore/A.swift 'import `Vision`\n')"
+expect fail "an import in the vendored wrapper" "$(tree Vendor/c2pa-swift/Sources/C2PA/A.swift 'import Vision\n')"
+expect fail "an import in a versioned package manifest" "$(tree Package@swift-6.2.swift 'import CoreML\n')"
 expect fail "an import inside #if canImport" "$(tree Sources/NopeCore/A.swift '#if canImport(Vision)\nimport Vision\n#endif\n')"
 expect fail "canImport of a framework" "$(tree Sources/NopeCore/A.swift '#if canImport(FoundationModels)\nlet on = true\n#endif\n')"
 expect fail "the Objective-C @import" "$(tree App/NopeApp/A.m '@import Vision;\n')"
 expect fail "the Objective-C header" "$(tree App/NopeApp/A.h '#import <CoreML/CoreML.h>\n')"
+expect fail "the Objective-C header in quotes" "$(tree App/NopeApp/A.h '#include "Vision/Vision.h"\n')"
+expect fail "a framework path in a string, as for dlopen" "$(tree Sources/NopeCore/A.swift 'let h = dlopen("/System/Library/Frameworks/Vision.framework/Vision", RTLD_NOW)\n')"
+expect fail "a Vision request named in a string" "$(tree Sources/NopeCore/A.swift 'let c: AnyClass? = NSClassFromString("VNDetectFaceRectanglesRequest")\n')"
 
 # Names.
 expect fail "MLModel" "$(tree Sources/NopeCore/A.swift 'let m: MLModel? = nil\n')"
 expect fail "MLModelConfiguration" "$(tree Sources/NopeCore/A.swift 'let c = MLModelConfiguration()\n')"
 expect fail "a Vision request" "$(tree Sources/NopeCore/A.swift 'let r = VNDetectFaceRectanglesRequest()\n')"
 expect fail "the Vision request handler" "$(tree Sources/NopeCore/A.swift 'let h = VNImageRequestHandler(cgImage: i)\n')"
+expect fail "a Natural Language class" "$(tree Sources/NopeCore/A.swift 'let c: AnyClass? = NSClassFromString("NLTagger")\n')"
+expect fail "a Speech class" "$(tree Sources/NopeCore/A.swift 'let c: AnyClass? = NSClassFromString("SFSpeechRecognizer")\n')"
+expect fail "a Sound Analysis class" "$(tree Sources/NopeCore/A.swift 'let c: AnyClass? = NSClassFromString("SNAudioStreamAnalyzer")\n')"
+expect fail "a Sound Analysis request" "$(tree Sources/NopeCore/A.swift 'let c: AnyClass? = NSClassFromString("SNClassifySoundRequest")\n')"
+expect pass "names that only start alike" "$(tree Sources/NopeCore/A.swift 'let a = NLevels, b = SFSymbol, c = SNRatio, d = VNDocumentCameraViewController.self\n')"
 
 # Linked frameworks.
 expect fail "linkedFramework in Package.swift" "$(tree Package.swift 'linkerSettings: [.linkedFramework("Vision")]\n')"
 expect fail "a framework in the Xcode project" "$(tree App/Nope.xcodeproj/project.pbxproj '\t\tA1 /* CoreML.framework in Frameworks */ = {isa = PBXBuildFile; };\n')"
 expect fail "-framework in OTHER_LDFLAGS, split over lines" "$(tree App/Nope.xcodeproj/project.pbxproj 'OTHER_LDFLAGS = (\n\t"-framework",\n\tVision,\n);\n')"
 expect fail "-weak_framework" "$(tree App/Nope.xcodeproj/project.pbxproj 'OTHER_LDFLAGS = "-weak_framework Speech";\n')"
+expect fail "-needed_framework" "$(tree App/Nope.xcodeproj/project.pbxproj 'OTHER_LDFLAGS = "-needed_framework CoreML";\n')"
+expect fail "a linker flag in a build settings file" "$(tree Config/Base.xcconfig 'OTHER_LDFLAGS = $(inherited) -framework Vision\n')"
+expect fail "link framework in a module map" "$(tree Vendor/X/module.modulemap 'module X {\n  link framework "CoreML"\n}\n')"
 expect pass "another framework in the Xcode project" "$(tree App/Nope.xcodeproj/project.pbxproj '\t\tA1 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; };\nOTHER_LDFLAGS = (\n\t"-framework",\n\tPhotos,\n);\n')"
 
 # Model files, anywhere in the repository.
 expect fail "a .mlmodel file" "$(tree Sources/NopeCore/Resources/Faces.mlmodel 'x')"
 expect fail "a .mlpackage folder" "$(tree App/NopeApp/Faces.mlpackage/Manifest.json '{}')"
 expect fail "a compiled .mlmodelc folder" "$(tree Tests/Fixtures/Faces.mlmodelc/coremldata.bin 'x')"
+expect fail "a model file with a name outside ASCII" "$(tree 'Sources/NopeCore/Resources/Fäces.mlmodel' 'x')"
+expect fail "an import in a folder with a name outside ASCII" "$(tree 'Sources/Nöpe/A.swift' 'import Vision\n')"
 expect fail "a model file in any letter case" "$(tree docs/Faces.MLModel 'x')"
 
 if [[ $failures -ne 0 ]]; then echo "$failures no-AI check test(s) failed"; exit 1; fi

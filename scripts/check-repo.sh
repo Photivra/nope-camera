@@ -34,7 +34,9 @@ fi
 # Copyright years (issue #209; docs/design/release-1.1.md, section 43): NOTICE, its bundled copy,
 # store/metadata/en-US/copyright.txt and README.md's "License" name the same holder and the same
 # last year, and that year is the year of the newest dated release in CHANGELOG.md. The first
-# year is always 2026, and the holder starts with a letter. scripts/set-copyright-year.sh writes all four.
+# year is always 2026, and the holder starts with a letter. NOTICE writes the same years wherever
+# it says "Copyright (C)" (its copyright line and the sentence on the brand files).
+# scripts/set-copyright-year.sh writes all four.
 if ! python3 -I - <<'PY'
 import re, sys
 
@@ -60,6 +62,9 @@ for path, form, shape in places:
         failures.append(f"{path} has no copyright line \"{shape}\" (or \"2026 <holder>\" in 2026)")
         continue
     found[path] = (int(match.group(1) or 2026), match.group(2))
+notice_years = sorted(set(re.findall(r"Copyright \(C\) ([0-9]{4}(?:\S*[0-9]{4})?)", read("NOTICE") or "")))
+if len(notice_years) > 1:
+    failures.append("NOTICE writes different copyright years: " + ", ".join(notice_years))
 if read("Sources/NopeUI/Resources/NOTICE.txt") != read("NOTICE"):
     failures.append("Sources/NopeUI/Resources/NOTICE.txt is not a copy of NOTICE")
 if found:

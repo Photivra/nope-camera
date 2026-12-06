@@ -167,6 +167,8 @@ Without Color Alone, Sufficient Contrast and Reduced Motion.
   - Respect Increase Contrast, Bold Text, Button Shapes, Reduce Transparency, Smart Invert
     (the viewfinder and photos are excluded from inversion) and Differentiate Without Color.
     Every status has text or a symbol, never color alone.
+  - Disabled text and symbols keep at least 3:1 contrast against what is behind them, measured,
+    in the normal colors and in Night Mode; with Increase Contrast, 4.5:1 outside Night Mode.
 - **Motion and timing.** Respect Reduce Motion (crossfades instead of slides, no animated
   badges). Nothing important disappears on a timer; a confirmation stays until it has been
   announced.
