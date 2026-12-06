@@ -1531,6 +1531,49 @@ internal, declared in `Sources/NopeUI/FocusAids.swift`
 
 The camera model.
 
+## `BannerDismissButton`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor struct BannerDismissButton
+```
+
+The X that closes a banner on the picture's upper edge: the failure banner's, and Photos
+couldn't be opened (issue #148).
+
+## `BannerDismissButton/action`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor let action: () -> Void
+```
+
+Hides the banner.
+
+## `BannerDismissButton/body`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The button.
+
+## `BannerDismissButton/init(action:)`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor init(action: @escaping () -> Void)
+```
+
+Creates the button.
+
+- Parameter action: Hides the banner.
+
 ## `BracketCard`
 
 internal, declared in `Sources/NopeUI/BracketControls.swift`
@@ -3213,6 +3256,70 @@ static var topBarHeight: CGFloat { get }
 ```
 
 The status line's height, in points (``NopeSize/statusRow``; issue #68, "Point budget").
+
+## `CameraLayout/viewerClosePlacement(lastPhoto:in:layout:isRightToLeft:)`
+
+internal, declared in `Sources/NopeUI/CameraLayout.swift`
+
+```swift
+static func viewerClosePlacement(lastPhoto: CGRect, in container: CGRect, layout: CameraLayout, isRightToLeft: Bool) -> ViewerClosePlacement?
+```
+
+Where the Last Photo viewer puts Close so that its frame is Last Photo's frame on the
+camera, to the point (issue #143; docs/design/release-1.1.md, section 17): opening the
+viewer and closing it are one tap in one place.
+
+Last Photo's frame is the one the camera laid out (``LastPhotoFrameHolder``), so this follows the
+camera's own rules for the shutter row and the column in every window, text size and
+direction, with nothing worked out twice:
+- ``stacked``: the viewer's row of actions takes the height that centers it on Last Photo,
+  from Last Photo's middle to the bottom of the safe area and the same again above it, as
+  the camera's shutter row centers Last Photo in itself; Close is as far from the leading
+  edge as Last Photo.
+- ``column``: the viewer's column is as wide as the camera's, centered on Last Photo, and
+  Close is as far from the top as Last Photo, below the column's other actions.
+- ``scrolling``: full-width rows on both screens; the rule doesn't apply (`nil`).
+
+- Parameters:
+  - lastPhoto: Last Photo's frame on the camera, in the window's coordinates.
+  - container: The viewer's frame inside the safe area, in the window's coordinates.
+  - layout: The viewer's arrangement.
+  - isRightToLeft: Whether the layout runs right to left, where leading is the right edge.
+- Returns: Close's place, or `nil` when the rule doesn't apply or the frame doesn't fit the
+  arrangement (a frame from another window size, measured before the camera laid itself
+  out again); the viewer then keeps its own places.
+
+## `CameraPhotosNotOpenedBanner`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor struct CameraPhotosNotOpenedBanner
+```
+
+The camera's "Photos couldn't be opened." banner, while iOS's last answer to Open Photos or
+Last Photo's Open in Photos was that Photos did not open (issue #148); nothing otherwise. It
+sits with the failure banner on the picture's upper edge.
+
+## `CameraPhotosNotOpenedBanner/body`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The banner, or nothing.
+
+## `CameraPhotosNotOpenedBanner/init()`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the banner. It reads the status from the environment.
 
 ## `CameraPointer`
 
@@ -7260,6 +7367,17 @@ column layout, and while an iPhone is held sideways. There it gets the dark back
 (``NopeMaterial/backing``); in the stacked layout's status line it sits on black. The
 camera layout sets it.
 
+## `EnvironmentValues/lastPhotoFrame`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+var lastPhotoFrame: LastPhotoFrameHolder? { get set }
+```
+
+Where Last Photo's frame goes for the viewer's Close (issue #143), or `nil` where no viewer
+reads it.
+
 ## `EnvironmentValues/lensBusy`
 
 internal, declared in `Sources/NopeUI/LensBusy.swift`
@@ -7427,6 +7545,18 @@ Opens Settings at an item, or `nil` where Settings can't be opened. The camera s
 sets it; the Photo Format sheet's All Photo Settings and Look rows and the Location
 warning's explanation use it, for example `openSettingsAt?(.photos)`.
 
+## `EnvironmentValues/photosOpenStatus`
+
+public, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+var photosOpenStatus: PhotosOpenStatus? { get set }
+```
+
+Whether Photos could be opened from Open in Photos and Open Photos (issue #148), which the
+app target records from the open call's answer; `nil` where nothing opens Photos, as in
+the Lock Screen camera. The viewer and the camera show "Photos couldn't be opened." from it.
+
 ## `EnvironmentValues/resumePausedCamera`
 
 internal, declared in `Sources/NopeUI/CameraPausedView.swift`
@@ -7502,6 +7632,17 @@ The camera screen's window is dark, so its own color scheme can't tell the syste
 setting, and a sheet presented from the camera would stay dark. The app target sets this
 from its window scene and updates it when the setting changes. `nil` (not known, the default) leaves those sheets in the camera's dark
 appearance.
+
+## `EnvironmentValues/viewerDragSimulation`
+
+public, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+var viewerDragSimulation: ViewerDragSimulation? { get set }
+```
+
+The drags the UI tests simulate in the Last Photo viewer, or `nil` (the default, and
+always in release builds).
 
 ## `EnvironmentValues/watchBurstGuard`
 
@@ -11836,6 +11977,41 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 ```
 
 The series' progress.
+
+## `LastPhotoFrameHolder`
+
+internal, declared in `Sources/NopeUI/CameraLayout.swift`
+
+```swift
+@MainActor final class LastPhotoFrameHolder
+```
+
+Last Photo's frame on the camera, in the window's coordinates, for the viewer's Close
+(``CameraLayout/viewerClosePlacement(lastPhoto:in:layout:isRightToLeft:)``). ``ThumbnailSlot``
+sets it; only the viewer reads it.
+
+An object, not a preference or view state, so a new frame redraws the viewer and nothing
+else: the camera isn't laid out again for it.
+
+## `LastPhotoFrameHolder/frame`
+
+internal, declared in `Sources/NopeUI/CameraLayout.swift`
+
+```swift
+@MainActor var frame: CGRect? { get set }
+```
+
+The frame, or `nil` before the camera has laid out Last Photo.
+
+## `LastPhotoFrameHolder/init()`
+
+internal, declared in `Sources/NopeUI/CameraLayout.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates a holder with no frame.
 
 ## `LastPhotoSpot`
 
@@ -23200,9 +23376,17 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 ```
 
 Close, Photo Details, Share… and Open in Photos. Open in Photos is left out where the app can't
-open Photos, and Share… where it can't share (the Lock Screen camera). While the photo shown
-has no held file, Share… is dimmed in place and string 106 is a line under the controls
-(issue #132; docs/design/release-1.1.md, 7.7).
+open Photos, and Share… where it can't share (the Lock Screen camera).
+
+Close has Last Photo's frame on the camera where it is known (issue #143,
+``ViewerClosePlacement``): the stacked row is centered on it and the other actions stay
+trailing, wrapping into two lines centered on Close when they don't fit on one; in the column,
+Close is at Last Photo's height and the other actions are above it. Close never moves for them.
+
+The viewer's messages are lines directly above the actions, so no action moves when one
+appears: "Photos couldn't be opened." (issue #148) and, while the photo shown has no held file,
+string 106 for Share…, which is dimmed in place (issue #132; docs/design/release-1.1.md, 7.7
+and 21).
 
 ## `PhotoViewerActions/Arrangement`
 
@@ -23222,7 +23406,7 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 case column
 ```
 
-Symbol buttons with their names below, then Close, centered in the column.
+Symbol buttons with their names below, then Close, in the column.
 
 ## `PhotoViewerActions/Arrangement/scrolling`
 
@@ -23232,7 +23416,7 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 case scrolling
 ```
 
-Three full-width rows (accessibility text sizes).
+Full-width rows (accessibility text sizes).
 
 ## `PhotoViewerActions/Arrangement/stacked`
 
@@ -23242,7 +23426,7 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 case stacked
 ```
 
-Close leading where Last Photo is, the two actions trailing (iPhone in portrait).
+Close leading where Last Photo is, the other actions trailing (iPhone in portrait).
 
 ## `PhotoViewerActions/Share`
 
@@ -23314,10 +23498,10 @@ Where the actions are drawn.
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 ```swift
-@MainActor var body: some View { get }
+@ViewBuilder @MainActor var body: some View { get }
 ```
 
-The actions, and the line that says why Share… is unavailable.
+The messages and the actions in their arrangement.
 
 ## `PhotoViewerActions/close`
 
@@ -23329,12 +23513,33 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 Closes the viewer.
 
-## `PhotoViewerActions/init(arrangement:openPhoto:share:showDetails:close:)`
+## `PhotoViewerActions/closePlacement`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 ```swift
-@MainActor init(arrangement: Arrangement, openPhoto: (() -> Void)?, share: Share? = nil, showDetails: @escaping () -> Void, close: @escaping () -> Void)
+@MainActor let closePlacement: ViewerClosePlacement?
+```
+
+Where Close goes, from Last Photo's frame, or `nil` for the viewer's own places.
+
+## `PhotoViewerActions/detailsFocus`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor let detailsFocus: AccessibilityFocusState<Bool>.Binding?
+```
+
+VoiceOver focus on Photo Details, which the viewer sets when Photo Details closes on iPad
+(issue #140), or `nil`.
+
+## `PhotoViewerActions/init(arrangement:openPhoto:share:showsPhotosMessage:closePlacement:detailsFocus:showDetails:close:)`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor init(arrangement: Arrangement, openPhoto: (() -> Void)?, share: Share? = nil, showsPhotosMessage: Bool = false, closePlacement: ViewerClosePlacement? = nil, detailsFocus: AccessibilityFocusState<Bool>.Binding? = nil, showDetails: @escaping () -> Void, close: @escaping () -> Void)
 ```
 
 Creates the actions.
@@ -23343,6 +23548,9 @@ Creates the actions.
   - arrangement: Where the actions are drawn.
   - openPhoto: Opens Photos, or `nil` to leave Open in Photos out.
   - share: Share… for the photo shown, or `nil` to leave it out.
+  - showsPhotosMessage: Whether "Photos couldn't be opened." shows. Defaults to `false`.
+  - closePlacement: Where Close goes, or `nil` for the viewer's own places.
+  - detailsFocus: VoiceOver focus on Photo Details, or `nil` when nothing sets it.
   - showDetails: Opens Photo Details for the photo shown.
   - close: Closes the viewer.
 
@@ -23375,6 +23583,16 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 ```
 
 Opens Photo Details for the photo shown.
+
+## `PhotoViewerActions/showsPhotosMessage`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor let showsPhotosMessage: Bool
+```
+
+Whether "Photos couldn't be opened." shows above the actions (issue #148).
 
 ## `PhotoViewerCaption`
 
@@ -23642,6 +23860,25 @@ The caption: the position (with more than one photo), the lens and the time, suc
   - photos: The session's photos, oldest first.
 - Returns: The caption.
 
+## `PhotoViewerFacts/closesOnRelease(translation:predictedEnd:pageHeight:isZoomed:)`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor static func closesOnRelease(translation: CGSize, predictedEnd: CGSize, pageHeight: CGFloat, isZoomed: Bool) -> Bool
+```
+
+Whether releasing a swipe closes the viewer: a drag down on a photo at fit, released past a
+third of the page's height by its travel or by where it was heading (issue #196). A drag
+that is canceled is never released, so it never closes the viewer.
+
+- Parameters:
+  - translation: The drag's travel on the screen at release, in points.
+  - predictedEnd: Where the drag was heading at release (`DragGesture.Value.predictedEndTranslation`).
+  - pageHeight: The page's height, in points.
+  - isZoomed: Whether the photo is zoomed in.
+- Returns: `true` to close the viewer.
+
 ## `PhotoViewerFacts/decodeSide(preview:page:displayScale:)`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
@@ -23694,6 +23931,30 @@ iPhone page it holds 4 to 8 MB.
   - displayScale: The screen's pixels per point.
   - isZoomed: Whether the page shown is zoomed past fit.
 - Returns: What to decode, the page shown first.
+
+## `PhotoViewerFacts/dismissOffset(translation:isZoomed:layout:reduceMotion:)`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor static func dismissOffset(translation: CGSize, isZoomed: Bool, layout: CameraLayout, reduceMotion: Bool) -> CGFloat
+```
+
+How far a swipe down moves the viewer, in points (issue #196; docs/design/release-1.1.md,
+17.1): the viewer is away from its place only while a release there would close it.
+
+A pure function of the drag in progress: its downward travel while the photo is at fit and
+the drag is more down than sideways; zero in every other case: no drag, a drag that has
+turned sideways or upward, a zoomed photo, the scrolling arrangement, and Reduce Motion,
+where the viewer never follows the finger. The dimming is worked out from the same value.
+
+- Parameters:
+  - translation: The drag's travel on the screen, in points; zero when no drag is in
+    progress, or when it ended or was canceled.
+  - isZoomed: Whether the photo is zoomed in.
+  - layout: The viewer's arrangement.
+  - reduceMotion: Whether Reduce Motion is on.
+- Returns: The offset, in points, zero or more.
 
 ## `PhotoViewerFacts/fallbackSide(thumbnailLongestSide:)`
 
@@ -23953,6 +24214,23 @@ The time the photo was taken, in the system's short time style, such as "2:41 PM
 
 - Parameter date: When the shutter took the photo.
 - Returns: The time.
+
+## `PhotoViewerFacts/turnsAwayFromDown(from:to:)`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor static func turnsAwayFromDown(from previous: CGSize, to next: CGSize) -> Bool
+```
+
+Whether a drag in progress has just turned from down to sideways or upward, so the viewer
+returns to its place with the return motion and not in one step (issue #196;
+docs/design/release-1.1.md, 17.1, "A drag that turns sideways").
+
+- Parameters:
+  - previous: The drag's travel before this change, in points; zero before the drag.
+  - next: The drag's travel now, in points.
+- Returns: `true` when the drag was more down than sideways and no longer is.
 
 ## `PhotoViewerFallback`
 
@@ -24314,12 +24592,22 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 Closes the viewer.
 
-## `PhotoViewerScreen/init(model:openPhoto:close:)`
+## `PhotoViewerScreen/dragSimulation`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 ```swift
-@MainActor init(model: CameraModel, openPhoto: (() -> Void)?, close: @escaping () -> Void)
+@MainActor let dragSimulation: ViewerDragSimulation?
+```
+
+The drags the UI tests simulate, or `nil` (issue #196).
+
+## `PhotoViewerScreen/init(model:openPhoto:lastPhotoFrame:showsPhotosMessage:dragSimulation:close:)`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor init(model: CameraModel, openPhoto: (() -> Void)?, lastPhotoFrame: LastPhotoFrameHolder = LastPhotoFrameHolder(), showsPhotosMessage: Bool = false, dragSimulation: ViewerDragSimulation? = nil, close: @escaping () -> Void)
 ```
 
 Creates the viewer, on the newest photo.
@@ -24327,7 +24615,22 @@ Creates the viewer, on the newest photo.
 - Parameters:
   - model: The camera model.
   - openPhoto: Opens Photos, or `nil`.
+  - lastPhotoFrame: Last Photo's frame on the camera, in the window's coordinates. Defaults
+    to none.
+  - showsPhotosMessage: Whether "Photos couldn't be opened." shows. Defaults to `false`.
+  - dragSimulation: The drags the UI tests simulate, or `nil`.
   - close: Closes the viewer.
+
+## `PhotoViewerScreen/lastPhotoFrame`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor let lastPhotoFrame: LastPhotoFrameHolder
+```
+
+Last Photo's frame on the camera, in the window's coordinates, where Close goes (issue
+#143); its frame is `nil` before it is known.
 
 ## `PhotoViewerScreen/model`
 
@@ -24359,6 +24662,16 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 The scale the viewer grows from as it opens, and shrinks to as it closes, without Reduce
 Motion: a short zoom from the camera's place, about the system zoom transition's feel.
+
+## `PhotoViewerScreen/showsPhotosMessage`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor let showsPhotosMessage: Bool
+```
+
+Whether "Photos couldn't be opened." shows above the actions (issue #148).
 
 ## `PhotoViewerStatus`
 
@@ -24800,6 +25113,107 @@ kept inside the picture's edges.
   - fitted: The picture's fitted size, in points.
   - maximum: The zoom limit.
 - Returns: The new zoom.
+
+## `PhotosNotOpenedMessage`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor struct PhotosNotOpenedMessage
+```
+
+"Photos couldn't be opened." with the warning symbol, after iOS answered that Photos did not
+open (issue #148; docs/design/release-1.1.md, section 21, string 148).
+
+On the camera it is the banner of the "Not saved" messages (``FailureBanner``), in its place
+and style, with only Dismiss; in the viewer it is one line above the actions, in the same
+warning style. It doesn't leave on a timer (`PhotosOpenStatus`). The symbol and the words
+carry it, not the color. Its one announcement is made when iOS answers (``PhotoViewerCover``);
+after that it is a static text element read before the actions.
+
+## `PhotosNotOpenedMessage/Placement`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+enum Placement
+```
+
+Where it shows.
+
+## `PhotosNotOpenedMessage/Placement/cameraBanner`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+case cameraBanner
+```
+
+The camera's banner, on the picture's upper edge, with Dismiss.
+
+## `PhotosNotOpenedMessage/Placement/viewerLine`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+case viewerLine
+```
+
+The viewer's line above its actions.
+
+## `PhotosNotOpenedMessage/body`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The message.
+
+## `PhotosNotOpenedMessage/dismiss`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor let dismiss: () -> Void
+```
+
+Hides the camera's banner; unused in the viewer.
+
+## `PhotosNotOpenedMessage/init(placement:dismiss:)`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor init(placement: Placement, dismiss: @escaping () -> Void = {})
+```
+
+Creates the message.
+
+- Parameters:
+  - placement: Where it shows.
+  - dismiss: Hides the camera's banner. Defaults to nothing, for the viewer.
+
+## `PhotosNotOpenedMessage/placement`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor let placement: Placement
+```
+
+Where it shows.
+
+## `PhotosNotOpenedMessage/text`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor static var text: String { get }
+```
+
+"Photos couldn't be opened." (string 148).
 
 ## `PictureDimming`
 
@@ -35443,7 +35857,7 @@ internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
 @MainActor var body: some View { get }
 ```
 
-The slot.
+The slot, with its frame for the viewer's Close (issue #143).
 
 ## `ThumbnailSlot/image`
 
@@ -36324,6 +36738,88 @@ the system's.
 - Parameters:
   - appearance: The screen's appearance.
   - isNightMode: Whether night mode is on.
+
+## `ViewerClosePlacement`
+
+internal, declared in `Sources/NopeUI/CameraLayout.swift`
+
+```swift
+enum ViewerClosePlacement
+```
+
+Where the Last Photo viewer puts Close (``CameraLayout/viewerClosePlacement(lastPhoto:in:layout:isRightToLeft:)``).
+
+## `ViewerClosePlacement/column(width:closeTop:)`
+
+internal, declared in `Sources/NopeUI/CameraLayout.swift`
+
+```swift
+case column(width: CGFloat, closeTop: CGFloat)
+```
+
+The trailing column: this wide, with Close's top edge this far below the top of the safe
+area. In points.
+
+## `ViewerClosePlacement/stacked(leadingInset:rowHeight:)`
+
+internal, declared in `Sources/NopeUI/CameraLayout.swift`
+
+```swift
+case stacked(leadingInset: CGFloat, rowHeight: CGFloat)
+```
+
+The stacked row: Close this far from the leading edge, in a row this tall at the bottom of
+the safe area, centered on Close. In points.
+
+## `ViewerDragSimulation`
+
+public, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+struct ViewerDragSimulation
+```
+
+The drags the UI tests simulate in the Last Photo viewer, set only by the app's Debug builds
+(`-NopeSimulatedZoomDuringDrag`, `-NopeSimulatedDragCancel`; issue #196). XCTest can't put a
+second finger down during a drag, nor make the system take a touch away, so these do what
+those do once a swipe down has traveled far enough. They simulate a condition; they turn no
+feature on or off.
+
+## `ViewerDragSimulation/cancelAfter`
+
+public, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+let cancelAfter: CGFloat?
+```
+
+The downward travel, in points, at which the swipe down is turned off until the finger
+lifts, as when the system takes the touch; `nil` for none.
+
+## `ViewerDragSimulation/init(zoomAfter:cancelAfter:)`
+
+public, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+init(zoomAfter: CGFloat?, cancelAfter: CGFloat?)
+```
+
+Creates a simulation.
+
+- Parameters:
+  - zoomAfter: The travel, in points, at which the photo zooms in, or `nil`.
+  - cancelAfter: The travel, in points, at which the swipe down is turned off, or `nil`.
+
+## `ViewerDragSimulation/zoomAfter`
+
+public, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+let zoomAfter: CGFloat?
+```
+
+The downward travel, in points, at which the photo zooms to its limit, as a pinch with a
+second finger does; `nil` for none.
 
 ## `ViewfinderAnchors`
 

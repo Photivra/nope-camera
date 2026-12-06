@@ -346,7 +346,7 @@ extension EnvironmentValues {
 ///
 /// On the camera it is the banner of the "Not saved" messages (``FailureBanner``), in its place
 /// and style, with only Dismiss; in the viewer it is one line above the actions, in the same
-/// warning style. It doesn't leave on a timer (``PhotosOpenStatus``). The symbol and the words
+/// warning style. It doesn't leave on a timer (`PhotosOpenStatus`). The symbol and the words
 /// carry it, not the color. Its one announcement is made when iOS answers (``PhotoViewerCover``);
 /// after that it is a static text element read before the actions.
 struct PhotosNotOpenedMessage: View {
