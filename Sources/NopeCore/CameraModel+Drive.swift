@@ -423,7 +423,12 @@ extension CameraModel {
         func reasonToStop(notYetSaved: Int) -> BurstEnd? {
             stopReason(tracker, bytesPerPhoto: bytesPerPhoto, stopsOnLowBattery: stopsOnLowBattery, notYetSaved: notYetSaved)
         }
-        var run = FrameRun(saver: saver, settings: settings, lens: lens)
+        // A burst's frames get screen-size previews and its last frame a full-size one
+        // (BurstPreviewSize); an astro series keeps the full size for every frame.
+        let isBurst = tracker is DriveModel
+        var run = FrameRun(
+            saver: saver, settings: settings, lens: lens,
+            previewPixelSize: isBurst ? BurstPreviewSize.frame(screenLongSide: screenPixelSize) : BurstPreviewSize.lastFrame)
         var queue = CaptureQueue(limit: limit, minimumInterval: minimumInterval, pausesWithCamera: pausesWithCamera)
         var end = endAtLimit
         var next: CaptureAttempt?
@@ -501,7 +506,8 @@ extension CameraModel {
                 tracker.recordTaken()
                 run.save(photo, captureDuration: now() - attempt.start, takenAt: attempt.takenAt, model: self)
                 let depth = SaveBufferPolicy.depth(
-                    frameBytes: Self.bufferBytes(of: photo), physicalMemory: physicalMemory,
+                    frameBytes: Self.bufferBytes(of: photo, previewLongestSide: saver.makesPreviews ? run.previewPixelSize : nil),
+                    physicalMemory: physicalMemory,
                     isMemoryLow: saveQueue.isMemoryLow)
                 // Saves that have ended are recorded at once, so the saved count moves and a
                 // failed save stops the run; when the buffer is full, the run waits for the
@@ -524,16 +530,39 @@ extension CameraModel {
         }
         deviceStatus.refresh()
         finishRun(saved: run.saved, end: end, failure: run.failure, tracker: tracker)
+        await giveLastFrameAFullSizePreview(&run)
         return true
     }
 
-    /// The memory a frame holds while it waits to be saved (``SaveBufferPolicy``): its file and
-    /// its reference RAW data, when it has any.
+    /// The memory a frame holds while it waits to be saved (``SaveBufferPolicy``): its file, its
+    /// reference RAW data when it has any, and its preview while it is made
+    /// (``BurstPreviewSize/bytes(longestSide:)``).
     ///
-    /// - Parameter photo: The frame.
+    /// - Parameters:
+    ///   - photo: The frame.
+    ///   - previewLongestSide: The preview's longest side, or `nil` when no preview is made.
     /// - Returns: The bytes.
-    static func bufferBytes(of photo: CapturedPhoto) -> Int {
+    static func bufferBytes(of photo: CapturedPhoto, previewLongestSide: Int?) -> Int {
         photo.data.count + (photo.rawImageData?.count ?? 0)
+            + (previewLongestSide.map(BurstPreviewSize.bytes(longestSide:)) ?? 0)
+    }
+
+    /// Replaces the screen-size preview of a burst's last saved frame with a full-size one
+    /// (``BurstPreviewSize/lastFrame``), made off the main actor from the frame's saved files,
+    /// which the run kept for this; then lets the files go. Nothing happens when the frame has
+    /// no preview (made in the background, or released) or already has the full size.
+    ///
+    /// - Parameter run: The run, after its last save.
+    private func giveLastFrameAFullSizePreview(_ run: inout FrameRun) async {
+        defer { run.newest = nil }
+        guard let newest = run.newest, sessionPhotos.newest?.preview != nil, let id = sessionPhotos.newest?.id
+        else { return }
+        let saver = run.saver
+        let preview = await Task.detached {
+            saver.preview(of: newest, maximumPixelSize: BurstPreviewSize.lastFrame)
+        }.value
+        guard let preview, isInForeground else { return }
+        sessionPhotos.replacePreview(of: id, with: preview)
     }
 
     /// Waits for the oldest waiting frame's save and records it.
@@ -544,7 +573,7 @@ extension CameraModel {
     /// - Returns: `false` when the save failed: the run stops, keeping the first failure.
     private func collectOldest(_ run: inout FrameRun, tracker: any FrameRunTracking) async -> Bool {
         let oldest = run.waiting.removeFirst()
-        guard let error = await collect(oldest, into: &run.saved, tracker: tracker) else { return true }
+        guard let error = await collect(oldest, into: &run, tracker: tracker) else { return true }
         run.failure = run.failure ?? error
         return false
     }
@@ -594,20 +623,24 @@ extension CameraModel {
         return deviceStatus.fits(bytes: bytesPerPhoto * Int64(notYetSaved + 1)) ? nil : .storageFull
     }
 
-    /// Waits for a frame's save and adds it to the saved frames and ``sessionPhotos``.
+    /// Waits for a frame's save and adds it to the run's saved frames and ``sessionPhotos``. The
+    /// run keeps the newest saved frame's files, for its full-size preview.
     ///
     /// - Parameters:
     ///   - frame: The frame's save, lens and time.
-    ///   - saved: The frames saved so far.
+    ///   - run: The run.
     ///   - tracker: The run's progress.
     /// - Returns: The error when the save failed, otherwise `nil`.
     private func collect(
-        _ frame: PendingFrame, into saved: inout [SavedPhoto], tracker: any FrameRunTracking
+        _ frame: PendingFrame, into run: inout FrameRun, tracker: any FrameRunTracking
     ) async -> CaptureError? {
         switch await frame.save.value {
         case .success(let result):
-            keepInSession(result, lens: frame.lens, takenAt: frame.takenAt, previewWasSkipped: !frame.makesPreview)
-            saved.append(result.saved)
+            keepInSession(
+                (result.saved, result.preview), lens: frame.lens, takenAt: frame.takenAt,
+                previewWasSkipped: !frame.makesPreview)
+            if run.keepsNewestFiles { run.newest = result.files }
+            run.saved.append(result.saved)
             tracker.recordSaved()
             return nil
         case .failure(let error):
@@ -640,23 +673,29 @@ extension CameraModel {
     ///   - settings: The settings the burst is taken with.
     ///   - captureDuration: How long the camera took to return the frame.
     ///   - distortionCorrection: The lens's distortion correction, for the details.
-    ///   - makesPreview: Whether to make the screen-size preview: not while the app is in the
-    ///     background (issue #104).
-    /// - Returns: The saved photo and its preview, or the error.
+    ///   - makesPreview: Whether to make the preview: not while the app is in the background
+    ///     (issue #104).
+    ///   - previewPixelSize: The preview's longest side, in pixels (``BurstPreviewSize``).
+    /// - Returns: The saved photo, its preview and its saved files, or the error.
     nonisolated static func saveResult(
         _ photo: CapturedPhoto, saver: PhotoSaver, settings: SaveSettings, captureDuration: Duration,
-        distortionCorrection: DistortionCorrection?, makesPreview: Bool = true
-    ) async -> Result<(saved: SavedPhoto, preview: PhotoPreview?), CaptureError> {
+        distortionCorrection: DistortionCorrection?, makesPreview: Bool = true,
+        previewPixelSize: Int = SessionPhotos.previewMaximumPixelSize
+    ) async -> FrameSaveResult {
         do {
             let result = try await saver.saveReturningFiles(
                 photo, settings: settings, captureDuration: captureDuration,
-                distortionCorrection: distortionCorrection, makesPreview: makesPreview)
-            return .success((result.saved, result.preview))
+                distortionCorrection: distortionCorrection, makesPreview: makesPreview,
+                previewPixelSize: previewPixelSize)
+            return .success((result.saved, result.preview, result.files))
         } catch {
             return .failure(error)
         }
     }
 }
+
+/// A frame's save: the saved photo, its preview and its saved files, or the error.
+typealias FrameSaveResult = Result<(saved: SavedPhoto, preview: PhotoPreview?, files: [PhotoFile]), CaptureError>
 
 /// The frames of one run that are taken and not yet recorded as saved, with the run's save
 /// pipeline: ``CameraModel`` saves them one at a time, in the order taken.
@@ -679,8 +718,15 @@ struct FrameRun {
     /// The first frame's error, or `nil`.
     var failure: CaptureError?
 
+    /// The longest side of each frame's preview, in pixels (``BurstPreviewSize``).
+    let previewPixelSize: Int
+
+    /// The newest saved frame's files, kept while its previews are smaller than the full size,
+    /// for the last frame's full-size preview; `nil` otherwise.
+    var newest: [PhotoFile]?
+
     /// The newest save, which the next one waits for, so saves run one at a time in order.
-    private var lastSave: Task<Result<(saved: SavedPhoto, preview: PhotoPreview?), CaptureError>, Never>?
+    private var lastSave: Task<FrameSaveResult, Never>?
 
     /// Creates a run's record.
     ///
@@ -688,11 +734,20 @@ struct FrameRun {
     ///   - saver: The save pipeline.
     ///   - settings: The settings the run is taken with.
     ///   - lens: The lens the run is taken with.
-    init(saver: PhotoSaver, settings: SaveSettings, lens: Lens) {
+    ///   - previewPixelSize: The longest side of each frame's preview, in pixels.
+    init(
+        saver: PhotoSaver, settings: SaveSettings, lens: Lens,
+        previewPixelSize: Int = SessionPhotos.previewMaximumPixelSize
+    ) {
         self.saver = saver
         self.settings = settings
         self.lens = lens
+        self.previewPixelSize = previewPixelSize
     }
+
+    /// Whether the run keeps its newest saved frame's files: while its previews are smaller
+    /// than the full size, so the last frame can get a full-size one.
+    var keepsNewestFiles: Bool { previewPixelSize < BurstPreviewSize.lastFrame }
 
     /// Starts a frame's save after the save before it, and adds the frame to ``waiting``.
     ///
@@ -708,12 +763,14 @@ struct FrameRun {
         let makesPreview = model.isInForeground
         let saver = saver
         let settings = settings
+        let previewPixelSize = previewPixelSize
         let ended = SaveEnded()
         let save = Task { @MainActor in
             _ = await previous?.value
             let result = await CameraModel.saveResult(
                 photo, saver: saver, settings: settings, captureDuration: captureDuration,
-                distortionCorrection: distortionCorrection, makesPreview: makesPreview)
+                distortionCorrection: distortionCorrection, makesPreview: makesPreview,
+                previewPixelSize: previewPixelSize)
             ended.value = true
             return result
         }
@@ -726,7 +783,7 @@ struct FrameRun {
 /// about it.
 struct PendingFrame {
     /// The save, which returns the saved photo and its preview, or the error.
-    let save: Task<Result<(saved: SavedPhoto, preview: PhotoPreview?), CaptureError>, Never>
+    let save: Task<FrameSaveResult, Never>
     /// The lens the frame was taken with.
     let lens: Lens
     /// When the shutter took the frame.
@@ -746,7 +803,7 @@ struct PendingFrame {
     ///   - makesPreview: Whether the save makes a preview.
     ///   - ended: Set when the save has ended.
     init(
-        save: Task<Result<(saved: SavedPhoto, preview: PhotoPreview?), CaptureError>, Never>, lens: Lens, takenAt: Date,
+        save: Task<FrameSaveResult, Never>, lens: Lens, takenAt: Date,
         makesPreview: Bool, ended: SaveEnded
     ) {
         self.save = save

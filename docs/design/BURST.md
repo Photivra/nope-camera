@@ -400,10 +400,15 @@ quote no rate (section 2).
   frame counts as saved, and as signed, only when its own save has ended with its signature
   written; a failed signature is only that frame's result; the burst ends only when every frame's
   save has ended. A failed save stops the burst, and every frame already taken is still saved.
-- **Previews (part 4, #104).** No screen-size preview is made while the app is not in the
-  foreground. The owner's decision of 2026-12-05 (each burst frame a screen-size preview, the last
-  frame a full-size one of up to 3072 pixels) is not built in this part; see
-  `docs/plans/notes-1.1/CP.md`.
+- **Previews (part 4, #104).** By the owner's decision of 2026-12-05, each burst frame gets a
+  screen-size preview for the Last Photo viewer, and the last frame a full-size one of up to 3072
+  pixels, as a single photo does. "Screen-size" means the device screen's long side in pixels
+  (`UIScreen.nativeBounds`, its pixels in portrait), never more than 3072
+  (`BurstPreviewSize`). The last frame's full-size preview is made from its saved files once the
+  burst has ended, and replaces its screen-size one; if it can't be made, the screen-size one
+  stays. Each frame's preview counts in the buffer's share of memory, at its decoded size (4
+  bytes per pixel, 4:3). No preview is made while the app is not in the foreground, and an astro
+  series keeps full-size previews.
 
 ### Measurements (device check 28)
 

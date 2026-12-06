@@ -302,6 +302,11 @@ public final class CameraModel {
     /// (``SaveBufferPolicy``). `ProcessInfo.physicalMemory` unless a test sets another.
     @ObservationIgnored var physicalMemory: UInt64 = ProcessInfo.processInfo.physicalMemory
 
+    /// The device screen's long side, in pixels (`UIScreen.nativeBounds`), which the app sets: a
+    /// burst's frames get previews of this size (``BurstPreviewSize``). `nil` until set: every
+    /// frame then gets the full size.
+    @ObservationIgnored public var screenPixelSize: Int?
+
     /// Creates a model in the ``CameraState/starting`` state.
     ///
     /// - Parameters:

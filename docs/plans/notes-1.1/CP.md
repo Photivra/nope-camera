@@ -264,6 +264,17 @@ From `int-1.1.0` at 70ea1f16. Items 1 to 5 and 7 to 10 of "What waits" are built
   Simulator, so it is device check 28 (`docs/TESTING.md`). `LiveViewModel.setResting` stops the
   analysis in the background, in Compare and while paused. `SimulatedCaptureBackend` needed no
   change: the model tests use their own fake.
+- **Burst preview sizes (part 4, second half; integrator's follow-up).** "Screen-size" is the
+  device screen's long side in pixels (`UIScreen.nativeBounds`), a technical definition of the
+  owner's decision of 2026-12-05. `NopeCore/BurstPreviewSize.swift`: each frame's size (that long
+  side, at most 3072; 3072 when unknown), the last frame's (3072), and a preview's decoded bytes,
+  which `bufferBytes(of:previewLongestSide:)` counts in the 1/16-of-memory cap.
+  `PhotoPreviewing.preview(of:maximumPixelSize:)` (the old `preview(of:)` is an extension at
+  3072); `PhotoSaver.saveReturningFiles(previewPixelSize:)` and `preview(of:maximumPixelSize:)`;
+  `FrameRun` keeps the newest frame's files while its previews are smaller, and after the burst
+  `giveLastFrameAFullSizePreview` makes the last frame's 3072 preview off the main actor
+  (`SessionPhotos.replacePreview(of:with:)`). The app sets `CameraModel.screenPixelSize` from
+  `App/NopeApp/Camera/ScreenPixelSize.swift`. Astro series keep 3072 previews.
 - **Fixture test (item 9).** `CaptureQueueTests.everyFrameKeepsItsRAWBytesAndTags`.
 - **Documents (item 10).** `docs/design/BURST.md`, section 9; new `docs/POWER.md` (in `llms.txt`);
   `docs/TESTING.md`, "Capture timing"; `CHANGELOG.md`.
@@ -279,13 +290,11 @@ From `int-1.1.0` at 70ea1f16. Items 1 to 5 and 7 to 10 of "What waits" are built
 
 ### Not built
 
-- **Item 6, the Save, Sign and Read-back signposts.** They need an `OSSignposter` in the App target
-  passed in through `NopeApp.swift`, which groups O and SE are changing now. For the integrator or
-  a later part: a `CaptureTimingMarks` protocol in `NopeCore`, the App's implementation, three
-  rows in `docs/TESTING.md`, "Capture timing".
-- **Part 4, second half: the owner's decision of 2026-12-05** (each burst frame a screen-size
-  preview, the last frame a full-size one of up to 3072 px). The previewer makes one size for every
-  photo, and "screen-size" isn't defined in the code. A question in the report.
+- **Item 6, the Save, Sign and Read-back signposts.** Accepted as an integrator hand-off, for after
+  O and SE merge. They need an `OSSignposter` in the App target passed in through `NopeApp.swift`,
+  which groups O and SE are changing now. For the integrator or a later part: a
+  `CaptureTimingMarks` protocol in `NopeCore`, the App's implementation, three rows in
+  `docs/TESTING.md`, "Capture timing".
 
 ### For the integrator
 
@@ -298,6 +307,10 @@ Lines in files outside the group's list:
 - `HonestyScreen.swift`: entries 290 (after "Before an App Gets the RAW") and 291 (after "Keep
   Screen On").
 - `CameraScreen.swift`: one line, `.cameraIdlePause(model)`.
+- `NopeApp.swift` (O, SE): one `.task` that sets `model.screenPixelSize`.
+- `App/NopeApp/DebugTools/PreviewCost.swift`, `SimulatedSaving.swift`: the previewers take
+  `maximumPixelSize`. `Sources/NopeDevelop/ImageIOPreviewer.swift`: the same, capped at its own
+  size.
 - `WatchCommandServer.swift`, `CameraModel+Shortcuts.swift`: resume before a request.
 - `App/NopeApp/DebugTools/SimulatedShortcut.swift`: `-NopeSimulatedShortcutAfter <seconds>`
   delays the simulated request (Debug only).

@@ -59,6 +59,29 @@ actor PacedBackend: CaptureBackend {
     }
 }
 
+/// Makes a preview of exactly the size asked for (4:3), recording each size, and none at a
+/// size it is told fails at.
+final class SizingPreviewer: PhotoPreviewing, @unchecked Sendable {
+    private let lock = NSLock()
+    private var made: [Int] = []
+    private let failsAt: Int?
+
+    init(failsAt: Int? = nil) {
+        self.failsAt = failsAt
+    }
+
+    /// The sizes asked for, in order.
+    var sizes: [Int] { lock.withLock { made } }
+
+    func preview(of file: PhotoFile, maximumPixelSize: Int) -> PhotoPreview? {
+        lock.withLock { made.append(maximumPixelSize) }
+        guard maximumPixelSize != failsAt else { return nil }
+        return PhotoPreview(width: maximumPixelSize, height: maximumPixelSize * 3 / 4, data: Data([1]))
+    }
+
+    func decode(_ preview: PhotoPreview, maximumPixelSize: Int?) -> PhotoThumbnail? { nil }
+}
+
 /// A signer that holds one call until ``open()`` and fails another, counting its calls.
 actor CountingSigner: PhotoSigning {
     let heldCall: Int?
@@ -157,8 +180,86 @@ struct CaptureQueueTests {
                 data: Data(count: 100), format: .bayerRAW(pixelFormat: "bgg4"), lensID: "wide",
                 dimensions: PhotoDimensions(width: 4, height: 3), exposureDuration: nil, iso: nil, rawImageData: raw)
         }
-        #expect(CameraModel.bufferBytes(of: photo(raw: Data(count: 40))) == 140)
-        #expect(CameraModel.bufferBytes(of: photo(raw: nil)) == 100)
+        #expect(CameraModel.bufferBytes(of: photo(raw: Data(count: 40)), previewLongestSide: nil) == 140)
+        #expect(CameraModel.bufferBytes(of: photo(raw: nil), previewLongestSide: nil) == 100)
+        // A 4 × 3 preview's pixels, 4 bytes each, while it is made.
+        #expect(CameraModel.bufferBytes(of: photo(raw: nil), previewLongestSide: 4) == 148)
+    }
+
+    // MARK: - Burst preview sizes
+
+    @Test func aFramesPreviewIsTheScreensLongSideAndTheLastFramesTheFullSize() {
+        #expect(BurstPreviewSize.lastFrame == 3072)
+        #expect(BurstPreviewSize.frame(screenLongSide: 2556) == 2556)
+        #expect(BurstPreviewSize.frame(screenLongSide: 4000) == 3072, "never more than the full size")
+        #expect(BurstPreviewSize.frame(screenLongSide: 0) == 1)
+        #expect(BurstPreviewSize.frame(screenLongSide: nil) == 3072, "the full size when the screen is unknown")
+        #expect(BurstPreviewSize.bytes(longestSide: 2556) == 2556 * 1917 * 4)
+    }
+
+    /// A burst with the screen's size: every frame's preview is screen-size, then the last
+    /// frame's is replaced by a full-size one, made from its saved files after the burst.
+    @Test func aBurstsFramesGetScreenSizePreviewsAndItsLastFrameAFullSizeOne() async {
+        let previewer = SizingPreviewer()
+        let model = await Self.previewModel(previewer)
+        model.screenPixelSize = 2556
+        await model.send(.drive(.startBurst))
+        let frames = DriveModel.maximumBurstFrames
+        #expect(model.drive.lastBurst?.saved == frames)
+        #expect(previewer.sizes == Array(repeating: 2556, count: frames) + [3072])
+        let kept = model.sessionPhotos.photos.compactMap(\.preview).map(\.longestSide)
+        #expect(kept == Array(repeating: 2556, count: SessionPhotos.maximumPreviews - 1) + [3072])
+    }
+
+    /// Without a screen size every frame gets the full size, and no second preview is made.
+    @Test func withoutAScreenSizeEveryFrameGetsTheFullSize() async {
+        let previewer = SizingPreviewer()
+        let model = await Self.previewModel(previewer)
+        await model.send(.drive(.startBurst))
+        #expect(previewer.sizes == Array(repeating: 3072, count: DriveModel.maximumBurstFrames))
+    }
+
+    /// When the last frame's full-size preview can't be made, its screen-size one stays.
+    @Test func aLastFrameWhoseFullSizePreviewFailsKeepsItsScreenSizeOne() async {
+        let previewer = SizingPreviewer(failsAt: 3072)
+        let model = await Self.previewModel(previewer)
+        model.screenPixelSize = 2556
+        await model.send(.drive(.startBurst))
+        #expect(previewer.sizes.last == 3072)
+        #expect(model.sessionPhotos.newest?.preview?.longestSide == 2556)
+    }
+
+    /// A save pipeline that makes no previews: none for the frames, none for the last.
+    @Test func aBurstWithPreviewsOffMakesNone() async {
+        let previewer = SizingPreviewer()
+        let saver = PhotoSaver(
+            developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0",
+            previewer: previewer, makesPreviews: false)
+        let model = CameraModel(backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: saver, sleep: { _ in })
+        await model.send(.start)
+        await model.send(.drive(.setMode(.burst)))
+        model.screenPixelSize = 2556
+        await model.send(.drive(.startBurst))
+        #expect(model.drive.lastBurst?.saved == DriveModel.maximumBurstFrames)
+        #expect(previewer.sizes.isEmpty)
+    }
+
+    /// The saver's preview of saved files: none without files.
+    @Test func noFilesMakeNoPreview() {
+        let saver = SessionPhotosTests.saver()
+        #expect(saver.preview(of: [], maximumPixelSize: 3072) == nil)
+        #expect(saver.preview(of: [PhotoFile(format: .heif, data: Data([1]))], maximumPixelSize: 3072) != nil)
+    }
+
+    /// A model in Burst whose saves make previews with the previewer.
+    static func previewModel(_ previewer: SizingPreviewer) async -> CameraModel {
+        let saver = PhotoSaver(
+            developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0",
+            previewer: previewer)
+        let model = CameraModel(backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: saver, sleep: { _ in })
+        await model.send(.start)
+        await model.send(.drive(.setMode(.burst)))
+        return model
     }
 
     // MARK: - Overlapping requests
@@ -438,9 +539,10 @@ struct CaptureQueueTests {
         await model.send(.start)
         await model.send(.drive(.setMode(.burst)))
         await model.send(.setInForeground(false))
+        model.screenPixelSize = 2556
         await model.send(.drive(.startBurst))
         #expect(model.drive.lastBurst?.saved == DriveModel.maximumBurstFrames)
-        #expect(previewer.requested.isEmpty)
+        #expect(previewer.requested.isEmpty, "no frame's preview and no last full-size one")
         #expect(model.sessionPhotos.photos.allSatisfy { $0.preview == nil && $0.previewWasReleased })
     }
 }
