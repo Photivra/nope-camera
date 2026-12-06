@@ -117,7 +117,9 @@ struct IdleRulesTests {
         await setup.advance(by: 1)
         await waitUntil { setup.model.sessionStatus == .pausedWhileIdle }
         #expect(setup.model.sessionStatus == .pausedWhileIdle)
-        #expect(await setup.backend.stops == 1)
+        // The status changes before the session stops and the analysis rests, so wait for both.
+        #expect(await waitUntilAsync { await setup.backend.stops == 1 })
+        await waitUntil { setup.model.live.isResting }
         #expect(setup.model.live.isResting)
         await setup.end()
     }
