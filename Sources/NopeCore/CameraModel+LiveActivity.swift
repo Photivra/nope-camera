@@ -26,9 +26,12 @@ extension CameraModel {
     ///   - isInForeground: Whether the app is in the foreground.
     ///   - now: The wall clock's date now, which the dates of a countdown's end and a timed
     ///     series' time are counted from; the time left is measured on ``clock``.
+    ///   - isCountdownToBurst: Whether the self-timer counts down before a burst the Apple Watch
+    ///     started (``WatchBurstGuard/isCountingDownToBurst``), so the countdown is the burst's
+    ///     ("Burst in"), not a photo's (issue #181).
     /// - Returns: The content, without night mode (the coordinator adds it).
     public func liveActivityContent(
-        continuing kind: LiveActivityContent.Kind?, isInForeground: Bool, now: Date
+        continuing kind: LiveActivityContent.Kind?, isInForeground: Bool, now: Date, isCountdownToBurst: Bool = false
     ) -> LiveActivityContent? {
         if let progress = manual.intervalProgress {
             return LiveActivityContent(
@@ -51,7 +54,10 @@ extension CameraModel {
         }
         if let deadline = drive.countdown.deadline {
             // A focus bracket's start delay is the bracket's own, so its Stop is offered then too.
-            let kind: LiveActivityContent.Kind = astro.isOn ? .astro : bracketing.isFocusOn ? .focusBracket : .timer
+            // The delay before a burst the watch started is the burst's: the activity stays the
+            // burst's when the burst begins, and never says a photo is coming.
+            let kind: LiveActivityContent.Kind =
+                astro.isOn ? .astro : bracketing.isFocusOn ? .focusBracket : isCountdownToBurst ? .burst : .timer
             let total = kind == .astro ? astro.frameCount : kind == .focusBracket ? bracketing.focus.frameCount : nil
             return LiveActivityContent(
                 kind: kind, phase: .countingDown, total: total,

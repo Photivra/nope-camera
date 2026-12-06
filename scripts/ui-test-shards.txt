@@ -651,3 +651,7 @@
 5 3 NopeAppUITests/testPinchRowAlignsWithTheChevrons 72e 58e
 1 1 NopeAppUITests/testSettingsRowsAlignRightToLeft 64e 68e
 2 4 NopeAppUITests/testShootingModesInNightModeIsAllRed 56e 56e
+2 4 NopeAppUITests/testPhotosCouldNotBeOpenedInsidePhotoDetails 149e 174e
+4 3 NopeAppUITests/testPhotosCouldNotBeOpenedInsidePhotoDetailsAtTheLargestTextSizeRightToLeft 95e 147e
+5 4 NopeAppUITests/testPhotosCouldNotBeOpenedInsidePhotoDetailsInNightModeIsRed 93e 144e
+1 3 NopeAppUITests/testAWatchBurstsDelayNamesTheBurstOnThePhone 50e 47e

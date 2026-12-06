@@ -19,7 +19,8 @@ public struct LiveActivityContent: Codable, Hashable, Sendable {
         case interval
         /// The astro helper's frames, and the countdown before them (issue #60).
         case astro
-        /// A burst (issue #46).
+        /// A burst (issue #46), and the countdown before one the Apple Watch started with a delay
+        /// (issue #181).
         case burst
         /// The self-timer and its photo (issue #39).
         case timer
@@ -185,7 +186,8 @@ public struct LiveActivityContent: Codable, Hashable, Sendable {
         let total = total ?? taken
         switch phase {
         case .countingDown:
-            return kind == .astro ? .astroStartsIn : .photoIn
+            // A burst counts down only before one the Apple Watch started (issue #181).
+            return kind == .astro ? .astroStartsIn : kind == .burst ? .burstIn : .photoIn
         case .running:
             switch kind {
             case .interval: return .photosTaken(taken: taken, total: total)
@@ -333,6 +335,9 @@ public enum LiveActivityStatusLine: Equatable, Sendable {
     case photoIn
     /// "Astro starts in" followed by the system's countdown.
     case astroStartsIn
+    /// "Burst in" followed by the system's countdown: the delay before a burst the Apple Watch
+    /// started (issue #181), as the camera's card says it.
+    case burstIn
     /// "Taking the photo…": the self-timer's photo is being taken.
     case takingPhoto
     /// "12 of 120 photos taken": an interval series runs.

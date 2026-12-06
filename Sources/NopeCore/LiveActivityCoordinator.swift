@@ -62,6 +62,12 @@ public final class LiveActivityCoordinator {
     /// Whether night mode is on, so the activity is red on black too.
     public var isNightMode = false
 
+    /// The app's guard of bursts the Apple Watch starts, or `nil` without one. It says when the
+    /// self-timer counts down before such a burst, so the activity says "Burst in" as the camera's
+    /// card does, not the self-timer's "Photo in" (issue #181). The app sets it before
+    /// ``observe(_:notifications:)``.
+    @ObservationIgnored public var watchBurstGuard: WatchBurstGuard?
+
     /// The content of the activity shown now, or `nil` when none is shown.
     @ObservationIgnored public private(set) var shown: LiveActivityContent?
 
@@ -197,7 +203,9 @@ public final class LiveActivityCoordinator {
         } else if leftScreenAt == nil {
             leftScreenAt = clock.now()
         }
-        var content = model.liveActivityContent(continuing: shown?.kind, isInForeground: isInForeground, now: clock.date())
+        var content = model.liveActivityContent(
+            continuing: shown?.kind, isInForeground: isInForeground, now: clock.date(),
+            isCountdownToBurst: watchBurstGuard?.isCountingDownToBurst == true)
         content?.isNightMode = isNightMode
         if content?.phase == .saving, backgroundTimeRanOut { content?.phase = .savingPaused }
         if content == nil { wasRefused = false }

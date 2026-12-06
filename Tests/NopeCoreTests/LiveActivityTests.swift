@@ -96,6 +96,8 @@ struct LiveActivityTests {
         let end = Date(timeIntervalSince1970: 5)
         #expect(Content(kind: .timer, phase: .countingDown, countdownEnd: end).statusLine == .photoIn)
         #expect(Content(kind: .astro, phase: .countingDown, total: 20).statusLine == .astroStartsIn)
+        // The delay before a burst the Apple Watch started names the burst (issue #181).
+        #expect(Content(kind: .burst, phase: .countingDown, countdownEnd: end).statusLine == .burstIn)
         #expect(Content(kind: .interval, phase: .running, taken: 3, total: 10).statusLine == .photosTaken(taken: 3, total: 10))
         #expect(Content(kind: .astro, phase: .running, taken: 3, total: 10).statusLine == .frame(number: 4, total: 10))
         #expect(Content(kind: .astro, phase: .running, taken: 10, total: 10).statusLine == .frame(number: 10, total: 10))
@@ -169,7 +171,13 @@ struct LiveActivityTests {
         #expect(
             model.liveActivityContent(continuing: nil, isInForeground: true, now: now)
                 == Content(kind: .timer, phase: .countingDown, countdownEnd: now.addingTimeInterval(3)))
+        // Before a burst the Apple Watch started, the countdown is the burst's (issue #181).
+        #expect(
+            model.liveActivityContent(continuing: nil, isInForeground: true, now: now, isCountdownToBurst: true)
+                == Content(kind: .burst, phase: .countingDown, countdownEnd: now.addingTimeInterval(3)))
         model.drive.countdown.cancel()
+        // Without a countdown the watch's burst has no content yet.
+        #expect(model.liveActivityContent(continuing: nil, isInForeground: true, now: now, isCountdownToBurst: true) == nil)
         model.captureStatus = .capturing
         #expect(model.isFinishingPhotos)
         #expect(model.liveActivityContent(continuing: nil, isInForeground: true, now: now) == nil)
@@ -190,6 +198,9 @@ struct LiveActivityTests {
         #expect(
             model.liveActivityContent(continuing: nil, isInForeground: true, now: now)
                 == Content(kind: .astro, phase: .countingDown, total: 20, countdownEnd: now.addingTimeInterval(10)))
+        // Astro's start delay stays Astro's.
+        #expect(
+            model.liveActivityContent(continuing: nil, isInForeground: true, now: now, isCountdownToBurst: true)?.kind == .astro)
         model.drive.countdown.cancel()
         model.astro.beginRun()
         model.astro.recordTaken()
