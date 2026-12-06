@@ -170,6 +170,23 @@ struct QuickPanelTests {
         #expect(QuickControlsText.spokenSaved(0) != QuickControlsText.spokenSaved(1))
     }
 
+    /// Q's rule (AGENTS.md; docs/plans/1.1.0.md, 3.16): tiles are fixed. The files that draw Q
+    /// and its tiles, the Appearance tile's included, use none of SwiftUI's edit, reorder,
+    /// long-press, drag or swipe actions.
+    @Test func quickMenuSourcesHaveNoEditReorderLongPressOrSwipeAction() throws {
+        let root = ManualCoverageTests.repositoryRoot
+        let forbidden = [
+            ".contextMenu", ".onLongPressGesture", "LongPressGesture(", ".swipeActions", ".onMove", ".onDelete", ".onDrag",
+            ".draggable", ".dropDestination", ".onDrop", "EditButton", ".editMode", "DragGesture(",
+        ]
+        for file in ["QuickPanel.swift", "QuickControls.swift", "ThemeTile.swift"] {
+            let source = try String(contentsOf: root.appending(path: "Sources/NopeUI/\(file)"), encoding: .utf8)
+            for call in forbidden {
+                #expect(!source.contains(call), "\(file) uses \(call)")
+            }
+        }
+    }
+
     @Test func appearanceTileIsLastAndShowsNoValue() throws {
         var context = RegistryTests.context(suite: "QuickPanelTests.appearance")
         #expect(QuickControls.appearance(context) == nil, "left out without the sheet: the Lock Screen camera")

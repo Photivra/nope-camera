@@ -78,9 +78,13 @@ struct AppearanceScreen: View {
                 if let pick = SimulatedColorPick.requested {
                     // UI tests only: XCTest can't drive the system's color picker, so this row
                     // stores a color through the same path as the picker (`pick(_:for:)`).
-                    Button(String(describing: pick.color)) { self.pick(NopeColor.swatch(pick.color), for: pick.role) }
-                        .accessibilityIdentifier("appearance.simulatedPick")
-                        .disabled(isNightMode)
+                    Button {
+                        self.pick(NopeColor.swatch(pick.color), for: pick.role)
+                    } label: {
+                        Text(verbatim: pick.color.description)
+                    }
+                    .accessibilityIdentifier("appearance.simulatedPick")
+                    .disabled(isNightMode)
                 }
                 #endif
             } header: {

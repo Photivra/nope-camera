@@ -45,6 +45,7 @@
 5 4 NopeAppUITests/testAstroFramesShowProgressAndStop 115 82
 1 3 NopeAppUITests/testAstroFromStrip 44e 44e
 6 4 NopeAppUITests/testAstroHelperIsRedOnBlackAndSetsUpTheFrames 108 95
+5 3 NopeAppUITests/testAThemeChosenInNightModeShowsWhenNightModeGoesOff 105e 105e
 1 5 NopeAppUITests/testBlankPictureAtTheLargestTextSize 30 32
 4 1 NopeAppUITests/testBlankPictureExplainsRestartingTheDevice 23 32
 2 2 NopeAppUITests/testBracketAtTheLargestTextSize 52e 59e
@@ -146,8 +147,9 @@
 2 2 NopeAppUITests/testHideTheControlsPageAtTheLargestTextSize 41e 44e
 5 2 NopeAppUITests/testHideTheControlsPageInNightMode 54e 55e
 5 2 NopeAppUITests/testHideTheControlsPageReadsInOrderAndOpensStartInCleanView 51e 49e
-2 4 NopeAppUITests/testHotPinkThemePassesTheAudits 63e 61e
+2 4 NopeAppUITests/testHotPinkThemePassesTheAudits 112e 112e
 4 1 NopeAppUITests/testLockScreenCameraTakesTheTheme 39e 38e
+5 3 NopeAppUITests/testNightModeOverAThemeEqualsNightModeOverStandard 126e 126e
 3 3 NopeAppUITests/testNightModeStaysRedInTheWhiteTheme 50e 53e
 2 3 NopeAppUITests/testNoPauseDuringABurstOrItsSaves 150e 150e
 2 3 NopeAppUITests/testNoPauseWhileAnAssistiveTechnologyRuns 50e 50e
@@ -156,6 +158,7 @@
 5 4 NopeAppUITests/testPresetsAndAppearanceTilesAddNoHeight 104e 125e
 4 3 NopeAppUITests/testPresetsSaveAndApplyTheLook 147e 148e
 1 3 NopeAppUITests/testPrivacyCoverStaysBlackInATheme 21e 23e
+5 2 NopeAppUITests/testQuickTilesStayFixedWhenHeldDraggedOrSwiped 70e 70e
 1 2 NopeAppUITests/testScrollingLayoutStillScrolls 36e 35e
 2 1 NopeAppUITests/testShortOrSidewaysDragBelowThePictureDoesNothing 30e 32e
 2 4 NopeAppUITests/testShowControlsIsReadableInEveryTheme 211e 217e
@@ -482,6 +485,8 @@
 5 2 NopeAppUITests/testTheHintStaysUntilCloseOrTheNextAction 60e 62e
 6 3 NopeAppUITests/testTheLargestLiveActivityRowIsNoTallerThanBefore 16e 16e
 6 1 NopeAppUITests/testTheLiveActivityStopButtonIsACapsuleTarget 45e 45e
+3 4 NopeAppUITests/testThemesAreMeasuredOnEveryScreenFirstFour 444e 444e
+6 1 NopeAppUITests/testThemesAreMeasuredOnEveryScreenLastFour 444e 444e
 3 5 NopeAppUITests/testTheNextPhotoIsTakenWhileTheLastSaves 59e 59e
 4 4 NopeAppUITests/testTheNotSavedSpotInNightModeIsAllRed 38e 39e
 4 4 NopeAppUITests/testTheRefusalCardClosesUntilTheNextRefusal 16e 26e
@@ -522,6 +527,7 @@
 3 4 NopeAppUITests/testViewfinderStaysInsideTheScrollingLayout 30 28
 4 2 NopeAppUITests/testViewfinderStillReplacesTheSimulatedPicture 42e 42e
 2 5 NopeAppUITests/testWarningChips 98e 100e
+4 2 NopeAppUITests/testWarningsAndStopAreFilledMarksOutsideStandard 549e 549e
 4 4 NopeAppUITests/testWarningsAtTheLargestTextSizeAndRightToLeft 30 36
 2 3 NopeAppUITests/testWhenMailDoesNotOpenTheAddressShowsUntilALaterTapOpensIt 126e 114e
 6 4 NopeAppUITests/testWhiteThemePassesTheAudits 75e 71e

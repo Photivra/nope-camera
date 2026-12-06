@@ -42,11 +42,17 @@ final class NopeAppUITests: XCTestCase {
     /// Sets the system's light or dark setting, if it differs, and waits up to five seconds until
     /// the device reports it; tearDown restores light.
     ///
+    /// A change that takes XCTest's own two seconds is recorded (``StuckAppearance``): that is
+    /// how a Simulator that no longer passes the setting to running apps showed, and the
+    /// appearance assertions then say so.
+    ///
     /// - Parameter appearance: The setting.
     @MainActor
     func useAppearance(_ appearance: XCUIDevice.Appearance, file: StaticString = #filePath, line: UInt = #line) {
         guard XCUIDevice.shared.appearance != appearance else { return }
+        let start = ContinuousClock.now
         XCUIDevice.shared.appearance = appearance
+        if ContinuousClock.now - start >= StuckAppearance.limit { StuckAppearance.wasSeen = true }
         waitUntil(timeout: .seconds(5)) { XCUIDevice.shared.appearance == appearance }
         XCTAssertEqual(XCUIDevice.shared.appearance, appearance, "the device's light or dark setting didn't change", file: file, line: line)
     }

@@ -1,8 +1,8 @@
 import XCTest
 
 /// UI tests for the themes drawn across the app (issue #138; docs/design/release-1.1.md, 13.5
-/// to 13.9): the camera, Q and Settings pass the contrast audit in the lightest, the most
-/// saturated and a custom theme; Night Mode stays red on black in a light theme; and the Lock
+/// to 13.9): the camera, Q, Settings and the viewer pass the accessibility audit in the lightest
+/// and the most saturated theme; Night Mode stays red on black in a light theme; and the Lock
 /// Screen camera takes the theme of its settings copy.
 ///
 /// A theme is set with a launch argument here, as the stored value the Lock Screen camera's copy
@@ -53,7 +53,8 @@ extension NopeAppUITests {
         return total > 0 ? Double(close) / Double(total) : -1
     }
 
-    /// Audits the camera, Q and Settings in the theme the app was launched with.
+    /// Audits the camera, Q, Settings, What's in This Photo and the viewer in the theme the app
+    /// was launched with.
     @MainActor
     func auditThemedScreens(_ app: XCUIApplication, _ name: String) throws {
         XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
@@ -66,6 +67,17 @@ extension NopeAppUITests {
         openSettings(app)
         attachQuickScreenshot("Settings, \(name)")
         try audit(app, checksDynamicType: false)
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
+        // What's in This Photo, then the viewer under it.
+        openPhotoDetails(app)
+        attachQuickScreenshot("What's in This Photo, \(name)")
+        try audit(app, checksDynamicType: false)
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 5))
+        settle()
+        attachQuickScreenshot("Viewer, \(name)")
+        try audit(app)
     }
 
     @MainActor
@@ -138,5 +150,7 @@ extension NopeAppUITests {
         XCTAssertGreaterThan(share(app, of: (255, 255, 255), in: band), 0.5, "the Lock Screen camera is White")
         XCTAssertLessThan(share(app, of: (0, 0, 0), in: band), 0.05, "no black band")
         try audit(app)
+        // Q's Appearance and Presets tiles are left out in the capture extension, which has no
+        // presets; this simulated launch keeps the app's. QuickPanelTests has that rule.
     }
 }

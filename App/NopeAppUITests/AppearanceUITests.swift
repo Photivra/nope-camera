@@ -64,10 +64,10 @@ extension NopeAppUITests {
     ) {
         let share = lightShare(app, in: frame)
         if isLight {
-            XCTAssertGreaterThan(share, 0.6, "\(message) isn't light", file: file, line: line)
+            XCTAssertGreaterThan(share, 0.6, "\(message) isn't light\(StuckAppearance.note)", file: file, line: line)
         } else {
             XCTAssertGreaterThanOrEqual(share, 0, "the screenshot couldn't be read", file: file, line: line)
-            XCTAssertLessThan(share, 0.4, "\(message) isn't dark", file: file, line: line)
+            XCTAssertLessThan(share, 0.4, "\(message) isn't dark\(StuckAppearance.note)", file: file, line: line)
         }
     }
 

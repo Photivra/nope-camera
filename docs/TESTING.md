@@ -765,6 +765,19 @@ seconds for the device to report the new setting. On a new local Simulator, run
 `xcrun simctl ui <device> appearance dark` and then `light` once before these tests (or boot it
 again if a test changed the setting first).
 
+A Simulator kept booted between runs on a Mac showed a second form of this (2026-12-05, one
+iPad Simulator of seven with the same device type and runtime): the device reported each new
+setting, but a running app didn't always get it, so on iPad
+`testSettingsOpenInTheSettingChangedUnderTheCamera` and `testSettingsFollowTheDarkSetting`
+failed there, with and without the change under test, and passed on the others. Every change of
+the setting from a test took 2 seconds on that Simulator, XCTest's own limit, against under a
+tenth of a second on the others, and switching it with simctl before each run didn't help.
+After it was booted again the changes took a twentieth of a second and the tests passed. The
+cause isn't known; neither the app nor the tests were at fault. So `scripts/run-ui-test-shard.sh`
+shuts down a Simulator that is already booted and boots it again before its tests, and
+`useAppearance(_:)` records a change that took XCTest's limit, which the appearance assertions
+then name in their failure message.
+
 The Apple Watch app (issue #63) has its own UI tests on the watch Simulator, with a simulated
 phone (`-NopeSimulatedPhone ready|notSigned|notRunning|permissionDenied|unreachable|countdown`,
 Debug builds only), because a UI test can't drive a paired iPhone:

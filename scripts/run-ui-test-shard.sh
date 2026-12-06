@@ -127,6 +127,14 @@ for runtime, devices in json.load(sys.stdin)["devices"].items():
 [[ -n $udid ]] || { echo "error: no $device Simulator with iOS $os" >&2; exit 1; }
 
 prepare() {
+  # A Simulator that is already booted (one kept between runs on a Mac) has a history this
+  # script can't see, and one such Simulator had stopped passing the light or dark setting to
+  # running apps (docs/TESTING.md, "UI tests and accessibility audits"). It is booted again, so
+  # every run starts as a runner's does: a fresh boot, then the first change from simctl.
+  if limited 60 xcrun simctl list devices 2>/dev/null | grep "$udid" | grep -q '(Booted)'; then
+    echo "$device is already booted; shutting it down to boot it again"
+    limited 120 xcrun simctl shutdown "$udid" 2>/dev/null || true
+  fi
   echo "Booting $device ($udid)"
   local status=0
   limited 180 xcrun simctl boot "$udid" 2>/dev/null || status=$?

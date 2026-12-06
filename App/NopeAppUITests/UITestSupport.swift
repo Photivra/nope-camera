@@ -220,3 +220,27 @@ func isElementGoneIssue(_ issue: XCTIssue) -> Bool {
     let text = issue.compactDescription
     return text.contains("Failed to get matching snapshot") || text.contains("No matches found")
 }
+
+/// Whether a change of the light or dark setting took as long as XCTest waits for one.
+///
+/// A healthy Simulator changes the setting in well under a tenth of a second. One that has
+/// stopped passing the setting to running apps takes XCTest's two seconds each time, and a
+/// screen that follows the system then keeps the old setting (docs/TESTING.md, "UI tests and
+/// accessibility audits"). Booting the Simulator again ends it; `scripts/run-ui-test-shard.sh`
+/// does that for a Simulator that was already booted.
+@MainActor
+enum StuckAppearance {
+    /// The time from which a change counts as having run into XCTest's limit.
+    static let limit = Duration.milliseconds(1900)
+
+    /// Whether a change in this test run took that long.
+    static var wasSeen = false
+
+    /// A note for a failed appearance assertion, or nothing.
+    static var note: String {
+        wasSeen
+            ? " (a change of the light or dark setting took 2 seconds, XCTest's limit: this Simulator may no longer pass"
+                + " the setting to running apps; boot it again)"
+            : ""
+    }
+}
