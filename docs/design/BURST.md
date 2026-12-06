@@ -393,9 +393,10 @@ quote no rate (section 2).
   memory: the frames waiting may hold at most one sixteenth of the device's memory, and only one
   after the system reports low memory (`SaveBufferPolicy`). A frame is taken only when it fits in
   storage beside every frame not yet saved. When the buffer is full the burst waits for the
-  oldest save; no frame is dropped. The share is provisional; device check 28 records the memory
-  peak. The Lock Screen camera keeps one frame waiting, as in 1.0.0: it runs as an extension,
-  whose memory limit is not the app's and is not measured yet.
+  oldest save; no frame is dropped. An astro run keeps one frame waiting, as in 1.0.0: only saving
+  and signing overlap its frames (plan, 3.56, part 5). The share is provisional; device check 28
+  records the memory peak. The Lock Screen camera keeps one frame waiting, as in 1.0.0: it runs
+  as an extension, whose memory limit is not the app's and is not measured yet.
 - **Signing off the critical path (part 3).** Each frame is developed, read back, signed and
   saved in its own save, one at a time in the order taken, while the next frames are taken. A
   frame counts as saved, and as signed, only when its own save has ended with its signature
