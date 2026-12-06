@@ -2,7 +2,7 @@ import XCTest
 
 /// UI tests for the how-to-use guide (issue #117; `docs/design/finish-1.0.md`, section 2): the
 /// invitation card on the camera and its two buttons, a photo taken while it shows, every page
-/// of the guide, both links, the How to Use nope. rows in Settings and About, search, and the
+/// of the guide (Hide the Controls, issue #174, is page 5 of 8), its three links, the How to Use nope. rows in Settings and About, search, and the
 /// card and guide at the largest text size, right to left and in night mode. Each state is
 /// audited.
 ///
@@ -17,9 +17,16 @@ extension NopeAppUITests {
 
     /// The guide's page titles, in order.
     static let guideTitles = [
-        "Take a photo", "Photos as the camera took them", "Private by design", "Lenses", "Auto and manual",
-        "One photo or a series", "Q and Settings",
+        "Take a photo", "Photos as the camera took them", "Private by design", "Lenses", "Hide the Controls",
+        "Auto and manual", "One photo or a series", "Q and Settings",
     ]
+
+    /// The index of Hide the Controls in ``guideTitles`` (issue #174): page 5.
+    static let hideControlsPage = 4
+
+    /// The index of the drive modes page in ``guideTitles``: page 7, which links to Settings ›
+    /// Shooting Modes (issue #172).
+    static let driveModesPage = 6
 
     /// Whether an audit issue is the text drawn in a guide page's picture: the camera's own
     /// controls (the drive words, Auto, a lens's magnification), shown as decoration and hidden
@@ -146,7 +153,7 @@ extension NopeAppUITests {
     }
 
     @MainActor
-    func testGuideHasSevenPagesAndOpenAnswersTheCard() throws {
+    func testGuideHasEightPagesAndOpenAnswersTheCard() throws {
         let app = launchWithGuideCard()
         openGuideFromCard(app)
         let number = app.staticTexts["guide.pageNumber"]
@@ -154,8 +161,9 @@ extension NopeAppUITests {
         for (index, title) in Self.guideTitles.enumerated() {
             XCTAssertTrue(guideTitle(app, is: title), "page \(index + 1) isn't \(title)")
             XCTAssertEqual(number.label, "Page")
-            XCTAssertEqual(number.value as? String, "\(index + 1) of 7")
-            XCTAssertEqual(app.buttons["guide.link"].exists, index == 1 || index == 2, "page \(index + 1)'s link")
+            XCTAssertEqual(number.value as? String, "\(index + 1) of 8")
+            XCTAssertEqual(
+                app.buttons["guide.link"].exists, [1, 2, Self.hideControlsPage, Self.driveModesPage].contains(index), "page \(index + 1)'s link")
             keepGuideScreenshot(app, "guide-page-\(index + 1)")
             try audit(app)
             if index < Self.guideTitles.count - 1 {
@@ -164,9 +172,10 @@ extension NopeAppUITests {
         }
         // Back goes back; Done on the last page closes the guide.
         app.buttons["guide.back"].tap()
-        XCTAssertTrue(guideTitle(app, is: Self.guideTitles[5]))
-        app.buttons["guide.next"].tap()
         XCTAssertTrue(guideTitle(app, is: Self.guideTitles[6]))
+        app.buttons["guide.next"].tap()
+        XCTAssertTrue(guideTitle(app, is: Self.guideTitles[7]))
+        XCTAssertEqual(number.value as? String, "8 of 8")
         XCTAssertEqual(app.buttons["guide.done"].label, "Done")
         app.buttons["guide.done"].tap()
         XCTAssertTrue(guideIsClosed(app))
@@ -211,6 +220,24 @@ extension NopeAppUITests {
         XCTAssertTrue(guideTitle(app, is: Self.guideTitles[2]))
         app.buttons["guide.link"].tap()
         XCTAssertTrue(app.navigationBars["Details in Each Photo"].waitForExistence(timeout: 10), "the link didn't open Details in Each Photo")
+        // The drive modes page, 7 of 8, links to Settings › Shooting Modes (issue #172).
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        settingsElement(app, "settings.howToUse").tap()
+        XCTAssertTrue(guideTitle(app, is: Self.guideTitles[0]))
+        for _ in 0..<Self.driveModesPage {
+            let next = app.buttons["guide.next"]
+            scrollUntilHittable(app, next)
+            next.tap()
+        }
+        XCTAssertTrue(guideTitle(app, is: Self.guideTitles[Self.driveModesPage]))
+        XCTAssertEqual(app.staticTexts["guide.pageNumber"].value as? String, "7 of 8")
+        let modes = app.buttons["guide.link"]
+        XCTAssertTrue(modes.label.hasPrefix("Shooting Modes"), modes.label)
+        scrollUntilHittable(app, modes)
+        modes.tap()
+        XCTAssertTrue(guideIsClosed(app), "the link didn't close the guide")
+        XCTAssertTrue(app.navigationBars["Shooting Modes"].waitForExistence(timeout: 10), "the link didn't open Shooting Modes")
     }
 
     @MainActor
@@ -229,7 +256,7 @@ extension NopeAppUITests {
         // The audit scrolled the list, so the row is found again before the tap.
         settingsElement(app, "settings.howToUse").tap()
         XCTAssertTrue(guideTitle(app, is: Self.guideTitles[0]))
-        XCTAssertEqual(app.staticTexts["guide.pageNumber"].value as? String, "1 of 7")
+        XCTAssertEqual(app.staticTexts["guide.pageNumber"].value as? String, "1 of 8")
         try audit(app)
         app.buttons["guide.close"].tap()
         XCTAssertTrue(guideIsClosed(app))
@@ -318,6 +345,78 @@ extension NopeAppUITests {
         }
         XCTAssertEqual(pixels, 0, "the guide isn't all red")
         keepGuideScreenshot(app, "guide-page-night")
+        try audit(app)
+    }
+    /// Opens the guide from the card and moves to Hide the Controls, page 5 of 8.
+    @MainActor
+    func openHideControlsPage(_ app: XCUIApplication) {
+        openGuideFromCard(app)
+        for _ in 0..<Self.hideControlsPage {
+            let next = app.buttons["guide.next"]
+            scrollUntilHittable(app, next)
+            next.tap()
+        }
+        XCTAssertTrue(guideTitle(app, is: "Hide the Controls"), "page 5 isn't Hide the Controls")
+    }
+
+    /// Hide the Controls (issue #174; release-1.1.md, 30.3): page 5 of 8, after Lenses; its title
+    /// is a heading, its text is the whole string for this release (string 174: the swipe below
+    /// the picture and the status bar), then the link, then the page number, in VoiceOver's
+    /// order; the link opens Start in Clean View in Settings.
+    @MainActor
+    func testHideTheControlsPageReadsInOrderAndOpensStartInCleanView() throws {
+        let app = launchWithGuideCard()
+        openHideControlsPage(app)
+        // The heading trait isn't visible to XCUITest; the manual VoiceOver pass checks it.
+        let title = app.staticTexts.matching(identifier: "guide.title").firstMatch
+        // A query by label: the text is longer than XCUITest's 128-character identifier limit.
+        let text = app.staticTexts.matching(NSPredicate(format: "label == %@",
+            "Swipe down on the picture, or on the empty space below it, to hide everything except the shutter. Swipe up to bring the controls back. While the controls are hidden, the status bar is hidden too. Hide Controls in the Quick Menu and the Show Controls button do the same. Warnings about the photo always show. With VoiceOver or Switch Control, use the Hide Controls and Show Controls buttons.")).firstMatch
+        XCTAssertTrue(text.exists, "the page's text isn't string 174")
+        let link = app.buttons["guide.link"]
+        XCTAssertTrue(link.label.hasPrefix("Start in Clean View"), link.label)
+        let number = app.staticTexts["guide.pageNumber"]
+        XCTAssertEqual(number.label, "Page")
+        XCTAssertEqual(number.value as? String, "5 of 8")
+        // VoiceOver reads the page top to bottom: the title, the text, the link, the number.
+        XCTAssertLessThan(title.frame.maxY, text.frame.minY + 1)
+        XCTAssertLessThan(text.frame.maxY, link.frame.minY + 1)
+        XCTAssertLessThan(link.frame.maxY, number.frame.minY + 1)
+        keepGuideScreenshot(app, "guide-page-5")
+        try audit(app)
+        app.buttons["guide.back"].tap()
+        XCTAssertTrue(guideTitle(app, is: "Lenses"), "the page before isn't Lenses")
+        app.buttons["guide.next"].tap()
+        XCTAssertTrue(guideTitle(app, is: "Hide the Controls"))
+        app.buttons["guide.link"].tap()
+        XCTAssertTrue(guideIsClosed(app), "the link didn't close the guide")
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), "Settings didn't open")
+        let row = app.descendants(matching: .any).matching(identifier: "settings.startInCleanView").firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "the link didn't open Start in Clean View")
+        XCTAssertTrue(row.isHittable, "Settings didn't open at Start in Clean View")
+    }
+
+    /// Hide the Controls at the largest text size: the page scrolls, Back, the page number and
+    /// Next stay in reach, and the audit passes.
+    @MainActor
+    func testHideTheControlsPageAtTheLargestTextSize() throws {
+        let app = launchWithGuideCard(Self.largestTextSize)
+        openHideControlsPage(app)
+        XCTAssertTrue(app.buttons["guide.next"].isHittable, "Next is out of reach")
+        XCTAssertTrue(app.buttons["guide.back"].isHittable, "Back is out of reach")
+        keepGuideScreenshot(app, "guide-page-5-largest")
+        try audit(app, afterScrolling: true)
+    }
+
+    /// Hide the Controls in Night Mode: red on black, including its picture, and the audit passes.
+    @MainActor
+    func testHideTheControlsPageInNightMode() throws {
+        let app = launchWithGuideCard(Self.nightModeOn)
+        openHideControlsPage(app)
+        settle()
+        let close = app.buttons["guide.close"].frame.insetBy(dx: -6, dy: -6)
+        XCTAssertEqual(nonRedPixels(app, outside: close), 0, "the page isn't all red")
+        keepGuideScreenshot(app, "guide-page-5-night")
         try audit(app)
     }
 }

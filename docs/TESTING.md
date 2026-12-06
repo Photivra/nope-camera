@@ -3425,7 +3425,8 @@ with Keep Screen On on and the camera showing:
 
 Not yet checked on a device. The invitation's rules are covered by `GuideInvitationTests` (when
 the card shows, what puts it away, the answer kept across a relaunch and Factory Defaults), the
-pages and words by `GuideTests`, and the card, every page, both links, the Settings and About
+pages and words by `GuideTests`, and the card, every page, the links (the drive modes page's opens
+Settings › Shooting Modes), the Settings and About
 rows, search, the largest text size, right to left and Night Mode by `GuideUITests.swift`, with
 audits. The UI tests' settings start with the invitation answered; `-NopeSimulatedGuideCard`
 shows the card. The audit's "Potentially inaccessible text" finding with no element is set aside
@@ -3443,10 +3444,10 @@ own controls drawn as decoration and hidden from VoiceOver by design. On a phone
 4. The Lock Screen camera never shows the card; its Settings row opens the guide.
 5. VoiceOver: the card is read after the picture's elements and doesn't take focus when it
    appears; Open's and Dismiss's hints are read. In the guide each title is a heading, a page
-   reads title, text, link, then Back, "Page, 2 of 7", Next, and moving to a page announces
-   "Page 2 of 7: Photos as the camera took them". The pictures are not read.
+   reads title, text, link, then Back, "Page, 2 of 8", Next, and moving to a page announces
+   "Page 2 of 8: Photos as the camera took them". The pictures are not read.
 6. Voice Control: "Tap Open", "Tap Dismiss", "Tap Next", "Tap Back", "Tap Done", "Tap Close",
-   "Tap About processing" and "Tap Details in Each Photo" work.
+   "Tap About processing", "Tap Details in Each Photo" and "Tap Start in Clean View" work.
 7. Switch Control and a hardware keyboard reach every button; the left and right arrows move
    between pages (swapped right to left) and Escape closes the guide.
 8. The largest text size: the card's name wraps and its buttons move under it; each page
@@ -3456,8 +3457,9 @@ own controls drawn as decoration and hidden from VoiceOver by design. On a phone
 10. iPad in both orientations and in Split View, and the iPhone Duo's inner display: the guide
     is a form sheet with the text at a readable width, and the card sits on the picture in the
     column layout.
-11. Each page's words against the device: page 4 names only the lenses it has, and pages 5 to 7
-    match the controls on the camera (Auto, the drive words, Q).
+11. Each page's words against the device: page 4 names only the lenses it has, page 5 (Hide the
+    Controls, issue #174) matches what the swipe and the status bar do, and pages 6 to 8 match the
+    controls on the camera (Auto, the drive words, Q and its Appearance tile).
 
 ### Shooting Modes, Settings rows and Show Steady Hint on a device (issues #172, #173, #178)
 
@@ -3668,6 +3670,37 @@ edge gestures with VoiceOver on, Settings over clean view) and device check 32 (
 dark room, 12- and 24-hour time, charging and not, plugged in at 100, Low Power Mode, held
 sideways, the largest text size and the Large Content Viewer, a sheet over the camera, and
 whether the Lock Screen camera can hide its bar) of `docs/plans/1.1.0.md`.
+
+### The clean-view swipe in the empty area, and the guide's Hide the Controls page (issues #166, #174)
+
+The swipe that hides and shows the controls on the picture also works in the empty area below
+the picture, or beside it in the iPad's column layout (`docs/design/release-1.1.md`, 30.1). It is
+a clear layer behind the controls (`CleanViewSwipeArea` in `CameraReadyView.swift`), so a touch
+that starts on a control, or on its 44-point target, is the control's. The layer uses the
+picture's rule (`ViewfinderTouches.cleanViewSwipe`: at least 60 points, more vertical than
+horizontal) and sends the picture's action. It takes nothing that starts above the picture's top
+edge, in the bottom 24 points of the window or on the shutter (an unavailable shutter takes no
+touch of its own), and it is off in the scrolling layout, while Q is
+open, while a dial or the exposure control is open, and while a sheet of the camera is presented.
+`CleanViewSwipeTests` covers the rule and the area's edges.
+
+`CleanViewSwipeUITests.swift` drags from points worked out from the controls' frames: a swipe down
+then up in the shutter row's space between the shutter and Q (on iPad, below the picture) hides
+and shows the controls with the picture in place; a short or sideways drag there does nothing; a
+swipe that starts on Q, the shutter or Last Photo, and in clean view a swipe up that starts on the
+shutter, doesn't change clean view, nor does one that starts on the shutter while the camera is
+paused for heat and the shutter is unavailable, or on the Telephoto button or Switch Camera while a
+countdown makes them unavailable; a swipe from the bottom margin doesn't either (if the system
+takes it as the Home gesture, the test brings the app back first); the swipe is off while Q is
+open; a swipe from a drive word's target doesn't toggle, and a sideways drag on the drive strip is
+the strip's; and the scrolling layout still scrolls. The guide's page is covered by `GuideTests`
+(the order, eight pages, the page's text as the whole string for this release, the link's
+destination, "Page 8 of 8") and `GuideUITests.swift` (page 5 of 8 after Lenses, the reading order,
+the link opening Settings at Start in Clean View, the largest text size and Night Mode, with
+audits).
+
+On a device, device check 31 of `docs/plans/1.1.0.md` adds the swipe in the empty area with one
+hand, on an iPhone and an iPad, and that it never sets off the Home gesture.
 
 ## The C2PA library and the networking check
 

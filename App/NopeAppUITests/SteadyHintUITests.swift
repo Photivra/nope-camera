@@ -37,7 +37,8 @@ extension NopeAppUITests {
             let steady = settingsElement(app, "settings.showSteadyHint")
             XCTAssertLessThan(overlays.frame.minY, steady.frame.minY, "after Viewfinder Overlays")
             try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
-            flipSwitch(steady)
+            // Found again: the audit scrolls the list, and can leave the row under a bar.
+            flipSwitch(settingsElement(app, "settings.showSteadyHint"))
             XCTAssertEqual(switchValue(settingsElement(app, "settings.showSteadyHint")), "0")
             closeSettingsToCamera(app)
             XCTAssertFalse(hint.waitForExistence(timeout: 2), "off: no hint")

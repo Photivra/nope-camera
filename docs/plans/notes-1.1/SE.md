@@ -29,15 +29,19 @@ Branch `n110-SE`, from `int-1.1.0` at `edbee091` (groups E, W, H, Z, LM, U2, AB 
 
 ## Review (2026-12-05)
 
-`int-1.1.0` at `49bc8210` merged in. The string catalogs keep `int-1.1.0`'s entries in their order, with this group's added after them; `docs/api/` is regenerated from the merged code, and `scripts/check-docs.sh` passes.
+`int-1.1.0` at `49bc8210`, then at `7a0d0c7f`, merged in. The string catalogs keep `int-1.1.0`'s entries in their order, with this group's added after them; `docs/api/` is regenerated from the merged code, and `scripts/check-docs.sh` passes.
 
 Added in the review:
 
 - `SettingsPresetsTests`: a preset library as 1.0.0 stored it, with a burst count, opens and applies, and a preset saved again holds no count (plan 3.48).
 - `ShootingModesUITests.swift`: the camera's row with one mode and with three (plan 3.45), and the page in Night Mode.
 - `SettingsRowAlignmentUITests.swift`: the Pinch row against Fast Shutter's chevron (plan 3.46), and the rows right to left.
-- `llms.txt` lists this file.
+- `SteadyHintUITests.swift`, `testShowSteadyHintSwitch`: the row is found again after the audit before its switch is flipped. With the rows `int-1.1.0` added above it, the flip after the audit missed on the iPhone.
+- `Sources/NopeUI/CameraReadyView.swift` (group CV's, from `int-1.1.0`): two documentation links that DocC could not resolve are written as code, and `CleanViewSwipeExclusion` has a documented initializer, so `scripts/check-docs.sh` passes.
+- `llms.txt` lists this file; `scripts/ui-test-shards.txt` lists the four new UI tests.
 
-Open question for the owner: plan 3.45 lists a mention of Shooting Modes on the guide's drive modes page, and the design (section 27 and the string table) gives no words or link for it. Not built. Recommended: a link under that page's text, titled with the existing "Shooting Modes" string, opening Settings › Shooting Modes, as the guide's two other links do; no new sentence. The support page has no text about the modes, so nothing was added there.
+The guide's drive modes page links to Settings › Shooting Modes (owner's decision, 2026-12-05; plan 3.45): `int-1.1.0` at `7a0d0c7f` (group CV) merged in, and CV's hand-off applied as its notes give it (`GuidePage.link`, `GuideTests`, `testGuideLinksOpenSettingsAtTheirPages`), with no new string. The support page has no text about the modes, so nothing was added there.
 
 From group V's notes, still open: during the delay before a burst the watch started, the phone's card reads the self-timer's "Photo in 10s"; whether it should name the burst is a design question.
+
+For the integrator, not from this group's code: on one iPad Simulator, after its software keyboard began to show, a Settings search test that types a word, taps the field's clear button and searches again stopped reaching idle after the second search ("App animations complete notification not received", a minute for each step). The build of `int-1.1.0` before this group shows the same with `testPinchSettingRowMenuAndSearch` on that Simulator, and the same tests passed there an hour earlier in normal time.

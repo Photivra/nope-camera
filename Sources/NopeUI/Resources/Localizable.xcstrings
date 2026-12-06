@@ -70,7 +70,7 @@
       }
     },
     "%lld of %lld" : {
-      "comment" : "Caption in the Last Photo viewer: the position of the photo shown among the photos taken since nope. opened, such as 3 of 5. Shown only when there is more than one photo. Also the page number under the how-to-use guide, between Back and Next, such as 2 of 7 (issue #117).",
+      "comment" : "Caption in the Last Photo viewer: the position of the photo shown among the photos taken since nope. opened, such as 3 of 5. Shown only when there is more than one photo. Also the page number under the how-to-use guide, between Back and Next, such as 2 of 8 (issue #117).",
       "extractionState" : "manual"
     },
     "%lld photos saved" : {
@@ -98,7 +98,7 @@
       "extractionState" : "manual"
     },
     "Auto and manual" : {
-      "comment" : "Title of page 5 of the how-to-use guide: full auto and the manual controls. A heading.",
+      "comment" : "Title of page 6 of the how-to-use guide: full auto and the manual controls. A heading.",
       "extractionState" : "manual"
     },
     "Battery at %@. Charge the device soon to keep taking photos. Keep Screen On is not used now." : {
@@ -317,6 +317,18 @@
         }
       }
     },
+    "Guide: Hide the Controls" : {
+      "comment" : "Title of page 5 of the how-to-use guide: hiding the camera's controls so only the picture and the shutter show. A heading. Use the same word for the controls as in Hide Controls and Show Controls.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide the Controls"
+          }
+        }
+      }
+    },
     "Lock Screen copy notice, VoiceOver: %@" : {
       "comment" : "VoiceOver label of the notice at the top of Settings while the Lock Screen camera hasn't received a change: the word Warning, then the notice's sentence (issue #134).",
       "extractionState" : "manual",
@@ -460,6 +472,14 @@
           }
         }
       }
+    },
+    "Swipe down on the picture, or on the empty space below it, to hide everything except the shutter. Swipe up to bring the controls back. While the controls are hidden, the status bar is hidden too. Hide Controls in the Quick Menu and the Show Controls button do the same. Warnings about the photo always show. With VoiceOver or Switch Control, use the Hide Controls and Show Controls buttons." : {
+      "comment" : "Page 5 of the how-to-use guide. Hide Controls is the Quick Menu's tile and Show Controls the button that replaces Last Photo while the controls are hidden: use the same translations. The status bar is the system's time and battery at the top of the screen. VoiceOver and Switch Control are Apple's names: use their names in the language's iOS.",
+      "extractionState" : "manual"
+    },
+    "Tap Q to open the Quick Menu. Its last tile, Appearance, changes the app's colors. Everything else is in Settings." : {
+      "comment" : "Page 8 of the how-to-use guide. Q is the letter on the button, the same in every language; Quick Menu is the button's name; Appearance is the name of the Quick Menu's last tile, which opens the color themes: use the same translation; Settings is the app's settings screen. Describe Q only as a button that opens the menu.",
+      "extractionState" : "manual"
     },
     "When Sharing" : {
       "comment" : "Settings › Privacy row, its page title and its Voice Control name: what Share… in nope. shares, the file as saved or a copy without optional details (issue #132). A name in nope.'s Settings. Draft wording for the string review.",
@@ -678,7 +698,7 @@
       }
     },
     "Guide: Page" : {
-      "comment" : "VoiceOver label of the how-to-use guide's page number; VoiceOver reads the number after it, such as \"Page, 2 of 7\".",
+      "comment" : "VoiceOver label of the how-to-use guide's page number; VoiceOver reads the number after it, such as \"Page, 2 of 8\".",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -738,7 +758,7 @@
       "extractionState" : "manual"
     },
     "One photo or a series" : {
-      "comment" : "Title of page 6 of the how-to-use guide: the drive modes. A heading.",
+      "comment" : "Title of page 7 of the how-to-use guide: the drive modes. A heading.",
       "extractionState" : "manual"
     },
     "Opens Bracket Settings." : {
@@ -762,7 +782,7 @@
       "extractionState" : "manual"
     },
     "Page %lld of %lld: %@" : {
-      "comment" : "What VoiceOver says when a page of the how-to-use guide shows: the page's number, of how many, then the page's title, such as \"Page 2 of 7: Photos as the camera took them\".",
+      "comment" : "What VoiceOver says when a page of the how-to-use guide shows: the page's number, of how many, then the page's title, such as \"Page 2 of 8: Photos as the camera took them\".",
       "extractionState" : "manual"
     },
     "Photo Format sheet: Formats for Other Lenses" : {
@@ -1096,7 +1116,7 @@
       "extractionState" : "manual"
     },
     "Q and Settings" : {
-      "comment" : "Title of page 7 of the how-to-use guide. Q is the letter on the Quick Menu button, the same in every language; Settings is the app's settings screen.",
+      "comment" : "Title of page 8 of the how-to-use guide. Q is the letter on the Quick Menu button, the same in every language; Settings is the app's settings screen.",
       "extractionState" : "manual"
     },
     "Rate or Review" : {
@@ -1232,7 +1252,7 @@
       "extractionState" : "manual"
     },
     "Single, Timer, Burst and the other modes choose what a press does: one photo, a timer or a series." : {
-      "comment" : "Page 6 of the how-to-use guide. Single, Timer and Burst are drive mode words on the camera; use the same translations.",
+      "comment" : "Page 7 of the how-to-use guide. Single, Timer and Burst are drive mode words on the camera; use the same translations.",
       "extractionState" : "manual"
     },
     "Slow burst: up to %lld a second" : {
@@ -1312,11 +1332,7 @@
       "extractionState" : "manual"
     },
     "Tap Auto to set the exposure and focus yourself. Tap Manual to go back to full auto." : {
-      "comment" : "Page 5 of the how-to-use guide. Auto and Manual are the words the Manual Controls button shows on the camera; use the same translations.",
-      "extractionState" : "manual"
-    },
-    "Tap Q to open the Quick Menu. Everything else is in Settings." : {
-      "comment" : "Page 7 of the how-to-use guide. Q is the letter on the button, the same in every language; Quick Menu is the button's name; Settings is the app's settings screen. Describe Q only as a button that opens the menu.",
+      "comment" : "Page 6 of the how-to-use guide. Auto and Manual are the words the Manual Controls button shows on the camera; use the same translations.",
       "extractionState" : "manual"
     },
     "Tap the farthest thing you want sharp, or move the slider." : {
@@ -3400,7 +3416,7 @@
       "extractionState" : "manual"
     },
     "Start in Clean View" : {
-      "comment" : "Switch: the camera opens with only the viewfinder and the shutter.",
+      "comment" : "Switch: the camera opens with only the viewfinder and the shutter. Also the link on page 5 of the how-to-use guide, which closes the guide and opens Settings at this switch (issue #174).",
       "extractionState" : "manual"
     },
     "Starting the camera…" : {
