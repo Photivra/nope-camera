@@ -1494,6 +1494,103 @@ the app showed no crash report, and the spindump XCTest took at a failed launch 
 main thread idle in its run loop with 0.014 s of CPU in 75 s while its threads waited to run: the
 runner, not the app, was stalled.
 
+#### Where the UI test time went in 1.0.0 (R14)
+
+Measured for issue #157 from the job logs of the 1.0.0 release run, `build` run 45682177201
+(pull request #89, first attempt): the jobs' start and end times, and each `Test Case … (n
+seconds)` line. Nothing was built or run for it. The 14 UI test jobs used 1,068 runner-minutes:
+iPhone 469 (six shards), iPhone on iOS 26.5 81 (one shard), iPad 473 (five shards), watch 44
+(two jobs); 971 test runs, retries included. "Test minutes" is the sum of the test times in the
+job; the rest of a job is preparing the Simulator (7 to 11 minutes before the first test on
+each iPhone and iPad shard: the boot about 3 minutes, the wait for its background services
+about 2.5, the first install and launch, and the start of the test runner) and, for the watch,
+building (6 to 11 minutes). That preparation is outside #157.
+
+| Job | Result | Runner minutes | Test runs | Test minutes |
+| --- | --- | ---: | ---: | ---: |
+| `ui-tests 1/6` | success | 81 | 73 | 71 |
+| `ui-tests 2/6` | failure | 71 | 81 | 66 |
+| `ui-tests 3/6` | success | 81 | 66 | 73 |
+| `ui-tests 4/6` | success | 72 | 72 | 63 |
+| `ui-tests 5/6` | success | 88 | 74 | 80 |
+| `ui-tests 6/6` | success | 76 | 72 | 68 |
+| `ui-tests 1/6 (iOS 26)` | failure | 81 | 73 | 64 |
+| `ui-tests-ipad 1/5` | failure | 97 | 96 | 88 |
+| `ui-tests-ipad 2/5` | success | 95 | 84 | 85 |
+| `ui-tests-ipad 3/5` | success | 94 | 89 | 86 |
+| `ui-tests-ipad 4/5` | success | 87 | 84 | 79 |
+| `ui-tests-ipad 5/5` | failure | 100 | 84 | 88 |
+| `ui-tests-watch 1/1` | success | 22 | 24 | 4 |
+| `ui-tests-watch (watchOS 26)` | success | 23 | 24 | 5 |
+
+Where the test time went on iOS 27.2 (420 test-minutes on iPhone, 425 on iPad), read from the
+test logs:
+
+| Kind | Share of test time |
+| --- | --- |
+| Launching and ending the app (1,159 launches at about 10 to 11 s; 327 of them a second or later launch inside one test) | 23 to 25% |
+| Accessibility audits (1,307 audit calls at about 7 s) | 17 to 19% |
+| The fixed 3-second settle before each audit | about 7% |
+| Waits (96% of 5,861 `waitForExistence` calls succeed at XCTest's first check, about 1.0 s after the wait starts) | 13 to 14% |
+| Queries | 10 to 14% |
+| Scrolling (mostly the Settings helpers, worst at the largest text size) | 11 to 12% |
+| Taps and other steps | 10% |
+| Teardown | 4% |
+
+The 20 slowest tests on the iPhone shards (iOS 27.2), with retries added in:
+
+| Test | Seconds |
+| --- | ---: |
+| `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` | 477 |
+| `NopeAppUITests/testSettingsAtTheLargestTextSize` | 425 |
+| `NopeAppUITests/testAssistantAccessTitleGrowsAtEveryTextSize` | 386 |
+| `OverlayUITests/testGridStyleTextGrowsAtEveryTextSize` | 379 |
+| `NopeAppUITests/testBurstLimitRow` | 367 |
+| `NopeAppUITests/testNightModeSettingsScreensAtTheLargestTextSize` | 362 |
+| `NopeAppUITests/testDimAfterRow` | 351 |
+| `NopeAppUITests/testDimAfterRowAtTheLargestTextSizeAndRightToLeft` | 325 |
+| `NopeAppUITests/testAccessibilityFeedbackMentionsTheLevel` | 311 |
+| `NopeAppUITests/testFastShutterNoteLargestTextAndRightToLeft` | 306 |
+| `NopeAppUITests/testSettingsRootRowsDoNotChange` | 293 |
+| `NopeAppUITests/testDetailsInEachPhotoAtTheLargestTextSize` | 266 |
+| `NopeAppUITests/testChooseDetailsTextGrowsAtEveryTextSize` | 259 |
+| `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` | 236 |
+| `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` | 226 |
+| `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` | 226 |
+| `NopeAppUITests/testKeepNightModeAfterAstroSettingAtTheLargestTextSizeAndRightToLeft` | 214 |
+| `NopeAppUITests/testSettingsInRightToLeftLayout` | 214 |
+| `NopeAppUITests/testLiveActivityLayoutsPassAccessibilityAudits` | 208 |
+| `NopeAppUITests/testNightModeSettingsScreensRightToLeft` | 200 |
+
+The 20 slowest tests on the iPad shards:
+
+| Test | Seconds |
+| --- | ---: |
+| `NopeAppUITests/testAssistantAccessTitleGrowsAtEveryTextSize` | 417 |
+| `NopeAppUITests/testAccessibilityFeedbackMentionsTheLevel` | 374 |
+| `OverlayUITests/testGridStyleTextGrowsAtEveryTextSize` | 371 |
+| `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` | 362 |
+| `NopeAppUITests/testSettingsAtTheLargestTextSize` | 348 |
+| `NopeAppUITests/testDimAfterRowAtTheLargestTextSizeAndRightToLeft` | 341 |
+| `NopeAppUITests/testDimAfterRow` | 338 |
+| `NopeAppUITests/testNightModeSettingsScreensAtTheLargestTextSize` | 308 |
+| `NopeAppUITests/testSettingsRootRowsDoNotChange` | 286 |
+| `NopeAppUITests/testChooseDetailsTextGrowsAtEveryTextSize` | 277 |
+| `NopeAppUITests/testFastShutterNoteLargestTextAndRightToLeft` | 263 |
+| `NopeAppUITests/testBurstLimitRow` | 247 |
+| `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` | 230 |
+| `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` | 223 |
+| `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` | 209 |
+| `NopeAppUITests/testKeepNightModeAfterAstroSettingAtTheLargestTextSizeAndRightToLeft` | 207 |
+| `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` | 204 |
+| `NopeAppUITests/testSettingsInRightToLeftLayout` | 201 |
+| `NopeAppUITests/testCloseUpAndFarFocusLeaveWhileFocusIsSetByHand` | 198 |
+| `NopeAppUITests/testNightModeSettingsScreensRightToLeft` | 196 |
+
+The slowest are the tests that walk every Settings screen with an audit, the three tests that
+relaunch at each of nine text sizes, and the Settings row tests that audit in light, dark and
+Night Mode.
+
 #### The Simulator's push service on the runner
 
 In build 44075379089 UI tests failed on six jobs with a different timeout each ("Failed to
