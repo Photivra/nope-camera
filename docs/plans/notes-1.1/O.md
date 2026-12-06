@@ -70,12 +70,15 @@ Built on the released fix `fff3991`, already in `int-1.1.0`.
 1. Decided 2026-12-05: #140 option B (built); the banner's Dismiss and G's line above the actions are kept (design amendments above).
 2. In the column the messages sit above the buttons, centered, and the buttons scroll when they don't fit (recommended: as built).
 3. **For R: the viewer's audit in Night Mode with a battery reading** (iPhone only). Test `testViewerNightModeHidesTheStatusBarAndShowsTheNightStatus` (`PhotoViewerUITests.swift`), launched with `noRAW`, signing on, Night Mode in the viewer and `-NopeSimulatedDeviceStatus battery45`; `try audit(night)` with the viewer open failed with "Potentially inaccessible text: no element". Without the battery argument (simulated clock only) the same audit passes, and so does the camera's with both. The viewer's tree shows the indicator as one element, "5:16 PM, battery 45 percent", with the time and "45%" as its children. The test doesn't audit for now (a comment says why); `testViewerNightModeIsAllRed` audits the viewer in Night Mode without a battery reading.
-4. **For R:** `testAuditBehindIPadSettingsLeavesTheCameraInPlace` (iPad, the Settings popover): "the row left the popover during the audit", on this branch and on a build of `edbee091`.
+4. `testAuditBehindIPadSettingsLeavesTheCameraInPlace` (iPad) failed on this branch and on `edbee091`; with int-1.1.0 at `7a0d0c7f` merged (its #177 test fix) it passes.
 5. Not testable here: the announcement (XCTest can't hear it); a drag that turns sideways mid-way (XCTest drags in one straight line; unit tests cover the rule); iPhone sideways against the camera's column (the camera turns with the device).
 
 ## Tests
 
+On the final tree (int-1.1.0 at `7a0d0c7f` merged):
+
 - Build for iOS 27.2 (`build-for-testing`, UI tests included): succeeded.
-- Unit tests with coverage: 1605 tests in 134 suites and 164 tests in 23 suites passed (1 known issue, from before); `scripts/check-coverage.sh`: 100% of lines and regions.
-- UI, the new tests and the affected ones (91: PhotoViewer, PhotoDetails, SystemBars, ShareCopy, PrivacyCover, CameraSpacing, WhenSharing, and every viewer test), on the build before the last fixes: iPhone 89 passed, 1 failed (`testDetailsSideways`, see Open 6), 1 failed then fixed (`testViewerNightModeHidesTheStatusBarAndShowsTheNightStatus`, see Open 5); iPad 85 passed, 5 skipped, 1 failed (`testAuditBehindIPadSettingsLeavesTheCameraInPlace`, fails on the base too). Fixed since: the stacked actions' two-line arrangement (Open in Photos was cut off at the bottom), the night status query (XCTest lists the camera's indicator under the cover too). The final run of the same 91 on both devices was still running at hand-off.
+- Unit tests with coverage: 1616 tests in 135 suites and 167 tests in 24 suites passed (1 known issue, from before); `scripts/check-coverage.sh`: 100% of lines and regions.
+- UI, 92 tests (the new ones; every test in PhotoViewer, PhotoDetails, SystemBars, ShareCopy, PrivacyCover, CameraSpacing and WhenSharing; every viewer test): iPhone 84 passed, 8 skipped (iPad-only), 0 failed; iPad 87 passed, 5 skipped (iPhone-only, and #145's open finding), 0 failed. `testDetailsSideways` passes on both.
+- `scripts/ui-test-shards.sh check` (603 tests) and `scripts/test-ui-test-shards.sh` pass; group O's 9 new tests are in the shards with estimated times. Group Z's 12 SystemBars tests were already listed (with CV's merge).
 - check-architecture, check-security, check-localization, check-manual: pass.
