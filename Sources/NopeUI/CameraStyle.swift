@@ -25,6 +25,157 @@ enum CameraStyle {
     /// Secondary text, such as an explanation under a setting: the system's secondary style,
     /// and in night mode the full night red, because a dimmer red falls below 4.5:1 contrast.
     static var secondaryText: SecondaryText { SecondaryText() }
+
+    /// The words of a warning that stand beside its symbol on the page, such as the live aids
+    /// panel's note: amber with Standard, as in 1.0.0; the theme's text color in any other
+    /// theme, where the symbol carries the warning on its filled square (``WarningMark``;
+    /// docs/design/release-1.1.md, 13.11). Night red in night mode. Read in a body, so a theme
+    /// change draws it again.
+    static var warningWords: CameraColor {
+        CameraColor(NopeColor.isStandardTheme ? NopeColor.warning : NopeColor.label)
+    }
+}
+
+/// A warning symbol as each theme draws it (Appearance, issue #138; docs/design/release-1.1.md,
+/// 13.11): with Standard, and in night mode (which draws Standard), amber (``CameraStyle/warning``)
+/// exactly as 1.0.0. In any other theme amber on the theme's background can't be relied on (on
+/// orange, pink or white), so the symbol is black (``NopeColor/markInk``) on a small rounded
+/// square of ``NopeColor/warningFill``, the symbol's size plus ``NopeSpace/xxs`` on each side
+/// with a 4 pt corner. Inside a shape already filled as a warning (``WarningFilled``) the symbol
+/// is black with no square of its own. The fixed colors read the same on any background, custom
+/// ones included.
+///
+/// A place that drew `.foregroundStyle(CameraStyle.warning)` on a symbol draws `.warningMark()`
+/// instead: one line each.
+struct WarningMark: ViewModifier {
+    /// Whether the symbol is a warning; `false` draws it in `otherwise`.
+    let isWarning: Bool
+
+    /// The symbol's style when it isn't a warning.
+    let otherwise: AnyShapeStyle?
+
+    /// Whether the symbol is inside a shape filled as a warning.
+    @Environment(\.isInWarningFill) private var isInWarningFill
+
+    /// The corner of the square behind the symbol: 4 pt (13.11).
+    static let squareCorner: CGFloat = 4
+
+    /// Creates the modifier.
+    ///
+    /// - Parameters:
+    ///   - isWarning: Whether the symbol is a warning.
+    ///   - otherwise: The symbol's style when it isn't one.
+    init(isWarning: Bool = true, otherwise: AnyShapeStyle? = nil) {
+        self.isWarning = isWarning
+        self.otherwise = otherwise
+    }
+
+    /// The symbol in the warning's look for the theme drawn now.
+    ///
+    /// - Parameter content: The symbol.
+    func body(content: Content) -> some View {
+        if !isWarning {
+            content.foregroundStyle(otherwise ?? AnyShapeStyle(.foreground))
+        } else if isInWarningFill {
+            content.foregroundStyle(NopeColor.markInk)
+        } else if NopeColor.isStandardTheme {
+            content.foregroundStyle(CameraStyle.warning)
+        } else {
+            content
+                .foregroundStyle(NopeColor.markInk)
+                .padding(NopeSpace.xxs)
+                .background(NopeColor.warningFill, in: RoundedRectangle(cornerRadius: Self.squareCorner))
+        }
+    }
+}
+
+/// A warning with its own shape as each theme draws it (docs/design/release-1.1.md, 13.11): the
+/// warning chip, the format status's Processed marker. With Standard, and in night mode, the
+/// look the place gives (`standard`), as 1.0.0. In any other theme the shape is filled with
+/// ``NopeColor/warningFill``, its words and symbol are black (``NopeColor/markInk``) and its
+/// outline is the theme's text color, 1.5 pt (``NopeSize/warningOutline``).
+struct WarningFilled<S: InsettableShape>: ViewModifier {
+    /// The shape.
+    let shape: S
+
+    /// The look with Standard and in night mode, and whenever ``isWarning`` is `false`.
+    let standard: NopeControlAppearance
+
+    /// Whether the content is a warning now; `false` keeps ``standard`` in every theme.
+    let isWarning: Bool
+
+    /// Creates the modifier.
+    ///
+    /// - Parameters:
+    ///   - shape: The shape.
+    ///   - standard: The look with Standard and in night mode.
+    ///   - isWarning: Whether the content is a warning now.
+    init(shape: S, standard: NopeControlAppearance, isWarning: Bool = true) {
+        self.shape = shape
+        self.standard = standard
+        self.isWarning = isWarning
+    }
+
+    /// The content in its shape.
+    ///
+    /// - Parameter content: The content.
+    func body(content: Content) -> some View {
+        let isFilled = isWarning && !NopeColor.isStandardTheme
+        let appearance = isFilled ? NopeControlAppearance.warningFilled : standard
+        content
+            .foregroundStyle(appearance.label)
+            .environment(\.isInWarningFill, isFilled)
+            .modifier(NopeControlBackground(appearance: appearance, shape: shape))
+    }
+}
+
+extension NopeControlAppearance {
+    /// A warning drawn as a filled mark in a theme other than Standard (13.11): the warning fill,
+    /// black words and symbol, and a 1.5 pt outline in the theme's text color.
+    static var warningFilled: NopeControlAppearance {
+        NopeControlAppearance(
+            fill: .color(NopeColor.warningFill), label: NopeColor.markInk, secondaryLabel: NopeColor.markInk,
+            outline: NopeColor.label, outlineWidth: NopeSize.warningOutline)
+    }
+
+    /// A destructive button (Stop, Delete) drawn as a filled mark in a theme other than Standard
+    /// (13.11): the Stop fill, a black label, and a 1.5 pt outline in the theme's text color.
+    static var stopFilled: NopeControlAppearance {
+        NopeControlAppearance(
+            fill: .color(NopeColor.stopFill), label: NopeColor.markInk, secondaryLabel: NopeColor.markInk,
+            outline: NopeColor.label, outlineWidth: NopeSize.warningOutline)
+    }
+}
+
+extension View {
+    /// Draws a warning symbol as the theme needs: amber with Standard and in night mode, black on
+    /// a small amber square in any other theme (``WarningMark``).
+    func warningMark() -> some View {
+        modifier(WarningMark())
+    }
+
+    /// Draws a symbol as a warning when `isWarning`, and in `otherwise` when it isn't
+    /// (``WarningMark``), for a symbol whose meaning changes, such as a summary row's.
+    ///
+    /// - Parameters:
+    ///   - isWarning: Whether the symbol is a warning.
+    ///   - otherwise: Its style when it isn't.
+    func warningMark(when isWarning: Bool, otherwise: AnyShapeStyle) -> some View {
+        modifier(WarningMark(isWarning: isWarning, otherwise: otherwise))
+    }
+
+    /// Draws a warning's own shape as the theme needs: `standard` with Standard and in night
+    /// mode, filled with the warning fill in any other theme (``WarningFilled``).
+    ///
+    /// - Parameters:
+    ///   - shape: The shape.
+    ///   - standard: The look with Standard and in night mode, and while it isn't a warning.
+    ///   - isWarning: Whether the content is a warning now. Defaults to `true`.
+    func warningFilled<S: InsettableShape>(
+        in shape: S, standard: NopeControlAppearance, when isWarning: Bool = true
+    ) -> some View {
+        modifier(WarningFilled(shape: shape, standard: standard, isWarning: isWarning))
+    }
 }
 
 /// Presents content as a popover in a regular-width window (iPad) and as a sheet otherwise
@@ -412,6 +563,10 @@ extension EnvironmentValues {
     /// Whether night mode is on, for views that need a different color in it
     /// (``CameraColor``). Set by ``NightModeStyle``.
     @Entry var isNightMode = false
+
+    /// Whether the view is inside a shape filled as a warning (``WarningFilled``), so a warning
+    /// symbol in it is black with no square of its own (``WarningMark``).
+    @Entry var isInWarningFill = false
 }
 
 /// Draws a view in night mode's red on black when night mode is on, and leaves it unchanged

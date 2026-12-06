@@ -52,7 +52,7 @@ struct ManualCoverageTests {
         // and exposure topics).
         "settings.shootingModes", "settings.showSteadyHint",
         // Named by a topic, with no A to Z entry that carries the identifier.
-        "q.fastShutter", "watch.result", "watch.status",
+        "q.appearance", "q.fastShutter", "watch.result", "watch.status",
     ]
 
     /// The Help screens no topic claims yet in its `screens:` (the namespace is new with the
@@ -65,6 +65,8 @@ struct ManualCoverageTests {
         "sheet.lightMeter",
         // The Shooting Modes page of group SE (#172): no topic claims it yet.
         "settings.shootingModes",
+        // The Appearance sheet of group T2 (#138): no topic claims it yet.
+        "sheet.appearance",
     ]
 
     /// Screens that have no "?" on purpose (20.4): the guide itself, and its last page, whose

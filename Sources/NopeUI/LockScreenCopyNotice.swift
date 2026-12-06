@@ -157,7 +157,7 @@ struct LockScreenCopyNotice: View {
     private var message: some View {
         HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xs) {
             Image(systemName: "exclamationmark.triangle")
-                .foregroundStyle(CameraStyle.warning)
+                .warningMark()
             Text(LockScreenCopyText.sentence(for: cause))
                 .foregroundStyle(NopeColor.primaryStyle)
                 .fixedSize(horizontal: false, vertical: true)

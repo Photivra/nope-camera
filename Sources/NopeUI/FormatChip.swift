@@ -111,7 +111,7 @@ struct FormatChip: View {
                 title
             }
         }
-        .buttonStyle(FormatStatusStyle(isOnPicture: isOnPicture))
+        .buttonStyle(FormatStatusStyle(isOnPicture: isOnPicture, isWarning: presentation == .processedMarker))
         // For tests: what the status shows, which its label and value don't say.
         .accessibilityIdentifier(presentation.identifier)
         .accessibilityLabel(Self.accessibilityName)
@@ -129,7 +129,7 @@ struct FormatChip: View {
                 .accessibilityHidden(true)
         case .processedMarker:
             Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(CameraStyle.warning)
+                .warningMark()
                 .accessibilityHidden(true)
         case .processedName:
             EmptyView()
@@ -229,32 +229,38 @@ struct FormatStatusStyle: ButtonStyle {
     /// Whether the status is drawn over the picture.
     let isOnPicture: Bool
 
+    /// Whether the status is the Processed marker, a warning with its own shape: filled as a
+    /// warning in a theme other than Standard (``WarningFilled``; docs/design/release-1.1.md,
+    /// 13.11).
+    let isWarning: Bool
+
     /// Whether Increase Contrast is on.
     @Environment(\.colorSchemeContrast) private var contrast
 
     /// Creates the style.
     ///
-    /// - Parameter isOnPicture: Whether the status is drawn over the picture.
-    init(isOnPicture: Bool) {
+    /// - Parameters:
+    ///   - isOnPicture: Whether the status is drawn over the picture.
+    ///   - isWarning: Whether the status is the Processed marker. Defaults to `false`.
+    init(isOnPicture: Bool, isWarning: Bool = false) {
         self.isOnPicture = isOnPicture
+        self.isWarning = isWarning
     }
 
     /// The styled status.
     ///
     /// - Parameter configuration: The label and press state.
     func makeBody(configuration: Configuration) -> some View {
+        let standard = NopeControlAppearance(
+            fill: isOnPicture ? .material(.backing) : .none, label: NopeColor.label,
+            secondaryLabel: NopeColor.labelSecondary,
+            outline: isOnPicture && contrast == .increased ? NopeColor.labelSecondary : nil)
+        let isFilled = isWarning && !NopeColor.isStandardTheme
         configuration.label
             .font(NopeFont.status)
-            .foregroundStyle(NopeColor.label)
-            .padding(.horizontal, isOnPicture ? NopeSpace.s : 0)
+            .padding(.horizontal, isOnPicture || isFilled ? NopeSpace.s : 0)
             .frame(minHeight: NopeSize.pill)
-            .modifier(
-                NopeControlBackground(
-                    appearance: NopeControlAppearance(
-                        fill: isOnPicture ? .material(.backing) : .none, label: NopeColor.label,
-                        secondaryLabel: NopeColor.labelSecondary,
-                        outline: isOnPicture && contrast == .increased ? NopeColor.labelSecondary : nil),
-                    shape: Capsule()))
+            .warningFilled(in: Capsule(), standard: standard, when: isWarning)
             .nopeHitTarget()
             .contentShape(.hoverEffect, .capsule)
             .hoverEffect(.highlight)
@@ -432,7 +438,7 @@ struct FormatDetailsSheet: View {
     private var summary: some View {
         HStack(alignment: .firstTextBaseline, spacing: NopeSpace.s) {
             Image(systemName: format.isBayerRAW ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
-                .foregroundStyle(format.isBayerRAW ? CameraStyle.fact : CameraStyle.warning)
+                .warningMark(when: !format.isBayerRAW, otherwise: AnyShapeStyle(CameraStyle.fact))
                 .accessibilityHidden(true)
             Group {
                 if format.isBayerRAW {

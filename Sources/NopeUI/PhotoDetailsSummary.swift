@@ -294,7 +294,7 @@ struct PhotoSummaryCard: View {
         var body: some View {
             HStack(alignment: .firstTextBaseline, spacing: NopeSpace.s) {
                 Image(systemName: row.symbol)
-                    .foregroundStyle(style)
+                    .warningMark(when: row.tone == .warning, otherwise: style)
                     .frame(width: symbolColumn)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: NopeSpace.xxs) {
@@ -337,23 +337,29 @@ struct SymbolLine: View {
     /// The symbol's color.
     let style: AnyShapeStyle
 
+    /// Whether the symbol is a warning, drawn as a warning mark in a theme other than Standard
+    /// (``WarningMark``).
+    let isWarning: Bool
+
     /// Creates the line.
     ///
     /// - Parameters:
     ///   - text: The words.
     ///   - symbol: The SF Symbol name.
     ///   - style: The symbol's color.
-    init(text: Text, symbol: String, style: AnyShapeStyle) {
+    ///   - isWarning: Whether the symbol is a warning. Defaults to `false`.
+    init(text: Text, symbol: String, style: AnyShapeStyle, isWarning: Bool = false) {
         self.text = text
         self.symbol = symbol
         self.style = style
+        self.isWarning = isWarning
     }
 
     /// The line.
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xs) {
             Image(systemName: symbol)
-                .foregroundStyle(style)
+                .warningMark(when: isWarning, otherwise: style)
                 .accessibilityHidden(true)
             text.fixedSize(horizontal: false, vertical: true)
         }

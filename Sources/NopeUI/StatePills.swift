@@ -25,6 +25,12 @@ struct CameraControlContext {
     /// Whether the presets sheet is open, for the Presets tray item. The camera screen sets it.
     var showsPresets: Binding<Bool> = .constant(false)
 
+    /// Whether the Appearance sheet is open, for the Appearance tile (issue #138), or `nil` where
+    /// the look can't be changed (the Lock Screen camera, where the theme of its settings copy
+    /// applies and the tile is left out: docs/design/release-1.1.md, 13.5). The camera screen
+    /// sets it.
+    var showsAppearance: Binding<Bool>?
+
     /// Whether the Interval sheet is open, for the Drive menu and the Interval pill. The camera
     /// screen sets it; a constant `false` elsewhere.
     var showsIntervalSettings: Binding<Bool> = .constant(false)

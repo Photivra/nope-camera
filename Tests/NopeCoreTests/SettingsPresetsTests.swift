@@ -31,6 +31,8 @@ struct SettingsPresetsTests {
         "followsFaces": { $0.setFollowsFaces(true) },
         "pinch": { $0.setPinch(.off) },
         "showsSteadyHint": { $0.setShowsSteadyHint(false) },
+        "appearance": { $0.setAppearance(.white) },
+        "customColors": { $0.setCustomColor(NopeRGB(hex: 0x12_34_56), for: .background) },
         "showsProcessedMarker": { $0.setShowsProcessedMarker(false) },
         "showsLiveActivity": { $0.setShowsLiveActivity(true) },
         "photoSizes": {

@@ -82,7 +82,8 @@ struct CameraReadyView: View {
     /// Whether a sheet, popover or full-screen cover opened here is over the camera.
     private var presentsOwnSheet: Bool {
         showsProTools || showsFormats || showsPhotoDetails || showsAstroSettings || showsIntervalSettings
-            || showsBracketSettings || showsPresets || showsGuide || model.comparison.isPresented || model.isViewerOpen
+            || showsBracketSettings || showsPresets || showsAppearance || showsGuide || model.comparison.isPresented
+            || model.isViewerOpen
     }
 
     /// Whether night mode is on, so the sheets opened here are red too.
@@ -175,6 +176,9 @@ struct CameraReadyView: View {
     /// Whether the presets sheet is shown (issue #72).
     @State private var showsPresets = false
 
+    /// Whether the Appearance sheet is shown (issue #138).
+    @State private var showsAppearance = false
+
     /// Whether the how-to-use guide is shown, from its invitation card (issue #117).
     @State private var showsGuide = false
 
@@ -234,6 +238,8 @@ struct CameraReadyView: View {
         context.showsExposureDial = $showsExposureDial
         context.presets = presets
         context.showsPresets = $showsPresets
+        // Where the app has presets: not in the Lock Screen camera (release-1.1.md, 13.5).
+        context.showsAppearance = presets == nil ? nil : $showsAppearance
         context.showsIntervalSettings = $showsIntervalSettings
         return context
     }
@@ -432,6 +438,15 @@ struct CameraReadyView: View {
                     .presentationDetents([.large])
                     .presentationSizing(.page)
             }
+        }
+        // Appearance (issue #138), as the Presets sheet: a choice redraws the camera behind it.
+        .sheet(isPresented: $showsAppearance) {
+            AppearanceSheet(settings: settings)
+                .nightModeStyle(isNightMode)
+                .screenAppearance(.system, isNightMode: isNightMode)
+                .presentationBackground(NopeColor.pageStyle)
+                .presentationDetents([.large])
+                .presentationSizing(.page)
         }
         // The how-to-use guide, from its invitation card (issue #117).
         .guideSheet(isPresented: $showsGuide, lenses: lenses)

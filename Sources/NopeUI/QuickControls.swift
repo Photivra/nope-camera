@@ -69,6 +69,18 @@ struct QuickControlItem: Identifiable {
     /// Exposure while its compensation isn't 0; `nil` for the kind's own state.
     var customIsOn: Bool?
 
+    /// What VoiceOver reads as the value when it says more than the tile shows, such as "None
+    /// saved" for the Presets tile's "None" (issue #167); `nil` reads ``value``.
+    var spokenValue: Text?
+
+    /// Whether the tile in the grid shows its value. `false` for Appearance, whose theme name
+    /// would make Q's last row taller (decision 69): VoiceOver still reads it, and Q's list at
+    /// the accessibility text sizes shows it.
+    var showsValueInTile = true
+
+    /// VoiceOver's hint, such as "Opens Appearance.", or `nil` for none.
+    var hint: Text?
+
     /// Creates an item.
     ///
     /// - Parameters:
@@ -109,6 +121,17 @@ struct QuickControlItem: Identifiable {
         }
     }
 
+    /// The value the tile in the grid shows: ``value``, or nothing when ``showsValueInTile`` is
+    /// off.
+    var tileValue: Text? {
+        showsValueInTile ? value : nil
+    }
+
+    /// The value VoiceOver reads: ``spokenValue``, or ``value``.
+    var accessibilityValue: Text? {
+        spokenValue ?? value
+    }
+
     /// Whether pressing the tile closes the panel: a button does; a switch or a menu doesn't,
     /// so several can be changed in a row.
     var closesPanel: Bool {
@@ -121,9 +144,11 @@ struct QuickControlItem: Identifiable {
 /// tile the device can't do or that doesn't apply, such as Far Focus in full auto).
 ///
 /// The order is Flash, Light, Exposure, Close-Up, Far Focus, Fast Shutter, Magnify, Focus
-/// Peaking, Grid, Level, Readout, Night Mode, Compare, Presets (docs/design/BUILD-SPEC.md, 3.6):
-/// thirteen tiles in full auto on a device with every feature, in five rows of three. Drive and
-/// Astro are on the drive strip, and Hide Controls is a button in the panel's foot.
+/// Peaking, Grid, Level, Readout, Night Mode, Compare, Presets, Appearance
+/// (docs/design/BUILD-SPEC.md, 3.6; Appearance, the one tile 1.1.0 adds, is always last:
+/// docs/design/release-1.1.md, 13.5): fourteen tiles in full auto on a device with every
+/// feature, still in five rows of three. Drive and Astro are on the drive strip, and Hide
+/// Controls is a button in the panel's foot.
 @MainActor
 enum QuickControls {
     /// Every item builder, in display order.
@@ -141,7 +166,8 @@ enum QuickControls {
         withValue(liveReadout, readoutValue),
         night,
         compare,
-        withValue(presets, presetsValue),
+        presetsWithValue,
+        appearance,
     ]
 
     /// The tiles for the current state, in display order.
@@ -178,11 +204,16 @@ enum QuickControls {
         return overlays.pinsLiveReadout ? QuickControlsText.pinned : QuickControlsText.on
     }
 
-    /// The Presets tile's value: how many presets are saved ("2 Saved"), or None Saved.
+    /// The Presets tile with its value, "None" or "2 Saved", and VoiceOver's value in full,
+    /// "None saved" or "2 saved" (issue #167; docs/design/release-1.1.md, section 33).
     ///
     /// - Parameter context: The model and settings.
-    static func presetsValue(_ context: CameraControlContext) -> Text {
-        QuickControlsText.saved(context.presets?.saved.count ?? 0)
+    static func presetsWithValue(_ context: CameraControlContext) -> QuickControlItem? {
+        guard var item = presets(context) else { return nil }
+        let count = context.presets?.saved.count ?? 0
+        item.customValue = QuickControlsText.saved(count)
+        item.spokenValue = QuickControlsText.spokenSaved(count)
+        return item
     }
 
     /// Exposure: opens the exposure compensation dial in full auto (issue #41) and closes the
@@ -370,14 +401,36 @@ enum QuickControlsText {
         Text("Done", bundle: .module, comment: "Button that closes a sheet, such as Settings or Pro Tools.")
     }
 
-    /// How many presets are saved: "2 Saved", or "None Saved" for none.
+    /// The Presets tile's value: "2 Saved", or "None" for none, short enough to sit beside the
+    /// tile's symbol at the default text size (issue #167, string 178). The Settings row keeps
+    /// "None Saved" (`PresetText.savedCount`).
     ///
     /// - Parameter count: The number of saved presets.
     static func saved(_ count: Int) -> Text {
         guard count > 0 else {
-            return Text("None Saved", bundle: .module, comment: "Value of the Presets tile in the Quick Menu and of the Presets row in Settings: the person has saved no presets (Factory Defaults is still there). Keep it short: it sits in a small tile under the name Presets, so \"None\" alone is enough where that reads naturally.")
+            return Text(
+                LocalizedStringResource(
+                    "Presets tile: None", defaultValue: "None", bundle: .module,
+                    comment: "Value of the Presets tile in the Quick Menu: the person has saved no presets (Factory Defaults is still there). It sits beside the tile's symbol under the name Presets, so keep it one short word. Not the Presets row in Settings, which says None Saved."))
         }
         return Text("\(count) Saved", bundle: .module, comment: "Value of the Presets tile in the Quick Menu and of the Presets row in Settings: how many presets the person has saved, at least 1. Keep it short: it sits in a small tile under the name Presets, so a counter word alone is enough where that reads naturally.")
+    }
+
+    /// What VoiceOver reads as the Presets tile's value, in full: "None saved" or "2 saved"
+    /// (string 178).
+    ///
+    /// - Parameter count: The number of saved presets.
+    static func spokenSaved(_ count: Int) -> Text {
+        guard count > 0 else {
+            return Text(
+                LocalizedStringResource(
+                    "Presets tile, spoken: None saved", defaultValue: "None saved", bundle: .module,
+                    comment: "VoiceOver value of the Presets tile in the Quick Menu: the person has saved no presets. Read in full after the name Presets; the tile itself shows a shorter word."))
+        }
+        return Text(
+            LocalizedStringResource(
+                "Presets tile, spoken: %lld saved", defaultValue: "\(count) saved", bundle: .module,
+                comment: "VoiceOver value of the Presets tile in the Quick Menu: how many presets the person has saved, at least 1, read after the name Presets. Use plural rules."))
     }
 
     /// A flash mode's short name on its tile: Off, Auto or On.

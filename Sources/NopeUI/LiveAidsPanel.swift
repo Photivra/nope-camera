@@ -115,9 +115,10 @@ struct HistogramView: View {
             text
         } icon: {
             Image(systemName: systemImage)
+                .warningMark()
         }
         .font(.caption2.weight(.semibold))
-        .foregroundStyle(CameraStyle.warning)
+        .foregroundStyle(CameraStyle.warningWords)
     }
 }
 

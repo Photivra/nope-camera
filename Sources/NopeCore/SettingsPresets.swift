@@ -290,6 +290,9 @@ public final class SettingsPresets {
     @discardableResult
     public func saveCurrent(named name: String, camera: CameraModel?) throws -> SettingsPreset {
         if let problem = problem(withName: name) { throw problem }
+        // The look is written even while it is the default, so this preset holds it and isn't
+        // taken for one from before 1.1.0 (docs/design/release-1.1.md, 13.5).
+        settings.storeLook()
         let preset = SettingsPreset(
             name: Self.trimmed(name), settings: try settings.makePresetSnapshot(), camera: camera?.cameraSetup ?? .factory)
         saved.append(preset)
@@ -331,6 +334,11 @@ public final class SettingsPresets {
     /// changes which controls exist; Factory Defaults shows every mode again
     /// (docs/design/release-1.1.md, section 27). A preset saved by 1.0.0 may hold a burst count,
     /// which 1.1.0 removed (issue #180): the preset applies, and the limit is ignored.
+    ///
+    /// The look (``NopeSettings/appearance`` and ``NopeSettings/customColors``) is stored in
+    /// presets and applied with them, also through an assistant. A preset saved before 1.1.0
+    /// holds no look and leaves it as it is; Factory Defaults returns to Standard and Standard's
+    /// two custom colors (docs/design/release-1.1.md, 13.5 and 13.10).
     ///
     /// Assistant Access is never stored in a preset and never changed by one; Factory Defaults
     /// applied in the app (`keepsPrivacySettings` false) returns it to its defaults, off and
@@ -374,11 +382,12 @@ public final class SettingsPresets {
         let keepsAssistantAccess = keepsPrivacySettings || choice != .factoryDefaults
         let keepsShutterSound = choice != .factoryDefaults
         let keepsWhenSharing = keepsAssistantAccess
+        let keepsLook = choice != .factoryDefaults && !NopeSettings.holdsLook(preset.settings)
         guard
             let notices = await replaceSettings(
                 with: preset, camera: camera, location: location, keepsPrivacySettings: keepsPrivacySettings,
                 keepsAssistantAccess: keepsAssistantAccess, keepsShutterSound: keepsShutterSound,
-                keepsWhenSharing: keepsWhenSharing)
+                keepsWhenSharing: keepsWhenSharing, keepsLook: keepsLook)
         else {
             return finish(PresetApplyResult(choice: choice, name: name, isApplied: false, notices: [.unreadable]))
         }
@@ -448,12 +457,14 @@ public final class SettingsPresets {
     ///   - keepsAssistantAccess: Whether Assistant Access stays as it is.
     ///   - keepsShutterSound: Whether Shutter Sound and Shooting Modes stay as they are.
     ///   - keepsWhenSharing: Whether When Sharing stays as it is. Neutral File Names always does.
+    ///   - keepsLook: Whether the look stays as it is: for a preset from before 1.1.0. Undo
+    ///     always returns the look it held.
     /// - Returns: The notices, or `nil` when the preset's settings can't be read and nothing
     ///   changed.
     @discardableResult
     private func replaceSettings(
         with preset: SettingsPreset, camera: CameraModel?, location: LocationTagging?, keepsPrivacySettings: Bool,
-        keepsAssistantAccess: Bool, keepsShutterSound: Bool, keepsWhenSharing: Bool
+        keepsAssistantAccess: Bool, keepsShutterSound: Bool, keepsWhenSharing: Bool, keepsLook: Bool = false
     ) async -> [PresetNotice]? {
         isApplying = true
         defer { isApplying = false }
@@ -463,11 +474,13 @@ public final class SettingsPresets {
         let whenSharing = settings.whenSharing
         let neutralFileNames = settings.neutralFileNames
         let hiddenDriveModes = settings.hiddenDriveModes
+        let look = (appearance: settings.appearance, colors: settings.customColors)
         guard settings.apply(preset.settings) else { return nil }
         settings.restore(
             metadata: keepsPrivacySettings ? metadata : nil, assistant: keepsAssistantAccess ? assistant : nil,
             shutterSound: keepsShutterSound ? shutterSound : nil, whenSharing: keepsWhenSharing ? whenSharing : nil,
-            neutralFileNames: neutralFileNames, hiddenDriveModes: keepsShutterSound ? hiddenDriveModes : nil)
+            neutralFileNames: neutralFileNames, hiddenDriveModes: keepsShutterSound ? hiddenDriveModes : nil,
+            look: keepsLook ? look : nil)
         // Factory Defaults in the app also removes the Assistant Access tip's counter, the one
         // counter the app stores (docs/SECURITY_AUDIT.md, "Local data"); an interface tells its
         // ``AssistantSession`` (``AssistantSession/reloadTipCounter()``).

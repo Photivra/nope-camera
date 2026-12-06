@@ -299,6 +299,9 @@ struct NopeSettingsSnapshotTests {
         settings.setPinch(Self.longest(PinchAction.self))
         for mode in ShootingMode.allCases { settings.setShootingMode(mode, isShown: false) }
         settings.setShowsSteadyHint(false)
+        settings.setCustomColor(NopeRGB(hex: 0x12_34_56), for: .background)
+        settings.setCustomColor(NopeRGB(hex: 0xFE_DC_BA), for: .foreground)
+        settings.setAppearance(Self.longest(NopeTheme.Identifier.self))
         settings.setShutterSound(true)
         settings.setShowsProcessedMarker(false)
         settings.setAssistantAccess(true)
