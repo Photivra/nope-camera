@@ -34,9 +34,31 @@ extension NopeAppUITests {
         XCTAssertFalse(
             app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "help.openSetting.")).firstMatch
                 .exists, "no Open in Settings over a stack of sheets", file: file, line: line)
-        if audits { try audit(app, checksDynamicType: false, checksContrast: !isPad, file: file, line: line) }
+        // The bar's inline title can be cut short; the topic's first row holds it whole (MA).
+        if audits {
+            try auditHelpTopic(app, title: title, file: file, line: line)
+        }
         app.navigationBars[title].buttons["Done"].tap()
         XCTAssertTrue(app.navigationBars[title].waitForNonExistence(timeout: 5), "Done closes the topic", file: file, line: line)
+    }
+
+    /// Audits a topic opened from a Help control. On iPad the topic is a sheet over the screen
+    /// below, and the audit reports that screen's text cut by the sheet's edge as "Potentially
+    /// inaccessible text" (or element) with no element, as it does beside a popover
+    /// (`isTextCutByAPopover`) and beside Bracket Settings (`auditBracketSettings`). There only
+    /// that element-less finding and "Text clipped" on the bar's title are skipped; every other
+    /// finding on an element still fails.
+    @MainActor
+    func auditHelpTopic(_ app: XCUIApplication, title: String, file: StaticString = #filePath, line: UInt = #line) throws {
+        guard isPad else {
+            try audit(app, checksDynamicType: false, measuredTexts: [title], file: file, line: line)
+            return
+        }
+        settle()
+        try app.performCompleteAccessibilityAudit(for: Self.auditTypes(contrast: false, dynamicType: false)) { issue in
+            if issue.auditType == .elementDetection, issue.element == nil { return true }
+            return issue.auditType == .textClipped && issue.currentElement?.label == title
+        }
     }
 
     @MainActor
@@ -106,11 +128,7 @@ extension NopeAppUITests {
             let link = helpControl(app, "learnMore", "screen.cameraAccess")
             XCTAssertTrue(link.waitForExistence(timeout: 5))
             XCTAssertGreaterThanOrEqual(link.frame.height, 44, "a full-size target")
-            if arguments == Self.largestTextSize {
-                try auditScrollingScreen(app)
-            } else {
-                try audit(app)
-            }
+            try audit(app)
             app.terminate()
         }
     }
@@ -124,6 +142,7 @@ extension NopeAppUITests {
         let link = helpControl(app, "learnMore", "screen.warning")
         XCTAssertEqual(link.label, "Learn more about What a warning means")
         try openHelpTopic(app, from: link, title: "What a warning means")
+        XCTAssertTrue(chip.isHittable, "back on the camera, the popover closed")
     }
 
     @MainActor

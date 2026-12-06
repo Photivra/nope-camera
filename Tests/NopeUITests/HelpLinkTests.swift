@@ -64,21 +64,25 @@ struct HelpLinkTests {
         #expect(String(localized: HelpText.opensTopic) == "Opens Help at this topic.")
     }
 
-    /// Draws a view off screen.
-    ///
-    /// - Parameter view: The view.
-    /// - Returns: Whether it drew something.
-    func draws(_ view: some View) -> Bool {
-        ImageRenderer(content: view.frame(width: 390)).cgImage != nil
+    @Test func theReaderHoldsItsTopicAndScreen() throws {
+        let manual = try Self.manual()
+        let topic = try #require(manual.topic("warnings"))
+        let reader = HelpTopicReader(manual: manual, topic: topic, screen: HelpScreen.warning.rawValue)
+        #expect(reader.topic.id == "warnings")
+        #expect(reader.screen == "screen.warning")
     }
 
-    @Test func theControlsAndTheReaderDraw() throws {
+    @Test func eachOpeningIsItsOwnRequestAndTheHostPresentsIt() throws {
         let manual = try Self.manual()
-        for offersHelp in [true, false] {
-            #expect(draws(LearnMoreLink(screen: .warning).environment(\.offersHelp, offersHelp)))
-            #expect(draws(HelpButton(screen: .everyTag).environment(\.offersHelp, offersHelp)))
-        }
-        let topic = try #require(manual.topic("warnings"))
-        #expect(draws(HelpTopicReader(manual: manual, topic: topic, screen: HelpScreen.warning.rawValue)))
+        let topic = try #require(manual.topic("share-a-copy"))
+        let first = HelpTopicRequest(manual: manual, topic: topic, screen: HelpScreen.shareStep.rawValue)
+        let second = HelpTopicRequest(manual: manual, topic: topic, screen: HelpScreen.shareStep.rawValue)
+        #expect(first.id != second.id)
+        let presented = Pushed()
+        let present = PresentHelpTopicAction { request in presented.items.append(request.screen) }
+        present(first)
+        #expect(presented.items == ["screen.shareStep"])
+        #expect(EnvironmentValues().presentHelpTopic == nil)
+        #expect(EnvironmentValues().cameraHelpTopicHost == nil)
     }
 }

@@ -340,6 +340,8 @@ public struct CameraScreen<Viewfinder: View>: View {
             CameraReadyView(
                 model: model, settings: settings, lenses: capabilities.lenses, openSettings: { showsSettings = true },
                 presets: presets)
+            // A warning chip's Learn More opens its topic from here (docs/design/manual-1.1.md, 20.4).
+            .helpTopicHost(as: \.cameraHelpTopicHost)
             // Settings over the camera holds the level's tap back.
             .environment(\.cameraIsCovered, showsSettings)
             // While Settings is open the camera keeps the text size it had when Settings opened,

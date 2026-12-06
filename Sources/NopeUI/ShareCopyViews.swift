@@ -216,6 +216,8 @@ struct ShareFlowSheet: View {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
         }
+        // Help's topic opens from here, not from the list's footer, which is rebuilt under it.
+        .helpTopicHost()
         // Privacy: no file name and no list of a photo's details in the app switcher's snapshot
         // while the scene isn't active (issue #136; docs/design/release-1.1.md, section 10).
         .privacyCover(.share, isNightMode: isNightMode)

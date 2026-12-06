@@ -1,3 +1,4 @@
+import NopeCore
 import SwiftUI
 
 /// A centered message with a symbol, a title, an explanation and optional actions

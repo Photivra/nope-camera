@@ -133,6 +133,12 @@ struct WarningChip: View {
     /// Whether night mode is on, so the explanation is red too.
     @Environment(\.isNightMode) private var isNightMode
 
+    /// Presents a Help topic from the ready camera, or `nil` outside it.
+    @Environment(\.cameraHelpTopicHost) private var cameraHelpTopicHost
+
+    /// How long the popover takes to close before Learn More's topic is presented.
+    static let popoverCloseDelay = Duration.milliseconds(400)
+
     /// Creates the chip.
     ///
     /// - Parameter warning: The warning.
@@ -167,6 +173,17 @@ struct WarningChip: View {
             .frame(idealWidth: NopeSize.panelMaxWidth)
             .presentationCompactAdaptation(.popover)
             .nightModeStyle(isNightMode)
+            // Learn More's topic opens from the ready camera once the popover has closed: a
+            // popover can't stay under a sheet, and the chip may be drawn again while it is covered.
+            .environment(\.presentHelpTopic, cameraHelpTopicHost.map { host in
+                PresentHelpTopicAction { request in
+                    showsExplanation = false
+                    Task {
+                        try? await Task.sleep(for: Self.popoverCloseDelay)
+                        host(request)
+                    }
+                }
+            })
         }
     }
 }

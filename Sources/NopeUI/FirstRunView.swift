@@ -1,3 +1,4 @@
+import NopeCore
 import SwiftUI
 
 /// The first screen before camera access is asked (issue #68, "First run"; docs/design/BUILD-SPEC.md,

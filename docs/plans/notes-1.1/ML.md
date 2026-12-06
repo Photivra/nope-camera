@@ -22,6 +22,13 @@ Settings, M9's command if `CameraCommands.swift` is free, and `HelpLinksUITests`
   it (Settings, part 2). New environment values: `offersHelp` (public, `false` by default) and
   `pushHelpTopic`. `HelpLink.topic(forScreen:in:offersHelp:)` and `presentation(canPush:)` are
   the rules, unit-tested.
+- **Where the sheet is presented from (`helpTopicHost(as:)`):** a control inside a list's footer
+  or a popover is drawn again while the sheet covers it, and the sheet it presented closed by
+  itself after a few seconds (found by the UI tests). So the share sheet presents Learn More's
+  topic from its navigation stack (`presentHelpTopic`), and the ready camera presents a warning
+  chip's topic (`cameraHelpTopicHost`, set only around `CameraReadyView` in `CameraScreen`, so the
+  viewer and Settings never present from the camera): the chip closes its popover, then the topic
+  opens 0.4 s later. Elsewhere the control presents the sheet itself.
 - **`NopeCore/ManualTopicID.swift`:** `HelpScreen.shareStep`, `shareSummary`, `lockScreenNotice`
   (MA's hand-off).
 - **The controls of 5.9's row:**
@@ -58,7 +65,10 @@ Settings, M9's command if `CameraCommands.swift` is free, and `HelpLinksUITests`
    defaults: the screens outside Settings don't compute it. None of the five topics has a
    `needs`; a related topic that does may show "Not on this iPhone" wrongly. Part 2 can set
    `manualAvailability` where Settings computes it.
-4. **R26 with a topic's title:** the design's strings list (20.2) gives Learn More's VoiceOver
+4. **Done after a warning's topic returns to the camera, not to the popover:** the popover closes
+   before the sheet opens (5.2 says Done returns to what was below, unchanged; a popover can't
+   stay under a sheet). The explanation is one tap away on the chip.
+5. **R26 with a topic's title:** the design's strings list (20.2) gives Learn More's VoiceOver
    label as R26, "Learn more about %@", with the link trait and no hint. These screens aren't
    settings, so the placeholder is the topic's title ("Learn more about What a warning means").
    No hint is added: the design has none for Learn More.
@@ -74,7 +84,9 @@ Settings, M9's command if `CameraCommands.swift` is free, and `HelpLinksUITests`
    "Help: %@", R24 "Opens Help at this topic.", R25 "Learn More", R26 "Learn more about %@",
    and "Search keywords: Help" (R29). R1 "Help" is MA's.
 3. **`scripts/ui-test-shards.txt`:** the eight tests of `LearnMoreUITests.swift`, estimated ("e").
-4. **`docs/TESTING.md`** (not ML's): `LearnMoreUITests` under "Help in the app".
+4. **`docs/TESTING.md`** (not ML's): `LearnMoreUITests` under "Help in the app", and in the
+   list of skipped audit findings: on iPad, a topic's sheet over another screen
+   (`auditHelpTopic`), "Potentially inaccessible text" with no element.
 5. **`docs/api/`:** the new public `EnvironmentValues.offersHelp`, and internal symbols, at
    integration. **`llms.txt`:** this file, or the notes removed.
 6. **CHANGELOG:** with part 2, when Help has its entry points.
@@ -85,8 +97,26 @@ None open. Learn More's label follows the design's R26 (20.2); the design has no
 
 ## Tests
 
-Written in light mode (the Mac busy with benchmarks): `HelpLinkTests` (new, NopeUITests),
-`SettingsSearchTests.theHelpRowHasItsKeywordsAndIsNotListedYet`, `ManualTests.helpScreens`
-(three cases), `LearnMoreUITests.swift` (new, eight tests). Passed: `check-repo.sh`,
-`check-localization.sh`, `check-manual.sh`, `check-no-ai.sh`, `check-architecture.sh`,
-`check-security.sh`, `ui-test-shards.sh check`. Build, unit tests and UI tests: pending.
+On this Mac, iOS 27.2 Simulator, Xcode 27.2, slot 3 (`n110 slot3 iPhone`, `n110 slot3 iPad`),
+with groups X and AE and engine tests on the Mac at the same time. Light checks first (the Mac
+was busy): `check-repo.sh`, `check-localization.sh`, `check-manual.sh`, `check-no-ai.sh`,
+`check-architecture.sh`, `check-security.sh`, `ui-test-shards.sh check`: pass.
+
+- `build-for-testing`, scheme `NopeApp` (app, extensions, watch app, UI tests) and
+  `NopeKit-Package`: pass.
+- Unit tests (`NopeKit-Package`, coverage on): 2,487 tests pass (NopeCaptureTests 417,
+  NopeSigningTests 59, NopeDevelopTests 74, NopeUITests 1,753 with one known issue,
+  NopeCoreTests 184). `scripts/check-coverage.sh`: 100% of lines and regions in NopeCore,
+  NopeCapture, NopeDevelop and NopeSigning.
+- In an earlier full run on this branch, and again alone,
+  `IdleRulesTests/theCameraPausesAfterThreeMinutesWithoutActivity` (not ML's) failed: `stops == 1`
+  and `live.isResting` were false. `pauseForIdle` sets `sessionStatus = .pausedWhileIdle` before
+  `backend.stopSession()`, and the test waits only for the status, so it can check before the
+  session stops. It passed in the final run. For its owner: wait for the stop, not the status.
+- UI tests (`run-ui-test-shard.sh --only`, no retry): the eight `LearnMoreUITests` and the 14
+  tests on the screens they change (Lock Screen copy notice x4, share x3, Every Tag x2, first run
+  x2, warnings x2, denied states), 22 in all, pass on iPhone and iPad. Fixed on the way: the
+  sheet that closed by itself (the host above), the long topic title cut in the bar (measured
+  instead), and on iPad the screen below the topic's sheet, cut by the sheet's edge, reported
+  as "Potentially inaccessible text" with no element (`auditHelpTopic` skips only that finding
+  on iPad, as `auditBracketSettings` does).

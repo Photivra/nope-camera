@@ -11,6 +11,93 @@ extension EnvironmentValues {
     /// control is on a sheet or popover, so the topic opens as a sheet of its own (5.2). Settings
     /// sets it once it registers Help's pages on its stack.
     @Entry var pushHelpTopic: PushHelpTopicAction?
+
+    /// Presents a Help topic as a sheet from a stable view above the control
+    /// (``SwiftUICore/View/helpTopicHost(as:)``), or `nil`, so the control presents it
+    /// itself. A control in a list's footer or in a popover is rebuilt while a sheet covers it,
+    /// which would end a sheet it presented.
+    @Entry var presentHelpTopic: PresentHelpTopicAction?
+
+    /// Presents a Help topic from the ready camera, for a warning chip's popover: the chip closes
+    /// its popover, then calls this. `nil` outside the ready camera.
+    @Entry var cameraHelpTopicHost: PresentHelpTopicAction?
+}
+
+/// Presents a Help topic as a sheet. Call it like a function with the manual, the topic and the
+/// identifier of the screen whose control opened it.
+struct PresentHelpTopicAction {
+    /// Presents the topic.
+    private let handler: @MainActor (HelpTopicRequest) -> Void
+
+    /// Creates the action.
+    ///
+    /// - Parameter handler: Presents the topic, on the main actor.
+    init(_ handler: @escaping @MainActor (HelpTopicRequest) -> Void) {
+        self.handler = handler
+    }
+
+    /// Presents the topic.
+    ///
+    /// - Parameter request: The topic and where it was opened from.
+    @MainActor func callAsFunction(_ request: HelpTopicRequest) {
+        handler(request)
+    }
+}
+
+/// A topic to show as a sheet, and the screen whose control opened it.
+struct HelpTopicRequest: Identifiable {
+    /// Identifies this request, so each opening presents its own sheet.
+    let id = UUID()
+
+    /// The manual.
+    let manual: Manual
+
+    /// The topic.
+    let topic: Manual.Topic
+
+    /// The screen whose "?" or Learn More opened it.
+    let screen: String
+}
+
+/// Holds the sheet of a Help topic for the controls inside the view
+/// (``SwiftUICore/View/helpTopicHost(as:)``).
+struct HelpTopicHost: ViewModifier {
+    /// The environment value the action is given to the view under.
+    let key: WritableKeyPath<EnvironmentValues, PresentHelpTopicAction?>
+
+    /// The topic shown, or `nil`.
+    @State private var shown: HelpTopicRequest?
+
+    /// Whether Night Mode is on, for the sheet.
+    @Environment(\.isNightMode) private var isNightMode
+
+    /// The view, with the action its controls call and the sheet.
+    ///
+    /// - Parameter content: The view.
+    func body(content: Content) -> some View {
+        content
+            .environment(key, PresentHelpTopicAction { request in shown = request })
+            .sheet(item: $shown) { request in
+                HelpTopicReader(manual: request.manual, topic: request.topic, screen: request.screen)
+                    .nightModeStyle(isNightMode)
+                    .persistentSystemOverlays(isNightMode ? .hidden : .automatic)
+                    .presentationBackground(NopeColor.pageStyle)
+            }
+    }
+}
+
+extension View {
+    /// Presents the Help topics that the "?" and Learn More inside the view open, from this view:
+    /// put it on a view that stays while a sheet covers it, such as a sheet's navigation stack.
+    ///
+    /// - Parameter key: The environment value the action is given as:
+    ///   ``SwiftUICore/EnvironmentValues/presentHelpTopic`` for the controls inside, or
+    ///   ``SwiftUICore/EnvironmentValues/cameraHelpTopicHost`` for the warning chips' popovers.
+    func helpTopicHost(as key: WritableKeyPath<EnvironmentValues, PresentHelpTopicAction?> = \.presentHelpTopic)
+        -> some View
+    {
+        modifier(HelpTopicHost(key: key))
+    }
 }
 
 /// Pushes a Help topic onto the navigation stack that shows it. Call it like a function with the
@@ -120,6 +207,9 @@ private struct HelpOpener<Control: View>: View {
     /// Pushes the topic, inside Settings.
     @Environment(\.pushHelpTopic) private var pushHelpTopic
 
+    /// Presents the topic from a host above the control, or `nil`.
+    @Environment(\.presentHelpTopic) private var presentHelpTopic
+
     /// Whether Night Mode is on, for the sheet.
     @Environment(\.isNightMode) private var isNightMode
 
@@ -135,7 +225,12 @@ private struct HelpOpener<Control: View>: View {
             label(topic) {
                 switch HelpLink.presentation(canPush: pushHelpTopic != nil) {
                 case .push: pushHelpTopic?(topic.id, from: screen)
-                case .sheet: showsTopic = true
+                case .sheet:
+                    if let presentHelpTopic {
+                        presentHelpTopic(HelpTopicRequest(manual: manual, topic: topic, screen: screen))
+                    } else {
+                        showsTopic = true
+                    }
                 }
             }
             .sheet(isPresented: $showsTopic) {
@@ -269,5 +364,6 @@ struct HelpTopicReader: View {
         }
         .environment(\.openSettingsAt, nil)
         .environment(\.pushHelpTopic, nil)
+        .environment(\.presentHelpTopic, nil)
     }
 }
