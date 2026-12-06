@@ -104,6 +104,9 @@ extension NopeAppUITests {
     private func openViewer(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         let thumbnail = app.buttons["Last Photo"]
         XCTAssertTrue(thumbnail.appears(timeout: 10), file: file, line: line)
+        // Any transition first (a return to the app, a turn, the viewer closing): on iPad a tap
+        // during one didn't open the viewer.
+        settle()
         thumbnail.tap()
         let photo = viewerPhoto(app)
         XCTAssertTrue(photo.appears(timeout: 10), "the viewer didn't open", file: file, line: line)
@@ -335,8 +338,6 @@ extension NopeAppUITests {
         app.activate()
         XCTAssertTrue(app.buttons["Last Photo"].appears(timeout: 15), "the viewer didn't close in the background")
         XCTAssertFalse(viewerPhoto(app).exists)
-        // The return's transition first: on iPad a tap during it didn't open the viewer.
-        settle()
         let photo = openViewer(app)
         XCTAssertTrue(wait(photo, "value CONTAINS 'Preview Not Kept.'"))
         let title = app.staticTexts["Preview Not Kept"]

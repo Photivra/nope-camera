@@ -476,6 +476,8 @@ extension NopeAppUITests {
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
         let thumbnail = app.buttons["Last Photo"]
         XCTAssertTrue(thumbnail.appears(timeout: 10))
+        // The return's transition first: a tap during it didn't open the viewer.
+        settle()
         thumbnail.tap()
         XCTAssertTrue(app.descendants(matching: .any)["ViewerPhoto"].appears(timeout: 10))
         settle()
