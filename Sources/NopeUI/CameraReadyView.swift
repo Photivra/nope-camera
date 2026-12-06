@@ -1221,6 +1221,7 @@ struct CameraReadyView: View {
                 tryAgain: { Task { await model.send(.capture) } },
                 dismiss: { self.bannerError = nil }, failedBracket: model.failedBracket, saveFailures: model.saveFailures)
         }
+        CameraPhotosNotOpenedBanner()  // Photos couldn't be opened (issue #148).
     }
 
     /// The viewfinder with the focus square and the session's pause message over it.

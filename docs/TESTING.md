@@ -812,14 +812,6 @@ other finding fails the test:
     the Settings app." of "Camera Access Is Off" beside the Formats page, "Tint" of the live
     readout beside Viewfinder Overlays, in the failing runs' recordings). The Settings list
     with its search field passed the same check where no text was cut;
-  - for 1.0.0 only (owner, 2026-11-22; to be removed with issue #140), "Potentially inaccessible
-    text" with no element on an iPad with iOS 27.2 or later held sideways while Photo Details is
-    open over the Last Photo viewer (`testDetailsSideways`; `isViewerTextBesideIPadDetails`). The
-    viewer's status lines and buttons show beside the form sheet. Hiding the viewer from
-    accessibility while the sheet is up was tried twice (`.accessibilityHidden` on the viewer,
-    and hiding it before the sheet presents) and left every viewer element in the tree: iOS
-    ignores accessibility hiding on the presenting view while a sheet is up. The same test passes
-    on the iPad with iOS 26.5;
   - "Text clipped" on the Dim After row's title or notes and on the Live Activity row's title or
     explanation in Settings (`isDimAfterOrLiveActivityClippedText`; issues #141 and #153; see
     "The clipped-text finding in Settings"). Matched by the finding's own text, while the

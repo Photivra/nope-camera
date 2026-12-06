@@ -272,19 +272,7 @@ struct FailureBanner: View {
 
     /// Hides the banner.
     private var dismissButton: some View {
-        Button(action: dismiss) {
-            Image(systemName: "xmark")
-                .font(.body.weight(.semibold))
-        }
-        .buttonStyle(NopeIconButtonStyle(size: NopeSize.capsule))
-        .accessibilityLabel(Text("Dismiss", bundle: .module, comment: "Button that closes the message about a photo that wasn't taken or saved."))
-        .accessibilityShowsLargeContentViewer {
-            Label {
-                Text("Dismiss", bundle: .module, comment: "Button that closes the message about a photo that wasn't taken or saved.")
-            } icon: {
-                Image(systemName: "xmark")
-            }
-        }
+        BannerDismissButton(action: dismiss)
     }
 
     /// Try Again or Open Settings, or nothing.
@@ -307,6 +295,139 @@ struct FailureBanner: View {
             }
         case nil:
             EmptyView()
+        }
+    }
+}
+
+/// The X that closes a banner on the picture's upper edge: the failure banner's, and Photos
+/// couldn't be opened (issue #148).
+struct BannerDismissButton: View {
+    /// Hides the banner.
+    let action: () -> Void
+
+    /// Creates the button.
+    ///
+    /// - Parameter action: Hides the banner.
+    init(action: @escaping () -> Void) {
+        self.action = action
+    }
+
+    /// The button.
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "xmark")
+                .font(.body.weight(.semibold))
+        }
+        .buttonStyle(NopeIconButtonStyle(size: NopeSize.capsule))
+        .accessibilityLabel(Text("Dismiss", bundle: .module, comment: "Button that closes the message about a photo that wasn't taken or saved."))
+        .accessibilityShowsLargeContentViewer {
+            Label {
+                Text("Dismiss", bundle: .module, comment: "Button that closes the message about a photo that wasn't taken or saved.")
+            } icon: {
+                Image(systemName: "xmark")
+            }
+        }
+    }
+}
+
+extension EnvironmentValues {
+    /// Whether Photos could be opened from Open in Photos and Open Photos (issue #148), which the
+    /// app target records from the open call's answer; `nil` where nothing opens Photos, as in
+    /// the Lock Screen camera. The viewer and the camera show "Photos couldn't be opened." from it.
+    @Entry public var photosOpenStatus: PhotosOpenStatus?
+
+    /// Where Last Photo's frame goes for the viewer's Close (issue #143), or `nil` where no viewer
+    /// reads it.
+    @Entry var lastPhotoFrame: LastPhotoFrameHolder?
+}
+
+/// "Photos couldn't be opened." with the warning symbol, after iOS answered that Photos did not
+/// open (issue #148; docs/design/release-1.1.md, section 21, string 148).
+///
+/// On the camera it is the banner of the "Not saved" messages (``FailureBanner``), in its place
+/// and style, with only Dismiss; in the viewer it is one line above the actions, in the same
+/// warning style. It doesn't leave on a timer (``PhotosOpenStatus``). The symbol and the words
+/// carry it, not the color. Its one announcement is made when iOS answers (``PhotoViewerCover``);
+/// after that it is a static text element read before the actions.
+struct PhotosNotOpenedMessage: View {
+    /// Where it shows.
+    enum Placement {
+        /// The camera's banner, on the picture's upper edge, with Dismiss.
+        case cameraBanner
+        /// The viewer's line above its actions.
+        case viewerLine
+    }
+
+    /// Where it shows.
+    let placement: Placement
+
+    /// Hides the camera's banner; unused in the viewer.
+    let dismiss: () -> Void
+
+    /// Creates the message.
+    ///
+    /// - Parameters:
+    ///   - placement: Where it shows.
+    ///   - dismiss: Hides the camera's banner. Defaults to nothing, for the viewer.
+    init(placement: Placement, dismiss: @escaping () -> Void = {}) {
+        self.placement = placement
+        self.dismiss = dismiss
+    }
+
+    /// "Photos couldn't be opened." (string 148).
+    static var text: String {
+        String(
+            localized: "Photos couldn't be opened.", table: "Honesty", bundle: .module,
+            comment: "Shown in the Last Photo viewer and on the camera, with a warning symbol, when iOS reported that the Photos app did not open after Open in Photos or Open Photos was tapped (design string 148). Photos is the system photo library app. Says only that it did not open. Draft for the Honesty review.")
+    }
+
+    /// The message.
+    var body: some View {
+        HStack(alignment: .center, spacing: NopeSpace.s) {
+            sentence
+            if placement == .cameraBanner {
+                BannerDismissButton(action: dismiss)
+                    .fixedSize()
+            }
+        }
+        .padding(.vertical, placement == .cameraBanner ? NopeSpace.s : NopeSpace.xs)
+        .padding(.leading, placement == .cameraBanner ? NopeSpace.m : NopeSpace.s)
+        .padding(.trailing, NopeSpace.s)
+        .nopeBackground(.solid, in: RoundedRectangle(cornerRadius: NopeRadius.large))
+        .overlay(RoundedRectangle(cornerRadius: NopeRadius.large).strokeBorder(CameraStyle.warning, lineWidth: NopeSize.warningOutline))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("photosNotOpened")
+    }
+
+    /// The triangle and the words, one static element.
+    private var sentence: some View {
+        HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xs) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .accessibilityHidden(true)
+            Text(verbatim: Self.text)
+                .font(.subheadline.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: placement == .cameraBanner ? .infinity : nil, alignment: .leading)
+        }
+        .foregroundStyle(CameraStyle.warning)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The camera's "Photos couldn't be opened." banner, while iOS's last answer to Open Photos or
+/// Last Photo's Open in Photos was that Photos did not open (issue #148); nothing otherwise. It
+/// sits with the failure banner on the picture's upper edge.
+struct CameraPhotosNotOpenedBanner: View {
+    /// Whether Photos could be opened, or `nil` where nothing opens it.
+    @Environment(\.photosOpenStatus) private var status
+
+    /// Creates the banner. It reads the status from the environment.
+    init() {}
+
+    /// The banner, or nothing.
+    var body: some View {
+        if let status, status.showsMessage(in: .camera) {
+            PhotosNotOpenedMessage(placement: .cameraBanner) { status.dismissMessage() }
         }
     }
 }
@@ -517,8 +638,19 @@ struct ThumbnailSlot: View {
             canOpenPhotos: openPhoto != nil, pending: pending, showsFailure: showsFailure)
     }
 
-    /// The slot.
+    /// Where the slot's frame goes for the viewer's Close (issue #143), or `nil`.
+    @Environment(\.lastPhotoFrame) private var lastPhotoFrame
+
+    /// The slot, with its frame for the viewer's Close (issue #143).
     var body: some View {
+        slot
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                if lastPhotoFrame?.frame != frame { lastPhotoFrame?.frame = frame }
+            }
+    }
+
+    /// What the slot shows.
+    @ViewBuilder private var slot: some View {
         switch content {
         case .openPhotos:
             if let openPhoto { OpenPhotosButton(action: openPhoto).disabled(isCapturing) }
