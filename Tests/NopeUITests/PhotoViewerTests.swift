@@ -231,4 +231,126 @@ struct PhotoViewerTests {
         #expect(PhotoViewerFacts.fallbackSide(thumbnailLongestSide: 40) == 80)
         #expect(NopeSize.viewerFallback == 160)
     }
+
+    // MARK: - A canceled swipe down (issue #196; release-1.1.md, 17.1)
+
+    @Test func theOffsetIsTheTravelOfADragDown() {
+        let down = CGSize(width: 10, height: 120)
+        #expect(PhotoViewerFacts.dismissOffset(translation: down, isZoomed: false, layout: .stacked, reduceMotion: false) == 120)
+        #expect(PhotoViewerFacts.dismissOffset(translation: down, isZoomed: false, layout: .column, reduceMotion: false) == 120)
+    }
+
+    @Test func theOffsetIsZeroForEveryOtherDrag() {
+        /// The offset of a drag on a photo at fit, stacked, without Reduce Motion.
+        func offset(_ width: CGFloat, _ height: CGFloat) -> CGFloat {
+            PhotoViewerFacts.dismissOffset(
+                translation: CGSize(width: width, height: height), isZoomed: false, layout: .stacked, reduceMotion: false)
+        }
+        #expect(offset(0, 0) == 0, "no drag")
+        #expect(offset(200, 30) == 0, "sideways")
+        #expect(offset(-200, 30) == 0, "sideways, the other way")
+        #expect(offset(0, -150) == 0, "up")
+        // Down, then sideways: the offset follows the drag in progress, nothing kept from before.
+        #expect(offset(20, 150) == 150)
+        #expect(offset(180, 150) == 0)
+        #expect(offset(40, 160) == 160, "down again")
+        #expect(offset(100, 100) == 0, "exactly diagonal is not down")
+    }
+
+    @Test func theOffsetIsZeroWhileZoomedScrollingOrWithReduceMotion() {
+        let down = CGSize(width: 0, height: 300)
+        #expect(PhotoViewerFacts.dismissOffset(translation: down, isZoomed: true, layout: .stacked, reduceMotion: false) == 0)
+        #expect(PhotoViewerFacts.dismissOffset(translation: down, isZoomed: false, layout: .scrolling, reduceMotion: false) == 0)
+        #expect(PhotoViewerFacts.dismissOffset(translation: down, isZoomed: false, layout: .stacked, reduceMotion: true) == 0)
+    }
+
+    @Test func aDragThatTurnsAwayFromDownReturnsWithTheMotion() {
+        let down = CGSize(width: 10, height: 120)
+        let sideways = CGSize(width: 130, height: 120)
+        #expect(PhotoViewerFacts.turnsAwayFromDown(from: down, to: sideways))
+        #expect(PhotoViewerFacts.turnsAwayFromDown(from: down, to: CGSize(width: 0, height: -5)))
+        // Still down, turning down again, and a drag that never went down: nothing to return.
+        #expect(!PhotoViewerFacts.turnsAwayFromDown(from: down, to: CGSize(width: 10, height: 140)))
+        #expect(!PhotoViewerFacts.turnsAwayFromDown(from: sideways, to: down))
+        #expect(!PhotoViewerFacts.turnsAwayFromDown(from: .zero, to: sideways))
+    }
+
+    @Test func aReleasePastAThirdClosesByTravelOrByWhereItWasHeading() {
+        let page: CGFloat = 600
+        /// Whether a release with this travel and predicted end closes the viewer at fit.
+        func closes(_ height: CGFloat, predicted: CGFloat? = nil, width: CGFloat = 0) -> Bool {
+            PhotoViewerFacts.closesOnRelease(
+                translation: CGSize(width: width, height: height), predictedEnd: CGSize(width: width, height: predicted ?? height),
+                pageHeight: page, isZoomed: false)
+        }
+        #expect(!closes(199), "just under a third")
+        #expect(closes(201), "just over a third")
+        #expect(!closes(100, predicted: 199), "heading just under a third")
+        #expect(closes(100, predicted: 201), "heading past a third")
+        #expect(!closes(250, width: 300), "more sideways than down")
+        #expect(!closes(-250, predicted: -400), "up")
+    }
+
+    @Test func aReleaseNeverClosesAZoomedPhoto() {
+        #expect(
+            !PhotoViewerFacts.closesOnRelease(
+                translation: CGSize(width: 0, height: 500), predictedEnd: CGSize(width: 0, height: 900), pageHeight: 600, isZoomed: true))
+    }
+
+    // MARK: - Close where Last Photo was (issue #143; release-1.1.md, 17)
+
+    @Test func stackedCloseTakesLastPhotosPlace() {
+        // A 402 × 874 point iPhone: the safe area from 62 to 840; Last Photo 52 points, 47 from the
+        // leading edge, centered 47 points above the safe area's bottom in a 94-point row.
+        let container = CGRect(x: 0, y: 62, width: 402, height: 778)
+        let lastPhoto = CGRect(x: 47, y: 767, width: 52, height: 52)
+        let placement = CameraLayout.viewerClosePlacement(lastPhoto: lastPhoto, in: container, layout: .stacked, isRightToLeft: false)
+        #expect(placement == .stacked(leadingInset: 47, rowHeight: 2 * (840 - 793)))
+        // Right to left, Last Photo is on the right; leading is measured from the right edge.
+        let mirrored = CGRect(x: 402 - 47 - 52, y: 767, width: 52, height: 52)
+        #expect(
+            CameraLayout.viewerClosePlacement(lastPhoto: mirrored, in: container, layout: .stacked, isRightToLeft: true)
+                == .stacked(leadingInset: 47, rowHeight: 94))
+    }
+
+    @Test func columnCloseTakesLastPhotosPlace() {
+        // An 11-inch iPad sideways: a 120-point column on the trailing edge, Last Photo 16 points
+        // below the 76-point shutter centered in the column.
+        let container = CGRect(x: 0, y: 24, width: 1180, height: 776)
+        let lastPhoto = CGRect(x: 1180 - 60 - 26, y: 24 + 388 + 38 + 16, width: 52, height: 52)
+        #expect(
+            CameraLayout.viewerClosePlacement(lastPhoto: lastPhoto, in: container, layout: .column, isRightToLeft: false)
+                == .column(width: 120, closeTop: 388 + 38 + 16))
+        let mirrored = CGRect(x: 60 - 26, y: lastPhoto.minY, width: 52, height: 52)
+        #expect(
+            CameraLayout.viewerClosePlacement(lastPhoto: mirrored, in: container, layout: .column, isRightToLeft: true)
+                == .column(width: 120, closeTop: 388 + 38 + 16))
+    }
+
+    @Test func closeKeepsTheViewersOwnPlaceWhenTheRuleDoesNotApply() {
+        let container = CGRect(x: 0, y: 62, width: 402, height: 778)
+        let lastPhoto = CGRect(x: 47, y: 767, width: 52, height: 52)
+        // Full-width rows at accessibility sizes.
+        #expect(CameraLayout.viewerClosePlacement(lastPhoto: lastPhoto, in: container, layout: .scrolling, isRightToLeft: false) == nil)
+        // No frame, or one outside the viewer (measured in another window size).
+        #expect(CameraLayout.viewerClosePlacement(lastPhoto: .zero, in: container, layout: .stacked, isRightToLeft: false) == nil)
+        #expect(
+            CameraLayout.viewerClosePlacement(
+                lastPhoto: lastPhoto.offsetBy(dx: 0, dy: 200), in: container, layout: .stacked, isRightToLeft: false) == nil)
+        #expect(CameraLayout.viewerClosePlacement(lastPhoto: lastPhoto, in: .zero, layout: .stacked, isRightToLeft: false) == nil)
+        // A stacked frame in the upper half, or past the middle of the width, isn't a shutter row's.
+        #expect(
+            CameraLayout.viewerClosePlacement(
+                lastPhoto: CGRect(x: 47, y: 100, width: 52, height: 52), in: container, layout: .stacked, isRightToLeft: false) == nil)
+        #expect(
+            CameraLayout.viewerClosePlacement(
+                lastPhoto: CGRect(x: 300, y: 767, width: 52, height: 52), in: container, layout: .stacked, isRightToLeft: false) == nil)
+        // A column frame from the stacked camera: the column would be wider than half the window.
+        #expect(CameraLayout.viewerClosePlacement(lastPhoto: lastPhoto, in: container, layout: .column, isRightToLeft: false) == nil)
+        // Half a point of rounding still counts as inside.
+        #expect(
+            CameraLayout.viewerClosePlacement(
+                lastPhoto: CGRect(x: -0.4, y: 780, width: 52, height: 52), in: container, layout: .stacked, isRightToLeft: false)
+                == .stacked(leadingInset: 0, rowHeight: 2 * (840 - 806)))
+    }
 }

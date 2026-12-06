@@ -974,6 +974,18 @@
       "comment" : "Title of page 2 of the how-to-use guide: photos are saved with as little processing as possible. A heading. Must not claim more than the English. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
+    "Photos couldn't be opened." : {
+      "comment" : "Shown in the Last Photo viewer and on the camera, with a warning symbol, when iOS reported that the Photos app did not open after Open in Photos or Open Photos was tapped (design string 148). Photos is the system photo library app. Says only that it did not open. Draft for the Honesty review.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos couldn't be opened."
+          }
+        }
+      }
+    },
     "Photos may privately compare landmark regions with Apple's servers (Enhanced Visual Search). You can turn it off in Settings › Apps › Photos." : {
       "comment" : "Claim 10 in docs/research/privacy-claims.md. Keep \"may\": it is not verified whether it is on by default. Use the names iOS shows in this language. Honesty wording: a fluent human must review every translation before release.",
       "extractionState" : "manual"
