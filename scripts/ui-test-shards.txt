@@ -7,7 +7,7 @@
 # test to the shard with the least time on each device, with twice its local time and an "e".
 2 1 MeasuredContrastTests/testAFrameWithOneColorOrNoPixelsHasNoMeasurement 2e 2e
 2 1 MeasuredContrastTests/testAnImageIsDrawnInSRGB 2e 2e
-2 1 MeasuredContrastTests/testOnlyADisabledControlIsExemptFromContrast 2e 2e
+2 1 MeasuredContrastTests/testADisabledControlIsSetAsideOnlyAtItsFloor 2e 2e
 2 1 MeasuredContrastTests/testAntiAliasedEdgesCountTowardTheLowerContrast 2e 2e
 2 1 MeasuredContrastTests/testStrayPixelsDontRaiseTheResult 2e 2e
 2 1 MeasuredContrastTests/testTextOnAPlainBackground 2e 2e
@@ -137,6 +137,10 @@
 1 1 NopeAppUITests/testDimAfterNeverDoesNotDim 50e 50e
 6 5 NopeAppUITests/testDimAfterRow 300e 300e
 5 2 NopeAppUITests/testDimAfterRowAtTheLargestTextSizeAndRightToLeft 280e 280e
+1 1 NopeAppUITests/testDisabledButtonTypesMeetTheFloor 120e 120e
+2 3 NopeAppUITests/testDisabledContinueMeetsTheFloorBeforeAChoice 120e 120e
+1 1 NopeAppUITests/testDisabledLensesMeetTheFloorDuringACountdown 120e 120e
+5 4 NopeAppUITests/testDisabledPhotoFormatRowsMeetTheFloor 120e 120e
 5 2 NopeAppUITests/testDriveStripKeepsItsTouches 39e 2e
 2 2 NopeAppUITests/testHideTheControlsPageAtTheLargestTextSize 41e 44e
 5 2 NopeAppUITests/testHideTheControlsPageInNightMode 54e 55e

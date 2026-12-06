@@ -189,7 +189,13 @@ public struct CameraScreen<Viewfinder: View>: View {
                 .screenAppearance(.system, isNightMode: settings.isNightModeOn)
                 .frame(idealWidth: 480, idealHeight: 720)
                 // Opaque: a translucent popover lets the camera through and fails the contrast
-                // audit.
+                // audit. The iPad popover stays glass whatever its presentation background, so
+                // the system's grouped background also sits under the content itself, and in
+                // the dark appearance its rows are drawn opaque (`NightModeRowBackground`): the
+                // rows then stand on the grounds the disabled row names are worked out on
+                // (`NopeThemePalette.systemRowDisabledLabel(isDark:increaseContrast:)`, issue #142).
+                .environment(\.drawsOpaqueSystemRows, true)
+                .background(NopeColor.systemGroupedPage, ignoresSafeAreaEdges: .all)
                 .presentationBackground(NopeColor.pageStyle)
         }
         .onChange(of: showsSettings) { _, isPresenting in

@@ -70,6 +70,7 @@ The rules for contributors and coding agents are in AGENTS.md. Read it before ch
 - [docs/plans/notes-1.1/MW.md](docs/plans/notes-1.1/MW.md): group MW of release 1.1.0, the manual's topics: what was built, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/N.md](docs/plans/notes-1.1/N.md): group N of release 1.1.0, the level when pointing straight up (#152): what was built, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/P.md](docs/plans/notes-1.1/P.md): group P of release 1.1.0, model fixes (#149, #150, #154): what was built, its tests and its hand-offs; removed before the release pull request
+- [docs/plans/notes-1.1/R.md](docs/plans/notes-1.1/R.md): group R of release 1.1.0, disabled controls (#142): what was built, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/S.md](docs/plans/notes-1.1/S.md): group S of release 1.1.0, camera rows (#169): what was built, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/T1.md](docs/plans/notes-1.1/T1.md): group T1 of release 1.1.0, the theme foundation (#138, part 1): what was built, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/U2.md](docs/plans/notes-1.1/U2.md): group U2 of release 1.1.0, Simulator runtimes on the oldest OS (#211): what was changed, its tests and its hand-offs; removed before the release pull request

@@ -15,9 +15,10 @@ import SwiftUI
 // | System        | `.borderedProminent` and plain rows in forms  |
 //
 // Every custom type has the same states: normal; pressed (70% opacity and 97% scale, opacity only
-// with Reduce Motion); selected (filled white with a black label); disabled (40% opacity); night
-// mode (on filled red with a black label, off outlined); Increase Contrast (an outline on every
-// unselected control); and a hit target of at least 44 × 44 points. Button Shapes needs no change:
+// with Reduce Motion); selected (filled white with a black label); disabled (the disabled color on
+// the dimmed fill, never an opacity; issue #142); night mode (on filled red with a black label,
+// off outlined); Increase Contrast (an outline on every unselected control); and a hit target of
+// at least 44 × 44 points. Button Shapes needs no change:
 // each type already has a shape. Labels use Dynamic Type; a control that can't grow (the icon
 // buttons) shows its label in the Large Content Viewer.
 
@@ -36,6 +37,17 @@ enum NopeIdleFill: Equatable, Sendable {
 
     /// No fill: the unselected drive words, which sit on the black strip.
     case none
+
+    /// No fill of its own, inside a group drawn with the control fill: the lenses in the lens
+    /// group. Enabled it is ``none``; disabled it takes the dimmed fill, because the disabled
+    /// color is held to its floor on the dimmed fill and the background, not on the group's
+    /// control fill (issue #142; release-1.1.md, 18.1, "a lens").
+    case group
+
+    /// Whether the control draws no fill of its own when enabled and not selected.
+    var isUnfilled: Bool {
+        self == .none || self == .group
+    }
 }
 
 /// How strongly an unselected icon button is drawn (release-1.1.md, section 1).
@@ -85,7 +97,7 @@ struct NopeControlAppearance: Equatable {
     /// (1.5) for the ring of a ``NopeControlProminence/quiet`` button.
     let outlineWidth: CGFloat
 
-    /// Creates an appearance. Use ``resolve(isSelected:idleFill:isDestructive:prominence:isNightMode:increaseContrast:)``
+    /// Creates an appearance. Use ``resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:)``
     /// to get the one the design gives a state.
     ///
     /// - Parameters:
@@ -111,13 +123,19 @@ struct NopeControlAppearance: Equatable {
     ///   - prominence: How strongly the control is drawn when it isn't selected. Defaults to
     ///     ``NopeControlProminence/standard``; ``NopeControlProminence/quiet`` is for Show
     ///     Controls (``quiet(isNightMode:increaseContrast:)``).
+    ///   - isEnabled: Whether the control is drawn as enabled. Defaults to `true`; `false` gives
+    ///     the disabled look (``disabled(isSelected:idleFill:isNightMode:increaseContrast:)``).
     ///   - isNightMode: Whether night mode is on.
     ///   - increaseContrast: Whether Increase Contrast is on.
     /// - Returns: The fill, label colors and outline.
     static func resolve(
         isSelected: Bool, idleFill: NopeIdleFill, isDestructive: Bool = false,
-        prominence: NopeControlProminence = .standard, isNightMode: Bool, increaseContrast: Bool
+        prominence: NopeControlProminence = .standard, isEnabled: Bool = true, isNightMode: Bool, increaseContrast: Bool
     ) -> NopeControlAppearance {
+        if !isEnabled {
+            return disabled(
+                isSelected: isSelected, idleFill: idleFill, isNightMode: isNightMode, increaseContrast: increaseContrast)
+        }
         if isSelected {
             return NopeControlAppearance(
                 fill: .color(NopeColor.selectedFill), label: NopeColor.selectedLabel,
@@ -130,7 +148,7 @@ struct NopeControlAppearance: Equatable {
             // On is filled and off is outlined; every label is the full night red, because a
             // dimmer red falls below 4.5:1 (docs/design/ACCESSIBILITY.md, "Motion, transparency,
             // contrast").
-            let fill: Fill = idleFill == .none ? .none : .color(NopeColor.controlFillNight)
+            let fill: Fill = idleFill.isUnfilled ? .none : .color(NopeColor.controlFillNight)
             return NopeControlAppearance(
                 fill: fill, label: NopeColor.label, secondaryLabel: NopeColor.label,
                 outline: NopeColor.nightOutlineUnderMultiply)
@@ -140,12 +158,54 @@ struct NopeControlAppearance: Equatable {
             case .control: .color(NopeColor.controlFill)
             case .tile: .material(.tile)
             case .backing: .material(.backing)
-            case .none: .none
+            case .none, .group: .none
             }
-        let label = isDestructive ? NopeColor.destructive : (idleFill == .none ? NopeColor.stripIdle : NopeColor.label)
+        let label = isDestructive ? NopeColor.destructive : (idleFill.isUnfilled ? NopeColor.stripIdle : NopeColor.label)
         return NopeControlAppearance(
             fill: fill, label: label, secondaryLabel: NopeColor.stripIdle,
             outline: increaseContrast ? NopeColor.labelSecondary : nil)
+    }
+
+    /// The look of a disabled control (issue #142; release-1.1.md, 18.1, "Each kind of control,
+    /// disabled"). No opacity: the text and symbols take one disabled color
+    /// (``NopeColor/disabledLabel(isNightMode:increaseContrast:)``), which keeps 3:1 on what is
+    /// behind it, and 4.5:1 with Increase Contrast outside night mode.
+    ///
+    /// | Control | Fill | Text and symbols | Outline |
+    /// | --- | --- | --- | --- |
+    /// | Not selected (capsule, icon, lens, tile, pill) | ``NopeColor/disabledFill`` | the disabled color | none; 1 pt in the disabled color with Increase Contrast |
+    /// | Selected or on | the disabled color | ``NopeColor/selectedLabel`` (the background) | as above |
+    /// | Words without a fill (``NopeIdleFill/none``) | none | the disabled color | none |
+    /// | A lens in the lens group (``NopeIdleFill/group``) | ``NopeColor/disabledFill`` | the disabled color | as not selected |
+    /// | Destructive (Stop) | as not selected | the disabled color, not red | as not selected |
+    ///
+    /// Night mode uses ``NopeColor/nightDisabledFillUnderMultiply`` and
+    /// ``NopeColor/nightDisabledLabelUnderMultiply``. The prominence doesn't change it: a
+    /// disabled quiet button is drawn as any other.
+    ///
+    /// - Parameters:
+    ///   - isSelected: Whether the control is selected or on.
+    ///   - idleFill: What the control is filled with when it isn't selected; only ``NopeIdleFill/none``
+    ///     changes the disabled look, which then has no fill.
+    ///   - isNightMode: Whether night mode is on.
+    ///   - increaseContrast: Whether Increase Contrast is on.
+    /// - Returns: The disabled appearance.
+    static func disabled(
+        isSelected: Bool, idleFill: NopeIdleFill, isNightMode: Bool, increaseContrast: Bool
+    ) -> NopeControlAppearance {
+        let color = NopeColor.disabledLabel(isNightMode: isNightMode, increaseContrast: increaseContrast)
+        let outline = increaseContrast ? color : nil
+        if isSelected {
+            return NopeControlAppearance(
+                fill: .color(color), label: NopeColor.selectedLabel, secondaryLabel: NopeColor.selectedLabel,
+                outline: outline)
+        }
+        if idleFill == .none {
+            return NopeControlAppearance(fill: .none, label: color, secondaryLabel: color, outline: nil)
+        }
+        return NopeControlAppearance(
+            fill: .color(NopeColor.disabledFill(isNightMode: isNightMode)), label: color, secondaryLabel: color,
+            outline: outline)
     }
 
     /// The quiet look of an unselected button (release-1.1.md, 1.2), or `nil` where the design
@@ -221,19 +281,12 @@ struct NopeControlBackground<S: InsettableShape>: ViewModifier {
     }
 }
 
-/// The press and enabled states every custom button shares: 70% opacity and 97% scale while
-/// pressed (opacity only with Reduce Motion), and 40% opacity when disabled, unless
-/// ``SwiftUICore/EnvironmentValues/drawsDisabledDimmed`` is off (a lens control during the first
-/// moment of a photo, docs/design/lens-while-busy.md).
+/// The press state every custom button shares: 70% opacity and 97% scale while pressed (opacity
+/// only with Reduce Motion). A disabled button isn't faded: each style draws it in the disabled
+/// colors (``NopeControlAppearance/disabled(isSelected:idleFill:isNightMode:increaseContrast:)``).
 struct NopePressEffect: ViewModifier {
     /// Whether the button is pressed.
     let isPressed: Bool
-
-    /// Whether the button is enabled.
-    @Environment(\.isEnabled) private var isEnabled
-
-    /// Whether a disabled button is drawn dimmed.
-    @Environment(\.drawsDisabledDimmed) private var drawsDisabledDimmed
 
     /// Whether Reduce Motion is on.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -245,13 +298,45 @@ struct NopePressEffect: ViewModifier {
         self.isPressed = isPressed
     }
 
-    /// The content, faded and scaled for its state.
+    /// The content, faded and scaled while pressed.
     ///
     /// - Parameter content: The styled button.
     func body(content: Content) -> some View {
         content
-            .opacity(NopeMotion.opacity(isPressed: isPressed, isEnabled: isEnabled || !drawsDisabledDimmed))
+            .opacity(NopeMotion.opacity(isPressed: isPressed))
             .scaleEffect(NopeMotion.scale(isPressed: isPressed, reduceMotion: reduceMotion))
+    }
+}
+
+/// Whether a custom button is drawn with the enabled look: it is enabled, or it is disabled
+/// while ``SwiftUICore/EnvironmentValues/drawsDisabledDimmed`` is off (a lens control during the
+/// first moment of a photo, docs/design/lens-while-busy.md), when it keeps its look although it
+/// can't be pressed. Each button style reads it and passes it to
+/// ``NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:)``.
+@propertyWrapper
+struct NopeDrawnEnabled: DynamicProperty {
+    /// Whether the button is enabled.
+    @Environment(\.isEnabled) private var isEnabled
+
+    /// Whether a disabled button is drawn with the disabled look.
+    @Environment(\.drawsDisabledDimmed) private var drawsDisabledDimmed
+
+    /// Creates the property. It holds no state of its own.
+    init() {}
+
+    /// Whether the button is drawn with the enabled look.
+    var wrappedValue: Bool {
+        Self.isDrawnEnabled(isEnabled: isEnabled, drawsDisabledDimmed: drawsDisabledDimmed)
+    }
+
+    /// The rule, for the tests.
+    ///
+    /// - Parameters:
+    ///   - isEnabled: Whether the button is enabled.
+    ///   - drawsDisabledDimmed: Whether a disabled button is drawn with the disabled look.
+    /// - Returns: `true` unless the button is disabled and drawn so.
+    static func isDrawnEnabled(isEnabled: Bool, drawsDisabledDimmed: Bool) -> Bool {
+        isEnabled || !drawsDisabledDimmed
     }
 }
 
@@ -295,6 +380,9 @@ struct NopeIconButtonStyle: ButtonStyle {
     /// Whether Increase Contrast is on.
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Whether the button is drawn with the enabled look (``NopeDrawnEnabled``).
+    @NopeDrawnEnabled private var isDrawnEnabled
+
     /// Creates the style.
     ///
     /// - Parameters:
@@ -328,7 +416,8 @@ struct NopeIconButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         let appearance = NopeControlAppearance.resolve(
             isSelected: isSelected, idleFill: idleFill, isDestructive: configuration.role == .destructive,
-            prominence: prominence, isNightMode: isNightMode, increaseContrast: contrast == .increased)
+            prominence: prominence, isEnabled: isDrawnEnabled, isNightMode: isNightMode,
+            increaseContrast: contrast == .increased)
         configuration.label
             .foregroundStyle(appearance.label)
             .environment(\.nopeSecondaryLabel, appearance.secondaryLabel)
@@ -384,6 +473,9 @@ struct NopeCapsuleStyle: ButtonStyle {
     /// Whether Increase Contrast is on.
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Whether the button is drawn with the enabled look (``NopeDrawnEnabled``).
+    @NopeDrawnEnabled private var isDrawnEnabled
+
     /// Creates the style.
     ///
     /// - Parameters:
@@ -424,7 +516,7 @@ struct NopeCapsuleStyle: ButtonStyle {
         let appearance = NopeControlAppearance.resolve(
             isSelected: isSelected, idleFill: idleFill,
             isDestructive: role == .destructive || configuration.role == .destructive,
-            isNightMode: isNightMode, increaseContrast: contrast == .increased)
+            isEnabled: isDrawnEnabled, isNightMode: isNightMode, increaseContrast: contrast == .increased)
         configuration.label
             .font(isCompact ? NopeFont.pill : NopeFont.status)
             .foregroundStyle(appearance.label)
@@ -436,6 +528,23 @@ struct NopeCapsuleStyle: ButtonStyle {
             .contentShape(.hoverEffect, .capsule)
             .hoverEffect(.highlight)
             .modifier(NopePressEffect(isPressed: configuration.isPressed))
+    }
+}
+
+/// A plain button for a row or a control drawn by the app, such as a format's row in Photo
+/// Format or Night Mode's switch: no fill or decoration, 70% opacity while pressed, and, unlike
+/// `.plain`, never faded when disabled. A disabled row says so through its colors instead: its
+/// name in the disabled color (``SwiftUICore/View/nopeRowLabel(enabledStyle:)``), never an opacity (issue #142).
+struct NopeRowButtonStyle: ButtonStyle {
+    /// Creates the style. It holds no state.
+    init() {}
+
+    /// The label as it is, faded only while pressed.
+    ///
+    /// - Parameter configuration: The button's label and press state.
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(NopeMotion.opacity(isPressed: configuration.isPressed))
     }
 }
 
@@ -468,6 +577,9 @@ struct NopeTileStyle: ButtonStyle {
     /// Whether Increase Contrast is on.
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Whether the button is drawn with the enabled look (``NopeDrawnEnabled``).
+    @NopeDrawnEnabled private var isDrawnEnabled
+
     /// Creates the style.
     ///
     /// - Parameters:
@@ -486,7 +598,8 @@ struct NopeTileStyle: ButtonStyle {
     /// - Parameter configuration: The tile's label and press state.
     func makeBody(configuration: Configuration) -> some View {
         let appearance = NopeControlAppearance.resolve(
-            isSelected: isOn, idleFill: .tile, isNightMode: isNightMode, increaseContrast: contrast == .increased)
+            isSelected: isOn, idleFill: .tile, isEnabled: isDrawnEnabled, isNightMode: isNightMode,
+            increaseContrast: contrast == .increased)
         let shape = RoundedRectangle(cornerRadius: NopeRadius.small)
         configuration.label
             .foregroundStyle(appearance.label)
@@ -576,6 +689,9 @@ struct NopePillStyle: ButtonStyle {
     /// Whether Increase Contrast is on.
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Whether the button is drawn with the enabled look (``NopeDrawnEnabled``).
+    @NopeDrawnEnabled private var isDrawnEnabled
+
     /// Creates the style.
     ///
     /// - Parameters:
@@ -592,8 +708,8 @@ struct NopePillStyle: ButtonStyle {
     /// - Parameter configuration: The pill's label and press state.
     func makeBody(configuration: Configuration) -> some View {
         let appearance = NopeControlAppearance.resolve(
-            isSelected: isSelected, idleFill: isOnPicture ? .backing : .control, isNightMode: isNightMode,
-            increaseContrast: contrast == .increased)
+            isSelected: isSelected, idleFill: isOnPicture ? .backing : .control, isEnabled: isDrawnEnabled,
+            isNightMode: isNightMode, increaseContrast: contrast == .increased)
         configuration.label
             .labelStyle(NopePillLabelStyle())
             .font(NopeFont.pill)
@@ -661,6 +777,12 @@ public struct NopeButtonGallery: View {
                             .buttonStyle(NopeTileStyle(isOn: false))
                             .disabled(true)
                     }
+                    // A tile that is on and can't be changed now (issue #142).
+                    flow(sideBySide: true) {
+                        Button {} label: { NopeTileLabel(name: Text(verbatim: "Level"), value: Text(verbatim: "On"), systemImage: "level") }
+                            .buttonStyle(NopeTileStyle(isOn: true))
+                            .disabled(true)
+                    }
                     flow(sideBySide: true) {
                         readout(mode: "A", value: "ISO 100", isOpen: false)
                         readout(mode: "M", value: "1/250", isOpen: true)
@@ -716,6 +838,12 @@ public struct NopeButtonGallery: View {
                         Button {} label: { Text(verbatim: "Try Again (disabled)") }
                             .buttonStyle(NopeCapsuleStyle())
                             .disabled(true)
+                        Button {} label: { Text(verbatim: "Stop (disabled)") }
+                            .buttonStyle(NopeCapsuleStyle(role: .destructive))
+                            .disabled(true)
+                        Button {} label: { Label { Text(verbatim: "Manual (disabled)") } icon: { Image(systemName: "slider.horizontal.3") } }
+                            .buttonStyle(NopeCapsuleStyle(isSelected: true))
+                            .disabled(true)
                         Button {} label: { Text(verbatim: "Settings") }
                             .buttonStyle(NopeCapsuleStyle(size: NopeSize.capsuleLarge, idleFill: .tile))
                     }
@@ -729,12 +857,43 @@ public struct NopeButtonGallery: View {
                         }
                     }
                 }
+                section("Drive words while busy") {
+                    // The words that aren't selected while a series runs (issue #142).
+                    flow {
+                        ForEach(["Photo", "Bracket", "Series"], id: \.self) { word in
+                            Button {} label: { Text(verbatim: word) }
+                                .buttonStyle(
+                                    NopeCapsuleStyle(isSelected: word == "Series", size: NopeSize.driveWord, idleFill: .none))
+                                .disabled(word != "Series")
+                        }
+                    }
+                }
+                section("Disabled shutter and switches") {
+                    flow {
+                        ShutterButton(isEnabled: false) {}
+                        Toggle(isOn: .constant(false)) { Text(verbatim: "Exposure Lock (disabled)").nopeRowLabel() }
+                            .disabled(true)
+                        Toggle(isOn: .constant(true)) { Text(verbatim: "Focus Lock (disabled)").nopeRowLabel() }
+                            .disabled(true)
+                    }
+                }
+                section("Disabled, Increase Contrast") {
+                    // The system setting has no launch argument, so the UI tests measure these
+                    // samples, drawn with the appearance Increase Contrast gives (issue #142).
+                    flow {
+                        ForEach(DisabledIncreasedContrastSample.Kind.allCases, id: \.self) { kind in
+                            DisabledIncreasedContrastSample(kind: kind, isNightMode: isNightMode)
+                        }
+                    }
+                }
                 section("Lenses") {
                     HStack(spacing: NopeSpace.xxs) {
-                        ForEach(["0.6×", "1×", "5×"], id: \.self) { lens in
+                        ForEach(["0.6×", "1×", "2×", "5×"], id: \.self) { lens in
                             Button {} label: { Text(verbatim: lens).font(NopeFont.lens).frame(minWidth: NopeSize.lensItemMinWidth) }
                                 .buttonStyle(
                                     NopeCapsuleStyle(isSelected: lens == "1×", size: NopeSize.lensItem, isCompact: true))
+                                // A lens without RAW, or during a series (issue #142).
+                                .disabled(lens == "2×")
                         }
                     }
                 }
@@ -797,7 +956,7 @@ public struct NopeButtonGallery: View {
 }
 
 /// The quiet icon button as Increase Contrast draws it, in the gallery: the eye in
-/// ``NopeSize/thumbnail`` with the appearance ``NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isNightMode:increaseContrast:)``
+/// ``NopeSize/thumbnail`` with the appearance ``NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:)``
 /// gives the quiet prominence with Increase Contrast, drawn by ``NopeControlBackground`` as
 /// ``NopeIconButtonStyle`` draws it.
 struct QuietIncreasedContrastSample: View {
@@ -821,6 +980,63 @@ struct QuietIncreasedContrastSample: View {
             .frame(width: NopeSize.thumbnail, height: NopeSize.thumbnail)
             .modifier(NopeControlBackground(appearance: appearance, shape: Circle()))
             .contentShape(Circle())
+    }
+}
+
+/// A disabled control as Increase Contrast draws it, in the gallery (issue #142): the appearance
+/// ``NopeControlAppearance/disabled(isSelected:idleFill:isNightMode:increaseContrast:)`` gives
+/// with Increase Contrast, drawn by ``NopeControlBackground`` as the styles draw it. A disabled
+/// button each, so the UI tests measure it as a disabled control.
+struct DisabledIncreasedContrastSample: View {
+    /// Which kind of control the sample is.
+    enum Kind: String, CaseIterable, Hashable {
+        /// A capsule that isn't selected.
+        case capsule = "Capsule"
+        /// A capsule that is selected or on.
+        case selected = "Selected"
+        /// A drive word without a fill.
+        case word = "Word"
+        /// A destructive capsule, such as Stop.
+        case destructive = "Stop"
+    }
+
+    /// Which kind of control the sample is.
+    let kind: Kind
+
+    /// Whether the gallery is in night mode.
+    let isNightMode: Bool
+
+    /// Creates the sample.
+    ///
+    /// - Parameters:
+    ///   - kind: Which kind of control.
+    ///   - isNightMode: Whether the gallery is in night mode.
+    init(kind: Kind, isNightMode: Bool) {
+        self.kind = kind
+        self.isNightMode = isNightMode
+    }
+
+    /// The appearance the sample draws.
+    var appearance: NopeControlAppearance {
+        NopeControlAppearance.resolve(
+            isSelected: kind == .selected, idleFill: kind == .word ? .none : .control, isDestructive: kind == .destructive,
+            isEnabled: false, isNightMode: isNightMode, increaseContrast: true)
+    }
+
+    /// The sample's words in its capsule.
+    var body: some View {
+        let appearance = appearance
+        Button {} label: {
+            Text(verbatim: "\(kind.rawValue), Increase Contrast")
+                .font(NopeFont.status)
+                .foregroundStyle(appearance.label)
+                .padding(.horizontal, NopeSpace.m)
+                .frame(minHeight: NopeSize.capsule)
+                .modifier(NopeControlBackground(appearance: appearance, shape: Capsule()))
+        }
+        .buttonStyle(NopeRowButtonStyle())
+        .disabled(true)
+        .accessibilityIdentifier("disabledIncreasedContrast.\(kind.rawValue)")
     }
 }
 

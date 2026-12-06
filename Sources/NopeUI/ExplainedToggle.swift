@@ -9,6 +9,10 @@ import SwiftUI
 /// it far down. There the explanation goes below the switch, across the row's full width, and
 /// the two are combined into one accessibility element, so VoiceOver still reads the name and
 /// the explanation as the switch, as at the standard sizes.
+///
+/// While the row is disabled its name takes the disabled color (``SwiftUICore/View/nopeRowLabel(enabledStyle:)``); the
+/// explanation keeps the secondary color, because it is the reason and is not itself
+/// unavailable (issue #142; release-1.1.md, 18.1).
 struct ExplainedToggle: View {
     /// Whether the setting is on.
     let isOn: Binding<Bool>
@@ -38,7 +42,7 @@ struct ExplainedToggle: View {
     var body: some View {
         if dynamicTypeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: NopeSpace.xs) {
-                Toggle(isOn: isOn) { title }
+                Toggle(isOn: isOn) { title.nopeRowLabel() }
                 explanation
                     .font(.footnote)
                     .foregroundStyle(CameraStyle.secondaryText)
@@ -47,8 +51,132 @@ struct ExplainedToggle: View {
             .accessibilityElement(children: .combine)
         } else {
             Toggle(isOn: isOn) {
+                // The explanation sets its own secondary color, so only the name takes the
+                // disabled color.
                 SettingLabel(title: title, explanation: explanation)
+                    .nopeRowLabel()
             }
         }
+    }
+}
+
+/// The name of a row in a settings page or sheet that the system draws (a `Toggle`, `Picker` or
+/// `Button` in a `Form`), in the disabled color while the row is disabled (issue #142;
+/// release-1.1.md, 18.1, "Each kind of control, disabled"). The row, the system's switch, its
+/// menu arrows and chevron keep the system's drawing; only the name, and a symbol the app draws
+/// in the row such as a format's checkmark, change. Enabled, the name keeps the color it
+/// inherits, or the style it is given.
+struct NopeRowLabel: ViewModifier {
+    /// The style while the row is enabled, or `nil` to keep the inherited one.
+    let enabledStyle: AnyShapeStyle?
+
+    /// Whether the row is enabled.
+    @Environment(\.isEnabled) private var isEnabled
+
+    /// Whether night mode is on.
+    @Environment(\.isNightMode) private var isNightMode
+
+    /// Whether Increase Contrast is on.
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    /// The light or dark appearance.
+    @Environment(\.colorScheme) private var colorScheme
+
+    /// Creates the modifier.
+    ///
+    /// - Parameter enabledStyle: The style while the row is enabled, or `nil` to keep the
+    ///   inherited one.
+    init(enabledStyle: AnyShapeStyle? = nil) {
+        self.enabledStyle = enabledStyle
+    }
+
+    /// The color of a disabled row's name, or `nil` while the row is enabled.
+    ///
+    /// - Parameters:
+    ///   - isEnabled: Whether the row is enabled.
+    ///   - isNightMode: Whether night mode is on.
+    ///   - increaseContrast: Whether Increase Contrast is on.
+    ///   - isDark: Whether the dark appearance is drawn.
+    /// - Returns: ``NopeColor/rowDisabledLabel(isNightMode:increaseContrast:isDark:drawing:)``
+    ///   when disabled.
+    static func color(isEnabled: Bool, isNightMode: Bool, increaseContrast: Bool, isDark: Bool) -> Color? {
+        isEnabled
+            ? nil
+            : NopeColor.rowDisabledLabel(isNightMode: isNightMode, increaseContrast: increaseContrast, isDark: isDark)
+    }
+
+    /// The name, in the disabled color while the row is disabled.
+    ///
+    /// - Parameter content: The row's name.
+    func body(content: Content) -> some View {
+        if let color = Self.color(
+            isEnabled: isEnabled, isNightMode: isNightMode, increaseContrast: contrast == .increased,
+            isDark: colorScheme == .dark)
+        {
+            content.foregroundStyle(color)
+        } else if let enabledStyle {
+            content.foregroundStyle(enabledStyle)
+        } else {
+            content
+        }
+    }
+}
+
+/// A row that is a button in a settings page or sheet and can be disabled, such as Start in
+/// the Interval sheet or Continue in the share step.
+///
+/// While it can be used it is the form's own button, unchanged. While it can't, its name takes
+/// the disabled color (issue #142) with ``NopeRowButtonStyle``: a `Form` draws a disabled
+/// button's name faded on top of whatever color it is given (Continue measured 1.79:1 on its
+/// row on the iPhone 18 Pro Simulator, iOS 27.2, with the disabled color set and the form's own
+/// button style), so the disabled row doesn't use the form's style.
+struct NopeRowActionButton<Label: View>: View {
+    /// Whether the row can be used.
+    private let isEnabled: Bool
+
+    /// What the row does.
+    private let action: () -> Void
+
+    /// The row's name.
+    private let label: Label
+
+    /// Creates the row.
+    ///
+    /// - Parameters:
+    ///   - isEnabled: Whether the row can be used.
+    ///   - action: What the row does.
+    ///   - label: The row's name.
+    init(isEnabled: Bool, action: @escaping () -> Void, @ViewBuilder label: () -> Label) {
+        self.isEnabled = isEnabled
+        self.action = action
+        self.label = label()
+    }
+
+    /// The form's button while enabled; the name in the disabled color, not faded, otherwise.
+    var body: some View {
+        if isEnabled {
+            Button(action: action) { label }
+        } else {
+            Button(action: action) {
+                label
+                    .nopeRowLabel()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .buttonStyle(NopeRowButtonStyle())
+            .disabled(true)
+        }
+    }
+}
+
+extension View {
+    /// Draws this settings row's name in the disabled color while the row is disabled
+    /// (``NopeRowLabel``). Put it on the name only: a text inside it that sets its own color,
+    /// such as an explanation in the secondary color, keeps that color.
+    ///
+    /// - Parameter enabledStyle: The style while the row is enabled, such as `.tint` for a
+    ///   checkmark, or `nil` to keep the inherited one.
+    /// - Returns: The view.
+    func nopeRowLabel(enabledStyle: AnyShapeStyle? = nil) -> some View {
+        modifier(NopeRowLabel(enabledStyle: enabledStyle))
     }
 }
