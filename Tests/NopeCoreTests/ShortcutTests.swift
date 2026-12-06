@@ -433,7 +433,7 @@ struct ShortcutTests {
         #expect(model.drive.mode == .single)
     }
 
-    @Test func theLargestCountEndsAsTheBurstLimit() async {
+    @Test func theLargestCountEndsAtTheMaximum() async {
         let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
         let model = await makeModel(backend)
         let outcome = await run(.takePhoto(PhotoShortcut(count: DriveModel.maximumBurstFrames)), on: model)

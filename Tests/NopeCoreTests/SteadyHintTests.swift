@@ -64,6 +64,24 @@ struct SteadyHintTests {
         #expect(model.showsSteadyHint)
     }
 
+    /// Show Steady Hint (issue #178): off hides the hint only; the shutter and the readings
+    /// that decide it are unchanged, so turning it on again shows it at once.
+    @Test func theShowSteadyHintSwitchHidesTheHintOnly() async {
+        let (model, backend) = await makeModel()
+        await record(Self.dim, Self.dimSlow, in: model)
+        #expect(model.showsSteadyHint)
+        let settings = NopeSettings(defaults: ScratchDefaults().defaults)
+        settings.setShowsSteadyHint(false)
+        model.saveSettings = settings.save
+        #expect(!model.showsSteadyHint)
+        #expect(model.manual.showsSteadyHint, "the camera still finds the shutter slow")
+        let applied = await backend.applied.last?.longestAutoExposure
+        settings.setShowsSteadyHint(true)
+        model.saveSettings = settings.save
+        #expect(model.showsSteadyHint)
+        #expect(await backend.applied.last?.longestAutoExposure == applied)
+    }
+
     @Test func aStabilizedLensHoldsTwoStopsSlower() async {
         let stabilized = Fixtures.lens(focalLength: 24, stabilized: true)
         let (model, _) = await makeModel(lenses: [stabilized])

@@ -2381,85 +2381,6 @@ Creates the cover.
 
 - Parameter action: Brightens the screen.
 
-## `BurstLimitSettingRow`
-
-internal, declared in `Sources/NopeUI/BurstLimitSettingRow.swift`
-
-```swift
-@MainActor struct BurstLimitSettingRow
-```
-
-The Burst Limit menu in Settings › Camera, the last row (issue #121): Off (the default), 3, 5,
-10, 20 or 50, with its explanation. Shown on every device and in the Lock Screen camera too,
-since the settings are shared.
-
-## `BurstLimitSettingRow/body`
-
-internal, declared in `Sources/NopeUI/BurstLimitSettingRow.swift`
-
-```swift
-@MainActor var body: some View { get }
-```
-
-The menu with its label and explanation.
-
-## `BurstLimitSettingRow/init(settings:)`
-
-internal, declared in `Sources/NopeUI/BurstLimitSettingRow.swift`
-
-```swift
-@MainActor init(settings: NopeSettings)
-```
-
-Creates the row.
-
-- Parameter settings: The settings.
-
-## `BurstLimitSettingRow/settings`
-
-internal, declared in `Sources/NopeUI/BurstLimitSettingRow.swift`
-
-```swift
-@MainActor let settings: NopeSettings
-```
-
-The settings.
-
-## `BurstLimitText`
-
-internal, declared in `Sources/NopeUI/BurstLimitSettingRow.swift`
-
-```swift
-enum BurstLimitText
-```
-
-The words of the Burst Limit menu (issue #121, `docs/design/finish-1.0.md`, section 5.1).
-
-## `BurstLimitText/explanation`
-
-internal, declared in `Sources/NopeUI/BurstLimitSettingRow.swift`
-
-```swift
-static let explanation: Text
-```
-
-The explanation under the row. It begins with where the setting is used, as the scope
-rule asks (`docs/design/SETTINGS-PLAN.md`).
-
-## `BurstLimitText/name(_:)`
-
-internal, declared in `Sources/NopeUI/BurstLimitSettingRow.swift`
-
-```swift
-static func name(_ limit: BurstLimit) -> Text
-```
-
-The name of a choice, as the menu and its value show it: "Off", or the number of photos
-formatted for the person's locale.
-
-- Parameter limit: The choice.
-- Returns: Its name.
-
 ## `BurstSpeedText`
 
 internal, declared in `Sources/NopeUI/DriveStrip.swift`
@@ -2881,74 +2802,6 @@ internal, declared in `Sources/NopeUI/FocusAids.swift`
 ```
 
 The camera model.
-
-## `CameraIdlePause`
-
-internal, declared in `Sources/NopeUI/CameraPausedView.swift`
-
-```swift
-@MainActor struct CameraIdlePause
-```
-
-The idle pause on the camera screen (issue #179; docs/design/release-1.1.md, 37.2 and 37.3).
-
-The message itself is one more case of ``SessionStatusView``, in the picture's place. This
-modifier adds what the camera screen as a whole does:
-- runs the model's idle rules (`CameraModel.runIdleRules(pauseAfter:)`) while the screen is
-  shown;
-- tells the model whether VoiceOver or Switch Control is running, so the camera never pauses
-  then (plan 1.1.0, decision 73);
-- while the camera is paused, lays a clear layer over the whole screen, so a touch anywhere
-  resumes the camera and reaches nothing under it: no control is pressed and no photo is
-  taken. The layer is hidden from VoiceOver, Voice Control and Full Keyboard Access, which
-  reach the message's own button instead.
-
-## `CameraIdlePause/body(content:)`
-
-internal, declared in `Sources/NopeUI/CameraPausedView.swift`
-
-```swift
-@MainActor func body(content: Content) -> some View
-
-```
-
-The screen with the pause's layer, action and rules.
-
-- Parameter content: The camera screen.
-
-## `CameraIdlePause/init(model:)`
-
-internal, declared in `Sources/NopeUI/CameraPausedView.swift`
-
-```swift
-@MainActor init(model: CameraModel)
-```
-
-Creates the modifier.
-
-- Parameter model: The camera model.
-
-## `CameraIdlePause/model`
-
-internal, declared in `Sources/NopeUI/CameraPausedView.swift`
-
-```swift
-@MainActor let model: CameraModel
-```
-
-The camera model.
-
-## `CameraIdlePause/pauseAfter`
-
-internal, declared in `Sources/NopeUI/CameraPausedView.swift`
-
-```swift
-@MainActor static var pauseAfter: Duration { get }
-```
-
-Debug builds only: `-NopeSimulatedIdlePauseSeconds <seconds>` shortens the time before the
-pause for the UI tests, which can't wait 3 minutes. It changes only the wait; the rule is
-the same.
 
 ## `CameraLayout`
 
@@ -4156,7 +4009,7 @@ up shows them.
 
 It takes nothing that starts above the picture's top edge (the status line, and the system's
 swipes from the top edge) or in the bottom ``bottomMargin`` of the window (the system's Home
-gesture), and nothing that starts on a control's frame (``View/excludedFromCleanViewSwipe(in:)``),
+gesture), and nothing that starts on a control's frame (`View.excludedFromCleanViewSwipe(in:)`),
 enabled or not: an unavailable control (the shutter while the camera is paused, a lens while
 the lens can't change, Q or a drive word while disabled) takes no touch of its own, so the
 layer behind it would get the swipe. It is a shortcut only: hidden from assistive
@@ -4311,7 +4164,7 @@ internal, declared in `Sources/NopeUI/CameraReadyView.swift`
 ```
 
 Keeps one control's frame in ``CleanViewSwipeEdges/controls`` while the control is shown
-(``View/excludedFromCleanViewSwipe(in:)``).
+(`View.excludedFromCleanViewSwipe(in:)`).
 
 The frame is kept under a key of this view's own, not under a name for its place: when the
 layout changes (an iPad window resized between the stacked and the column layout), the new
@@ -4369,6 +4222,18 @@ internal, declared in `Sources/NopeUI/CameraReadyView.swift`
 ```
 
 Where the frame is kept.
+
+## `CleanViewSwipeExclusion/init(edges:)`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor init(edges: CleanViewSwipeEdges)
+```
+
+Creates the modifier.
+
+- Parameter edges: Where the frame is kept.
 
 ## `CloseUpSuggestion`
 
@@ -5930,7 +5795,7 @@ The Dim After menu in Settings › Screen, under Keep Screen On (issue #119): 1 
 2 Minutes (the default), 5 Minutes or Never, with its note under it and, with Never, what
 Never costs. Always shown and usable where Keep Screen On is offered, whether the switch is on
 or off, so no row appears or disappears when a switch changes. VoiceOver reads the note with
-the row.
+the row. Laid out by the one rule of Settings rows (``SettingsMenuRow``, issue #173).
 
 ## `DimAfterSettingRow/body`
 
@@ -6165,6 +6030,10 @@ tray and the Astro switch, and with them the Drive and Astro pills.
   Bracket, Interval and Astro open their settings; Single does nothing.
 - While a countdown, burst, interval series or astro run is going, the other words are
   disabled.
+- It shows the modes the person keeps in Settings › Shooting Modes (issue #172,
+  `DriveModeVisibility`): a hidden mode leaves the row unless the camera is in it, Single is
+  always shown, and the order never changes. With only Single shown the row stays, with its
+  one word, so the layout doesn't change.
 - It never truncates a word: the words get less padding, then scroll sideways, keeping the
   selected word in view. Neighboring words are always ``NopeSpace/xs`` (8 points) apart, in
   the fitted and the scrolling row, sideways and on iPad; the gap is never reduced to make
@@ -6311,7 +6180,8 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 @MainActor let settings: NopeSettings
 ```
 
-The person's settings: choosing Astro turns night mode on, as the astro switch did.
+The person's settings: choosing Astro turns night mode on, as the astro switch did, and
+Shooting Modes decides which words show.
 
 ## `DriveStrip/timerDelay`
 
@@ -6335,33 +6205,17 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 The words for the drive modes, the self-timer and bursts (issues #39 and #46). The modes' own
 names are the drive strip's (`DriveWord`).
 
-## `DriveText/burstValue(_:limit:)`
+## `DriveText/burstValue(_:)`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 ```swift
-@MainActor static func burstValue(_ speed: BurstSpeed, limit: Int? = nil) -> Text
+@MainActor static func burstValue(_ speed: BurstSpeed) -> Text
 ```
 
-The shutter's VoiceOver value in burst mode: "Burst, fast." or "Burst, slow.", and with a
-Burst Limit "Burst, fast, 10 photos." (docs/design/finish-1.0.md, 5.3).
+The shutter's VoiceOver value in burst mode: "Burst, fast." or "Burst, slow.".
 
-- Parameters:
-  - speed: The burst speed.
-  - limit: The photos a press takes with a Burst Limit, or `nil`.
-
-## `DriveText/endAnnouncement(_:)`
-
-internal, declared in `Sources/NopeUI/DriveControls.swift`
-
-```swift
-@MainActor static func endAnnouncement(_ result: BurstResult) -> String?
-```
-
-What VoiceOver hears when a burst ends: why it stopped by itself (``endMessage(_:)``),
-or for a burst with a Burst Limit its summary, "4 of 10 photos saved"; otherwise `nil`.
-
-- Parameter result: How the burst ended.
+- Parameter speed: The burst speed.
 
 ## `DriveText/endMessage(_:)`
 
@@ -6478,6 +6332,18 @@ var id: `Self` { get }
 
 The word itself, so the cases can be listed with `ForEach`.
 
+## `DriveWord/init(_:)`
+
+internal, declared in `Sources/NopeUI/DriveStrip.swift`
+
+```swift
+init(_ mode: ShootingMode)
+```
+
+The word of a mode of the camera's row.
+
+- Parameter mode: The mode (`NopeCore`'s name for it, which Shooting Modes stores).
+
 ## `DriveWord/interval`
 
 internal, declared in `Sources/NopeUI/DriveStrip.swift`
@@ -6546,6 +6412,16 @@ The word that shows what the shutter does now.
   - isBracketOn: Whether a bracket is on (`CameraModel.isBracketOn`); Single and Timer
     are then the bracket's start delay, so Bracket is selected.
 - Returns: The selected word.
+
+## `DriveWord/shootingMode`
+
+internal, declared in `Sources/NopeUI/DriveStrip.swift`
+
+```swift
+var shootingMode: ShootingMode { get }
+```
+
+The mode of the camera's row the word names.
 
 ## `DriveWord/single`
 
@@ -7352,18 +7228,6 @@ Opens Settings at an item, or `nil` where Settings can't be opened. The camera s
 sets it; the Photo Format sheet's All Photo Settings and Look rows and the Location
 warning's explanation use it, for example `openSettingsAt?(.photos)`.
 
-## `EnvironmentValues/resumePausedCamera`
-
-internal, declared in `Sources/NopeUI/CameraPausedView.swift`
-
-```swift
-var resumePausedCamera: CameraAction? { get set }
-```
-
-Resumes a camera paused for being idle: the action of the paused message's button in
-``SessionStatusView``. Set by ``CameraIdlePause``; `nil` elsewhere, where the message
-shows without an action.
-
 ## `EnvironmentValues/seriesScreenKeeper`
 
 public, declared in `Sources/NopeUI/SeriesScreen.swift`
@@ -7427,6 +7291,19 @@ The camera screen's window is dark, so its own color scheme can't tell the syste
 setting, and a sheet presented from the camera would stay dark. The app target sets this
 from its window scene and updates it when the setting changes. `nil` (not known, the default) leaves those sheets in the camera's dark
 appearance.
+
+## `EnvironmentValues/watchBurstGuard`
+
+public, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+var watchBurstGuard: WatchBurstGuard? { get set }
+```
+
+The guard of bursts the Apple Watch starts (`WatchBurstGuard`, issue #181), so the burst
+card can say when the phone ended one because the watch stayed out of reach (string 168).
+`nil` by default, as in the Lock Screen camera and previews; the app sets its watch link's
+guard.
 
 ## `EnvironmentValues/windowAppearance`
 
@@ -10159,7 +10036,9 @@ enum GuidePage
 
 One page of the how-to-use guide (issue #117; `docs/design/finish-1.0.md`, section 2.2): one
 idea, in a title, one or two short sentences and, for the two key ideas, a link to the full
-explanation in Settings.
+explanation in Settings. Hide the Controls links to Start in Clean View, and the drive modes
+page to Settings › Shooting Modes (issue #172; owner decision of 2026-12-05), which chooses
+the modes the camera's row shows; its words are that page's title.
 
 The pages follow the owner's list for 1.0.0 (2026-11-21): shooting, the two key ideas
 (unprocessed photos and privacy) right after it, then lenses, Auto and manual, drive modes
@@ -16707,7 +16586,7 @@ What the mode card on the picture's lower edge shows (docs/design/BUILD-SPEC.md,
 docs/design/BURST.md, 5.3): one case per state that has a card. Single has none, and Timer
 has none while idle: the shutter shows the delay, and the strip names the mode.
 
-It is plain data worked out from the camera's state (``resolve(mode:countdownRemaining:burst:endedBurst:burstSpeed:burstLimit:intervalProgress:intervalSettings:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``),
+It is plain data worked out from the camera's state (``resolve(mode:countdownRemaining:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``),
 so which card shows is tested without drawing.
 
 ## `ModeCardState/astroCountdown(remaining:)`
@@ -16763,17 +16642,15 @@ case burstEnded(BurstResult)
 A burst ended: the summary ("12 photos saved", the time and the rate), or why it stopped
 by itself (``DriveText/endMessage(_:)``), until the next action.
 
-## `ModeCardState/burstIdle(_:limit:)`
+## `ModeCardState/burstIdle(_:)`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 ```swift
-case burstIdle(BurstSpeed, limit: Int? = nil)
+case burstIdle(BurstSpeed)
 ```
 
-Burst is chosen and nothing runs: the speed, what the shutter does, and Start Burst; with
-a Burst Limit (issue #121), the count in the title ("Fast burst · 10 photos"), "A press
-takes 10 photos. Press again to stop." and no button, since a press starts the burst.
+Burst is chosen and nothing runs: the speed, what the shutter does, and Start Burst.
 
 ## `ModeCardState/burstRunning(_:)`
 
@@ -16784,8 +16661,7 @@ case burstRunning(BurstProgress)
 ```
 
 A burst takes photos: "Photos taken: 12", the measured rate, and "Release to stop" while
-the shutter holds it, or Stop Burst. A limited burst shows "3 of 10", the rate with
-"Press to stop", a bar by photos taken, and Stop Burst.
+the shutter holds it, or Stop Burst.
 
 ## `ModeCardState/burstSaving(saved:taken:)`
 
@@ -16806,7 +16682,7 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 @MainActor static func current(_ model: CameraModel, endedBurst: BurstResult?, showsControls: Bool, savedBracket: BracketCardState? = nil) -> ModeCardState?
 ```
 
-The card for the camera model's state, or `nil` (see ``resolve(mode:countdownRemaining:burst:endedBurst:burstSpeed:burstLimit:intervalProgress:intervalSettings:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``).
+The card for the camera model's state, or `nil` (see ``resolve(mode:countdownRemaining:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``).
 
 - Parameters:
   - model: The camera model.
@@ -16848,12 +16724,12 @@ var isRunning: Bool { get }
 Whether the card shows something that runs, and so stays in clean view: stopping never
 depends on bringing the controls back.
 
-## `ModeCardState/resolve(mode:countdownRemaining:burst:endedBurst:burstSpeed:burstLimit:intervalProgress:intervalSettings:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)`
+## `ModeCardState/resolve(mode:countdownRemaining:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 ```swift
-static func resolve(mode: DriveMode, countdownRemaining: Int?, burst: BurstProgress?, endedBurst: BurstResult?, burstSpeed: BurstSpeed = .fast, burstLimit: Int? = nil, intervalProgress: IntervalProgress?, intervalSettings: IntervalSettings, isAstroOn: Bool, astroRun: AstroRun?, astroStartDelay: SelfTimerDelay, astroEstimate: AstroEstimate?, showsControls: Bool) -> ModeCardState?
+static func resolve(mode: DriveMode, countdownRemaining: Int?, burst: BurstProgress?, endedBurst: BurstResult?, burstSpeed: BurstSpeed = .fast, intervalProgress: IntervalProgress?, intervalSettings: IntervalSettings, isAstroOn: Bool, astroRun: AstroRun?, astroStartDelay: SelfTimerDelay, astroEstimate: AstroEstimate?, showsControls: Bool) -> ModeCardState?
 ```
 
 The card for the camera's state, or `nil` for none. A running series or countdown comes
@@ -16866,7 +16742,6 @@ burst mode: running, saving, ended (until the next action), idle.
   - burst: The running burst, or `nil`.
   - endedBurst: A burst whose summary or end message still shows, or `nil`.
   - burstSpeed: The speed a burst on the selected lens uses, for the idle card.
-  - burstLimit: The photos a press takes with a Burst Limit, or `nil`, for the idle card.
   - intervalProgress: The running interval series, or `nil`.
   - intervalSettings: The next interval series.
   - isAstroOn: Whether Astro is on.
@@ -16981,10 +16856,27 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 @MainActor static func burstEndedDetail(_ result: BurstResult) -> String?
 ```
 
-The ended card's detail: the time and the rate after a summary or the limit, the photos
-saved after the other stops, or `nil`.
+The ended card's detail without the watch's line (see
+``burstEndedDetail(_:endedByLostLink:)``).
 
 - Parameter result: How the burst ended.
+
+## `ModeCardText/burstEndedDetail(_:endedByLostLink:)`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor static func burstEndedDetail(_ result: BurstResult, endedByLostLink: Bool) -> String?
+```
+
+The ended card's detail: the time and the rate after a summary or the limit, the photos
+saved after the other stops, or `nil`; with ``endedByLostLink`` after them when the phone
+ended a watch burst because the watch stayed out of reach (string 168).
+
+- Parameters:
+  - result: How the burst ended.
+  - endedByLostLink: Whether the phone ended it for the watch's lost link
+    (`WatchBurstGuard.endedByLostLink(_:)`).
 
 ## `ModeCardText/burstEndedTitle(_:)`
 
@@ -16995,7 +16887,7 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 ```
 
 The ended card's title: why the burst stopped by itself, or the photos saved ("12
-photos saved", or "4 of 10 photos saved" with a Burst Limit).
+photos saved").
 
 - Parameter result: How the burst ended.
 
@@ -17009,18 +16901,6 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 "Hold the shutter. A tap takes one photo."
 
-## `ModeCardText/burstIdleDetail(limit:)`
-
-internal, declared in `Sources/NopeUI/DriveControls.swift`
-
-```swift
-@MainActor static func burstIdleDetail(limit: Int) -> Text
-```
-
-"A press takes 10 photos. Press again to stop."
-
-- Parameter limit: The photos a press takes.
-
 ## `ModeCardText/burstIdleTitle(_:)`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
@@ -17032,21 +16912,6 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 The idle card's title: "Fast burst", or "Slow burst: up to 2 a second".
 
 - Parameter speed: The burst speed.
-
-## `ModeCardText/burstIdleTitle(_:limit:)`
-
-internal, declared in `Sources/NopeUI/DriveControls.swift`
-
-```swift
-@MainActor static func burstIdleTitle(_ speed: BurstSpeed, limit: Int) -> Text
-```
-
-The idle card's title with a Burst Limit: "Fast burst · 10 photos" or "Slow burst · 10
-photos" (docs/design/finish-1.0.md, 5.2).
-
-- Parameters:
-  - speed: The burst speed.
-  - limit: The photos a press takes.
 
 ## `ModeCardText/burstRate(_:)`
 
@@ -17081,7 +16946,7 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 @MainActor static func burstRunningTitle(_ progress: BurstProgress) -> Text
 ```
 
-The running card's title: "Photos taken: 12", or "3 of 10" for a limited burst.
+The running card's title: "Photos taken: 12".
 
 - Parameter progress: The burst's progress.
 
@@ -17120,6 +16985,18 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 ```
 
 "Cancel Timer".
+
+## `ModeCardText/endedByLostLink`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor static var endedByLostLink: String { get }
+```
+
+"The burst ended because the watch lost its connection." (string 168): under the summary
+of a burst the Apple Watch started and the phone ended when the watch stayed out of reach
+(`WatchBurstGuard`, issue #181; docs/design/release-1.1.md, 26.5).
 
 ## `ModeCardText/exposureLeft(_:)`
 
@@ -17307,31 +17184,6 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 "12 photos saved".
 
 - Parameter saved: The photos saved, at least 2.
-
-## `ModeCardText/photosSaved(_:of:)`
-
-internal, declared in `Sources/NopeUI/DriveControls.swift`
-
-```swift
-@MainActor static func photosSaved(_ saved: Int, of limit: Int) -> String
-```
-
-"4 of 10 photos saved", for a burst with a Burst Limit. In the Honesty table: it states
-how many of the photos asked for were saved.
-
-- Parameters:
-  - saved: The photos saved.
-  - limit: The photos the press asked for.
-
-## `ModeCardText/pressToStop`
-
-internal, declared in `Sources/NopeUI/DriveControls.swift`
-
-```swift
-@MainActor static var pressToStop: String { get }
-```
-
-"Press to stop".
 
 ## `ModeCardText/releaseToStop`
 
@@ -24362,8 +24214,9 @@ internal, declared in `Sources/NopeUI/LensPinchViews.swift`
 ```
 
 The Pinch row of Settings › Camera: a menu on its row with Switch Lenses and Off, its
-explanation and its scope note under its name (docs/design/pinch-lens.md, 7.1). Shown only on a
-device with two or more rear lenses.
+explanation and its scope note under its name (docs/design/pinch-lens.md, 7.1), laid out by
+the one rule of Settings rows (``SettingsMenuRow``, issue #173). Shown only on a device with
+two or more rear lenses.
 
 ## `PinchSettingRow/body`
 
@@ -28501,9 +28354,9 @@ internal, declared in `Sources/NopeUI/SessionStatusView.swift`
 A message in the middle of the picture when the camera isn't running (docs/design/BUILD-SPEC.md,
 3.7, figure `camera-paused`), on solid black so it stays readable over any scene. Every pause
 uses the same place: another app or a call, split view, cooling down, could not start, no
-picture, paused after a while without use, and the spinner while the camera starts. Nothing
-while the camera runs. No spinner during the camera's first start, while ``StartIndicator``
-stands in its place (docs/design/LAUNCH-SCREEN.md, 6.3).
+picture, and the spinner while the camera starts. Nothing while the camera runs. No spinner
+during the camera's first start, while ``StartIndicator`` stands in its place
+(docs/design/LAUNCH-SCREEN.md, 6.3).
 
 ## `SessionStatusView/body`
 
@@ -28806,16 +28659,6 @@ case assistantAsk
 ```
 
 Ask First, on the Assistant Access page.
-
-## `SettingsID/burstLimit`
-
-public, declared in `Sources/NopeUI/SettingsSearch.swift`
-
-```swift
-case burstLimit
-```
-
-The Burst Limit menu (issue #121), last in the Camera group.
 
 ## `SettingsID/camera`
 
@@ -29517,6 +29360,17 @@ case sendFeedback
 
 Send Feedback, in About's Feedback section (issue #144): opens Mail with a draft.
 
+## `SettingsID/shootingModes`
+
+public, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+case shootingModes
+```
+
+The Shooting Modes row and page (issue #172), after Focus on Faces: which modes the
+camera's row shows.
+
 ## `SettingsID/showProcessedMarker`
 
 public, declared in `Sources/NopeUI/SettingsSearch.swift`
@@ -29526,6 +29380,16 @@ case showProcessedMarker
 ```
 
 The Show Processed Marker switch.
+
+## `SettingsID/showSteadyHint`
+
+public, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+case showSteadyHint
+```
+
+The Show Steady Hint switch (issue #178), after Show Processed Marker.
 
 ## `SettingsID/shutterSound`
 
@@ -29567,6 +29431,110 @@ case whenSharing
 ```
 
 The When Sharing row and page (issue #132), after Sign Each Photo.
+
+## `SettingsMenuRow`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor struct SettingsMenuRow<Choice> where Choice : Hashable
+```
+
+A Settings row with a choice (Pinch, Dim After): a menu of the choices on the trailing side,
+its value on the title's first baseline and its mark at the same trailing edge as a page
+row's chevron (docs/design/release-1.1.md, section 28). The whole row opens the menu; the
+menu holds a picker, so the choice in use has the system's checkmark. The choices and their
+words are the setting's own.
+
+It has the system's button trait and opens the menu with a double tap.
+
+## `SettingsMenuRow/body`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The menu with the row as its label.
+
+## `SettingsMenuRow/choices`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let choices: [Choice]
+```
+
+The choices, in menu order.
+
+## `SettingsMenuRow/details`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let details: [Text]
+```
+
+The explanation and notes under the title.
+
+## `SettingsMenuRow/id`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let id: SettingsID
+```
+
+The row's stable identifier.
+
+## `SettingsMenuRow/init(title:selection:choices:details:id:name:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor init(title: Text, selection: Binding<Choice>, choices: [Choice], details: [Text], id: SettingsID, name: @escaping (Choice) -> Text)
+```
+
+Creates the row.
+
+- Parameters:
+  - title: The row's title.
+  - selection: The choice in use.
+  - choices: The choices, in menu order.
+  - details: The explanation and notes under the title.
+  - id: The row's stable identifier.
+  - name: A choice's name.
+
+## `SettingsMenuRow/name`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let name: (Choice) -> Text
+```
+
+A choice's name, as the menu and the row's value show it.
+
+## `SettingsMenuRow/selection`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let selection: Binding<Choice>
+```
+
+The choice in use.
+
+## `SettingsMenuRow/title`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let title: Text
+```
+
+The row's title.
 
 ## `SettingsNavigation`
 
@@ -29805,6 +29773,16 @@ case presets
 
 Presets.
 
+## `SettingsPage/shootingModes`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+case shootingModes
+```
+
+Shooting Modes (issue #172).
+
 ## `SettingsPage/whenSharing`
 
 internal, declared in `Sources/NopeUI/SettingsSearch.swift`
@@ -29814,6 +29792,123 @@ case whenSharing
 ```
 
 When Sharing (issue #132).
+
+## `SettingsPageRow`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor struct SettingsPageRow
+```
+
+A Settings row that opens a page: a ``SettingsValueRow`` with the chevron, as a button that
+pushes the page. It replaces the system's navigation link, whose chevron is centered on the
+whole row (docs/design/release-1.1.md, section 28).
+
+## `SettingsPageRow/body`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The row as a button.
+
+## `SettingsPageRow/init(page:value:note:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor init(page: SettingsPage, value: Text?, note: Text? = nil)
+```
+
+Creates the row.
+
+- Parameters:
+  - page: The page it opens.
+  - value: The row's value, or `nil`.
+  - note: The explanation or note under the title, or `nil`.
+
+## `SettingsPageRow/note`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let note: Text?
+```
+
+The explanation or note under the title, or `nil`.
+
+## `SettingsPageRow/page`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let page: SettingsPage
+```
+
+The page it opens.
+
+## `SettingsPageRow/value`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let value: Text?
+```
+
+The row's value, or `nil`.
+
+## `SettingsRowMark`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+enum SettingsRowMark
+```
+
+The mark at a Settings row's trailing edge (docs/design/release-1.1.md, section 28).
+
+## `SettingsRowMark/chevron`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+case chevron
+```
+
+The chevron of a row that opens a page.
+
+## `SettingsRowMark/menu`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+case menu
+```
+
+The up and down chevrons of a row that opens a menu of choices.
+
+## `SettingsRowMark/none`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+case none
+```
+
+No mark: a value that can't be changed here, such as Shutter Sound's "Always On".
+
+## `SettingsRowMark/systemImage`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+var systemImage: String? { get }
+```
+
+The SF Symbol, or `nil` for ``none``.
 
 ## `SettingsScreen`
 
@@ -29831,16 +29926,18 @@ navigation stack, opened from the camera (`docs/design/BUILD-SPEC.md`, 3.10;
 - Photos: Formats, HEIF and JPEG Copies, Photo Size, Mirror Front Camera;
 - Privacy: Details in Each Photo, Sign Each Photo, When Sharing (issue #132), Assistant Access
   (issue #82), last in the group;
-- Camera: Fast Shutter, Focus on Faces, Pinch (with two or more rear lenses), Shutter Sound,
-  Burst Limit;
-- Screen: Start in Clean View, Viewfinder Overlays, Show Processed Marker, Night Mode, Keep
+- Camera: Fast Shutter, Focus on Faces, Shooting Modes (issue #172), Pinch (with two or more
+  rear lenses), Shutter Sound;
+- Screen: Start in Clean View, Viewfinder Overlays, Show Processed Marker, Show Steady Hint
+  (issue #178), Night Mode, Keep
   Night Mode After Astro (where the device offers Astro), Red Viewfinder, Keep Screen On and
   Dim After (not in the Lock Screen camera), Live Activity;
 - More: How to Use nope. (issue #117), Accessibility, Honesty, About and Licenses.
 
 A row is shown or not by the device only; no row appears or disappears when a setting
-changes, so focus never moves by itself. Each page row shows its value, and a value that
-doesn't fit beside its title goes under it (``SettingsValueLabel``). Each switch has a
+changes, so focus never moves by itself. Every row with a value or a choice follows one
+alignment rule (``SettingsValueRow``, issue #173): the value and its mark on the title's first
+line, and a value that doesn't fit beside its title goes under it. Each switch has a
 one-sentence explanation (two where honesty needs it). No page is more than two levels
 below Settings. Search (``SettingsSearch``) finds every row by its name or a keyword, and
 answers a search for a camera control with where it is.
@@ -30511,16 +30608,6 @@ static let bundle: LocalizedStringResource.BundleDescription
 
 The module's bundle, for the resources.
 
-## `SettingsText/burstLimit`
-
-internal, declared in `Sources/NopeUI/SettingsSearch.swift`
-
-```swift
-static let burstLimit: LocalizedStringResource
-```
-
-"Burst Limit" (issue #121).
-
 ## `SettingsText/camera`
 
 internal, declared in `Sources/NopeUI/SettingsSearch.swift`
@@ -31041,6 +31128,16 @@ static var settingsList: String { get }
 
 "Settings", where the Presets row is, which has no group.
 
+## `SettingsText/shootingModes`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+static let shootingModes: LocalizedStringResource
+```
+
+"Shooting Modes" (issue #172, string 169).
+
 ## `SettingsText/showProcessedMarker`
 
 internal, declared in `Sources/NopeUI/SettingsSearch.swift`
@@ -31050,6 +31147,16 @@ static let showProcessedMarker: LocalizedStringResource
 ```
 
 "Show Processed Marker".
+
+## `SettingsText/showSteadyHint`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+static let showSteadyHint: LocalizedStringResource
+```
+
+"Show Steady Hint" (issue #178, string 172).
 
 ## `SettingsText/shutterSound`
 
@@ -31153,9 +31260,11 @@ internal, declared in `Sources/NopeUI/SettingsScreen.swift`
 @MainActor struct SettingsValueLabel
 ```
 
-A Settings row's title with its value: beside the title when both fit on one line, under it
-otherwise, at every text size (`docs/design/BUILD-SPEC.md`, 3.10, "Values wrap"). Neither is
-ever truncated. VoiceOver reads the title, then the value.
+A Settings row's title with its value and no mark: a ``SettingsValueRow`` for a value that
+can't be changed from the row (Shutter Sound's "Always On", Assistant Access in the Lock
+Screen camera) and for the Photo Format sheet's Look row. The value is beside the title when
+both fit on one line, under it otherwise, at every text size (`docs/design/BUILD-SPEC.md`,
+3.10, "Values wrap"). Neither is ever truncated. VoiceOver reads the title, then the value.
 
 A row whose setting is used only in some state of the camera has a note too, such as Fast
 Shutter's "Used only while Manual Controls are off." (`docs/design/BUILD-SPEC.md`, 3.16;
@@ -31172,7 +31281,7 @@ internal, declared in `Sources/NopeUI/SettingsScreen.swift`
 @MainActor var body: some View { get }
 ```
 
-The title and value, then the note, if any.
+The row, without a mark.
 
 ## `SettingsValueLabel/init(title:value:note:)`
 
@@ -31218,6 +31327,97 @@ internal, declared in `Sources/NopeUI/SettingsScreen.swift`
 ```
 
 The row's value.
+
+## `SettingsValueRow`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor struct SettingsValueRow
+```
+
+One Settings row with a value: the one alignment rule of every navigation row and choice row
+(issue #173; docs/design/release-1.1.md, section 28; figure `release-1.1/settings-rows.html`).
+
+- The title is at the leading edge. The value and the mark (``SettingsRowMark``) sit on the
+  title's first baseline at the trailing edge, so the chevron is centered on the title's
+  first line, not on the row.
+- The explanation and any note run under the title at the row's full text width, in the
+  footnote size and the secondary color.
+- Every row's title starts at the same leading edge, and every mark ends at the same trailing
+  edge: the row draws its own mark, so a menu row's mark and a page row's chevron line up.
+- When the title and the value don't fit side by side (the largest text sizes, long
+  languages), the value moves under the title, leading-aligned, as the system does; the mark
+  stays on the title's first line. Neither is ever truncated.
+
+VoiceOver reads the row as one element: the title, the value, then the explanation. Voice
+Control answers to the title alone when there is an explanation.
+
+## `SettingsValueRow/body`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The title line, then the details.
+
+## `SettingsValueRow/details`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let details: [Text]
+```
+
+The explanation and notes under the title, in order; empty for none.
+
+## `SettingsValueRow/init(title:value:mark:details:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor init(title: Text, value: Text?, mark: SettingsRowMark, details: [Text] = [])
+```
+
+Creates the row.
+
+- Parameters:
+  - title: The row's title.
+  - value: The row's value, or `nil`.
+  - mark: The mark at the trailing edge.
+  - details: The explanation and notes under the title.
+
+## `SettingsValueRow/mark`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let mark: SettingsRowMark
+```
+
+The mark at the trailing edge.
+
+## `SettingsValueRow/title`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let title: Text
+```
+
+The row's title.
+
+## `SettingsValueRow/value`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let value: Text?
+```
+
+The row's value, or `nil` for a row without one.
 
 ## `ShareButton`
 
@@ -32170,6 +32370,181 @@ Creates an action.
 
 - Parameter handler: Handles the change: `true` when a sheet opens, `false` when it
   closes, on the main actor.
+
+## `ShootingModesSettingsView`
+
+internal, declared in `Sources/NopeUI/ShootingModesSettingsView.swift`
+
+```swift
+@MainActor struct ShootingModesSettingsView
+```
+
+The Shooting Modes page of Settings (issue #172; docs/design/release-1.1.md, section 27;
+figure `release-1.1/shooting-modes.html`): the modes this device offers, in the camera row's
+order, each with its description and a switch. All are on by default.
+
+- Single has no switch: it shows "Always Shown", with a sentence under the list that says why. A value in
+  place of a switch is the pattern for a setting that can't be changed; a disabled switch
+  that is on reads as a fault.
+- Turning a switch off hides that mode from the camera's row and nothing else
+  (`NopeSettings.setShootingMode(_:isShown:)`). Hiding the mode the camera is in switches
+  the camera to Single, silently, unless a series is running
+  (`CameraModel.leaveHiddenShootingMode(hidden:settings:)`).
+- Each mode's description wraps under its name, and the switch stays on the name's line, at
+  every text size and right to left.
+
+VoiceOver reads each switch with the mode's name, its description as the hint, and its state;
+Single reads "Single, Always Shown".
+
+## `ShootingModesSettingsView/body`
+
+internal, declared in `Sources/NopeUI/ShootingModesSettingsView.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The list of modes, then the two sentences that explain it.
+
+## `ShootingModesSettingsView/camera`
+
+internal, declared in `Sources/NopeUI/ShootingModesSettingsView.swift`
+
+```swift
+@MainActor let camera: CameraModel?
+```
+
+The camera, which leaves a mode just hidden, or `nil`.
+
+## `ShootingModesSettingsView/identifier(of:)`
+
+internal, declared in `Sources/NopeUI/ShootingModesSettingsView.swift`
+
+```swift
+@MainActor static func identifier(of mode: ShootingMode) -> String
+```
+
+The accessibility identifier of a mode's row, "settings.shootingModes.timer", so UI tests
+find it whatever the language.
+
+- Parameter mode: The mode.
+- Returns: The identifier.
+
+## `ShootingModesSettingsView/init(settings:offered:camera:)`
+
+internal, declared in `Sources/NopeUI/ShootingModesSettingsView.swift`
+
+```swift
+@MainActor init(settings: NopeSettings, offered: [ShootingMode], camera: CameraModel?)
+```
+
+Creates the page.
+
+- Parameters:
+  - settings: The settings.
+  - offered: The modes this device offers (`CameraModel.offeredShootingModes`).
+  - camera: The camera, or `nil`.
+
+## `ShootingModesSettingsView/offered`
+
+internal, declared in `Sources/NopeUI/ShootingModesSettingsView.swift`
+
+```swift
+@MainActor let offered: [ShootingMode]
+```
+
+The modes this device offers, in the row's order.
+
+## `ShootingModesSettingsView/settings`
+
+internal, declared in `Sources/NopeUI/ShootingModesSettingsView.swift`
+
+```swift
+@MainActor let settings: NopeSettings
+```
+
+The settings.
+
+## `ShootingModesText`
+
+internal, declared in `Sources/NopeUI/ShootingModesSettingsView.swift`
+
+```swift
+enum ShootingModesText
+```
+
+The words of Shooting Modes (issue #172; docs/design/release-1.1.md, section 27, strings 169
+to 171). The modes' own names are the drive strip's (`DriveWord`).
+
+## `ShootingModesText/alwaysShown`
+
+internal, declared in `Sources/NopeUI/ShootingModesSettingsView.swift`
+
+```swift
+static let alwaysShown: Text
+```
+
+Single's value in place of a switch (string 171): it can't be hidden.
+
+## `ShootingModesText/description(of:)`
+
+internal, declared in `Sources/NopeUI/ShootingModesSettingsView.swift`
+
+```swift
+static func description(of mode: ShootingMode) -> Text
+```
+
+A mode's one-line description on the page (string 170).
+
+- Parameter mode: The mode.
+- Returns: The description.
+
+## `ShootingModesText/hidingFooter`
+
+internal, declared in `Sources/NopeUI/ShootingModesSettingsView.swift`
+
+```swift
+static let hidingFooter: Text
+```
+
+The page's second footer sentence (string 171): what hiding does and doesn't change. In
+the Honesty table: it says what still works.
+
+## `ShootingModesText/rowExplanation`
+
+internal, declared in `Sources/NopeUI/ShootingModesSettingsView.swift`
+
+```swift
+static let rowExplanation: Text
+```
+
+The row's explanation in Settings › Camera.
+
+## `ShootingModesText/singleFooter`
+
+internal, declared in `Sources/NopeUI/ShootingModesSettingsView.swift`
+
+```swift
+static let singleFooter: Text
+```
+
+The page's first footer sentence (string 171).
+
+## `ShootingModesText/summary(offered:hidden:)`
+
+internal, declared in `Sources/NopeUI/ShootingModesSettingsView.swift`
+
+```swift
+static func summary(offered: [ShootingMode], hidden: Set<ShootingMode>) -> Text
+```
+
+The row's value: "All" when no offered mode is hidden, otherwise "4 of 5". A hidden mode
+the device doesn't offer isn't counted.
+
+- Parameters:
+  - offered: The modes this device offers.
+  - hidden: The modes the person hid.
+- Returns: The value.
 
 ## `ShowControlsButton`
 
@@ -34811,20 +35186,6 @@ internal, declared in `Sources/NopeUI/BracketControls.swift`
 Adds the bracket's announcements (``BracketFeedback``).
 
 - Parameter model: The camera model.
-
-## `View/cameraIdlePause(_:)`
-
-internal, declared in `Sources/NopeUI/CameraPausedView.swift`
-
-```swift
-@MainActor func cameraIdlePause(_ model: CameraModel) -> some View
-
-```
-
-Adds the idle pause to the camera screen (``CameraIdlePause``).
-
-- Parameter model: The camera model.
-- Returns: The screen with the pause.
 
 ## `View/comparisonCover(_:isNightMode:)`
 

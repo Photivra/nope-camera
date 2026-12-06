@@ -15,11 +15,14 @@ extension CameraModel {
     }
 
     /// Whether the camera should say "Hold it steady or use a tripod.":
-    /// ``ManualControlsModel/showsSteadyHint``, except while the astro helper is on. Its long exposures are meant for a tripod, and its
-    /// own guidance already says "Use a tripod.", so the hint would only repeat it (the Astro
-    /// screens in docs/design draw no hint). Interfaces show the hint from this property.
+    /// ``ManualControlsModel/showsSteadyHint``, except while the astro helper is on, and only
+    /// while the person's Show Steady Hint is on (``SaveSettings/showsSteadyHint``, issue #178).
+    /// Astro's long exposures are meant for a tripod, and its own guidance already says "Use a
+    /// tripod.", so the hint would only repeat it (the Astro screens in docs/design draw no hint).
+    /// The setting hides only this hint; when a shutter is slow is decided as before. Interfaces
+    /// show the hint from this property.
     public var showsSteadyHint: Bool {
-        manual.showsSteadyHint && !astro.isOn
+        saveSettings.showsSteadyHint && manual.showsSteadyHint && !astro.isOn
     }
 
     /// Whether the helper can be turned on: the selected lens suits it, and the storage and

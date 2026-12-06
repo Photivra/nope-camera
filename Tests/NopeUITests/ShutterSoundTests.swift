@@ -18,11 +18,11 @@ struct ShutterSoundTests {
         #expect(SettingsSearch.place(of: .shutterSound) == String(localized: SettingsText.camera))
     }
 
-    @Test func theRowComesAfterPinchAndBeforeBurstLimit() throws {
+    @Test func theRowComesAfterPinchAndEndsTheCameraGroup() throws {
         let order = SettingsID.allCases
         let shutterSound = try #require(order.firstIndex(of: .shutterSound))
         #expect(try #require(order.firstIndex(of: .pinch)) < shutterSound)
-        #expect(shutterSound < (try #require(order.firstIndex(of: .burstLimit))))
+        #expect(order[shutterSound + 1].group != .camera, "the burst count row, after it in 1.0.0, is removed (issue #180)")
     }
 
     @Test(arguments: ["Shutter Sound", "sound", "shutter", "silent", "quiet", "mute", "click", "noise"])

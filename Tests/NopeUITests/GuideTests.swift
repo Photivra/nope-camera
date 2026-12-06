@@ -61,8 +61,11 @@ struct GuideTests {
         #expect(GuidePage.privacy.link?.destination == .details)
         #expect(GuidePage.privacy.link.map { String(localized: $0.title) } == "Details in Each Photo")
         let withoutLinks = GuidePage.allCases.filter { $0.link == nil }
-        #expect(GuidePage.allCases.filter { $0.link != nil } == [.unprocessed, .privacy, .hideControls])
-        #expect(withoutLinks == [.takePhoto, .lenses, .autoAndManual, .driveModes, .quickMenu])
+        // The drive modes page links to Settings › Shooting Modes, with that page's title (issue #172).
+        #expect(GuidePage.driveModes.link?.destination == .shootingModes)
+        #expect(GuidePage.driveModes.link.map { String(localized: $0.title) } == "Shooting Modes")
+        #expect(GuidePage.allCases.filter { $0.link != nil } == [.unprocessed, .privacy, .hideControls, .driveModes])
+        #expect(withoutLinks == [.takePhoto, .lenses, .autoAndManual, .quickMenu])
     }
 
     @Test func theKeyIdeasAreHonestyStrings() {

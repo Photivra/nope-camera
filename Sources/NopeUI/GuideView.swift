@@ -10,7 +10,9 @@ extension EnvironmentValues {
 
 /// One page of the how-to-use guide (issue #117; `docs/design/finish-1.0.md`, section 2.2): one
 /// idea, in a title, one or two short sentences and, for the two key ideas, a link to the full
-/// explanation in Settings.
+/// explanation in Settings. Hide the Controls links to Start in Clean View, and the drive modes
+/// page to Settings › Shooting Modes (issue #172; owner decision of 2026-12-05), which chooses
+/// the modes the camera's row shows; its words are that page's title.
 ///
 /// The pages follow the owner's list for 1.0.0 (2026-11-21): shooting, the two key ideas
 /// (unprocessed photos and privacy) right after it, then lenses, Auto and manual, drive modes
@@ -82,7 +84,8 @@ enum GuidePage: Int, CaseIterable, Identifiable {
         case .unprocessed: (GuideText.aboutProcessing, .honesty)
         case .privacy: (SettingsText.details, .details)
         case .hideControls: (SettingsText.startInCleanView, .startInCleanView)
-        case .takePhoto, .lenses, .autoAndManual, .driveModes, .quickMenu: nil
+        case .driveModes: (SettingsText.shootingModes, .shootingModes)
+        case .takePhoto, .lenses, .autoAndManual, .quickMenu: nil
         }
     }
 

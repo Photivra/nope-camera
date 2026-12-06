@@ -935,7 +935,7 @@ struct CameraReadyView: View {
                     ModeCardText.startBurst
                 }
             }
-            // While a burst that needs no holding runs (Start Burst, or a Burst Limit), VoiceOver,
+            // While a burst that needs no holding runs (Start Burst, or the Apple Watch), VoiceOver,
             // Switch Control and Voice Control can stop it from the shutter (issue #121).
             if let burst = model.drive.burstProgress, burst.start != .held, !burst.isSaving {
                 Button {
@@ -1476,7 +1476,7 @@ struct CameraReadyView: View {
 ///
 /// It takes nothing that starts above the picture's top edge (the status line, and the system's
 /// swipes from the top edge) or in the bottom ``bottomMargin`` of the window (the system's Home
-/// gesture), and nothing that starts on a control's frame (``View/excludedFromCleanViewSwipe(in:)``),
+/// gesture), and nothing that starts on a control's frame (`View.excludedFromCleanViewSwipe(in:)`),
 /// enabled or not: an unavailable control (the shutter while the camera is paused, a lens while
 /// the lens can't change, Q or a drive word while disabled) takes no touch of its own, so the
 /// layer behind it would get the swipe. It is a shortcut only: hidden from assistive
@@ -1576,7 +1576,7 @@ extension View {
 }
 
 /// Keeps one control's frame in ``CleanViewSwipeEdges/controls`` while the control is shown
-/// (``View/excludedFromCleanViewSwipe(in:)``).
+/// (`View.excludedFromCleanViewSwipe(in:)`).
 ///
 /// The frame is kept under a key of this view's own, not under a name for its place: when the
 /// layout changes (an iPad window resized between the stacked and the column layout), the new
@@ -1598,6 +1598,13 @@ struct CleanViewSwipeExclusion: ViewModifier {
 
     /// This view's key and last frame: a plain reference, so a measurement draws nothing again.
     @State private var measured = Measured()
+
+    /// Creates the modifier.
+    ///
+    /// - Parameter edges: Where the frame is kept.
+    init(edges: CleanViewSwipeEdges) {
+        self.edges = edges
+    }
 
     /// The control, measured. A control that comes back with the frame it had (it disappeared
     /// without being removed) is kept again from the frame last measured.

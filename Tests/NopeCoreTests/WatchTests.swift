@@ -295,15 +295,13 @@ struct WatchTests {
         #expect(await backend.captureRequests.count == 1)
     }
 
-    /// Owner decision 9 (docs/plans/1.0.0-finish.md, section 6): the Burst Limit doesn't change
-    /// the Apple Watch shutter. It sends `PhotoShortcut(delaySeconds:appliesBracketInApp: true)`
-    /// with a count of 1, which takes one photo whatever the drive mode, also in Burst with a
-    /// limit of 10.
-    @Test func theWatchShutterTakesOnePhotoInBurstWithABurstLimit() async {
+    /// Owner decision 9 (docs/plans/1.0.0-finish.md, section 6): the Apple Watch shutter sends
+    /// `PhotoShortcut(delaySeconds:appliesBracketInApp: true)` with a count of 1, which takes one
+    /// photo whatever the drive mode, also in Burst.
+    @Test func theWatchShutterTakesOnePhotoInBurst() async {
         let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
         let model = await makeModel(backend)
         await model.send(.drive(.setMode(.burst)))
-        await model.send(.drive(.setBurstLimit(.ten)))
         let inbox = ShortcutInbox(sleep: ShortcutTests.neverTimesOut)
         let shortcuts = Task { await model.serveShortcuts(from: inbox) }
         defer { shortcuts.cancel() }

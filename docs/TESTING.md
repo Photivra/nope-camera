@@ -1169,10 +1169,10 @@ Measured on 2026-12-05 on `int-1.1.0`, on a Mac running five groups' Simulators 
   bar) are the likely cause, an assumption.
 - **#211.** `testTooCloseSuggestsTheUltraWideAndNeverSwitchesByItself` fails on `main` for the
   cause already recorded under "Timed readings and controls that end on their own" (12 readings);
-  `int-1.1.0` sends 120, and the test passes on the iPad. `testBurstLimitRow` fails on `main` in
-  `chooseCopiesOption` (the menu's choice not found); on `int-1.1.0`, with Settings rows tapped
-  only below the navigation bar, it passes on the iPhone, the iPad and iOS 26.5. The test is
-  removed with Burst Limit (#180).
+  `int-1.1.0` sends 120, and the test passes on the iPad. A Settings menu row's test failed on
+  `main` in `chooseCopiesOption` (the menu's choice not found); on `int-1.1.0`, with Settings rows
+  tapped only below the navigation bar, it passes on the iPhone, the iPad and iOS 26.5. That test
+  was removed with its setting (#180).
 - **`testPinnedReadoutStaysInCleanView` (#158).** It read the readout at once after Show Controls
   appeared; clean view lays the camera out again, and the new copy of the overlays shows the
   readout once its first reading arrives. It now waits for the readout. Not reproduced: the
@@ -2825,12 +2825,12 @@ numbers). Two Debug-only tools measure it (`App/NopeApp/DebugTools/PreviewCost.s
   (`PhotoSaver.makesPreviews`): the viewer shows each photo's "only the thumbnail is left"
   fallback. A normal launch makes them again.
 
-On each test device, Debug build, signing off, RAW only (Settings › Formats), Burst Limit 20,
-Burst at Fast, nothing else running:
+On each test device, Debug build, signing off, RAW only (Settings › Formats), Burst at Fast,
+nothing else running:
 
 1. Launch normally (`xcrun devicectl device process launch --device <device-id>
-   --terminate-existing com.photivra.nope.dev`). On each rear lens, take three 20-photo bursts
-   (one tap each) and record each summary card's rate ("2.6 a second"). Record the photos a
+   --terminate-existing com.photivra.nope.dev`). On each rear lens, take three bursts of about
+   20 photos (hold the shutter for each) and record each summary card's rate ("2.6 a second"). Record the photos a
    second from the photos' capture times for one of them, as a check of the card.
 2. Record one burst on the main lens with Instruments' Points of Interest instrument, attached
    to the app on the phone, and note the median and the longest "Save preview" interval and the
@@ -3518,7 +3518,8 @@ with Keep Screen On on and the camera showing:
 
 Not yet checked on a device. The invitation's rules are covered by `GuideInvitationTests` (when
 the card shows, what puts it away, the answer kept across a relaunch and Factory Defaults), the
-pages and words by `GuideTests`, and the card, every page, both links, the Settings and About
+pages and words by `GuideTests`, and the card, every page, the links (the drive modes page's opens
+Settings › Shooting Modes), the Settings and About
 rows, search, the largest text size, right to left and Night Mode by `GuideUITests.swift`, with
 audits. The UI tests' settings start with the invitation answered; `-NopeSimulatedGuideCard`
 shows the card. The audit's "Potentially inaccessible text" finding with no element is set aside
@@ -3553,39 +3554,23 @@ own controls drawn as decoration and hidden from VoiceOver by design. On a phone
     Controls, issue #174) matches what the swipe and the status bar do, and pages 6 to 8 match the
     controls on the camera (Auto, the drive words, Q and its Appearance tile).
 
-### Burst Limit setting on a device (issue #121)
+### Shooting Modes, Settings rows and Show Steady Hint on a device (issues #172, #173, #178)
 
-The setting alone (Settings › Camera › Burst Limit) is covered by `NopeSettingsTests`,
-`SettingsPresetsTests`, `BurstLimitSearchTests` and `BurstLimitSettingUITests.swift` (the row,
-the menu, search, a preset round trip, the largest text size, right to left and Night Mode, with
-audits). On a phone: the row with VoiceOver (the explanation read with it, the value read as
-"Off" or the number) and Voice Control ("Burst Limit"); and the choice made in the app reaches
-the Lock Screen camera's Settings.
+The rules and the stored choices are unit tested (`ShootingModesTests`, `NopeSettingsTests`,
+`SettingsPresetsTests`, `SteadyHintTests`, `ShootingModesSettingsTests`), and the screens with
+the simulated backend (`ShootingModesUITests.swift`, also the camera's row with one, three and
+six modes and the page in Night Mode; `SettingsRowAlignmentUITests.swift`, which measures each
+row's mark against its title's first line in the row's pixels, at the default and the largest
+text size, right to left, and for Pinch where the device has the row; and
+`SteadyHintUITests.swift`, with audits). On the narrowest iPhone available and an iPad, at the
+default and the largest text size, by eye:
 
-### Burst Limit on a device (issue #121)
-
-The burst that runs to the limit is covered by `BurstTests` (a tap and a hold run to the count
-from each source; a second press, a hardware press, assistive activation and Stop Burst stop it
-after the photo being taken; Start Burst and `.capture` take the count; a limit of 50 ends by its
-count; storage still stops it; a running burst keeps its count when the limit changes; Siri
-keeps its own count), `WatchTests` (the watch's shutter still takes one photo in Burst with a
-limit, owner decision 9), `DriveCardsTests` and `DriveTextTests` (the cards' words and the
-announcements) and `BurstUITests.swift` (`testBurstLimitTapRunsToTheCount`,
-`testBurstLimitSecondPressStopsEarly`, with audits). On a phone, with Burst Limit 10:
-
-- a tap, a hold, and a second press at about photo 4, with the on-screen shutter, a volume
-  button and the Camera Control each: the tap and the hold take 10 photos ("10 of 10 photos
-  saved"), the second press stops after the photo being taken ("4 of 10 photos saved"), and every
-  photo taken is in Photos;
-- while it runs, the shutter shows the stop square and the card "3 of 10", "Press to stop" and
-  a bar;
-- VoiceOver: the shutter reads "Burst, fast, 10 photos." with the hint "Double tap to take 10
-  photos. Double tap again to stop."; a double tap announces "Burst started, 10 photos.", the
-  card reads "3 of 10" when focused, the shutter's actions include Stop Burst, and the end is
-  announced ("10 of 10 photos saved"); Switch Control and Voice Control can stop it ("Stop
-  Burst");
-- the Lock Screen camera with the limit set in the app;
-- the Apple Watch shutter in Burst with the limit: one photo, as before.
+- Shooting Modes with a mode hidden: the strip leaves it out, and Siri and the watch still use it;
+- the Settings rows: each chevron and menu mark on the title's first line, all ending at one
+  edge, and at the largest text size the value under the title;
+- with Show Steady Hint off, at a slow shutter in dim light, no hint;
+- an update from 1.0.0 with a burst count set: the limit is gone, a tap takes one photo and a
+  hold a burst, and the Lock Screen camera does the same.
 
 ### Pinch to switch lenses on a device (issue #95)
 
