@@ -6,7 +6,7 @@ kind: task
 keywords: dng, raw editor, lightroom, darktable, export, edit raw, color profile, lens correction, looks different
 index: RAW, in other apps; Editing a RAW (see); RAW editors > #editors
 since: 1.0.0
-related: shoot-raw, paired-with-raw, where-photos-go
+related: shoot-raw, paired-with-raw, where-photos-go, raw-preview
 tests: FileCompatibilityTests, PhotoKitMappingTests
 ---
 

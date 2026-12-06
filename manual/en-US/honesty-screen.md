@@ -22,6 +22,8 @@ The Honesty screen is in [Settings](settings:settings.honesty). It says, in shor
 ## What iOS May Still Do {#ios}
 
 **{ui:What iOS May Still Do}** lists what the system, Photos and other Apple features may do with your photos and your device. The app can't change these. {ui:iOS itself, for example iCloud Photos, makes its own connections.}
+Its last entry, **{ui:The Shutter Sound}**, is about the sound iOS plays; see
+[Shutter Sound](topic:shutter-sound).
 
 ## What No App Can Remove {#limits}
 

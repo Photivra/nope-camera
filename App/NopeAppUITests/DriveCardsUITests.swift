@@ -136,7 +136,9 @@ extension NopeAppUITests {
     /// (docs/design/BURST.md).
     @MainActor
     func testBurstCardShowsCountAndStops() throws {
-        let app = launch("slowSaving")
+        // Photos taken at 0.4 seconds each, so the burst runs long enough to see: with saves
+        // behind the camera, a burst no longer waits for each save.
+        let app = launch("burst")
         let burstWord = driveCardsWord(app, "Burst")
         XCTAssertTrue(burstWord.waitForExistence(timeout: 20))
         burstWord.tap()

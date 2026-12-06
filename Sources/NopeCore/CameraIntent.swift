@@ -98,6 +98,30 @@ public enum CameraIntent: Equatable, Sendable {
     ///
     /// - Parameter isOpen: Whether the viewer is open now.
     case setViewerOpen(Bool)
+
+    /// Resumes a camera paused for being idle (``SessionStatus/pausedWhileIdle``; issue #179,
+    /// docs/design/release-1.1.md, 37.3). Send it for any touch on the camera screen while it is
+    /// paused, and from the paused message's button, however it is activated (a tap, VoiceOver,
+    /// Voice Control's "Resume", a keyboard). It does nothing else: no control is pressed and no
+    /// photo is taken. Ignored while the camera isn't paused for being idle.
+    case resumeCamera
+
+    /// Whether VoiceOver or Switch Control is running (``CameraModel/isAssistiveTechnologyRunning``).
+    /// While one is, the camera never pauses for being idle, and turning one on while it is
+    /// paused resumes it (plan 1.1.0, decision 73). Send it when the camera screen appears and
+    /// whenever either changes. Not for Voice Control: iOS gives apps no way to ask whether it
+    /// runs, and the paused message's Voice Control name resumes the camera (decision 73, as
+    /// changed by the owner on 2026-12-05).
+    ///
+    /// - Parameter isRunning: Whether either is running now.
+    case setAssistiveTechnologyRunning(Bool)
+
+    /// Whether the Light Meter page is open (issue #184), during which the camera never pauses
+    /// for being idle (docs/design/release-1.1.md, 37.3). Send it as the page appears and
+    /// disappears.
+    ///
+    /// - Parameter isOpen: Whether the page is open now.
+    case setLightMeterOpen(Bool)
 }
 
 extension CameraIntent {
@@ -107,9 +131,11 @@ extension CameraIntent {
     /// permission, the foreground, the photo sizes, releasing previews) isn't.
     public var isActivity: Bool {
         switch self {
-        case .start, .requestPermission, .setPhotoSizes, .setInForeground, .releasePhotoPreviews: false
+        case .start, .requestPermission, .setPhotoSizes, .setInForeground, .releasePhotoPreviews,
+            .setAssistiveTechnologyRunning, .setLightMeterOpen:
+            false
         case .selectLens, .capture, .manual, .setCleanView, .drive, .auto, .light, .astro, .bracket, .comparison,
-            .setViewerOpen, .dismissFailure:
+            .setViewerOpen, .dismissFailure, .resumeCamera:
             true
         }
     }

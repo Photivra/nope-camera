@@ -1531,6 +1531,49 @@ internal, declared in `Sources/NopeUI/FocusAids.swift`
 
 The camera model.
 
+## `BannerDismissButton`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor struct BannerDismissButton
+```
+
+The X that closes a banner on the picture's upper edge: the failure banner's, and Photos
+couldn't be opened (issue #148).
+
+## `BannerDismissButton/action`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor let action: () -> Void
+```
+
+Hides the banner.
+
+## `BannerDismissButton/body`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The button.
+
+## `BannerDismissButton/init(action:)`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor init(action: @escaping () -> Void)
+```
+
+Creates the button.
+
+- Parameter action: Hides the banner.
+
 ## `BracketCard`
 
 internal, declared in `Sources/NopeUI/BracketControls.swift`
@@ -2803,6 +2846,74 @@ internal, declared in `Sources/NopeUI/FocusAids.swift`
 
 The camera model.
 
+## `CameraIdlePause`
+
+internal, declared in `Sources/NopeUI/CameraPausedView.swift`
+
+```swift
+@MainActor struct CameraIdlePause
+```
+
+The idle pause on the camera screen (issue #179; docs/design/release-1.1.md, 37.2 and 37.3).
+
+The message itself is one more case of ``SessionStatusView``, in the picture's place. This
+modifier adds what the camera screen as a whole does:
+- runs the model's idle rules (`CameraModel.runIdleRules(pauseAfter:)`) while the screen is
+  shown;
+- tells the model whether VoiceOver or Switch Control is running, so the camera never pauses
+  then (plan 1.1.0, decision 73);
+- while the camera is paused, lays a clear layer over the whole screen, so a touch anywhere
+  resumes the camera and reaches nothing under it: no control is pressed and no photo is
+  taken. The layer is hidden from VoiceOver, Voice Control and Full Keyboard Access, which
+  reach the message's own button instead.
+
+## `CameraIdlePause/body(content:)`
+
+internal, declared in `Sources/NopeUI/CameraPausedView.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The screen with the pause's layer, action and rules.
+
+- Parameter content: The camera screen.
+
+## `CameraIdlePause/init(model:)`
+
+internal, declared in `Sources/NopeUI/CameraPausedView.swift`
+
+```swift
+@MainActor init(model: CameraModel)
+```
+
+Creates the modifier.
+
+- Parameter model: The camera model.
+
+## `CameraIdlePause/model`
+
+internal, declared in `Sources/NopeUI/CameraPausedView.swift`
+
+```swift
+@MainActor let model: CameraModel
+```
+
+The camera model.
+
+## `CameraIdlePause/pauseAfter`
+
+internal, declared in `Sources/NopeUI/CameraPausedView.swift`
+
+```swift
+@MainActor static var pauseAfter: Duration { get }
+```
+
+Debug builds only: `-NopeSimulatedIdlePauseSeconds <seconds>` shortens the time before the
+pause for the UI tests, which can't wait 3 minutes. It changes only the wait; the rule is
+the same.
+
 ## `CameraLayout`
 
 internal, declared in `Sources/NopeUI/CameraLayout.swift`
@@ -3145,6 +3256,70 @@ static var topBarHeight: CGFloat { get }
 ```
 
 The status line's height, in points (``NopeSize/statusRow``; issue #68, "Point budget").
+
+## `CameraLayout/viewerClosePlacement(lastPhoto:in:layout:isRightToLeft:)`
+
+internal, declared in `Sources/NopeUI/CameraLayout.swift`
+
+```swift
+static func viewerClosePlacement(lastPhoto: CGRect, in container: CGRect, layout: CameraLayout, isRightToLeft: Bool) -> ViewerClosePlacement?
+```
+
+Where the Last Photo viewer puts Close so that its frame is Last Photo's frame on the
+camera, to the point (issue #143; docs/design/release-1.1.md, section 17): opening the
+viewer and closing it are one tap in one place.
+
+Last Photo's frame is the one the camera laid out (``LastPhotoFrameHolder``), so this follows the
+camera's own rules for the shutter row and the column in every window, text size and
+direction, with nothing worked out twice:
+- ``stacked``: the viewer's row of actions takes the height that centers it on Last Photo,
+  from Last Photo's middle to the bottom of the safe area and the same again above it, as
+  the camera's shutter row centers Last Photo in itself; Close is as far from the leading
+  edge as Last Photo.
+- ``column``: the viewer's column is as wide as the camera's, centered on Last Photo, and
+  Close is as far from the top as Last Photo, below the column's other actions.
+- ``scrolling``: full-width rows on both screens; the rule doesn't apply (`nil`).
+
+- Parameters:
+  - lastPhoto: Last Photo's frame on the camera, in the window's coordinates.
+  - container: The viewer's frame inside the safe area, in the window's coordinates.
+  - layout: The viewer's arrangement.
+  - isRightToLeft: Whether the layout runs right to left, where leading is the right edge.
+- Returns: Close's place, or `nil` when the rule doesn't apply or the frame doesn't fit the
+  arrangement (a frame from another window size, measured before the camera laid itself
+  out again); the viewer then keeps its own places.
+
+## `CameraPhotosNotOpenedBanner`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor struct CameraPhotosNotOpenedBanner
+```
+
+The camera's "Photos couldn't be opened." banner, while iOS's last answer to Open Photos or
+Last Photo's Open in Photos was that Photos did not open (issue #148); nothing otherwise. It
+sits with the failure banner on the picture's upper edge.
+
+## `CameraPhotosNotOpenedBanner/body`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The banner, or nothing.
+
+## `CameraPhotosNotOpenedBanner/init()`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the banner. It reads the status from the environment.
 
 ## `CameraPointer`
 
@@ -5874,6 +6049,123 @@ static let note: Text
 
 The note under the row, for every choice.
 
+## `DisabledIncreasedContrastSample`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@MainActor struct DisabledIncreasedContrastSample
+```
+
+A disabled control as Increase Contrast draws it, in the gallery (issue #142): the appearance
+``NopeControlAppearance/disabled(isSelected:idleFill:isNightMode:increaseContrast:)`` gives
+with Increase Contrast, drawn by ``NopeControlBackground`` as the styles draw it. A disabled
+button each, so the UI tests measure it as a disabled control.
+
+## `DisabledIncreasedContrastSample/Kind`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+enum Kind
+```
+
+Which kind of control the sample is.
+
+## `DisabledIncreasedContrastSample/Kind/capsule`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+case capsule
+```
+
+A capsule that isn't selected.
+
+## `DisabledIncreasedContrastSample/Kind/destructive`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+case destructive
+```
+
+A destructive capsule, such as Stop.
+
+## `DisabledIncreasedContrastSample/Kind/selected`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+case selected
+```
+
+A capsule that is selected or on.
+
+## `DisabledIncreasedContrastSample/Kind/word`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+case word
+```
+
+A drive word without a fill.
+
+## `DisabledIncreasedContrastSample/appearance`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@MainActor var appearance: NopeControlAppearance { get }
+```
+
+The appearance the sample draws.
+
+## `DisabledIncreasedContrastSample/body`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The sample's words in its capsule.
+
+## `DisabledIncreasedContrastSample/init(kind:isNightMode:)`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@MainActor init(kind: Kind, isNightMode: Bool)
+```
+
+Creates the sample.
+
+- Parameters:
+  - kind: Which kind of control.
+  - isNightMode: Whether the gallery is in night mode.
+
+## `DisabledIncreasedContrastSample/isNightMode`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@MainActor let isNightMode: Bool
+```
+
+Whether the gallery is in night mode.
+
+## `DisabledIncreasedContrastSample/kind`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@MainActor let kind: Kind
+```
+
+Which kind of control the sample is.
+
 ## `DoneButton`
 
 internal, declared in `Sources/NopeUI/FormatChip.swift`
@@ -7010,9 +7302,23 @@ internal, declared in `Sources/NopeUI/LensBusy.swift`
 var drawsDisabledDimmed: Bool { get set }
 ```
 
-Whether a disabled custom button is drawn at ``NopeMotion/disabledOpacity``. `true` by
-default; the lens controls set it `false` while a photo is still too short to dim them
-(``LensBusyState/isDrawnDimmed``), so they are disabled but drawn as before.
+Whether a disabled custom button is drawn with the disabled look: the disabled color on
+the dimmed fill (``NopeControlAppearance/disabled(isSelected:idleFill:isNightMode:increaseContrast:)``),
+never an opacity. `true` by default; the lens controls set it `false` while a photo is
+still too short to dim them (``LensBusyState/isDrawnDimmed``), so they are disabled but
+drawn as before (``NopeDrawnEnabled``).
+
+## `EnvironmentValues/drawsOpaqueSystemRows`
+
+internal, declared in `Sources/NopeUI/NightModeRows.swift`
+
+```swift
+var drawsOpaqueSystemRows: Bool { get set }
+```
+
+Whether ``NopeForm`` and ``NopeList`` draw the system's rows opaque in the dark appearance
+with Standard (``NightModeRowBackground``). `false` by default; Settings over the camera
+turns it on, so its iPad popover has the rows of the iPhone's sheet (issue #142).
 
 ## `EnvironmentValues/guideInvitation`
 
@@ -7060,6 +7366,17 @@ Whether the status (the format status and the pills) is drawn over the picture: 
 column layout, and while an iPhone is held sideways. There it gets the dark backing
 (``NopeMaterial/backing``); in the stacked layout's status line it sits on black. The
 camera layout sets it.
+
+## `EnvironmentValues/lastPhotoFrame`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+var lastPhotoFrame: LastPhotoFrameHolder? { get set }
+```
+
+Where Last Photo's frame goes for the viewer's Close (issue #143), or `nil` where no viewer
+reads it.
 
 ## `EnvironmentValues/lensBusy`
 
@@ -7228,6 +7545,30 @@ Opens Settings at an item, or `nil` where Settings can't be opened. The camera s
 sets it; the Photo Format sheet's All Photo Settings and Look rows and the Location
 warning's explanation use it, for example `openSettingsAt?(.photos)`.
 
+## `EnvironmentValues/photosOpenStatus`
+
+public, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+var photosOpenStatus: PhotosOpenStatus? { get set }
+```
+
+Whether Photos could be opened from Open in Photos and Open Photos (issue #148), which the
+app target records from the open call's answer; `nil` where nothing opens Photos, as in
+the Lock Screen camera. The viewer and the camera show "Photos couldn't be opened." from it.
+
+## `EnvironmentValues/resumePausedCamera`
+
+internal, declared in `Sources/NopeUI/CameraPausedView.swift`
+
+```swift
+var resumePausedCamera: CameraAction? { get set }
+```
+
+Resumes a camera paused for being idle: the action of the paused message's button in
+``SessionStatusView``. Set by ``CameraIdlePause``; `nil` elsewhere, where the message
+shows without an action.
+
 ## `EnvironmentValues/seriesScreenKeeper`
 
 public, declared in `Sources/NopeUI/SeriesScreen.swift`
@@ -7291,6 +7632,17 @@ The camera screen's window is dark, so its own color scheme can't tell the syste
 setting, and a sheet presented from the camera would stay dark. The app target sets this
 from its window scene and updates it when the setting changes. `nil` (not known, the default) leaves those sheets in the camera's dark
 appearance.
+
+## `EnvironmentValues/viewerDragSimulation`
+
+public, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+var viewerDragSimulation: ViewerDragSimulation? { get set }
+```
+
+The drags the UI tests simulate in the Last Photo viewer, or `nil` (the default, and
+always in release builds).
 
 ## `EnvironmentValues/watchBurstGuard`
 
@@ -7488,6 +7840,10 @@ about 1,146 points tall at the largest size, more than the screen, and pushed th
 it far down. There the explanation goes below the switch, across the row's full width, and
 the two are combined into one accessibility element, so VoiceOver still reads the name and
 the explanation as the switch, as at the standard sizes.
+
+While the row is disabled its name takes the disabled color (``SwiftUICore/View/nopeRowLabel(enabledStyle:)``); the
+explanation keeps the secondary color, because it is the reason and is not itself
+unavailable (issue #142; release-1.1.md, 18.1).
 
 ## `ExplainedToggle/body`
 
@@ -11622,6 +11978,41 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 The series' progress.
 
+## `LastPhotoFrameHolder`
+
+internal, declared in `Sources/NopeUI/CameraLayout.swift`
+
+```swift
+@MainActor final class LastPhotoFrameHolder
+```
+
+Last Photo's frame on the camera, in the window's coordinates, for the viewer's Close
+(``CameraLayout/viewerClosePlacement(lastPhoto:in:layout:isRightToLeft:)``). ``ThumbnailSlot``
+sets it; only the viewer reads it.
+
+An object, not a preference or view state, so a new frame redraws the viewer and nothing
+else: the camera isn't laid out again for it.
+
+## `LastPhotoFrameHolder/frame`
+
+internal, declared in `Sources/NopeUI/CameraLayout.swift`
+
+```swift
+@MainActor var frame: CGRect? { get set }
+```
+
+The frame, or `nil` before the camera has laid out Last Photo.
+
+## `LastPhotoFrameHolder/init()`
+
+internal, declared in `Sources/NopeUI/CameraLayout.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates a holder with no frame.
+
 ## `LastPhotoSpot`
 
 internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
@@ -11875,7 +12266,8 @@ close-up hint's switch button.
 
 While ``blocker`` is not `nil`, every lens control except the lens in use is disabled at once
 and stays where it is; nothing is hidden or moved. ``isDrawnDimmed`` says whether the disabled
-controls are drawn at ``NopeMotion/disabledOpacity`` yet: at once for a countdown, burst,
+controls are drawn with the disabled look yet (the disabled color on the dimmed fill,
+``NopeColor/disabledLabel`` and ``NopeColor/disabledFill``; issue #142): at once for a countdown, burst,
 interval series or astro run, and for a single photo or bracket only after
 ``NopeMotion/busyDimDelay``, so a normal photo doesn't make the lens row blink.
 
@@ -17570,6 +17962,12 @@ mode's multiply by red (``NightModeStyle``) turns into `#2C0000`. The night red 
 4.74:1 on that, close to WCAG 2.2's 4.5:1 for text (1.4.3), and the iOS 26.5 accessibility
 audit reported it as "Contrast nearly passed". On `#1C0000` the night red is 5.0:1.
 
+With Standard in the dark appearance, where ``SwiftUICore/EnvironmentValues/drawsOpaqueSystemRows``
+is on (Settings over the camera, a popover on iPad), the rows are the system's own grouped
+row color drawn opaque (``NopeColor/systemGroupedRow``), as in the iPhone's sheet: the iPad popover
+otherwise draws its rows as a lighter translucent gray, on which a disabled row's name falls
+under 3:1 (issue #142).
+
 ## `NightModeRowBackground/body(content:)`
 
 internal, declared in `Sources/NopeUI/NightModeRows.swift`
@@ -17592,6 +17990,24 @@ internal, declared in `Sources/NopeUI/NightModeRows.swift`
 ```
 
 Creates the modifier. It holds no state.
+
+## `NightModeRowBackground/rowBackground(isNightMode:themeRow:drawsOpaqueSystemRows:isDark:)`
+
+internal, declared in `Sources/NopeUI/NightModeRows.swift`
+
+```swift
+@MainActor static func rowBackground(isNightMode: Bool, themeRow: Color?, drawsOpaqueSystemRows: Bool, isDark: Bool) -> Color?
+```
+
+The color behind a row, or `nil` for the system's own row background.
+
+- Parameters:
+  - isNightMode: Whether night mode is on.
+  - themeRow: The theme's row color, `nil` with Standard (``NopeColor/row``).
+  - drawsOpaqueSystemRows: Whether the system's rows are drawn opaque in the dark appearance.
+  - isDark: Whether the dark appearance is drawn.
+- Returns: The night row in night mode; otherwise the theme's row; otherwise
+  ``NopeColor/systemGroupedRow`` where asked for in the dark appearance; otherwise `nil`.
 
 ## `NightModeRows`
 
@@ -17796,6 +18212,26 @@ internal, declared in `Sources/NopeUI/CameraStyle.swift`
 ```
 
 The toggle's label and state.
+
+## `NightModeSwitch/disabledColors(isNightMode:theme:increaseContrast:)`
+
+internal, declared in `Sources/NopeUI/CameraStyle.swift`
+
+```swift
+@MainActor static func disabledColors(isNightMode: Bool, theme: NopeTheme, increaseContrast: Bool) -> (fill: Color, label: Color)?
+```
+
+The colors of a disabled switch drawn by the app (issue #142; release-1.1.md, 18.1): the
+track filled with the disabled fill, and the track's outline, the knob and the label in the
+disabled color, on or off; in night mode the night values under the red multiply, in a
+theme the palette's. No opacity. `nil` with Standard outside night mode, where the
+system's switch keeps the system's disabled drawing.
+
+- Parameters:
+  - isNightMode: Whether night mode is on.
+  - theme: The theme drawn now.
+  - increaseContrast: Whether Increase Contrast is on.
+- Returns: The track's fill, the disabled color, or `nil` for the system's switch.
 
 ## `NightModeSwitch/init(configuration:)`
 
@@ -18545,6 +18981,77 @@ dark appearance is `#FF453A`, 3.7:1 on ``controlFill``, and `#FF6961` is 4.48:1;
 below the 4.5:1 WCAG 2.2 asks for text (1.4.3) at 15 points semibold, so this is the
 nearest red that passes.
 
+## `NopeColor/disabledFill`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var disabledFill: Color { get }
+```
+
+Themed. An 8% gray (`#141414`): the fill of a disabled control, ``controlFill`` mixed 0.40
+of the way from the background (``NopeMotion/disabledFillShare``). In another theme, the
+palette's disabled fill. In night mode, ``nightDisabledFillUnderMultiply``.
+
+## `NopeColor/disabledFill(isNightMode:)`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static func disabledFill(isNightMode: Bool) -> Color
+```
+
+The fill of a disabled control for the mode: ``nightDisabledFillUnderMultiply`` in night
+mode, otherwise ``disabledFill``.
+
+- Parameter isNightMode: Whether night mode is on.
+- Returns: The color to draw.
+
+## `NopeColor/disabledLabel`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var disabledLabel: Color { get }
+```
+
+Themed. A 42% gray (`#6B6B6B`): the text and symbols of a disabled control, and the fill
+of one that is selected or on (issue #142; release-1.1.md, 18.1). 3.94:1 on black, 3.20:1
+on a row (`#1C1C1C`) and 3.46:1 on ``disabledFill``: the decided 3:1 floor with a margin
+for anti-aliasing (decision 51). In another theme, the palette's disabled color, worked
+out to the same floor. In night mode, ``nightDisabledLabelUnderMultiply``; with Increase
+Contrast, ``disabledLabelHighContrast``. Pick one with ``disabledLabel(isNightMode:increaseContrast:)``.
+
+## `NopeColor/disabledLabel(isNightMode:increaseContrast:)`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static func disabledLabel(isNightMode: Bool, increaseContrast: Bool) -> Color
+```
+
+The color of a disabled control's text and symbols for the mode and setting: in night mode
+``nightDisabledLabelUnderMultiply`` (with or without Increase Contrast: in red on black
+there is no room for both a higher floor and a visible difference from enabled); with
+Increase Contrast ``disabledLabelHighContrast``; otherwise ``disabledLabel``.
+
+- Parameters:
+  - isNightMode: Whether night mode is on.
+  - increaseContrast: Whether Increase Contrast is on.
+- Returns: The color to draw.
+
+## `NopeColor/disabledLabelHighContrast`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var disabledLabelHighContrast: Color { get }
+```
+
+Themed. A 53% gray (`#878787`): ``disabledLabel`` with Increase Contrast, outside night
+mode. 5.85:1 on black, 4.74:1 on a row and 5.13:1 on ``disabledFill``: the 4.5:1 floor
+with a margin. In another theme, the palette's Increase Contrast disabled color.
+
 ## `NopeColor/fact`
 
 internal, declared in `Sources/NopeUI/DesignTokens.swift`
@@ -18688,6 +19195,32 @@ static var nightBackground: Color { get }
 Black (`#000000`): night mode's background, behind and inside the Night Mode search field
 (docs/design/night-search-field.md), which stays black under the red multiply. Not in
 tokens.md.
+
+## `NopeColor/nightDisabledFillUnderMultiply`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var nightDisabledFillUnderMultiply: Color { get }
+```
+
+A 3% gray (`#080808`), shown as `#080000` under the night multiply: the fill of a disabled
+control in night mode, ``controlFillNight`` (`#140000`) mixed 0.40 of the way from black,
+as ``disabledFill`` is. In tokens.md under "Disabled controls".
+
+## `NopeColor/nightDisabledLabelUnderMultiply`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var nightDisabledLabelUnderMultiply: Color { get }
+```
+
+A 78% gray (`#C8C8C8`), shown as `#C80000` under the night multiply: the text and symbols
+of a disabled control in night mode (issue #142; release-1.1.md, 18.1). 3.46:1 on black,
+3.29:1 on a night row (``nightRowUnderMultiply``) and 3.42:1 on
+``nightDisabledFillUnderMultiply``, against 5.25:1 for the full night red. The same with
+Increase Contrast. In tokens.md under "Disabled controls".
 
 ## `NopeColor/nightInk`
 
@@ -18937,6 +19470,27 @@ Themed. The rows of settings pages and lists outside night mode (``NopeForm``,
 ``NopeList``): `nil` with Standard, which keeps the system's rows (`#1C1C1E` in the dark
 appearance); the palette's row color in another theme.
 
+## `NopeColor/rowDisabledLabel(isNightMode:increaseContrast:isDark:drawing:)`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static func rowDisabledLabel(isNightMode: Bool, increaseContrast: Bool, isDark: Bool, drawing drawn: (theme: NopeTheme, palette: NopeThemePalette) = NopeThemeState.drawn) -> Color
+```
+
+The color of a disabled settings row's name: in night mode and in a theme other than
+Standard, ``disabledLabel(isNightMode:increaseContrast:)``; with Standard outside night
+mode, where the app keeps the system's rows, the light and dark pair worked out on those
+rows (`NopeThemePalette.systemRowDisabledLabel(isDark:increaseContrast:)`): `#878787`
+light and `#787878` dark, `#666666` and `#A1A1A1` with Increase Contrast.
+
+- Parameters:
+  - isNightMode: Whether night mode is on.
+  - increaseContrast: Whether Increase Contrast is on.
+  - isDark: Whether the dark appearance is drawn.
+  - drawn: The theme drawn and its palette; the theme drawn now by default.
+- Returns: The color.
+
 ## `NopeColor/selectedFill`
 
 internal, declared in `Sources/NopeUI/DesignTokens.swift`
@@ -19017,6 +19571,37 @@ sheet. Views use this instead of `Color(red:green:blue:)`.
 
 - Parameter rgb: The color.
 - Returns: The color in sRGB.
+
+## `NopeColor/systemGroupedPage`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var systemGroupedPage: Color { get }
+```
+
+The system's grouped page color (`systemGroupedBackground`: `#F2F2F7` in the light
+appearance; black, or `#1C1C1E` in a sheet or popover, in the dark one). Drawn under
+Settings over the camera, whose iPad popover is otherwise translucent (issue #142). Used
+with Standard only: a theme and night mode draw their own page (``page``). Not in
+tokens.md's tables; described there under "Disabled controls". Black on watchOS, which has
+no grouped colors and no settings pages.
+
+## `NopeColor/systemGroupedRow`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var systemGroupedRow: Color { get }
+```
+
+The system's grouped row color (`secondarySystemGroupedBackground`: white in the light
+appearance; `#1C1C1E`, or `#2C2C2E` in a sheet or popover, in the dark one): the rows of
+``NopeForm`` and ``NopeList`` where they are drawn opaque (``NightModeRowBackground``).
+One of the grounds a disabled row's name is worked out on
+(`NopeThemePalette.systemRowGrounds(isDark:increaseContrast:)`). Not in tokens.md's
+tables; described there under "Disabled controls". A dark gray on watchOS, which has no
+grouped colors and no settings pages.
 
 ## `NopeColor/tertiaryStyle`
 
@@ -19140,6 +19725,39 @@ case none
 
 No fill.
 
+## `NopeControlAppearance/disabled(isSelected:idleFill:isNightMode:increaseContrast:)`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+static func disabled(isSelected: Bool, idleFill: NopeIdleFill, isNightMode: Bool, increaseContrast: Bool) -> NopeControlAppearance
+```
+
+The look of a disabled control (issue #142; release-1.1.md, 18.1, "Each kind of control,
+disabled"). No opacity: the text and symbols take one disabled color
+(``NopeColor/disabledLabel(isNightMode:increaseContrast:)``), which keeps 3:1 on what is
+behind it, and 4.5:1 with Increase Contrast outside night mode.
+
+| Control | Fill | Text and symbols | Outline |
+| --- | --- | --- | --- |
+| Not selected (capsule, icon, lens, tile, pill) | ``NopeColor/disabledFill`` | the disabled color | none; 1 pt in the disabled color with Increase Contrast |
+| Selected or on | the disabled color | ``NopeColor/selectedLabel`` (the background) | as above |
+| Words without a fill (``NopeIdleFill/none``) | none | the disabled color | none |
+| A lens in the lens group (``NopeIdleFill/group``) | ``NopeColor/disabledFill`` | the disabled color | as not selected |
+| Destructive (Stop) | as not selected | the disabled color, not red | as not selected |
+
+Night mode uses ``NopeColor/nightDisabledFillUnderMultiply`` and
+``NopeColor/nightDisabledLabelUnderMultiply``. The prominence doesn't change it: a
+disabled quiet button is drawn as any other.
+
+- Parameters:
+  - isSelected: Whether the control is selected or on.
+  - idleFill: What the control is filled with when it isn't selected; only ``NopeIdleFill/none``
+    changes the disabled look, which then has no fill.
+  - isNightMode: Whether night mode is on.
+  - increaseContrast: Whether Increase Contrast is on.
+- Returns: The disabled appearance.
+
 ## `NopeControlAppearance/fill`
 
 internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
@@ -19158,7 +19776,7 @@ internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
 init(fill: Fill, label: Color, secondaryLabel: Color, outline: Color?, outlineWidth: CGFloat = NopeSize.outline)
 ```
 
-Creates an appearance. Use ``resolve(isSelected:idleFill:isDestructive:prominence:isNightMode:increaseContrast:)``
+Creates an appearance. Use ``resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:)``
 to get the one the design gives a state.
 
 - Parameters:
@@ -19226,12 +19844,12 @@ mode the theme drawn is Standard, so the two night rows hold in every theme.
   - increaseContrast: Whether Increase Contrast is on.
 - Returns: The quiet appearance, or `nil` for the standard one.
 
-## `NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isNightMode:increaseContrast:)`
+## `NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:)`
 
 internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
 
 ```swift
-static func resolve(isSelected: Bool, idleFill: NopeIdleFill, isDestructive: Bool = false, prominence: NopeControlProminence = .standard, isNightMode: Bool, increaseContrast: Bool) -> NopeControlAppearance
+static func resolve(isSelected: Bool, idleFill: NopeIdleFill, isDestructive: Bool = false, prominence: NopeControlProminence = .standard, isEnabled: Bool = true, isNightMode: Bool, increaseContrast: Bool) -> NopeControlAppearance
 ```
 
 The appearance of a control.
@@ -19243,6 +19861,8 @@ The appearance of a control.
   - prominence: How strongly the control is drawn when it isn't selected. Defaults to
     ``NopeControlProminence/standard``; ``NopeControlProminence/quiet`` is for Show
     Controls (``quiet(isNightMode:increaseContrast:)``).
+  - isEnabled: Whether the control is drawn as enabled. Defaults to `true`; `false` gives
+    the disabled look (``disabled(isSelected:idleFill:isNightMode:increaseContrast:)``).
   - isNightMode: Whether night mode is on.
   - increaseContrast: Whether Increase Contrast is on.
 - Returns: The fill, label colors and outline.
@@ -19381,6 +20001,55 @@ internal, declared in `Sources/NopeUI/DesignTokens.swift`
 ```
 
 Creates the modifier. It holds no state of its own.
+
+## `NopeDrawnEnabled`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@propertyWrapper struct NopeDrawnEnabled
+```
+
+Whether a custom button is drawn with the enabled look: it is enabled, or it is disabled
+while ``SwiftUICore/EnvironmentValues/drawsDisabledDimmed`` is off (a lens control during the
+first moment of a photo, docs/design/lens-while-busy.md), when it keeps its look although it
+can't be pressed. Each button style reads it and passes it to
+``NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:)``.
+
+## `NopeDrawnEnabled/init()`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+init()
+```
+
+Creates the property. It holds no state of its own.
+
+## `NopeDrawnEnabled/isDrawnEnabled(isEnabled:drawsDisabledDimmed:)`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+static func isDrawnEnabled(isEnabled: Bool, drawsDisabledDimmed: Bool) -> Bool
+```
+
+The rule, for the tests.
+
+- Parameters:
+  - isEnabled: Whether the button is enabled.
+  - drawsDisabledDimmed: Whether a disabled button is drawn with the disabled look.
+- Returns: `true` unless the button is disabled and drawn so.
+
+## `NopeDrawnEnabled/wrappedValue`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+var wrappedValue: Bool { get }
+```
+
+Whether the button is drawn with the enabled look.
 
 ## `NopeFont`
 
@@ -19917,6 +20586,29 @@ case control
 ``NopeColor/controlFill``, or ``NopeColor/controlFillNight`` in night mode: buttons on the
 camera's black rows.
 
+## `NopeIdleFill/group`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+case group
+```
+
+No fill of its own, inside a group drawn with the control fill: the lenses in the lens
+group. Enabled it is ``none``; disabled it takes the dimmed fill, because the disabled
+color is held to its floor on the dimmed fill and the background, not on the group's
+control fill (issue #142; release-1.1.md, 18.1, "a lens").
+
+## `NopeIdleFill/isUnfilled`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+var isUnfilled: Bool { get }
+```
+
+Whether the control draws no fill of its own when enabled and not selected.
+
 ## `NopeIdleFill/none`
 
 internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
@@ -20226,16 +20918,19 @@ How long a single photo or bracket must last before the lens controls are drawn 
 disabled at once; a photo that ends sooner draws nothing, so a normal photo doesn't make
 the lens row blink.
 
-## `NopeMotion/disabledOpacity`
+## `NopeMotion/disabledFillShare`
 
 internal, declared in `Sources/NopeUI/DesignTokens.swift`
 
 ```swift
-static let disabledOpacity: Double
+static let disabledFillShare: Double
 ```
 
-The opacity of a disabled custom button, and of the other drive words while the drive is
-busy: 40%.
+The share of the way from the background to the control fill for the fill of a disabled
+control: 0.40, 1.0.0's disabled opacity, kept only as that share (issue #142;
+release-1.1.md, 18.1). No control is drawn at an opacity when disabled: its text and
+symbols take ``NopeColor/disabledLabel`` and its fill ``NopeColor/disabledFill``. The same
+value as `NopeThemePalette.disabledFillShare`, which works out each theme's fill.
 
 ## `NopeMotion/fade`
 
@@ -20261,20 +20956,19 @@ How long the focus square and Lock stay after a tap before they fade: 3 seconds
 may set it between 2 and 5 seconds. A locked square never fades, and nothing fades while
 VoiceOver or Switch Control is on (``FocusAidLinger``).
 
-## `NopeMotion/opacity(isPressed:isEnabled:)`
+## `NopeMotion/opacity(isPressed:)`
 
 internal, declared in `Sources/NopeUI/DesignTokens.swift`
 
 ```swift
-static func opacity(isPressed: Bool, isEnabled: Bool) -> Double
+static func opacity(isPressed: Bool) -> Double
 ```
 
-A button's opacity for its press and enabled states.
+A button's opacity for its press state. A disabled button isn't dimmed by an opacity: the
+button styles draw it in the disabled colors (``NopeControlAppearance``).
 
-- Parameters:
-  - isPressed: Whether the button is pressed.
-  - isEnabled: Whether the button is enabled.
-- Returns: ``disabledOpacity`` when disabled, ``pressedOpacity`` while pressed, otherwise 1.
+- Parameter isPressed: Whether the button is pressed.
+- Returns: ``pressedOpacity`` while pressed, otherwise 1.
 
 ## `NopeMotion/panel`
 
@@ -20476,10 +21170,9 @@ internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
 @MainActor struct NopePressEffect
 ```
 
-The press and enabled states every custom button shares: 70% opacity and 97% scale while
-pressed (opacity only with Reduce Motion), and 40% opacity when disabled, unless
-``SwiftUICore/EnvironmentValues/drawsDisabledDimmed`` is off (a lens control during the first
-moment of a photo, docs/design/lens-while-busy.md).
+The press state every custom button shares: 70% opacity and 97% scale while pressed (opacity
+only with Reduce Motion). A disabled button isn't faded: each style draws it in the disabled
+colors (``NopeControlAppearance/disabled(isSelected:idleFill:isNightMode:increaseContrast:)``).
 
 ## `NopePressEffect/body(content:)`
 
@@ -20490,7 +21183,7 @@ internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
 
 ```
 
-The content, faded and scaled for its state.
+The content, faded and scaled while pressed.
 
 - Parameter content: The styled button.
 
@@ -20599,6 +21292,153 @@ static let small: CGFloat
 ```
 
 12 points: tiles, readouts, the thumbnail, hints and the magnifier.
+
+## `NopeRowActionButton`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor struct NopeRowActionButton<Label> where Label : View
+```
+
+A row that is a button in a settings page or sheet and can be disabled, such as Start in
+the Interval sheet or Continue in the share step.
+
+While it can be used it is the form's own button, unchanged. While it can't, its name takes
+the disabled color (issue #142) with ``NopeRowButtonStyle``: a `Form` draws a disabled
+button's name faded on top of whatever color it is given (Continue measured 1.79:1 on its
+row on the iPhone 18 Pro Simulator, iOS 27.2, with the disabled color set and the form's own
+button style), so the disabled row doesn't use the form's style.
+
+## `NopeRowActionButton/body`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The form's button while enabled; the name in the disabled color, not faded, otherwise.
+
+## `NopeRowActionButton/init(isEnabled:action:label:)`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor init(isEnabled: Bool, action: @escaping () -> Void, @ViewBuilder label: () -> Label)
+```
+
+Creates the row.
+
+- Parameters:
+  - isEnabled: Whether the row can be used.
+  - action: What the row does.
+  - label: The row's name.
+
+## `NopeRowButtonStyle`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@MainActor struct NopeRowButtonStyle
+```
+
+A plain button for a row or a control drawn by the app, such as a format's row in Photo
+Format or Night Mode's switch: no fill or decoration, 70% opacity while pressed, and, unlike
+`.plain`, never faded when disabled. A disabled row says so through its colors instead: its
+name in the disabled color (``SwiftUICore/View/nopeRowLabel(enabledStyle:)``), never an opacity (issue #142).
+
+## `NopeRowButtonStyle/init()`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the style. It holds no state.
+
+## `NopeRowButtonStyle/makeBody(configuration:)`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@MainActor func makeBody(configuration: Configuration) -> some View
+
+```
+
+The label as it is, faded only while pressed.
+
+- Parameter configuration: The button's label and press state.
+
+## `NopeRowLabel`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor struct NopeRowLabel
+```
+
+The name of a row in a settings page or sheet that the system draws (a `Toggle`, `Picker` or
+`Button` in a `Form`), in the disabled color while the row is disabled (issue #142;
+release-1.1.md, 18.1, "Each kind of control, disabled"). The row, the system's switch, its
+menu arrows and chevron keep the system's drawing; only the name, and a symbol the app draws
+in the row such as a format's checkmark, change. Enabled, the name keeps the color it
+inherits, or the style it is given.
+
+## `NopeRowLabel/body(content:)`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The name, in the disabled color while the row is disabled.
+
+- Parameter content: The row's name.
+
+## `NopeRowLabel/color(isEnabled:isNightMode:increaseContrast:isDark:)`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor static func color(isEnabled: Bool, isNightMode: Bool, increaseContrast: Bool, isDark: Bool) -> Color?
+```
+
+The color of a disabled row's name, or `nil` while the row is enabled.
+
+- Parameters:
+  - isEnabled: Whether the row is enabled.
+  - isNightMode: Whether night mode is on.
+  - increaseContrast: Whether Increase Contrast is on.
+  - isDark: Whether the dark appearance is drawn.
+- Returns: ``NopeColor/rowDisabledLabel(isNightMode:increaseContrast:isDark:drawing:)``
+  when disabled.
+
+## `NopeRowLabel/enabledStyle`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor let enabledStyle: AnyShapeStyle?
+```
+
+The style while the row is enabled, or `nil` to keep the inherited one.
+
+## `NopeRowLabel/init(enabledStyle:)`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor init(enabledStyle: AnyShapeStyle? = nil)
+```
+
+Creates the modifier.
+
+- Parameter enabledStyle: The style while the row is enabled, or `nil` to keep the
+  inherited one.
 
 ## `NopeSize`
 
@@ -22536,9 +23376,17 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 ```
 
 Close, Photo Details, Share… and Open in Photos. Open in Photos is left out where the app can't
-open Photos, and Share… where it can't share (the Lock Screen camera). While the photo shown
-has no held file, Share… is dimmed in place and string 106 is a line under the controls
-(issue #132; docs/design/release-1.1.md, 7.7).
+open Photos, and Share… where it can't share (the Lock Screen camera).
+
+Close has Last Photo's frame on the camera where it is known (issue #143,
+``ViewerClosePlacement``): the stacked row is centered on it and the other actions stay
+trailing, wrapping into two lines centered on Close when they don't fit on one; in the column,
+Close is at Last Photo's height and the other actions are above it. Close never moves for them.
+
+The viewer's messages are lines directly above the actions, so no action moves when one
+appears: "Photos couldn't be opened." (issue #148) and, while the photo shown has no held file,
+string 106 for Share…, which is dimmed in place (issue #132; docs/design/release-1.1.md, 7.7
+and 21).
 
 ## `PhotoViewerActions/Arrangement`
 
@@ -22558,7 +23406,7 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 case column
 ```
 
-Symbol buttons with their names below, then Close, centered in the column.
+Symbol buttons with their names below, then Close, in the column.
 
 ## `PhotoViewerActions/Arrangement/scrolling`
 
@@ -22568,7 +23416,7 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 case scrolling
 ```
 
-Three full-width rows (accessibility text sizes).
+Full-width rows (accessibility text sizes).
 
 ## `PhotoViewerActions/Arrangement/stacked`
 
@@ -22578,7 +23426,7 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 case stacked
 ```
 
-Close leading where Last Photo is, the two actions trailing (iPhone in portrait).
+Close leading where Last Photo is, the other actions trailing (iPhone in portrait).
 
 ## `PhotoViewerActions/Share`
 
@@ -22650,10 +23498,10 @@ Where the actions are drawn.
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 ```swift
-@MainActor var body: some View { get }
+@ViewBuilder @MainActor var body: some View { get }
 ```
 
-The actions, and the line that says why Share… is unavailable.
+The messages and the actions in their arrangement.
 
 ## `PhotoViewerActions/close`
 
@@ -22665,12 +23513,33 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 Closes the viewer.
 
-## `PhotoViewerActions/init(arrangement:openPhoto:share:showDetails:close:)`
+## `PhotoViewerActions/closePlacement`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 ```swift
-@MainActor init(arrangement: Arrangement, openPhoto: (() -> Void)?, share: Share? = nil, showDetails: @escaping () -> Void, close: @escaping () -> Void)
+@MainActor let closePlacement: ViewerClosePlacement?
+```
+
+Where Close goes, from Last Photo's frame, or `nil` for the viewer's own places.
+
+## `PhotoViewerActions/detailsFocus`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor let detailsFocus: AccessibilityFocusState<Bool>.Binding?
+```
+
+VoiceOver focus on Photo Details, which the viewer sets when Photo Details closes on iPad
+(issue #140), or `nil`.
+
+## `PhotoViewerActions/init(arrangement:openPhoto:share:showsPhotosMessage:closePlacement:detailsFocus:showDetails:close:)`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor init(arrangement: Arrangement, openPhoto: (() -> Void)?, share: Share? = nil, showsPhotosMessage: Bool = false, closePlacement: ViewerClosePlacement? = nil, detailsFocus: AccessibilityFocusState<Bool>.Binding? = nil, showDetails: @escaping () -> Void, close: @escaping () -> Void)
 ```
 
 Creates the actions.
@@ -22679,6 +23548,9 @@ Creates the actions.
   - arrangement: Where the actions are drawn.
   - openPhoto: Opens Photos, or `nil` to leave Open in Photos out.
   - share: Share… for the photo shown, or `nil` to leave it out.
+  - showsPhotosMessage: Whether "Photos couldn't be opened." shows. Defaults to `false`.
+  - closePlacement: Where Close goes, or `nil` for the viewer's own places.
+  - detailsFocus: VoiceOver focus on Photo Details, or `nil` when nothing sets it.
   - showDetails: Opens Photo Details for the photo shown.
   - close: Closes the viewer.
 
@@ -22711,6 +23583,16 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 ```
 
 Opens Photo Details for the photo shown.
+
+## `PhotoViewerActions/showsPhotosMessage`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor let showsPhotosMessage: Bool
+```
+
+Whether "Photos couldn't be opened." shows above the actions (issue #148).
 
 ## `PhotoViewerCaption`
 
@@ -22978,6 +23860,25 @@ The caption: the position (with more than one photo), the lens and the time, suc
   - photos: The session's photos, oldest first.
 - Returns: The caption.
 
+## `PhotoViewerFacts/closesOnRelease(translation:predictedEnd:pageHeight:isZoomed:)`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor static func closesOnRelease(translation: CGSize, predictedEnd: CGSize, pageHeight: CGFloat, isZoomed: Bool) -> Bool
+```
+
+Whether releasing a swipe closes the viewer: a drag down on a photo at fit, released past a
+third of the page's height by its travel or by where it was heading (issue #196). A drag
+that is canceled is never released, so it never closes the viewer.
+
+- Parameters:
+  - translation: The drag's travel on the screen at release, in points.
+  - predictedEnd: Where the drag was heading at release (`DragGesture.Value.predictedEndTranslation`).
+  - pageHeight: The page's height, in points.
+  - isZoomed: Whether the photo is zoomed in.
+- Returns: `true` to close the viewer.
+
 ## `PhotoViewerFacts/decodeSide(preview:page:displayScale:)`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
@@ -23030,6 +23931,30 @@ iPhone page it holds 4 to 8 MB.
   - displayScale: The screen's pixels per point.
   - isZoomed: Whether the page shown is zoomed past fit.
 - Returns: What to decode, the page shown first.
+
+## `PhotoViewerFacts/dismissOffset(translation:isZoomed:layout:reduceMotion:)`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor static func dismissOffset(translation: CGSize, isZoomed: Bool, layout: CameraLayout, reduceMotion: Bool) -> CGFloat
+```
+
+How far a swipe down moves the viewer, in points (issue #196; docs/design/release-1.1.md,
+17.1): the viewer is away from its place only while a release there would close it.
+
+A pure function of the drag in progress: its downward travel while the photo is at fit and
+the drag is more down than sideways; zero in every other case: no drag, a drag that has
+turned sideways or upward, a zoomed photo, the scrolling arrangement, and Reduce Motion,
+where the viewer never follows the finger. The dimming is worked out from the same value.
+
+- Parameters:
+  - translation: The drag's travel on the screen, in points; zero when no drag is in
+    progress, or when it ended or was canceled.
+  - isZoomed: Whether the photo is zoomed in.
+  - layout: The viewer's arrangement.
+  - reduceMotion: Whether Reduce Motion is on.
+- Returns: The offset, in points, zero or more.
 
 ## `PhotoViewerFacts/fallbackSide(thumbnailLongestSide:)`
 
@@ -23289,6 +24214,23 @@ The time the photo was taken, in the system's short time style, such as "2:41 PM
 
 - Parameter date: When the shutter took the photo.
 - Returns: The time.
+
+## `PhotoViewerFacts/turnsAwayFromDown(from:to:)`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor static func turnsAwayFromDown(from previous: CGSize, to next: CGSize) -> Bool
+```
+
+Whether a drag in progress has just turned from down to sideways or upward, so the viewer
+returns to its place with the return motion and not in one step (issue #196;
+docs/design/release-1.1.md, 17.1, "A drag that turns sideways").
+
+- Parameters:
+  - previous: The drag's travel before this change, in points; zero before the drag.
+  - next: The drag's travel now, in points.
+- Returns: `true` when the drag was more down than sideways and no longer is.
 
 ## `PhotoViewerFallback`
 
@@ -23650,12 +24592,22 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 Closes the viewer.
 
-## `PhotoViewerScreen/init(model:openPhoto:close:)`
+## `PhotoViewerScreen/dragSimulation`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 ```swift
-@MainActor init(model: CameraModel, openPhoto: (() -> Void)?, close: @escaping () -> Void)
+@MainActor let dragSimulation: ViewerDragSimulation?
+```
+
+The drags the UI tests simulate, or `nil` (issue #196).
+
+## `PhotoViewerScreen/init(model:openPhoto:lastPhotoFrame:showsPhotosMessage:dragSimulation:close:)`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor init(model: CameraModel, openPhoto: (() -> Void)?, lastPhotoFrame: LastPhotoFrameHolder = LastPhotoFrameHolder(), showsPhotosMessage: Bool = false, dragSimulation: ViewerDragSimulation? = nil, close: @escaping () -> Void)
 ```
 
 Creates the viewer, on the newest photo.
@@ -23663,7 +24615,22 @@ Creates the viewer, on the newest photo.
 - Parameters:
   - model: The camera model.
   - openPhoto: Opens Photos, or `nil`.
+  - lastPhotoFrame: Last Photo's frame on the camera, in the window's coordinates. Defaults
+    to none.
+  - showsPhotosMessage: Whether "Photos couldn't be opened." shows. Defaults to `false`.
+  - dragSimulation: The drags the UI tests simulate, or `nil`.
   - close: Closes the viewer.
+
+## `PhotoViewerScreen/lastPhotoFrame`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor let lastPhotoFrame: LastPhotoFrameHolder
+```
+
+Last Photo's frame on the camera, in the window's coordinates, where Close goes (issue
+#143); its frame is `nil` before it is known.
 
 ## `PhotoViewerScreen/model`
 
@@ -23695,6 +24662,16 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 The scale the viewer grows from as it opens, and shrinks to as it closes, without Reduce
 Motion: a short zoom from the camera's place, about the system zoom transition's feel.
+
+## `PhotoViewerScreen/showsPhotosMessage`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor let showsPhotosMessage: Bool
+```
+
+Whether "Photos couldn't be opened." shows above the actions (issue #148).
 
 ## `PhotoViewerStatus`
 
@@ -24136,6 +25113,107 @@ kept inside the picture's edges.
   - fitted: The picture's fitted size, in points.
   - maximum: The zoom limit.
 - Returns: The new zoom.
+
+## `PhotosNotOpenedMessage`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor struct PhotosNotOpenedMessage
+```
+
+"Photos couldn't be opened." with the warning symbol, after iOS answered that Photos did not
+open (issue #148; docs/design/release-1.1.md, section 21, string 148).
+
+On the camera it is the banner of the "Not saved" messages (``FailureBanner``), in its place
+and style, with only Dismiss; in the viewer it is one line above the actions, in the same
+warning style. It doesn't leave on a timer (`PhotosOpenStatus`). The symbol and the words
+carry it, not the color. Its one announcement is made when iOS answers (``PhotoViewerCover``);
+after that it is a static text element read before the actions.
+
+## `PhotosNotOpenedMessage/Placement`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+enum Placement
+```
+
+Where it shows.
+
+## `PhotosNotOpenedMessage/Placement/cameraBanner`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+case cameraBanner
+```
+
+The camera's banner, on the picture's upper edge, with Dismiss.
+
+## `PhotosNotOpenedMessage/Placement/viewerLine`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+case viewerLine
+```
+
+The viewer's line above its actions.
+
+## `PhotosNotOpenedMessage/body`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The message.
+
+## `PhotosNotOpenedMessage/dismiss`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor let dismiss: () -> Void
+```
+
+Hides the camera's banner; unused in the viewer.
+
+## `PhotosNotOpenedMessage/init(placement:dismiss:)`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor init(placement: Placement, dismiss: @escaping () -> Void = {})
+```
+
+Creates the message.
+
+- Parameters:
+  - placement: Where it shows.
+  - dismiss: Hides the camera's banner. Defaults to nothing, for the viewer.
+
+## `PhotosNotOpenedMessage/placement`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor let placement: Placement
+```
+
+Where it shows.
+
+## `PhotosNotOpenedMessage/text`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor static var text: String { get }
+```
+
+"Photos couldn't be opened." (string 148).
 
 ## `PictureDimming`
 
@@ -26983,7 +28061,7 @@ internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
 ```
 
 The quiet icon button as Increase Contrast draws it, in the gallery: the eye in
-``NopeSize/thumbnail`` with the appearance ``NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isNightMode:increaseContrast:)``
+``NopeSize/thumbnail`` with the appearance ``NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:)``
 gives the quiet prominence with Increase Contrast, drawn by ``NopeControlBackground`` as
 ``NopeIconButtonStyle`` draws it.
 
@@ -28354,9 +29432,9 @@ internal, declared in `Sources/NopeUI/SessionStatusView.swift`
 A message in the middle of the picture when the camera isn't running (docs/design/BUILD-SPEC.md,
 3.7, figure `camera-paused`), on solid black so it stays readable over any scene. Every pause
 uses the same place: another app or a call, split view, cooling down, could not start, no
-picture, and the spinner while the camera starts. Nothing while the camera runs. No spinner
-during the camera's first start, while ``StartIndicator`` stands in its place
-(docs/design/LAUNCH-SCREEN.md, 6.3).
+picture, paused after a while without use, and the spinner while the camera starts. Nothing
+while the camera runs. No spinner during the camera's first start, while ``StartIndicator``
+stands in its place (docs/design/LAUNCH-SCREEN.md, 6.3).
 
 ## `SessionStatusView/body`
 
@@ -33054,6 +34132,24 @@ internal, declared in `Sources/NopeUI/ShutterButton.swift`
 
 Called when the press state changes.
 
+## `ShutterStyle/ringColor(isEnabled:isNightMode:increaseContrast:)`
+
+internal, declared in `Sources/NopeUI/ShutterButton.swift`
+
+```swift
+@MainActor static func ringColor(isEnabled: Bool, isNightMode: Bool, increaseContrast: Bool) -> Color
+```
+
+The color of the ring: the text color, or while a photo can't be taken the disabled
+color, which is also the disc's (issue #142; release-1.1.md, 18.1). Nothing else of the
+shutter changes, and it is never drawn at an opacity.
+
+- Parameters:
+  - isEnabled: Whether a photo can be taken now.
+  - isNightMode: Whether night mode is on.
+  - increaseContrast: Whether Increase Contrast is on.
+- Returns: The ring's color.
+
 ## `ShutterStyle/showsHeld`
 
 internal, declared in `Sources/NopeUI/ShutterButton.swift`
@@ -34761,7 +35857,7 @@ internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
 @MainActor var body: some View { get }
 ```
 
-The slot.
+The slot, with its frame for the viewer's Close (issue #143).
 
 ## `ThumbnailSlot/image`
 
@@ -35187,6 +36283,20 @@ Adds the bracket's announcements (``BracketFeedback``).
 
 - Parameter model: The camera model.
 
+## `View/cameraIdlePause(_:)`
+
+internal, declared in `Sources/NopeUI/CameraPausedView.swift`
+
+```swift
+@MainActor func cameraIdlePause(_ model: CameraModel) -> some View
+
+```
+
+Adds the idle pause to the camera screen (``CameraIdlePause``).
+
+- Parameter model: The camera model.
+- Returns: The screen with the pause.
+
 ## `View/comparisonCover(_:isNightMode:)`
 
 internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
@@ -35445,6 +36555,23 @@ internal, declared in `Sources/NopeUI/DesignTokens.swift`
 Makes the view's hit target at least ``NopeSize/minTarget`` (44 points) in each direction,
 with the whole frame tappable, without changing how large it is drawn.
 
+## `View/nopeRowLabel(enabledStyle:)`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor func nopeRowLabel(enabledStyle: AnyShapeStyle? = nil) -> some View
+
+```
+
+Draws this settings row's name in the disabled color while the row is disabled
+(``NopeRowLabel``). Put it on the name only: a text inside it that sets its own color,
+such as an explanation in the secondary color, keeps that color.
+
+- Parameter enabledStyle: The style while the row is enabled, such as `.tint` for a
+  checkmark, or `nil` to keep the inherited one.
+- Returns: The view.
+
 ## `View/photoViewerCover(_:isNightMode:didClose:)`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
@@ -35611,6 +36738,88 @@ the system's.
 - Parameters:
   - appearance: The screen's appearance.
   - isNightMode: Whether night mode is on.
+
+## `ViewerClosePlacement`
+
+internal, declared in `Sources/NopeUI/CameraLayout.swift`
+
+```swift
+enum ViewerClosePlacement
+```
+
+Where the Last Photo viewer puts Close (``CameraLayout/viewerClosePlacement(lastPhoto:in:layout:isRightToLeft:)``).
+
+## `ViewerClosePlacement/column(width:closeTop:)`
+
+internal, declared in `Sources/NopeUI/CameraLayout.swift`
+
+```swift
+case column(width: CGFloat, closeTop: CGFloat)
+```
+
+The trailing column: this wide, with Close's top edge this far below the top of the safe
+area. In points.
+
+## `ViewerClosePlacement/stacked(leadingInset:rowHeight:)`
+
+internal, declared in `Sources/NopeUI/CameraLayout.swift`
+
+```swift
+case stacked(leadingInset: CGFloat, rowHeight: CGFloat)
+```
+
+The stacked row: Close this far from the leading edge, in a row this tall at the bottom of
+the safe area, centered on Close. In points.
+
+## `ViewerDragSimulation`
+
+public, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+struct ViewerDragSimulation
+```
+
+The drags the UI tests simulate in the Last Photo viewer, set only by the app's Debug builds
+(`-NopeSimulatedZoomDuringDrag`, `-NopeSimulatedDragCancel`; issue #196). XCTest can't put a
+second finger down during a drag, nor make the system take a touch away, so these do what
+those do once a swipe down has traveled far enough. They simulate a condition; they turn no
+feature on or off.
+
+## `ViewerDragSimulation/cancelAfter`
+
+public, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+let cancelAfter: CGFloat?
+```
+
+The downward travel, in points, at which the swipe down is turned off until the finger
+lifts, as when the system takes the touch; `nil` for none.
+
+## `ViewerDragSimulation/init(zoomAfter:cancelAfter:)`
+
+public, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+init(zoomAfter: CGFloat?, cancelAfter: CGFloat?)
+```
+
+Creates a simulation.
+
+- Parameters:
+  - zoomAfter: The travel, in points, at which the photo zooms in, or `nil`.
+  - cancelAfter: The travel, in points, at which the swipe down is turned off, or `nil`.
+
+## `ViewerDragSimulation/zoomAfter`
+
+public, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+let zoomAfter: CGFloat?
+```
+
+The downward travel, in points, at which the photo zooms to its limit, as a pinch with a
+second finger does; `nil` for none.
 
 ## `ViewfinderAnchors`
 

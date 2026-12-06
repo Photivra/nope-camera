@@ -287,6 +287,19 @@ public final class SessionPhotos {
         photos = kept
     }
 
+    /// Replaces a photo's preview with a larger one: a burst's last frame, which gets its
+    /// full-size preview after the burst (``BurstPreviewSize``). Nothing happens for a photo that
+    /// was dropped or whose preview was released or never made, so a released preview never
+    /// comes back.
+    ///
+    /// - Parameters:
+    ///   - id: The photo's ``SessionPhoto/id``.
+    ///   - preview: The new preview.
+    func replacePreview(of id: Int, with preview: PhotoPreview) {
+        guard let index = photos.firstIndex(where: { $0.id == id }), photos[index].preview != nil else { return }
+        photos[index].preview = preview
+    }
+
     /// Releases every preview and every held file, keeping the records. The model calls it when
     /// the app leaves the foreground and on a memory warning (``CameraIntent/releasePhotoPreviews``):
     /// the held files go then too (decision 36 (a) of docs/plans/1.1.0.md).

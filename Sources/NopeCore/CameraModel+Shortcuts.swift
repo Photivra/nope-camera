@@ -608,11 +608,13 @@ extension CameraModel {
     }
 
     /// Waits for the camera to finish starting, at most ``ShortcutInbox/startTimeoutSeconds``,
-    /// then says why it can't take a photo, if it can't.
+    /// then says why it can't take a photo, if it can't. A camera paused for being idle starts
+    /// first, and the request is then carried out (docs/design/release-1.1.md, 37.3).
     ///
     /// - Parameter inbox: The inbox, for its wait and timeout.
     /// - Returns: Why the camera can't take a photo, or `nil` when it can.
     func cameraProblem(inbox: ShortcutInbox) async -> CameraUnavailability? {
+        await resumeFromIdlePause(by: .assistantRequest)
         _ = await inbox.wait(timeoutSeconds: ShortcutInbox.startTimeoutSeconds) { !self.isStartingCamera }
         switch state {
         case .needsPermission: return .needsPermission

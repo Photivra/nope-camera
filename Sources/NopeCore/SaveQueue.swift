@@ -337,3 +337,41 @@ public final class SaveQueue {
         waiter.resume()
     }
 }
+
+/// How many frames of a burst may wait to be saved while the next ones are taken (plan 1.1.0,
+/// 3.56, part 2; issue #179): the save queue's limit (``SaveQueue``, decision 10) extended to a
+/// burst, so frames are taken while earlier ones are developed, checked, signed and saved.
+///
+/// The depth is bounded by memory: the frames waiting may hold at most ``memoryShare`` of the
+/// device's memory (`ProcessInfo.physicalMemory`), counting each frame's file and its reference
+/// RAW data. Storage bounds the run as before: no frame is taken unless it fits beside every frame
+/// not yet saved (`CameraModel.takeFrames`). When the buffer is full, the burst waits for the
+/// oldest frame's save; no frame is ever dropped. Once the system has said memory is low
+/// (``SaveQueue/isMemoryLow``), only ``fewestFrames`` may wait, as in 1.0.0; the same in the Lock
+/// Screen camera (``CameraModel/keepsOneBurstFrameWaiting``), an extension whose memory limit
+/// isn't measured yet.
+public enum SaveBufferPolicy {
+    /// The share of the device's memory that frames waiting to be saved may hold: one sixteenth.
+    /// A provisional tool setting, chosen low because zero shutter lag and responsive capture also
+    /// use "additional memory" (Apple, `AVCapturePhotoOutput.h`); device check 28 records a
+    /// burst's memory peak with it, and may change it.
+    public static let memoryShare = 1.0 / 16
+
+    /// The fewest frames that may wait: 1, as in 1.0.0, where one frame saves while the next is
+    /// taken.
+    public static let fewestFrames = 1
+
+    /// How many frames may wait to be saved.
+    ///
+    /// - Parameters:
+    ///   - frameBytes: The bytes one frame holds in memory until it is saved, from the latest
+    ///     frame.
+    ///   - physicalMemory: The device's memory, in bytes.
+    ///   - isMemoryLow: Whether the system has said memory is low.
+    /// - Returns: The depth, at least ``fewestFrames``.
+    public static func depth(frameBytes: Int, physicalMemory: UInt64, isMemoryLow: Bool) -> Int {
+        guard !isMemoryLow, frameBytes > 0 else { return fewestFrames }
+        let bound = Double(physicalMemory) * memoryShare / Double(frameBytes)
+        return max(fewestFrames, Int(bound.rounded(.down)))
+    }
+}

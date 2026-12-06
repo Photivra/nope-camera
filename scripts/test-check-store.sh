@@ -99,6 +99,18 @@ expect fail "a file that isn't a picture or a preview" "$d"
 d=$(new_tree unreadable); printf 'not a png' >"$d/store/screenshots/en-US/$group/01.png"
 expect fail "a picture whose size can't be read" "$d"
 
+# The copyright field (issue #209): the years and the holder, without the sign.
+for value in '2026 Example Holder, LLC' '2026–2027 Example Holder, LLC' '2026–2030 Holder'; do
+  d=$(new_tree "copyright-ok-${#value}"); printf '%s\n' "$value" >"$d/store/metadata/en-US/copyright.txt"
+  expect pass "the copyright field '$value'" "$d"
+done
+n=0
+for value in '© 2026 Holder' 'Copyright (C) 2026 Holder' '2026-2027 Holder' '2026 – 2027 Holder' '2026–2026 Holder' \
+  '2026–2025 Holder' '2025 Holder' '2025–2026 Holder' '2026' '2026 ' '2026–27 Holder' '2026–2027–2028 Holder'; do
+  n=$((n + 1)); d=$(new_tree "copyright-bad-$n"); printf '%s\n' "$value" >"$d/store/metadata/en-US/copyright.txt"
+  expect fail "the copyright field '$value'" "$d"
+done
+
 expect pass "the repository's own store/" "$here"
 
 if [[ $failures -ne 0 ]]; then echo "$failures store check test(s) failed"; exit 1; fi

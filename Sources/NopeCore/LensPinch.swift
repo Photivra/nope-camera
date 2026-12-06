@@ -274,7 +274,7 @@ extension CameraModel {
         switch sessionStatus {
         case .running: true
         case .starting: !isFirstStart
-        case .stopped, .interrupted, .pausedForHeat, .failed, .noPicture: false
+        case .stopped, .interrupted, .pausedForHeat, .failed, .noPicture, .pausedWhileIdle: false
         }
     }
 }

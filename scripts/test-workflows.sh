@@ -411,6 +411,8 @@ plistlib.dump({"CFBundleExecutable": "C2PAC", "MinimumOSVersion": "26.0"},
               open(app + "/Frameworks/C2PAC.framework/Info.plist", "wb"))
 PY
   echo "44444444-4444-4444-4444-444444444444" >"$app/Frameworks/C2PAC.framework/C2PAC"
+  # Each bundle's executable, for scripts/check-archive.sh's linked-framework rule (issue #216).
+  for executable in nope PlugIns/NopeControls.appex/NopeControls Watch/NopeWatch.app/NopeWatch; do echo "-" >"$app/$executable"; done
   exit 0
 fi
 key="" ; while [[ $# -gt 0 ]]; do [[ "$1" == "-authenticationKeyPath" ]] && key="$2"; shift; done
@@ -429,8 +431,12 @@ cat >"$work/bin/dwarfdump" <<'SH'
 #!/usr/bin/env bash
 for id in $(head -n 1 "$2"); do echo "UUID: $id (arm64) $2"; done
 SH
+cat >"$work/bin/otool" <<'SH'
+#!/usr/bin/env bash
+echo "$2:"
+SH
 chmod +x "$work/bin/"*
-export XCODEBUILD="$work/bin/xcodebuild" DSYMUTIL="$work/bin/dsymutil" DWARFDUMP="$work/bin/dwarfdump"
+export XCODEBUILD="$work/bin/xcodebuild" DSYMUTIL="$work/bin/dsymutil" DWARFDUMP="$work/bin/dwarfdump" OTOOL="$work/bin/otool"
 export XCODEBUILD_ARGS="$work/args" CALLS="$work/calls" KEY_SEEN="$work/key-seen" KEY_PATH="$work/key-path"
 
 if (cd "$repo" && scripts/archive-app.sh build/nope.xcarchive 107) >"$work/out" 2>&1; then

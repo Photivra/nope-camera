@@ -73,7 +73,9 @@ to that commit.
 
 ```sh
 scripts/check-repo.sh
+scripts/test-check-repo.sh
 scripts/test-check-security.sh && scripts/check-security.sh
+scripts/test-check-no-ai.sh && scripts/check-no-ai.sh
 scripts/test-check-architecture.sh && scripts/check-architecture.sh
 scripts/test-check-localization.sh && scripts/check-localization.sh
 scripts/test-check-coverage.sh
@@ -2901,6 +2903,36 @@ turned off for it and put back afterwards (`SystemCaptureHardware.setPhotoPipeli
 a comparison shot, then a RAW photo; the RAW photo's "Capture" interval ends "zero shutter lag
 on" again where the device offers it, and the comparison shot's own RAW photo passes the
 comparison above.
+
+**Overlap, the saving buffer and signing (device check 28).** In step 2 above, also record the
+most requests in flight (two "Capture" intervals open at once, never three), that every frame's
+file is saved in the order taken, and the memory peak of a burst of 50 at 12 MP and at 48 MP
+(Instruments, Allocations) against the buffer's bound, one sixteenth of the device's memory
+(`SaveBufferPolicy`). In the Lock Screen camera, which keeps one frame waiting
+(`CameraModel.keepsOneBurstFrameWaiting`), record the same memory peak and the extension's
+memory limit; the deeper buffer is used there only if they leave room. With signing on, every
+frame's DNG has a valid signature (`c2patool`), and the summary card's count reaches the number
+of frames only after the last signature. Compare one frame's RAW image data and tag set (`exiftool -a -G1 -u`) with a single
+photo taken the same way: the same single Bayer frame. The fixture test
+(`CaptureQueueTests.everyFrameKeepsItsRAWBytesAndTags`) shows the same with a scripted camera.
+
+**The lower viewfinder rate and zero shutter lag (device check 28).** The viewfinder keeps its
+full rate while zero shutter lag is on (`PreviewFrameRate.applied`), because a zero shutter lag
+photo can be a frame exposed while the lower rate applied. To lift that, on a tripod in dim
+light (where auto exposure would choose a longer shutter at the lower rate), with a Debug build
+that applies the lower rate with zero shutter lag on: let the viewfinder go to the lower rate
+(10 seconds untouched), take a RAW photo, then take one right after a touch at the full rate.
+The two photos' exposure time and ISO (`exiftool -ExposureTime -ISO`) must be the same, on each
+rear lens. Until they are, the lower rate is not used with zero shutter lag on, and no copy says
+it is.
+
+**The idle pause (device check 28).** The rule is covered by `IdleRulesTests` on a fake clock and
+by `CameraPausedUITests` with a shortened period. On a phone: leave the camera untouched for 3
+minutes; the camera stops (the green camera indicator goes off) and the message shows; a touch on
+the shutter's place resumes without a photo; with VoiceOver or Switch Control on it never pauses,
+and turning VoiceOver on while paused resumes; with Voice Control on it pauses, and saying
+"Resume" resumes without a photo; a photo from the watch and from Siri while paused is taken.
+Record the power of the paused camera in `docs/POWER.md`.
 
 ### Holding the shutter on a device (issues #100, #101)
 

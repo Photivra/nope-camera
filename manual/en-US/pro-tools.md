@@ -26,6 +26,7 @@ With Manual Controls on, tap **{ui:More Manual Controls}** at the end of the rea
   **{ui:Manual}** (you set both). Shown when the lens offers more than one.
 - **{ui:Metering}**: how auto exposure measures the scene: **{ui:Center}**, **{ui:Spot}** or
   **{ui:Whole Frame}**. The default is {fact:proTools.meteringDefault}.
+- **{ui:Light Meter}**, below Metering: opens the [Light Meter](topic:light-meter).
 
 ## Locks {#locks}
 
