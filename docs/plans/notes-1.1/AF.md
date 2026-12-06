@@ -13,13 +13,13 @@ On the Simulator a frame is a few bytes, so the depth was in the hundreds: the `
 
 ## What changed
 
-- **`Sources/NopeCore/CameraModel+Drive.swift`, `takeFrames`:** an astro run (`pausesWithCamera`) uses `SaveBufferPolicy.fewestFrames` (1), as in 1.0.0; a burst keeps the memory-bound depth. One frame saves while the next is taken (part 5's overlap), so Stop Frames starts no new frame and leaves at most one save to finish, as 1.0.0 shipped. No new card state and no new words.
+- **`Sources/NopeCore/CameraModel+Drive.swift`, `takeFrames`:** an astro run (`pausesWithCamera`) uses `SaveBufferPolicy.fewestFrames` (1), as in 1.0.0; a burst keeps the memory-bound depth. One frame saves while the next is taken (part 5's overlap), so Stop Frames starts no new frame and leaves at most one save to finish besides the last frame's own, as 1.0.0 shipped. No new card state and no new words.
 - **`Sources/NopeCore/SaveQueue.swift`:** `SaveBufferPolicy`'s documentation says so.
 - **Unit test** `anAstroRunKeepsOneFrameWaitingToBeSaved` (`AstroTests`): with 64 GB of memory and the first save held, the run takes 2 frames and no third; a stop then ends it with both saved.
 
 ## For the integrator
 
-- **CP, `docs/design/BURST.md`, "The saving buffer (part 2, decision 4)":** add after "no frame is dropped.": "An astro run keeps one frame waiting, as in 1.0.0: only saving and signing overlap its frames (plan, 3.56, part 5)."
+- `docs/design/BURST.md`, "The saving buffer (part 2, decision 4)", says so (added in review).
 - No string, catalog, manual or CHANGELOG change: the astro run behaves as in 1.0.0.
 
 ## Tests

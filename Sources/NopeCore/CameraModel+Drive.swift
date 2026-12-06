@@ -484,7 +484,7 @@ extension CameraModel {
                 run.save(photo, captureDuration: now() - attempt.start, takenAt: attempt.takenAt, model: self)
                 // An astro run keeps one frame waiting, as in 1.0.0: only saving and signing
                 // overlap its frames (plan 1.1.0, 3.56, part 5; BURST.md, decision 12), so a stop
-                // leaves at most one save to finish.
+                // leaves at most one save to finish besides the last frame's own.
                 let depth = pausesWithCamera
                     ? SaveBufferPolicy.fewestFrames
                     : SaveBufferPolicy.depth(
