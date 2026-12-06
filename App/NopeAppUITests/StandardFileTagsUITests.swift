@@ -8,7 +8,7 @@ extension NopeAppUITests {
         let app = launch("denied")
         openSettings(app)
         let details = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Details in Each Photo")).firstMatch
-        XCTAssertTrue(details.waitForExistence(timeout: 10))
+        XCTAssertTrue(details.appears(timeout: 10))
         details.tap()
         let tags = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Standard File Tags")).firstMatch
         var swipes = 0

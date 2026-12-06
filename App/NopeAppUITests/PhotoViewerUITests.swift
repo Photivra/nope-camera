@@ -35,12 +35,12 @@ extension NopeAppUITests {
     @MainActor
     private func takeViewerPhoto(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let shutter = app.buttons["Take Photo"]
-        XCTAssertTrue(shutter.waitForExistence(timeout: 15), file: file, line: line)
+        XCTAssertTrue(shutter.appears(timeout: 15), file: file, line: line)
         XCTAssertTrue(wait(shutter, "isEnabled == true"), file: file, line: line)
         shutter.tap()
         XCTAssertTrue(lastPhoto(app, says: "Saved", timeout: 15), file: file, line: line)
         // The thumbnail shows "Saving…" while busy; wait until the button is back.
-        XCTAssertTrue(app.buttons["Last Photo"].waitForExistence(timeout: 10), file: file, line: line)
+        XCTAssertTrue(app.buttons["Last Photo"].appears(timeout: 10), file: file, line: line)
     }
 
     /// Chooses Interval on the drive strip (the lowest button of that name), starts the default
@@ -50,16 +50,16 @@ extension NopeAppUITests {
         _ app: XCUIApplication, interval: String? = nil, file: StaticString = #filePath, line: UInt = #line
     ) {
         let take = app.buttons["Take Photo"]
-        XCTAssertTrue(take.waitForExistence(timeout: 20), file: file, line: line)
+        XCTAssertTrue(take.appears(timeout: 20), file: file, line: line)
         let matches = app.buttons.matching(NSPredicate(format: "label == %@", "Interval"))
         let lowest = matches.allElementsBoundByIndex.enumerated().max { $0.element.frame.minY < $1.element.frame.minY }
         matches.element(boundBy: lowest?.offset ?? 0).tap()
-        XCTAssertTrue(app.buttons["Interval Settings"].waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(app.buttons["Interval Settings"].appears(timeout: 5), file: file, line: line)
         if let interval { chooseInterval(app, interval, file: file, line: line) }
         take.tap()
         // The series dims the screen; a tap on the cover brightens it, and the series continues.
         let brighten = app.buttons["Brighten Screen"]
-        XCTAssertTrue(brighten.waitForExistence(timeout: 15), file: file, line: line)
+        XCTAssertTrue(brighten.appears(timeout: 15), file: file, line: line)
         brighten.tap()
         XCTAssertTrue(wait(brighten, "exists == false"), file: file, line: line)
     }
@@ -84,10 +84,10 @@ extension NopeAppUITests {
         app.buttons["Interval Settings"].tap()
         let row = app.collectionViews.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", "Interval", "Interval,"))
             .firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "no Interval row", file: file, line: line)
+        XCTAssertTrue(row.appears(timeout: 10), "no Interval row", file: file, line: line)
         row.tap()
         let item = app.buttons.matching(NSPredicate(format: "label == %@", choice)).firstMatch
-        XCTAssertTrue(item.waitForExistence(timeout: 5), choice, file: file, line: line)
+        XCTAssertTrue(item.appears(timeout: 5), choice, file: file, line: line)
         item.tap()
         XCTAssertTrue(item.waitForNonExistence(timeout: 5), "the menu didn't close", file: file, line: line)
         let done = app.buttons["Done"]
@@ -103,10 +103,10 @@ extension NopeAppUITests {
     @discardableResult
     private func openViewer(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         let thumbnail = app.buttons["Last Photo"]
-        XCTAssertTrue(thumbnail.waitForExistence(timeout: 10), file: file, line: line)
+        XCTAssertTrue(thumbnail.appears(timeout: 10), file: file, line: line)
         thumbnail.tap()
         let photo = viewerPhoto(app)
-        XCTAssertTrue(photo.waitForExistence(timeout: 10), "the viewer didn't open", file: file, line: line)
+        XCTAssertTrue(photo.appears(timeout: 10), "the viewer didn't open", file: file, line: line)
         // Let the zoom transition finish.
         settle()
         return photo
@@ -117,7 +117,7 @@ extension NopeAppUITests {
     private func closeViewer(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         app.buttons["Close"].tap()
         XCTAssertTrue(wait(viewerPhoto(app), "exists == false"), "the viewer didn't close", file: file, line: line)
-        XCTAssertTrue(app.buttons["Last Photo"].waitForExistence(timeout: 10), file: file, line: line)
+        XCTAssertTrue(app.buttons["Last Photo"].appears(timeout: 10), file: file, line: line)
     }
 
     /// One photo: the status and caption facts in the photo's value, the audit, and Close back to
@@ -213,10 +213,10 @@ extension NopeAppUITests {
         XCTAssertTrue(wait(photo, "value CONTAINS 'Zoomed in. A screen-size preview, not the full photo.'"))
         try audit(app)
         photo.swipeDown()
-        XCTAssertTrue(photo.waitForExistence(timeout: 5), "a swipe down closed the zoomed photo")
+        XCTAssertTrue(photo.appears(timeout: 5), "a swipe down closed the zoomed photo")
         XCTAssertTrue((photo.value as? String ?? "").contains("Zoomed in."), "a swipe down ended the zoom")
         photo.swipeRight()
-        XCTAssertTrue(photo.waitForExistence(timeout: 5), "a swipe down closed the zoomed photo")
+        XCTAssertTrue(photo.appears(timeout: 5), "a swipe down closed the zoomed photo")
         XCTAssertEqual(photo.label, "Photo 2 of 2", "a swipe paged the zoomed photo")
         XCTAssertTrue((photo.value as? String ?? "").contains("Zoomed in."), "a swipe ended the zoom")
         photo.doubleTap()
@@ -232,7 +232,7 @@ extension NopeAppUITests {
         let start = photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
         start.press(forDuration: 0.05, thenDragTo: photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
         XCTAssertTrue(wait(photo, "exists == false"), "a swipe down didn't close the viewer")
-        XCTAssertTrue(app.buttons["Last Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Last Photo"].appears(timeout: 10))
     }
 
     /// A tap hides the controls and another shows them; nothing hides by itself.
@@ -247,7 +247,7 @@ extension NopeAppUITests {
         XCTAssertTrue(photo.exists)
         try audit(app)
         photo.tap()
-        XCTAssertTrue(close.waitForExistence(timeout: 5), "a second tap didn't show the controls")
+        XCTAssertTrue(close.appears(timeout: 5), "a second tap didn't show the controls")
         try audit(app)
     }
 
@@ -259,10 +259,10 @@ extension NopeAppUITests {
         takeViewerPhoto(app)
         let photo = openViewer(app)
         app.buttons["Photo Details"].tap()
-        XCTAssertTrue(app.navigationBars["What's in This Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["What's in This Photo"].appears(timeout: 10))
         try audit(app, checksDynamicType: false)
         app.buttons["Done"].tap()
-        XCTAssertTrue(photo.waitForExistence(timeout: 10), "Done didn't return to the viewer")
+        XCTAssertTrue(photo.appears(timeout: 10), "Done didn't return to the viewer")
         app.buttons["Open in Photos"].tap()
         let photos = XCUIApplication(bundleIdentifier: "com.apple.mobileslideshow")
         // A cold start of Photos on a loaded runner can take far longer than 15 seconds.
@@ -284,7 +284,7 @@ extension NopeAppUITests {
         XCTAssertTrue(opened.map { $0.page == $0.count } == true, "the viewer didn't open on the newest photo: \(photo.label)")
         let openedPage = opened?.page ?? 1
         let newPhoto = app.buttons["New Photo"]
-        XCTAssertTrue(newPhoto.waitForExistence(timeout: 25), "New Photo didn't appear")
+        XCTAssertTrue(newPhoto.appears(timeout: 25), "New Photo didn't appear")
         let before = viewerPage(photo.label)
         XCTAssertEqual(before?.page, openedPage, "the page shown changed: \(photo.label)")
         let countBefore = before?.count ?? 0
@@ -316,11 +316,11 @@ extension NopeAppUITests {
         XCTAssertTrue(lastPhoto(app, says: "Saved", timeout: 20))
         openViewer(app)
         let chip = app.buttons["Photo Not Saved"]
-        XCTAssertTrue(chip.waitForExistence(timeout: 45), "the chip didn't appear")
+        XCTAssertTrue(chip.appears(timeout: 45), "the chip didn't appear")
         try audit(app)
         chip.tap()
         XCTAssertTrue(wait(viewerPhoto(app), "exists == false"))
-        XCTAssertTrue(element(app, containing: "the photo library couldn't add the photo").waitForExistence(timeout: 10))
+        XCTAssertTrue(element(app, containing: "the photo library couldn't add the photo").appears(timeout: 10))
     }
 
     /// Leaving the app closes the viewer and releases the previews (decision V7); the viewer then
@@ -333,7 +333,7 @@ extension NopeAppUITests {
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(app.wait(for: .runningBackgroundSuspended, timeout: 10) || app.state == .runningBackground)
         app.activate()
-        XCTAssertTrue(app.buttons["Last Photo"].waitForExistence(timeout: 15), "the viewer didn't close in the background")
+        XCTAssertTrue(app.buttons["Last Photo"].appears(timeout: 15), "the viewer didn't close in the background")
         XCTAssertFalse(viewerPhoto(app).exists)
         let photo = openViewer(app)
         XCTAssertTrue(wait(photo, "value CONTAINS 'Preview Not Kept.'"))
@@ -393,7 +393,7 @@ extension NopeAppUITests {
         settle()
         XCTAssertEqual(nonRedPixels(app, outside: .zero), 0, "the zoomed photo or the hint isn't red")
         app.buttons["Photo Details"].tap()
-        XCTAssertTrue(app.navigationBars["What's in This Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["What's in This Photo"].appears(timeout: 10))
         settle()
         XCTAssertEqual(nonRedPixels(app, outside: .zero), 0, "Photo Details from the viewer isn't red")
     }
@@ -434,7 +434,7 @@ extension NopeAppUITests {
         let reopened = openViewer(app)
         XCTAssertEqual(reopened.label, "Photo", "Space took a photo while the viewer was open")
         app.buttons["Close"].tap()
-        XCTAssertTrue(app.buttons["Last Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Last Photo"].appears(timeout: 10))
         app.typeKey(" ", modifierFlags: [])
         XCTAssertTrue(wait(openViewer(app), "label == 'Photo 2 of 2'"), "the next Space didn't take a photo")
     }
@@ -449,11 +449,11 @@ extension NopeAppUITests {
         openViewer(app)
         app.buttons["Photo Details"].tap()
         let details = app.navigationBars["What's in This Photo"]
-        XCTAssertTrue(details.waitForExistence(timeout: 10))
+        XCTAssertTrue(details.appears(timeout: 10))
         pressSimulatedHardwareButton()
         XCTAssertTrue(wait(details, "exists == false"), "Photo Details didn't close")
         XCTAssertTrue(wait(viewerPhoto(app), "exists == false"), "the viewer didn't close")
-        XCTAssertTrue(app.buttons["Last Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Last Photo"].appears(timeout: 10))
         let reopened = openViewer(app)
         XCTAssertEqual(reopened.label, "Photo", "the press took a photo")
         closeViewer(app)
@@ -564,7 +564,7 @@ extension NopeAppUITests {
             let close = app.buttons["Close"]
             XCTAssertTrue(close.exists, "\(orientation.rawValue): no Close before Photo Details")
             app.buttons["Photo Details"].tap()
-            XCTAssertTrue(app.navigationBars["What's in This Photo"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.navigationBars["What's in This Photo"].appears(timeout: 10))
             settle()
             XCTAssertTrue(photo.exists, "\(orientation.rawValue): the photo left")
             XCTAssertFalse(close.exists, "\(orientation.rawValue): Close shows beside Photo Details")
@@ -572,7 +572,7 @@ extension NopeAppUITests {
             XCTAssertFalse(element(app, containing: "Processed · ").exists, "\(orientation.rawValue): the facts show beside Photo Details")
             try audit(app, checksDynamicType: false, checksContrast: false)
             app.buttons["Done"].firstMatch.tap()
-            XCTAssertTrue(close.waitForExistence(timeout: 10), "\(orientation.rawValue): Close didn't return")
+            XCTAssertTrue(close.appears(timeout: 10), "\(orientation.rawValue): Close didn't return")
             app.terminate()
         }
         XCUIDevice.shared.orientation = .portrait
@@ -589,7 +589,7 @@ extension NopeAppUITests {
         let photo = openViewer(app)
         let openedCount = viewerPage(photo.label)?.count ?? 0
         app.buttons["Photo Details"].tap()
-        XCTAssertTrue(app.navigationBars["What's in This Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["What's in This Photo"].appears(timeout: 10))
         // The series takes a photo every 10 seconds: wait for the next one under the sheet.
         let arrived = waitUntil(timeout: .seconds(30)) { (self.viewerPage(photo.label)?.count ?? 0) > openedCount }
         XCTAssertTrue(arrived, "no photo arrived while Photo Details was open: \(photo.label)")
@@ -598,7 +598,7 @@ extension NopeAppUITests {
         XCTAssertFalse(newPhoto.exists, "New Photo shows beside Photo Details")
         try audit(app, checksDynamicType: false, checksContrast: false)
         app.buttons["Done"].firstMatch.tap()
-        XCTAssertTrue(newPhoto.waitForExistence(timeout: 10), "New Photo didn't show after Photo Details closed")
+        XCTAssertTrue(newPhoto.appears(timeout: 10), "New Photo didn't show after Photo Details closed")
         closeViewer(app)
         tapIfStillThere(app.buttons["Stop"])
     }
@@ -610,7 +610,7 @@ extension NopeAppUITests {
     @MainActor
     private func assertCloseIsWhereLastPhotoWas(_ app: XCUIApplication, _ context: String, file: StaticString = #filePath, line: UInt = #line) {
         let thumbnail = app.buttons["Last Photo"]
-        XCTAssertTrue(thumbnail.waitForExistence(timeout: 10), file: file, line: line)
+        XCTAssertTrue(thumbnail.appears(timeout: 10), file: file, line: line)
         settle()
         let lastPhoto = thumbnail.frame
         openViewer(app, file: file, line: line)
@@ -794,9 +794,9 @@ extension NopeAppUITests {
         let message = app.descendants(matching: .any)["photosNotOpened"]
         // The camera: Open Photos before the first photo.
         let openPhotos = app.buttons["openPhotos"]
-        XCTAssertTrue(openPhotos.waitForExistence(timeout: 20))
+        XCTAssertTrue(openPhotos.appears(timeout: 20))
         openPhotos.tap()
-        XCTAssertTrue(message.waitForExistence(timeout: 5), "no message on the camera")
+        XCTAssertTrue(message.appears(timeout: 5), "no message on the camera")
         XCTAssertTrue(element(app, containing: "Photos couldn't be opened.").exists)
         XCTAssertTrue(openPhotos.exists, "Open Photos left")
         try audit(app)
@@ -807,7 +807,7 @@ extension NopeAppUITests {
         XCTAssertTrue(wait(message, "exists == false"), "the camera's message stayed after Dismiss")
         XCTAssertTrue(openPhotos.exists, "Open Photos left with the message")
         openPhotos.tap()
-        XCTAssertTrue(message.waitForExistence(timeout: 5), "no message for the second failure")
+        XCTAssertTrue(message.appears(timeout: 5), "no message for the second failure")
         // The next photo takes it away.
         takeViewerPhoto(app)
         XCTAssertTrue(wait(message, "exists == false"), "the camera's message stayed after the next photo")
@@ -818,7 +818,7 @@ extension NopeAppUITests {
         let details = app.buttons["Photo Details"].frame
         let openInPhotos = app.buttons["Open in Photos"]
         openInPhotos.tap()
-        XCTAssertTrue(message.waitForExistence(timeout: 5), "no message in the viewer")
+        XCTAssertTrue(message.appears(timeout: 5), "no message in the viewer")
         XCTAssertEqual(app.buttons["Close"].frame, close, "Close moved")
         XCTAssertEqual(app.buttons["Photo Details"].frame, details, "Photo Details moved")
         if !isPad {
@@ -836,7 +836,7 @@ extension NopeAppUITests {
         XCTAssertFalse(message.exists, "the viewer's message stayed after the viewer closed")
         // Another failure, then an open that succeeds.
         openInPhotos.tap()
-        XCTAssertTrue(message.waitForExistence(timeout: 5))
+        XCTAssertTrue(message.appears(timeout: 5))
         openInPhotos.tap()
         XCTAssertTrue(wait(message, "exists == false"), "the message stayed after Photos opened")
         XCTAssertTrue(photo.exists)
@@ -848,9 +848,9 @@ extension NopeAppUITests {
         let app = launch("noRAW", extraArguments: Self.signingOn + Self.viewerNightMode + ["-NopeSimulatedPhotosOpen", "fail"])
         let message = app.descendants(matching: .any)["photosNotOpened"]
         let openPhotos = app.buttons["openPhotos"]
-        XCTAssertTrue(openPhotos.waitForExistence(timeout: 20))
+        XCTAssertTrue(openPhotos.appears(timeout: 20))
         openPhotos.tap()
-        XCTAssertTrue(message.waitForExistence(timeout: 5), "no message on the camera")
+        XCTAssertTrue(message.appears(timeout: 5), "no message on the camera")
         settle()
         // Without the banner's rounded corners, where the viewfinder's picture shows (the
         // picture keeps its colors in Night Mode).
@@ -860,7 +860,7 @@ extension NopeAppUITests {
         takeViewerPhoto(app)
         openViewer(app)
         app.buttons["Open in Photos"].tap()
-        XCTAssertTrue(message.waitForExistence(timeout: 5))
+        XCTAssertTrue(message.appears(timeout: 5))
         settle()
         XCTAssertEqual(nonRedPixels(app, inside: message.frame), 0, "the message isn't red")
         XCTAssertGreaterThan(redPixels(app, inside: message.frame), 0, "the message isn't drawn")

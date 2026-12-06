@@ -74,9 +74,9 @@ extension NopeAppUITests {
     @MainActor
     private func openFormatSheet(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let status = formatStatus(app)
-        XCTAssertTrue(status.waitForExistence(timeout: 15), file: file, line: line)
+        XCTAssertTrue(status.appears(timeout: 15), file: file, line: line)
         status.tap()
-        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(app.buttons["Done"].appears(timeout: 5), file: file, line: line)
     }
 
     /// Audits the open Photo Format sheet: every check, then contrast on every element (a
@@ -124,23 +124,23 @@ extension NopeAppUITests {
     @MainActor
     private func hideControls(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let quick = app.buttons["Quick Menu"]
-        XCTAssertTrue(quick.waitForExistence(timeout: 10), file: file, line: line)
+        XCTAssertTrue(quick.appears(timeout: 10), file: file, line: line)
         quick.tap()
         let hide = app.buttons["Hide Controls"]
-        XCTAssertTrue(hide.waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(hide.appears(timeout: 5), file: file, line: line)
         hide.tap()
-        XCTAssertTrue(app.buttons["Show Controls"].waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(app.buttons["Show Controls"].appears(timeout: 5), file: file, line: line)
     }
 
     /// Turns on one of Q's switches and closes Q again.
     @MainActor
     private func turnOnInQ(_ app: XCUIApplication, _ names: [String], file: StaticString = #filePath, line: UInt = #line) {
         let quick = app.buttons["Quick Menu"]
-        XCTAssertTrue(quick.waitForExistence(timeout: 10), file: file, line: line)
+        XCTAssertTrue(quick.appears(timeout: 10), file: file, line: line)
         quick.tap()
         for name in names {
             let tile = app.buttons[name]
-            XCTAssertTrue(tile.waitForExistence(timeout: 5), file: file, line: line)
+            XCTAssertTrue(tile.appears(timeout: 5), file: file, line: line)
             tile.tap()
         }
         quick.tap()
@@ -158,7 +158,7 @@ extension NopeAppUITests {
         XCTAssertTrue(waitForStatusValue(status, "single-frame RAW, RAW"))
         XCTAssertTrue(app.buttons["FormatStatus.raw"].exists)
         let pill = app.buttons["Fast Shutter"]
-        XCTAssertTrue(pill.waitForExistence(timeout: 5))
+        XCTAssertTrue(pill.appears(timeout: 5))
         let picture = app.otherElements["Viewfinder"].frame
         let window = app.windows.firstMatch.frame
         if !isPad {
@@ -168,7 +168,7 @@ extension NopeAppUITests {
             XCTAssertLessThan(status.frame.midX, window.midX, "the format status isn't leading")
         }
         let battery = app.buttons["Battery Low"]
-        XCTAssertTrue(battery.waitForExistence(timeout: 5))
+        XCTAssertTrue(battery.appears(timeout: 5))
         XCTAssertTrue(picture.contains(CGPoint(x: battery.frame.midX, y: battery.frame.midY)), "the warning isn't on the picture")
         try audit(app)
         // The pill's one action resets the setting.
@@ -181,15 +181,15 @@ extension NopeAppUITests {
     func testNoPillRepeatsManualControlsOrTheDriveStrip() throws {
         let app = launch("astro")
         let manual = app.buttons["ManualControlsButton"]
-        XCTAssertTrue(manual.waitForExistence(timeout: 20))
+        XCTAssertTrue(manual.appears(timeout: 20))
         manual.tap()
-        XCTAssertTrue(app.buttons["ISO"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["ISO"].appears(timeout: 5))
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == %@", "Manual Controls")).count, 1)
         for word in ["Burst", "Interval"] {
             let matches = app.buttons.matching(NSPredicate(format: "label == %@", word))
-            XCTAssertTrue(matches.firstMatch.waitForExistence(timeout: 5))
+            XCTAssertTrue(matches.firstMatch.appears(timeout: 5))
             matches.firstMatch.tap()
-            if word == "Interval", app.navigationBars.firstMatch.waitForExistence(timeout: 2) {
+            if word == "Interval", app.navigationBars.firstMatch.appears(timeout: 2) {
                 app.buttons["Done"].tap()
             }
             settle()
@@ -211,14 +211,14 @@ extension NopeAppUITests {
             let app = launch("aids", extraArguments: Self.fastShutterPill + arguments)
             turnOnInQ(app, ["Close-Up", "Magnify", "Compare"])
             let more = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "More Settings Changed")).firstMatch
-            XCTAssertTrue(more.waitForExistence(timeout: 5))
+            XCTAssertTrue(more.appears(timeout: 5))
             // The first pill always shows; the fourth, Compare, is always in "+n".
             XCTAssertTrue(app.buttons["Fast Shutter"].exists)
             XCTAssertFalse(app.buttons["Compare"].exists)
             try audit(app)
             more.tap()
             let off = app.buttons["Turn Off Compare"]
-            XCTAssertTrue(off.waitForExistence(timeout: 5))
+            XCTAssertTrue(off.appears(timeout: 5))
             off.tap()
             XCTAssertTrue(waitUntilGone(app.buttons["Turn Off Compare"]))
             app.terminate()
@@ -296,7 +296,7 @@ extension NopeAppUITests {
             let status = formatStatus(app)
             XCTAssertTrue(waitForStatusValue(status, "single-frame RAW, RAW"))
             let telephoto = app.buttons["Telephoto"]
-            XCTAssertTrue(telephoto.waitForExistence(timeout: 5))
+            XCTAssertTrue(telephoto.appears(timeout: 5))
             telephoto.tap()
             XCTAssertTrue(waitForStatusValue(status, Self.processedValue))
             openFormatSheet(app)
@@ -334,7 +334,7 @@ extension NopeAppUITests {
         for arguments in [Self.rightToLeft, Self.statusNightMode] {
             let app = launch("noRAW", extraArguments: arguments + Self.fastShutterPill)
             XCTAssertTrue(waitForStatusValue(formatStatus(app), Self.processedValue))
-            XCTAssertTrue(app.buttons["Fast Shutter"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.buttons["Fast Shutter"].appears(timeout: 5))
             try audit(app)
             openFormatSheet(app)
             try auditFormatSheet(app)
@@ -351,11 +351,11 @@ extension NopeAppUITests {
         XCTAssertFalse(app.buttons["Look"].exists, "Look shows with RAW only")
         app.buttons["HEIF"].tap()
         let look = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Look")).firstMatch
-        XCTAssertTrue(look.waitForExistence(timeout: 5))
+        XCTAssertTrue(look.appears(timeout: 5))
         try auditFormatSheet(app)
         scrollSheet(app, to: look)
         look.tap()
-        XCTAssertTrue(app.navigationBars["HEIF and JPEG Copies"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["HEIF and JPEG Copies"].appears(timeout: 10))
         app.terminate()
         // A fresh launch (RAW only again): All Photo Settings opens Settings at the Photos group.
         app.launch()
@@ -363,8 +363,8 @@ extension NopeAppUITests {
         let all = app.buttons["All Photo Settings"]
         scrollSheet(app, to: all)
         all.tap()
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
-        XCTAssertTrue(element(app, containing: "Formats").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10))
+        XCTAssertTrue(element(app, containing: "Formats").appears(timeout: 5))
         app.terminate()
 
         let processed = launch("noRAW")
@@ -372,7 +372,7 @@ extension NopeAppUITests {
         let formats = processed.buttons["Formats for Other Lenses"]
         scrollSheet(processed, to: formats)
         formats.tap()
-        XCTAssertTrue(processed.navigationBars["Formats"].waitForExistence(timeout: 10))
+        XCTAssertTrue(processed.navigationBars["Formats"].appears(timeout: 10))
         XCTAssertTrue(element(processed, containing: "RAW (DNG)").exists)
         try audit(processed, checksDynamicType: false, checksContrast: !isPad)
     }
@@ -388,13 +388,13 @@ extension NopeAppUITests {
             turnOnInQ(app, ["Light"])
             let battery = app.buttons["Battery Low"]
             let light = app.buttons["Light Unavailable"]
-            XCTAssertTrue(light.waitForExistence(timeout: 10))
+            XCTAssertTrue(light.appears(timeout: 10))
             XCTAssertTrue(battery.exists)
             let isRightToLeft = arguments == Self.rightToLeft
             XCTAssertEqual(battery.frame.midX < light.frame.midX, !isRightToLeft, "the warnings are out of order")
             try audit(app)
             light.tap()
-            XCTAssertTrue(element(app, containing: "Turn Light off and on again in Q").waitForExistence(timeout: 5))
+            XCTAssertTrue(element(app, containing: "Turn Light off and on again in Q").appears(timeout: 5))
             app.terminate()
         }
     }
@@ -404,16 +404,16 @@ extension NopeAppUITests {
     @MainActor
     func testNotSignedOnlyWhenSigningFailed() throws {
         let failed = launch("signingFails", extraArguments: Self.signingOn)
-        XCTAssertTrue(failed.buttons["Take Photo"].waitForExistence(timeout: 15))
+        XCTAssertTrue(failed.buttons["Take Photo"].appears(timeout: 15))
         failed.buttons["Take Photo"].tap()
-        XCTAssertTrue(failed.buttons["Not Signed"].waitForExistence(timeout: 10))
+        XCTAssertTrue(failed.buttons["Not Signed"].appears(timeout: 10))
         let thumbnail = failed.descendants(matching: .any)["Last Photo"]
         XCTAssertTrue(waitForStatusValue(thumbnail, "Saved. Not signed: the signature couldn't be created."))
         try audit(failed)
         failed.terminate()
 
         let off = launch("signingFails")
-        XCTAssertTrue(off.buttons["Take Photo"].waitForExistence(timeout: 15))
+        XCTAssertTrue(off.buttons["Take Photo"].appears(timeout: 15))
         off.buttons["Take Photo"].tap()
         let offThumbnail = off.descendants(matching: .any)["Last Photo"]
         XCTAssertTrue(waitForStatusValue(offThumbnail, "Saved. Not signed: signing is off in Settings."))
@@ -428,10 +428,10 @@ extension NopeAppUITests {
         for arguments in [[], Self.largestTextSize] {
             let app = launch("captureFails", extraArguments: arguments)
             let shutter = app.buttons["Take Photo"]
-            XCTAssertTrue(shutter.waitForExistence(timeout: 15))
+            XCTAssertTrue(shutter.appears(timeout: 15))
             shutter.tap()
             let sentence = app.staticTexts["The photo wasn't taken. Try again."]
-            XCTAssertTrue(sentence.waitForExistence(timeout: 5))
+            XCTAssertTrue(sentence.appears(timeout: 5))
             XCTAssertTrue(app.buttons["Try Again"].exists)
             XCTAssertTrue(app.buttons["Dismiss"].exists)
             if arguments.isEmpty {
@@ -482,7 +482,7 @@ extension NopeAppUITests {
             let status = formatStatus(app)
             XCTAssertTrue(waitForStatusValue(status, Self.processedValue))
             let pill = app.buttons["Fast Shutter"]
-            XCTAssertTrue(pill.waitForExistence(timeout: 5))
+            XCTAssertTrue(pill.appears(timeout: 5))
             let picture = app.otherElements["Viewfinder"].frame
             XCTAssertTrue(picture.contains(CGPoint(x: status.frame.midX, y: status.frame.midY)), "the format status isn't on the picture")
             XCTAssertLessThan(status.frame.minY - picture.minY, picture.height / 4, "the format status isn't at the top")
@@ -504,7 +504,7 @@ extension NopeAppUITests {
             useAppearance(appearance)
             let app = launch("allow")
             let statement = element(app, labeled: "You can cryptographically sign each photo, so anyone can check that the file hasn't changed since it was signed. Signing is off until you turn it on.")
-            XCTAssertTrue(statement.waitForExistence(timeout: 10))
+            XCTAssertTrue(statement.appears(timeout: 10))
             let next = app.buttons["Continue"]
             let window = app.windows.firstMatch.frame
             XCTAssertGreaterThan(next.frame.minY, window.midY, "Continue isn't at the bottom")
@@ -518,11 +518,11 @@ extension NopeAppUITests {
     @MainActor
     func testFirstRunLargestTextAndRightToLeft() throws {
         let large = launch("allow", extraArguments: Self.largestTextSize)
-        XCTAssertTrue(large.buttons["Continue"].waitForExistence(timeout: 10))
+        XCTAssertTrue(large.buttons["Continue"].appears(timeout: 10))
         try auditVisibleElements(large)
         large.terminate()
         let mirrored = launch("allow", extraArguments: Self.rightToLeft)
-        XCTAssertTrue(mirrored.buttons["Continue"].waitForExistence(timeout: 10))
+        XCTAssertTrue(mirrored.buttons["Continue"].appears(timeout: 10))
         try audit(mirrored)
         continuePastFirstRun(mirrored)
     }
@@ -535,7 +535,7 @@ extension NopeAppUITests {
             useAppearance(appearance)
             let app = launch("denied")
             let open = app.buttons["Open Settings"]
-            XCTAssertTrue(open.waitForExistence(timeout: 10))
+            XCTAssertTrue(open.appears(timeout: 10))
             let window = app.windows.firstMatch.frame
             XCTAssertGreaterThan(open.frame.minY, window.midY, "Open Settings isn't at the bottom")
             XCTAssertGreaterThan(open.frame.width, min(window.width - 4 * 24, 480) - 1, "Open Settings isn't full width")
@@ -544,15 +544,15 @@ extension NopeAppUITests {
             app.terminate()
         }
         let large = launch("denied", extraArguments: Self.largestTextSize)
-        XCTAssertTrue(large.buttons["Open Settings"].waitForExistence(timeout: 10))
+        XCTAssertTrue(large.buttons["Open Settings"].appears(timeout: 10))
         try auditVisibleElements(large)
         large.terminate()
         let mirrored = launch("denied", extraArguments: Self.rightToLeft)
-        XCTAssertTrue(mirrored.buttons["Open Settings"].waitForExistence(timeout: 10))
+        XCTAssertTrue(mirrored.buttons["Open Settings"].appears(timeout: 10))
         try audit(mirrored)
         mirrored.terminate()
         let none = launch("noCamera")
-        XCTAssertTrue(none.staticTexts["No Camera Available"].waitForExistence(timeout: 10))
+        XCTAssertTrue(none.staticTexts["No Camera Available"].appears(timeout: 10))
         try audit(none)
     }
 }

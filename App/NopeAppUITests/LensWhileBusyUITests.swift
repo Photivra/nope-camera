@@ -64,10 +64,10 @@ extension NopeAppUITests {
     @MainActor
     private func startTenSecondTimer(_ app: XCUIApplication) {
         let shutter = app.buttons["Take Photo"]
-        XCTAssertTrue(shutter.waitForExistence(timeout: 20))
+        XCTAssertTrue(shutter.appears(timeout: 20))
         chooseDrive(app, "Timer: 10s")
         shutter.tap()
-        XCTAssertTrue(app.buttons["Cancel Timer"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Cancel Timer"].appears(timeout: 5))
     }
 
     /// The longest delay a Siri or Shortcuts request may ask for (`PhotoShortcut.maximumDelaySeconds`).
@@ -87,7 +87,7 @@ extension NopeAppUITests {
                 "-NopeSimulatedShortcut", String(Self.longestCountdownSeconds), "-NopeSettings.assistantAccess", "YES",
                 "-NopeSettings.assistantAsk", "never",
             ] + extraArguments)
-        XCTAssertTrue(app.buttons["Cancel Timer"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Cancel Timer"].appears(timeout: 20))
         return app
     }
 
@@ -95,12 +95,12 @@ extension NopeAppUITests {
     @MainActor
     private func startIntervalSeries(_ app: XCUIApplication) {
         let shutter = app.buttons["Take Photo"]
-        XCTAssertTrue(shutter.waitForExistence(timeout: 20))
+        XCTAssertTrue(shutter.appears(timeout: 20))
         chooseDrive(app, "Interval")
         shutter.tap()
-        XCTAssertTrue(element(app, containing: "photos taken").waitForExistence(timeout: 20))
+        XCTAssertTrue(element(app, containing: "photos taken").appears(timeout: 20))
         let brighten = app.buttons["Brighten Screen"]
-        if brighten.waitForExistence(timeout: 10) {
+        if brighten.appears(timeout: 10) {
             brighten.tap()
             _ = brighten.waitForNonExistence(timeout: 3)
         }
@@ -134,7 +134,7 @@ extension NopeAppUITests {
         for arguments in [[], Self.nightModeOn, Self.rightToLeft] {
             let app = launch("slowSaving", extraArguments: arguments)
             startIntervalSeries(app)
-            XCTAssertTrue(element(app, containing: "Next photo in").waitForExistence(timeout: 15), "a wait between photos")
+            XCTAssertTrue(element(app, containing: "Next photo in").appears(timeout: 15), "a wait between photos")
             assertLensControlsAreBusy(app)
             try audit(app)
             app.buttons["Stop"].tap()
@@ -165,7 +165,7 @@ extension NopeAppUITests {
     func testTheCloseUpSwitchIsDisabledDuringTheCountdown() throws {
         let app = launch("tooClose")
         let switchLens = app.buttons["Switch to Ultra Wide"]
-        XCTAssertTrue(switchLens.waitForExistence(timeout: 20))
+        XCTAssertTrue(switchLens.appears(timeout: 20))
         XCTAssertTrue(switchLens.isEnabled)
         startTenSecondTimer(app)
         XCTAssertTrue(switchLens.exists)

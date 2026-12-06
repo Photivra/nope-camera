@@ -39,7 +39,7 @@ extension NopeAppUITests {
         let app = XCUIApplication()
         app.launchArguments = ["-NopeButtonGallery"] + arguments
         app.launchAfterThePreviousRunExits()
-        XCTAssertTrue(app.buttons["Switch Camera"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["Switch Camera"].appears(timeout: 15))
         return app
     }
 
@@ -138,7 +138,7 @@ extension NopeAppUITests {
         _ app: XCUIApplication, _ element: XCUIElement, floor: Double?, isNightMode: Bool, trailingInset: CGFloat = 0,
         verticalInset: CGFloat = 0, horizontalInset: CGFloat = 0, checksEnabled: Bool = true, file: StaticString = #filePath, line: UInt = #line
     ) throws -> Double {
-        XCTAssertTrue(element.waitForExistence(timeout: 10), "\(element) exists", file: file, line: line)
+        XCTAssertTrue(element.appears(timeout: 10), "\(element) exists", file: file, line: line)
         scrollIntoWindow(app, element)
         if checksEnabled {
             XCTAssertFalse(element.isEnabled, "\(element.label) is not enabled", file: file, line: line)
@@ -220,7 +220,7 @@ extension NopeAppUITests {
                     "-NopeSimulatedShortcut", "60", "-NopeSettings.assistantAccess", "YES", "-NopeSettings.assistantAsk",
                     "never",
                 ] + arguments)
-            XCTAssertTrue(app.buttons["Cancel Timer"].waitForExistence(timeout: 20))
+            XCTAssertTrue(app.buttons["Cancel Timer"].appears(timeout: 20))
             // The lenses dim at once for a countdown (LensBusyState.isDrawnDimmed).
             let lenses = ["Ultra Wide", "Telephoto", "Switch Camera"].map {
                 app.buttons.matching(NSPredicate(format: "label == %@", $0)).firstMatch
@@ -254,7 +254,7 @@ extension NopeAppUITests {
                 "manual", extraArguments: Self.shareNothingKept + Self.whenSharing("askEachTime") + arguments)
             takeAPhotoAndOpenTheViewer(app)
             tapShare(app)
-            XCTAssertTrue(shareElement(app, "share.step.asSaved").waitForExistence(timeout: 5), "the share step wasn't shown")
+            XCTAssertTrue(shareElement(app, "share.step.asSaved").appears(timeout: 5), "the share step wasn't shown")
             let proceed = revealShareElement(app, "share.continue")
             // The name's end of the row only, without the separator under it: across an iPad's
             // wide row the separator has more pixels than the name and would be measured instead.
@@ -282,7 +282,7 @@ extension NopeAppUITests {
             // Settings, Formats: the page that chooses the formats.
             openSettings(app)
             let formats = button(app, beginningWith: "Formats")
-            XCTAssertTrue(formats.waitForExistence(timeout: 5))
+            XCTAssertTrue(formats.appears(timeout: 5))
             formats.tap()
             let raw = button(app, beginningWith: "RAW")
             var swipes = 0
@@ -290,7 +290,7 @@ extension NopeAppUITests {
                 app.swipeUp()
                 swipes += 1
             }
-            XCTAssertTrue(raw.waitForExistence(timeout: 5))
+            XCTAssertTrue(raw.appears(timeout: 5))
             XCTAssertFalse(raw.isEnabled, "RAW can't be chosen on this device")
             XCTAssertTrue(
                 element(app, containing: "Not available on this device").exists, "the reason is still shown")

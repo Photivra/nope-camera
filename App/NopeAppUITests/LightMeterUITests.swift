@@ -70,10 +70,10 @@ extension NopeAppUITests {
     @MainActor
     private func setManual(_ app: XCUIApplication, _ name: String) {
         let readout = app.buttons[name].firstMatch
-        XCTAssertTrue(readout.waitForExistence(timeout: 20), name)
+        XCTAssertTrue(readout.appears(timeout: 20), name)
         readout.tap()
         let increase = app.buttons["Increase"]
-        XCTAssertTrue(increase.waitForExistence(timeout: 5), name)
+        XCTAssertTrue(increase.appears(timeout: 5), name)
         increase.tap()
         readout.tap()
         XCTAssertTrue((readout.value as? String)?.hasPrefix("Manual") ?? false, name)
@@ -84,10 +84,10 @@ extension NopeAppUITests {
     private func openLightMeter(_ app: XCUIApplication) {
         manualMenu(app, "Pro Tools")
         let row = app.buttons["lightMeterRow"]
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "no Light Meter row in Pro Tools")
+        XCTAssertTrue(row.appears(timeout: 10), "no Light Meter row in Pro Tools")
         XCTAssertEqual(row.label, "Light Meter")
         row.tap()
-        XCTAssertTrue(app.navigationBars["Light Meter"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Light Meter"].appears(timeout: 10))
     }
 
     /// Waits until an element's label is one of some texts, and returns it.
@@ -124,11 +124,11 @@ extension NopeAppUITests {
     func testMeterScaleShowsOnlyWithAManualShutterOrISO() throws {
         let app = launch("lightMeter", extraArguments: Self.meterManualOn)
         let iso = app.buttons["ISO"].firstMatch
-        XCTAssertTrue(iso.waitForExistence(timeout: 20))
+        XCTAssertTrue(iso.appears(timeout: 20))
         XCTAssertFalse(meterScale(app).exists, "the scale shows in full auto")
         setManual(app, "ISO")
         let scale = meterScale(app)
-        XCTAssertTrue(scale.waitForExistence(timeout: 5), "no scale with a manual ISO")
+        XCTAssertTrue(scale.appears(timeout: 5), "no scale with a manual ISO")
         XCTAssertGreaterThan(scale.frame.minY, iso.frame.maxY - 1, "the scale isn't under the readouts")
         XCTAssertGreaterThanOrEqual(scale.frame.width, iso.frame.width * 3)
         // It follows the reading, both ways.
@@ -140,7 +140,7 @@ extension NopeAppUITests {
         XCTAssertTrue(waitUntil(timeout: .seconds(5)) { !scale.exists }, "the scale stays in full auto")
         // A manual shutter alone shows it too.
         setManual(app, "Shutter")
-        XCTAssertTrue(meterScale(app).waitForExistence(timeout: 5), "no scale with a manual shutter")
+        XCTAssertTrue(meterScale(app).appears(timeout: 5), "no scale with a manual shutter")
     }
 
     /// Right to left the scale is a number line that is not mirrored: the marker of a reading over
@@ -152,7 +152,7 @@ extension NopeAppUITests {
             let app = launch("lightMeter", extraArguments: Self.meterManualOn + arguments)
             setManual(app, "ISO")
             let scale = meterScale(app)
-            XCTAssertTrue(scale.waitForExistence(timeout: 5))
+            XCTAssertTrue(scale.appears(timeout: 5))
             let over = try XCTUnwrap(markerX(app, scale, when: Self.scaleOver), context)
             let under = try XCTUnwrap(markerX(app, scale, when: Self.scaleUnder), context)
             XCTAssertGreaterThan(over, under + 20, "\(context): the scale is mirrored (over \(over), under \(under))")
@@ -160,10 +160,10 @@ extension NopeAppUITests {
         }
         let app = launch("lightMeter", extraArguments: Self.meterManualOn + Self.meterNightMode)
         setManual(app, "ISO")
-        XCTAssertTrue(meterScale(app).waitForExistence(timeout: 5))
+        XCTAssertTrue(meterScale(app).appears(timeout: 5))
         try audit(app)
         openLightMeter(app)
-        XCTAssertTrue(meterReading(app).waitForExistence(timeout: 5))
+        XCTAssertTrue(meterReading(app).appears(timeout: 5))
         try pageAudit(app)
     }
 
@@ -254,7 +254,7 @@ extension NopeAppUITests {
         let app = launch("lightMeter", extraArguments: Self.meterManualOn + ["-NopeSimulatedViewfinder", "yellow"])
         openLightMeter(app)
         let reading = meterReading(app)
-        XCTAssertTrue(reading.waitForExistence(timeout: 10))
+        XCTAssertTrue(reading.appears(timeout: 10))
         let bar = app.navigationBars["Light Meter"]
         let picture = CGRect(x: 0, y: bar.frame.maxY, width: app.frame.width, height: reading.frame.minY - bar.frame.maxY)
         XCTAssertGreaterThan(picture.height, 80, "no room for the picture above the reading")
@@ -292,11 +292,11 @@ extension NopeAppUITests {
         let app = launch("lightMeter", extraArguments: Self.meterManualOn)
         setManual(app, "Shutter")
         openLightMeter(app)
-        XCTAssertTrue(element(app, containing: "For This Photo").waitForExistence(timeout: 5) || app.staticTexts["FOR THIS PHOTO"].exists)
+        XCTAssertTrue(element(app, containing: "For This Photo").appears(timeout: 5) || app.staticTexts["FOR THIS PHOTO"].exists)
         XCTAssertTrue(element(app, containing: "1/250 s · ISO 400").exists, "no Now row")
         XCTAssertTrue(element(app, containing: "Each line changes one manual value so the meter reads 0.").exists)
         let use = app.buttons["lightMeterUse-shutter"]
-        XCTAssertTrue(use.waitForExistence(timeout: 5))
+        XCTAssertTrue(use.appears(timeout: 5))
         XCTAssertFalse(app.buttons["lightMeterUse-iso"].exists, "a suggestion for an automatic ISO")
         XCTAssertTrue(["Use 1/640 second", "Use 1/160 second"].contains(use.label), use.label)
         try pageAudit(app)
@@ -306,7 +306,7 @@ extension NopeAppUITests {
         scrollUntilHittable(app, done)
         done.tap()
         let shutter = app.buttons["Shutter"].firstMatch
-        XCTAssertTrue(shutter.waitForExistence(timeout: 10))
+        XCTAssertTrue(shutter.appears(timeout: 10))
         XCTAssertTrue(
             ["Manual, 1/640", "Manual, 1/160"].contains(shutter.value as? String ?? ""), "\(shutter.value ?? "nil")")
     }
@@ -355,7 +355,7 @@ extension NopeAppUITests {
     func testLightMeterWithTheCameraNotRunning() throws {
         let app = launch("lightMeterInterrupted", extraArguments: Self.meterManualOn)
         openLightMeter(app)
-        XCTAssertTrue(element(app, containing: "The camera is in use by another app or a call.").waitForExistence(timeout: 10))
+        XCTAssertTrue(element(app, containing: "The camera is in use by another app or a call.").appears(timeout: 10))
         XCTAssertFalse(meterReading(app).exists)
         XCTAssertFalse(app.buttons["lightMeterHold"].exists)
         XCTAssertFalse(element(app, containing: "For Another Camera").exists)
@@ -368,7 +368,7 @@ extension NopeAppUITests {
     @MainActor
     func testLightMeterAtTheLargestTextSize() throws {
         let app = launch("lightMeter", extraArguments: Self.meterManualOn + Self.largestTextSize)
-        XCTAssertTrue(app.steppers.firstMatch.waitForExistence(timeout: 20), "no manual controls list")
+        XCTAssertTrue(app.steppers.firstMatch.appears(timeout: 20), "no manual controls list")
         XCTAssertFalse(app.descendants(matching: .any)["meterRow"].exists, "the meter row shows in full auto")
         let stepper = app.steppers.matching(NSPredicate(format: "label CONTAINS %@", "ISO")).firstMatch
         let increment = stepper.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "Increment")).firstMatch
@@ -385,12 +385,12 @@ extension NopeAppUITests {
         scrollUntilHittable(app, more)
         more.tap()
         let proTools = app.buttons["Pro Tools"]
-        XCTAssertTrue(proTools.waitForExistence(timeout: 10))
+        XCTAssertTrue(proTools.appears(timeout: 10))
         proTools.tap()
         let lightMeter = app.buttons["lightMeterRow"]
         scrollUntilHittable(app, lightMeter)
         lightMeter.tap()
-        XCTAssertTrue(meterReading(app).waitForExistence(timeout: 10))
+        XCTAssertTrue(meterReading(app).appears(timeout: 10))
         try audit(app)
         // The What This Measures section, whole at this size (see `pageAudit`): its heading, then
         // the page's end.
@@ -431,8 +431,8 @@ extension NopeAppUITests {
         openLightMeter(app)
         let hold = app.buttons["lightMeterHold"]
         let reading = meterReading(app)
-        XCTAssertTrue(hold.waitForExistence(timeout: 10))
-        XCTAssertTrue(reading.waitForExistence(timeout: 10))
+        XCTAssertTrue(hold.appears(timeout: 10))
+        XCTAssertTrue(reading.appears(timeout: 10))
         let bar = app.navigationBars["Light Meter"]
         let picture = CGRect(x: 0, y: bar.frame.maxY, width: app.frame.width, height: reading.frame.minY - bar.frame.maxY)
         XCTAssertGreaterThan(pictureColors(app, in: picture).yellow, 2000, "the picture isn't drawn")

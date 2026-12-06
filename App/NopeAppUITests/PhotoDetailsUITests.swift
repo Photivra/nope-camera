@@ -99,7 +99,7 @@ extension NopeAppUITests {
         _ app: XCUIApplication, head: [String], rows: [String], file: StaticString = #filePath, line: UInt = #line
     ) {
         let summary = app.descendants(matching: .any)["PhotoDetails.summary"]
-        XCTAssertTrue(summary.waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(summary.appears(timeout: 5), file: file, line: line)
         // The head scrolls away at the largest text size, so its words are read first.
         let headLabel = summary.label
         for words in head {
@@ -153,7 +153,7 @@ extension NopeAppUITests {
             summary.label.range(of: "1× · [0-9]{1,2}:[0-9]{2}", options: .regularExpression), summary.label)
         // Exposure Settings is off: the camera's shutter and ISO, each "Not in the files".
         let shutter = element(app, containing: "1/60")
-        XCTAssertTrue(shutter.waitForExistence(timeout: 5))
+        XCTAssertTrue(shutter.appears(timeout: 5))
         XCTAssertTrue(shutter.label.contains("Not in the files"), shutter.label)
         XCTAssertTrue(element(app, containing: "100, Not in the files").exists)
         XCTAssertTrue(element(app, containing: "Exposure Settings is off").exists)
@@ -307,18 +307,18 @@ extension NopeAppUITests {
         }
         XCTAssertTrue(show.isHittable)
         show.tap()
-        XCTAssertTrue(element(app, containing: "0.5°").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "0.5°").appears(timeout: 5))
         XCTAssertFalse(show.exists)
         // Closed and opened again: hidden again. Done returns to the Last Photo viewer, Close to
         // the camera, and the thumbnail opens the viewer again.
         app.buttons["Done"].tap()
         let close = app.buttons["Close"]
-        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        XCTAssertTrue(close.appears(timeout: 5))
         close.tap()
-        XCTAssertTrue(app.buttons["Last Photo"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Last Photo"].appears(timeout: 5))
         app.buttons["Last Photo"].tap()
         let details = app.buttons["Photo Details"]
-        XCTAssertTrue(details.waitForExistence(timeout: 15))
+        XCTAssertTrue(details.appears(timeout: 15))
         details.tap()
         XCTAssertTrue(scrollDetails(app, to: app.buttons["Show Value, Location"]))
         XCTAssertFalse(element(app, containing: "0.5°").exists)
@@ -348,7 +348,7 @@ extension NopeAppUITests {
         XCTAssertTrue(scrollDetails(app, to: raw))
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "HEIF, ")).firstMatch.exists)
         raw.tap()
-        XCTAssertTrue(app.navigationBars["RAW (DNG)"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["RAW (DNG)"].appears(timeout: 5))
         XCTAssertTrue(element(app, containing: "as nope. read them back").exists)
         for group in ["TIFF", "EXIF", "DNG"] {
             XCTAssertTrue(disclosureRow(app, group).exists, group)
@@ -356,21 +356,21 @@ extension NopeAppUITests {
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
         disclosureRow(app, "EXIF").tap()
         let exposureTime = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "ExposureTime")).firstMatch
-        XCTAssertTrue(exposureTime.waitForExistence(timeout: 5))
+        XCTAssertTrue(exposureTime.appears(timeout: 5))
         XCTAssertTrue((exposureTime.value as? String)?.contains("Exposure Settings") == true)
         // Search filters by name and opens the groups that match; Cancel clears it.
         let search = app.searchFields.firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        XCTAssertTrue(search.appears(timeout: 5))
         search.tap()
         search.typeText("DNGVersion")
         let version = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "DNGVersion")).firstMatch
-        XCTAssertTrue(version.waitForExistence(timeout: 5))
+        XCTAssertTrue(version.appears(timeout: 5))
         XCTAssertFalse(exposureTime.exists)
         // No audit while searching: the system search field's Clear Text button is 20 points,
         // a finding on the system control, not on this page.
         let cancel = app.buttons["Cancel"]
         if cancel.exists { cancel.tap() } else { search.buttons.firstMatch.tap() }
-        XCTAssertTrue(exposureTime.waitForExistence(timeout: 5))
+        XCTAssertTrue(exposureTime.appears(timeout: 5))
     }
 
     @MainActor
@@ -381,7 +381,7 @@ extension NopeAppUITests {
         XCTAssertTrue(scrollDetails(app, to: raw))
         raw.tap()
         let gps = disclosureRow(app, "GPS")
-        XCTAssertTrue(gps.waitForExistence(timeout: 5))
+        XCTAssertTrue(gps.appears(timeout: 5))
         gps.tap()
         let latitude = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "GPSLatitude")).firstMatch
         XCTAssertTrue(scrollDetails(app, to: latitude))
@@ -404,14 +404,14 @@ extension NopeAppUITests {
         let show = app.buttons["Show Value, Location"]
         XCTAssertTrue(scrollDetails(app, to: show))
         show.tap()
-        XCTAssertTrue(element(app, containing: "0.5°").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "0.5°").appears(timeout: 5))
         XCUIDevice.shared.press(.home)
         // The system may suspend the app at once.
         XCTAssertTrue(app.wait(for: .runningBackgroundSuspended, timeout: 10) || app.state == .runningBackground)
         app.activate()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
         XCTAssertTrue(app.descendants(matching: .any)["PhotoDetails.cover"].waitForNonExistence(timeout: 5))
-        if app.navigationBars["What's in This Photo"].waitForExistence(timeout: 5) {
+        if app.navigationBars["What's in This Photo"].appears(timeout: 5) {
             XCTAssertTrue(scrollDetails(app, to: app.buttons["Show Value, Location"]))
             XCTAssertFalse(element(app, containing: "0.5°").exists)
         }
@@ -480,11 +480,11 @@ extension NopeAppUITests {
     @MainActor
     func testDetailsSideways() throws {
         let app = launch("manual", extraArguments: Self.detailsKept)
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         XCUIDevice.shared.orientation = .landscapeLeft
         Thread.sleep(forTimeInterval: 1.5)
         openPhotoDetails(app)
-        XCTAssertTrue(element(app, containing: "RAW (DNG) and HEIF").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "RAW (DNG) and HEIF").appears(timeout: 5))
         // Sideways the sheet turns with the device; only its first screen is audited, since a
         // swipe in the portrait-held test runner doesn't scroll the turned list.
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
@@ -496,7 +496,7 @@ extension NopeAppUITests {
         let app = launch("manual", extraArguments: Self.detailsKept)
         openPhotoDetails(app)
         let summary = app.descendants(matching: .any)["PhotoDetails.summary"]
-        XCTAssertTrue(summary.waitForExistence(timeout: 5))
+        XCTAssertTrue(summary.appears(timeout: 5))
         // A centered sheet, narrower than the window. The page-sized sheet (3.11) leaves only a
         // narrow margin in portrait on an 11-inch iPad (780 of 820 points), so the test checks
         // that it is narrower and centered rather than a fixed share of the width.
@@ -507,7 +507,7 @@ extension NopeAppUITests {
         let raw = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "RAW (DNG), ")).firstMatch
         XCTAssertTrue(scrollDetails(app, to: raw))
         raw.tap()
-        XCTAssertTrue(app.navigationBars["RAW (DNG)"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["RAW (DNG)"].appears(timeout: 5))
         try audit(app, checksDynamicType: false, checksContrast: false)
     }
 }

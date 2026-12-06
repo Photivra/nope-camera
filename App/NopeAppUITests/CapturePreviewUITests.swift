@@ -10,7 +10,7 @@ extension NopeAppUITests {
         waitForTheShutter(app)
         app.buttons["Take Photo"].tap()
         let saving = spot(app, "Last photo, saving")
-        XCTAssertTrue(saving.waitForExistence(timeout: 10))
+        XCTAssertTrue(saving.appears(timeout: 10))
         XCTAssertFalse(spotShowsThePreview(app, saving), "the neutral tile, as no preview came")
         XCTAssertEqual(savedTexts(app).count, 0, "nothing says Saved while the photo saves")
         try audit(app)

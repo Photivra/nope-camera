@@ -16,7 +16,7 @@ extension NopeAppUITests {
     /// Checks the gallery shows its types, then audits it at its top and at its end.
     @MainActor
     private func auditButtonGallery(_ app: XCUIApplication, checksDynamicType: Bool = true) throws {
-        XCTAssertTrue(app.buttons["Switch Camera"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["Switch Camera"].appears(timeout: 15))
         XCTAssertTrue(app.buttons["Stop"].exists)
         try audit(app, checksDynamicType: checksDynamicType, checksContrast: false)
         try auditContrastOfEnabledControls(app)

@@ -125,7 +125,7 @@ extension NopeAppUITests {
     private func showControlsInCleanView(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         quickControl(app, "Hide Controls")
         let show = app.buttons["Show Controls"]
-        XCTAssertTrue(show.waitForExistence(timeout: 20), file: file, line: line)
+        XCTAssertTrue(show.appears(timeout: 20), file: file, line: line)
         settle()
         XCTAssertEqual(show.label, "Show Controls", file: file, line: line)
         // 52 points across, as before (NopeSize.thumbnail), and a target of at least 44.
@@ -158,7 +158,7 @@ extension NopeAppUITests {
         XCTAssertLessThan(measured, 7, "the quiet gray (4.62:1), not the standard white symbol")
         try audit(app)
         show.tap()
-        XCTAssertTrue(quickMenuButton(app).waitForExistence(timeout: 10))
+        XCTAssertTrue(quickMenuButton(app).appears(timeout: 10))
     }
 
     /// In every provided theme the quiet Show Controls is measured at 3:1 or more against the
@@ -204,7 +204,7 @@ extension NopeAppUITests {
         XCTAssertLessThan(measured, 4.5, "the outline's red (3.57:1), not the full night red (5.25:1)")
         try audit(app)
         show.tap()
-        XCTAssertTrue(quickMenuButton(app).waitForExistence(timeout: 10))
+        XCTAssertTrue(quickMenuButton(app).appears(timeout: 10))
     }
 
     /// The quiet button with Increase Contrast, in the button gallery: the standard look, the
@@ -218,7 +218,7 @@ extension NopeAppUITests {
             app.launchAfterThePreviousRunExits()
             let quiet = app.buttons["Show Controls"]
             let increased = app.buttons["Show Controls, Increase Contrast"]
-            XCTAssertTrue(increased.waitForExistence(timeout: 15))
+            XCTAssertTrue(increased.appears(timeout: 15))
             var swipes = 0
             while !(increased.isHittable && app.windows.firstMatch.frame.contains(increased.frame)) && swipes < 8 {
                 app.swipeUp()

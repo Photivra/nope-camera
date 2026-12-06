@@ -27,12 +27,12 @@ extension NopeAppUITests {
     @MainActor
     private func nightModeTileIsOn(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> Bool {
         let quick = quickMenuButton(app)
-        XCTAssertTrue(quick.waitForExistence(timeout: 10), file: file, line: line)
+        XCTAssertTrue(quick.appears(timeout: 10), file: file, line: line)
         scrollUntilHittable(app, quick)
         if !quick.isSelected { quick.tap() }
         let tile = app.buttons["Night Mode"]
         scrollUntilHittable(app, tile)
-        XCTAssertTrue(tile.waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(tile.appears(timeout: 5), file: file, line: line)
         let isOn = tile.isSelected
         closeTray(app)
         return isOn
@@ -92,7 +92,7 @@ extension NopeAppUITests {
         // Search finds it by a keyword.
         searchSettings(app, for: "stars")
         XCTAssertTrue(
-            app.buttons["settings.search.settings.keepNightModeAfterAstro"].waitForExistence(timeout: 5),
+            app.buttons["settings.search.settings.keepNightModeAfterAstro"].appears(timeout: 5),
             "search finds the row by a keyword")
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
         app.terminate()

@@ -47,7 +47,7 @@ extension NopeAppUITests {
         _ app: XCUIApplication, _ element: XCUIElement, atLeast minimum: Double, _ name: String,
         file: StaticString = #filePath, line: UInt = #line
     ) {
-        guard element.waitForExistence(timeout: 5) else { return XCTFail("\(name) isn't on screen", file: file, line: line) }
+        guard element.appears(timeout: 5) else { return XCTFail("\(name) isn't on screen", file: file, line: line) }
         guard let measured = themeContrast(app, element) else {
             return XCTFail("\(name) couldn't be measured", file: file, line: line)
         }
@@ -60,7 +60,7 @@ extension NopeAppUITests {
     @MainActor
     func pictureColor(_ app: XCUIApplication) throws -> [UInt8] {
         let viewfinder = app.otherElements["Viewfinder"]
-        XCTAssertTrue(viewfinder.waitForExistence(timeout: 20))
+        XCTAssertTrue(viewfinder.appears(timeout: 20))
         settle()
         let frame = viewfinder.frame
         let spot = CGRect(x: frame.minX + frame.width * 0.4, y: frame.minY + frame.height * 0.4, width: 2, height: 2)
@@ -78,7 +78,7 @@ extension NopeAppUITests {
         standard.terminate()
         for theme in themes {
             let app = launch("noRAW", extraArguments: Self.theme(theme))
-            XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
+            XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
             XCTAssertEqual(try pictureColor(app), picture, "the picture's color in \(theme)")
             // The camera: the selected drive word on its fill, an idle one, and the Q button.
             assertThemeContrast(app, driveStripWord(app, "Single"), atLeast: 7, "\(theme): Single, selected")
@@ -103,7 +103,7 @@ extension NopeAppUITests {
                 app, app.staticTexts["Not in the files"].firstMatch, atLeast: 4.5, "\(theme): Photo Details' secondary line")
             app.buttons["Done"].tap()
             // The viewer: its buttons on their fills.
-            XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.buttons["Close"].appears(timeout: 5))
             settle()
             assertThemeContrast(app, app.buttons["Photo Details"], atLeast: 4.5, "\(theme): the viewer's Photo Details")
             assertThemeContrast(app, app.buttons["Close"], atLeast: 4.5, "\(theme): the viewer's Close")
@@ -137,7 +137,7 @@ extension NopeAppUITests {
             let isStandard = theme == "standard"
             let app = launch("noRAW", extraArguments: Self.theme(theme) + ["-NopeSimulatedDeviceStatus", "lowBattery"])
             let chip = app.buttons["Battery Low"]
-            XCTAssertTrue(chip.waitForExistence(timeout: 20), theme)
+            XCTAssertTrue(chip.appears(timeout: 20), theme)
             settle()
             // The chip's capsule is NopeSize.pill high inside its 44 pt target.
             let pill = chip.frame.insetBy(dx: 12, dy: (chip.frame.height - 20) / 2)
@@ -151,12 +151,12 @@ extension NopeAppUITests {
             }
             // An interval series shows Stop on its card.
             driveStripWord(app, "Interval").tap()
-            XCTAssertTrue(app.buttons["Interval Settings"].waitForExistence(timeout: 5), theme)
+            XCTAssertTrue(app.buttons["Interval Settings"].appears(timeout: 5), theme)
             app.buttons["Take Photo"].tap()
             let stop = app.buttons["Stop"]
-            XCTAssertTrue(stop.waitForExistence(timeout: 20), theme)
+            XCTAssertTrue(stop.appears(timeout: 20), theme)
             let brighten = app.buttons["Brighten Screen"]
-            if brighten.waitForExistence(timeout: 10) {
+            if brighten.appears(timeout: 10) {
                 brighten.tap()
                 XCTAssertTrue(brighten.waitForNonExistence(timeout: 5))
             }
@@ -194,7 +194,7 @@ extension NopeAppUITests {
         for theme in ["standard", "white", "hotPink"] {
             let app = launch(
                 "noRAW", extraArguments: Self.theme(theme) + Self.quickNightModeOn + ["-NopeSimulatedViewfinder", "white"])
-            XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
+            XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
             let camera = try screenBelowTheStatusBar(app)
             openQuickMenu(app)
             // The Appearance tile names the chosen theme to VoiceOver only: it draws no value.
@@ -218,7 +218,7 @@ extension NopeAppUITests {
     func testAThemeChosenInNightModeShowsWhenNightModeGoesOff() throws {
         let app = launch("aids", extraArguments: ["-NopeSimulatedViewfinder", "white"])
         let viewfinder = app.otherElements["Viewfinder"]
-        XCTAssertTrue(viewfinder.waitForExistence(timeout: 20))
+        XCTAssertTrue(viewfinder.appears(timeout: 20))
         // A choice leaves the sheet where it was: nothing scrolls and the tiles stay put.
         openAppearance(app)
         let before = themeTile(app, "standard").frame
@@ -278,7 +278,7 @@ extension NopeAppUITests {
     func testQuickTilesStayFixedWhenHeldDraggedOrSwiped() throws {
         let app = launch("aids")
         let viewfinder = app.otherElements["Viewfinder"]
-        XCTAssertTrue(viewfinder.waitForExistence(timeout: 20))
+        XCTAssertTrue(viewfinder.appears(timeout: 20))
         let panel = app.descendants(matching: .any)["quickMenu"]
         // A hold on the picture doesn't open Q.
         viewfinder.press(forDuration: 1.2)

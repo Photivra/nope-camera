@@ -137,18 +137,18 @@ extension NopeAppUITests {
         guard !isPad else { throw XCTSkip("The stacked layout is the iPhone's; testCameraSpacingOnIPad checks the column.") }
         let app = launch("manual")
         let manual = app.buttons["ManualControlsButton"]
-        XCTAssertTrue(manual.waitForExistence(timeout: 20))
+        XCTAssertTrue(manual.appears(timeout: 20))
         settle()
         assertStackedSpacing(app, "full auto")
         try audit(app)
         manual.tap()
-        XCTAssertTrue(app.buttons["More Manual Controls"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["More Manual Controls"].appears(timeout: 5))
         settle()
         assertStackedSpacing(app, "manual")
         // Q's panel: 8 points inside the screen's sides and 8 points above the shutter row.
         app.buttons["Quick Menu"].tap()
         let hide = app.buttons["Hide Controls"]
-        XCTAssertTrue(hide.waitForExistence(timeout: 5))
+        XCTAssertTrue(hide.appears(timeout: 5))
         settle()
         let window = app.windows.firstMatch.frame
         let shutter = app.buttons["Take Photo"].frame
@@ -169,7 +169,7 @@ extension NopeAppUITests {
     func testCameraSpacingSideways() throws {
         guard !isPad else { throw XCTSkip("An iPad window rotates for real; testCameraSpacingOnIPad covers it.") }
         let app = launch("manual", extraArguments: Self.spacingManualOn)
-        XCTAssertTrue(app.buttons["More Manual Controls"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["More Manual Controls"].appears(timeout: 20))
         settle()
         let portraitPicture = app.otherElements["Viewfinder"].frame
         for orientation in [UIDeviceOrientation.landscapeLeft, .landscapeRight] {
@@ -201,7 +201,7 @@ extension NopeAppUITests {
     func testCameraSpacingOnIPad() throws {
         guard isPad else { throw XCTSkip("The column layout is checked on iPad.") }
         let app = launch("manual", extraArguments: Self.spacingManualOn)
-        XCTAssertTrue(app.buttons["More Manual Controls"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["More Manual Controls"].appears(timeout: 20))
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
             XCUIDevice.shared.orientation = orientation
             Thread.sleep(forTimeInterval: 1.5)
@@ -222,7 +222,7 @@ extension NopeAppUITests {
             try audit(app)
             app.buttons["Quick Menu"].tap()
             let hide = app.buttons["Hide Controls"]
-            XCTAssertTrue(hide.waitForExistence(timeout: 5))
+            XCTAssertTrue(hide.appears(timeout: 5))
             settle()
             // The tiles are 16 points inside the panel, which is 8 points from the column and
             // inside the window.
@@ -244,7 +244,7 @@ extension NopeAppUITests {
     func testCameraSpacingAtTheLargestTextSize() throws {
         let app = launch("manual", extraArguments: Self.largestTextSize + Self.spacingManualOn)
         let manual = app.buttons["ManualControlsButton"]
-        XCTAssertTrue(manual.waitForExistence(timeout: 20))
+        XCTAssertTrue(manual.appears(timeout: 20))
         settle()
         let picture = app.otherElements["Viewfinder"].frame
         let format = app.buttons["Photo Format"]
@@ -435,7 +435,7 @@ extension NopeAppUITests {
         ]
         for testCase in cases {
             let app = launch("manual", extraArguments: testCase.arguments)
-            XCTAssertTrue(app.buttons["ManualControlsButton"].waitForExistence(timeout: 20))
+            XCTAssertTrue(app.buttons["ManualControlsButton"].appears(timeout: 20))
             settle()
             waitUntilCameraIsInPlace(app)
             assertRowsShareTheSpareHeight(app, testCase.name)
@@ -469,7 +469,7 @@ extension NopeAppUITests {
     /// The column's checks of ``testCameraColumnGivesTheShutterRoom()`` in portrait and landscape.
     @MainActor
     private func checkColumnShutterRoom(_ app: XCUIApplication, _ name: String) throws {
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 30))
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
             XCUIDevice.shared.orientation = orientation
             Thread.sleep(forTimeInterval: 1.5)
@@ -535,7 +535,7 @@ extension NopeAppUITests {
     @MainActor
     private func launchInAstro(_ arguments: [String]) -> XCUIApplication {
         let app = launch("manual", extraArguments: arguments)
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
         turnOnAstro(app)
         settle()
         return app
@@ -661,7 +661,7 @@ extension NopeAppUITests {
                 XCTAssertTrue(element(app, containing: "12,096").exists, "\(context): the ISO value isn't whole")
                 try auditScrollingScreen(app)
             } else {
-                XCTAssertTrue(iso.waitForExistence(timeout: 5), "\(context): no ISO readout")
+                XCTAssertTrue(iso.appears(timeout: 5), "\(context): no ISO readout")
                 XCTAssertEqual(iso.value as? String, "Manual, 12,096", "\(context): VoiceOver reads the whole value")
                 assertReadoutTextInsets(app, context)
                 try audit(app)
@@ -681,7 +681,7 @@ extension NopeAppUITests {
             // The iPad's strip fits its capsule with every word, so it doesn't scroll and has no
             // fade (design, 25.2: a row that fits has none).
             let app = launch("manual")
-            XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
+            XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
             settle()
             XCTAssertEqual(driveWordFrames(app).count, Self.driveWords.count, "every word is offered")
             XCTAssertFalse(app.scrollViews["driveStripScroll"].exists, "the iPad's drive strip scrolls")
@@ -690,9 +690,9 @@ extension NopeAppUITests {
         // With five words (issue #214: Astro left the row) the strip fits wider iPhones at the
         // default text size; there it neither scrolls nor fades, as on iPad.
         let fits = launch("manual")
-        XCTAssertTrue(fits.buttons["Take Photo"].waitForExistence(timeout: 20))
+        XCTAssertTrue(fits.buttons["Take Photo"].appears(timeout: 20))
         settle()
-        if !fits.scrollViews["driveStripScroll"].waitForExistence(timeout: 3) {
+        if !fits.scrollViews["driveStripScroll"].appears(timeout: 3) {
             XCTAssertEqual(driveWordFrames(fits).count, Self.driveWords.count, "every word is offered")
             for name in Self.driveWords {
                 XCTAssertTrue(driveStripWord(fits, name).isHittable, "\(name) isn't hittable")
@@ -719,9 +719,9 @@ extension NopeAppUITests {
     @MainActor
     private func fadedEdgeStrength(_ arguments: [String], isRightToLeft: Bool, _ context: String) throws -> (strongest: UInt8, total: Double, oppositeStrongest: UInt8) {
         let app = launch("manual", extraArguments: arguments)
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
         let row = app.scrollViews["driveStripScroll"]
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "\(context): the drive strip doesn't scroll on this iPhone")
+        XCTAssertTrue(row.appears(timeout: 5), "\(context): the drive strip doesn't scroll on this iPhone")
         settle()
         let frame = row.frame
         let hidingEdge = isRightToLeft ? frame.minX : frame.maxX
@@ -758,9 +758,9 @@ extension NopeAppUITests {
     @MainActor
     private func selectingAWordUnderTheFadeScrollsItClear(_ arguments: [String], isRightToLeft: Bool, _ context: String) throws {
         let app = launch("manual", extraArguments: arguments)
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
         let row = app.scrollViews["driveStripScroll"]
-        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.appears(timeout: 5))
         settle()
         let frame = row.frame
         let hidingEdge = isRightToLeft ? frame.minX : frame.maxX
@@ -780,7 +780,7 @@ extension NopeAppUITests {
             .withOffset(CGVector(dx: shown.midX - cut.frame.minX, dy: shown.midY - cut.frame.minY))
             .tap()
         let selected = app.buttons.matching(NSPredicate(format: "label == %@ AND selected == YES", cut.name)).firstMatch
-        XCTAssertTrue(selected.waitForExistence(timeout: 5), "\(context): \(cut.name) isn't selected")
+        XCTAssertTrue(selected.appears(timeout: 5), "\(context): \(cut.name) isn't selected")
         settle()
         // Clear of the fade: 16 points inside an edge, or at an edge with nothing beyond it (the
         // row's first or last word scrolled to that end), where there is no fade.

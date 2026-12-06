@@ -192,7 +192,7 @@ extension NopeAppUITests {
     @MainActor
     func testPinchRowAlignsWithTheChevrons() throws {
         let app = launch("slowSaving")
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
         openSettingsScreen(app)
         assertSettingsRowsAligned(app, rows: ["settings.fastShutter", "settings.pinch", "settings.dimAfter"])
     }

@@ -68,8 +68,8 @@ extension NopeAppUITests {
     @MainActor
     func launchForTheEmptyAreaSwipe(_ arguments: [String] = [], inCleanView: Bool = false) -> XCUIApplication {
         let app = launch("manual", extraArguments: arguments)
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
-        XCTAssertTrue(app.buttons[inCleanView ? "Show Controls" : "Quick Menu"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
+        XCTAssertTrue(app.buttons[inCleanView ? "Show Controls" : "Quick Menu"].appears(timeout: 10))
         settle()
         return app
     }
@@ -90,7 +90,7 @@ extension NopeAppUITests {
         try audit(app)
         swipe(app, from: point, dy: -120)
         XCTAssertTrue(waitForCleanView(app, false), "a swipe up beside the shutter didn't show the controls")
-        XCTAssertTrue(app.buttons["Quick Menu"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Quick Menu"].appears(timeout: 5))
         XCTAssertEqual(pictureFrame(app), picture, "the picture moved")
     }
 
@@ -144,8 +144,8 @@ extension NopeAppUITests {
     func testSwipeStartingOnAnUnavailableShutterDoesntToggle() throws {
         let app = launch("hot")
         let shutter = app.buttons["Take Photo"]
-        XCTAssertTrue(shutter.waitForExistence(timeout: 20))
-        XCTAssertTrue(app.buttons["Quick Menu"].waitForExistence(timeout: 10))
+        XCTAssertTrue(shutter.appears(timeout: 20))
+        XCTAssertTrue(app.buttons["Quick Menu"].appears(timeout: 10))
         settle()
         XCTAssertFalse(shutter.isEnabled)
         swipe(app, from: CGPoint(x: shutter.frame.midX, y: shutter.frame.midY), dy: 70)
@@ -166,9 +166,9 @@ extension NopeAppUITests {
             extraArguments: [
                 "-NopeSimulatedShortcut", "60", "-NopeSettings.assistantAccess", "YES", "-NopeSettings.assistantAsk", "never",
             ])
-        XCTAssertTrue(app.buttons["Cancel Timer"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Cancel Timer"].appears(timeout: 20))
         let telephoto = app.buttons.matching(NSPredicate(format: "label == %@", "Telephoto")).firstMatch
-        XCTAssertTrue(telephoto.waitForExistence(timeout: 5))
+        XCTAssertTrue(telephoto.appears(timeout: 5))
         XCTAssertTrue(waitUntil(timeout: .seconds(5)) { !telephoto.isEnabled }, "Telephoto isn't disabled during the countdown")
         swipe(app, from: CGPoint(x: telephoto.frame.midX, y: telephoto.frame.midY), dy: 70)
         XCTAssertTrue(cleanViewStays(app, false), "a swipe from the unavailable Telephoto button hid the controls")
@@ -203,7 +203,7 @@ extension NopeAppUITests {
         let point = emptyPointBelowThePicture(app)
         app.buttons["Quick Menu"].tap()
         let menu = app.descendants(matching: .any)["quickMenu"]
-        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        XCTAssertTrue(menu.appears(timeout: 5))
         swipe(app, from: point, dy: 70)
         XCTAssertTrue(cleanViewStays(app, false), "a swipe hid the controls while Q was open")
         XCTAssertTrue(menu.exists, "the swipe closed Q")
@@ -234,7 +234,7 @@ extension NopeAppUITests {
     @MainActor
     func testScrollingLayoutStillScrolls() throws {
         let app = launch("manual", extraArguments: Self.largestTextSize)
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
         settle()
         let picture = app.otherElements["Viewfinder"]
         let before = picture.frame

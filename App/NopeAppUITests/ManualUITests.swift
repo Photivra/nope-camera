@@ -27,7 +27,7 @@ extension NopeAppUITests {
         let app = launch(
             scenario,
             extraArguments: ["-NopeSimulatedHelp", place] + (file.map { ["-NopeSimulatedHelpFile", $0] } ?? []) + extraArguments)
-        XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 20), "Help didn't open at \(title)", line: line)
+        XCTAssertTrue(app.navigationBars[title].appears(timeout: 20), "Help didn't open at \(title)", line: line)
         return app
     }
 
@@ -36,7 +36,7 @@ extension NopeAppUITests {
     func helpElement(_ app: XCUIApplication, _ identifier: String, line: UInt = #line) -> XCUIElement {
         let element = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
         // Rows of a list are made as they scroll into view.
-        _ = element.waitForExistence(timeout: 3)
+        _ = element.appears(timeout: 3)
         return helpElementMatching(app, element, line: line)
     }
 
@@ -108,8 +108,8 @@ extension NopeAppUITests {
     @MainActor
     func searchHelp(_ app: XCUIApplication, _ text: String, line: UInt = #line) {
         let night = nightSearchField(app)
-        let field = night.waitForExistence(timeout: 2) ? night : app.searchFields["Search Help"]
-        XCTAssertTrue(field.waitForExistence(timeout: 10), "no Search Help field", line: line)
+        let field = night.appears(timeout: 2) ? night : app.searchFields["Search Help"]
+        XCTAssertTrue(field.appears(timeout: 10), "no Search Help field", line: line)
         field.tap()
         field.typeText(text + "\n")
     }
@@ -131,7 +131,7 @@ extension NopeAppUITests {
         try auditHelp(app)
         // The guide opens from the foot, as from Settings › More.
         helpElement(app, "help.howToUse").tap()
-        XCTAssertTrue(element(app, containing: "How to Use nope.").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "How to Use nope.").appears(timeout: 5))
     }
 
     @MainActor
@@ -140,10 +140,10 @@ extension NopeAppUITests {
         let app = launchHelp()
         try auditHelp(app)
         app.buttons["help.group.saving"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Choose what gets saved"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Choose what gets saved"].appears(timeout: 5))
         try auditHelp(app)
         app.buttons["help.topic.shoot-raw"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Shoot RAW"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Shoot RAW"].appears(timeout: 5))
         try auditHelp(app)
     }
 
@@ -151,7 +151,7 @@ extension NopeAppUITests {
     func testHelpGroupListsItsTopicsWithTheirSummaries() throws {
         let app = launchHelp()
         app.buttons["help.group.saving"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Choose what gets saved"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Choose what gets saved"].appears(timeout: 5))
         XCTAssertTrue(element(app, containing: "RAW, HEIF and JPEG copies, size, look").exists, "the group's second line")
         let shootRAW = app.buttons["help.topic.shoot-raw"].firstMatch
         XCTAssertTrue(shootRAW.exists)
@@ -159,9 +159,9 @@ extension NopeAppUITests {
         XCTAssertGreaterThan(shootRAW.label.count, "Shoot RAW".count + 20, "the row has the summary")
         try auditHelp(app)
         shootRAW.tap()
-        XCTAssertTrue(app.navigationBars["Shoot RAW"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Shoot RAW"].appears(timeout: 5))
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.navigationBars["Choose what gets saved"].waitForExistence(timeout: 5), "back returns to the group")
+        XCTAssertTrue(app.navigationBars["Choose what gets saved"].appears(timeout: 5), "back returns to the group")
     }
 
     @MainActor
@@ -186,7 +186,7 @@ extension NopeAppUITests {
         let open = helpElement(app, "help.openSetting.settings.formats")
         XCTAssertEqual(open.label, "Open Formats in Settings")
         open.tap()
-        XCTAssertTrue(app.navigationBars["Formats"].waitForExistence(timeout: 5), "Settings opens at Formats")
+        XCTAssertTrue(app.navigationBars["Formats"].appears(timeout: 5), "Settings opens at Formats")
     }
 
     @MainActor
@@ -206,7 +206,7 @@ extension NopeAppUITests {
         // A heading in the middle of a long topic, with more below it than the screen holds.
         let app = launchHelp("details-in-each-photo#details", title: "Choose the details in each photo")
         let heading = app.descendants(matching: .any).matching(identifier: "help.heading.details").firstMatch
-        XCTAssertTrue(heading.waitForExistence(timeout: 5))
+        XCTAssertTrue(heading.appears(timeout: 5))
         let bar = app.navigationBars["Choose the details in each photo"].frame
         XCTAssertTrue(
             waitUntil(timeout: .seconds(5)) { heading.isHittable && heading.frame.minY < bar.maxY + 60 },
@@ -218,9 +218,9 @@ extension NopeAppUITests {
     func testHelpLinkInTheTextOpensItsTopic() throws {
         let app = launchHelp("unprocessed", title: #"What "as little processing as the camera allows" means"#)
         let link = app.links["Shoot RAW"].firstMatch
-        XCTAssertTrue(link.waitForExistence(timeout: 5), "the link is in the text")
+        XCTAssertTrue(link.appears(timeout: 5), "the link is in the text")
         link.tap()
-        XCTAssertTrue(app.navigationBars["Shoot RAW"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Shoot RAW"].appears(timeout: 5))
     }
 
     @MainActor
@@ -232,7 +232,7 @@ extension NopeAppUITests {
         let found = helpElementMatching(app, fastShutter)
         XCTAssertTrue(found.label.contains("Camera"), "the place Settings search uses: \(found.label)")
         found.tap()
-        XCTAssertTrue(app.navigationBars["Fast Shutter"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Fast Shutter"].appears(timeout: 5))
     }
 
     /// Scrolls Help's list until an element found by a query is hittable: down the list in drags
@@ -266,15 +266,15 @@ extension NopeAppUITests {
     func testHelpSearchFindsTopicsAndSettings() throws {
         let app = launchHelp()
         searchHelp(app, "raw")
-        XCTAssertTrue(element(app, containing: "Help Topics").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "Help Topics").appears(timeout: 5))
         let result = app.buttons["help.result.shoot-raw"].firstMatch
         XCTAssertTrue(result.exists)
         XCTAssertTrue(result.label.contains("Choose what gets saved"), "the result names its group: \(result.label)")
         try auditHelp(app)
         result.tap()
-        XCTAssertTrue(app.navigationBars["Shoot RAW"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Shoot RAW"].appears(timeout: 5))
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.buttons["help.result.shoot-raw"].firstMatch.waitForExistence(timeout: 5), "back keeps the search")
+        XCTAssertTrue(app.buttons["help.result.shoot-raw"].firstMatch.appears(timeout: 5), "back keeps the search")
         XCTAssertTrue(helpElement(app, "help.setting.settings.formats").exists, "the Formats setting is listed")
         XCTAssertTrue(element(app, containing: "In Settings").exists)
         try auditHelp(app, afterScrolling: true)
@@ -285,12 +285,12 @@ extension NopeAppUITests {
         let app = launchHelp()
         searchHelp(app, "zqxj")
         let none = app.descendants(matching: .any).matching(identifier: "help.noResults").firstMatch
-        XCTAssertTrue(none.waitForExistence(timeout: 5))
+        XCTAssertTrue(none.appears(timeout: 5))
         XCTAssertTrue(none.label.contains("No Results for “zqxj”"))
         XCTAssertTrue(none.label.contains("Check the spelling, or look in the A to Z."))
         try auditHelp(app)
         app.buttons["help.noResults.aToZ"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["A to Z"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["A to Z"].appears(timeout: 5))
     }
 
     @MainActor
@@ -301,7 +301,7 @@ extension NopeAppUITests {
         XCTAssertTrue(row.label.contains("Not on this"), "the row says the device lacks it: \(row.label)")
         row.tap()
         let lacks = app.descendants(matching: .any).matching(identifier: "help.topic.lacksFeature").firstMatch
-        XCTAssertTrue(lacks.waitForExistence(timeout: 5))
+        XCTAssertTrue(lacks.appears(timeout: 5))
         XCTAssertTrue(lacks.label.contains("doesn't have this feature."))
         XCTAssertFalse(app.buttons["help.openSetting.settings.showProcessedMarker"].firstMatch.exists, "no button for a setting Settings doesn't show")
         try auditHelp(app)
@@ -311,7 +311,7 @@ extension NopeAppUITests {
     func testHelpPicturesShowOpenAndFallBackToTheirText() throws {
         let app = launchHelp("pictures", file: "pictures", title: "Pictures in Help")
         let picture = app.descendants(matching: .any).matching(identifier: "help.figure.fixture-shown").firstMatch
-        XCTAssertTrue(picture.waitForExistence(timeout: 5))
+        XCTAssertTrue(picture.appears(timeout: 5))
         XCTAssertEqual(picture.label, "A white frame around a white bar, on black.")
         XCTAssertEqual(picture.value as? String, "The picture that shows.", "the caption is the picture's value")
         XCTAssertLessThanOrEqual(picture.frame.width, 390.5, "at most its natural size")
@@ -322,7 +322,7 @@ extension NopeAppUITests {
         app.swipeDown()
         picture.tap()
         let open = app.descendants(matching: .any).matching(identifier: "help.figure.open").firstMatch
-        XCTAssertTrue(open.waitForExistence(timeout: 5), "the picture opens over the page")
+        XCTAssertTrue(open.appears(timeout: 5), "the picture opens over the page")
         try auditHelp(app)
         // Zoom in, then pan: the zoomed picture is wider than the window and moves with a drag.
         let window = app.windows.firstMatch.frame
@@ -344,7 +344,7 @@ extension NopeAppUITests {
     func testHelpFileThatCantBeRead() throws {
         let app = launchHelp(file: "unreadable")
         let message = app.descendants(matching: .any).matching(identifier: "help.unreadable").firstMatch
-        XCTAssertTrue(message.waitForExistence(timeout: 5))
+        XCTAssertTrue(message.appears(timeout: 5))
         XCTAssertTrue(message.label.contains("Help Couldn't Be Opened"))
         XCTAssertTrue(message.label.contains("nope.photivra.com/help"))
         XCTAssertTrue(app.buttons["help.howToUse"].firstMatch.exists)
@@ -359,10 +359,10 @@ extension NopeAppUITests {
         XCTAssertEqual(all.label, "All Help Topics")
         try auditHelp(app, afterScrolling: true)
         all.tap()
-        XCTAssertTrue(app.navigationBars["Help"].waitForExistence(timeout: 5), "All Help Topics opens the home page")
+        XCTAssertTrue(app.navigationBars["Help"].appears(timeout: 5), "All Help Topics opens the home page")
         // Done is on the first page, as in Settings.
         app.navigationBars["Help"].buttons.firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Fast Shutter"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Fast Shutter"].appears(timeout: 5))
         app.buttons["Done"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Fast Shutter"].waitForNonExistence(timeout: 5), "Done closes Help")
     }
@@ -370,23 +370,23 @@ extension NopeAppUITests {
     @MainActor
     func testHelpInNightModeIsAllRed() throws {
         let app = launchHelp(file: "pictures", extraArguments: Self.nightModeOn)
-        XCTAssertTrue(nightSearchField(app).waitForExistence(timeout: 10), "Night Mode has the red field")
+        XCTAssertTrue(nightSearchField(app).appears(timeout: 10), "Night Mode has the red field")
         XCTAssertEqual(nightSearchField(app).label, "Search Help")
         XCTAssertEqual(nonRedPixels(app, outside: .zero), 0, "the home page isn't all red")
         try auditHelp(app, checksContrast: !isPad)
         app.buttons["help.topic.pictures"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Pictures in Help"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Pictures in Help"].appears(timeout: 5))
         settle()
         XCTAssertEqual(nonRedPixelsBesideBack(app), 0, "the topic with a picture isn't all red")
         app.descendants(matching: .any).matching(identifier: "help.figure.fixture-shown").firstMatch.tap()
-        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "help.figure.open").firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "help.figure.open").firstMatch.appears(timeout: 5))
         settle()
         XCTAssertEqual(nonRedPixels(app, outside: .zero), 0, "the full-screen picture isn't all red")
         app.buttons["Done"].firstMatch.tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         searchHelp(app, "pictures")
         waitForKeyboardToClose(app)
-        XCTAssertTrue(app.buttons["help.result.pictures"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["help.result.pictures"].firstMatch.appears(timeout: 5))
         XCTAssertEqual(nonRedPixels(app, outside: .zero), 0, "the results aren't all red")
     }
 
@@ -420,7 +420,7 @@ extension NopeAppUITests {
         let problem = launchHelp("photo-not-saved", extraArguments: Self.largestTextSize, title: "A photo was not saved")
         try audit(problem)
         let results = launchHelp("search:raw", extraArguments: Self.largestTextSize)
-        XCTAssertTrue(results.buttons["help.result.shoot-raw"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(results.buttons["help.result.shoot-raw"].firstMatch.appears(timeout: 5))
         try audit(results)
     }
 
@@ -429,7 +429,7 @@ extension NopeAppUITests {
         let app = launchHelp(extraArguments: Self.rightToLeft)
         // The list mirrors: the header over the groups starts at the trailing side of the window.
         let header = element(app, containing: "What do you want to do?")
-        XCTAssertTrue(header.waitForExistence(timeout: 5))
+        XCTAssertTrue(header.appears(timeout: 5))
         let window = app.windows.firstMatch.frame
         XCTAssertGreaterThan(header.frame.maxX, window.midX + header.frame.width / 2 - 1, "the header is right-aligned: \(header.frame)")
         try auditHelp(app)
@@ -443,22 +443,22 @@ extension NopeAppUITests {
     func testHelpSearchIsGoneWhenItsPageLeaves() throws {
         let app = launchHelp()
         helpElement(app, "help.aToZ").tap()
-        XCTAssertTrue(app.navigationBars["A to Z"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["A to Z"].appears(timeout: 5))
         searchHelp(app, "raw")
-        XCTAssertTrue(app.buttons["help.result.shoot-raw"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["help.result.shoot-raw"].firstMatch.appears(timeout: 5))
         // Back to the home page, then the A to Z again: its search is gone with the page.
         // End the search with the round button beside the field (Cancel or Close by the iOS
         // version), as a person does; the field is the system's. The iPad's field has none: Back
         // shows beside it.
         let end = app.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "Close"])).firstMatch
-        if end.waitForExistence(timeout: 3) { end.tap() }
+        if end.appears(timeout: 3) { end.tap() }
         // The system's back button, named for the page below.
         let back = app.buttons["BackButton"].firstMatch
-        XCTAssertTrue(back.waitForExistence(timeout: 5), "no back button")
+        XCTAssertTrue(back.appears(timeout: 5), "no back button")
         back.tap()
-        XCTAssertTrue(app.navigationBars["Help"].waitForExistence(timeout: 5), "back on the home page")
+        XCTAssertTrue(app.navigationBars["Help"].appears(timeout: 5), "back on the home page")
         helpElement(app, "help.aToZ").tap()
-        XCTAssertTrue(app.navigationBars["A to Z"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["A to Z"].appears(timeout: 5))
         XCTAssertFalse(app.buttons["help.result.shoot-raw"].firstMatch.exists, "the search was kept")
     }
 
@@ -467,9 +467,9 @@ extension NopeAppUITests {
         // Night Mode turns on 12 seconds after launch, from outside Help, as Siri or Control
         // Center do (SimulatedNightModeSwitch); the search is cleared, as Settings' is.
         let app = launchHelp("search:raw", extraArguments: ["-NopeSimulatedNightModeSwitch", "12"])
-        XCTAssertTrue(app.buttons["help.result.shoot-raw"].firstMatch.waitForExistence(timeout: 10))
-        XCTAssertTrue(nightSearchField(app).waitForExistence(timeout: 20), "Night Mode came on")
+        XCTAssertTrue(app.buttons["help.result.shoot-raw"].firstMatch.appears(timeout: 10))
+        XCTAssertTrue(nightSearchField(app).appears(timeout: 20), "Night Mode came on")
         XCTAssertTrue(app.buttons["help.result.shoot-raw"].firstMatch.waitForNonExistence(timeout: 5), "the search was kept")
-        XCTAssertTrue(app.buttons["help.group.saving"].firstMatch.waitForExistence(timeout: 5), "the home page's list is back")
+        XCTAssertTrue(app.buttons["help.group.saving"].firstMatch.appears(timeout: 5), "the home page's list is back")
     }
 }

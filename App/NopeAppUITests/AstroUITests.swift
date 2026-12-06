@@ -8,12 +8,12 @@ extension NopeAppUITests {
     @MainActor
     private func choose(_ app: XCUIApplication, _ value: String, in picker: String) {
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", picker)).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10), picker)
+        XCTAssertTrue(row.appears(timeout: 10), picker)
         row.tap()
         let option = app.buttons[value].firstMatch
-        XCTAssertTrue(option.waitForExistence(timeout: 10), value)
+        XCTAssertTrue(option.appears(timeout: 10), value)
         option.tap()
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "back from the \(picker) list")
+        XCTAssertTrue(row.appears(timeout: 10), "back from the \(picker) list")
     }
 
     /// Astro is a switch at the head of Interval Shooting (issue #214): turning it on puts
@@ -25,11 +25,11 @@ extension NopeAppUITests {
         chooseDrive(app, "Interval Shooting")
         let row = astroSwitch(app)
         XCTAssertFalse(isOn(row))
-        XCTAssertTrue(app.buttons["Start"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Start"].appears(timeout: 10))
         XCTAssertTrue(app.navigationBars["Interval Shooting"].exists)
 
         flipSwitch(row)
-        XCTAssertTrue(app.descendants(matching: .any)["AstroStartsFromShutter"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["AstroStartsFromShutter"].appears(timeout: 10))
         XCTAssertTrue(isOn(astroSwitch(app)))
         XCTAssertFalse(app.buttons["Start"].exists, "Astro starts from the shutter")
         XCTAssertTrue(element(app, containing: "Exposure Time in All").exists)
@@ -40,7 +40,7 @@ extension NopeAppUITests {
         try auditVisibleElements(app, skipDynamicType: true)
 
         flipSwitch(astroSwitch(app))
-        XCTAssertTrue(app.buttons["Start"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Start"].appears(timeout: 10))
         XCTAssertFalse(app.descendants(matching: .any)["AstroStartsFromShutter"].exists)
         let done = app.buttons["Done"]
         var swipes = 0
@@ -51,7 +51,7 @@ extension NopeAppUITests {
         done.tap()
         XCTAssertTrue(
             app.buttons.matching(NSPredicate(format: "label == %@ AND selected == YES", "Interval")).firstMatch
-                .waitForExistence(timeout: 5))
+                .appears(timeout: 5))
         XCTAssertFalse(element(app, containing: "Astro frames").exists)
         XCTAssertTrue(app.buttons["Interval Settings"].exists)
 
@@ -80,9 +80,9 @@ extension NopeAppUITests {
         done.tap()
         app.buttons["Take Photo"].tap()
         let stop = app.buttons["Stop Frames"]
-        XCTAssertTrue(stop.waitForExistence(timeout: 20))
+        XCTAssertTrue(stop.appears(timeout: 20))
         let brighten = app.buttons["Brighten Screen"]
-        if brighten.waitForExistence(timeout: 2) { brighten.tap() }
+        if brighten.appears(timeout: 2) { brighten.tap() }
         // The card is the running one; the selected Interval word still opens the sheet.
         driveStripWord(app, "Interval").tap()
         let row = astroSwitch(app)
@@ -90,7 +90,7 @@ extension NopeAppUITests {
         XCTAssertTrue(element(app, containing: "Astro can be turned off when the frames end.").exists)
         try auditVisibleElements(app, skipDynamicType: true)
         app.swipeDown(velocity: .fast)
-        if brighten.waitForExistence(timeout: 2) { brighten.tap() }
+        if brighten.appears(timeout: 2) { brighten.tap() }
         stop.tap()
         XCTAssertTrue(stop.waitForNonExistence(timeout: 10))
     }
@@ -104,15 +104,15 @@ extension NopeAppUITests {
         XCTAssertFalse(
             app.buttons.matching(NSPredicate(format: "label == %@ AND selected == YES", "Timer")).firstMatch.exists)
         // Night mode comes on with the helper; the viewfinder keeps its natural colors.
-        XCTAssertTrue(element(app, containing: "Astro frames: 20").waitForExistence(timeout: 10))
+        XCTAssertTrue(element(app, containing: "Astro frames: 20").appears(timeout: 10))
         XCTAssertEqual(nonRedPixels(app, outside: app.otherElements["Viewfinder"].frame), 0, "white, blue or other colors remain")
         // Manual controls come on, with the helper's focus, shutter and ISO.
-        XCTAssertTrue(app.buttons["More Manual Controls"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["More Manual Controls"].appears(timeout: 10))
         try audit(app)
 
         let viewfinderFrame = app.otherElements["Viewfinder"].frame
         app.buttons["Astro Settings"].tap()
-        XCTAssertTrue(element(app, containing: "doesn't stack, merge or process them").waitForExistence(timeout: 10))
+        XCTAssertTrue(element(app, containing: "doesn't stack, merge or process them").appears(timeout: 10))
         XCTAssertTrue(element(app, containing: "Exposure Time in All").exists)
         // Below the Astro switch the estimate may start below the window (issue #214).
         let storage = element(app, containing: "Storage, at Most")
@@ -139,12 +139,12 @@ extension NopeAppUITests {
             swipes += 1
         }
         done.tap()
-        XCTAssertTrue(element(app, containing: "Astro frames: 5").waitForExistence(timeout: 10))
+        XCTAssertTrue(element(app, containing: "Astro frames: 5").appears(timeout: 10))
 
         // The shutter counts the start delay down on the Astro card, then takes the frames, each
         // saved as its own photo.
         app.buttons["Take Photo"].tap()
-        XCTAssertTrue(element(app, containing: "First frame in").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "First frame in").appears(timeout: 5))
         XCTAssertTrue(app.buttons["Stop Frames"].exists)
         let thumbnail = app.descendants(matching: .any)["Last Photo"]
         XCTAssertTrue(
@@ -179,16 +179,16 @@ extension NopeAppUITests {
         app.buttons["Take Photo"].tap()
         // The screen stays awake and dims while the frames run (issue #48's screen keeper).
         let brighten = app.buttons["Brighten Screen"]
-        XCTAssertTrue(brighten.waitForExistence(timeout: 15))
+        XCTAssertTrue(brighten.appears(timeout: 15))
         try audit(app)
         brighten.tap()
         let stop = app.buttons["Stop Frames"]
-        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        XCTAssertTrue(stop.appears(timeout: 5))
         XCTAssertTrue(element(app, containing: "of 300").exists)
         try audit(app)
         stop.tap()
         XCTAssertTrue(stop.waitForNonExistence(timeout: 10))
-        XCTAssertTrue(element(app, containing: "Astro frames: 300").waitForExistence(timeout: 10))
+        XCTAssertTrue(element(app, containing: "Astro frames: 300").appears(timeout: 10))
     }
 
     /// The frame number "Frame n of 300" shows, or `nil`.
@@ -217,10 +217,10 @@ extension NopeAppUITests {
         done.tap()
         app.buttons["Take Photo"].tap()
         let brighten = app.buttons["Brighten Screen"]
-        XCTAssertTrue(brighten.waitForExistence(timeout: 15))
+        XCTAssertTrue(brighten.appears(timeout: 15))
         brighten.tap()
         let stop = app.buttons["Stop Frames"]
-        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        XCTAssertTrue(stop.appears(timeout: 5))
         // Polled with waitUntil: a predicate that queries the app inside an XCTWaiter can stall
         // the test runner (``waitUntil(timeout:poll:_:)``).
         XCTAssertTrue(waitUntil(timeout: .seconds(20)) { (frameNumber(app) ?? 0) >= 3 }, "the frames didn't start")
@@ -229,7 +229,7 @@ extension NopeAppUITests {
         XCTAssertTrue(app.wait(for: .runningBackgroundSuspended, timeout: 10) || app.state == .runningBackground)
         _ = XCTWaiter().wait(for: [XCTestExpectation(description: "Away from the app")], timeout: 3)
         app.activate()
-        XCTAssertTrue(stop.waitForExistence(timeout: 10), "the run is still there")
+        XCTAssertTrue(stop.appears(timeout: 10), "the run is still there")
         let pausedAt = try XCTUnwrap(frameNumber(app))
         // The start delay counts down again before the next frame, then the run continues.
         XCTAssertTrue(waitUntil(timeout: .seconds(30)) { (frameNumber(app) ?? 0) > pausedAt + 1 }, "the run didn't continue")
@@ -237,14 +237,14 @@ extension NopeAppUITests {
         try audit(app)
         stop.tap()
         XCTAssertTrue(stop.waitForNonExistence(timeout: 10))
-        XCTAssertTrue(element(app, containing: "Astro frames: 300").waitForExistence(timeout: 10))
+        XCTAssertTrue(element(app, containing: "Astro frames: 300").appears(timeout: 10))
     }
 
     @MainActor
     func testAstroAtTheLargestTextSizeAndRightToLeft() throws {
         let large = launch("manual", extraArguments: Self.largestTextSize)
         turnOnAstro(large)
-        XCTAssertTrue(element(large, containing: "Astro frames").waitForExistence(timeout: 10))
+        XCTAssertTrue(element(large, containing: "Astro frames").appears(timeout: 10))
         try auditScrollingScreen(large)
         // The sheet's rows grow with the text (its audit skips Dynamic Type, as Pro Tools' does:
         // the audit reports Form rows it pushes out of the window while enlarging the text).
@@ -266,10 +266,10 @@ extension NopeAppUITests {
 
         let rightToLeft = launch("manual", extraArguments: Self.rightToLeft)
         turnOnAstro(rightToLeft)
-        XCTAssertTrue(element(rightToLeft, containing: "Astro frames").waitForExistence(timeout: 10))
+        XCTAssertTrue(element(rightToLeft, containing: "Astro frames").appears(timeout: 10))
         try audit(rightToLeft)
         rightToLeft.buttons["Astro Settings"].tap()
-        XCTAssertTrue(element(rightToLeft, containing: "Exposure Time in All").waitForExistence(timeout: 10))
+        XCTAssertTrue(element(rightToLeft, containing: "Exposure Time in All").appears(timeout: 10))
         try auditVisibleElements(rightToLeft, skipDynamicType: true)
     }
 
@@ -289,7 +289,7 @@ extension NopeAppUITests {
     func testMagnifierEnlargesTheNaturalAndTheRedNightViewfinder() throws {
         for (arguments, color) in [(Self.nightModeOn, PixelColor.white), (Self.redViewfinder, .red)] {
             let app = launch("aids", extraArguments: arguments + ["-NopeSimulatedViewfinder", "target"])
-            XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
+            XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
             XCTAssertEqual(quarterColor(app), .other, "the target is black a quarter of the way across")
             quickControl(app, "Magnify")
             closeTray(app)

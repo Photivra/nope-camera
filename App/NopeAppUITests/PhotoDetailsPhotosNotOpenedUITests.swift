@@ -34,7 +34,7 @@ extension NopeAppUITests {
         let open = detailsOpenInPhotos(app, file: file, line: line)
         open.tap()
         let message = detailsPhotosLine(app)
-        XCTAssertTrue(message.waitForExistence(timeout: 5), "no message in Photo Details", file: file, line: line)
+        XCTAssertTrue(message.appears(timeout: 5), "no message in Photo Details", file: file, line: line)
         XCTAssertEqual(message.label, "Photos couldn't be opened.", file: file, line: line)
         XCTAssertEqual(
             app.descendants(matching: .any).matching(identifier: "PhotoDetails.photosNotOpened").count, 1,
@@ -50,9 +50,9 @@ extension NopeAppUITests {
     @MainActor
     private func reopenDetails(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let details = app.buttons["Photo Details"]
-        XCTAssertTrue(details.waitForExistence(timeout: 10), file: file, line: line)
+        XCTAssertTrue(details.appears(timeout: 10), file: file, line: line)
         details.tap()
-        XCTAssertTrue(app.navigationBars["What's in This Photo"].waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(app.navigationBars["What's in This Photo"].appears(timeout: 5), file: file, line: line)
     }
 
     /// Closes Photo Details with Done.
@@ -77,16 +77,16 @@ extension NopeAppUITests {
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
         // After Done the viewer says it, as before.
         closeDetails(app)
-        XCTAssertTrue(app.descendants(matching: .any)["photosNotOpened"].waitForExistence(timeout: 5), "no message in the viewer")
+        XCTAssertTrue(app.descendants(matching: .any)["photosNotOpened"].appears(timeout: 5), "no message in the viewer")
         // Open again while the viewer's message holds: the sheet says it too.
         reopenDetails(app)
         _ = detailsOpenInPhotos(app)
-        XCTAssertTrue(detailsPhotosLine(app).waitForExistence(timeout: 5), "the line isn't there while the viewer's message is")
+        XCTAssertTrue(detailsPhotosLine(app).appears(timeout: 5), "the line isn't there while the viewer's message is")
         closeDetails(app)
         // Closing the viewer takes it away.
         app.buttons["Close"].tap()
         let thumbnail = app.buttons["Last Photo"]
-        XCTAssertTrue(thumbnail.waitForExistence(timeout: 10))
+        XCTAssertTrue(thumbnail.appears(timeout: 10))
         thumbnail.tap()
         reopenDetails(app)
         _ = detailsOpenInPhotos(app)

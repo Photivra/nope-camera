@@ -31,7 +31,7 @@ extension NopeAppUITests {
     @MainActor
     func openFastShutterPage(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         settingsElement(app, "settings.fastShutter").tap()
-        XCTAssertTrue(app.navigationBars["Fast Shutter"].waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(app.navigationBars["Fast Shutter"].appears(timeout: 5), file: file, line: line)
     }
 
     /// The identifiers of the Settings list's rows, read while scrolling it from the top to the
@@ -107,7 +107,7 @@ extension NopeAppUITests {
         let rowsBefore = settingsRootRowIdentifiers(app)
         openFastShutterPage(app)
         let notUsed = app.descendants(matching: .any).matching(identifier: Self.fastShutterNotUsedNow).firstMatch
-        XCTAssertTrue(notUsed.waitForExistence(timeout: 5))
+        XCTAssertTrue(notUsed.appears(timeout: 5))
         XCTAssertTrue(notUsed.label.contains("Manual Controls are on, so this choice is not used now."), notUsed.label)
         // The line comes first, and every choice stays enabled.
         let freeze = app.buttons["Freeze Motion (1/500 s)"]
@@ -120,7 +120,7 @@ extension NopeAppUITests {
         freeze.tap()
         XCTAssertTrue(freeze.isSelected)
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         let row = settingsElement(app, "settings.fastShutter")
         XCTAssertTrue(row.label.contains("Freeze Motion (1/500 s)"), row.label)
         XCTAssertTrue(row.label.hasSuffix(Self.fastShutterNote), row.label)
@@ -138,7 +138,7 @@ extension NopeAppUITests {
             try audit(app, afterScrolling: true, checksDynamicType: checksDynamicType, checksContrast: !isPad)
             // The audit's text size changes redraw the list: find the row again.
             settingsElement(app, "settings.fastShutter").tap()
-            XCTAssertTrue(app.navigationBars["Fast Shutter"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.navigationBars["Fast Shutter"].appears(timeout: 5))
             XCTAssertTrue(app.descendants(matching: .any).matching(identifier: Self.fastShutterNotUsedNow).firstMatch.exists)
             try audit(app, checksDynamicType: checksDynamicType, checksContrast: !isPad)
             // The paragraphs at the page's end, scrolled inside the list (on iPad a swipe over
@@ -175,7 +175,7 @@ extension NopeAppUITests {
         XCTAssertEqual(groupPixels, 0, "white, blue or other colors remain in the Camera group")
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
         settingsElement(app, "settings.fastShutter").tap()
-        XCTAssertTrue(app.navigationBars["Fast Shutter"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Fast Shutter"].appears(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: Self.fastShutterNotUsedNow).firstMatch.exists)
         settle()
         // The back button is the system's glass, drawn outside the app's views where night
@@ -198,13 +198,13 @@ extension NopeAppUITests {
     func testFastShutterLeavesCameraWithManualControlsOn() throws {
         for manualControlsOn in [false, true] {
             let app = launchForFastShutter(manualControlsOn: manualControlsOn, ["-NopeSettings.fastShutter", "freezeMotion"])
-            XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
+            XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
             // The pill on the status line, only while the choice is used.
             let pill = app.buttons["Fast Shutter"]
             if manualControlsOn {
-                XCTAssertFalse(pill.waitForExistence(timeout: 3), "no Fast Shutter pill with Manual Controls on")
+                XCTAssertFalse(pill.appears(timeout: 3), "no Fast Shutter pill with Manual Controls on")
             } else {
-                XCTAssertTrue(pill.waitForExistence(timeout: 10), "the Fast Shutter pill with Manual Controls off")
+                XCTAssertTrue(pill.appears(timeout: 10), "the Fast Shutter pill with Manual Controls off")
             }
             // The tile in Q, likewise.
             openQuickMenu(app)

@@ -32,10 +32,10 @@ extension NopeAppUITests {
     func takeAPhotoAndOpenTheViewer(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         takeAPhotoAndWait(app, for: "Saved", file: file, line: line)
         let thumbnail = app.buttons["Last Photo"]
-        XCTAssertTrue(thumbnail.waitForExistence(timeout: 10), file: file, line: line)
+        XCTAssertTrue(thumbnail.appears(timeout: 10), file: file, line: line)
         thumbnail.tap()
         let photo = app.descendants(matching: .any)["ViewerPhoto"]
-        XCTAssertTrue(photo.waitForExistence(timeout: 10), "the viewer didn't open", file: file, line: line)
+        XCTAssertTrue(photo.appears(timeout: 10), "the viewer didn't open", file: file, line: line)
         settle()
     }
 
@@ -55,7 +55,7 @@ extension NopeAppUITests {
     @MainActor
     func tapShare(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let share = shareButton(app)
-        XCTAssertTrue(share.waitForExistence(timeout: 5), "the viewer has Share…", file: file, line: line)
+        XCTAssertTrue(share.appears(timeout: 5), "the viewer has Share…", file: file, line: line)
         XCTAssertTrue(share.isEnabled, "Share… is available", file: file, line: line)
         share.tap()
     }
@@ -84,7 +84,7 @@ extension NopeAppUITests {
     @MainActor
     func shareSheetRecord(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         let record = shareElement(app, "share.sheet.record")
-        XCTAssertTrue(record.waitForExistence(timeout: 15), "the share sheet wasn't shown", file: file, line: line)
+        XCTAssertTrue(record.appears(timeout: 15), "the share sheet wasn't shown", file: file, line: line)
         return record
     }
 
@@ -128,7 +128,7 @@ extension NopeAppUITests {
             app.typeKey(XCUIKeyboardKey.escape, modifierFlags: [])
         }
         XCTAssertTrue(waitUntil(timeout: .seconds(10)) { !record.exists }, "the share sheet didn't close", file: file, line: line)
-        XCTAssertTrue(app.buttons["viewer.share"].waitForExistence(timeout: 10), "back in the viewer", file: file, line: line)
+        XCTAssertTrue(app.buttons["viewer.share"].appears(timeout: 10), "back in the viewer", file: file, line: line)
     }
 
     /// A button of the location confirmation: by its identifier, or by its title where the
@@ -195,7 +195,7 @@ extension NopeAppUITests {
         takeAPhotoAndOpenTheViewer(app)
         tapShare(app)
         let title = element(app, containing: "This file includes its location.")
-        XCTAssertTrue(title.waitForExistence(timeout: 5), "the confirmation wasn't shown")
+        XCTAssertTrue(title.appears(timeout: 5), "the confirmation wasn't shown")
         let confirm = locationButton(app, "share.location.share", title: "Share")
         // The dialog is the system's: not audited here (its text has no element of the app's).
         XCTAssertTrue(confirm.exists)
@@ -213,7 +213,7 @@ extension NopeAppUITests {
 
         // Share shares the file as saved.
         tapShare(app)
-        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertTrue(title.appears(timeout: 5))
         locationButton(app, "share.location.share", title: "Share").tap()
         checkShareSheet(app, names: ["\(Self.randomNamePattern)\\.dng"])
         closeShareSheet(app)
@@ -224,11 +224,11 @@ extension NopeAppUITests {
         takeAPhotoAndOpenTheViewer(asking)
         tapShare(asking)
         let asSaved = shareElement(asking, "share.step.asSaved")
-        XCTAssertTrue(asSaved.waitForExistence(timeout: 5), "the share step wasn't shown")
+        XCTAssertTrue(asSaved.appears(timeout: 5), "the share step wasn't shown")
         asSaved.tap()
         revealShareElement(asking, "share.continue").tap()
         let asked = element(asking, containing: "This file includes its location.")
-        XCTAssertTrue(asked.waitForExistence(timeout: 10), "the confirmation wasn't shown after the step")
+        XCTAssertTrue(asked.appears(timeout: 10), "the confirmation wasn't shown after the step")
         XCTAssertFalse(shareElement(asking, "share.sheet.record").exists, "nothing is shared before the confirmation")
         locationButton(asking, "share.location.share", title: "Share").tap()
         checkShareSheet(asking, names: ["\(Self.randomNamePattern)\\.dng"])
@@ -243,7 +243,7 @@ extension NopeAppUITests {
         takeAPhotoAndOpenTheViewer(app)
         tapShare(app)
         let title = element(app, containing: "These files include their location.")
-        XCTAssertTrue(title.waitForExistence(timeout: 5), "the pair's confirmation wasn't shown")
+        XCTAssertTrue(title.appears(timeout: 5), "the pair's confirmation wasn't shown")
         locationButton(app, "share.location.share", title: "Share").tap()
         checkShareSheet(app, names: ["\(Self.randomNamePattern)\\.dng", "\(Self.randomNamePattern)\\.heic"])
         closeShareSheet(app)
@@ -258,7 +258,7 @@ extension NopeAppUITests {
         takeAPhotoAndOpenTheViewer(app)
         tapShare(app)
         let title = shareElement(app, "share.summary.title")
-        XCTAssertTrue(title.waitForExistence(timeout: 15), "the summary wasn't shown")
+        XCTAssertTrue(title.appears(timeout: 15), "the summary wasn't shown")
         XCTAssertEqual(title.label, "Without Optional Details")
         XCTAssertTrue(shareElement(app, "share.note").exists || element(app, containing: "keeps its own copy").exists)
 
@@ -306,7 +306,7 @@ extension NopeAppUITests {
         let app = launch("manual", extraArguments: Self.shareNothingKept + Self.whenSharing("withoutOptionalDetails"))
         takeAPhotoAndOpenTheViewer(app)
         tapShare(app)
-        XCTAssertTrue(shareElement(app, "share.summary.title").waitForExistence(timeout: 15))
+        XCTAssertTrue(shareElement(app, "share.summary.title").appears(timeout: 15))
         // Nothing optional was saved, and the photo wasn't signed: every row says so.
         let location = revealShareElement(app, "share.summary.location")
         XCTAssertTrue(self.row(location, shows: "Not in the file"), location.label)
@@ -327,13 +327,13 @@ extension NopeAppUITests {
         takeAPhotoAndOpenTheViewer(app)
         tapShare(app)
         let making = shareElement(app, "share.making")
-        XCTAssertTrue(making.waitForExistence(timeout: 5), "\"Making the copy…\" wasn't shown")
+        XCTAssertTrue(making.appears(timeout: 5), "\"Making the copy…\" wasn't shown")
         XCTAssertTrue(making.label.contains("Making the copy…"), making.label)
         XCTAssertFalse(shareElement(app, "share.continue").isEnabled, "Continue waits for the copy")
         XCTAssertTrue(shareElement(app, "share.cancel").isEnabled)
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
         // Then the summary.
-        XCTAssertTrue(shareElement(app, "share.summary.title").waitForExistence(timeout: 15))
+        XCTAssertTrue(shareElement(app, "share.summary.title").appears(timeout: 15))
         XCTAssertFalse(making.exists)
         XCTAssertTrue(revealShareElement(app, "share.continue").isEnabled)
     }
@@ -351,7 +351,7 @@ extension NopeAppUITests {
             takeAPhotoAndOpenTheViewer(app)
             tapShare(app)
             let failed = shareElement(app, "share.failed")
-            XCTAssertTrue(failed.waitForExistence(timeout: 15), "\(condition): no failure shown")
+            XCTAssertTrue(failed.appears(timeout: 15), "\(condition): no failure shown")
             XCTAssertTrue(failed.label.contains(message), "\(condition): \(failed.label)")
             // Close is the only action: no Continue, no summary.
             XCTAssertTrue(shareElement(app, "share.close").exists)
@@ -372,7 +372,7 @@ extension NopeAppUITests {
         let app = launch("manual", extraArguments: Self.detailsKept + Self.signingOn + Self.whenSharing("askEachTime"))
         takeAPhotoAndOpenTheViewer(app)
         tapShare(app)
-        XCTAssertTrue(app.navigationBars["Share a Copy"].waitForExistence(timeout: 5), "the share step wasn't shown")
+        XCTAssertTrue(app.navigationBars["Share a Copy"].appears(timeout: 5), "the share step wasn't shown")
         let without = shareElement(app, "share.step.withoutOptionalDetails")
         let asSaved = shareElement(app, "share.step.asSaved")
         XCTAssertTrue(without.exists && asSaved.exists)
@@ -394,7 +394,7 @@ extension NopeAppUITests {
         XCTAssertFalse(without.isSelected)
         XCTAssertTrue(proceed.isEnabled)
         let name = shareElement(app, "share.fileName")
-        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        XCTAssertTrue(name.appears(timeout: 5))
         XCTAssertEqual(name.label, "File name, with the date and time")
         XCTAssertEqual(name.value as? String, "\(Self.simulatedDatedName).dng, \(Self.simulatedDatedName).heic")
 
@@ -410,12 +410,12 @@ extension NopeAppUITests {
 
         // Again, with the copy: Continue makes it, the summary follows, then the sheet.
         tapShare(app)
-        XCTAssertTrue(without.waitForExistence(timeout: 5))
+        XCTAssertTrue(without.appears(timeout: 5))
         XCTAssertFalse(without.isSelected, "each share starts with neither chosen")
         without.tap()
         proceed.tap()
         let summary = shareElement(app, "share.summary.title")
-        XCTAssertTrue(summary.waitForExistence(timeout: 15))
+        XCTAssertTrue(summary.appears(timeout: 15))
         let continueAgain = revealShareElement(app, "share.continue")
         continueAgain.tap()
         checkShareSheet(app, names: ["\(Self.randomNamePattern)\\.dng", "\(Self.randomNamePattern)\\.heic"])
@@ -423,7 +423,7 @@ extension NopeAppUITests {
 
         // As Saved from the step: the saved files, straight to the sheet.
         tapShare(app)
-        XCTAssertTrue(asSaved.waitForExistence(timeout: 5))
+        XCTAssertTrue(asSaved.appears(timeout: 5))
         asSaved.tap()
         proceed.tap()
         let dated = NSRegularExpression.escapedPattern(for: Self.simulatedDatedName)
@@ -443,7 +443,7 @@ extension NopeAppUITests {
         takeAPhotoAndOpenTheViewer(app)
         tapShare(app)
         let asSaved = shareElement(app, "share.step.asSaved")
-        XCTAssertTrue(asSaved.waitForExistence(timeout: 5), "the share step wasn't shown")
+        XCTAssertTrue(asSaved.appears(timeout: 5), "the share step wasn't shown")
         settle()
         // The cover is hidden from assistive technologies, so it isn't an element: a tap where
         // the option is drawn must not reach it.
@@ -475,9 +475,9 @@ extension NopeAppUITests {
         app.activate()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
         let thumbnail = app.buttons["Last Photo"]
-        XCTAssertTrue(thumbnail.waitForExistence(timeout: 10))
+        XCTAssertTrue(thumbnail.appears(timeout: 10))
         thumbnail.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["ViewerPhoto"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["ViewerPhoto"].appears(timeout: 10))
         settle()
         let share = shareButton(app)
         XCTAssertTrue(share.exists, "Share… stays in place, dimmed")
@@ -509,7 +509,7 @@ extension NopeAppUITests {
             try audit(app, checksDynamicType: isLargest, checksContrast: !isPad)
             tapShare(app)
             let without = shareElement(app, "share.step.withoutOptionalDetails")
-            XCTAssertTrue(without.waitForExistence(timeout: 5))
+            XCTAssertTrue(without.appears(timeout: 5))
             XCTAssertTrue(without.label.contains("It has no date and no signature."), "the option isn't cut: \(without.label)")
             if arguments == Self.nightModeOn {
                 settle()
@@ -519,7 +519,7 @@ extension NopeAppUITests {
             without.tap()
             let proceed = revealShareElement(app, "share.continue")
             proceed.tap()
-            XCTAssertTrue(shareElement(app, "share.summary.title").waitForExistence(timeout: 15))
+            XCTAssertTrue(shareElement(app, "share.summary.title").appears(timeout: 15))
             let stays = revealShareElement(app, "share.summary.whatStays")
             XCTAssertTrue(stays.label.hasSuffix("The picture itself is not changed."), "the summary isn't cut: \(stays.label)")
             if arguments == Self.nightModeOn {

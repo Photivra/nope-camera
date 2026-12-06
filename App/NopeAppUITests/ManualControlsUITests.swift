@@ -47,7 +47,7 @@ extension NopeAppUITests {
     func testManualReadoutRow() throws {
         let app = launch("manual", extraArguments: Self.manualControlsOn)
         let more = app.buttons["More Manual Controls"]
-        XCTAssertTrue(more.waitForExistence(timeout: 20))
+        XCTAssertTrue(more.appears(timeout: 20))
         let frames = Self.readoutNames.map { readout(app, $0).frame }
         let picture = app.otherElements["Viewfinder"].frame
         let isOneRow = isPad || app.windows.firstMatch.frame.width >= 402
@@ -71,12 +71,12 @@ extension NopeAppUITests {
     @MainActor
     func testManualDialForEachControl() throws {
         let app = launch("manual", extraArguments: Self.manualControlsOn)
-        XCTAssertTrue(readout(app, "ISO").waitForExistence(timeout: 20))
+        XCTAssertTrue(readout(app, "ISO").appears(timeout: 20))
         for name in ["ISO", "Shutter", "Aperture", "Focus", "White Balance"] {
             let button = readout(app, name)
             button.tap()
             XCTAssertTrue(button.isSelected, "\(name) isn't shown as open")
-            XCTAssertTrue(app.buttons["Increase"].waitForExistence(timeout: 5), name)
+            XCTAssertTrue(app.buttons["Increase"].appears(timeout: 5), name)
             XCTAssertTrue(app.buttons["Decrease"].exists, name)
             XCTAssertTrue(element(app, containing: "This lens:").exists, name)
             XCTAssertLessThan(app.buttons["Increase"].frame.maxY, button.frame.minY, "\(name)'s dial isn't above the row")
@@ -119,10 +119,10 @@ extension NopeAppUITests {
     func testManualFixedApertureDial() throws {
         let app = launch("manual", extraArguments: Self.manualControlsOn)
         let ultraWide = app.buttons["Ultra Wide"]
-        XCTAssertTrue(ultraWide.waitForExistence(timeout: 20))
+        XCTAssertTrue(ultraWide.appears(timeout: 20))
         ultraWide.tap()
         readout(app, "Aperture").tap()
-        XCTAssertTrue(element(app, containing: "This lens has a fixed aperture.").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "This lens has a fixed aperture.").appears(timeout: 5))
         XCTAssertFalse(app.buttons["Increase"].exists)
         XCTAssertEqual(readout(app, "Aperture").value as? String, "Fixed, f/2.2")
         keepScreenshot("manual-aperture-fixed")
@@ -135,11 +135,11 @@ extension NopeAppUITests {
     func testManualMoreMenu() throws {
         let app = launch("manual", extraArguments: Self.manualControlsOn)
         let iso = readout(app, "ISO")
-        XCTAssertTrue(iso.waitForExistence(timeout: 20))
+        XCTAssertTrue(iso.appears(timeout: 20))
         iso.tap()
         app.buttons["Increase"].tap()
         app.buttons["More Manual Controls"].tap()
-        XCTAssertTrue(app.buttons["Pro Tools"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Pro Tools"].appears(timeout: 5))
         keepScreenshot("manual-more")
         app.buttons["All Auto"].tap()
         XCTAssertTrue(manualWaitForDisappearance(app.buttons["Increase"]))
@@ -153,7 +153,7 @@ extension NopeAppUITests {
     func testProToolsHasNoIntervalSection() throws {
         let app = launch("manual", extraArguments: Self.manualControlsOn)
         manualMenu(app, "Pro Tools")
-        XCTAssertTrue(element(app, containing: "Exposure Mode").waitForExistence(timeout: 20))
+        XCTAssertTrue(element(app, containing: "Exposure Mode").appears(timeout: 20))
         XCTAssertFalse(app.switches["Bracketing"].exists)
         XCTAssertTrue(element(app, containing: "Metering").exists)
         keepScreenshot("manual-pro-tools")
@@ -181,12 +181,12 @@ extension NopeAppUITests {
     func testManualReadoutsHideWhileASeriesRuns() throws {
         let app = launch("manual", extraArguments: Self.manualControlsOn)
         let iso = readout(app, "ISO")
-        XCTAssertTrue(iso.waitForExistence(timeout: 20))
+        XCTAssertTrue(iso.appears(timeout: 20))
         iso.tap()
-        XCTAssertTrue(app.buttons["Increase"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Increase"].appears(timeout: 5))
         app.buttons["Interval"].firstMatch.tap()
         app.buttons["Take Photo"].tap()
-        XCTAssertTrue(element(app, containing: "photos taken").waitForExistence(timeout: 20))
+        XCTAssertTrue(element(app, containing: "photos taken").appears(timeout: 20))
         XCTAssertFalse(iso.exists, "the readouts stay while the series runs")
         XCTAssertFalse(app.buttons["Increase"].exists, "the dial stays while the series runs")
         XCTAssertFalse(app.buttons["More Manual Controls"].exists)
@@ -195,7 +195,7 @@ extension NopeAppUITests {
         let brighten = app.buttons["Brighten Screen"]
         if brighten.exists { brighten.tap() }
         app.buttons["Stop"].firstMatch.tap()
-        XCTAssertTrue(readout(app, "ISO").waitForExistence(timeout: 10), "the readouts didn't come back")
+        XCTAssertTrue(readout(app, "ISO").appears(timeout: 10), "the readouts didn't come back")
     }
 
     /// Night mode: the row and the open dial in red on black.
@@ -203,13 +203,13 @@ extension NopeAppUITests {
     func testManualControlsNightMode() throws {
         let app = launch("manual", extraArguments: Self.manualControlsOn + Self.manualNightMode)
         let iso = readout(app, "ISO")
-        XCTAssertTrue(iso.waitForExistence(timeout: 20))
+        XCTAssertTrue(iso.appears(timeout: 20))
         iso.tap()
         app.buttons["Increase"].tap()
         keepScreenshot("manual-night")
         try audit(app)
         readout(app, "White Balance").tap()
-        XCTAssertTrue(app.buttons["Presets"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Presets"].appears(timeout: 5))
         try audit(app)
     }
 
@@ -218,11 +218,11 @@ extension NopeAppUITests {
     func testManualControlsDialRightToLeft() throws {
         let app = launch("manual", extraArguments: Self.manualControlsOn + Self.rightToLeft)
         let iso = readout(app, "ISO")
-        XCTAssertTrue(iso.waitForExistence(timeout: 20))
+        XCTAssertTrue(iso.appears(timeout: 20))
         let compensation = readout(app, "Exposure Compensation")
         XCTAssertGreaterThan(compensation.frame.minX, iso.frame.minX, "the row isn't mirrored")
         iso.tap()
-        XCTAssertTrue(app.buttons["Increase"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Increase"].appears(timeout: 5))
         keepScreenshot("manual-rtl")
         try audit(app)
     }
@@ -233,7 +233,7 @@ extension NopeAppUITests {
     func testManualReadoutListAtTheLargestTextSize() throws {
         let app = launch("manual", extraArguments: Self.manualControlsOn + Self.largestTextSize)
         let more = app.buttons["More Manual Controls"]
-        XCTAssertTrue(more.waitForExistence(timeout: 20))
+        XCTAssertTrue(more.appears(timeout: 20))
         XCTAssertTrue(app.steppers.firstMatch.exists || app.buttons["ISO"].exists)
         XCTAssertTrue(element(app, containing: "White Balance").exists)
         keepScreenshot("manual-largest")
@@ -247,14 +247,14 @@ extension NopeAppUITests {
         guard !isPad else { throw XCTSkip("An iPad window rotates for real; testManualReadoutRow covers it.") }
         let app = launch("manual", extraArguments: Self.manualControlsOn)
         let iso = readout(app, "ISO")
-        XCTAssertTrue(iso.waitForExistence(timeout: 20))
+        XCTAssertTrue(iso.appears(timeout: 20))
         try turnSideways(app)
         defer { XCUIDevice.shared.orientation = .portrait }
         // Turned a quarter, the row runs down the screen, one readout above the next.
         let compensation = readout(app, "Exposure Compensation").frame
         XCTAssertEqual(compensation.midX, iso.frame.midX, accuracy: 2, "the row didn't turn as one block")
         iso.tap()
-        XCTAssertTrue(app.buttons["Increase"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Increase"].appears(timeout: 5))
         keepScreenshot("manual-sideways")
         // Text drawn a quarter turn is measured unturned by the audit (see isTurnedTextFinding in
         // NopeAppUITests.swift); those findings are skipped here.

@@ -51,11 +51,11 @@ extension NopeAppUITests {
     @MainActor
     func testCleanViewHidesTheStatusBarAndThePictureStays() throws {
         let app = launch("manual")
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
         XCTAssertTrue(statusBar(isShown: true), "the status bar isn't shown with the controls")
         let before = pictureFrame(app)
         quickControl(app, "Hide Controls")
-        XCTAssertTrue(app.buttons["Show Controls"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Show Controls"].appears(timeout: 10))
         XCTAssertTrue(statusBar(isShown: false), "the status bar is still shown in clean view")
         XCTAssertEqual(pictureFrame(app), before, "the picture moved when the bar hid")
         try audit(app)
@@ -69,7 +69,7 @@ extension NopeAppUITests {
     @MainActor
     func testStartInCleanViewOpensWithoutTheStatusBar() throws {
         let app = launch("manual", extraArguments: ["-NopeSettings.startsInCleanView", "YES"])
-        XCTAssertTrue(app.buttons["Show Controls"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Show Controls"].appears(timeout: 20))
         XCTAssertTrue(statusBar(isShown: false), "the status bar is shown in clean view")
         let clean = pictureFrame(app)
         app.buttons["Show Controls"].tap()
@@ -84,13 +84,13 @@ extension NopeAppUITests {
     func testWarningStaysWhenTheStatusBarHides() throws {
         let app = launch("manual", extraArguments: ["-NopeSimulatedDeviceStatus", "lowBattery"])
         let warning = app.buttons["Battery Low"]
-        XCTAssertTrue(warning.waitForExistence(timeout: 20))
+        XCTAssertTrue(warning.appears(timeout: 20))
         settle()
         let picture = pictureFrame(app)
         let before = warning.frame
         XCTAssertGreaterThanOrEqual(before.minY, picture.minY)
         quickControl(app, "Hide Controls")
-        XCTAssertTrue(app.buttons["Show Controls"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Show Controls"].appears(timeout: 10))
         XCTAssertTrue(statusBar(isShown: false))
         settle()
         XCTAssertTrue(warning.exists, "the warning shows in clean view")
@@ -114,7 +114,7 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Settings"].exists, "Settings closed")
         XCTAssertTrue(statusBar(isShown: false), "the status bar shows over clean view with Settings open")
         app.buttons["Done"].tap()
-        XCTAssertTrue(app.buttons["Show Controls"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Show Controls"].appears(timeout: 10))
         XCTAssertTrue(statusBar(isShown: false))
     }
 
@@ -124,7 +124,7 @@ extension NopeAppUITests {
     func testTurnedIPadInCleanViewMatchesAFreshLaunch() throws {
         guard isPad else { throw XCTSkip("The iPhone's camera stays upright; the window doesn't turn.") }
         let app = launch("manual", extraArguments: ["-NopeSettings.startsInCleanView", "YES"])
-        XCTAssertTrue(app.buttons["Show Controls"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Show Controls"].appears(timeout: 20))
         rotate(app, to: .landscapeLeft)
         XCTAssertTrue(statusBar(isShown: false))
         let turned = pictureFrame(app)
@@ -132,7 +132,7 @@ extension NopeAppUITests {
         _ = app.wait(for: .notRunning, timeout: 30)
 
         let fresh = launch("manual")
-        XCTAssertTrue(fresh.buttons["Take Photo"].waitForExistence(timeout: 20))
+        XCTAssertTrue(fresh.buttons["Take Photo"].appears(timeout: 20))
         XCTAssertGreaterThan(fresh.windows.firstMatch.frame.width, fresh.windows.firstMatch.frame.height, "not launched turned")
         XCTAssertEqual(pictureFrame(fresh), turned, "the turned clean view's picture isn't where a fresh launch puts it")
     }
@@ -146,7 +146,7 @@ extension NopeAppUITests {
     func testNightModeShowsItsOwnTimeAndBattery() throws {
         let app = launch("manual", extraArguments: Self.simulatedClock + ["-NopeSimulatedDeviceStatus", "lowBattery"])
         let warning = app.buttons["Battery Low"]
-        XCTAssertTrue(warning.waitForExistence(timeout: 20))
+        XCTAssertTrue(warning.appears(timeout: 20))
         XCTAssertTrue(statusBar(isShown: true))
         XCTAssertFalse(nightStatus(app).exists, "the indicator shows without Night Mode")
         let picture = pictureFrame(app)
@@ -154,7 +154,7 @@ extension NopeAppUITests {
         quickControl(app, "Night Mode")
         closeTray(app)
         let indicator = nightStatus(app)
-        XCTAssertTrue(indicator.waitForExistence(timeout: 5))
+        XCTAssertTrue(indicator.appears(timeout: 5))
         XCTAssertTrue(statusBar(isShown: false), "the status bar shows in Night Mode")
         XCTAssertEqual(plainSpaces(indicator.label), "10:42 PM, battery 5 percent")
         XCTAssertEqual(pictureFrame(app), picture, "the picture moved")
@@ -182,7 +182,7 @@ extension NopeAppUITests {
         for (arguments, label) in cases {
             let app = launch("manual", extraArguments: Self.nightModeOn + Self.simulatedClock + arguments)
             let indicator = nightStatus(app)
-            XCTAssertTrue(indicator.waitForExistence(timeout: 20), label)
+            XCTAssertTrue(indicator.appears(timeout: 20), label)
             XCTAssertEqual(plainSpaces(indicator.label), label)
             XCTAssertTrue(statusBar(isShown: false), label)
             app.terminate()
@@ -197,7 +197,7 @@ extension NopeAppUITests {
             "manual", extraArguments: Self.nightModeOn + Self.simulatedClock + ["-NopeSimulatedDeviceStatus", "battery80Charging"]
                 + Self.largestTextSize)
         let indicator = nightStatus(app)
-        XCTAssertTrue(indicator.waitForExistence(timeout: 20))
+        XCTAssertTrue(indicator.appears(timeout: 20))
         settle()
         assertInsideTheTopBand(app, indicator)
         XCTAssertEqual(nonRedPixels(app, inside: indicator.frame), 0)
@@ -212,7 +212,7 @@ extension NopeAppUITests {
             "manual", extraArguments: Self.nightModeOn + Self.simulatedClock + ["-NopeSimulatedDeviceStatus", "batteryUnknown"]
                 + Self.rightToLeft)
         let indicator = nightStatus(app)
-        XCTAssertTrue(indicator.waitForExistence(timeout: 20))
+        XCTAssertTrue(indicator.appears(timeout: 20))
         settle()
         assertInsideTheTopBand(app, indicator)
         let frame = indicator.frame
@@ -228,9 +228,9 @@ extension NopeAppUITests {
     func testNightStatusStaysInCleanViewAndUnderSettings() throws {
         let app = launch("manual", extraArguments: Self.nightModeOn + Self.simulatedClock + ["-NopeSimulatedDeviceStatus", "battery45"])
         let indicator = nightStatus(app)
-        XCTAssertTrue(indicator.waitForExistence(timeout: 20))
+        XCTAssertTrue(indicator.appears(timeout: 20))
         quickControl(app, "Hide Controls")
-        XCTAssertTrue(app.buttons["Show Controls"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Show Controls"].appears(timeout: 10))
         XCTAssertTrue(indicator.exists, "the indicator is gone in clean view")
         XCTAssertTrue(statusBar(isShown: false))
         try audit(app)
@@ -256,7 +256,7 @@ extension NopeAppUITests {
         guard isPad else { throw XCTSkip("The iPhone's camera stays upright; the window doesn't turn.") }
         let arguments = Self.nightModeOn + Self.simulatedClock + ["-NopeSimulatedDeviceStatus", "battery45"]
         let app = launch("manual", extraArguments: arguments)
-        XCTAssertTrue(nightStatus(app).waitForExistence(timeout: 20))
+        XCTAssertTrue(nightStatus(app).appears(timeout: 20))
         XCTAssertTrue(statusBar(isShown: false))
         settle()
         let bar = springboard.statusBars.firstMatch
@@ -286,7 +286,7 @@ extension NopeAppUITests {
         _ = app.wait(for: .notRunning, timeout: 30)
 
         let fresh = launch("manual", extraArguments: arguments)
-        XCTAssertTrue(nightStatus(fresh).waitForExistence(timeout: 20))
+        XCTAssertTrue(nightStatus(fresh).appears(timeout: 20))
         XCTAssertTrue(statusBar(isShown: false))
         XCTAssertGreaterThan(fresh.windows.firstMatch.frame.width, fresh.windows.firstMatch.frame.height, "not launched turned")
         XCTAssertEqual(pictureFrame(fresh), turned, "the turned Night Mode picture isn't where a fresh launch puts it")
@@ -322,7 +322,7 @@ extension NopeAppUITests {
         guard isPad else { throw XCTSkip("Settings is a sheet on iPhone, not a popover beside the camera.") }
         let app = launch("noRAW")
         let shutter = app.buttons["Take Photo"]
-        XCTAssertTrue(shutter.waitForExistence(timeout: 20))
+        XCTAssertTrue(shutter.appears(timeout: 20))
         let picture = pictureFrame(app)
         let shutterFrame = shutter.frame
         let layout = cameraLayout(app)
@@ -343,7 +343,7 @@ extension NopeAppUITests {
         row.switches.firstMatch.tap()
         XCTAssertEqual(row.value as? String, "0", "the tap after the audit missed the switch")
         app.buttons["Done"].tap()
-        XCTAssertTrue(shutter.waitForExistence(timeout: 10))
+        XCTAssertTrue(shutter.appears(timeout: 10))
         XCTAssertEqual(cameraLayout(app), layout, "the camera changed its layout behind Settings")
         XCTAssertEqual(pictureFrame(app), picture, "the camera's layout changed")
         XCTAssertEqual(shutter.frame, shutterFrame, "the camera's layout changed")
