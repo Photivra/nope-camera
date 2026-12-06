@@ -51,8 +51,7 @@ public struct ManualTopicID: RawRepresentable, Hashable, Comparable, Codable, Se
 /// A topic names the screens its "?" or Learn More serves in its header (`screens:
 /// screen.comparison`). This is a fixed list: `scripts/manual_tool.py` reads its cases from this
 /// file, so a topic can't name a screen that isn't here, and `ManualCoverageTests` fails when a
-/// case is claimed by no topic. A screen that a later group adds (the share step and summary of
-/// issue #132, the Lock Screen notice of issue #134) is added here with that screen.
+/// case is claimed by no topic. A screen that a later group adds is added here with that screen.
 public enum HelpScreen: String, CaseIterable, Sendable {
     /// The Every Tag page of What's in This Photo.
     case everyTag = "screen.everyTag"
@@ -65,6 +64,15 @@ public enum HelpScreen: String, CaseIterable, Sendable {
 
     /// The explanation a warning chip opens.
     case warning = "screen.warning"
+
+    /// The step of Share… with the two options, while When Sharing is Ask Each Time (issue #132).
+    case shareStep = "screen.shareStep"
+
+    /// The summary of Share…'s copy without optional details (issue #132).
+    case shareSummary = "screen.shareSummary"
+
+    /// The notice in Settings while the Lock Screen camera hasn't received a change (issue #134).
+    case lockScreenNotice = "screen.lockScreenNotice"
 
     /// The last page of How to Use nope., whose link opens Help's home page, not a topic.
     case guideLastPage = "screen.guideLastPage"
