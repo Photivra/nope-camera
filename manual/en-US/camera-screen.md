@@ -35,8 +35,8 @@ See [Switch lenses and cameras](topic:lenses).
 ## The drive strip {#drive}
 
 What the shutter does: **{ui:Drive strip: Single}**, **{ui:Drive strip: Timer}**,
-**{ui:Burst}**, **{ui:Drive strip: Interval}**, and, where the camera allows them,
-**{ui:Drive strip: Bracket}** and **{ui:Astro}**. When the words don't fit, the row
+**{ui:Burst}**, **{ui:Drive strip: Interval}**, and, where the camera allows it,
+**{ui:Drive strip: Bracket}**. [Astro](topic:astro) is a switch inside Interval. When the words don't fit, the row
 scrolls sideways. To show fewer, see [Shooting Modes](topic:shooting-modes).
 
 ## The shutter row {#shutter}
