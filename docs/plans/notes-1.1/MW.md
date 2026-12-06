@@ -258,3 +258,37 @@ CV, CP part 1, R and SE). Every topic below is checked against the merged code a
 - Zero shutter lag (CP part 1): two sentences in `unprocessed`, in the CHANGELOG's terms
   ("where iOS supports it"); whether iOS offers it for Bayer RAW is device check 39.
 - Left out: the guide's Q page (it names T2's Appearance tile).
+
+## Review of the third batch (2026-12-05)
+
+Reviewed with `int-1.1.0` at 69544d54 merged (group O), each changed topic against the code.
+
+### Group O's viewer, now written
+
+- `night-mode`: the time and battery show in the Last Photo viewer too (`SystemBarsRule`,
+  `.viewer`); the bolt is for a device that is plugged in (`NightStatus.isCharging`).
+- `last-photo`: Close is where Last Photo was (not in the scrolling layout); the swipe down is
+  also off at the largest text sizes; "Photos couldn't be opened." in the viewer and on the
+  camera, and when it goes (`PhotosOpenStatus`).
+- `ipad`: the viewer's buttons and text hide while What's in This Photo is open over it in a
+  regular-width window (#140).
+- The line of string 106 above the viewer's buttons: `share-a-copy` names no place for it, so
+  nothing changes.
+
+### Found and fixed
+
+- `share-a-copy` said only bracket frames can't be shared. The model holds files for sharing
+  only on the single-photo path (`CameraModel.holdSavedFiles` has one caller), so burst, bracket,
+  focus bracket, Astro and Compare photos show string 106. The topic names them.
+- `take-a-photo` said two of the guide's pages link to their settings; four do (`GuidePage.link`).
+  It now says "some", with the same two examples. "The largest photo sizes" is "the larger photo
+  sizes" (the limit is lower above 12 MP, `SaveQueue`).
+- `light-meter`: at a match the number is 0 and the marker is teal, not the number.
+- `lock-screen-settings`: the title says "hasn't received", the notice's own word. The last
+  note said "your earlier settings" also when the notice says first-launch settings.
+
+### For the integrator
+
+- **Group G or the integrator:** should burst and Astro photos be held for Share… as single
+  photos are? G's notes name only bracket frames as not held. If they become shareable,
+  `share-a-copy`'s line changes with it.

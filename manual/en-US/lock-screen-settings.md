@@ -1,6 +1,6 @@
 ---
 id: lock-screen-settings
-title: When the Lock Screen camera hasn't got a changed setting
+title: When the Lock Screen camera hasn't received a changed setting
 summary: What the notice at the top of Settings means, what Try Again does, and which settings the Lock Screen camera uses meanwhile.
 kind: problem
 keywords: lock screen, lock screen camera, settings not applied, notice, try again, settings copy, warning
@@ -36,7 +36,7 @@ The app also tries again when you come back to it, and with your next change.
 
 ## Good to know {#notes}
 
-- Until the notice goes, the Lock Screen camera uses your earlier settings, such as which
-  details each photo holds.
+- Until the notice goes, the Lock Screen camera uses the settings the notice names, also for
+  which details each photo holds.
 - Its first-launch settings remove every optional detail and leave signing off.
 - The Lock Screen camera itself shows nothing about this.

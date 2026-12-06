@@ -29,15 +29,15 @@ do so only while the camera is running and the compare view is closed.
 
 ## The short guide {#guide}
 
-[How to Use nope.](settings:settings.howToUse) is a short tour of the camera. Two of its
-pages link to their settings: [Start in Clean View](topic:clean-view#start) and
+[How to Use nope.](settings:settings.howToUse) is a short tour of the camera. Some of its
+pages link into Settings, such as [Start in Clean View](topic:clean-view#start) and
 [Shooting Modes](topic:shooting-modes).
 
 ## Good to know {#notes}
 
 - The picture dims for a moment as the camera takes a photo, except in a burst.
 - You can take the next photo while earlier ones save, up to a limit that is lower at the
-  largest photo sizes. From two, the ring shows how many are saving. A photo that is saving
+  larger photo sizes. From two, the ring shows how many are saving. A photo that is saving
   can't be opened.
 - Before your first photo since the app opened, **{ui:Open Photos}** is beside the shutter.
   It opens the Photos app.

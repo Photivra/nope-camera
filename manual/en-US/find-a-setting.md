@@ -35,6 +35,6 @@ often use for it, such as "torch" for {ui:Light} or "timer" for {ui:Self-Timer}.
 - Case and accents don't matter.
 - A setting this device doesn't offer is not listed.
 - A notice at the top of Settings can say that the Lock Screen camera hasn't received a
-  change. See [When the Lock Screen camera hasn't got a changed setting](topic:lock-screen-settings).
+  change. See [When the Lock Screen camera hasn't received a changed setting](topic:lock-screen-settings).
 - In Night Mode the search field is red, like the rest of Settings. See
   [Night Mode](topic:night-mode).

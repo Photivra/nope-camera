@@ -71,7 +71,7 @@
   },
   "night-status": {
     "state": "shipped",
-    "decides": "Issue 176 (group Z): Night Mode's own time and battery, on the camera",
+    "decides": "Issue 176 (group Z): Night Mode's own time and battery, on the camera and in the Last Photo viewer (group O)",
     "covers": "the time and battery part of night-mode"
   }
 }

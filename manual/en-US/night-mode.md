@@ -9,7 +9,7 @@ settings: settings.nightMode, settings.redViewfinder, settings.keepNightModeAfte
 controls: q.night
 since: 1.0.0
 related: astro, keep-screen-on, flash-and-light, open-the-camera
-tests: LightAndNightModeUITests, SystemBarsUITests/testNightModeShowsItsOwnTimeAndBattery, NightStatusTests, NightModeViewfinderTests, QuickMenuUITests/testQuickMenuNightMode, AstroNightModeUITests, AstroNightModeTests
+tests: LightAndNightModeUITests, SystemBarsUITests/testNightModeShowsItsOwnTimeAndBattery, PhotoViewerUITests/testViewerNightModeHidesTheStatusBarAndShowsTheNightStatus, NightStatusTests, NightModeViewfinderTests, QuickMenuUITests/testQuickMenuNightMode, AstroNightModeUITests, AstroNightModeTests
 ---
 
 In Night Mode every screen of the app is red on black: the camera, Q, Settings and the
@@ -43,10 +43,10 @@ you turned on yourself stays on.
 
 ## The time and battery {#time}
 
-On the camera, Night Mode hides the status bar and shows the app's own time and battery in
-red: the time in your 12- or 24-hour format, and the battery's level in steps of 5%, with a
-bolt while it charges. Where the battery level can't be read, only the time shows. They stay
-in clean view and under Settings.
+On the camera and in the Last Photo viewer, Night Mode hides the status bar and shows its
+own time and battery in red: the time, and the battery level in steps of 5%, with a bolt
+while plugged in. Where the battery level can't be read, only the time shows.
+They stay in clean view and with Settings open.
 
 ## Good to know {#notes}
 

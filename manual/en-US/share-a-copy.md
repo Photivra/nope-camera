@@ -30,7 +30,7 @@ tests: ShareCopyTests, ShareCopyUITests, WhenSharingUITests, DetailFreeCopyTests
 - **{ui:As Saved}**, the default: {ui:Every detail in the file, and its signature.} When the
   file holds its location, the app asks first: {ui:This file includes its location.}
 - **{ui:Without Optional Details}**: {ui:A copy with the optional details removed. It has no date and no signature.}
-- **{ui:Ask Each Time}**: choose each time.
+- **{ui:Ask Each Time}**.
 
 ## The copy without optional details {#copy}
 
@@ -43,7 +43,7 @@ tests: ShareCopyTests, ShareCopyUITests, WhenSharingUITests, DetailFreeCopyTests
 ## Good to know {#notes}
 
 - {ui:The app or place you send it to keeps its own copy. The photo in Photos is not changed.}
-- Share… works for your newest photos while the app stays open in front. Otherwise the
+- Share… works for your newest photos while the app stays in front. Otherwise the
   viewer says: {ui:nope. no longer holds this photo's file. Share it from Photos; When Sharing does not apply there.}
-- Bracket frames can't be shared here, and the Lock Screen camera has no Share….
+- Burst, bracket, Astro and Compare photos can't be shared here, and the Lock Screen camera has no Share….
 - Presets don't hold it. **{ui:Factory Defaults}** sets As Saved.
