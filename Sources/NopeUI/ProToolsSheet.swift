@@ -119,18 +119,21 @@ struct ProToolsSheet: View {
         .accessibilityIdentifier("lightMeterRow")
     }
 
-    /// The AE-L and AF-L switches.
+    /// The AE-L and AF-L switches. A switch the lens can't lock now is disabled, with its name in
+    /// the disabled color (``SwiftUICore/View/nopeRowLabel(enabledStyle:)``; issue #142).
     private var locksSection: some View {
         Section {
             if manual.capabilities.supportsExposureLock {
                 Toggle(isOn: Binding(get: { manual.settings.exposureLocked }, set: { send(.setExposureLock($0)) })) {
                     Text("Exposure Lock (AE-L)", bundle: .module, comment: "Switch that locks auto exposure. AE-L is the usual camera abbreviation.")
+                        .nopeRowLabel()
                 }
                 .disabled(!manual.canLockExposure && !manual.settings.exposureLocked)
             }
             if manual.capabilities.supportsFocusLock {
                 Toggle(isOn: Binding(get: { manual.settings.focusLocked }, set: { send(.setFocusLock($0)) })) {
                     Text("Focus Lock (AF-L)", bundle: .module, comment: "Switch that locks autofocus. AF-L is the usual camera abbreviation.")
+                        .nopeRowLabel()
                 }
                 .disabled(!manual.canLockFocus && !manual.settings.focusLocked)
             }

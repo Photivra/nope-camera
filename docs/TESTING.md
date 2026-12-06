@@ -822,12 +822,11 @@ other finding fails the test:
     before a release reads the Dim After and Live Activity rows at the largest text size;
   - a contrast finding on a disabled control (the RAW row while it is the only format, the
     button gallery's disabled states, a lens button's "No RAW" caption while the self-timer
-    counts down, at the tokens' 40% opacity): WCAG 2.2, 1.4.3, exempts inactive user interface
-    components from the contrast minimum. Every audit helper applies it, the scrolling layout's
-    `auditScrollingScreen` too (owner, 2026-11-22: it lacked the rule, and
-    `testSelfTimerAtTheLargestTextSizeAndRightToLeft` failed on the iPad at 2.96:1 measured);
-    an enabled control is never exempt (`MeasuredContrastTests`). Whether to keep this exemption
-    is issue #142 (1.1.0);
+    counts down), only when the control, measured from a screenshot of its frame, is at or
+    above the floor of a disabled control, 3:1 (issue #142, decision 51; "Contrast findings set
+    aside by measurement" below). Until 1.1.0 every audit helper dropped these findings without
+    measuring, at the tokens' 40% opacity; that exemption is gone, and a disabled control below
+    3:1 fails the audit like an enabled one (`MeasuredContrastTests`);
   - in the scrolling camera layout, a contrast finding on a row partly under the pinned Q and
     shutter row (it runs from above the pinned row into it): the audit measures the part the
     pinned row covers. The pinned row's own buttons, and every row wholly above it, are checked;
@@ -1996,6 +1995,13 @@ only when the measured ratio is **7:1 or more**, WCAG 2.2's enhanced level for t
 finding measured below 7:1, one on an element that isn't wholly in the window, one with no
 element, and every finding of another type go on to the test's own rules as before, so text that
 is really low in contrast still fails.
+
+A finding on a control that isn't enabled is set aside at **3:1 or more** instead, the floor of
+a disabled control's text and symbols (issue #142, decision 51; docs/design/tokens.md, "Disabled
+controls"): the audit reports text under 4.5:1, and a disabled control is drawn between the two
+on purpose. Below 3:1 the finding is kept and fails. The floor with Increase Contrast, 4.5:1
+outside Night Mode, isn't applied here, because the UI tests can't turn that setting on;
+`DisabledContrastUITests` measures that look in the button gallery.
 
 Each finding set aside is written to the test log as "Contrast finding set aside", with the
 finding, the element's label, identifier and frame, the measured ratio and the iOS version, and
