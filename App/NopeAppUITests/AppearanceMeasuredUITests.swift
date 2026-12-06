@@ -287,13 +287,21 @@ extension NopeAppUITests {
         let order = shownQuickTiles(app)
         XCTAssertEqual(order.last, "appearance")
         let frames = order.map { quickTile(app, $0).frame }
-        let buttons = app.buttons.count
+        settle()
+        let names: () -> [String] = {
+            app.buttons.allElementsBoundByIndex.map { $0.identifier.isEmpty ? $0.label : $0.identifier }.sorted()
+        }
+        let buttons = names()
         // A switch tile and the two button tiles of the last row (a menu tile opens its menu
         // when it is held, as any menu does).
-        for id in ["grid", "presets", "appearance"] {
+        let level = quickTile(app, "level").value as? String
+        for id in ["level", "presets", "appearance"] {
             let tile = quickTile(app, id)
-            let target = quickTile(app, id == "grid" ? "level" : "grid")
-            // Held, then dragged onto another tile and let go there: no action, nothing moved.
+            // The tile farthest away: a touch let go just outside the tile it began on is still a tap.
+            let from = tile.frame
+            let farthest = zip(order, frames).max { abs($0.1.midX - from.midX) + abs($0.1.midY - from.midY) < abs($1.1.midX - from.midX) + abs($1.1.midY - from.midY) }
+            let target = quickTile(app, try XCTUnwrap(farthest).0)
+            // Held, then dragged onto that tile and let go there: no action, nothing moved.
             tile.press(forDuration: 1.2, thenDragTo: target)
             XCTAssertTrue(panel.exists, "a drag of \(id) closed Q")
             XCTAssertFalse(app.navigationBars.firstMatch.exists, "a drag of \(id) opened a sheet")
@@ -308,8 +316,9 @@ extension NopeAppUITests {
             XCTAssertFalse(app.navigationBars.firstMatch.exists, "a swipe on \(id) opened a sheet")
             XCTAssertEqual(shownQuickTiles(app), order, "after \(id) was dragged and swiped")
             XCTAssertEqual(order.map { quickTile(app, $0).frame }, frames, "after \(id) was dragged and swiped")
-            XCTAssertEqual(app.buttons.count, buttons, "a button appeared after \(id) was held, dragged or swiped")
+            XCTAssertEqual(names(), buttons, "the buttons changed after \(id) was held, dragged or swiped")
             XCTAssertEqual(app.menuItems.count, 0)
+            XCTAssertEqual(quickTile(app, "level").value as? String, level, "Level changed after \(id) was dragged and swiped")
         }
     }
 }

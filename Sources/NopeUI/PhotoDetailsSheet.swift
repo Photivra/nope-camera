@@ -177,7 +177,7 @@ struct PhotoDetailsPhotosNotOpenedLine: View {
     var body: some View {
         SymbolLine(
             text: Text(verbatim: PhotosNotOpenedMessage.text), symbol: "exclamationmark.triangle.fill",
-            style: AnyShapeStyle(CameraStyle.warning))
+            style: AnyShapeStyle(CameraStyle.warning), isWarning: true)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("PhotoDetails.photosNotOpened")
     }
