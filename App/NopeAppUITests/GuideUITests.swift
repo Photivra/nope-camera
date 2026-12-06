@@ -24,6 +24,10 @@ extension NopeAppUITests {
     /// The index of Hide the Controls in ``guideTitles`` (issue #174): page 5.
     static let hideControlsPage = 4
 
+    /// The index of the drive modes page in ``guideTitles``: page 7, which links to Settings ›
+    /// Shooting Modes (issue #172).
+    static let driveModesPage = 6
+
     /// Whether an audit issue is the text drawn in a guide page's picture: the camera's own
     /// controls (the drive words, Auto, a lens's magnification), shown as decoration and hidden
     /// from VoiceOver by design (`docs/design/finish-1.0.md`, 2.2), so the audit finds text with
@@ -159,7 +163,7 @@ extension NopeAppUITests {
             XCTAssertEqual(number.label, "Page")
             XCTAssertEqual(number.value as? String, "\(index + 1) of 8")
             XCTAssertEqual(
-                app.buttons["guide.link"].exists, [1, 2, Self.hideControlsPage].contains(index), "page \(index + 1)'s link")
+                app.buttons["guide.link"].exists, [1, 2, Self.hideControlsPage, Self.driveModesPage].contains(index), "page \(index + 1)'s link")
             keepGuideScreenshot(app, "guide-page-\(index + 1)")
             try audit(app)
             if index < Self.guideTitles.count - 1 {
@@ -216,6 +220,24 @@ extension NopeAppUITests {
         XCTAssertTrue(guideTitle(app, is: Self.guideTitles[2]))
         app.buttons["guide.link"].tap()
         XCTAssertTrue(app.navigationBars["Details in Each Photo"].waitForExistence(timeout: 10), "the link didn't open Details in Each Photo")
+        // The drive modes page, 7 of 8, links to Settings › Shooting Modes (issue #172).
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        settingsElement(app, "settings.howToUse").tap()
+        XCTAssertTrue(guideTitle(app, is: Self.guideTitles[0]))
+        for _ in 0..<Self.driveModesPage {
+            let next = app.buttons["guide.next"]
+            scrollUntilHittable(app, next)
+            next.tap()
+        }
+        XCTAssertTrue(guideTitle(app, is: Self.guideTitles[Self.driveModesPage]))
+        XCTAssertEqual(app.staticTexts["guide.pageNumber"].value as? String, "7 of 8")
+        let modes = app.buttons["guide.link"]
+        XCTAssertTrue(modes.label.hasPrefix("Shooting Modes"), modes.label)
+        scrollUntilHittable(app, modes)
+        modes.tap()
+        XCTAssertTrue(guideIsClosed(app), "the link didn't close the guide")
+        XCTAssertTrue(app.navigationBars["Shooting Modes"].waitForExistence(timeout: 10), "the link didn't open Shooting Modes")
     }
 
     @MainActor

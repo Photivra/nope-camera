@@ -47,7 +47,7 @@ enum DimAfterText {
 /// 2 Minutes (the default), 5 Minutes or Never, with its note under it and, with Never, what
 /// Never costs. Always shown and usable where Keep Screen On is offered, whether the switch is on
 /// or off, so no row appears or disappears when a switch changes. VoiceOver reads the note with
-/// the row.
+/// the row. Laid out by the one rule of Settings rows (``SettingsMenuRow``, issue #173).
 struct DimAfterSettingRow: View {
     /// The settings.
     let settings: NopeSettings
@@ -61,25 +61,10 @@ struct DimAfterSettingRow: View {
 
     /// The menu with its label and note.
     var body: some View {
-        Picker(selection: Binding(get: { settings.dimAfter }, set: { settings.setDimAfter($0) })) {
-            ForEach(DimAfter.allCases, id: \.self) { choice in
-                DimAfterText.name(choice).tag(choice)
-            }
-        } label: {
-            VStack(alignment: .leading, spacing: NopeSpace.xxs) {
-                Text(SettingsText.dimAfter)
-                Group {
-                    DimAfterText.note
-                    if settings.dimAfter == .never {
-                        DimAfterText.neverNote
-                    }
-                }
-                .font(.footnote)
-                .foregroundStyle(CameraStyle.secondaryText)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-        }
-        .pickerStyle(.menu)
-        .settingsContainerRow(.dimAfter)
+        SettingsMenuRow(
+            title: Text(SettingsText.dimAfter),
+            selection: Binding(get: { settings.dimAfter }, set: { settings.setDimAfter($0) }), choices: DimAfter.allCases,
+            details: settings.dimAfter == .never ? [DimAfterText.note, DimAfterText.neverNote] : [DimAfterText.note],
+            id: .dimAfter, name: DimAfterText.name)
     }
 }

@@ -3525,8 +3525,7 @@ case countReached
 
 The burst took the number of frames asked for: a Siri or Shortcuts request's count (issue
 #62), fewer than ``DriveModel/maximumBurstFrames``, which Siri reports, so an interface
-needn't announce it; or a Burst Limit's count (``BurstStart/limited``, issue #121), also
-50, which an interface shows as "10 of 10 photos saved".
+needn't announce it.
 
 ## `BurstEnd/failed`
 
@@ -3568,118 +3567,6 @@ case storageFull
 
 The next frame wouldn't fit in the device's free storage (issue #44).
 
-## `BurstLimit`
-
-public, declared in `Sources/NopeCore/BurstLimit.swift`
-
-```swift
-enum BurstLimit
-```
-
-How many photos one press takes in Burst (Burst Limit, issue #121,
-`docs/design/finish-1.0.md`, section 5): Off, the default, or 3, 5, 10, 20 or 50.
-
-With the limit Off, a tap takes one photo and holding takes photos until the shutter comes
-up, as before the setting existed. With a limit, a tap or a hold of the shutter (on screen or
-a hardware button), assistive activation and Start Burst start a burst that runs to the count
-even after the finger lifts (``BurstStart/limited``), and a second press stops it after the
-photo being taken (owner decisions, 2026-11-21). Every photo taken is saved; low storage and
-the camera stopping still end it early.
-
-An interface sends the setting with ``DriveIntent/setBurstLimit(_:)`` when the camera screen
-appears and whenever it changes; ``DriveModel/burstLimit`` holds it, and the burst's progress
-and result carry the count (``BurstProgress/limit``, ``BurstResult/limit``).
-
-What the setting doesn't change:
-- Siri and Shortcuts keep their own photo count (``PhotoShortcut/count``).
-- The Apple Watch shutter stays as it is (owner decision 9). Today it takes one photo in
-  Burst: `WatchCommandServer` sends ``PhotoShortcut`` with a count of 1, which takes a single
-  photo, or the exposure bracket on in the manual controls, whatever the drive mode.
-- Drive mode still starts in Single at every launch.
-
-Stored by its raw value, which never changes once released (``NopeSettings/burstLimit``).
-
-## `BurstLimit/fifty`
-
-public, declared in `Sources/NopeCore/BurstLimit.swift`
-
-```swift
-case fifty
-```
-
-50 photos a press, the most a burst takes (``DriveModel/maximumBurstFrames``).
-
-## `BurstLimit/five`
-
-public, declared in `Sources/NopeCore/BurstLimit.swift`
-
-```swift
-case five
-```
-
-5 photos a press.
-
-## `BurstLimit/frameCount`
-
-public, declared in `Sources/NopeCore/BurstLimit.swift`
-
-```swift
-var frameCount: Int? { get }
-```
-
-How many photos one press takes, never more than ``DriveModel/maximumBurstFrames``, or
-`nil` for ``off``.
-
-## `BurstLimit/off`
-
-public, declared in `Sources/NopeCore/BurstLimit.swift`
-
-```swift
-case off
-```
-
-No limit: a tap takes one photo, a hold takes photos until it ends. The default.
-
-## `BurstLimit/standard`
-
-public, declared in `Sources/NopeCore/BurstLimit.swift`
-
-```swift
-static let standard: BurstLimit
-```
-
-The default: Off, so a burst works as before the setting existed.
-
-## `BurstLimit/ten`
-
-public, declared in `Sources/NopeCore/BurstLimit.swift`
-
-```swift
-case ten
-```
-
-10 photos a press.
-
-## `BurstLimit/three`
-
-public, declared in `Sources/NopeCore/BurstLimit.swift`
-
-```swift
-case three
-```
-
-3 photos a press.
-
-## `BurstLimit/twenty`
-
-public, declared in `Sources/NopeCore/BurstLimit.swift`
-
-```swift
-case twenty
-```
-
-20 photos a press.
-
 ## `BurstProgress`
 
 public, declared in `Sources/NopeCore/DriveMode.swift`
@@ -3690,12 +3577,12 @@ struct BurstProgress
 
 The progress of a running burst, or of an astro run.
 
-## `BurstProgress/init(taken:saved:start:rate:isSaving:limit:)`
+## `BurstProgress/init(taken:saved:start:rate:isSaving:)`
 
 public, declared in `Sources/NopeCore/DriveMode.swift`
 
 ```swift
-init(taken: Int, saved: Int, start: BurstStart = .started, rate: Double? = nil, isSaving: Bool = false, limit: Int? = nil)
+init(taken: Int, saved: Int, start: BurstStart = .started, rate: Double? = nil, isSaving: Bool = false)
 ```
 
 Creates a progress value.
@@ -3706,7 +3593,6 @@ Creates a progress value.
   - start: Who began the burst.
   - rate: The measured photos a second, or `nil`.
   - isSaving: Whether only saving is left.
-  - limit: The photos a limited burst asked for, or `nil`.
 
 ## `BurstProgress/isSaving`
 
@@ -3718,17 +3604,6 @@ let isSaving: Bool
 
 Whether no more photos will be taken and the last ones are being saved. A new burst
 can't start until they are.
-
-## `BurstProgress/limit`
-
-public, declared in `Sources/NopeCore/DriveMode.swift`
-
-```swift
-let limit: Int?
-```
-
-The photos the press asked for with a Burst Limit set (``BurstStart/limited``), for "3 of
-10"; `nil` for every other burst.
 
 ## `BurstProgress/rate`
 
@@ -3828,16 +3703,14 @@ var hasSummary: Bool { get }
 
 Whether an interface shows a summary of this burst ("12 photos saved", the time and the
 rate) until the next action: a burst of two photos or more that the person ended, not a
-Siri or Shortcuts count and not a failure. A burst of one photo is a photo. A burst with a
-Burst Limit has one whenever it saved a photo and reached its count or was stopped: the
-person asked for a count, so the summary says how many of it were saved ("4 of 10").
+Siri or Shortcuts count and not a failure. A burst of one photo is a photo.
 
-## `BurstResult/init(end:saved:taken:start:duration:rate:limit:)`
+## `BurstResult/init(end:saved:taken:start:duration:rate:)`
 
 public, declared in `Sources/NopeCore/DriveMode.swift`
 
 ```swift
-init(end: BurstEnd, saved: Int, taken: Int? = nil, start: BurstStart = .started, duration: Duration = .zero, rate: Double? = nil, limit: Int? = nil)
+init(end: BurstEnd, saved: Int, taken: Int? = nil, start: BurstStart = .started, duration: Duration = .zero, rate: Double? = nil)
 ```
 
 Creates a result.
@@ -3849,18 +3722,6 @@ Creates a result.
   - start: Who began the burst.
   - duration: The time from the first photo to the last, in the clock's units.
   - rate: The photos a second, or `nil`.
-  - limit: The photos a limited burst asked for, or `nil`.
-
-## `BurstResult/limit`
-
-public, declared in `Sources/NopeCore/DriveMode.swift`
-
-```swift
-let limit: Int?
-```
-
-The photos a press with a Burst Limit asked for (``BurstStart/limited``), for "4 of 10
-photos saved"; `nil` for every other burst.
 
 ## `BurstResult/rate`
 
@@ -3990,19 +3851,6 @@ case held
 A shutter held down: the on-screen shutter or a hardware button. It ends when the
 shutter comes up.
 
-## `BurstStart/limited`
-
-public, declared in `Sources/NopeCore/DriveMode.swift`
-
-```swift
-case limited
-```
-
-A press of the shutter (on screen, a hardware button, assistive activation or Start
-Burst) with a Burst Limit set (``DriveModel/burstLimit``, issue #121): it takes the
-limit's count of photos at the session's speed and doesn't end when the shutter comes
-up. A second press, Stop Burst or the other stops (storage, the camera) end it early.
-
 ## `BurstStart/started`
 
 public, declared in `Sources/NopeCore/DriveMode.swift`
@@ -4012,7 +3860,7 @@ case started
 ```
 
 Start Burst, which needs no holding (``DriveIntent/startBurst``). It ends with the
-shutter, Stop Burst or a limit.
+shutter, Stop Burst or at ``DriveModel/maximumBurstFrames``.
 
 ## `CFAColor`
 
@@ -4919,6 +4767,16 @@ internal, declared in `Sources/NopeCore/CameraModel.swift`
 Counts one of the person's actions (``CameraIntent/isActivity``): in ``activityCount``
 and ``actionCount``.
 
+## `CameraModel/currentShootingMode`
+
+public, declared in `Sources/NopeCore/DriveModeVisibility.swift`
+
+```swift
+@MainActor var currentShootingMode: ShootingMode { get }
+```
+
+The mode the camera is in, as the row of shooting modes names it.
+
 ## `CameraModel/deviceOffersAstro`
 
 public, declared in `Sources/NopeCore/CameraModel+Astro.swift`
@@ -4931,6 +4789,18 @@ Whether the device offers the helper at all: a lens suits it, and storage and ba
 be read (not in the Lock Screen capture extension). `false` before the camera is ready.
 An interface shows settings about the helper only then (AGENTS.md, "Progressive
 enhancement"), such as Keep Night Mode After Astro (``NopeSettings/keepsNightModeAfterAstro``).
+
+## `CameraModel/deviceOffersBracket`
+
+public, declared in `Sources/NopeCore/DriveModeVisibility.swift`
+
+```swift
+@MainActor var deviceOffersBracket: Bool { get }
+```
+
+Whether the device offers Bracket at all: one of its lenses can take an exposure or a
+focus bracket. `false` before the camera is ready. Settings lists Bracket in Shooting
+Modes only then (AGENTS.md, "Progressive enhancement").
 
 ## `CameraModel/deviceStatus`
 
@@ -5566,6 +5436,27 @@ bracket, burst or run stopped on an error, which ``captureStatus`` then reports 
 An interface shows Last Photo, its badges and a Not Signed warning from these after a
 press ends, so they show the newest saved photo also after a part-way failure.
 
+## `CameraModel/leaveHiddenShootingMode(hidden:settings:)`
+
+public, declared in `Sources/NopeCore/DriveModeVisibility.swift`
+
+```swift
+@MainActor func leaveHiddenShootingMode(hidden: Set<ShootingMode>, settings: NopeSettings) async
+```
+
+Switches the camera to Single when the person has just hidden the mode it is in
+(docs/design/release-1.1.md, section 27): the astro helper and a bracket are turned off,
+and the mode is set to Single. A countdown, burst, bracket, interval series or astro run
+that is going continues to its end, and the camera stays in its mode. Silent: the camera
+is not on screen while Settings is, and the row says the mode when the person returns.
+
+Send it after ``NopeSettings/setShootingMode(_:isShown:)`` hides a mode. Choosing a hidden
+mode another way (a preset, Shortcuts) doesn't call it, so that mode stays current.
+
+- Parameters:
+  - hidden: The modes the person hid (``NopeSettings/hiddenDriveModes``).
+  - settings: The settings, for night mode when the astro helper turns off.
+
 ## `CameraModel/lensChangeBlocker`
 
 public, declared in `Sources/NopeCore/CameraModel+Lens.swift`
@@ -5765,6 +5656,18 @@ public, declared in `Sources/NopeCore/CameraModel.swift`
 
 Applies the backend's events until its stream ends. Run it for as long as the camera
 screen is visible, for example in a SwiftUI `.task`.
+
+## `CameraModel/offeredShootingModes`
+
+public, declared in `Sources/NopeCore/DriveModeVisibility.swift`
+
+```swift
+@MainActor var offeredShootingModes: [ShootingMode] { get }
+```
+
+The modes this device offers, in the row's order, for Shooting Modes in Settings: Bracket
+and Astro only where a lens supports them (``deviceOffersBracket``,
+``deviceOffersAstro``).
 
 ## `CameraModel/offersBracket`
 
@@ -6406,9 +6309,12 @@ public, declared in `Sources/NopeCore/CameraModel+Astro.swift`
 ```
 
 Whether the camera should say "Hold it steady or use a tripod.":
-``ManualControlsModel/showsSteadyHint``, except while the astro helper is on. Its long exposures are meant for a tripod, and its
-own guidance already says "Use a tripod.", so the hint would only repeat it (the Astro
-screens in docs/design draw no hint). Interfaces show the hint from this property.
+``ManualControlsModel/showsSteadyHint``, except while the astro helper is on, and only
+while the person's Show Steady Hint is on (``SaveSettings/showsSteadyHint``, issue #178).
+Astro's long exposures are meant for a tripod, and its own guidance already says "Use a
+tripod.", so the hint would only repeat it (the Astro screens in docs/design draw no hint).
+The setting hides only this hint; when a shutter is slow is decided as before. Interfaces
+show the hint from this property.
 
 ## `CameraModel/shutter(_:from:press:)`
 
@@ -6543,7 +6449,7 @@ Side effects: may show the add-only Photos prompt; adds each photo to Photos.
 - Parameters:
   - frames: The most frames to take: ``DriveModel/maximumBurstFrames`` for a held or
     started burst, 1 for a press that reports no phases, the count a Siri or Shortcuts
-    request asked for (issue #62), or the Burst Limit's count (issue #121).
+    request asked for (issue #62).
   - start: Who begins the burst.
   - isPrepared: Whether a shutter press already asked for it (`DriveModel.prepareBurst`),
     so a stop asked for since then still applies.
@@ -11352,21 +11258,6 @@ A hardware shutter button moved. In burst mode, holding it takes a burst until i
 up; in the other modes, it acts like the on-screen shutter when it comes up, as the
 system Camera app does.
 
-## `DriveIntent/setBurstLimit(_:)`
-
-public, declared in `Sources/NopeCore/DriveMode.swift`
-
-```swift
-case setBurstLimit(BurstLimit)
-```
-
-Use the person's Burst Limit (``NopeSettings/burstLimit``, issue #121): with a limit, a
-press of the shutter in burst mode takes that many photos, and a second press stops it
-early. Send it when the camera screen appears and whenever the setting changes. A
-running burst keeps the count it began with. Siri and Shortcuts keep their own count.
-
-- Parameter limit: The limit, or ``BurstLimit/off``.
-
 ## `DriveIntent/setBurstSpeed(_:)`
 
 public, declared in `Sources/NopeCore/DriveMode.swift`
@@ -11411,8 +11302,8 @@ case startBurst
 ```
 
 Start a burst that needs no holding, in burst mode: it ends with the shutter, Stop Burst
-or a limit. Ignored outside burst mode, with the astro helper on, while a photo can't be
-taken, and while a countdown or burst runs.
+or at ``DriveModel/maximumBurstFrames``. Ignored outside burst mode, with the astro
+helper on, while a photo can't be taken, and while a countdown or burst runs.
 
 ## `DriveIntent/startTimer(seconds:)`
 
@@ -11501,6 +11392,90 @@ case timer(SelfTimerDelay)
 
 A countdown, then one photo (issue #39).
 
+## `DriveModeVisibility`
+
+public, declared in `Sources/NopeCore/DriveModeVisibility.swift`
+
+```swift
+enum DriveModeVisibility
+```
+
+Which modes the camera's row shows (Shooting Modes, issue #172; docs/design/release-1.1.md,
+section 27).
+
+The person chooses the modes in Settings (``NopeSettings/hiddenDriveModes``). A hidden mode
+leaves the row and nothing else: its settings are kept, and Siri, Shortcuts, the Apple Watch,
+Live Activities and presets reach it as before. The rules:
+
+- Single is always shown, so the camera always has a mode.
+- The mode the camera is in is always shown, also when it is hidden (chosen by a preset or
+  Shortcuts), until another is chosen: the row always shows the mode the camera is in.
+- The order never changes: the row keeps the order of the modes the device offers.
+
+## `DriveModeVisibility/shown(offered:hidden:current:)`
+
+public, declared in `Sources/NopeCore/DriveModeVisibility.swift`
+
+```swift
+static func shown(offered: [ShootingMode], hidden: Set<ShootingMode>, current: ShootingMode) -> [ShootingMode]
+```
+
+The modes the row shows.
+
+- Parameters:
+  - offered: The modes the device and lens offer now, in the row's order.
+  - hidden: The modes the person hid.
+  - current: The mode the camera is in.
+- Returns: The modes to show, in the row's order.
+
+## `DriveModeVisibility/shownCount(offered:hidden:)`
+
+public, declared in `Sources/NopeCore/DriveModeVisibility.swift`
+
+```swift
+static func shownCount(offered: [ShootingMode], hidden: Set<ShootingMode>) -> Int
+```
+
+How many of the modes this device offers the row shows, for the Settings row's value
+("All", or "4 of 5"). A hidden mode the device doesn't offer isn't counted.
+
+- Parameters:
+  - offered: The modes this device offers.
+  - hidden: The modes the person hid.
+- Returns: The modes shown, never fewer than one (Single).
+
+## `DriveModeVisibility/storable(_:)`
+
+public, declared in `Sources/NopeCore/DriveModeVisibility.swift`
+
+```swift
+static func storable(_ hidden: Set<ShootingMode>) -> Set<ShootingMode>
+```
+
+A choice of hidden modes as it can be stored: without Single.
+
+- Parameter hidden: The modes to hide.
+- Returns: The same modes, less Single.
+
+## `DriveModeVisibility/switchesToSingle(current:hidden:isTakingPhotos:)`
+
+public, declared in `Sources/NopeCore/DriveModeVisibility.swift`
+
+```swift
+static func switchesToSingle(current: ShootingMode, hidden: Set<ShootingMode>, isTakingPhotos: Bool) -> Bool
+```
+
+Whether hiding modes moves the camera to Single: the mode it is in is hidden, and no
+countdown, burst, bracket, interval series or astro run is going, which continues to its
+end.
+
+- Parameters:
+  - current: The mode the camera is in.
+  - hidden: The modes the person hid.
+  - isTakingPhotos: Whether a countdown, burst, bracket, interval series or astro run is
+    going.
+- Returns: `true` when the camera should switch to Single.
+
 ## `DriveModel`
 
 public, declared in `Sources/NopeCore/DriveMode.swift`
@@ -11555,19 +11530,6 @@ internal, declared in `Sources/NopeCore/DriveMode.swift`
 ```
 
 Marks the burst as taking no more photos: only the last ones are being saved.
-
-## `DriveModel/burstLimit`
-
-public, declared in `Sources/NopeCore/DriveMode.swift`
-
-```swift
-@MainActor var burstLimit: BurstLimit { get set }
-```
-
-The person's Burst Limit (``NopeSettings/burstLimit``, issue #121), as the interface last
-sent it with ``DriveIntent/setBurstLimit(_:)``: ``BurstLimit/off`` until then. With a
-limit, a press of the shutter in burst mode takes ``BurstLimit/frameCount`` photos
-(``BurstStart/limited``).
 
 ## `DriveModel/burstProgress`
 
@@ -11802,22 +11764,19 @@ Whether Slow is offered on a lens: unless a burst at Fast on it measured under
 - Parameter lensID: The lens, or `nil` before the camera is ready.
 - Returns: `false` only when Fast on that lens is known to be slower than the threshold.
 
-## `DriveModel/prepareBurst(start:limit:)`
+## `DriveModel/prepareBurst(start:)`
 
 internal, declared in `Sources/NopeCore/DriveMode.swift`
 
 ```swift
-@MainActor func prepareBurst(start: BurstStart, limit: Int? = nil)
+@MainActor func prepareBurst(start: BurstStart)
 ```
 
 Sets who begins the next burst, which ``beginBurst()`` uses, and marks it as asked for
 until it begins or ``abandonPreparedBurst()`` says it won't. A stop asked for in between
 (``requestBurstStop()``) applies to it.
 
-- Parameters:
-  - start: Who begins it.
-  - limit: The photos a limited burst asks for, for its progress and result; `nil` for
-    the others.
+- Parameter start: Who begins it.
 
 ## `DriveModel/rate(photos:first:last:)`
 
@@ -11890,18 +11849,6 @@ internal, declared in `Sources/NopeCore/DriveMode.swift`
 ```
 
 Asks the running burst to stop after the frame being taken.
-
-## `DriveModel/setBurstLimit(_:)`
-
-internal, declared in `Sources/NopeCore/DriveMode.swift`
-
-```swift
-@MainActor func setBurstLimit(_ limit: BurstLimit)
-```
-
-Keeps the person's Burst Limit for the next burst; a running one keeps its count.
-
-- Parameter limit: The limit.
 
 ## `DriveModel/setBurstSpeed(_:)`
 
@@ -29094,16 +29041,6 @@ static let assistantKeys: Set<String>
 
 The Assistant Access keys, which no preset stores or applies.
 
-## `NopeSettings/Key/burstLimit`
-
-internal, declared in `Sources/NopeCore/NopeSettings.swift`
-
-```swift
-static let burstLimit: String
-```
-
-How many photos one press takes in Burst, a ``BurstLimit`` raw value.
-
 ## `NopeSettings/Key/dimAfter`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -29143,6 +29080,18 @@ static let followsFaces: String
 ```
 
 Whether detected faces steer autofocus and auto exposure, a Boolean.
+
+## `NopeSettings/Key/hiddenDriveModes`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let hiddenDriveModes: String
+```
+
+The modes left out of the camera's row, an array of ``ShootingMode`` raw values.
+Inside ``SharedSettingsStore/keyPrefix``, so the Lock Screen camera's snapshot carries
+it; presets leave it out (``presetExcludedKeys``).
 
 ## `NopeSettings/Key/isNightModeFromAstro`
 
@@ -29236,7 +29185,30 @@ static let presetExcludedKeys: Set<String>
 Every key no preset stores or applies: Assistant Access; Shutter Sound, because
 applying a preset should never make the phone start or stop making a sound
 (docs/plans/1.1.0.md, decision 5); When Sharing, so a preset never changes what a share
-holds (3.9); and Neutral File Names (3.10).
+holds (3.9); Neutral File Names (3.10); and Shooting Modes, so applying a preset never
+changes which controls exist (docs/design/release-1.1.md, section 27).
+
+## `NopeSettings/Key/removedBurstLimit`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let removedBurstLimit: String
+```
+
+The key of the burst count setting, which 1.0.0 stored (issue #121) and 1.1.0 removed (issue
+#180). A 1.0.0 value is deleted at launch (``retiredKeys``) and ignored in a preset.
+
+## `NopeSettings/Key/retiredKeys`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let retiredKeys: Set<String>
+```
+
+The keys of removed settings: deleted from the store at launch, and never written back
+from a snapshot or a preset saved by an older version.
 
 ## `NopeSettings/Key/save`
 
@@ -29277,6 +29249,16 @@ static let showsProcessedMarker: String
 ```
 
 Whether the "Processed" marker is shown, a Boolean.
+
+## `NopeSettings/Key/showsSteadyHint`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let showsSteadyHint: String
+```
+
+Whether the steady hint is shown, a Boolean.
 
 ## `NopeSettings/Key/shutterSound`
 
@@ -29346,6 +29328,9 @@ A setting missing from the snapshot goes back to its default. Every value is rea
 through the same rules as a stored one, so a value this version doesn't know falls back to
 the default (AGENTS.md, "Fail closed"). A snapshot that can't be read changes nothing.
 
+A removed setting in the snapshot (from an older version or a preset it saved) is not
+written back (``Key/retiredKeys``): the snapshot still applies, and the value is ignored.
+
 Night mode then is the snapshot's, a choice the person made by applying it (a preset), so
 the astro helper no longer turns it off when it ends (``isNightModeFromAstro``).
 
@@ -29409,18 +29394,6 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 When the app asks before an assistant action runs. ``AssistantAskLevel/everyAction`` by
 default; kept while ``assistantAccess`` is off and used when it is turned on. Changed
 only as ``assistantAccess`` is.
-
-## `NopeSettings/burstLimit`
-
-public, declared in `Sources/NopeCore/NopeSettings.swift`
-
-```swift
-@MainActor var burstLimit: BurstLimit { get set }
-```
-
-How many photos one press takes in Burst (Burst Limit, issue #121). ``BurstLimit/off`` by
-default. Stored, in presets and in the Lock Screen camera's snapshot; not yet read by the
-burst itself (see ``BurstLimit``).
 
 ## `NopeSettings/canTurnOff(_:deviceSupportsBayerRAW:)`
 
@@ -29530,6 +29503,24 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 
 The formats each photo is saved in. Never empty; RAW only by default.
 
+## `NopeSettings/hiddenDriveModes`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var hiddenDriveModes: Set<ShootingMode> { get set }
+```
+
+The modes left out of the camera's row of shooting modes (Shooting Modes, issue #172;
+docs/design/release-1.1.md, section 27). Empty by default: every mode is shown. It never
+holds ``ShootingMode/single``, so the camera always has a mode.
+
+A hidden mode leaves the row only (``DriveModeVisibility``): its settings are kept, and it
+still runs from Siri, Shortcuts, the Apple Watch and a preset. It is kept across updates,
+is in the Lock Screen camera's snapshot, and is not stored in presets, so applying a saved
+preset never changes which controls exist (``Key/presetExcludedKeys``). Factory Defaults
+empties it. A stored mode this device doesn't offer is kept and has no effect.
+
 ## `NopeSettings/init(defaults:)`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -29561,6 +29552,20 @@ Whether a format can be chosen on a device.
   - deviceSupportsBayerRAW: Whether any camera on the device gives Bayer RAW
     (``DeviceCapabilities/supportsBayerRAW``).
 - Returns: `false` only for RAW on a device without Bayer RAW.
+
+## `NopeSettings/isCopied(_:)`
+
+internal, declared in `Sources/NopeCore/NopeSettingsSnapshot.swift`
+
+```swift
+@MainActor static func isCopied(_ key: String) -> Bool
+```
+
+Whether a snapshot carries a key: a settings key (``SharedSettingsStore/isSettingsKey(_:)``)
+of a setting this version has, not a removed one (``Key/retiredKeys``).
+
+- Parameter key: A store key.
+- Returns: `true` when snapshots copy and apply it.
 
 ## `NopeSettings/isNightModeFromAstro`
 
@@ -29630,9 +29635,10 @@ internal, declared in `Sources/NopeCore/NopeSettingsSnapshot.swift`
 @MainActor func makePresetSnapshot() throws -> NopeSettingsSnapshot
 ```
 
-Copies every stored setting a preset holds: all of ``makeSnapshot()`` except Assistant
-Access (`docs/design/assistant-access.md`, 3.5) and Shutter Sound (docs/plans/1.1.0.md,
-decision 5), which no preset stores (``Key/presetExcludedKeys``).
+Copies every stored setting a preset holds: all of ``makeSnapshot()`` except the keys no
+preset stores (``Key/presetExcludedKeys``), such as Assistant Access
+(`docs/design/assistant-access.md`, 3.5), Shutter Sound (docs/plans/1.1.0.md, decision 5)
+and Shooting Modes (docs/design/release-1.1.md, section 27).
 
 - Returns: The snapshot.
 - Throws: As ``makeSnapshot()``.
@@ -29645,7 +29651,8 @@ public, declared in `Sources/NopeCore/NopeSettingsSnapshot.swift`
 @MainActor func makeSnapshot() throws -> NopeSettingsSnapshot
 ```
 
-Copies every stored setting, including values given as launch arguments.
+Copies every stored setting, including values given as launch arguments. A removed
+setting (``Key/retiredKeys``) is never copied.
 
 - Returns: The snapshot.
 - Throws: An error from `PropertyListSerialization` if a stored value isn't a property
@@ -29802,12 +29809,12 @@ setting added to this type needs a line here.
 
 - Returns: `true` when any setting changed.
 
-## `NopeSettings/restore(metadata:assistant:shutterSound:whenSharing:neutralFileNames:)`
+## `NopeSettings/restore(metadata:assistant:shutterSound:whenSharing:neutralFileNames:hiddenDriveModes:)`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
 
 ```swift
-@MainActor func restore(metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?, shutterSound: Bool?, whenSharing: WhenSharing? = nil, neutralFileNames: Bool? = nil)
+@MainActor func restore(metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?, shutterSound: Bool?, whenSharing: WhenSharing? = nil, neutralFileNames: Bool? = nil, hiddenDriveModes: Set<ShootingMode>? = nil)
 ```
 
 Puts back the Privacy group's photo settings (Details in Each Photo, Location and Sign
@@ -29825,6 +29832,7 @@ either (3.9 and 3.10).
   - whenSharing: The When Sharing choice to keep, or `nil` to keep the preset's.
   - neutralFileNames: The Neutral File Names choice to keep, or `nil` to keep the
     preset's.
+  - hiddenDriveModes: The Shooting Modes choice to keep, or `nil` to keep the preset's.
 
 ## `NopeSettings/save`
 
@@ -29889,18 +29897,6 @@ Sets when the app asks before an assistant action runs, and saves the change. On
 Assistant Access page calls it.
 
 - Parameter level: The choice.
-
-## `NopeSettings/setBurstLimit(_:)`
-
-public, declared in `Sources/NopeCore/NopeSettings.swift`
-
-```swift
-@MainActor func setBurstLimit(_ limit: BurstLimit)
-```
-
-Sets how many photos one press takes in Burst, and saves the change.
-
-- Parameter limit: Off, or the number of photos.
 
 ## `NopeSettings/setDevelopedLook(_:)`
 
@@ -30001,6 +29997,18 @@ public, declared in `Sources/NopeCore/OverlayOptions.swift`
 Chooses the grid style, and saves the change.
 
 - Parameter style: The style.
+
+## `NopeSettings/setHiddenDriveModes(_:)`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setHiddenDriveModes(_ hidden: Set<ShootingMode>)
+```
+
+Replaces the hidden modes, and saves the change. Single is left out.
+
+- Parameter hidden: The modes to leave out of the row.
 
 ## `NopeSettings/setKeepsNightModeAfterAstro(_:)`
 
@@ -30169,6 +30177,24 @@ Turns the metadata master switch on or off, and saves the change.
 
 - Parameter isOn: See ``MetadataSettings/setRemovesAllOptionalDetails(_:)``.
 
+## `NopeSettings/setShootingMode(_:isShown:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setShootingMode(_ mode: ShootingMode, isShown: Bool)
+```
+
+Shows or hides one mode in the camera's row of shooting modes, and saves the change.
+Single can't be hidden: hiding it does nothing.
+
+Hiding the mode the camera is in doesn't change the camera by itself: the interface
+that hides it also sends ``CameraModel/leaveHiddenShootingMode(hidden:settings:)``.
+
+- Parameters:
+  - mode: The mode.
+  - isShown: Whether the row shows it.
+
 ## `NopeSettings/setShowsFocusPeaking(_:)`
 
 public, declared in `Sources/NopeCore/OverlayOptions.swift`
@@ -30265,6 +30291,19 @@ Shows or hides the "Processed" marker, and saves the change.
 
 - Parameter isOn: Whether the camera shows the marker before a photo is taken with a lens
   without Bayer RAW.
+
+## `NopeSettings/setShowsSteadyHint(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setShowsSteadyHint(_ isOn: Bool)
+```
+
+Shows or hides the steady hint on the camera, and saves the change.
+
+- Parameter isOn: Whether the camera shows "Hold it steady or use a tripod." when the
+  shutter is slow for hand-holding.
 
 ## `NopeSettings/setShutterSound(_:)`
 
@@ -30385,6 +30424,21 @@ Whether the camera shows the "Processed" marker before a photo is taken with a l
 without Bayer RAW (issue #80). On by default. Off hides the marker only: the photo is
 still the labeled processed fallback, VoiceOver still names its format, and the photo's
 details still say the phone processed it.
+
+## `NopeSettings/showsSteadyHint`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var showsSteadyHint: Bool { get set }
+```
+
+Whether the camera shows "Hold it steady or use a tripod." when the shutter is slow for
+hand-holding (Show Steady Hint, issue #178; docs/design/release-1.1.md, section 29). On by
+default, for new installs and for people who update from 1.0.0, which stored no value.
+Off hides that hint only (``CameraModel/showsSteadyHint``): the readout, Photo Details and
+every warning are unchanged. Stored, in presets and in the Lock Screen camera's snapshot,
+as Show Processed Marker is; Factory Defaults turns it on.
 
 ## `NopeSettings/shutterSound`
 
@@ -38336,6 +38390,20 @@ least one format is always saved.
   - isSelected: Whether it is saved.
 - Returns: `false` if the change was refused because it would leave no format.
 
+## `SaveSettings/showsSteadyHint`
+
+public, declared in `Sources/NopeCore/SaveSettings.swift`
+
+```swift
+var showsSteadyHint: Bool
+```
+
+Whether the camera may show "Hold it steady or use a tripod." (Show Steady Hint, issue
+#178; ``NopeSettings/showsSteadyHint``). On unless set. It isn't about the file: it rides
+with the save settings only because they are the settings the app already passes to the
+camera, so ``CameraModel/showsSteadyHint`` can read it without ``NopeSettings``. Like
+``neutralFileNames`` it is never encoded: ``NopeSettings`` stores it under its own key.
+
 ## `SaveSettings/whenSharing`
 
 public, declared in `Sources/NopeCore/SaveSettings.swift`
@@ -39739,7 +39807,11 @@ preset never makes the phone start or stop making a sound; Factory Defaults turn
 (docs/plans/1.1.0.md, decision 5). When Sharing is the same: no preset stores or changes
 it, and Factory Defaults applied in the app sets it to As Saved (3.9); it is a Privacy
 setting, so Factory Defaults applied through an assistant leaves it as it is. Neutral File
-Names is never stored and never changed, by Factory Defaults either (decision 40).
+Names is never stored and never changed, by Factory Defaults either (decision 40). Shooting
+Modes (``NopeSettings/hiddenDriveModes``) is never stored either, so a saved preset never
+changes which controls exist; Factory Defaults shows every mode again
+(docs/design/release-1.1.md, section 27). A preset saved by 1.0.0 may hold a burst count,
+which 1.1.0 removed (issue #180): the preset applies, and the limit is ignored.
 
 Assistant Access is never stored in a preset and never changed by one; Factory Defaults
 applied in the app (`keepsPrivacySettings` false) returns it to its defaults, off and
@@ -41030,6 +41102,113 @@ Starts following.
   - onChange: Called on the main actor after this process changed the settings, or after
     another process's change reloaded them. Not called for a signal that changed nothing,
     such as this process's own.
+
+## `ShootingMode`
+
+public, declared in `Sources/NopeCore/DriveModeVisibility.swift`
+
+```swift
+enum ShootingMode
+```
+
+One mode of the camera's row of shooting modes, the drive strip above the shutter: what a
+press of the shutter does (docs/design/BUILD-SPEC.md, 3.5; Shooting Modes, issue #172).
+
+Four modes are ``DriveMode`` values; Bracket is an exposure or focus bracket with the mode
+Single or Timer as its start delay; Astro is the astro helper, which has its own shutter.
+``current(mode:isAstroOn:isBracketOn:)`` names the one the camera is in, and
+``DriveModeVisibility`` decides which the row shows.
+
+The raw values are stored in ``NopeSettings/hiddenDriveModes`` and the Lock Screen camera's
+snapshot: never rename one.
+
+## `ShootingMode/astro`
+
+public, declared in `Sources/NopeCore/DriveModeVisibility.swift`
+
+```swift
+case astro
+```
+
+The astro helper (``AstroModel/isOn``).
+
+## `ShootingMode/bracket`
+
+public, declared in `Sources/NopeCore/DriveModeVisibility.swift`
+
+```swift
+case bracket
+```
+
+An exposure or focus bracket (``CameraModel/isBracketOn``).
+
+## `ShootingMode/burst`
+
+public, declared in `Sources/NopeCore/DriveModeVisibility.swift`
+
+```swift
+case burst
+```
+
+A run of separate photos: ``DriveMode/burst``.
+
+## `ShootingMode/current(mode:isAstroOn:isBracketOn:)`
+
+public, declared in `Sources/NopeCore/DriveModeVisibility.swift`
+
+```swift
+static func current(mode: DriveMode, isAstroOn: Bool, isBracketOn: Bool) -> ShootingMode
+```
+
+The mode the camera is in.
+
+- Parameters:
+  - mode: The drive mode.
+  - isAstroOn: Whether the astro helper is on; it takes over the shutter whatever the
+    mode.
+  - isBracketOn: Whether a bracket is on; Single and Timer are then the bracket's start
+    delay, so the mode is Bracket.
+- Returns: The mode.
+
+## `ShootingMode/id`
+
+public, declared in `Sources/NopeCore/DriveModeVisibility.swift`
+
+```swift
+var id: `Self` { get }
+```
+
+The mode itself, so the cases can be listed by identity.
+
+## `ShootingMode/interval`
+
+public, declared in `Sources/NopeCore/DriveModeVisibility.swift`
+
+```swift
+case interval
+```
+
+An interval series: ``DriveMode/interval``.
+
+## `ShootingMode/single`
+
+public, declared in `Sources/NopeCore/DriveModeVisibility.swift`
+
+```swift
+case single
+```
+
+One photo for each press: ``DriveMode/single``.
+
+## `ShootingMode/timer`
+
+public, declared in `Sources/NopeCore/DriveModeVisibility.swift`
+
+```swift
+case timer
+```
+
+The self-timer: ``DriveMode/timer(_:)``.
 
 ## `ShortcutInbox`
 

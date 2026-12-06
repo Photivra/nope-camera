@@ -53,8 +53,15 @@ public struct SaveSettings: Equatable, Codable, Sendable {
     /// encoded: ``NopeSettings`` stores it under its own key.
     public var whenSharing = WhenSharing.asSaved
 
-    /// The encoded properties: every stored property except ``neutralFileNames`` and
-    /// ``whenSharing``.
+    /// Whether the camera may show "Hold it steady or use a tripod." (Show Steady Hint, issue
+    /// #178; ``NopeSettings/showsSteadyHint``). On unless set. It isn't about the file: it rides
+    /// with the save settings only because they are the settings the app already passes to the
+    /// camera, so ``CameraModel/showsSteadyHint`` can read it without ``NopeSettings``. Like
+    /// ``neutralFileNames`` it is never encoded: ``NopeSettings`` stores it under its own key.
+    public var showsSteadyHint = true
+
+    /// The encoded properties: every stored property except ``neutralFileNames``,
+    /// ``whenSharing`` and ``showsSteadyHint``.
     private enum CodingKeys: String, CodingKey {
         /// ``formats``.
         case formats

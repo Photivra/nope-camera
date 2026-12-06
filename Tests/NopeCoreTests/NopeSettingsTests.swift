@@ -182,55 +182,130 @@ struct NopeSettingsTests {
         #expect(!NopeSettings(defaults: scratch.defaults).followsFaces)
     }
 
-    // MARK: - Burst Limit (issue #121)
+    // MARK: - The burst count setting removed (issue #180)
 
-    @Test func theBurstLimitChoicesAreTheDesigns() {
-        #expect(BurstLimit.allCases == [.off, .three, .five, .ten, .twenty, .fifty])
-        #expect(BurstLimit.allCases.map(\.rawValue) == ["off", "three", "five", "ten", "twenty", "fifty"])
-        #expect(BurstLimit.allCases.map(\.frameCount) == [nil, 3, 5, 10, 20, 50])
-        #expect(BurstLimit.standard == .off, "Off by default, so a burst works as before")
-        // The count never goes above the cap of a burst.
-        for limit in BurstLimit.allCases {
-            #expect((limit.frameCount ?? 0) <= DriveModel.maximumBurstFrames, "\(limit)")
-        }
+    /// docs/plans/1.1.0.md, 3.48: the stored 1.0.0 value is deleted at the first launch, before
+    /// the camera starts, and nothing else changes.
+    @Test(arguments: ["off", "ten", "fifty"])
+    func aStoredBurstLimitIsDeletedAtLaunch(_ stored: String) {
+        let scratch = ScratchDefaults()
+        scratch.defaults.set(stored, forKey: NopeSettings.Key.removedBurstLimit)
+        scratch.defaults.set(true, forKey: NopeSettings.Key.isNightModeOn)
+        let settings = NopeSettings(defaults: scratch.defaults)
+        #expect(scratch.defaults.object(forKey: NopeSettings.Key.removedBurstLimit) == nil)
+        #expect(settings.isNightModeOn, "the other settings are kept")
+        // A launch without the key changes nothing.
+        #expect(NopeSettings(defaults: scratch.defaults).isNightModeOn)
     }
 
-    @Test func theBurstLimitIsOffByDefaultAndStoredByName() {
+    @Test func aSnapshotNeverCarriesTheRemovedBurstLimit() throws {
         let scratch = ScratchDefaults()
         let settings = NopeSettings(defaults: scratch.defaults)
-        #expect(settings.burstLimit == .off)
-        for limit in BurstLimit.allCases {
-            settings.setBurstLimit(limit)
-            #expect(settings.burstLimit == limit)
-            #expect(scratch.defaults.string(forKey: NopeSettings.Key.burstLimit) == limit.rawValue)
-            #expect(NopeSettings(defaults: scratch.defaults).burstLimit == limit)
-        }
+        // As if written after launch by another process of 1.0.0.
+        scratch.defaults.set("ten", forKey: NopeSettings.Key.removedBurstLimit)
+        let lockScreen = try settings.makeSnapshot()
+        let values = try #require(
+            PropertyListSerialization.propertyList(from: lockScreen.values, format: nil) as? [String: Any])
+        #expect(values[NopeSettings.Key.removedBurstLimit] == nil, "the Lock Screen copy holds no limit")
+        // An older snapshot with the key applies, and the key isn't written back.
+        let older = NopeSettingsSnapshot(
+            values: try PropertyListSerialization.data(
+                fromPropertyList: [NopeSettings.Key.removedBurstLimit: "five", NopeSettings.Key.isNightModeOn: true],
+                format: .binary, options: 0))
+        let target = ScratchDefaults()
+        let other = NopeSettings(defaults: target.defaults)
+        #expect(other.apply(older))
+        #expect(other.isNightModeOn)
+        #expect(target.defaults.object(forKey: NopeSettings.Key.removedBurstLimit) == nil)
+        #expect(NopeSettings.isCopied(NopeSettings.Key.isNightModeOn))
+        #expect(!NopeSettings.isCopied(NopeSettings.Key.removedBurstLimit))
+    }
+
+    // MARK: - Shooting Modes (issue #172)
+
+    @Test func everyModeIsShownByDefaultAndTheChoiceIsStoredSorted() {
+        let scratch = ScratchDefaults()
+        let settings = NopeSettings(defaults: scratch.defaults)
+        #expect(settings.hiddenDriveModes.isEmpty)
+        settings.setShootingMode(.interval, isShown: false)
+        settings.setShootingMode(.burst, isShown: false)
+        #expect(settings.hiddenDriveModes == [.burst, .interval])
+        #expect(scratch.defaults.stringArray(forKey: NopeSettings.Key.hiddenDriveModes) == ["burst", "interval"])
+        #expect(NopeSettings(defaults: scratch.defaults).hiddenDriveModes == [.burst, .interval], "kept across launches")
+        settings.setShootingMode(.burst, isShown: true)
+        #expect(settings.hiddenDriveModes == [.interval])
+        // Single is never hidden.
+        settings.setShootingMode(.single, isShown: false)
+        #expect(settings.hiddenDriveModes == [.interval])
         // Another process's change is picked up by reload.
-        scratch.defaults.set("five", forKey: NopeSettings.Key.burstLimit)
+        scratch.defaults.set(["timer"], forKey: NopeSettings.Key.hiddenDriveModes)
         #expect(settings.reload())
-        #expect(settings.burstLimit == .five)
-        // An unknown stored value, as from a later version, reads as Off.
-        scratch.defaults.set("hundred", forKey: NopeSettings.Key.burstLimit)
-        #expect(NopeSettings(defaults: scratch.defaults).burstLimit == .off)
-        scratch.defaults.set(10, forKey: NopeSettings.Key.burstLimit)
-        #expect(NopeSettings(defaults: scratch.defaults).burstLimit == .off)
+        #expect(settings.hiddenDriveModes == [.timer])
     }
 
-    @Test func theBurstLimitIsInPresetsAndTheLockScreenSnapshot() async throws {
+    @Test func aStoredSingleOrAnUnknownModeIsDropped() {
+        let scratch = ScratchDefaults()
+        scratch.defaults.set(["single", "panorama", "astro"], forKey: NopeSettings.Key.hiddenDriveModes)
+        #expect(NopeSettings(defaults: scratch.defaults).hiddenDriveModes == [.astro])
+        scratch.defaults.set("astro", forKey: NopeSettings.Key.hiddenDriveModes)
+        #expect(NopeSettings(defaults: scratch.defaults).hiddenDriveModes.isEmpty, "not a list: the default")
+    }
+
+    @Test func theHiddenModesAreInTheLockScreenSnapshotButNotInPresets() async throws {
         let scratch = ScratchDefaults()
         let settings = NopeSettings(defaults: scratch.defaults)
-        settings.setBurstLimit(.twenty)
-        // The Lock Screen camera gets it with the other settings (it applies there too).
+        settings.setShootingMode(.bracket, isShown: false)
         let lockScreen = NopeSettings(defaults: ScratchDefaults().defaults)
         #expect(lockScreen.apply(try settings.makeSnapshot()))
-        #expect(lockScreen.burstLimit == .twenty)
-        // A preset keeps it; Factory Defaults turns it off.
+        #expect(lockScreen.hiddenDriveModes == [.bracket])
+        // A saved preset neither stores nor changes them.
         let presets = SettingsPresets(settings: settings)
-        let preset = try presets.saveCurrent(named: "Sports", camera: nil)
-        _ = await presets.apply(.factoryDefaults, camera: nil, location: nil)
-        #expect(settings.burstLimit == .off)
+        let preset = try presets.saveCurrent(named: "Street", camera: nil)
+        let values = try #require(
+            PropertyListSerialization.propertyList(from: preset.settings.values, format: nil) as? [String: Any])
+        #expect(values[NopeSettings.Key.hiddenDriveModes] == nil)
+        settings.setShootingMode(.timer, isShown: false)
         _ = await presets.apply(.saved(preset.id), camera: nil, location: nil)
-        #expect(settings.burstLimit == .twenty)
+        #expect(settings.hiddenDriveModes == [.bracket, .timer])
+        #expect(await presets.undo(camera: nil, location: nil))
+        #expect(settings.hiddenDriveModes == [.bracket, .timer])
+        // Factory Defaults shows every mode again, and undo hides them again.
+        _ = await presets.apply(.factoryDefaults, camera: nil, location: nil)
+        #expect(settings.hiddenDriveModes.isEmpty)
+        #expect(await presets.undo(camera: nil, location: nil))
+        #expect(settings.hiddenDriveModes == [.bracket, .timer])
+    }
+
+    // MARK: - Show Steady Hint (issue #178)
+
+    @Test func theSteadyHintIsOnByDefaultAndStored() {
+        let scratch = ScratchDefaults()
+        let settings = NopeSettings(defaults: scratch.defaults)
+        #expect(settings.showsSteadyHint)
+        #expect(settings.save.showsSteadyHint)
+        settings.setShowsSteadyHint(false)
+        #expect(!settings.showsSteadyHint)
+        #expect(!settings.save.showsSteadyHint, "carried to the camera")
+        #expect(scratch.defaults.object(forKey: NopeSettings.Key.showsSteadyHint) as? Bool == false)
+        let loaded = NopeSettings(defaults: scratch.defaults)
+        #expect(!loaded.showsSteadyHint && !loaded.save.showsSteadyHint)
+        settings.setShowsSteadyHint(true)
+        #expect(NopeSettings(defaults: scratch.defaults).showsSteadyHint)
+        // Another process's change is picked up by reload.
+        scratch.defaults.set(false, forKey: NopeSettings.Key.showsSteadyHint)
+        #expect(settings.reload())
+        #expect(!settings.showsSteadyHint)
+    }
+
+    @Test func theSteadyHintIsInPresetsAndFactoryDefaultsTurnsItOn() async throws {
+        let settings = NopeSettings(defaults: ScratchDefaults().defaults)
+        settings.setShowsSteadyHint(false)
+        let presets = SettingsPresets(settings: settings)
+        let preset = try presets.saveCurrent(named: "Tripod", camera: nil)
+        _ = await presets.apply(.factoryDefaults, camera: nil, location: nil)
+        #expect(settings.showsSteadyHint)
+        _ = await presets.apply(.saved(preset.id), camera: nil, location: nil)
+        #expect(!settings.showsSteadyHint)
     }
 
     @Test func theProcessedMarkerSwitchIsSavedAndReloaded() {

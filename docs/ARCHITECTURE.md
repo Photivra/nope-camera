@@ -329,12 +329,18 @@ work. In burst mode a press requests the first photo at once and starts a burst 
 ends after the photo being taken, so a tap gives one photo. Outside burst mode a hardware button takes a photo on release,
 as the system Camera app does. `.drive(.startBurst)` starts a burst that needs no holding
 (`BurstStart.started`), for Start Burst, the VoiceOver action and Voice Control; the shutter,
-`.drive(.stopBurst)` or a hardware release ends it. With a Burst Limit
-(`.drive(.setBurstLimit(_:))`, from `NopeSettings.burstLimit`; issue #121) a press, assistive
-activation and Start Burst take that many photos instead (`BurstStart.limited`, with the count
-in `BurstProgress.limit` and `BurstResult.limit`): coming up doesn't end it, a second press stops
-it after the photo being taken, and reaching the count ends it as `BurstEnd.countReached`. Siri
-and Shortcuts keep their own count.
+`.drive(.stopBurst)` or a hardware release ends it. Assistive activation (`.capture`) takes one
+photo. Siri and Shortcuts keep their own count (`BurstStart.counted`). 1.0.0's setting for a
+fixed count per press is removed (issue #180): `NopeSettings` deletes its stored key at launch
+(`NopeSettings.Key.retiredKeys`), and a snapshot or a 1.0.0 preset that holds it applies without
+it.
+
+Shooting Modes (issue #172) chooses which modes the drive strip shows
+(`NopeSettings.hiddenDriveModes`, `ShootingMode`). `DriveModeVisibility` holds the rules: Single
+and the mode in use are always shown, and the order never changes. A hidden mode leaves the
+strip only; Siri, Shortcuts, the watch and presets reach it as before, and no preset stores the
+choice. Hiding the mode in use from Settings sends `CameraModel.leaveHiddenShootingMode(hidden:settings:)`,
+which moves the camera to Single unless photos are being taken.
 
 A burst is single frames through `capturePhoto`, each saved through the same `PhotoSaver` as any
 photo (allowlist, read-back, a signature per file); nothing is merged. Each frame is saved while

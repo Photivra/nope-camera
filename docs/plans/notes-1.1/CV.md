@@ -88,7 +88,8 @@ a steadier check of the list; that is Z's or the integrator's to settle.
   local times, and `testGuideHasEightPagesAndOpenAnswersTheCard` is listed under its new name.
   `scripts/ui-test-shards.sh check` still names the tests of `SystemBarsUITests.swift`, which are
   group Z's to list.
-- **The guide's drive-modes page links to Settings › Shooting Modes** (owner's decision,
+- **Done on `n110-SE` (2026-12-05), in group SE's review, as written below.**
+  **The guide's drive-modes page links to Settings › Shooting Modes** (owner's decision,
   2026-12-05). Not built on this branch: the link needs `SettingsID.shootingModes` and
   `SettingsText.shootingModes`, which are group SE's (`n110-SE`) and not yet in `int-1.1.0`. To
   add once both groups are merged, with no new string (the link's words are the page's existing

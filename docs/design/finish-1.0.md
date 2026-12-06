@@ -10,7 +10,7 @@ This document covers the user-facing parts of seven issues:
 | 2 | 117 | A how-to-use guide that can be dismissed |
 | 3 | 118 | The summary card of What's in This Photo |
 | 4 | 119 | Dim After, under Keep Screen On |
-| 5 | 121 | Burst Limit |
+| 5 | 121 | Removed in 1.1.0 (issue 180) |
 | 6 | 122 | The self-timer counts to a fixed deadline |
 | 7 | 123 | Interval photos are spaced start to start |
 | 8 | | Every draft string, for the Honesty review |
@@ -294,51 +294,9 @@ The owner's sentence is kept nearly whole; "Never" is put in front so the cost i
 
 `KeepScreenOnTests` with the fake screen and clock: each choice dims at its time; Never does not dim; Never in Low Power Mode and at the serious heat level dims after 30 seconds; Battery Low and the 30-minute limit end it under every choice; an unknown stored value; presets and Factory Defaults. `KeepScreenOnUITests`: the row, the menu, the note for each choice, search, the largest text size, right to left, night mode, each with the audit. On a device: each choice with a stopwatch; Never for 30 minutes with the battery and temperature noted before and after, which is the evidence for "uses more battery and can warm the phone".
 
-## 5. Burst Limit (issue 121)
+## 5. Removed (issue 121)
 
-Decided by the owner: a Burst Limit setting, Off (the default), 3, 5, 10, 20 or 50, stored and in presets; with a limit, a tap or a hold starts a burst that runs to the count even after the finger lifts; a second tap, or a hardware button press, stops after the photo being taken, and every photo taken is saved; VoiceOver and Switch Control get a Stop action; Siri and Shortcuts are unchanged; a new end reason for reaching the count; the card shows the count against the limit.
-
-### 5.1 The setting
-
-Figure `burst-count-setting`.
-
-- **Place.** Settings › Camera, the last row, after Pinch.
-- **Form.** A menu row: **Off, 3, 5, 10, 20, 50.**
-- **Explanation:** "In Burst, one press takes this many photos; press again to stop early. Off: a tap takes one photo, and holding takes photos until you let go." It begins with where the setting is used, as the scope rule asks.
-- Search keywords: burst, limit, count, frames, series, continuous.
-- It applies in the Lock Screen camera too, since settings are shared.
-
-### 5.2 On the camera
-
-Figures `burst-count-idle`, `burst-count-running`, `burst-count-summary`.
-
-| State | With the limit Off (today) | With a limit of 10 |
-| --- | --- | --- |
-| Idle card, title | Fast burst | Fast burst · 10 photos |
-| Idle card, second line | Hold the shutter. A tap takes one photo. | A press takes 10 photos. Press again to stop. |
-| Idle card, button | Start Burst | none: a press already starts the burst |
-| Running, title | Photos taken: 12 | 3 of 10 |
-| Running, second line | 2.6 a second · Release to stop | 2.6 a second · Press to stop |
-| Running, shutter | The held disc | The stop square, as during a series |
-| Running, bar | none | A bar, by photos taken |
-| After | 12 photos saved | 10 of 10 photos saved |
-| After, stopped early | 4 photos saved | 4 of 10 photos saved, with the reason |
-
-- The waiting-to-save row and the saving line of the burst card are unchanged.
-- A limit of 50 ends as "50 of 50 photos saved", by the count, not as the cap being reached.
-- Low storage, the camera stopping and a failed photo still end a burst early, with their sentences of today.
-- The burst speed menu is unchanged; the limit works with Fast and Slow.
-- The Apple Watch remote is unchanged; the builder records what the watch's shutter does in Burst today and keeps it (decision 9).
-
-### 5.3 Accessibility
-
-- **VoiceOver.** The shutter's value: "Burst, fast, 10 photos." Its hint: "Double tap to take 10 photos. Double tap again to stop." While the burst runs the shutter's action is **Stop**, and the card is one element that reads "3 of 10" when focused. The count is not spoken for every photo, which would talk over itself at several photos a second; VoiceOver hears "Burst started, 10 photos." and the summary at the end.
-- **Switch Control and Voice Control** get the same Stop action; the Start Burst action stays, with the same result as a press.
-- Largest text, right to left and night mode follow the burst card as designed in [BURST.md](BURST.md).
-
-### 5.4 Tests
-
-As listed on the issue. In addition: a limit above what storage allows; the limit changed by a preset while Burst is selected; the Lock Screen camera.
+This section and its figures were removed in 1.1.0, with the setting it designed (issue 180; docs/design/release-1.1.md, section 32).
 
 ## 6. The self-timer counts to a fixed deadline (issue 122)
 
@@ -403,14 +361,7 @@ Every new or changed string above, in one place. "Honesty" marks the strings tha
 | 30 | 1 Minute · 2 Minutes · 5 Minutes · Never | Menu | |
 | 31 | With Keep Screen On, the screen dims after this long without a touch or photo. | Dim After, note | |
 | 32 | Never uses more battery and can warm the phone. The screen still dims in Low Power Mode and when the phone is hot. | Dim After, note with Never | Honesty |
-| 33 | Burst Limit | Row | |
-| 34 | In Burst, one press takes this many photos; press again to stop early. Off: a tap takes one photo, and holding takes photos until you let go. | Burst Limit, explanation | |
-| 35 | Fast burst · %lld photos (and Slow) | Burst card, idle | |
-| 36 | A press takes %lld photos. Press again to stop. | Burst card, idle | |
-| 37 | %lld of %lld | Burst card, running | |
-| 38 | Press to stop | Burst card, running | |
-| 39 | %lld of %lld photos saved | Burst summary | Honesty |
-| 40 | Burst, fast, %lld photos. · Double tap to take %lld photos. Double tap again to stop. · Burst started, %lld photos. | VoiceOver | |
+| 33–40 | Removed in 1.1.0 with the setting (issue 180) | | |
 | 41 | Takes %lld photos, starting one every %@. | Interval Shooting | Honesty |
 | 42 | Each photo takes longer than the interval | Interval card | Honesty |
 | 43 | The shutter time is longer than the interval, so photos follow one another. | Interval Shooting, if decision 10 is yes | Honesty |
