@@ -91,8 +91,8 @@ enum ShortcutDialog {
                 "Interval shooting started.", comment: "Siri's answer after nope. started a series of photos at a fixed interval.")
         case .intervalBlockedByAstro:
             LocalizedStringResource(
-                "Astro is on. Turn it off to start interval shooting.",
-                comment: "Siri's answer when interval shooting was asked for while nope.'s night sky helper is on. Astro is the helper's name on the camera.")
+                "Astro is on. Turn it off in Interval Shooting to start a series.",
+                comment: "Siri's answer when interval shooting was asked for while nope.'s night sky helper is on. Astro is the helper's name on the camera; it is a switch in Interval Shooting, the settings of the camera's Interval mode.")
         case .intervalNotShorterThanTime:
             LocalizedStringResource(
                 "Interval shooting didn't start. The time between photos must be shorter than the duration.",

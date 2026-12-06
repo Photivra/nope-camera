@@ -39,7 +39,7 @@ struct ShootingModesSettingsTests {
     @Test func theStripSelectsTheModeInUse() {
         #expect(DriveWord.selected(mode: .burst, isAstroOn: false) == .burst)
         #expect(DriveWord.selected(mode: .single, isAstroOn: false, isBracketOn: true) == .bracket)
-        #expect(DriveWord.selected(mode: .interval, isAstroOn: true) == .astro)
+        #expect(DriveWord.selected(mode: .interval, isAstroOn: true) == .interval)
     }
 
     @Test func theWordsReadAsDesigned() {

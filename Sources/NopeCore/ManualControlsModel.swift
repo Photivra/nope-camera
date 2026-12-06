@@ -7,9 +7,21 @@ enum IntervalPhotoOutcome: Equatable, Sendable {
     /// clock, after any wait for the camera: the next photo is due one interval later.
     case taken(startedAt: ContinuousClock.Instant)
 
+    /// The photo was cut short by a pause and isn't taken again
+    /// (``IntervalSettings/retakesInterruptedPhotos`` off, issue #213): it is counted as missed
+    /// and keeps its place. `startedAt` is when it started: the next photo is due one interval
+    /// later.
+    case missed(startedAt: ContinuousClock.Instant)
+
     /// The series stops after a time, and the time was up while the photo waited for the camera:
     /// the series finished.
     case timeUp
+
+    /// The series stopped before the photo, for the battery or the storage (``SeriesGuard``).
+    case stopped(SeriesStop)
+
+    /// The start delay was cancelled: the series stopped before the photo.
+    case canceled
 
     /// The photo couldn't be taken or saved, or the camera stopped for good: the series stopped,
     /// and the camera says why.
@@ -63,9 +75,23 @@ public final class ManualControlsModel {
     /// The running interval series, or `nil` when none is running.
     public private(set) var intervalProgress: IntervalProgress?
 
+    /// How the last interval series ended, with its counts, or `nil` before the first one ends.
+    /// Cleared when the next starts.
+    public private(set) var lastIntervalResult: IntervalResult?
+
     /// How the last interval series ended, or `nil` before the first one ends. Cleared when the
     /// next starts.
-    public private(set) var lastIntervalEnd: IntervalEnd?
+    public var lastIntervalEnd: IntervalEnd? {
+        lastIntervalResult?.end
+    }
+
+    /// The settings of the running series, or of the last one: the options a series reads
+    /// before each photo are the ones it started with, even if ``interval`` changes meanwhile.
+    private(set) var runningInterval = IntervalSettings.standard
+
+    /// Whether the running series has taken, or tried to take, its first photo, after its start
+    /// delay: the delay before the first photo is counted only once.
+    private(set) var intervalHasBegun = false
 
     /// The selected lens, or `nil` before the camera is ready.
     public private(set) var lens: Lens?
@@ -624,29 +650,48 @@ public final class ManualControlsModel {
         guard intervalProgress == nil else { return }
         let series = interval
         let duration: Duration? = series.stopAfter == .time ? .seconds(series.duration) : nil
-        let deadline = duration.map { clock.now() + $0 }
-        lastIntervalEnd = nil
+        // With a start delay, the time starts at the first photo, after the delay (issue #213;
+        // `beginIntervalTime()`).
+        let deadline = series.startDelay == nil ? duration.map { clock.now() + $0 } : nil
+        lastIntervalResult = nil
+        runningInterval = series
+        intervalHasBegun = false
         intervalProgress = IntervalProgress(
             taken: 0, total: series.stopAfter == .numberOfPhotos ? series.count : nil, deadline: deadline,
             duration: duration)
         intervalTask = Task {
             var taken = 0
-            var isFinished = false
-            while true {
+            var missed = 0
+            var end = IntervalEnd.stopped
+            series: while true {
                 let outcome = await capture()
                 guard !Task.isCancelled else { return }
-                guard case .taken(let started) = outcome else {
+                let started: ContinuousClock.Instant
+                switch outcome {
+                case .taken(let startedAt):
+                    taken += 1
+                    started = startedAt
+                case .missed(let startedAt):
+                    // A missed photo keeps its place in the series (issue #213).
+                    missed += 1
+                    started = startedAt
+                case .timeUp:
                     // Only a time that was up while the series waited finishes it; a photo that
                     // failed stops it, also when it failed at or after the end (issue #105).
-                    isFinished = outcome == .timeUp
-                    break
+                    end = .finished
+                    break series
+                case .stopped(let stop):
+                    end = stop.intervalEnd
+                    break series
+                case .canceled, .failed:
+                    break series
                 }
-                taken += 1
                 let nextStart = started + .seconds(series.interval)
                 let isBehind = clock.now() >= nextStart
-                intervalProgress = intervalProgress?.with(taken: taken, nextPhotoStart: nextStart, isBehindSchedule: isBehind)
-                guard hasTimeForAnotherPhoto(series, taken: taken, nextStart: nextStart, deadline: deadline) else {
-                    isFinished = true
+                intervalProgress = intervalProgress?.with(
+                    taken: taken, missed: missed, nextPhotoStart: nextStart, isBehindSchedule: isBehind)
+                guard hasTimeForAnotherPhoto(series, done: taken + missed, nextStart: nextStart) else {
+                    end = .finished
                     break
                 }
                 // Behind schedule, the next photo starts at once.
@@ -657,26 +702,41 @@ public final class ManualControlsModel {
                     return
                 }
             }
-            lastIntervalEnd = isFinished ? .finished : .stopped
-            intervalProgress = nil
-            intervalTask = nil
+            endInterval(IntervalResult(end: end, taken: taken, missed: missed))
         }
     }
 
-    /// Whether a series takes another photo after this one: fewer than its count are taken, or,
-    /// for a series that stops after a time, the next photo's start is before the end.
+    /// Records how the running series ended, and clears it.
+    ///
+    /// - Parameter result: How it ended, with its counts.
+    private func endInterval(_ result: IntervalResult) {
+        lastIntervalResult = result
+        intervalProgress = nil
+        intervalTask = nil
+        intervalHasBegun = false
+    }
+
+    /// Whether a series takes another photo after this one: fewer than its count are taken or
+    /// missed, or, for a series that stops after a time, the next photo's start is before the end.
     ///
     /// - Parameters:
     ///   - series: The series' settings.
-    ///   - taken: The photos taken so far.
+    ///   - done: The photos taken and missed so far.
     ///   - nextStart: When the next photo is due to start, on the monotonic clock.
-    ///   - deadline: When a series that stops after a time ends, on the monotonic clock, or `nil`.
     /// - Returns: Whether to take another photo.
-    private func hasTimeForAnotherPhoto(
-        _ series: IntervalSettings, taken: Int, nextStart: ContinuousClock.Instant, deadline: ContinuousClock.Instant?
-    ) -> Bool {
-        guard let deadline else { return taken < series.count }
+    private func hasTimeForAnotherPhoto(_ series: IntervalSettings, done: Int, nextStart: ContinuousClock.Instant) -> Bool {
+        guard let deadline = intervalProgress?.deadline else { return done < series.count }
         return nextStart < deadline
+    }
+
+    /// Marks the running series' first photo as begun, after its start delay, and starts the time
+    /// of a series that stops after a time and has a start delay (issue #213): its time starts at
+    /// the first photo. Does nothing after the first call for the series.
+    func beginIntervalTime() {
+        guard !intervalHasBegun, let progress = intervalProgress else { return }
+        intervalHasBegun = true
+        guard progress.deadline == nil, let duration = progress.duration else { return }
+        intervalProgress = progress.with(deadline: clock.now() + duration)
     }
 
     /// Whether the manual shutter time is longer than the series' interval, so its photos follow
@@ -705,10 +765,8 @@ public final class ManualControlsModel {
 
     /// Stops the running interval series, if any.
     private func stopInterval() {
-        guard intervalProgress != nil else { return }
+        guard let progress = intervalProgress else { return }
         intervalTask?.cancel()
-        intervalTask = nil
-        intervalProgress = nil
-        lastIntervalEnd = .stopped
+        endInterval(IntervalResult(end: .stopped, taken: progress.taken, missed: progress.missed))
     }
 }

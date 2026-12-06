@@ -185,7 +185,7 @@ extension NopeAppUITests {
         manual.tap()
         XCTAssertTrue(app.buttons["ISO"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == %@", "Manual Controls")).count, 1)
-        for word in ["Burst", "Interval", "Astro"] {
+        for word in ["Burst", "Interval"] {
             let matches = app.buttons.matching(NSPredicate(format: "label == %@", word))
             XCTAssertTrue(matches.firstMatch.waitForExistence(timeout: 5))
             matches.firstMatch.tap()
@@ -196,6 +196,10 @@ extension NopeAppUITests {
             if app.buttons["Done"].exists { app.buttons["Done"].tap() }
             XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == %@", word)).count, 1, "\(word) has a pill")
         }
+        // Astro is turned on in Interval Shooting (issue #214): the mode pill says Astro, and
+        // nothing else on the camera repeats it as a button.
+        turnOnAstro(app)
+        XCTAssertLessThanOrEqual(app.buttons.matching(NSPredicate(format: "label == %@", "Astro")).count, 1, "Astro has a pill")
         try audit(app)
     }
 

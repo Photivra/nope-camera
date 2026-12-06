@@ -349,7 +349,9 @@ public final class SaveQueue {
 /// oldest frame's save; no frame is ever dropped. Once the system has said memory is low
 /// (``SaveQueue/isMemoryLow``), only ``fewestFrames`` may wait, as in 1.0.0; the same in the Lock
 /// Screen camera (``CameraModel/keepsOneBurstFrameWaiting``), an extension whose memory limit
-/// isn't measured yet.
+/// isn't measured yet. An astro run is not a burst: it keeps ``fewestFrames`` waiting (part 5,
+/// only saving and signing overlap its frames), so a stop leaves at most one save to finish
+/// besides the last frame's own.
 public enum SaveBufferPolicy {
     /// The share of the device's memory that frames waiting to be saved may hold: one sixteenth.
     /// A provisional tool setting, chosen low because zero shutter lag and responsive capture also

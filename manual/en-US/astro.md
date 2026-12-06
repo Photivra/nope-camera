@@ -5,7 +5,6 @@ summary: Take a series of long exposures of the night sky, each saved as its own
 kind: task
 keywords: astro, astrophotography, night sky, stars, milky way, long exposure, stacking, tripod
 index: Astro; Astro Settings > #set; Start Delay, in Astro > #set; Frames, in Astro > #set; Night sky (see); Stars (see); Stacking (see)
-screens: sheet.astro
 needs: offersAstro
 since: 1.0.0
 related: night-mode, manual-controls, interval, live-activity

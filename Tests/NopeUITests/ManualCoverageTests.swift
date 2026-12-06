@@ -31,7 +31,7 @@ struct ManualCoverageTests {
         "camera.astro", "camera.burst", "camera.closeUp", "camera.compare", "camera.exposure", "camera.farFocus",
         "camera.flash", "camera.grid", "camera.interval", "camera.level", "camera.light", "camera.magnify",
         "camera.manualControls", "camera.selfTimer",
-        "drive.astro", "drive.bracket", "drive.burst", "drive.interval", "drive.single", "drive.timer",
+        "drive.bracket", "drive.burst", "drive.interval", "drive.single", "drive.timer",
         "intent.applyPreset", "intent.openAssistantAccess", "intent.setFaceDetection", "intent.setFastShutter",
         "intent.setFocusRange", "intent.setNightMode", "intent.setPhotoSize", "intent.startInterval",
         "intent.stopInterval", "intent.switchLens", "intent.takeBracket", "intent.takePhoto", "intent.turnOffLight",
@@ -116,7 +116,7 @@ struct ManualCoverageTests {
         let expected = try Self.expectedIdentifiers()
         // What the code declares, counted from the values the app uses where they exist.
         #expect(expected["warning"]?.count == CameraWarnings.builders.count)
-        #expect(expected["drive"]?.contains("drive.astro") == true)
+        #expect(expected["drive"]?.contains("drive.interval") == true)
         #expect(expected["intent"]?.contains("intent.takePhoto") == true)
         #expect(expected["q"]?.contains("q.grid") == true)
         #expect(expected["watch"]?.contains("watch.shutter") == true)

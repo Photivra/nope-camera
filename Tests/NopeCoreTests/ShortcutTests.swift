@@ -530,6 +530,25 @@ struct ShortcutTests {
         #expect(IntervalShortcut(intervalSeconds: 0, count: 5000).settings(over: chosen) == IntervalSettings(interval: 1, count: 999))
     }
 
+    /// Issue #213: a request has no parameter for the series' options, so it keeps the chosen ones.
+    @Test func intervalValuesKeepTheSeriesOptions() {
+        let chosen = IntervalSettings(
+            interval: 30, count: 20, startDelay: .threeSeconds, stopsOnLowBattery: true, checksStorage: false,
+            retakesInterruptedPhotos: false, showsEstimate: false)
+        #expect(IntervalShortcut().settings(over: chosen) == chosen)
+        let timed = IntervalShortcut(intervalSeconds: 5, durationSeconds: 600).settings(over: chosen)
+        #expect(
+            timed
+                == IntervalSettings(
+                    interval: 5, count: 20, stopAfter: .time, duration: 600, startDelay: .threeSeconds, stopsOnLowBattery: true,
+                    checksStorage: false, retakesInterruptedPhotos: false, showsEstimate: false))
+        let counted = IntervalShortcut(count: 4).settings(over: timed)
+        #expect(counted.stopAfter == .numberOfPhotos)
+        #expect(counted.count == 4)
+        #expect(counted.startDelay == .threeSeconds)
+        #expect(!counted.retakesInterruptedPhotos)
+    }
+
     @Test func startsAndStopsAnIntervalSeries() async {
         let (model, backend) = await makeManualModel()
         let outcome = await run(.startInterval(IntervalShortcut(intervalSeconds: 5, count: 3)), on: model)

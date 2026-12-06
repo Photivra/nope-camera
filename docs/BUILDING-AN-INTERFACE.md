@@ -61,7 +61,14 @@ series stops after a number of photos or a time (`IntervalSettings.stopAfter`); 
 show the time left from `intervalProgress.secondsLeft(at: model.clock.now())` and the end time
 from `endDate(clock: model.clock)` (its end is a moment of the monotonic clock, keeps running
 while the series is paused, and doesn't move when the device's time is changed), and while `intervalBlocker` is set, disable Start
-and say why. Send `.manual(...)` intents to change them; the
+and say why. Offer the series' options (`IntervalSettings.startDelay`, `stopsOnLowBattery`,
+`checksStorage`, `retakesInterruptedPhotos`, `showsEstimate`); show the battery and storage
+options only where `deviceStatus.canRead`, the estimate from `intervalEstimate` as bounds ("at
+least", "at most", "up to", "about"), the start delay's countdown from
+`drive.countdown.remainingSeconds` with Stop, `intervalProgress.missed` beside the count, and
+how the last series ended from `manual.lastIntervalResult`. Astro is not a drive mode: offer it
+as a switch where you offer interval shooting (`deviceOffersAstro`, `canUseAstro`), turned on
+and off with `setAstro(_:settings:)`. Send `.manual(...)` intents to change them; the
 model keeps the combination valid for the lens. Offer "All Auto" whenever
 `manual.settings.isAutomatic` is false. The full-auto aids (tap to focus and the lock, exposure
 compensation, Close-Up, Far Focus, Focus on Faces, the fast shutter choice and the magnifier) are `.auto(AutoControlIntent)`

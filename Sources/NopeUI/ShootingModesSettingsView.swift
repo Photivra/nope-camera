@@ -31,11 +31,15 @@ enum ShootingModesText {
         return Text(verbatim: String.localizedStringWithFormat(format, shown, offered.count))
     }
 
-    /// A mode's one-line description on the page (string 170).
+    /// A mode's one-line description on the page (string 170). Interval's says it includes Astro
+    /// where the device offers Astro (string 326, decision 87): Astro is a switch in Interval
+    /// Shooting (issue #214), so hiding Interval hides it too.
     ///
-    /// - Parameter mode: The mode.
+    /// - Parameters:
+    ///   - mode: The mode.
+    ///   - includesAstro: Whether the device offers Astro (`CameraModel.deviceOffersAstro`).
     /// - Returns: The description.
-    static func description(of mode: ShootingMode) -> Text {
+    static func description(of mode: ShootingMode, includesAstro: Bool = false) -> Text {
         switch mode {
         case .single:
             Text("One photo for each press.", bundle: .module, comment: "Shooting Modes page in Settings: what the Single mode does (issue #172).")
@@ -45,10 +49,10 @@ enum ShootingModesText {
             Text("Takes photos while you hold the shutter.", bundle: .module, comment: "Shooting Modes page in Settings: what the Burst mode does, separate photos one after another (issue #172).")
         case .bracket:
             Text("Takes a set that differs in exposure or focus.", bundle: .module, comment: "Shooting Modes page in Settings: what the Bracket mode does, a set of photos at different exposures or focus distances (issue #172).")
+        case .interval where includesAstro:
+            Text("Takes photos at a set interval, as a series. Includes Astro.", bundle: .module, comment: "Shooting Modes page in Settings: what the Interval mode does, on a device that offers Astro, the night sky helper, which is a switch in Interval Shooting: hiding Interval hides Astro too (issues #172, #214). Astro is the helper's name on the camera.")
         case .interval:
             Text("Takes photos at a set interval, as a series.", bundle: .module, comment: "Shooting Modes page in Settings: what the Interval mode does (issue #172).")
-        case .astro:
-            Text("Long exposures for the night sky.", bundle: .module, comment: "Shooting Modes page in Settings: what the Astro mode does, the helper for night sky photos (issue #172).")
         }
     }
 
@@ -129,6 +133,13 @@ struct ShootingModesSettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
+    /// A mode's description on this device.
+    ///
+    /// - Parameter mode: The mode.
+    private func description(of mode: ShootingMode) -> Text {
+        ShootingModesText.description(of: mode, includesAstro: camera?.deviceOffersAstro ?? false)
+    }
+
     /// One mode's row: Single's value, or the switch of any other mode.
     ///
     /// - Parameter mode: The mode.
@@ -137,21 +148,21 @@ struct ShootingModesSettingsView: View {
         if mode == .single {
             SettingsValueRow(
                 title: word.title, value: ShootingModesText.alwaysShown, mark: .none,
-                details: [ShootingModesText.description(of: mode)]
+                details: [description(of: mode)]
             )
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(word.title)
             .accessibilityValue(ShootingModesText.alwaysShown)
-            .accessibilityHint(ShootingModesText.description(of: mode))
+            .accessibilityHint(description(of: mode))
             .accessibilityIdentifier(Self.identifier(of: mode))
         } else {
             VStack(alignment: .leading, spacing: NopeSpace.xxs) {
                 Toggle(isOn: Binding(get: { !settings.hiddenDriveModes.contains(mode) }, set: { show(mode, $0) })) {
                     word.title
                 }
-                .accessibilityHint(ShootingModesText.description(of: mode))
+                .accessibilityHint(description(of: mode))
                 .accessibilityIdentifier(Self.identifier(of: mode))
-                ShootingModesText.description(of: mode)
+                description(of: mode)
                     .font(.footnote)
                     .foregroundStyle(CameraStyle.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)

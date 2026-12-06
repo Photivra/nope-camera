@@ -81,7 +81,7 @@ struct CameraReadyView: View {
 
     /// Whether a sheet, popover or full-screen cover opened here is over the camera.
     private var presentsOwnSheet: Bool {
-        showsProTools || showsFormats || showsPhotoDetails || showsAstroSettings || showsIntervalSettings
+        showsProTools || showsFormats || showsPhotoDetails || showsIntervalSettings
             || showsBracketSettings || showsPresets || showsGuide || model.comparison.isPresented || model.isViewerOpen
     }
 
@@ -168,9 +168,6 @@ struct CameraReadyView: View {
 
     /// Whether the full-auto exposure dial is open (the Exposure item).
     @State private var showsExposureDial = false
-
-    /// Whether the astro helper's settings are shown (issue #60).
-    @State private var showsAstroSettings = false
 
     /// Whether the presets sheet is shown (issue #72).
     @State private var showsPresets = false
@@ -390,22 +387,12 @@ struct CameraReadyView: View {
         }
         // A sheet on iPad too, not a popover: the iPad popover is translucent glass whatever its
         // presentation background, so the picture showed through the red-on-black settings and
-        // their text failed the contrast audit. Page sized on iPad, so the estimates show
-        // without scrolling, as on iPhone.
-        .sheet(isPresented: $showsAstroSettings) {
-            AstroSheet(model: model)
-                .nightModeStyle(isNightMode)
-                .presentationBackground(NopeColor.pageStyle)
-                .presentationDetents([.large])
-                .presentationSizing(.page)
-        }
-        .onChange(of: model.astro.isOn) { _, isOn in if !isOn { showsAstroSettings = false } }
-        // A sheet with an opaque background on iPad too, as the astro settings above, and page
-        // sized there for the same reason as What's in This Photo: in the shorter form sheet the
-        // explanation under Start ("Each photo is separate…") ran to the sheet's lower edge, where
-        // the audit measured it against the dimmed camera.
+        // their text failed the contrast audit. Page sized on iPad, for the same reason as What's
+        // in This Photo: in the shorter form sheet the explanation under Start ("Each photo is
+        // separate…") ran to the sheet's lower edge, where the audit measured it against the
+        // dimmed camera; it also holds Astro's settings and estimates (issue #214).
         .sheet(isPresented: $showsIntervalSettings) {
-            IntervalSheet(model: model)
+            IntervalSheet(model: model, settings: settings)
                 .nightModeStyle(isNightMode)
                 .presentationBackground(NopeColor.pageStyle)
                 .presentationDetents([.large])
@@ -855,7 +842,6 @@ struct CameraReadyView: View {
         DriveStrip(
             model: model, settings: settings, presentation: presentation, timerDelay: $timerDelay,
             openIntervalSettings: { showsIntervalSettings = true },
-            openAstroSettings: { showsAstroSettings = true },
             openBracketSettings: { showsBracketSettings = true })
             .excludedFromCleanViewSwipe(in: swipeEdges)
     }
@@ -1090,7 +1076,9 @@ struct CameraReadyView: View {
             Spacer(minLength: 0)
             StatePillRow(pills: showsControls ? StatePills.current(context) : StatePills.cleanView(context))
             if showsControls {
-                DriveModePill(word: DriveWord.selected(mode: model.drive.mode, isAstroOn: model.astro.isOn, isBracketOn: model.isBracketOn))
+                DriveModePill(
+                    word: DriveWord.selected(mode: model.drive.mode, isAstroOn: model.astro.isOn, isBracketOn: model.isBracketOn),
+                    isAstroOn: model.astro.isOn)
             }
         }
     }
@@ -1145,7 +1133,7 @@ struct CameraReadyView: View {
     private var modeCards: some View {
         ModeCards(
             model: model, showsControls: showsControls, openIntervalSettings: { showsIntervalSettings = true },
-            openAstroSettings: { showsAstroSettings = true }, openBracketSettings: { showsBracketSettings = true })
+            openBracketSettings: { showsBracketSettings = true })
     }
 
     /// Whether the readouts and dials step back for a running mode's card: a series, or a

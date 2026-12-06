@@ -12,13 +12,14 @@ struct CameraShellTests {
         #expect(DriveWord.selected(mode: .timer(.tenSeconds), isAstroOn: false) == .timer)
         #expect(DriveWord.selected(mode: .burst, isAstroOn: false) == .burst)
         #expect(DriveWord.selected(mode: .interval, isAstroOn: false) == .interval)
-        // The astro helper takes over the shutter whatever the mode.
-        #expect(DriveWord.selected(mode: .burst, isAstroOn: true) == .astro)
+        // The astro helper takes over the shutter whatever the mode; it is a switch in Interval
+        // Shooting, so Interval is selected (issue #214).
+        #expect(DriveWord.selected(mode: .burst, isAstroOn: true) == .interval)
     }
 
-    @Test func astroIsOfferedOnlyWhereItCanBeUsed() {
-        #expect(DriveWord.offered(offersAstro: true) == [.single, .timer, .burst, .interval, .astro])
-        #expect(DriveWord.offered(offersAstro: false) == [.single, .timer, .burst, .interval])
+    @Test func theRowHasNoAstro() {
+        #expect(DriveWord.offered() == [.single, .timer, .burst, .interval])
+        #expect(DriveWord.offered(offersBracket: true) == [.single, .timer, .burst, .bracket, .interval])
     }
 
     @Test func eachWordChoosesItsMode() {
@@ -26,7 +27,6 @@ struct CameraShellTests {
         #expect(DriveWord.timer.mode(timerDelay: .tenSeconds) == .timer(.tenSeconds))
         #expect(DriveWord.burst.mode(timerDelay: .threeSeconds) == .burst)
         #expect(DriveWord.interval.mode(timerDelay: .threeSeconds) == .interval)
-        #expect(DriveWord.astro.mode(timerDelay: .threeSeconds) == nil)
         #expect(Set(DriveWord.allCases.map(\.systemImage)).count == DriveWord.allCases.count)
     }
 

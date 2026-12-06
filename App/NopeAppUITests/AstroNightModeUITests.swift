@@ -10,13 +10,10 @@ extension NopeAppUITests {
     /// Keep Night Mode After Astro on, as a launch argument.
     static let keepsNightModeAfterAstro = ["-NopeSettings.keepsNightModeAfterAstro", "YES"]
 
-    /// Chooses Astro on the drive strip and waits until it is selected.
+    /// Turns Astro on in Interval Shooting (issue #214) and waits for its card.
     @MainActor
     private func chooseAstro(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        driveStripWord(app, "Astro").tap()
-        let selected = app.buttons.matching(NSPredicate(format: "label == %@ AND selected == YES", "Astro")).firstMatch
-        XCTAssertTrue(selected.waitForExistence(timeout: 5), file: file, line: line)
-        XCTAssertTrue(element(app, containing: "Astro frames").waitForExistence(timeout: 10), file: file, line: line)
+        turnOnAstro(app, file: file, line: line)
     }
 
     /// Leaves Astro for Single on the drive strip and waits until Astro is off.
@@ -84,10 +81,15 @@ extension NopeAppUITests {
         XCTAssertEqual(row.switches.firstMatch.value as? String, "0", "off by default")
         // Scrolled: rows under the translucent bar are judged as the other Settings tests do.
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
-        // Search finds it by a keyword.
+        // An audit can leave the list scrolled somewhere else (its clipped-text check changes the
+        // text size and back), and more so when an earlier test in the same run also audited. The
+        // row is brought back into view before its switch is tapped: a tap on a switch that is
+        // out of view lands on whatever covers it and changes nothing.
+        settingsElement(app, "settings.keepNightModeAfterAstro")
         flipSwitch(row)
         waitUntil(timeout: .seconds(5)) { (row.switches.firstMatch.value as? String) == "1" }
         XCTAssertEqual(row.switches.firstMatch.value as? String, "1")
+        // Search finds it by a keyword.
         searchSettings(app, for: "stars")
         XCTAssertTrue(
             app.buttons["settings.search.settings.keepNightModeAfterAstro"].waitForExistence(timeout: 5),

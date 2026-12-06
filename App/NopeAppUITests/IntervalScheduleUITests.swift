@@ -17,7 +17,8 @@ extension NopeAppUITests {
             XCTAssertTrue(app.otherElements["Viewfinder"].waitForExistence(timeout: 20))
             let viewfinder = app.otherElements["Viewfinder"].frame
             chooseDrive(app, "Interval Shooting")
-            XCTAssertTrue(app.buttons["Start"].waitForExistence(timeout: 10))
+            // Start may be below the window at the largest text size (issue #213's rows).
+            XCTAssertTrue(app.navigationBars["Interval Shooting"].waitForExistence(timeout: 10))
             let sentence = app.staticTexts["IntervalSchedule"]
             for _ in 0..<6 where !sentence.exists || !sentence.isHittable {
                 app.collectionViews.firstMatch.swipeUp()
