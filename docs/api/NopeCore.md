@@ -3567,6 +3567,61 @@ case storageFull
 
 The next frame wouldn't fit in the device's free storage (issue #44).
 
+## `BurstPreviewSize`
+
+public, declared in `Sources/NopeCore/BurstPreviewSize.swift`
+
+```swift
+enum BurstPreviewSize
+```
+
+The sizes of a burst's previews for the Last Photo viewer (issue #104; plan 1.1.0, 3.56,
+part 4; owner's decision of 2026-12-05; docs/design/BURST.md, section 9).
+
+Each frame gets a screen-size preview: its longest side is the device screen's long side in
+pixels (`UIScreen.nativeBounds`, which the app passes in as
+``CameraModel/screenPixelSize``), never more than the full preview size. The last frame of
+the burst then gets a full-size preview, ``lastFrame`` (3072 px), as a single photo does.
+Without a screen size, every frame gets the full size.
+
+## `BurstPreviewSize/bytes(longestSide:)`
+
+public, declared in `Sources/NopeCore/BurstPreviewSize.swift`
+
+```swift
+static func bytes(longestSide: Int) -> Int
+```
+
+The memory a preview of a size can take while it is made: its decoded pixels, 4 bytes
+each, for a 4:3 picture. The save buffer counts it with each frame
+(``SaveBufferPolicy``).
+
+- Parameter longestSide: The preview's longest side, in pixels.
+- Returns: The bytes.
+
+## `BurstPreviewSize/frame(screenLongSide:)`
+
+public, declared in `Sources/NopeCore/BurstPreviewSize.swift`
+
+```swift
+static func frame(screenLongSide: Int?) -> Int
+```
+
+The longest side of each frame's preview, in pixels.
+
+- Parameter screenLongSide: The screen's long side, in pixels, or `nil` when unknown.
+- Returns: The screen's long side, between 1 and ``lastFrame``; ``lastFrame`` when unknown.
+
+## `BurstPreviewSize/lastFrame`
+
+public, declared in `Sources/NopeCore/BurstPreviewSize.swift`
+
+```swift
+static let lastFrame: Int
+```
+
+The last frame's preview size: the full size, ``SessionPhotos/previewMaximumPixelSize``.
+
 ## `BurstProgress`
 
 public, declared in `Sources/NopeCore/DriveMode.swift`
@@ -4476,18 +4531,21 @@ public, declared in `Sources/NopeCore/CameraModel.swift`
 The bracket type and the focus bracket (``BracketModel``; docs/design/BRACKETING.md,
 section 8). The exposure bracket itself is ``ManualControlsModel/bracket``.
 
-## `CameraModel/bufferBytes(of:)`
+## `CameraModel/bufferBytes(of:previewLongestSide:)`
 
 internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
 
 ```swift
-@MainActor static func bufferBytes(of photo: CapturedPhoto) -> Int
+@MainActor static func bufferBytes(of photo: CapturedPhoto, previewLongestSide: Int?) -> Int
 ```
 
-The memory a frame holds while it waits to be saved (``SaveBufferPolicy``): its file and
-its reference RAW data, when it has any.
+The memory a frame holds while it waits to be saved (``SaveBufferPolicy``): its file, its
+reference RAW data when it has any, and its preview while it is made
+(``BurstPreviewSize/bytes(longestSide:)``).
 
-- Parameter photo: The frame.
+- Parameters:
+  - photo: The frame.
+  - previewLongestSide: The preview's longest side, or `nil` when no preview is made.
 - Returns: The bytes.
 
 ## `CameraModel/burstSpeed`
@@ -5215,7 +5273,7 @@ Privacy (AGENTS.md, "Photos never linger"): the files stay in memory only, and g
 app leaves the foreground or memory runs low (``SessionPhotos/releasePreviews()``).
 
 - Parameter files: The files exactly as they were added to Photos
-  (``PhotoSaver/saveReturningFiles(_:settings:captureDuration:distortionCorrection:makesPreview:)``).
+  (``PhotoSaver/saveReturningFiles(_:settings:captureDuration:distortionCorrection:makesPreview:previewPixelSize:)``).
 
 ## `CameraModel/holdsBackLevelTap`
 
@@ -6283,12 +6341,12 @@ release-1.1.md, 3.4). An interface shows ``SaveQueue/photoCount`` on the Last Ph
 from 2. Brackets, bursts, series and the comparison shot never wait in it: they start only
 when it is empty (``canCapture``).
 
-## `CameraModel/saveResult(_:saver:settings:captureDuration:distortionCorrection:makesPreview:)`
+## `CameraModel/saveResult(_:saver:settings:captureDuration:distortionCorrection:makesPreview:previewPixelSize:)`
 
 internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
 
 ```swift
-nonisolated static func saveResult(_ photo: CapturedPhoto, saver: PhotoSaver, settings: SaveSettings, captureDuration: Duration, distortionCorrection: DistortionCorrection?, makesPreview: Bool = true) async -> Result<(saved: SavedPhoto, preview: PhotoPreview?), CaptureError>
+nonisolated static func saveResult(_ photo: CapturedPhoto, saver: PhotoSaver, settings: SaveSettings, captureDuration: Duration, distortionCorrection: DistortionCorrection?, makesPreview: Bool = true, previewPixelSize: Int = SessionPhotos.previewMaximumPixelSize) async -> FrameSaveResult
 ```
 
 Saves one frame, off the main actor.
@@ -6299,9 +6357,10 @@ Saves one frame, off the main actor.
   - settings: The settings the burst is taken with.
   - captureDuration: How long the camera took to return the frame.
   - distortionCorrection: The lens's distortion correction, for the details.
-  - makesPreview: Whether to make the screen-size preview: not while the app is in the
-    background (issue #104).
-- Returns: The saved photo and its preview, or the error.
+  - makesPreview: Whether to make the preview: not while the app is in the background
+    (issue #104).
+  - previewPixelSize: The preview's longest side, in pixels (``BurstPreviewSize``).
+- Returns: The saved photo, its preview and its saved files, or the error.
 
 ## `CameraModel/saveSettings`
 
@@ -6354,6 +6413,18 @@ next trip to the background (final review of 1.0.0, S4). Call it from the scene 
 change, once for each change.
 
 - Parameter isInBackground: Whether the app is now in the background.
+
+## `CameraModel/screenPixelSize`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var screenPixelSize: Int?
+```
+
+The device screen's long side, in pixels (`UIScreen.nativeBounds`), which the app sets: a
+burst's frames get previews of this size (``BurstPreviewSize``). `nil` until set: every
+frame then gets the full size.
 
 ## `CameraModel/secondsLeft(of:before:)`
 
@@ -14657,12 +14728,12 @@ var failure: CaptureError?
 
 The first frame's error, or `nil`.
 
-## `FrameRun/init(saver:settings:lens:)`
+## `FrameRun/init(saver:settings:lens:previewPixelSize:)`
 
 internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
 
 ```swift
-init(saver: PhotoSaver, settings: SaveSettings, lens: Lens)
+init(saver: PhotoSaver, settings: SaveSettings, lens: Lens, previewPixelSize: Int = SessionPhotos.previewMaximumPixelSize)
 ```
 
 Creates a run's record.
@@ -14671,6 +14742,18 @@ Creates a run's record.
   - saver: The save pipeline.
   - settings: The settings the run is taken with.
   - lens: The lens the run is taken with.
+  - previewPixelSize: The longest side of each frame's preview, in pixels.
+
+## `FrameRun/keepsNewestFiles`
+
+internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
+
+```swift
+var keepsNewestFiles: Bool { get }
+```
+
+Whether the run keeps its newest saved frame's files: while its previews are smaller
+than the full size, so the last frame can get a full-size one.
 
 ## `FrameRun/lens`
 
@@ -14681,6 +14764,27 @@ let lens: Lens
 ```
 
 The lens the run is taken with.
+
+## `FrameRun/newest`
+
+internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
+
+```swift
+var newest: [PhotoFile]?
+```
+
+The newest saved frame's files, kept while its previews are smaller than the full size,
+for the last frame's full-size preview; `nil` otherwise.
+
+## `FrameRun/previewPixelSize`
+
+internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
+
+```swift
+let previewPixelSize: Int
+```
+
+The longest side of each frame's preview, in pixels (``BurstPreviewSize``).
 
 ## `FrameRun/save(_:captureDuration:takenAt:model:)`
 
@@ -14800,6 +14904,16 @@ internal, declared in `Sources/NopeCore/AstroHelper.swift`
 ```
 
 Counts a frame taken.
+
+## `FrameSaveResult`
+
+internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
+
+```swift
+typealias FrameSaveResult = Result<(saved: SavedPhoto, preview: PhotoPreview?, files: [PhotoFile]), CaptureError>
+```
+
+A frame's save: the saved photo, its preview and its saved files, or the error.
 
 ## `GravitySource`
 
@@ -31905,6 +32019,76 @@ let controlFill: NopeRGB
 
 The fill of unselected buttons.
 
+## `NopeThemePalette/disabledFill`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+let disabledFill: NopeRGB
+```
+
+The fill of a disabled control: the background mixed ``disabledFillShare`` toward
+``controlFill``.
+
+## `NopeThemePalette/disabledFillShare`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let disabledFillShare: Double
+```
+
+The share of the way from the background to the fill of unselected buttons for the fill
+of a disabled control: 0.40, 1.0.0's disabled opacity kept as a share of the fill
+(release-1.1.md, 18.1). Standard's `#141414`.
+
+## `NopeThemePalette/disabledHighContrastMinimum`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let disabledHighContrastMinimum: Double
+```
+
+The same with Increase Contrast, outside Night Mode: 4.65:1, the 4.5:1 floor with the
+same margin.
+
+## `NopeThemePalette/disabledLabel`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+let disabledLabel: NopeRGB
+```
+
+The text and symbols of a disabled control: the background mixed toward the text color by
+the smallest share that keeps ``disabledMinimum`` on the background, on rows and on
+``disabledFill``. A selected control that is disabled is filled with it.
+
+## `NopeThemePalette/disabledLabelHighContrast`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+let disabledLabelHighContrast: NopeRGB
+```
+
+``disabledLabel`` with Increase Contrast: the smallest share that keeps
+``disabledHighContrastMinimum`` on the same three colors.
+
+## `NopeThemePalette/disabledMinimum`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let disabledMinimum: Double
+```
+
+The contrast the disabled color keeps on the background, on rows and on the disabled
+fill: 3.15:1, the decided 3:1 floor with a margin of 0.15, so that a measurement from a
+screenshot, which reads a little lower after anti-aliasing, still passes (release-1.1.md,
+18.1; decision 51).
+
 ## `NopeThemePalette/fillStepAway`
 
 public, declared in `Sources/NopeCore/NopeTheme.swift`
@@ -31950,6 +32134,8 @@ text, darker under light text), so text keeps its contrast on them; a background
 room to step away steps toward the text color instead, as 1.0.0 does. Secondary text and
 idle words are the text color mixed toward the background, raised in steps of 0.01 until
 secondary text keeps 4.5:1 on the background, rows, button fills and the backing over the picture.
+The disabled colors are worked out the same way, from 0, until they keep 3.15:1 (4.65:1
+with Increase Contrast) on the background, rows and the disabled fill (release-1.1.md, 18.1).
 
 - Parameters:
   - background: The background.
@@ -32173,6 +32359,25 @@ static let separatorShare: Double
 The share of the way from the row color to the text color for the separators between
 rows: Standard's `#373737` on `#1C1C1C` (the system draws `#38383A`).
 
+## `NopeThemePalette/smallestShare(from:toward:on:keeping:)`
+
+internal, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static func smallestShare(from background: NopeRGB, toward foreground: NopeRGB, on grounds: [NopeRGB], keeping minimum: Double) -> Int
+```
+
+The smallest share of the way from the background to the text color, in hundredths, at
+which the mixed color keeps `minimum` on every ground; 100, the text color itself, when no
+share reaches it (two custom colors too close to each other, which are not checked).
+
+- Parameters:
+  - background: The background.
+  - foreground: The text color.
+  - grounds: Every color the mixed color is drawn on.
+  - minimum: The contrast to keep on each, 1 to 21.
+- Returns: The share, 0 to 100.
+
 ## `NopeThemePalette/stripIdle`
 
 public, declared in `Sources/NopeCore/NopeTheme.swift`
@@ -32182,6 +32387,91 @@ let stripIdle: NopeRGB
 ```
 
 Unselected drive words and tile names.
+
+## `NopeThemePalette/systemRowDisabledLabel(isDark:increaseContrast:)`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static func systemRowDisabledLabel(isDark: Bool, increaseContrast: Bool) -> NopeRGB
+```
+
+The name of a disabled settings row with Standard outside night mode, drawn on the
+system's own rows: the page's background mixed toward the text color (black toward white
+in the dark appearance, white toward black in the light one) by the smallest share that
+keeps ``disabledMinimum``, or ``disabledHighContrastMinimum`` with Increase Contrast, on
+every one of the system's grounds for that appearance and setting
+(``systemRowGrounds(isDark:increaseContrast:)``). Light `#878787` (Increase Contrast
+`#666666`), dark `#787878` (`#A1A1A1`). The camera and every other theme keep the
+palette's disabled colors.
+
+- Parameters:
+  - isDark: Whether the dark appearance is drawn.
+  - increaseContrast: Whether Increase Contrast is on.
+- Returns: The color.
+
+## `NopeThemePalette/systemRowGrounds(isDark:increaseContrast:)`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static func systemRowGrounds(isDark: Bool, increaseContrast: Bool) -> [NopeRGB]
+```
+
+The system's grounds for an appearance and setting: the page and the rows of a settings
+page or sheet as iOS draws them (`systemGroupedBackground` and
+`secondarySystemGroupedBackground`, at the base and the elevated level). A unit test of
+the interface module resolves the system's colors and holds them to these lists.
+
+- Parameters:
+  - isDark: Whether the dark appearance is drawn.
+  - increaseContrast: Whether Increase Contrast is on.
+- Returns: The grounds.
+
+## `NopeThemePalette/systemRowGroundsDark`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let systemRowGroundsDark: [NopeRGB]
+```
+
+The same in the dark appearance: black, and the rows of a page (`#1C1C1E`) and of a sheet
+(`#2C2C2E`).
+
+## `NopeThemePalette/systemRowGroundsDarkHighContrast`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let systemRowGroundsDarkHighContrast: [NopeRGB]
+```
+
+The dark appearance's grounds with Increase Contrast, which lightens the system's rows:
+black, and the rows of a page (`#242426`) and of a sheet (`#363638`).
+
+## `NopeThemePalette/systemRowGroundsLight`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let systemRowGroundsLight: [NopeRGB]
+```
+
+The colors the system draws a settings page's rows on, and the rows, in the light
+appearance: `#FFFFFF` and `#F2F2F7`. With Standard outside night mode the app keeps the
+system's rows (release-1.1.md, 18.1; owner decision on #142, option (a)).
+
+## `NopeThemePalette/systemRowGroundsLightHighContrast`
+
+public, declared in `Sources/NopeCore/NopeTheme.swift`
+
+```swift
+static let systemRowGroundsLightHighContrast: [NopeRGB]
+```
+
+The light appearance's grounds with Increase Contrast, which changes the system's page:
+`#FFFFFF` and `#EBEBF0`.
 
 ## `NopeThemeState`
 
@@ -32700,7 +32990,7 @@ Whether the save has ended, so waiting for it doesn't wait.
 internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
 
 ```swift
-init(save: Task<Result<(saved: SavedPhoto, preview: PhotoPreview?), CaptureError>, Never>, lens: Lens, takenAt: Date, makesPreview: Bool, ended: SaveEnded)
+init(save: Task<FrameSaveResult, Never>, lens: Lens, takenAt: Date, makesPreview: Bool, ended: SaveEnded)
 ```
 
 Creates a pending frame.
@@ -32738,7 +33028,7 @@ background (issue #104).
 internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
 
 ```swift
-let save: Task<Result<(saved: SavedPhoto, preview: PhotoPreview?), CaptureError>, Never>
+let save: Task<FrameSaveResult, Never>
 ```
 
 The save, which returns the saved photo and its preview, or the error.
@@ -36755,7 +37045,8 @@ Makes and decodes ``PhotoPreview`` values, in memory.
 
 `NopeDevelop` implements it with ImageIO (`ImageIOPreviewer`). ``PhotoSaver`` makes one
 preview per saved photo, after it is in Photos, from the file that is quickest to read: the
-HEIF or JPEG when there is one, otherwise the DNG.
+HEIF or JPEG when there is one, otherwise the DNG. A burst's frames get smaller previews
+(``BurstPreviewSize``).
 
 ## `PhotoPreviewing/decode(_:maximumPixelSize:)`
 
@@ -36782,11 +37073,28 @@ public, declared in `Sources/NopeCore/PhotoPreview.swift`
 func preview(of file: PhotoFile) -> PhotoPreview?
 ```
 
-Makes a compressed preview of a saved file.
+Makes a compressed preview of a saved file at the full preview size,
+``SessionPhotos/previewMaximumPixelSize``.
 
 - Parameter file: A file that was just saved.
-- Returns: The preview, upright, at most ``SessionPhotos/previewMaximumPixelSize`` on its
-  longest side, or `nil` if the file can't be read. A missing preview never fails the save.
+- Returns: The preview, or `nil` if the file can't be read.
+
+## `PhotoPreviewing/preview(of:maximumPixelSize:)`
+
+public, declared in `Sources/NopeCore/PhotoPreview.swift`
+
+```swift
+func preview(of file: PhotoFile, maximumPixelSize: Int) -> PhotoPreview?
+```
+
+Makes a compressed preview of a saved file, at most a given size.
+
+- Parameters:
+  - file: A file that was just saved.
+  - maximumPixelSize: The longest side of the preview, in pixels, at most
+    ``SessionPhotos/previewMaximumPixelSize``.
+- Returns: The preview, upright, or `nil` if the file can't be read. A missing preview
+  never fails the save.
 
 ## `PhotoSaver`
 
@@ -36912,6 +37220,24 @@ The metadata plan for a set of choices, with this app's version.
 - Parameter settings: The person's metadata choices.
 - Returns: The plan.
 
+## `PhotoSaver/preview(of:maximumPixelSize:)`
+
+internal, declared in `Sources/NopeCore/PhotoSaver.swift`
+
+```swift
+func preview(of files: [PhotoFile], maximumPixelSize: Int) -> PhotoPreview?
+```
+
+Makes a preview of a photo's saved files, from the one quickest to read, as a save does:
+for a burst's last frame, whose full-size preview is made after the burst
+(``BurstPreviewSize``).
+
+- Parameters:
+  - files: The files exactly as they were added to Photos.
+  - maximumPixelSize: The preview's longest side, in pixels.
+- Returns: The preview, or `nil` without a previewer, when previews are off, or when the
+  file can't be decoded.
+
 ## `PhotoSaver/previewer`
 
 internal, declared in `Sources/NopeCore/PhotoSaver.swift`
@@ -36949,12 +37275,12 @@ Side effects: may show the add-only Photos prompt; adds the photo to Photos.
   saved),
   or the library's ``CaptureError/photosAccessDenied`` or ``CaptureError/saveFailed``.
 
-## `PhotoSaver/saveReturningFiles(_:settings:captureDuration:distortionCorrection:makesPreview:)`
+## `PhotoSaver/saveReturningFiles(_:settings:captureDuration:distortionCorrection:makesPreview:previewPixelSize:)`
 
 internal, declared in `Sources/NopeCore/PhotoSaver.swift`
 
 ```swift
-func saveReturningFiles(_ photo: CapturedPhoto, settings: SaveSettings, captureDuration: Duration?, distortionCorrection: DistortionCorrection? = nil, makesPreview: Bool = true) async throws(CaptureError) -> (saved: SavedPhoto, files: [PhotoFile], preview: PhotoPreview?)
+func saveReturningFiles(_ photo: CapturedPhoto, settings: SaveSettings, captureDuration: Duration?, distortionCorrection: DistortionCorrection? = nil, makesPreview: Bool = true, previewPixelSize: Int = SessionPhotos.previewMaximumPixelSize) async throws(CaptureError) -> (saved: SavedPhoto, files: [PhotoFile], preview: PhotoPreview?)
 ```
 
 Saves one photo, as ``save(_:settings:captureDuration:distortionCorrection:)`` does, and also returns the
@@ -36971,6 +37297,8 @@ Side effects: may show the add-only Photos prompt; adds the photo to Photos.
     `nil`.
   - makesPreview: Whether to make the preview; `false` saves the work when the caller
     keeps none.
+  - previewPixelSize: The preview's longest side, in pixels: the full size unless a
+    burst asks for less (``BurstPreviewSize``).
 - Returns: What was saved, the saved files in the order they were built, and the
   compressed preview for ``SessionPhotos`` (`nil` when not asked for, without a
   previewer, or when the file can't be decoded).
@@ -40314,6 +40642,23 @@ internal, declared in `Sources/NopeCore/SessionPhotos.swift`
 Releases every preview and every held file, keeping the records. The model calls it when
 the app leaves the foreground and on a memory warning (``CameraIntent/releasePhotoPreviews``):
 the held files go then too (decision 36 (a) of docs/plans/1.1.0.md).
+
+## `SessionPhotos/replacePreview(of:with:)`
+
+internal, declared in `Sources/NopeCore/SessionPhotos.swift`
+
+```swift
+@MainActor func replacePreview(of id: Int, with preview: PhotoPreview)
+```
+
+Replaces a photo's preview with a larger one: a burst's last frame, which gets its
+full-size preview after the burst (``BurstPreviewSize``). Nothing happens for a photo that
+was dropped or whose preview was released or never made, so a released preview never
+comes back.
+
+- Parameters:
+  - id: The photo's ``SessionPhoto/id``.
+  - preview: The new preview.
 
 ## `SessionStatus`
 

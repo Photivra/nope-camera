@@ -2454,7 +2454,9 @@ final class NopeAppUITests: XCTestCase {
 
     @MainActor
     func testBurstRunsUntilStoppedAndSavesEachFrame() throws {
-        let app = launch("slowSaving", extraArguments: Self.signingOn)
+        // Photos taken at 0.4 seconds each, so the burst runs long enough to see and stop: with
+        // saves behind the camera, a burst no longer waits for each save.
+        let app = launch("burst", extraArguments: Self.signingOn)
         chooseDrive(app, "Burst")
         let shutter = app.buttons["Take Photo"]
         // Start Burst runs a burst without holding (docs/design/BURST.md); a tap takes one photo.

@@ -21,7 +21,7 @@ extension CameraModel {
     /// app leaves the foreground or memory runs low (``SessionPhotos/releasePreviews()``).
     ///
     /// - Parameter files: The files exactly as they were added to Photos
-    ///   (``PhotoSaver/saveReturningFiles(_:settings:captureDuration:distortionCorrection:makesPreview:)``).
+    ///   (``PhotoSaver/saveReturningFiles(_:settings:captureDuration:distortionCorrection:makesPreview:previewPixelSize:)``).
     func holdSavedFiles(_ files: [PhotoFile]) {
         guard isInForeground, canShare, let newest = sessionPhotos.photos.last else { return }
         sessionPhotos.hold(files, of: newest.id)

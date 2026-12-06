@@ -2113,17 +2113,20 @@ let maximumPixelSize: Int
 
 The longest side of a preview, in pixels.
 
-## `ImageIOPreviewer/preview(of:)`
+## `ImageIOPreviewer/preview(of:maximumPixelSize:)`
 
 public, declared in `Sources/NopeDevelop/ImageIOPreviewer.swift`
 
 ```swift
-func preview(of file: PhotoFile) -> PhotoPreview?
+func preview(of file: PhotoFile, maximumPixelSize: Int) -> PhotoPreview?
 ```
 
 Makes a compressed preview of a saved file.
 
-- Parameter file: A saved DNG, HEIF or JPEG.
+- Parameters:
+  - file: A saved DNG, HEIF or JPEG.
+  - maximumPixelSize: The longest side asked for, in pixels; never more than
+    ``maximumPixelSize``.
 - Returns: The preview, or `nil` if ImageIO can't decode the file or encode the JPEG.
 
 ## `ImageIOPreviewer/quality`
