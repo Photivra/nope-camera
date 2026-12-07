@@ -2,7 +2,7 @@
 
 Status: proposed 2026-11-21 for release 1.1.0. Not built, not yet accepted, and not in the screen counts of [README.md](README.md). Decisions already recorded on an issue are taken as fixed and marked "decided"; everything else is a proposal, and the open choices are collected in [docs/plans/1.1.0.md](../plans/1.1.0.md), section 8. All wording is a draft until the Honesty review. The figures are SVG files in [release-1.1/](release-1.1/); they are sketches of layout, states and wording, not pixel-exact screens. The full screen set (`screens/`) is redrawn when each design is accepted and built.
 
-This document covers the user-facing parts of three issues, and of six more that the owner split out of issue 83 (release 1.2.0) into this release on 2026-11-22: issues 132 to 137, sections 7 to 12. Their designs and strings were moved here from [release-1.2.md](release-1.2.md); the moved strings keep their numbers. Issue 85 (CI) has no interface; its diagram is here because the figures are kept together. Issue 114 (Apple Vision Pro) and issue 127 (the usability test) have no screens: see the plan, sections 3.1 and 3.7, and [docs/research/usability-test-plan.md](../research/usability-test-plan.md).
+This document covers the user-facing parts of three issues, and of six more that the owner split out of issue 83 (release 1.2.0) into this release on 2026-11-22: issues 132 to 137, sections 7 to 12. Their designs and strings were moved here from [release-1.3.md](release-1.3.md); the moved strings keep their numbers. Issue 85 (CI) has no interface; its diagram is here because the figures are kept together. Issue 114 (Apple Vision Pro) and issue 127 (the usability test) have no screens: see the plan, sections 3.1 and 3.7, and [docs/research/usability-test-plan.md](../research/usability-test-plan.md).
 
 Sections 13 to 23 were added on 2026-11-22 for the 24 other issues of the milestone, all kept in 1.1.0 by the owner. The largest is the Appearance themes (issue 138, section 13), with a figure for every theme.
 
@@ -18,7 +18,7 @@ Sections 41 to 49 were added on 2026-12-05 for the seven issues that joined the 
 | 2 | 128 | Shutter Sound |
 | 3 | 129 | Capture feedback and save status |
 | 3A | 130 | Half-Press (built only if research step R6 is a go) |
-| 4 | 83 | Moved to release 1.2.0: [release-1.2.md](release-1.2.md) |
+| 4 | 83 | Moved to release 1.2.0: [release-1.3.md](release-1.3.md) |
 | 5 | 85 | Which CI jobs a change runs (diagram only) |
 | 6 | | Every draft string, for the Honesty review |
 | 7 | 132 | Sharing a copy, and the When Sharing setting |
@@ -277,7 +277,7 @@ The lock a light press sets is the lock the app already has, with a different li
 
 ## 4. Protection for high-risk use (issue 83)
 
-Moved to release 1.2.0 on 2026-11-21, with its figures and its strings (13 to 56, numbers unchanged): [release-1.2.md](release-1.2.md). What the saving state of section 3 shows with Lock Captures on is designed there. Six parts of it came back to this release on 2026-11-22 as issues 132 to 137: sections 7 to 12, with strings 25, 31 to 34 and 51.
+Moved to release 1.2.0 on 2026-11-21, with its figures and its strings (13 to 56, numbers unchanged): [release-1.3.md](release-1.3.md). What the saving state of section 3 shows with Lock Captures on is designed there. Six parts of it came back to this release on 2026-11-22 as issues 132 to 137: sections 7 to 12, with strings 25, 31 to 34 and 51.
 
 ## 5. Which CI jobs a change runs (issue 85)
 
@@ -346,11 +346,11 @@ Notes on strings 25, 31 to 34, 51 and 101 to 121:
 - **Names (2026-11-29).** Strings 115, 116 and 118 to 121 are written here by the naming rule of section 24: the full name once in each entry, "the app" after it and in the headings. "This iPhone" and "the iPhone's" are device variants (iPad), as the screen's other entries are.
 - **"Share Clean" is not used** in the interface.
 
-The other strings from 13 to 100 are for issue 83 and are in [release-1.2.md](release-1.2.md), section 9, with their numbers unchanged. Strings 122 to 151, for the issues added on 2026-11-22, are in section 23.
+The other strings from 13 to 100 are for issue 83 and are in [release-1.3.md](release-1.3.md), section 9, with their numbers unchanged. Strings 122 to 151, for the issues added on 2026-11-22, are in section 23.
 
 ## 7. Sharing a copy, and When Sharing (issue 132)
 
-Figure: [release-1.1/share-copy.svg](release-1.1/share-copy.svg). Moved here from [release-1.2.md](release-1.2.md), section 3, when the owner split the issue out of issue 83 on 2026-11-22, and changed the same day by the owner's decision that sharing without optional details is a setting. In 1.1.0 it works on photos saved to Photos in this session; release 1.2.0 uses the same setting, step and summary for captures kept in the app.
+Figure: [release-1.1/share-copy.svg](release-1.1/share-copy.svg). Moved here from [release-1.3.md](release-1.3.md), section 3, when the owner split the issue out of issue 83 on 2026-11-22, and changed the same day by the owner's decision that sharing without optional details is a setting. In 1.1.0 it works on photos saved to Photos in this session; release 1.2.0 uses the same setting, step and summary for captures kept in the app.
 
 ### 7.1 What exists
 
@@ -421,7 +421,7 @@ Added 2026-11-29 by the audit of the build groups.
 
 ## 8. File names (issue 133)
 
-Moved here from [release-1.2.md](release-1.2.md), section 3, "File names" (review decision 7 on issue 83; decision 29 of the 1.2.0 plan for photos saved to Photos).
+Moved here from [release-1.3.md](release-1.3.md), section 3, "File names" (review decision 7 on issue 83; decision 29 of the 1.2.0 plan for photos saved to Photos).
 
 - **The rule.** A name the app gives a file carries the date or time only when the Date and Time detail is in that file. Otherwise the name is random. The rule reads the file as written, not the settings. So a copy without optional details never has a dated name, and with the default details no name the app gives has one.
 - **A random name is new each time,** so two copies of one photo cannot be matched by their names. The two files of a RAW pair share one name with their own extensions.
@@ -536,7 +536,7 @@ The limits that issue 83's design listed for the Honesty screen, and that hold w
 | (exists) | The Sensor's Noise Pattern | Unchanged: the verified wording of claim 9 | Claim 9 |
 | 115 | Deleting Is Not Erasing | Deleting a photo removes the file; it does not overwrite the iPhone's storage | Apple Platform Security, on how files are deleted on flash storage; to be read and cited as a new claim |
 | 116 | Copies Outside the App | A copy shared or saved elsewhere is held by whoever has it; the app cannot reach it | Follows from add-only access (claim on the photo library) and from the app having no network code |
-| 117 | Backups to a Computer | A backup to a Mac or PC is not encrypted unless Encrypt local backup is selected | Apple, "About encrypted backups on your iPhone, iPad, or iPod touch" (source H13 in [release-1.2.md](release-1.2.md), 10.9) |
+| 117 | Backups to a Computer | A backup to a Mac or PC is not encrypted unless Encrypt local backup is selected | Apple, "About encrypted backups on your iPhone, iPad, or iPod touch" (source H13 in [release-1.3.md](release-1.3.md), 10.9) |
 | 118 | Updates to the App | An update can read what the app can read and could add a network connection; the app cannot protect against its own updates | The hardening research's addendum on issue 83; pairs with the existing entry This Build and the Source (claim 15) |
 
 Rules:

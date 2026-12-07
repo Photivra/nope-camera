@@ -1,6 +1,8 @@
-# Designs for 1.2.0
+# Designs for 1.3.0 (written as 1.2.0)
 
-Status: proposed 2026-11-21 for release 1.2.0, which is one issue: 83, protection for high-risk use. Not built, not yet accepted, and not in the screen counts of [README.md](README.md). This design was first written as section 4 of [release-1.1.md](release-1.1.md); it was revised for the fourteen owner decisions that followed the review of issue 83, and moved here when the owner gave the issue its own release, all on 2026-11-21. Decisions already recorded on the issue are taken as fixed and marked "decided"; the open choices are in [docs/plans/1.2.0.md](../plans/1.2.0.md), section 7. **Six parts were split out into release 1.1.0 by the owner on 2026-11-22** (issues 132 to 137), so that they ship for every user without the app's own store: sharing a copy with the When Sharing setting, the file-name rule, the Lock Screen camera's settings copy, leaving less behind, the app-switcher privacy cover, and the limits on the Honesty screen. Their designs and strings are now in [release-1.1.md](release-1.1.md), sections 7 to 12; this document points to them and designs only what the store adds. All wording is a draft until the Honesty review. The figures are SVG files in [release-1.2/](release-1.2/); they are sketches of layout, states and wording, not pixel-exact screens. The full screen set (`screens/`) is redrawn when the design is accepted and built.
+> **Renamed on 2026-12-07.** Issue 83 moved from release 1.2.0 to milestone 1.3.0, and this document moved with it (it was `docs/design/release-1.2.md`). Where the text says "1.2.0" for issue 83, read 1.3.0. Release 1.2.0 has its own plan and design on branch `plan-1.2.0`; decision numbers here are unchanged.
+
+Status: proposed 2026-11-21 for release 1.2.0, which is one issue: 83, protection for high-risk use. Not built, not yet accepted, and not in the screen counts of [README.md](README.md). This design was first written as section 4 of [release-1.1.md](release-1.1.md); it was revised for the fourteen owner decisions that followed the review of issue 83, and moved here when the owner gave the issue its own release, all on 2026-11-21. Decisions already recorded on the issue are taken as fixed and marked "decided"; the open choices are in [docs/plans/1.3.0.md](../plans/1.3.0.md), section 7. **Six parts were split out into release 1.1.0 by the owner on 2026-11-22** (issues 132 to 137), so that they ship for every user without the app's own store: sharing a copy with the When Sharing setting, the file-name rule, the Lock Screen camera's settings copy, leaving less behind, the app-switcher privacy cover, and the limits on the Honesty screen. Their designs and strings are now in [release-1.1.md](release-1.1.md), sections 7 to 12; this document points to them and designs only what the store adds. All wording is a draft until the Honesty review. The figures are SVG files in [release-1.3/](release-1.3/); they are sketches of layout, states and wording, not pixel-exact screens. The full screen set (`screens/`) is redrawn when the design is accepted and built.
 
 | Section | What |
 | --- | --- |
@@ -21,7 +23,7 @@ Q, the quick menu, is not changed by anything here: no tile is added, removed, m
 
 Names: the interface says "nope."; documents and the About screen say "Photivra Nope Camera" (AGENTS.md, "Name and wordmark").
 
-Figures: [release-1.2/save-photos-to.svg](release-1.2/save-photos-to.svg), [release-1.2/captures-library.svg](release-1.2/captures-library.svg), [release-1.2/export-share-clean.svg](release-1.2/export-share-clean.svg), [release-1.2/high-risk-checklist.svg](release-1.2/high-risk-checklist.svg).
+Figures: [release-1.3/save-photos-to.svg](release-1.3/save-photos-to.svg), [release-1.3/captures-library.svg](release-1.3/captures-library.svg), [release-1.3/export-share-clean.svg](release-1.3/export-share-clean.svg), [release-1.3/high-risk-checklist.svg](release-1.3/high-risk-checklist.svg).
 
 Issue 83 is the specification, with its ten owner decisions of 2026-11-18, the five recorded for the 1.1.0 plan, and the fourteen of 2026-11-21 that followed the blind-spot review ([docs/research/83-blind-spots.md](../research/83-blind-spots.md)). This section adds the screens, the entry points and the wording, and does not repeat the issue. Where the issue's text and a later decision differ, the later decision is right; the plan, section 2.1, lists each difference. The owner moved issue 83 from release 1.1.0 to its own release, 1.2.0, on 2026-11-21; where the issue says 1.1.0, read 1.2.0. "Review decision N" below is one of the fourteen; a letter and number such as "A2" is a finding of the review.
 
@@ -273,7 +275,7 @@ The limits issue 83 lists under "Limits to state plainly" (what stays in a file,
 
 ## 10. The High-Risk Checklist
 
-Added at the owner's request on 2026-11-21, and extended on 2026-11-22 with the ways to get captures off the phone. Figure: [release-1.2/high-risk-checklist.svg](release-1.2/high-risk-checklist.svg). Nothing here is built.
+Added at the owner's request on 2026-11-21, and extended on 2026-11-22 with the ways to get captures off the phone. Figure: [release-1.3/high-risk-checklist.svg](release-1.3/high-risk-checklist.svg). Nothing here is built.
 
 Most of the protection that issue 83 relies on comes from the iPhone and its passcode, not from the app. The research on hardening (`docs/research/83-security-hardening.md`, on branch `research-83-hardening` until it is merged; its decision 9 and its addendum on a hostile update) put that guidance in `docs/PRIVACY.md`. The owner wants it inside the app as well. This section designs one static page for it.
 

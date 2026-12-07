@@ -358,7 +358,7 @@ Each lists its options with the recommendation first and one line of reason. All
 
 ## Outcome
 
-Added 2026-11-21, after the owner answered the fourteen decisions on issue 83. Nothing was built or run for this section. The same day the owner moved issue 83 out of release 1.1.0 into its own release, 1.2.0. The plan is now `docs/plans/1.2.0.md` and the design is `docs/design/release-1.2.md`, both written with the decisions folded in; "plan" and "design" below mean those two. The findings above cite the 1.1.0 plan and design as they stood at `c75e1b6`. Decision numbers 13 to 17 and 26, device check numbers 6 to 12 and string numbers 13 to 40 are unchanged in the new documents, so those citations still point to the right items; the design's sections 4.1 to 4.6 are now sections 1 to 5 and 8 of the 1.2.0 design.
+Added 2026-11-21, after the owner answered the fourteen decisions on issue 83. Nothing was built or run for this section. The same day the owner moved issue 83 out of release 1.1.0 into its own release, 1.2.0. The plan is now `docs/plans/1.3.0.md` and the design is `docs/design/release-1.3.md`, both written with the decisions folded in; "plan" and "design" below mean those two. The findings above cite the 1.1.0 plan and design as they stood at `c75e1b6`. Decision numbers 13 to 17 and 26, device check numbers 6 to 12 and string numbers 13 to 40 are unchanged in the new documents, so those citations still point to the right items; the design's sections 4.1 to 4.6 are now sections 1 to 5 and 8 of the 1.2.0 design.
 
 ### The fourteen decisions
 
