@@ -5059,15 +5059,18 @@ left behind". It leaves nothing out: below, in "Kept by the system", it lists th
 system writes for every app, found by the scan in the Simulator and read on 2026-11-29 (the
 launch and app-switcher snapshots in `Library/SplashBoard`, Metal's shader cache in
 `Library/Caches/<bundle>/com.apple.metal`, UIKit's list of scene sessions in
-`Library/Saved Application State/…/KnownSceneSessions`, the container's records, and SwiftUI's
+`Library/Saved Application State/…/KnownSceneSessions`, the records of both containers, and SwiftUI's
 restoration record of the window's scene, `Library/Saved Application State/…/<session>/data.data`
-and `userInfo.data`, written although the app adopts no state restoration); and in "Settings",
+and `userInfo.data`, written although the app adopts no state restoration), and on a device the
+dynamic loader's launch closure cache, `Library/Caches/com.apple.dyld/`; and in "Settings",
 the `.plist` files in `Library/Preferences` and the Lock Screen camera's settings copy
 (`Library/com.apple.SecureCapture/AppIntentContext.data`). A scene record counts as the system's
 only while it holds nothing but the scene's identifier, and the settings copy counts as settings
 only while it decodes to a settings snapshot with settings keys only, in its compressed form
 (exactly the keys `z`, `n` and `c`) or 1.0.0's (the one key `values`); anything else is listed as
-left behind. SwiftUI's `restorationBehavior(.disabled)`, which would stop the scene record, is
+left behind. On a device the container is under `/private/var`, and the scan drops `/private`
+from the container's path and from every file's before it makes a file's path relative, since a
+file the app can't read keeps it. SwiftUI's `restorationBehavior(.disabled)`, which would stop the scene record, is
 unavailable on iOS (iOS 27.2 SDK; macOS and visionOS only). `-NopeSimulatedLeftover` leaves a file in each folder after the sweep, as a
 save or share the app was closed during would.
 
