@@ -170,6 +170,8 @@
 5 2 NopeAppUITests/testSwipeInTheBottomMarginDoesNothing 26e 28e
 2 2 NopeAppUITests/testSwipeIsOffWhileQIsOpen 31e 32e
 5 2 NopeAppUITests/testSwipeStartingOnAControlDoesntToggle 57e 58e
+3 1 NopeAppUITests/testTheAstroCardSaysWhenTheFramesFinished 80e 80e
+6 5 NopeAppUITests/testTheAstroCardSaysWhyTheFramesStopped 70e 70e
 1 4 NopeAppUITests/testTheAstroSwitchIsDisabledWhileTheFramesRun 76e 76e
 2 4 NopeAppUITests/testTheAstroSwitchReplacesTheIntervalRows 80e 76e
 1 1 NopeAppUITests/testTheCameraPausedMessageAtTheLargestTextSizeInNightModeAndRightToLeft 120e 120e
@@ -291,6 +293,7 @@
 6 5 NopeAppUITests/testLightMeterWithTheCameraNotRunning 44e 44e
 5 2 NopeAppUITests/testLightStaysOnWhileTakingPhotosAndTurnsOffFromItsPill 95 53
 2 1 NopeAppUITests/testLiveActivityLayoutsPassAccessibilityAudits 193 170
+3 2 NopeAppUITests/testLiveActivityLinesForMissedPhotosAndSeriesThatStopped 242e 297e
 3 1 NopeAppUITests/testLiveActivitySwitchAtTheLargestTextSize 58 70
 4 4 NopeAppUITests/testLiveActivitySwitchIsOffByDefaultAndTurnsOn 36 38
 6 3 NopeAppUITests/testLocationAsksThenShowsAPersistentWarning 67 64

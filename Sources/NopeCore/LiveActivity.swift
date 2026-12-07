@@ -62,6 +62,16 @@ public struct LiveActivityContent: Codable, Hashable, Sendable {
         case off
     }
 
+    /// Why an interval series stopped by itself before a photo (issue #213), for its final
+    /// line. A series that the person, the camera or a failed photo stopped has none.
+    public enum StopReason: String, Codable, Hashable, Sendable, CaseIterable {
+        /// The battery was at or below ``AstroModel/stopBatteryLevel`` and not charging
+        /// (``IntervalEnd/batteryLow``).
+        case batteryLow
+        /// The next photo might not have fit in the free storage (``IntervalEnd/storageFull``).
+        case storageFull
+    }
+
     /// What runs.
     public var kind: Kind
 
@@ -96,6 +106,15 @@ public struct LiveActivityContent: Codable, Hashable, Sendable {
     /// Whether night mode is on (issue #61), so the activity is red on black too.
     public var isNightMode: Bool
 
+    /// The photos of an interval series missed so far: cut short by a pause while Retake
+    /// Interrupted Photos is off (``IntervalProgress/missed``, issue #213). Each keeps its place
+    /// in the series, so ``taken`` and ``missed`` together count toward ``total``. 0 for other
+    /// runs.
+    public var missed: Int
+
+    /// Why an ended interval series stopped by itself, or `nil` (issue #213).
+    public var stopReason: StopReason?
+
     /// Creates content.
     ///
     /// - Parameters:
@@ -109,9 +128,12 @@ public struct LiveActivityContent: Codable, Hashable, Sendable {
     ///   - isNightMode: Whether night mode is on.
     ///   - seriesTime: When an interval series that stops after a time started and ends, or
     ///     `nil`.
+    ///   - missed: The photos of an interval series missed so far.
+    ///   - stopReason: Why an ended interval series stopped by itself, or `nil`.
     public init(
         kind: Kind, phase: Phase, taken: Int = 0, total: Int? = nil, saved: Int = 0, countdownEnd: Date? = nil,
-        signing: Signing? = nil, isNightMode: Bool = false, seriesTime: ClosedRange<Date>? = nil
+        signing: Signing? = nil, isNightMode: Bool = false, seriesTime: ClosedRange<Date>? = nil, missed: Int = 0,
+        stopReason: StopReason? = nil
     ) {
         self.kind = kind
         self.phase = phase
@@ -122,6 +144,29 @@ public struct LiveActivityContent: Codable, Hashable, Sendable {
         self.countdownEnd = countdownEnd
         self.signing = signing
         self.isNightMode = isNightMode
+        self.missed = missed
+        self.stopReason = stopReason
+    }
+
+    /// Reads content. ``missed`` was added in 1.1.0 (issue #213), and content written by 1.0.0 has
+    /// none, so a missing count reads as 0 instead of failing: the content state of an activity
+    /// started by the earlier version still decodes.
+    ///
+    /// - Parameter decoder: The decoder.
+    /// - Throws: `DecodingError` when another value is missing or isn't of its type.
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        kind = try values.decode(Kind.self, forKey: .kind)
+        phase = try values.decode(Phase.self, forKey: .phase)
+        taken = try values.decode(Int.self, forKey: .taken)
+        total = try values.decodeIfPresent(Int.self, forKey: .total)
+        seriesTime = try values.decodeIfPresent(ClosedRange<Date>.self, forKey: .seriesTime)
+        saved = try values.decode(Int.self, forKey: .saved)
+        countdownEnd = try values.decodeIfPresent(Date.self, forKey: .countdownEnd)
+        signing = try values.decodeIfPresent(Signing.self, forKey: .signing)
+        isNightMode = try values.decode(Bool.self, forKey: .isNightMode)
+        missed = try values.decodeIfPresent(Int.self, forKey: .missed) ?? 0
+        stopReason = try values.decodeIfPresent(StopReason.self, forKey: .stopReason)
     }
 
     /// Whether the activity offers Stop: for an interval series, astro run or focus bracket that
@@ -141,6 +186,16 @@ public struct LiveActivityContent: Codable, Hashable, Sendable {
         phase == .finished || phase == .stopped || phase == .failed
     }
 
+    /// Whether this content counts other photos than `shown`: taken, saved or, for an interval
+    /// series, missed (issue #213). A missed photo is counted while the series is paused, so it
+    /// can be the only change.
+    ///
+    /// - Parameter shown: The content shown now.
+    /// - Returns: Whether a count differs.
+    func hasOtherCounts(than shown: LiveActivityContent) -> Bool {
+        taken != shown.taken || saved != shown.saved || missed != shown.missed
+    }
+
     /// Whether this content can start an activity: a countdown or a run that has just begun. An
     /// activity can only be started while the app is in the foreground (ActivityKit,
     /// `Activity.request`), so it starts when the run starts.
@@ -149,10 +204,11 @@ public struct LiveActivityContent: Codable, Hashable, Sendable {
     }
 
     /// How far a run with a set number of photos has got, from 0 to 1, or `nil` for a run without
-    /// one or a countdown.
+    /// one or a countdown. A missed photo of an interval series keeps its place, so it counts
+    /// toward the progress as on the camera's card (``IntervalProgress/fractionDone(at:)``).
     public var progress: Double? {
         guard let total, total > 0, phase != .countingDown else { return nil }
-        return min(Double(taken) / Double(total), 1)
+        return min(Double(taken + missed) / Double(total), 1)
     }
 
     /// The one number beside the Dynamic Island: the photos taken while they are being taken (and
@@ -180,8 +236,11 @@ public struct LiveActivityContent: Codable, Hashable, Sendable {
         seriesTime != nil && (phase == .running || phase == .paused)
     }
 
-    /// The main line of text: what is happening, with the counts.
+    /// The main line of text: what is happening, with the counts. An interval series with
+    /// photos missed, or that stopped for the battery or the storage, says so as the camera's
+    /// card does (issue #213; docs/design/release-1.1.md, section 44).
     public var statusLine: LiveActivityStatusLine {
+        if kind == .interval, let line = intervalEndLine ?? missedLine { return line }
         if seriesTime != nil, let line = timedSeriesLine { return line }
         let total = total ?? taken
         switch phase {
@@ -208,6 +267,42 @@ public struct LiveActivityContent: Codable, Hashable, Sendable {
             return stoppedLine(total: total)
         case .failed:
             return .failed
+        }
+    }
+
+    /// The final line of an interval series that stopped for the battery or the storage, or
+    /// finished with photos missed (strings 320 and 321), or `nil`: other ends read as before.
+    private var intervalEndLine: LiveActivityStatusLine? {
+        switch phase {
+        case .stopped:
+            switch stopReason {
+            case .batteryLow: .seriesStoppedBatteryLow(saved: taken)
+            case .storageFull: .seriesStoppedStorageFull(saved: taken)
+            case nil: nil
+            }
+        case .finished:
+            missed > 0 ? .seriesFinishedMissed(saved: taken, missed: missed) : nil
+        case .countingDown, .running, .paused, .saving, .savingPaused, .failed:
+            nil
+        }
+    }
+
+    /// The line of an interval series that runs or is paused with photos missed (string 319, and
+    /// its form for a series that stops after a time), or `nil` with none missed.
+    private var missedLine: LiveActivityStatusLine? {
+        guard missed > 0 else { return nil }
+        let isTimed = seriesTime != nil
+        switch phase {
+        case .running:
+            return isTimed
+                ? .photosTakenMissedTimeLeft(taken: taken, missed: missed)
+                : .photosTakenMissed(taken: taken, total: total ?? taken, missed: missed)
+        case .paused:
+            return isTimed
+                ? .pausedMissedTimeLeft(taken: taken, missed: missed)
+                : .pausedMissed(taken: taken, total: total ?? taken, missed: missed)
+        case .countingDown, .saving, .savingPaused, .finished, .stopped, .failed:
+            return nil
         }
     }
 
@@ -352,6 +447,25 @@ public enum LiveActivityStatusLine: Equatable, Sendable {
     case seriesDoneAfterTime(Int)
     /// "Stopped: 42 photos taken.": an interval series that stops after a time ended before it.
     case seriesStoppedBeforeTime(Int)
+    /// "12 of 120 photos taken, 1 missed": an interval series runs with photos missed (issue #213,
+    /// string 319).
+    case photosTakenMissed(taken: Int, total: Int, missed: Int)
+    /// "12 photos taken, 1 missed · 1:12:00 left": an interval series that stops after a time
+    /// runs with photos missed.
+    case photosTakenMissedTimeLeft(taken: Int, missed: Int)
+    /// "Paused: 42 of 120 photos taken, 1 missed. Open nope. to continue.": an interval series
+    /// with photos missed is paused.
+    case pausedMissed(taken: Int, total: Int, missed: Int)
+    /// "Paused: 12 photos taken, 1 missed · 1:12:00 left. Open nope. to continue.": an interval
+    /// series that stops after a time, with photos missed, is paused.
+    case pausedMissedTimeLeft(taken: Int, missed: Int)
+    /// "Interval series finished. Photos saved: 9. Missed: 1.": an interval series ended at its
+    /// count or its time with photos missed (string 320).
+    case seriesFinishedMissed(saved: Int, missed: Int)
+    /// "Interval series stopped: the battery is low. Photos saved: 4" (string 321).
+    case seriesStoppedBatteryLow(saved: Int)
+    /// "Interval series stopped: storage is full. Photos saved: 7" (string 321).
+    case seriesStoppedStorageFull(saved: Int)
     /// "Frame 5 of 20": the astro helper takes this frame.
     case frame(number: Int, total: Int)
     /// "Photos taken: 12": a burst runs.

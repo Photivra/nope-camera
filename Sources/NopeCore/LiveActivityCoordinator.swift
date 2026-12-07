@@ -291,7 +291,7 @@ public final class LiveActivityCoordinator {
             content.phase == shown.phase && content.total == shown.total && content.isNightMode == shown.isNightMode
         let leftScreenSinceSent = leftScreenAt != nil && leftScreenAt != sentLeftScreenAt
         if changesOnlyCounts, !resendsDates, !leftScreenSinceSent {
-            guard content.taken != shown.taken || content.saved != shown.saved else { return }
+            guard content.hasOtherCounts(than: shown) else { return }
             let sinceLast = clock.now() - lastSent
             guard !isInForeground || sinceLast >= .seconds(Self.minimumUpdateInterval) else { return }
         }

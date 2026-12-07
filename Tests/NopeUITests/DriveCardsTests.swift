@@ -12,13 +12,13 @@ struct DriveCardsTests {
         mode: DriveMode = .single, countdown: Int? = nil, isCountdownToBurst: Bool = false, burst: BurstProgress? = nil,
         endedBurst: BurstResult? = nil, burstSpeed: BurstSpeed = .fast, interval: IntervalProgress? = nil,
         endedInterval: IntervalResult? = nil, isAstroOn: Bool = false, astroRun: AstroRun? = nil,
-        estimate: AstroEstimate? = nil, showsControls: Bool = true
+        estimate: AstroEstimate? = nil, endedAstro: BurstResult? = nil, showsControls: Bool = true
     ) -> ModeCardState? {
         ModeCardState.resolve(
             mode: mode, countdownRemaining: countdown, isCountdownToBurst: isCountdownToBurst, burst: burst, endedBurst: endedBurst, burstSpeed: burstSpeed,
             intervalProgress: interval,
             intervalSettings: .standard, endedInterval: endedInterval, isAstroOn: isAstroOn, astroRun: astroRun,
-            astroStartDelay: .tenSeconds, astroEstimate: estimate, showsControls: showsControls)
+            astroStartDelay: .tenSeconds, astroEstimate: estimate, endedAstro: endedAstro, showsControls: showsControls)
     }
 
     @Test func singleAndTimerHaveNoIdleCard() {
@@ -75,6 +75,47 @@ struct DriveCardsTests {
         let ended = IntervalResult(end: .batteryLow, taken: 4)
         #expect(card(mode: .interval, endedInterval: ended) == .intervalIdle(.standard, ended: ended))
         #expect(card(mode: .interval, endedInterval: ended, showsControls: false) == nil)
+    }
+
+    /// An astro run that ended by itself keeps its end on Astro's card until the next action, as
+    /// an interval series does (owner decision, 2026-12-06); a countdown or a run comes first.
+    @Test func anAstroRunsEndKeepsItsCardUntilTheNextAction() {
+        let ended = BurstResult(end: .storageFull, saved: 12)
+        let estimate = AstroEstimate(frameCount: 20, shutter: 1, bytes: 486_000_000, framesThatFit: nil)
+        #expect(
+            card(isAstroOn: true, estimate: estimate, endedAstro: ended)
+                == .astroReady(frameCount: 20, startDelay: .tenSeconds, estimate: estimate, ended: ended))
+        #expect(card(isAstroOn: true, endedAstro: ended, showsControls: false) == nil)
+        #expect(card(countdown: 8, isAstroOn: true, endedAstro: ended) == .astroCountdown(remaining: 8))
+        let run = AstroRun(taken: 1, frameCount: 20, isPaused: false, shutter: 1)
+        #expect(card(isAstroOn: true, astroRun: run, endedAstro: ended) == .astroRunning(run))
+        #expect(!ModeCardState.astroReady(frameCount: 20, startDelay: .tenSeconds, estimate: nil, ended: ended).isRunning)
+    }
+
+    /// The Astro card's second line is the sentence VoiceOver hears at the end of a run, while
+    /// the card keeps it, and otherwise the summary; a run the person stopped, or whose frame
+    /// failed, keeps the summary.
+    @MainActor
+    @Test func theAstroCardsSecondLineSaysHowTheRunEnded() {
+        let estimate = AstroEstimate(frameCount: 20, shutter: 1, bytes: 486_000_000, framesThatFit: nil)
+        let summary = ModeCardText.astroSummary(startDelay: .tenSeconds, estimate: estimate)
+        #expect(summary != nil)
+        #expect(ModeCardText.astroDetail(startDelay: .tenSeconds, estimate: estimate, ended: nil) == summary)
+        #expect(ModeCardText.astroDetail(startDelay: .tenSeconds, estimate: nil, ended: nil) == nil)
+        let cases: [(BurstEnd, String)] = [
+            (.limitReached, "Astro finished. Frames saved: 5"),
+            (.storageFull, "Astro stopped: storage is full. Frames saved: 5"),
+            (.batteryLow, "Astro stopped: the battery is low. Frames saved: 5"),
+            (.cameraStopped, "Astro stopped: the camera stopped. Frames saved: 5"),
+        ]
+        for (end, sentence) in cases {
+            let ended = BurstResult(end: end, saved: 5)
+            #expect(ModeCardText.astroDetail(startDelay: .tenSeconds, estimate: estimate, ended: ended) == sentence)
+            #expect(AstroText.endMessage(ended) == sentence, "the card and VoiceOver say the same")
+        }
+        for end in [BurstEnd.stopped, .failed] {
+            #expect(ModeCardText.astroDetail(startDelay: .tenSeconds, estimate: estimate, ended: BurstResult(end: end, saved: 5)) == summary)
+        }
     }
 
     /// The delay before a burst the Apple Watch started names the burst; the self-timer's own

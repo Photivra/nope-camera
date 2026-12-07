@@ -177,7 +177,7 @@ struct AstroRun: Equatable {
 /// docs/design/BURST.md, 5.3): one case per state that has a card. Single has none, and Timer
 /// has none while idle: the shutter shows the delay, and the strip names the mode.
 ///
-/// It is plain data worked out from the camera's state (``resolve(mode:countdownRemaining:isCountdownToBurst:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``),
+/// It is plain data worked out from the camera's state (``resolve(mode:countdownRemaining:isCountdownToBurst:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:endedAstro:showsControls:)``),
 /// so which card shows is tested without drawing.
 enum ModeCardState: Equatable {
     /// The self-timer counts down: "Photo in 3s" and Cancel Timer.
@@ -221,8 +221,11 @@ enum ModeCardState: Equatable {
     case intervalRunning(IntervalProgress)
 
     /// Astro is on and ready: the frames and the estimate. The whole card is the button Astro
-    /// Settings, which opens Interval Shooting with Astro's settings (issue #214).
-    case astroReady(frameCount: Int, startDelay: SelfTimerDelay, estimate: AstroEstimate?)
+    /// Settings, which opens Interval Shooting with Astro's settings (issue #214). After a run
+    /// that ended by itself (finished, or stopped for the storage, the battery or the camera),
+    /// its second line says so in place of the estimate until the next action, as the interval
+    /// card does (``AstroText/endMessage(_:)``; owner decision, 2026-12-06).
+    case astroReady(frameCount: Int, startDelay: SelfTimerDelay, estimate: AstroEstimate?, ended: BurstResult? = nil)
 
     /// Astro's frames run or are paused: the frame, a progress bar and Stop Frames.
     case astroRunning(AstroRun)
@@ -261,13 +264,14 @@ enum ModeCardState: Equatable {
     ///   - astroRun: Astro's running frames, or `nil`.
     ///   - astroStartDelay: Astro's start delay.
     ///   - astroEstimate: What Astro's next run will take, or `nil`.
+    ///   - endedAstro: An astro run whose end message still shows, or `nil`.
     ///   - showsControls: Whether the controls are shown (not clean view).
     /// - Returns: The card, or `nil`.
     static func resolve(
         mode: DriveMode, countdownRemaining: Int?, isCountdownToBurst: Bool = false, burst: BurstProgress?, endedBurst: BurstResult?,
         burstSpeed: BurstSpeed = .fast, intervalProgress: IntervalProgress?,
         intervalSettings: IntervalSettings, endedInterval: IntervalResult? = nil, isAstroOn: Bool, astroRun: AstroRun?,
-        astroStartDelay: SelfTimerDelay, astroEstimate: AstroEstimate?, showsControls: Bool
+        astroStartDelay: SelfTimerDelay, astroEstimate: AstroEstimate?, endedAstro: BurstResult? = nil, showsControls: Bool
     ) -> ModeCardState? {
         if let intervalProgress {
             // The series' start delay is the self-timer's countdown (issue #213).
@@ -285,7 +289,8 @@ enum ModeCardState: Equatable {
         }
         guard showsControls else { return nil }
         if isAstroOn {
-            return .astroReady(frameCount: astroEstimate?.frameCount ?? 0, startDelay: astroStartDelay, estimate: astroEstimate)
+            return .astroReady(
+                frameCount: astroEstimate?.frameCount ?? 0, startDelay: astroStartDelay, estimate: astroEstimate, ended: endedAstro)
         }
         switch mode {
         case .interval: return .intervalIdle(intervalSettings, ended: endedInterval)
@@ -303,7 +308,7 @@ enum ModeCardState: Equatable {
         result.hasSummary || DriveText.endMessage(result) != nil
     }
 
-    /// The card for the camera model's state, or `nil` (see ``resolve(mode:countdownRemaining:isCountdownToBurst:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``).
+    /// The card for the camera model's state, or `nil` (see ``resolve(mode:countdownRemaining:isCountdownToBurst:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:endedAstro:showsControls:)``).
     ///
     /// - Parameters:
     ///   - model: The camera model.
@@ -313,11 +318,12 @@ enum ModeCardState: Equatable {
     ///   - showsControls: Whether the controls are shown.
     ///   - savedBracket: The card of the last bracket saved, shown until the next action, or `nil`.
     ///   - endedInterval: An interval series whose end message still shows, or `nil`.
+    ///   - endedAstro: An astro run whose end message still shows, or `nil`.
     /// - Returns: The card, or `nil`.
     @MainActor
     static func current(
         _ model: CameraModel, isCountdownToBurst: Bool = false, endedBurst: BurstResult?, showsControls: Bool,
-        savedBracket: BracketCardState? = nil, endedInterval: IntervalResult? = nil
+        savedBracket: BracketCardState? = nil, endedInterval: IntervalResult? = nil, endedAstro: BurstResult? = nil
     ) -> ModeCardState? {
         // A bracket's card, unless a series runs (a series started by Siri while a bracket is on).
         if model.manual.intervalProgress == nil, model.astro.progress == nil, model.drive.burstProgress == nil,
@@ -335,10 +341,10 @@ enum ModeCardState: Equatable {
             isCountdownToBurst: isCountdownToBurst, burst: model.drive.burstProgress, endedBurst: endedBurst,
             burstSpeed: model.burstSpeed, intervalProgress: model.manual.intervalProgress,
             intervalSettings: model.manual.interval, endedInterval: endedInterval, isAstroOn: astro.isOn, astroRun: run,
-            astroStartDelay: astro.startDelay, astroEstimate: estimate, showsControls: showsControls)
+            astroStartDelay: astro.startDelay, astroEstimate: estimate, endedAstro: endedAstro, showsControls: showsControls)
         // The frame count is Astro's own, whether or not the camera can estimate the run yet.
-        if case .astroReady(_, let delay, let estimate) = ready {
-            return .astroReady(frameCount: astro.frameCount, startDelay: delay, estimate: estimate)
+        if case .astroReady(_, let delay, let estimate, let ended) = ready {
+            return .astroReady(frameCount: astro.frameCount, startDelay: delay, estimate: estimate, ended: ended)
         }
         return ready
     }
@@ -627,6 +633,19 @@ enum ModeCardText {
             comment: "Astro card on the camera, before the frames start: the start delay (a duration such as \"10 seconds\"), the total time of all frames (such as \"20 s\"), and the most storage they can use (such as \"486 MB\"). All three values are formatted by the system.")
     }
 
+    /// The Astro card's second line: why the last run ended, while the card keeps it
+    /// (``AstroText/endMessage(_:)``, the sentence VoiceOver hears), otherwise the summary
+    /// (``astroSummary(startDelay:estimate:)``).
+    ///
+    /// - Parameters:
+    ///   - startDelay: Astro's start delay.
+    ///   - estimate: What the next run will take, or `nil`.
+    ///   - ended: The run whose end the card shows, or `nil`.
+    /// - Returns: The line, or `nil`.
+    static func astroDetail(startDelay: SelfTimerDelay, estimate: AstroEstimate?, ended: BurstResult?) -> String? {
+        ended.flatMap(AstroText.endMessage) ?? astroSummary(startDelay: startDelay, estimate: estimate)
+    }
+
     /// "First frame in 8s" (figure drive-astro-countdown).
     ///
     /// - Parameter seconds: The seconds left.
@@ -878,6 +897,10 @@ struct ModeCards: View {
     /// An interval series whose end message the card shows until the next action (issue #213).
     @State private var endedInterval: IntervalResult?
 
+    /// An astro run whose end message Astro's card shows until the next action (owner decision,
+    /// 2026-12-06).
+    @State private var endedAstro: BurstResult?
+
     /// The last bracket saved, whose card shows until the next action.
     @State private var savedBracket: BracketCardState?
 
@@ -906,7 +929,7 @@ struct ModeCards: View {
     private var state: ModeCardState? {
         ModeCardState.current(
             model, isCountdownToBurst: watchBurstGuard?.isCountingDownToBurst == true, endedBurst: endedBurst,
-            showsControls: showsControls, savedBracket: savedBracket, endedInterval: endedInterval)
+            showsControls: showsControls, savedBracket: savedBracket, endedInterval: endedInterval, endedAstro: endedAstro)
     }
 
     /// The card, or nothing.
@@ -960,6 +983,19 @@ struct ModeCards: View {
         .onChange(of: model.selectedLensID) { endedInterval = nil }
         .onChange(of: model.astro.isOn) { endedInterval = nil }
         .onChange(of: model.manual.interval) { endedInterval = nil }
+        // An astro run that ended by itself says so on Astro's card until the next action, as an
+        // interval series does (owner decision, 2026-12-06). VoiceOver hears it from
+        // ``AstroFeedback``, which announces the same sentence.
+        .onChange(of: model.astro.lastRun) { _, result in
+            endedAstro = result.flatMap { AstroText.endMessage($0) == nil ? nil : $0 }
+        }
+        .onChange(of: model.astro.isOn) { endedAstro = nil }
+        .onChange(of: model.selectedLensID) { endedAstro = nil }
+        .onChange(of: model.astro.frameCount) { endedAstro = nil }
+        .onChange(of: model.astro.startDelay) { endedAstro = nil }
+        .onChange(of: model.drive.countdown.isRunning) { _, isRunning in
+            if isRunning { endedAstro = nil }
+        }
     }
 
     /// One state's card.
@@ -1033,11 +1069,11 @@ struct ModeCards: View {
             ) {
                 stopButton(ModeCardText.stopInterval) { send(.manual(.stopInterval)) }
             }
-        case .astroReady(let frameCount, let startDelay, let estimate):
+        case .astroReady(let frameCount, let startDelay, let estimate, let ended):
             SettingsCard(
                 title: ModeCardText.astroFrames(frameCount),
-                detail: ModeCardText.astroSummary(startDelay: startDelay, estimate: estimate), name: AstroText.settings,
-                action: openIntervalSettings)
+                detail: ModeCardText.astroDetail(startDelay: startDelay, estimate: estimate, ended: ended),
+                name: AstroText.settings, action: openIntervalSettings)
         case .astroRunning(let run):
             ModeCard(
                 title: ModeCardText.astroProgress(run),

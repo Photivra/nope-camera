@@ -240,6 +240,89 @@ extension NopeAppUITests {
         XCTAssertTrue(element(app, containing: "Astro frames: 300").waitForExistence(timeout: 10))
     }
 
+    /// Turns Astro on in Interval Shooting and sets a short run: `frames` frames after the
+    /// 3-second start delay, then closes the sheet.
+    @MainActor
+    private func setUpShortAstroRun(_ app: XCUIApplication, frames: String) {
+        turnOnAstro(app, closesSheet: false)
+        choose(app, frames, in: "Frames")
+        choose(app, "3 seconds", in: "Start Delay")
+        let done = app.buttons["Done"]
+        var swipes = 0
+        while !(done.exists && done.isHittable) && swipes < 8 {
+            app.swipeUp()
+            swipes += 1
+        }
+        done.tap()
+    }
+
+    /// The Astro card's text, read as VoiceOver reads its value: the frames, then the second line.
+    @MainActor
+    private func astroCardValue(_ app: XCUIApplication) -> String {
+        (try? app.buttons["Astro Settings"].snapshot().value as? String) ?? ""
+    }
+
+    /// Astro's card shows how a run ended, as the interval card does (owner decision,
+    /// 2026-12-06): a run that took all its frames says so with the frames saved, in place of the
+    /// summary, until the next action, here a new frame count. The sentence is the one VoiceOver
+    /// hears.
+    @MainActor
+    func testTheAstroCardSaysWhenTheFramesFinished() throws {
+        let app = launch("astro")
+        setUpShortAstroRun(app, frames: "5")
+        app.buttons["Take Photo"].tap()
+        XCTAssertTrue(
+            waitUntil(timeout: .seconds(60)) { self.astroCardValue(app).contains("Astro finished. Frames saved: 5") },
+            "the card says the run finished: \(astroCardValue(app))")
+        let brighten = app.buttons["Brighten Screen"]
+        if brighten.exists { brighten.tap() }
+        XCTAssertTrue(element(app, containing: "Astro finished. Frames saved: 5").exists, "the line is on the card")
+        try audit(app)
+
+        app.buttons["Astro Settings"].tap()
+        choose(app, "10", in: "Frames")
+        let done = app.buttons["Done"]
+        var swipes = 0
+        while !(done.exists && done.isHittable) && swipes < 8 {
+            app.swipeUp()
+            swipes += 1
+        }
+        done.tap()
+        XCTAssertTrue(
+            waitUntil(timeout: .seconds(10)) { self.astroCardValue(app).hasPrefix("Astro frames: 10") },
+            "\(astroCardValue(app))")
+        XCTAssertFalse(astroCardValue(app).contains("Astro finished"), "a change clears the end")
+    }
+
+    /// A run that stopped by itself says why on Astro's card: here the battery, at 2% and not
+    /// charging, stops the run before its first frame.
+    @MainActor
+    func testTheAstroCardSaysWhyTheFramesStopped() throws {
+        let app = launch("astro", extraArguments: ["-NopeSimulatedDeviceStatus", "lowBattery"])
+        setUpShortAstroRun(app, frames: "5")
+        app.buttons["Take Photo"].tap()
+        XCTAssertTrue(
+            waitUntil(timeout: .seconds(30)) { self.astroCardValue(app).contains("Astro stopped: the battery is low. Frames saved: 0") },
+            "the card says why the run stopped: \(astroCardValue(app))")
+        let brighten = app.buttons["Brighten Screen"]
+        if brighten.exists { brighten.tap() }
+        try audit(app)
+        // Turning Astro off is a next action too: the interval card has no Astro line.
+        app.buttons["Astro Settings"].tap()
+        let row = astroSwitch(app)
+        flipSwitch(row)
+        XCTAssertTrue(waitUntil(timeout: .seconds(10)) { !self.isOn(row) })
+        let done = app.buttons["Done"]
+        var swipes = 0
+        while !(done.exists && done.isHittable) && swipes < 8 {
+            app.swipeUp()
+            swipes += 1
+        }
+        done.tap()
+        XCTAssertTrue(app.buttons["Interval Settings"].waitForExistence(timeout: 10))
+        XCTAssertFalse(element(app, containing: "Astro stopped").exists)
+    }
+
     @MainActor
     func testAstroAtTheLargestTextSizeAndRightToLeft() throws {
         let large = launch("manual", extraArguments: Self.largestTextSize)

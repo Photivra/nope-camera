@@ -18124,7 +18124,7 @@ What the mode card on the picture's lower edge shows (docs/design/BUILD-SPEC.md,
 docs/design/BURST.md, 5.3): one case per state that has a card. Single has none, and Timer
 has none while idle: the shutter shows the delay, and the strip names the mode.
 
-It is plain data worked out from the camera's state (``resolve(mode:countdownRemaining:isCountdownToBurst:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``),
+It is plain data worked out from the camera's state (``resolve(mode:countdownRemaining:isCountdownToBurst:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:endedAstro:showsControls:)``),
 so which card shows is tested without drawing.
 
 ## `ModeCardState/astroCountdown(remaining:)`
@@ -18138,16 +18138,19 @@ case astroCountdown(remaining: Int)
 Astro's start delay counts down before the first frame: "First frame in 8s" and Stop
 Frames.
 
-## `ModeCardState/astroReady(frameCount:startDelay:estimate:)`
+## `ModeCardState/astroReady(frameCount:startDelay:estimate:ended:)`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 ```swift
-case astroReady(frameCount: Int, startDelay: SelfTimerDelay, estimate: AstroEstimate?)
+case astroReady(frameCount: Int, startDelay: SelfTimerDelay, estimate: AstroEstimate?, ended: BurstResult? = nil)
 ```
 
 Astro is on and ready: the frames and the estimate. The whole card is the button Astro
-Settings, which opens Interval Shooting with Astro's settings (issue #214).
+Settings, which opens Interval Shooting with Astro's settings (issue #214). After a run
+that ended by itself (finished, or stopped for the storage, the battery or the camera),
+its second line says so in place of the estimate until the next action, as the interval
+card does (``AstroText/endMessage(_:)``; owner decision, 2026-12-06).
 
 ## `ModeCardState/astroRunning(_:)`
 
@@ -18223,15 +18226,15 @@ case burstSaving(saved: Int, taken: Int)
 A burst took its last photo and the last ones are being saved: "Saving: 9 of 12 photos
 saved" and a bar. The shutter is dimmed until they are.
 
-## `ModeCardState/current(_:isCountdownToBurst:endedBurst:showsControls:savedBracket:endedInterval:)`
+## `ModeCardState/current(_:isCountdownToBurst:endedBurst:showsControls:savedBracket:endedInterval:endedAstro:)`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 ```swift
-@MainActor static func current(_ model: CameraModel, isCountdownToBurst: Bool = false, endedBurst: BurstResult?, showsControls: Bool, savedBracket: BracketCardState? = nil, endedInterval: IntervalResult? = nil) -> ModeCardState?
+@MainActor static func current(_ model: CameraModel, isCountdownToBurst: Bool = false, endedBurst: BurstResult?, showsControls: Bool, savedBracket: BracketCardState? = nil, endedInterval: IntervalResult? = nil, endedAstro: BurstResult? = nil) -> ModeCardState?
 ```
 
-The card for the camera model's state, or `nil` (see ``resolve(mode:countdownRemaining:isCountdownToBurst:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``).
+The card for the camera model's state, or `nil` (see ``resolve(mode:countdownRemaining:isCountdownToBurst:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:endedAstro:showsControls:)``).
 
 - Parameters:
   - model: The camera model.
@@ -18241,6 +18244,7 @@ The card for the camera model's state, or `nil` (see ``resolve(mode:countdownRem
   - showsControls: Whether the controls are shown.
   - savedBracket: The card of the last bracket saved, shown until the next action, or `nil`.
   - endedInterval: An interval series whose end message still shows, or `nil`.
+  - endedAstro: An astro run whose end message still shows, or `nil`.
 - Returns: The card, or `nil`.
 
 ## `ModeCardState/intervalCountdown(remaining:)`
@@ -18289,12 +18293,12 @@ var isRunning: Bool { get }
 Whether the card shows something that runs, and so stays in clean view: stopping never
 depends on bringing the controls back.
 
-## `ModeCardState/resolve(mode:countdownRemaining:isCountdownToBurst:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)`
+## `ModeCardState/resolve(mode:countdownRemaining:isCountdownToBurst:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:endedAstro:showsControls:)`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 ```swift
-static func resolve(mode: DriveMode, countdownRemaining: Int?, isCountdownToBurst: Bool = false, burst: BurstProgress?, endedBurst: BurstResult?, burstSpeed: BurstSpeed = .fast, intervalProgress: IntervalProgress?, intervalSettings: IntervalSettings, endedInterval: IntervalResult? = nil, isAstroOn: Bool, astroRun: AstroRun?, astroStartDelay: SelfTimerDelay, astroEstimate: AstroEstimate?, showsControls: Bool) -> ModeCardState?
+static func resolve(mode: DriveMode, countdownRemaining: Int?, isCountdownToBurst: Bool = false, burst: BurstProgress?, endedBurst: BurstResult?, burstSpeed: BurstSpeed = .fast, intervalProgress: IntervalProgress?, intervalSettings: IntervalSettings, endedInterval: IntervalResult? = nil, isAstroOn: Bool, astroRun: AstroRun?, astroStartDelay: SelfTimerDelay, astroEstimate: AstroEstimate?, endedAstro: BurstResult? = nil, showsControls: Bool) -> ModeCardState?
 ```
 
 The card for the camera's state, or `nil` for none. A running series or countdown comes
@@ -18316,6 +18320,7 @@ burst mode: running, saving, ended (until the next action), idle.
   - astroRun: Astro's running frames, or `nil`.
   - astroStartDelay: Astro's start delay.
   - astroEstimate: What Astro's next run will take, or `nil`.
+  - endedAstro: An astro run whose end message still shows, or `nil`.
   - showsControls: Whether the controls are shown (not clean view).
 - Returns: The card, or `nil`.
 
@@ -18352,6 +18357,24 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 The mode card's words (docs/design/BUILD-SPEC.md, section 4). Keys the string catalog doesn't
 have yet carry their English as the default value.
+
+## `ModeCardText/astroDetail(startDelay:estimate:ended:)`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor static func astroDetail(startDelay: SelfTimerDelay, estimate: AstroEstimate?, ended: BurstResult?) -> String?
+```
+
+The Astro card's second line: why the last run ended, while the card keeps it
+(``AstroText/endMessage(_:)``, the sentence VoiceOver hears), otherwise the summary
+(``astroSummary(startDelay:estimate:)``).
+
+- Parameters:
+  - startDelay: Astro's start delay.
+  - estimate: What the next run will take, or `nil`.
+  - ended: The run whose end the card shows, or `nil`.
+- Returns: The line, or `nil`.
 
 ## `ModeCardText/astroFrames(_:)`
 

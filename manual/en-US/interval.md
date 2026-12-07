@@ -28,12 +28,13 @@ The first series is {fact:interval.default}; you can choose {fact:interval.photo
 
 ## During the series {#options}
 
-- **{ui:Stop When Battery Is Low}**, off at first: stops when the battery is low and not charging.
+- **{ui:Stop When Battery Is Low}**, off at first: stops at low battery unless charging.
 - **{ui:Check Storage Before Each Photo}**, on at first: stops before a photo that might not fit.
-- **{ui:Retake Interrupted Photos}**, on at first. Off, a photo cut short by a call or by leaving
-  the app is counted as missed.
+- **{ui:Retake Interrupted Photos}**, on at first. Off, a photo cut short by a call or leaving the
+  app is counted as missed.
 
-The card counts missed photos, and says if the battery or storage ended it.
+The card and the [Live Activity](topic:live-activity) count missed photos and say if the battery or
+storage ended it.
 
 ## Stop the series {#stop}
 

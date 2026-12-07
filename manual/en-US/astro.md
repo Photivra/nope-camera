@@ -32,7 +32,7 @@ Astro takes single frames one after another and saves each one as its own photo,
 2. To stop early, press the shutter or tap **{ui:Stop Frames}**. Frames taken are kept.
    Each frame saves while the next is taken.
 
-VoiceOver says when the frames finish or stop for a reason below, and how many were saved.
+When frames finish or stop for a reason below, Astro's card and VoiceOver give the number saved.
 
 ## Good to know {#notes}
 

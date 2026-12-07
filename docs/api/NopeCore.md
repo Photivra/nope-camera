@@ -21548,6 +21548,38 @@ case off
 No saved photo is signed, because the person has signing turned off
 (``SignatureStatus/UnsignedReason/turnedOff``): the person's choice, not a problem.
 
+## `LiveActivityContent/StopReason`
+
+public, declared in `Sources/NopeCore/LiveActivity.swift`
+
+```swift
+enum StopReason
+```
+
+Why an interval series stopped by itself before a photo (issue #213), for its final
+line. A series that the person, the camera or a failed photo stopped has none.
+
+## `LiveActivityContent/StopReason/batteryLow`
+
+public, declared in `Sources/NopeCore/LiveActivity.swift`
+
+```swift
+case batteryLow
+```
+
+The battery was at or below ``AstroModel/stopBatteryLevel`` and not charging
+(``IntervalEnd/batteryLow``).
+
+## `LiveActivityContent/StopReason/storageFull`
+
+public, declared in `Sources/NopeCore/LiveActivity.swift`
+
+```swift
+case storageFull
+```
+
+The next photo might not have fit in the free storage (``IntervalEnd/storageFull``).
+
 ## `LiveActivityContent/canStop`
 
 public, declared in `Sources/NopeCore/LiveActivity.swift`
@@ -21607,12 +21639,42 @@ var hasEnded: Bool { get }
 
 Whether the run has ended, so the activity shows its final state.
 
-## `LiveActivityContent/init(kind:phase:taken:total:saved:countdownEnd:signing:isNightMode:seriesTime:)`
+## `LiveActivityContent/hasOtherCounts(than:)`
+
+internal, declared in `Sources/NopeCore/LiveActivity.swift`
+
+```swift
+func hasOtherCounts(than shown: LiveActivityContent) -> Bool
+```
+
+Whether this content counts other photos than `shown`: taken, saved or, for an interval
+series, missed (issue #213). A missed photo is counted while the series is paused, so it
+can be the only change.
+
+- Parameter shown: The content shown now.
+- Returns: Whether a count differs.
+
+## `LiveActivityContent/init(from:)`
 
 public, declared in `Sources/NopeCore/LiveActivity.swift`
 
 ```swift
-init(kind: Kind, phase: Phase, taken: Int = 0, total: Int? = nil, saved: Int = 0, countdownEnd: Date? = nil, signing: Signing? = nil, isNightMode: Bool = false, seriesTime: ClosedRange<Date>? = nil)
+init(from decoder: any Decoder) throws
+```
+
+Reads content. ``missed`` was added in 1.1.0 (issue #213), and content written by 1.0.0 has
+none, so a missing count reads as 0 instead of failing: the content state of an activity
+started by the earlier version still decodes.
+
+- Parameter decoder: The decoder.
+- Throws: `DecodingError` when another value is missing or isn't of its type.
+
+## `LiveActivityContent/init(kind:phase:taken:total:saved:countdownEnd:signing:isNightMode:seriesTime:missed:stopReason:)`
+
+public, declared in `Sources/NopeCore/LiveActivity.swift`
+
+```swift
+init(kind: Kind, phase: Phase, taken: Int = 0, total: Int? = nil, saved: Int = 0, countdownEnd: Date? = nil, signing: Signing? = nil, isNightMode: Bool = false, seriesTime: ClosedRange<Date>? = nil, missed: Int = 0, stopReason: StopReason? = nil)
 ```
 
 Creates content.
@@ -21628,6 +21690,8 @@ Creates content.
   - isNightMode: Whether night mode is on.
   - seriesTime: When an interval series that stops after a time started and ends, or
     `nil`.
+  - missed: The photos of an interval series missed so far.
+  - stopReason: Why an ended interval series stopped by itself, or `nil`.
 
 ## `LiveActivityContent/isNightMode`
 
@@ -21649,6 +21713,19 @@ var kind: Kind
 
 What runs.
 
+## `LiveActivityContent/missed`
+
+public, declared in `Sources/NopeCore/LiveActivity.swift`
+
+```swift
+var missed: Int
+```
+
+The photos of an interval series missed so far: cut short by a pause while Retake
+Interrupted Photos is off (``IntervalProgress/missed``, issue #213). Each keeps its place
+in the series, so ``taken`` and ``missed`` together count toward ``total``. 0 for other
+runs.
+
 ## `LiveActivityContent/phase`
 
 public, declared in `Sources/NopeCore/LiveActivity.swift`
@@ -21668,7 +21745,8 @@ var progress: Double? { get }
 ```
 
 How far a run with a set number of photos has got, from 0 to 1, or `nil` for a run without
-one or a countdown.
+one or a countdown. A missed photo of an interval series keeps its place, so it counts
+toward the progress as on the camera's card (``IntervalProgress/fractionDone(at:)``).
 
 ## `LiveActivityContent/saved`
 
@@ -21815,7 +21893,19 @@ public, declared in `Sources/NopeCore/LiveActivity.swift`
 var statusLine: LiveActivityStatusLine { get }
 ```
 
-The main line of text: what is happening, with the counts.
+The main line of text: what is happening, with the counts. An interval series with
+photos missed, or that stopped for the battery or the storage, says so as the camera's
+card does (issue #213; docs/design/release-1.1.md, section 44).
+
+## `LiveActivityContent/stopReason`
+
+public, declared in `Sources/NopeCore/LiveActivity.swift`
+
+```swift
+var stopReason: StopReason?
+```
+
+Why an ended interval series stopped by itself, or `nil` (issue #213).
 
 ## `LiveActivityContent/taken`
 
@@ -22383,6 +22473,28 @@ case paused(taken: Int, total: Int)
 
 "Paused: 42 of 120 photos taken. Open nope. to continue."
 
+## `LiveActivityStatusLine/pausedMissed(taken:total:missed:)`
+
+public, declared in `Sources/NopeCore/LiveActivity.swift`
+
+```swift
+case pausedMissed(taken: Int, total: Int, missed: Int)
+```
+
+"Paused: 42 of 120 photos taken, 1 missed. Open nope. to continue.": an interval series
+with photos missed is paused.
+
+## `LiveActivityStatusLine/pausedMissedTimeLeft(taken:missed:)`
+
+public, declared in `Sources/NopeCore/LiveActivity.swift`
+
+```swift
+case pausedMissedTimeLeft(taken: Int, missed: Int)
+```
+
+"Paused: 12 photos taken, 1 missed · 1:12:00 left. Open nope. to continue.": an interval
+series that stops after a time, with photos missed, is paused.
+
 ## `LiveActivityStatusLine/pausedTimeLeft(_:)`
 
 public, declared in `Sources/NopeCore/LiveActivity.swift`
@@ -22423,6 +22535,28 @@ case photosTaken(taken: Int, total: Int)
 ```
 
 "12 of 120 photos taken": an interval series runs.
+
+## `LiveActivityStatusLine/photosTakenMissed(taken:total:missed:)`
+
+public, declared in `Sources/NopeCore/LiveActivity.swift`
+
+```swift
+case photosTakenMissed(taken: Int, total: Int, missed: Int)
+```
+
+"12 of 120 photos taken, 1 missed": an interval series runs with photos missed (issue #213,
+string 319).
+
+## `LiveActivityStatusLine/photosTakenMissedTimeLeft(taken:missed:)`
+
+public, declared in `Sources/NopeCore/LiveActivity.swift`
+
+```swift
+case photosTakenMissedTimeLeft(taken: Int, missed: Int)
+```
+
+"12 photos taken, 1 missed · 1:12:00 left": an interval series that stops after a time
+runs with photos missed.
 
 ## `LiveActivityStatusLine/photosTakenTimeLeft(_:)`
 
@@ -22485,6 +22619,17 @@ case seriesDoneAfterTime(Int)
 
 "Done: 120 photos taken.": an interval series that stops after a time reached its time.
 
+## `LiveActivityStatusLine/seriesFinishedMissed(saved:missed:)`
+
+public, declared in `Sources/NopeCore/LiveActivity.swift`
+
+```swift
+case seriesFinishedMissed(saved: Int, missed: Int)
+```
+
+"Interval series finished. Photos saved: 9. Missed: 1.": an interval series ended at its
+count or its time with photos missed (string 320).
+
 ## `LiveActivityStatusLine/seriesStopped(taken:total:)`
 
 public, declared in `Sources/NopeCore/LiveActivity.swift`
@@ -22495,6 +22640,16 @@ case seriesStopped(taken: Int, total: Int)
 
 "Stopped: 42 of 120 photos taken."
 
+## `LiveActivityStatusLine/seriesStoppedBatteryLow(saved:)`
+
+public, declared in `Sources/NopeCore/LiveActivity.swift`
+
+```swift
+case seriesStoppedBatteryLow(saved: Int)
+```
+
+"Interval series stopped: the battery is low. Photos saved: 4" (string 321).
+
 ## `LiveActivityStatusLine/seriesStoppedBeforeTime(_:)`
 
 public, declared in `Sources/NopeCore/LiveActivity.swift`
@@ -22504,6 +22659,16 @@ case seriesStoppedBeforeTime(Int)
 ```
 
 "Stopped: 42 photos taken.": an interval series that stops after a time ended before it.
+
+## `LiveActivityStatusLine/seriesStoppedStorageFull(saved:)`
+
+public, declared in `Sources/NopeCore/LiveActivity.swift`
+
+```swift
+case seriesStoppedStorageFull(saved: Int)
+```
+
+"Interval series stopped: storage is full. Photos saved: 7" (string 321).
 
 ## `LiveActivityStatusLine/stoppedPhotosSaved(_:)`
 
