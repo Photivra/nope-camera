@@ -2613,19 +2613,25 @@ gh api repos/Photivra/nope-camera/statuses/<commit> -f state=failure \
 
 ### UI test shards
 
-By the listed times the UI suite takes about 573 minutes of test time on the iPhone Simulator
-and 595 on the iPad Simulator on the GitHub macOS runner (about twice as long as on a recent
-Mac, so CI limits are sized from runner times, never from local ones). About seven tenths of
-those times are estimates (`e`, twice a local time), so the runner is expected to measure
-less. CI runs it in six iPhone shards and five iPad shards, each its own job:
+By the listed times the UI suite takes about 684 minutes of test time on the iPhone Simulator
+and 722 on the iPad Simulator on the GitHub macOS runner (about twice as long as on a recent
+Mac, so CI limits are sized from runner times, never from local ones). Every time is an
+estimate (`e`): twice the test's time in a local run of the whole suite (2026-12-06, after
+the cuts of issue #157, below), on a Mac that was running two other groups' tests at the
+same time, so the runner is expected to measure less. CI runs it in six iPhone shards and five
+iPad shards, each its own job:
 
 | Job | Tests (listed times) | With about 7 minutes of setup | Limit |
 |---|---|---|---|
-| `ui-tests 1/6` … `6/6` | 93 to 102 minutes each | 100 to 109 minutes | 150 minutes |
-| `ui-tests-ipad 1/5` … `5/5` | 117 to 124 minutes each | 124 to 131 minutes | 180 minutes |
-| `ui-tests 1/6 (iOS 26)` | 94 minutes | 111 minutes, with the runtime download | 160 minutes |
+| `ui-tests 1/6` … `6/6` | 114 minutes each | 121 minutes | 150 minutes |
+| `ui-tests-ipad 1/5` … `5/5` | 144 minutes each | 151 minutes | 180 minutes |
+| `ui-tests 1/6 (iOS 26)` | 114 minutes | 131 minutes, with the runtime download | 160 minutes |
 | `ui-tests-watch` | 2 minutes | 13 minutes, with its build | 45 minutes |
 | `ui-tests-watch (watchOS 26)` | 2 minutes | 23 minutes, with the runtime download | 70 minutes, with room for the runtime wait |
+
+Before that rebalance (issue #157, X6) the 1.1.0 tests had brought the listed times to 147 to
+152 minutes per iPhone shard and 179 to 192 per iPad shard, past the limits; the shards are
+now balanced from the local run's times, and the limits are unchanged.
 
 The 1.0.0 merges (device feedback, Honesty, the first start's plate) brought the listed times
 to 122 minutes for each of four iPhone shards and 171 for each of three iPad shards, past the
