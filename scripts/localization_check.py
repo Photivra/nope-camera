@@ -25,14 +25,11 @@ NAME_ALLOWED_KEYS = {
     "Reason: nope. isn't allowed to add photos.",
     "Location access is off for nope., so photos can't include a location. To add one, allow location access in Settings.",
     "Location stays off, because location access isn't allowed for nope. You can allow it in Settings.",
-    # Waiting for the owner (docs/plans/notes-1.1/K.md, "Questions"): the guide's title, which
-    # the manual's design keeps as "How to Use nope.", and the compare view's three labels.
+    # The guide's title, which the manual's design keeps as "How to Use nope." (owner,
+    # 2026-12-07; docs/plans/notes-1.1/K.md, "Questions for the owner").
     "How to Use nope.",
     "Guide card: How to use nope.",
     "Search keywords: How to Use nope.",
-    "nope. Only",
-    "nope.: %@",
-    "Split: %@ nope., %@ phone processing",
 }
 
 

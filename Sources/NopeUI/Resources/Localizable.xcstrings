@@ -2818,12 +2818,12 @@
       "comment" : "Plain summary of the GPL on the About screen. About sections use the app's full name: keep \"Photivra Nope Camera\" unchanged (AGENTS.md, \"Name and wordmark\").",
       "extractionState" : "manual"
     },
-    "nope. Only" : {
-      "comment" : "Button in the compare view: shows only nope.'s photo. Keep \"nope.\" unchanged.",
+    "This App Only" : {
+      "comment" : "Button in the compare view: shows only this app's photo, not the phone-processed one. \"This App\" is Photivra Nope Camera.",
       "extractionState" : "manual"
     },
-    "nope.: %@" : {
-      "comment" : "Compare view: the value nope.'s saved file holds for a metadata item. Keep \"nope.\" unchanged.",
+    "This app: %@" : {
+      "comment" : "Compare view: the value this app's saved file holds for a metadata item, beside the phone's. \"This app\" is Photivra Nope Camera.",
       "extractionState" : "manual"
     },
     "Not available" : {
@@ -3685,8 +3685,8 @@
       "comment" : "Button in the compare view: shows the app's photo and the phone-processed version side by side, split by a divider.",
       "extractionState" : "manual"
     },
-    "Split: %@ nope., %@ phone processing" : {
-      "comment" : "VoiceOver value of the compare view's divider: how much of the width shows nope.'s photo and how much the phone-processed version, such as 60% and 40%. Keep \"nope.\" unchanged. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.",
+    "Split: %@ this app, %@ phone processing" : {
+      "comment" : "VoiceOver value of the compare view's divider: how much of the width shows this app's photo and how much the phone-processed version, such as 60% and 40%. \"this app\" is Photivra Nope Camera. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3695,19 +3695,19 @@
               "ipad" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Split: %@ nope., %@ iPad processing"
+                  "value" : "Split: %@ this app, %@ iPad processing"
                 }
               },
               "iphone" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Split: %@ nope., %@ phone processing"
+                  "value" : "Split: %@ this app, %@ phone processing"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Split: %@ nope., %@ device processing"
+                  "value" : "Split: %@ this app, %@ device processing"
                 }
               }
             }

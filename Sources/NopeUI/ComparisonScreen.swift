@@ -428,15 +428,15 @@ struct ComparisonPicturesView: View {
         zoom.formatted(.number.precision(.fractionLength(0...1))) + "×"
     }
 
-    /// The divider's place for VoiceOver, such as "Split: 60% nope., 40% phone processing".
+    /// The divider's place for VoiceOver, such as "Split: 60% this app, 40% phone processing".
     private var splitValue: Text {
         switch view {
         case .nope, .phone: ComparisonText.name(of: view)
         case .split:
             Text(
-                "Split: \(split.formatted(.percent.precision(.fractionLength(0)))) nope., \((1 - split).formatted(.percent.precision(.fractionLength(0)))) phone processing",
+                "Split: \(split.formatted(.percent.precision(.fractionLength(0)))) this app, \((1 - split).formatted(.percent.precision(.fractionLength(0)))) phone processing",
                 bundle: .module,
-                comment: "VoiceOver value of the compare view's divider: how much of the width shows nope.'s photo and how much the phone-processed version, such as 60% and 40%. Keep \"nope.\" unchanged.")
+                comment: "VoiceOver value of the compare view's divider: how much of the width shows this app's photo and how much the phone-processed version, such as 60% and 40%. \"this app\" is Photivra Nope Camera.")
         }
     }
 
@@ -632,7 +632,7 @@ struct ComparisonEntryRow: View {
                         .foregroundStyle(CameraStyle.secondaryText)
                 }
                 if let value = entry.nopeValue {
-                    Text("nope.: \(ComparisonText.describe(value, masked: isMasked))", bundle: .module, comment: "Compare view: the value nope.'s saved file holds for a metadata item. Keep \"nope.\" unchanged.")
+                    Text("This app: \(ComparisonText.describe(value, masked: isMasked))", bundle: .module, comment: "Compare view: the value this app's saved file holds for a metadata item, beside the phone's. \"This app\" is Photivra Nope Camera.")
                         .foregroundStyle(CameraStyle.secondaryText)
                 }
                 explanation
@@ -699,7 +699,7 @@ enum ComparisonText {
     /// - Parameter view: The choice.
     static func name(of view: ComparisonView) -> Text {
         switch view {
-        case .nope: Text("nope. Only", bundle: .module, comment: "Button in the compare view: shows only nope.'s photo. Keep \"nope.\" unchanged.")
+        case .nope: Text("This App Only", bundle: .module, comment: "Button in the compare view: shows only this app's photo, not the phone-processed one. \"This App\" is Photivra Nope Camera.")
         case .split: Text("Split", bundle: .module, comment: "Button in the compare view: shows the app's photo and the phone-processed version side by side, split by a divider.")
         case .phone: Text("Phone Only", bundle: .module, comment: "Button in the compare view: shows only the phone-processed version.")
         }

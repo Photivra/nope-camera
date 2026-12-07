@@ -167,13 +167,17 @@ The fork's list above covers the store and the site. In the app:
 5. **The Honesty review (decision 26, device check 18) on the TestFlight build:** strings 328 (No AI), 132 ("cryptographically"), 116, 117, 118, 176, 255 (Astro) and the format sheet's RAW-off sentence.
 6. **String 177:** the pronunciation on About at the largest text size and with VoiceOver (hidden; the name is read).
 
-### Questions for the owner
+### Questions for the owner: answered on 2026-12-07
 
-1. **String 115, Deleting Is Not Erasing.** No Apple source read on 2026-12-07 says deleted data remains on the device, so the draft has no source. Recommended: leave it out of 1.1.0; the other three limits are in. Alternative: a new sentence written from a source the owner names.
-2. **The compare view's labels** still say "nope. Only", "nope.: %@" and "Split: %@ nope., %@ phone processing". Recommended: "This App Only", "This app: %@" and "Split: %@ this app, %@ phone processing" (a button can't fit the full name).
-3. **The guide's title "How to Use nope."** (and "How to use nope." on its card, and the search keyword). Recommended: keep it, as `docs/design/manual-1.1.md` names it; it is the brand mark in a title.
-4. **Store What's New, with the device check still open** (from the fork): keep the lines whose facts are covered by automated tests. Recommended: yes.
-5. **Site wording** (from the fork): the "Accessibility" link under For everyone, and "Download on the App Store" as the closing link. Recommended: yes.
+The owner took each recommendation on 2026-12-07:
+
+1. **String 115, Deleting Is Not Erasing:** stays out of 1.1.0; the three sourced limits ship.
+2. **The compare view's labels:** "This App Only", "This app: %@" and "Split: %@ this app, %@ phone processing" (iPad and device variants with them), with translator comments saying "this app" is Photivra Nope Camera. Applied in `ComparisonScreen.swift`, `Localizable.xcstrings`, `ComparisonUITests`, the manual's `compare` topic, and taken off the allowlist in `scripts/localization_check.py`.
+3. **"How to Use nope."** stays: the guide's title, its card and the search keyword (kept on the allowlist).
+4. **What's New:** the lines whose facts automated tests cover stay; they're verified on TestFlight before submitting.
+5. **Site:** the "Accessibility" link under For everyone, and "Download on the App Store" as the closing link (already in `home.json` as `everyoneLink` and `closing`).
+
+After the answers (2026-12-07), once each: `test-check-localization`, `check-localization`, `test-check-store`, `check-store`, `check-manual`, `check-repo` pass; the 5 `ComparisonUITests` pass on iPhone and iPad; `test_check_site.py` 249 pass and the same 6 captured-picture cases fail as on `int-1.1.0`, and `check-site.sh --static-only` stops on the same manual pictures (group MP).
 
 ### Hand-offs
 
