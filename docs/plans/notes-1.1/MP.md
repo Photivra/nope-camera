@@ -2,7 +2,7 @@
 
 Branch `n110-MP`, from `int-1.1.0` at `cdd3ee69`. Plan: [1.1.0.md](../1.1.0.md), the MP row of 5.4e and 5.9. Design: [manual-1.1.md](../../design/manual-1.1.md), sections 11 and 20.5.
 
-**This branch builds the tooling only.** The owner decided on 2026-12-06 that the final pictures are taken after K part 2 (the string sweep) and the rest of ML (a "?" on every page and sheet), which change the screens. No picture is committed to `manual/shots/` or `Sources/NopeUI/Resources/Manual/images/` here.
+**This branch builds the tooling only.** The owner decided on 2026-12-06 that the final pictures are taken after K part 2 (the string sweep) and the rest of ML (a "?" on every page and sheet), which change the screens. No picture is committed to `manual/shots/` or `Sources/NopeUI/Resources/Manual/images/` here, except five of the six watch pictures (below): the watch screens are not changed by K part 2 or ML. The watch layout changes in 1.2 (#226); these are the 1.1 screens as they are.
 
 ## What changed
 
@@ -27,8 +27,26 @@ Branch `n110-MP`, from `int-1.1.0` at `cdd3ee69`. Plan: [1.1.0.md](../1.1.0.md),
   - App copies: 726 KB in all.
 - **Size budget:** with the photo in the viewfinder, `camera-whole-screen`'s HEIC was 170 KB at quality 70, against the 60 KB per-picture budget. Owner decision (2026-12-06): the budget stays at 60 KB, and pictures fit it by lower quality. The script now steps the quality down from `--quality` (70) by 5, then by 1 within 10% of the budget, to a floor of 20, keeps the 780-pixel width, and records each picture's quality in the manifest. A picture over budget at 20 fails the capture.
 - Trial 6 (all 44 iPhone pictures, with the still): all captured, 659 KB in all. Two pictures stepped down: `camera-whole-screen` to quality 24 (56,532 bytes) and `camera-grid-level` to quality 64 (56,418 bytes). None reached the floor. Checked by eye: text, controls, the grid and the level stay sharp, and only the photo's darkest shadows soften. The other 42 stay at quality 70; the largest is `camera-focus-lock` at 53,195 bytes.
-- The 6 watch pictures: built, not run. Slot 1 (the watch) was held by group X the whole time.
+- The 6 watch pictures: built, not run then (slot 1 was taken); taken on 2026-12-07 (below).
 - Output is in the scratchpad's `MP-work/trial2` to `trial6` and is not committed.
+
+## The watch pictures (2026-12-07, slot 1)
+
+- All 6 watch tests passed on `n110 watch` (Apple Watch Series 12 46mm, watchOS 27.2) with the simulated phone, and each picture was checked by eye: the status, the button and the Delay list are sharp and read plainly.
+- Each is the whole screen, 416 × 496 pixels (two pixels a point, not scaled), dark, at quality 70; none needed a lower quality:
+
+  | Picture | HEIC | PNG |
+  | --- | --- | --- |
+  | `watch-ready` | 7,808 bytes | 18 KB |
+  | `watch-delay` | 6,586 bytes | 23 KB |
+  | `watch-last-result` | 9,513 bytes | 21 KB |
+  | `watch-burst-start` | 7,443 bytes | 18 KB |
+  | `watch-status-unreachable` | 13,958 bytes | 28 KB |
+  | `watch-status-unavailable` | 14,591 bytes | 26 KB |
+
+- **Committed:** five of them, with their manifest entries. `manifest.json`'s `appVersion` is 1.0.0, the branch's `MARKETING_VERSION`; the release capture of the iPhone pictures writes it again.
+- **Held back: `watch-ready`.** It is the only watch picture a topic uses yet (`watch-remote`). Once it is captured, the topic's figure caption counts toward its words, and `watch-remote` has 251, one over the 250 limit, so `build-manual.py` refuses to write the app's file. For MW: take one word out of `watch-remote` (for example "the bottom of the watch's screen" to "the bottom of the screen" in step 3 of "Take a photo"). Then capture it with `scripts/capture-manual-shots.sh --only watch-ready` (slot 1) and run `scripts/build-manual.py`.
+- **The watch clock:** `simctl status_bar` has no overrides on watchOS, so the watch pictures show the Simulator's time (12:22 and 12:23), not 9:41. Nothing is drawn over it.
 
 ## For the integrator and the owner
 
@@ -38,5 +56,5 @@ Branch `n110-MP`, from `int-1.1.0` at `cdd3ee69`. Plan: [1.1.0.md](../1.1.0.md),
   - `Sources/NopeUI/ProToolsSheet.swift`: the Exposure Mode picker row (`exposure-mode`) is 34 high.
   - `Sources/NopeUI/PresetsScreen.swift`, `PresetRow`: a saved preset's button (the preset's name) is 20 high; the frame should be the row's.
   - **The check:** the picture tests name all four in `shows` (and `shots.json` does), so rule 3 measures them. Until each is fixed it is listed in `ManualShotsUITests.underMinimumTargets` and measured as a strict expected failure; when a fix lands the test fails until its entry is removed, so the list can't go stale.
-- **MW:** each of the 42 pictures no topic uses yet needs its step (`![alternative text](shot:<name>)` with a caption).
+- **MW:** the word in `watch-remote` above; and each of the 42 pictures no topic uses yet needs its step (`![alternative text](shot:<name>)` with a caption).
 - **`review.html`** is written to the capture's work folder, not `manual/shots/`, so nothing untracked is left in the repository.
