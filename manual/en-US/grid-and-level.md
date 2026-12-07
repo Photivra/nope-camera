@@ -4,9 +4,9 @@ title: Grid and Level
 summary: Guide lines over the picture, and a level that shows when the camera is straight and taps when it is.
 kind: reference
 keywords: grid, rule of thirds, thirds, square, guide lines, composition, horizon, level, straight, tilt, spirit level, haptic, vibration, top down, flat lay
-index: Grid = settings.overlays.grid; Grid Style = settings.overlays.gridStyle; Thirds > #grid; 4 × 4 > #grid; Square, grid > #grid; Level = settings.overlays.level; Horizon (see); Rule of thirds (see); Top-down level > #level; Up level, pointing straight up > #level; Grid, in Q > #grid = q.grid; Level, in Q > #level = q.level
+index: Grid = settings.overlays.grid; Grid Style = settings.overlays.gridStyle; Thirds > #grid; 4 × 4 > #grid; Square, grid > #grid; Level = settings.overlays.level; Horizon (see); Rule of thirds (see); Top-down level > #level; Up level, pointing straight up > #level; Grid, in Q > #grid = q.grid; Level, in Q > #level = q.level; Grid, over the viewfinder > #grid = camera.grid; Level, over the viewfinder > #level = camera.level
 settings: settings.overlays.grid, settings.overlays.gridStyle, settings.overlays.level
-controls: q.grid, q.level
+controls: q.grid, q.level, camera.grid, camera.level
 since: 1.0.0
 related: viewfinder-overlays, accessibility-settings
 tests: OverlayUITests, ViewfinderOverlayTests, LevelTapTests, LevelHapticUITests, LevelUpUITests

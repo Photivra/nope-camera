@@ -23,10 +23,10 @@ sheets. Photos keep their colors.
    ![The camera in Night Mode, with the controls drawn in red on black.](shot:camera-night-mode)
    The camera in Night Mode.
 
-2. To turn it off, tap **Q**, then **{ui:Night Mode}** again.
+2. To turn it off, tap **{ui:Night Mode}** in Q again.
 
 You can also use the switch in [Settings](settings:settings.nightMode), or the
-**{ui:Night Mode}** control in Control Center, once you add it there. It is
+**{ui:Night Mode}** control you add to Control Center. It is
 {fact:nightMode.default} until you turn it on.
 
 ## The live picture in red {#red-viewfinder}
@@ -45,8 +45,7 @@ you turned on yourself stays on.
 ## The time and battery {#time}
 
 On the camera and in the Last Photo viewer, Night Mode hides the status bar and shows its
-own time and battery in red: the time, and the battery level in steps of 5%, with a bolt
-while plugged in. Where the battery level can't be read, only the time shows.
+own time and battery level in red, in steps of 5%, with a bolt while plugged in. Where the battery level can't be read, only the time shows.
 They stay in clean view and with Settings open.
 
 ## Good to know {#notes}

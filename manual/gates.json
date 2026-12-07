@@ -34,11 +34,6 @@
     "decides": "Issue 171 (decision 56), group V",
     "covers": "the status layout in watch-remote and watch-status"
   },
-  "headphone-remote": {
-    "state": "pending",
-    "decides": "Device check 35, issue 81",
-    "covers": "the headphone remote in buttons"
-  },
   "watch-burst": {
     "state": "shipped",
     "decides": "Issue 181 (group V): the watch's Start Burst and Stop",

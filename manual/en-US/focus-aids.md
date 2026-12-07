@@ -4,8 +4,8 @@ title: Close-Up, Far Focus and Magnify
 summary: Three aids in Q for focusing near, far and precisely: Close-Up, Far Focus and Magnify.
 kind: reference
 keywords: macro, near, close, landscape, infinity, distance, loupe, focus check, enlarge, too close to focus
-index: Close-Up = q.closeUp; Far Focus = q.farFocus; Magnify = q.magnifier; Macro (see); Loupe (see); About Close-Up Focus > #too-close; Too close to focus > #too-close
-controls: q.closeUp, q.farFocus, q.magnifier
+index: Close-Up = camera.closeUp; Far Focus = camera.farFocus; Magnify = camera.magnify; Macro (see); Loupe (see); About Close-Up Focus > #too-close; Too close to focus > #too-close; Close-Up, in Q > #close-up = q.closeUp; Far Focus, in Q > #far-focus = q.farFocus; Magnify, in Q > #magnify = q.magnifier
+controls: q.closeUp, q.farFocus, q.magnifier, camera.closeUp, camera.farFocus, camera.magnify
 since: 1.0.0
 related: focus-and-exposure, focus-peaking, lenses, manual-focus-wb
 tests: CloseUpDetectorTests, AutoControlsTests, DeviceFeedbackUITests, SettingScopeUITests, CaptureSettingsUITests, NopeAppUITests

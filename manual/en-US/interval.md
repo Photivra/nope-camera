@@ -4,8 +4,9 @@ title: Interval
 summary: Take a photo every so often, for a number of photos or for a set time, until the series ends or you stop it.
 kind: task
 keywords: interval, intervalometer, time-lapse, timelapse, series, every few seconds, unattended, start delay, missed
-index: Interval; Interval Shooting; Start Delay, in Interval > #set; Stop After > #set; During the Series > #options; Missed photos > #options; Time-lapse (see); Intervalometer (see)
+index: Interval = drive.interval; Interval Shooting = camera.interval; Start Delay, in Interval > #set; Stop After > #set; During the Series > #options; Missed photos > #options; Time-lapse (see); Intervalometer (see)
 screens: sheet.interval
+controls: camera.interval, drive.interval
 since: 1.0.0
 related: live-activity, astro, keep-screen-on
 tests: IntervalScheduleTests, IntervalTimeTests, IntervalPauseTests, IntervalOptionsTests, IntervalScheduleUITests, IntervalTimeUITests, IntervalOptionsUITests, DriveCardsUITests

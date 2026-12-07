@@ -4,8 +4,8 @@ title: Set focus and exposure by touch
 summary: Tap the picture to focus and expose there, lock both with Lock, and make photos brighter or darker with Exposure in Q.
 kind: task
 keywords: tap to focus, focus point, exposure, brightness, ae lock, af lock, ae/af, exposure compensation, ev, darker, brighter
-index: Tap to focus; Focus and exposure lock > #lock; AE/AF > #lock; Lock, under the focus square > #lock; Lock, at the top of the camera > #lock; Exposure, in Q = q.exposure; Brightness, of a photo (see)
-controls: q.exposure
+index: Tap to focus; Focus and exposure lock > #lock; AE/AF > #lock; Lock, under the focus square > #lock; Lock, at the top of the camera > #lock; Exposure, in Q = q.exposure; Brightness, of a photo (see); Exposure, making photos brighter or darker > #exposure = camera.exposure
+controls: q.exposure, camera.exposure
 since: 1.0.0
 related: manual-controls, focus-aids, focus-on-faces
 tests: AutoControlsTests, DeviceFeedbackUITests, CameraModelTests

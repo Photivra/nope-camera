@@ -4,7 +4,8 @@ title: Turn on Manual Controls
 summary: Set ISO, shutter, focus and white balance yourself, one control at a time, and hand any of them back to the camera.
 kind: task
 keywords: manual, manual mode, pro mode, m mode, readouts, dial, auto, all auto, exposure, iso, shutter
-index: Manual Controls; Manual mode (see); Pro mode (see); All Auto; Readouts, Manual Controls > #readouts; Dial, of a manual control > #dial; More Manual Controls > #readouts
+index: Manual Controls = camera.manualControls; Manual mode (see); Pro mode (see); All Auto; Readouts, Manual Controls > #readouts; Dial, of a manual control > #dial; More Manual Controls > #readouts
+controls: camera.manualControls
 since: 1.0.0
 related: manual-exposure, manual-focus-wb, pro-tools
 tests: ManualControlsUITests, ManualControlsModelTests, ManualControlsTests
