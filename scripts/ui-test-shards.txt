@@ -717,6 +717,6 @@
 1 2 NopeAppUITests/testManualShotShareCopySummary 56e 4e
 2 4 NopeAppUITests/testManualShotShootingModesPage 102e 4e
 1 5 NopeAppUITests/testManualShotViewerBar 54e 4e
-2 3 NopeAppUITests/testHonestyLimitsEntriesAreThereInOrder 120e 120e
-3 5 NopeAppUITests/testSettingsSearchFindsHonestyByItsNewWords 160e 160e
-5 4 NopeAppUITests/testHonestyLimitsAtTheLargestTextSizeRightToLeftAndInNightMode 240e 240e
+2 3 NopeAppUITests/testHonestyLimitsAtTheLargestTextSizeRightToLeftAndInNightMode 542e 469e
+3 5 NopeAppUITests/testSettingsSearchFindsHonestyByItsNewWords 231e 128e
+5 4 NopeAppUITests/testHonestyLimitsEntriesAreThereInOrder 74e 70e

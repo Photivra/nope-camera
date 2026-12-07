@@ -18,7 +18,7 @@ tests: ShareCopyTests, ShareCopyUITests, WhenSharingUITests, DetailFreeCopyTests
 
 ## Share a photo {#share}
 
-1. Open the photo in the viewer and tap **{ui:Share…}**.
+1. Open the photo in the viewer, tap **{ui:Share…}**.
 2. With **{ui:Ask Each Time}**, choose **{ui:Share Without Optional Details}** or
    **{ui:As Saved}**, then tap **{ui:Continue}**.
 3. Choose where to send it.
@@ -35,8 +35,8 @@ tests: ShareCopyTests, ShareCopyUITests, WhenSharingUITests, DetailFreeCopyTests
 ## The copy without optional details {#copy}
 
 - It holds only what Remove All Optional Details keeps, with your Standard File Tags choice.
-  The picture is unchanged. RAW, HEIF and JPEG files can be shared this way.
-- If the app can't confirm the copy holds only those details, nothing is shared.
+  The picture is unchanged. RAW, HEIF and JPEG can be shared this way.
+- If the app can't confirm the copy holds only those details, it shares nothing.
 - A summary lists each detail as **{ui:Removed}** or **{ui:Not in the file}**, and the file
   name. Tap **{ui:Continue}** to share.
 
@@ -44,6 +44,6 @@ tests: ShareCopyTests, ShareCopyUITests, WhenSharingUITests, DetailFreeCopyTests
 
 - {ui:The app or place you send it to keeps its own copy. The photo in Photos is not changed.}
 - Share… works for your newest photos while the app stays in front. Otherwise the
-  viewer says: {ui:nope. no longer holds this photo's file. Share it from Photos; When Sharing does not apply there.}
+  viewer says: {ui:Photivra Nope Camera no longer holds this photo's file. Share it from Photos; When Sharing does not apply there.}
 - Burst, bracket, Astro and Compare photos can't be shared here, and the Lock Screen camera has no Share….
 - Presets don't hold it. **{ui:Factory Defaults}** sets As Saved.

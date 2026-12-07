@@ -171,7 +171,7 @@ extension NopeAppUITests {
         checkSummary(
             app, head: ["RAW (DNG) and HEIF"],
             rows: [
-                "RAW: one frame of sensor data, and a HEIF copy developed by Photivra Nope Camera.", "Signed", "5 optional details in the files",
+                "RAW: one frame of sensor data, and a HEIF copy developed by Photivra Nope Camera", "Signed", "5 optional details in the files",
                 "No location in the files",
             ])
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
@@ -344,7 +344,9 @@ extension NopeAppUITests {
         openPhotoDetails(app)
         let raw = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "RAW (DNG), ")).firstMatch
         XCTAssertTrue(scrollDetails(app, to: raw))
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "HEIF, ")).firstMatch.exists)
+        // The HEIF row is below RAW's; with the longer footer it may need one more scroll.
+        XCTAssertTrue(scrollDetails(app, to: app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "HEIF, ")).firstMatch))
+        XCTAssertTrue(raw.exists)
         raw.tap()
         XCTAssertTrue(app.navigationBars["RAW (DNG)"].appears(timeout: 5))
         XCTAssertTrue(element(app, containing: "as Photivra Nope Camera read them back").exists)
@@ -423,7 +425,7 @@ extension NopeAppUITests {
         checkSummary(
             app, head: ["RAW (DNG) and HEIF"],
             rows: [
-                "RAW: one frame of sensor data, and a HEIF copy developed by Photivra Nope Camera.",
+                "RAW: one frame of sensor data, and a HEIF copy developed by Photivra Nope Camera",
                 "Warning, Not signed, The signature couldn't be made", "5 optional details in the files", "No location in the files",
             ])
         try audit(app)
@@ -440,7 +442,7 @@ extension NopeAppUITests {
         checkSummary(
             app, head: ["RAW (DNG) and HEIF"],
             rows: [
-                "RAW: one frame of sensor data, and a HEIF copy developed by Photivra Nope Camera.", "Signed", "5 optional details in the files",
+                "RAW: one frame of sensor data, and a HEIF copy developed by Photivra Nope Camera", "Signed", "5 optional details in the files",
                 "No location in the files",
             ])
         // Right to left the rows' words end on the right, where the symbol column is.

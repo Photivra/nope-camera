@@ -284,10 +284,10 @@ fixes and improvements" line.
 • Apple Watch: one clear status at a time.
 • When you leave the app, its picture in the app switcher is covered.
 • A name the app gives a shared copy has no date unless the file holds one.
-• Shooting Modes: choose which modes show in the camera's row. The Burst Limit setting is gone; Start Burst stays.
+• Shooting Modes: choose which modes show in the camera's row.
 • Level: a two-axis level when the camera points straight up.
 • Clean view hides the status bar and the Home indicator. Night Mode shows the app's own red time and battery.
-• The Honesty screen lists four more limits: deleting is not erasing, copies outside the app, backups to a computer, and updates to the app.
+• The Honesty screen lists three more limits: copies outside the app, backups to a computer, and updates to the app.
 • Send Feedback and Report a Problem on the About screen. They open Mail or the browser only when you tap them.
 ```
 

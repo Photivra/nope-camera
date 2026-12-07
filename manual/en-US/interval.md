@@ -11,7 +11,7 @@ related: live-activity, astro, keep-screen-on
 tests: IntervalScheduleTests, IntervalTimeTests, IntervalPauseTests, IntervalOptionsTests, IntervalScheduleUITests, IntervalTimeUITests, IntervalOptionsUITests, DriveCardsUITests
 ---
 
-{ui:Each photo is separate. Nothing is combined. Keep nope. open while the series runs.}
+{ui:Each photo is separate. Nothing is combined. Keep Photivra Nope Camera open while the series runs.}
 
 ## Set up the series {#set}
 
@@ -31,9 +31,9 @@ The first series is {fact:interval.default}; you can choose {fact:interval.photo
 - **{ui:Stop When Battery Is Low}**, off at first: stops at low battery unless charging.
 - **{ui:Check Storage Before Each Photo}**, on at first: stops before a photo that might not fit.
 - **{ui:Retake Interrupted Photos}**, on at first. Off, a photo cut short by a call or leaving the
-  app is counted as missed.
+  app counts as missed.
 
-The card and the [Live Activity](topic:live-activity) count missed photos and say if the battery or
+The card and the [Live Activity](topic:live-activity) count missed photos and say if battery or
 storage ended it.
 
 ## Stop the series {#stop}

@@ -10,7 +10,7 @@ related: shoot-raw, open-raw-files, whats-in-this-photo, unprocessed
 tests: DNGPreviewTests, DNGPreviewWriterTests, DNGPreviewSigningTests, DNGPreviewUITests
 ---
 
-{ui:The preview is a small processed picture that nope. makes from the same RAW data, so Finder and Files can show a thumbnail. The RAW data is not changed by it.}
+{ui:The preview is a small processed picture that Photivra Nope Camera makes from the same RAW data, so Finder and Files can show a thumbnail. The RAW data is not changed by it.}
 
 ## What it is {#what}
 

@@ -12,7 +12,7 @@ related: interval, astro, burst, self-timer
 tests: LiveActivityTests, LiveActivityUITests, LiveActivityStaleTests
 ---
 
-{ui:Shows a series' progress on the Lock Screen and in the Dynamic Island when you leave nope. Counts only; nope. sends nothing.}
+{ui:Shows a series' progress on the Lock Screen and in the Dynamic Island when you leave Photivra Nope Camera. Counts only; the app sends nothing.}
 
 ## Turn it on {#on}
 

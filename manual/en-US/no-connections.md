@@ -11,7 +11,7 @@ related: honesty-screen, where-photos-go
 tests: scripts/check-no-networking.sh
 ---
 
-{ui:nope. contains no networking code and makes no network connections.} It needs no account and works with no connection. You can check this with App Privacy Report, a feature of iOS.
+{ui:Photivra Nope Camera contains no networking code and makes no network connections.} It needs no account and works with no connection. You can check this with App Privacy Report, a feature of iOS.
 
 ## Check it yourself {#check}
 
@@ -21,9 +21,9 @@ tests: scripts/check-no-networking.sh
 4. Use the camera as you normally do.
 5. Come back to App Privacy Report later. The app should list no domains.
 
-The Honesty screen says the same in its **{ui:Check It Yourself}** entry: {ui:Turn on App Privacy Report (Settings › Privacy & Security). It lists every domain an app contacts during the last 7 days, starting from when you turn it on. nope. should list none.}
+The Honesty screen says the same in its **{ui:Check It Yourself}** entry: {ui:Turn on App Privacy Report (Settings › Privacy & Security). It lists every domain an app contacts during the last 7 days, starting from when you turn it on. Photivra Nope Camera should list none.}
 
 ## Good to know {#notes}
 
 - {ui:iOS itself, for example iCloud Photos, makes its own connections.} Those are the system's, not the app's. See [The Honesty screen](topic:honesty-screen).
-- {ui:When you ask Siri to use nope., Siri may send your request to Apple.}
+- {ui:When you ask Siri to use Photivra Nope Camera, Siri may send your request to Apple.}

@@ -11,8 +11,7 @@ tests: ShortcutTests, ShortcutUITests, TakePhotoIntentUITests, AssistantAccessTe
 ---
 
 An action that takes a photo or changes something works only after you turn on
-[Assistant Access](settings:settings.assistantAccess). See
-[Assistant Access](topic:assistant-access) for how the app asks before each one.
+[Assistant Access](settings:settings.assistantAccess). [Assistant Access](topic:assistant-access) says how the app asks.
 
 ## The actions {#actions}
 
@@ -32,11 +31,11 @@ To ask Siri, say for example “Take a photo with nope.”
 
 ## What they get and can't do {#limits}
 
-- {ui:After an action, the assistant gets one sentence about what happened, such as “Photo saved.” It never gets a photo, a location or a photo’s details from nope.}
+- {ui:After an action, the assistant gets one sentence about what happened, such as “Photo saved.” It never gets a photo, a location or a photo’s details from Photivra Nope Camera.}
 - {ui:While access is on, assistants can see the names of your presets. No action changes a Privacy setting, and a preset applied this way leaves your privacy settings as they are.}
-- {ui:When you ask Siri to use nope., Siri may send your request to Apple.}
+- {ui:When you ask Siri to use Photivra Nope Camera, Siri may send your request to Apple.}
 
 ## Good to know {#notes}
 
-- {ui:This covers nope.’s own actions. The shutter, the volume buttons, Camera Control, the Apple Watch app and the Control Center controls are not affected. Photos saved to Photos, and what Siri or other apps can see or do outside nope., are up to iOS.}
-- If Siri can't confirm a photo, the camera screen shows whether it was saved.
+- {ui:This covers Photivra Nope Camera’s own actions. The shutter, the volume buttons, Camera Control, the Apple Watch app and the Control Center controls are not affected. Photos saved to Photos, and what Siri or other apps can see or do outside the app, are up to iOS.}
+- If Siri can't confirm a photo, the camera shows whether it saved.

@@ -65,7 +65,7 @@ actor RecordingManualBackend: ManualCaptureBackend {
 ///   frame is saved in exactly the chosen formats.
 @MainActor
 struct CopyDevelopmentTests {
-    static let formatChoices: [Set<PhotoFormat>] = [[.raw], [.raw, .heif], [.raw, .jpeg], [.heif], [.jpeg], [.raw, .heif, .jpeg]]
+    nonisolated static let formatChoices: [Set<PhotoFormat>] = [[.raw], [.raw, .heif], [.raw, .jpeg], [.heif], [.jpeg], [.raw, .heif, .jpeg]]
 
     func makeModel(formats: Set<PhotoFormat>) async -> (CameraModel, RecordingManualBackend, DevelopmentRecorder, FakeLibrary) {
         let backend = RecordingManualBackend(ScriptedManualBackend(lenses: [ManualFixtures.wide]))
@@ -116,23 +116,23 @@ struct CopyDevelopmentTests {
     func eachAstroFrameIsSavedInExactlyTheChosenFormats(formats: Set<PhotoFormat>) async {
         let (model, backend, recorder, library) = await makeModel(formats: formats)
         await model.send(.astro(.setOn(true)))
-        await model.send(.astro(.setFrameCount(3)))
+        await model.send(.astro(.setFrameCount(5)))
         await model.send(.capture)
         for _ in 0..<500 where model.astro.lastRun == nil {
             try? await Task.sleep(for: .milliseconds(10))
         }
-        await waitForSaves(library, count: 3)
-        #expect(model.astro.lastRun == BurstResult(end: .limitReached, saved: 3))
+        await waitForSaves(library, count: 5)
+        #expect(model.astro.lastRun == BurstResult(end: .limitReached, saved: 5))
         let photos = await backend.photos
-        #expect(photos.count == 3, "one capture request for each frame")
+        #expect(photos.count == 5, "one capture request for each frame")
         let added = await library.added
-        #expect(added.count == 3, "each frame is its own photo")
+        #expect(added.count == 5, "each frame is its own photo")
         for assets in added {
             #expect(assets.map(formats(of:)).reduce(into: Set<PhotoFormat>()) { $0.formUnion($1) } == formats)
         }
         let inputs = await recorder.inputs
         let copies = formats.subtracting([.raw])
-        #expect(inputs.count == copies.count * 3)
+        #expect(inputs.count == copies.count * 5)
         let frames = Set(photos.map(\.data))
         #expect(inputs.allSatisfy { frames.contains($0.raw) }, "each copy starts from one captured frame")
     }

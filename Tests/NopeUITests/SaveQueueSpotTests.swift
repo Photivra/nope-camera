@@ -48,8 +48,8 @@ struct SaveQueueSpotTests {
             #expect(reason.hasSuffix("."), "\(error)")
             #expect(!reason.hasPrefix("Reason"), "\(error): the key's English value is used")
             #expect(!reason.contains("Saved"), "\(error)")
-            // Lowercase, except where it starts with the name nope.
-            #expect(reason.first?.isLowercase == true, "\(error)")
+            // Lowercase, except where it starts with the app's name.
+            #expect(reason.first?.isLowercase == true || reason.hasPrefix("Photivra Nope Camera ") || reason.hasPrefix("nope. "), "\(error)")
         }
         #expect(CaptureMessages.reason(for: .captureFailed) == CaptureMessages.reason(for: .configurationFailed))
     }

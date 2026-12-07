@@ -17,7 +17,7 @@ The Honesty screen is in [Settings](settings:settings.honesty). It says, in shor
 
 ## What nope. Never Does {#never}
 
-**{ui:What nope. Never Does}** lists what the app itself never does, and what it does only if you turn it on. It starts with **{ui:No Network}**: {ui:nope. contains no networking code and makes no network connections.} Its **{ui:Check It Yourself}** entry says how to confirm that; see [Check that the app makes no connections](topic:no-connections).
+**{ui:What the App Never Does}** lists what the app itself never does, and what it does only if you turn it on. It starts with **{ui:No Network}**: {ui:Photivra Nope Camera contains no networking code and makes no network connections.} Its **{ui:Check It Yourself}** entry says how to confirm that; see [Check that the app makes no connections](topic:no-connections).
 
 ## What iOS May Still Do {#ios}
 

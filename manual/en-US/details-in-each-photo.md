@@ -50,4 +50,4 @@ The page lists them under **{ui:Always Saved}**, each with a lock.
 - Turning on any detail turns off Remove All Optional Details. Turning it back on turns
   every detail off. See [Remove All Optional Details](topic:remove-all-details).
 - To see what a saved photo holds, see [What's in This Photo](topic:whats-in-this-photo).
-- {ui:Photos keeps its own record of when each photo was added and which app added it. That record isn't in the file, and nope. can't change it.}
+- {ui:Photos keeps its own record of when each photo was added and which app added it. That record isn't in the file, and Photivra Nope Camera can't change it.}

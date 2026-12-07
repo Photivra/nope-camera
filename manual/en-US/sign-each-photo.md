@@ -19,7 +19,7 @@ It is {fact:signing.default} until you turn it on in
 
 {ui:Adds a cryptographic signature to each photo. It lets anyone check that the photo hasn't changed since it was signed. The signature names Photivra Nope Camera and its version as the maker. It is not proof: anyone could make a file that says the same.}
 
-{ui:The signature lets anyone check that a file hasn't changed since nope. saved it. It doesn't show who took the photo or on which device.}
+{ui:The signature lets anyone check that a file hasn't changed since Photivra Nope Camera saved it. It doesn't show who took the photo or on which device.}
 
 ## Check a signature {#check}
 
@@ -30,7 +30,7 @@ In the app, open the last photo and tap **{ui:Photo Details}**. Under
 
 ## Editing and sharing {#sharing}
 
-{ui:A signature covers the file exactly as nope. saved it. An edit, or sharing in a way that converts the file, removes or breaks it. To keep it, share the original file.}
+{ui:A signature covers the file exactly as Photivra Nope Camera saved it. An edit, or sharing in a way that converts the file, removes or breaks it. To keep it, share the original file.}
 
 After each photo, the camera says whether it was signed. If a photo wasn't, see
 [A photo was saved but not signed](topic:not-signed).

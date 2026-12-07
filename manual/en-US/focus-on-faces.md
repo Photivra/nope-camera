@@ -26,5 +26,5 @@ It is on or off. It is {fact:focusOnFaces.default} until you turn it on.
 
 ## Good to know {#notes}
 
-- {ui:iOS may detect faces in the viewfinder to decide where to focus. Focus on Faces in nope.'s settings decides only whether nope.'s autofocus and auto exposure follow them. nope. doesn't read or save which faces it found. With Exposure Settings on in Details in Each Photo, the files can record the area the camera focused on.}
+- {ui:iOS may detect faces in the viewfinder to decide where to focus. Focus on Faces in Photivra Nope Camera's settings decides only whether the app's autofocus and auto exposure follow them. The app doesn't read or save which faces it found. With Exposure Settings on in Details in Each Photo, the files can record the area the camera focused on.}
 - With focus and exposure set by hand in Manual Controls, it changes nothing.

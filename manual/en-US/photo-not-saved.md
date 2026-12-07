@@ -20,9 +20,9 @@ A message near the top of the picture says what went wrong, with **{ui:Try Again
 
 - **{ui:The photo wasn't taken. Try again.}**
 - **{ui:No photo was taken: the camera is paused.}**
-- **{ui:No photo was taken: the camera sent a blank picture.}** The app restarts the camera and tries once more by itself. If that fails too, switch lenses or open the app again.
+- **{ui:No photo was taken: the camera sent a blank picture.}** The app restarts the camera and tries once more by itself. If that fails, switch lenses or reopen the app.
 - **{ui:Not saved: the photo couldn't be developed. Try again.}**
-- **{ui:Not saved: nope. couldn't confirm that the photo holds only the details you chose.}**
+- **{ui:Not saved: Photivra Nope Camera couldn't confirm that the photo holds only the details you chose.}**
 - **{ui:Not saved: the photo library couldn't add the photo. Try again.}**
 - **{ui:No photos were taken: the camera wasn't ready for the bracket. Try again.}**
 - **{ui:Not saved: this version of the app can't save photos.}**

@@ -33,6 +33,32 @@ extension NopeAppUITests {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
     }
 
+    /// Whether part of the element is on screen. At the largest text size an entry can be taller
+    /// than the screen, so its center, which `isHittable` checks, may never be on it.
+    func isOnScreen(_ app: XCUIApplication, _ element: XCUIElement) -> Bool {
+        element.exists && app.windows.firstMatch.frame.intersects(element.frame)
+    }
+
+    /// Scrolls the Honesty page until part of the entry is on screen. At the largest text size the
+    /// page is dozens of screens long, so while the entry is more than a screen away it swipes
+    /// fast, and it swipes back if a fast swipe went past it.
+    @MainActor
+    func scrollToHonestyEntry(_ app: XCUIApplication, _ element: XCUIElement) {
+        let window = app.windows.firstMatch.frame
+        var swipes = 0
+        while !isOnScreen(app, element) && swipes < 60 {
+            let frame = element.exists ? element.frame : .null
+            if !frame.isNull && frame.maxY < window.minY {
+                app.swipeDown()
+            } else if !frame.isNull && frame.minY > window.maxY + window.height {
+                app.swipeUp(velocity: .fast)
+            } else {
+                app.swipeUp()
+            }
+            swipes += 1
+        }
+    }
+
     @MainActor
     func testHonestyLimitsEntriesAreThereInOrder() throws {
         let app = launch("denied")
@@ -76,21 +102,25 @@ extension NopeAppUITests {
             honestyEntry(app, "honesty.backups").label.contains(
                 isPad ? "A backup of this iPad to a Mac or PC" : "A backup of this iPhone to a Mac or PC"))
         let updates = honestyEntry(app, "honesty.updates")
-        scrollUntilHittable(app, updates)
-        XCTAssertTrue(updates.isHittable)
+        scrollToHonestyEntry(app, updates)
+        XCTAssertTrue(isOnScreen(app, updates))
         try audit(app, afterScrolling: true, checksContrast: !isPad)
     }
 
     @MainActor
     func testSettingsSearchFindsHonestyByItsNewWords() throws {
-        let app = launch("denied")
-        openSettings(app)
-        for word in ["AI", "machine learning", "backup", "update", "shared", "App Store", "downloads"] {
+        // A fresh launch for each word: on iPad, after a second search in one launch the app never
+        // reported its animations as done, and each step waited a minute for it.
+        for word in ["machine learning", "backup", "update", "shared", "App Store", "downloads", "AI"] {
+            let app = launch("denied")
+            openSettings(app)
             searchSettings(app, for: word)
             let result = app.buttons["settings.search.settings.honesty"]
-            XCTAssertTrue(result.appears(timeout: 5), "search for \"\(word)\" finds Honesty")
+            // "AI" is in many titles ("Details"), so Honesty can be below the first screen of results.
+            if !result.appears(timeout: 5) { scrollToHonestyEntry(app, result) }
+            XCTAssertTrue(result.exists, "search for \"\(word)\" finds Honesty")
+            if word == "machine learning" { try audit(app, checksDynamicType: false, checksContrast: !isPad) }
         }
-        try audit(app, checksDynamicType: false, checksContrast: !isPad)
     }
 
     @MainActor
@@ -100,8 +130,8 @@ extension NopeAppUITests {
             openHonesty(app)
             for id in Self.honestyNeverEntries + Self.honestyLimitEntries {
                 let entry = honestyEntry(app, id)
-                scrollUntilHittable(app, entry)
-                XCTAssertTrue(entry.exists && entry.isHittable, id)
+                scrollToHonestyEntry(app, entry)
+                XCTAssertTrue(isOnScreen(app, entry), id)
             }
             try audit(app, afterScrolling: true, checksContrast: !isPad || arguments != Self.nightModeOn)
         }

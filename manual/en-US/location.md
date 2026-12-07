@@ -41,5 +41,5 @@ you use the app. If you don't allow it, the switch stays off.
 
 - While Location is on, the camera shows **{ui:Location On}**. Tap it to read what it
   means. See [What a warning means](topic:warnings).
-- {ui:With Location on, iOS works out where you are from GPS, nearby Wi-Fi networks and cell towers, and it may exchange data with Apple to do that. nope. receives only the location iOS reports.}
+- {ui:With Location on, iOS works out where you are from GPS, nearby Wi-Fi networks and cell towers, and it may exchange data with Apple to do that. Photivra Nope Camera receives only the location iOS reports.}
 - Turning on [Remove All Optional Details](topic:remove-all-details) turns Location off.

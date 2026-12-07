@@ -40,7 +40,7 @@ Open [Presets](settings:settings.presets) in Settings, or tap **Q**, then **{ui:
 
 ## Good to know {#notes}
 
-- {ui:nope. doesn't sync or send presets. Your device backups include them, like other app settings.}
+- {ui:Photivra Nope Camera doesn't sync or send presets. Your device backups include them, like other app settings.}
 - {ui:The camera is taking photos. Try again when it's done.} That is shown when you apply a
   preset during a countdown, a burst or a series.
 - Two settings stay out of presets: Assistant Access and

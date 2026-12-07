@@ -13,7 +13,7 @@ tests: PhotoDetailsTests, PhotoDetailsTextTests, PhotoDetailsValuesTests, PhotoS
 ---
 
 What's in This Photo lists what the app read back from each file of a photo before it was
-added to Photos. {ui:Only for photos taken since nope. opened: nope. can't read your photo library, and these details aren't stored.}
+added to Photos. {ui:Only for photos taken since Photivra Nope Camera opened: the app can't read your photo library, and these details aren't stored.}
 
 ## Where it is {#where}
 
@@ -40,7 +40,7 @@ For a photo of an exposure bracket, choose the frame in **{ui:Photo}**.
 
 ## Every Tag {#every-tag}
 
-{ui:Every tag, block and property nope. read back from each file before saving it, with its value.}
+{ui:Every tag, block and property Photivra Nope Camera read back from each file before saving it, with its value.}
 Values that could identify the device or link photos are hidden until you tap **{ui:Show Hidden Values}** in that group.
 
 ## Good to know {#notes}
