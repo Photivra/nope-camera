@@ -158,7 +158,7 @@ for any user-facing claim comes from
   manifest declares no tracking, no tracking domains and no collected data; it declares
   `UserDefaults` (`CA92.1`) because the shared `NopeCore` code linked into it contains the
   iPhone app's settings code, which the watch app never runs.
-- **Links:** three, on the About screen: the privacy policy (`https://nope.photivra.com/privacy/`)
+- **Links:** on the About screen, three since 1.0.0: the privacy policy (`https://nope.photivra.com/privacy/`)
   and the source code, which open in the browser, and Rate or Review, which opens the App Store's
   write-review page for the app (`https://apps.apple.com/app/id<App Store ID>?action=write-review`).
   1.0.0 ships with all three: Rate or Review is shown when `AboutScreen.appStoreID` is set, and
@@ -167,6 +167,26 @@ for any user-facing claim comes from
   app has no web view, fetches nothing, never asks for a rating and stores nothing about whether a
   link was tapped. What happens in the browser or the App Store is under their own privacy terms,
   and ratings and reviews written in the App Store are public.
+- **Send Feedback and Report a Problem on GitHub (issue #144):** two more rows on the About
+  screen. Send Feedback hands the system one `mailto:` link to the project's address
+  (`hello@photivra.com`, `FeedbackMessage`) when the person taps it: the mail app opens a draft
+  with a subject and two lines, the app's version and build and the system's version, which the
+  person can edit or delete. The draft holds no device model, identifier, setting, log, photo or
+  attachment. The app sends nothing itself and links no mail framework; whether anything is sent
+  is the person's choice in the mail app. If the link doesn't open (no mail app set up), the
+  address shows under the row as selectable text, copied only with the system's own text
+  selection. Report a Problem on GitHub is a plain `https` link to the project's issues, opened
+  in the browser when tapped; issues are public, as its footer says. `scripts/check-security.sh`
+  fails on a `mailto:` link anywhere else in app code.
+- **The app switcher's picture (issue #136):** iOS keeps a picture of the app's last screen for
+  the app switcher. Every screen that can show a photo, the live picture or a photo's details
+  (the camera, the Last Photo viewer, What's in This Photo, the comparison view, the share step
+  and the Light Meter sheet) is covered while the app isn't the active app
+  (`PrivacyCoverRule`, `PrivacyCover`): the cover is the app's black with the launch screen's
+  mark, so the picture shows no photo or detail. Settings, the camera's sheets that show no photo
+  (Q, Pro Tools, Appearance, Help) and the camera access pages aren't covered; the camera behind
+  them is. Capture is
+  not affected: the camera keeps running under the cover.
 - **Entitlements:** the app and the controls extension each have one, the App Group
   (`com.apple.security.application-groups`, `group.<bundle identifier>`;
   `App/NopeApp.entitlements`, `App/NopeControls.entitlements`), which lets them share the
