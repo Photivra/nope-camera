@@ -137,6 +137,9 @@ struct AboutScreen: View {
     /// later tap opens the mail app.
     @State private var mailDidNotOpen = false
 
+    /// The identifier of About's Help row.
+    static let helpID = "settings.about.help"
+
     /// Creates the About screen.
     ///
     /// - Parameter lenses: The device's lenses, or none when not known.
@@ -158,6 +161,8 @@ struct AboutScreen: View {
                 // The guide's own title, as in Settings › More, so the two rows read the same
                 // (owner decision 6 for issue #117).
                 GuideRow(id: .aboutHowToUse, lenses: lenses)
+                // Help, under the guide, as in Settings › More (`docs/design/manual-1.1.md`, 20.2).
+                HelpRow(id: Self.helpID)
                 copyrightRow
             } header: {
                 VStack(alignment: .leading, spacing: NopeSpace.xxs) {

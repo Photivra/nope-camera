@@ -96,6 +96,7 @@ struct LightMeterSheet: View {
         .onGeometryChange(for: CGSize.self) { $0.size } action: { pageSize = $0 }
         .navigationTitle(LightMeterText.title)
         .navigationBarTitleDisplayMode(.inline)
+        .sheetHelpButton("sheet.lightMeter")
         .privacyCover(.lightMeter, isNightMode: isNightMode)
         // The camera doesn't pause for being idle while the page is open (issue #179).
         .onAppear { Task { await model.send(.setLightMeterOpen(true)) } }

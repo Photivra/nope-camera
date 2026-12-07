@@ -105,6 +105,7 @@ extension SettingsSearch.Availability {
         case "offersPinch": offersPinch
         case "offersAssistantAccessPage": offersAssistantAccessPage
         case "offersRateOrReview": offersRateOrReview
+        case "offersHelp": offersHelp
         default: true
         }
     }

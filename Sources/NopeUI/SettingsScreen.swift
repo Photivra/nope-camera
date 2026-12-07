@@ -22,7 +22,8 @@ extension EnvironmentValues {
 ///   (issue #178), Night Mode, Keep
 ///   Night Mode After Astro (where the device offers Astro), Red Viewfinder, Keep Screen On and
 ///   Dim After (not in the Lock Screen camera), Live Activity;
-/// - More: How to Use nope. (issue #117), Accessibility, Honesty, About and Licenses.
+/// - More: How to Use nope. (issue #117), Help (`docs/design/manual-1.1.md`), Accessibility,
+///   Honesty, About and Licenses.
 ///
 /// A row is shown or not by the device only; no row appears or disappears when a setting
 /// changes, so focus never moves by itself. Every row with a value or a choice follows one
@@ -88,6 +89,13 @@ public struct SettingsScreen: View {
     /// The app's App Store ID, or `nil`: without one, About has no Rate or Review link and search
     /// doesn't list it.
     @Environment(\.appStoreID) private var appStoreID
+
+    /// Whether Help is offered: not in the Lock Screen camera.
+    @Environment(\.offersHelp) private var offersHelp
+
+    /// The manual, or `nil` when its file can't be read: Help's row, "?" and Learn More are then
+    /// not drawn.
+    private var manual: Manual? { ManualLibrary.bundled }
 
     /// Creates the settings screen.
     ///
@@ -159,13 +167,14 @@ public struct SettingsScreen: View {
             offersKeepScreenOn: offersKeepScreenOn,
             offersPinch: LensPinch.isOffered(on: lenses),
             offersAssistantAccessPage: assistantSession != nil,
-            offersRateOrReview: AboutScreen.rateURL(appStoreID: appStoreID) != nil)
+            offersRateOrReview: AboutScreen.rateURL(appStoreID: appStoreID) != nil,
+            offersHelp: offersHelp && manual != nil)
     }
 
     /// The list or the search results, in the navigation stack.
     public var body: some View {
         @Bindable var navigation = navigation
-        NavigationStack(path: $navigation.path) {
+        NavigationStack(path: Binding(get: { navigation.stack }, set: { navigation.stackChanged(to: $0) })) {
             Group {
                 // The same search in both modes: the system field, or the red field in Night Mode
                 // (``SettingsSearchField``).
@@ -188,11 +197,13 @@ public struct SettingsScreen: View {
                 // is kept, with its results (decision 7); the keyboard closes with the field that
                 // had focus. Without a search, on the Settings list, the Night Mode row, whose
                 // switch was just used, is scrolled back into view.
-                guard navigation.path.isEmpty, SettingsSearch.words(of: navigation.searchText).isEmpty else { return }
+                guard navigation.stack.isEmpty, SettingsSearch.words(of: navigation.searchText).isEmpty else { return }
                 // After this update, so the list built with the other field takes the target.
                 Task { @MainActor in navigation.scrollTarget = .nightMode }
             }
             .toolbar {
+                // The list's "?" opens Help's home page; it is the item before Done (20.4).
+                HelpToolbarItem(screen: nil, isNightMode: settings.isNightModeOn)
                 ToolbarItem(placement: .confirmationAction) {
                     // The system checkmark, as iOS shows for a sheet's confirm button.
                     DoneButton { dismiss() }
@@ -200,11 +211,24 @@ public struct SettingsScreen: View {
             }
             .navigationDestination(for: SettingsPage.self) { page in
                 destination(page)
+                    .toolbar { HelpToolbarItem(screen: page.rawValue, isNightMode: settings.isNightModeOn) }
                     .lockScreenCopyNotice()
             }
+            .settingsHelpDestinations(manual)
         }
         .lockScreenCopyAnnouncements()
         .environment(navigation)
+        // Help inside Settings is pushed (`docs/design/manual-1.1.md`, 5.2), and a topic's Open in
+        // Settings moves to the setting in this stack. The availability is this screen's, so
+        // Help's search lists the settings shown here.
+        .environment(\.pushHelpTopic, manual == nil ? nil : PushHelpTopicAction { topic, screen in
+            navigation.pushHelpTopic(topic, from: screen)
+        })
+        .environment(\.openHelpHome, manual == nil ? nil : OpenHelpHomeAction { search in
+            navigation.pushHelpHome(search: search)
+        })
+        .environment(\.openSettingsAt, OpenSettingsAction { id in navigation.open(id) })
+        .environment(\.manualAvailability, availability)
     }
 
     /// The Settings list.
@@ -301,7 +325,7 @@ public struct SettingsScreen: View {
                     explanation: Text(
                         "Saves front camera photos mirrored, as the viewfinder shows them.", tableName: "Honesty", bundle: .module,
                         comment: "Explains the Mirror Front Camera switch: when on, front camera photos are saved mirrored, as the viewfinder shows them. Must not claim more than the English."))
-                .settingsRow(.mirrorFrontCamera)
+                .settingsRow(.mirrorFrontCamera, learnMore: nil)
             }
         } header: {
             Text(SettingsText.photos)
@@ -327,7 +351,7 @@ public struct SettingsScreen: View {
                     "Adds a cryptographic signature to each photo. It lets anyone check that the photo hasn't changed since it was signed. The signature names Photivra Nope Camera and its version as the maker. It is not proof: anyone could make a file that says the same.",
                     tableName: "Honesty", bundle: .module,
                     comment: "Explains the signing switch (issue #139). Photivra Nope Camera is the app's full name; keep it unchanged. \"Cryptographic\" is the first mention of signing on the screen. Must not claim more than the English: the signature shows changes, it doesn't prove who took the photo; it names the app and its version."))
-            .settingsRow(.signEachPhoto)
+            .settingsRow(.signEachPhoto, learnMore: nil)
             pageRow(.whenSharing, value: WhenSharingText.name(settings.whenSharing))
             if assistantSession != nil {
                 pageRow(
@@ -363,7 +387,7 @@ public struct SettingsScreen: View {
                 explanation: Text(
                     "Autofocus and auto exposure follow faces the camera finds.", bundle: .module,
                     comment: "Explains the Focus on Faces switch. It decides only whether the app's autofocus and auto exposure follow faces; don't describe it as turning face detection off."))
-            .settingsRow(.focusOnFaces)
+            .settingsRow(.focusOnFaces, learnMore: nil)
             pageRow(
                 .shootingModes,
                 value: ShootingModesText.summary(offered: offeredShootingModes, hidden: settings.hiddenDriveModes),
@@ -460,10 +484,12 @@ public struct SettingsScreen: View {
         }
     }
 
-    /// How to Use nope. (issue #117), Accessibility, Honesty and About.
+    /// How to Use nope. (issue #117), Help (`docs/design/manual-1.1.md`, 6.1; not in the Lock
+    /// Screen camera), Accessibility, Honesty and About.
     private var moreSection: some View {
         Section {
             GuideRow(id: .howToUse, lenses: lenses)
+            HelpRow(id: SettingsID.help.rawValue)
             pageRow(.accessibility, value: nil)
             pageRow(.honesty, value: nil)
             pageRow(.about, value: nil)

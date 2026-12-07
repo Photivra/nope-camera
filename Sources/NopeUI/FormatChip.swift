@@ -341,6 +341,7 @@ struct FormatDetailsSheet: View {
                         DoneButton { dismiss() }
                     }
                 }
+                .sheetHelpButton("sheet.formatDetails")
         }
         .onDisappear {
             guard let settingsToOpen else { return }

@@ -489,6 +489,7 @@ struct BracketSheet: View {
             }
             .navigationTitle(BracketText.settings)
             .navigationBarTitleDisplayMode(.inline)
+            .sheetHelpButton("sheet.bracket")
         }
     }
 

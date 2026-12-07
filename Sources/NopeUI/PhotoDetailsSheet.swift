@@ -142,6 +142,7 @@ struct PhotoDetailsSheet: View {
                     DoneButton { dismiss() }
                 }
             }
+            .sheetHelpButton("sheet.photoDetails")
         }
         // Privacy: no value in the app switcher's snapshot while the scene isn't active (issue #136).
         .privacyCover(.photoDetails, isNightMode: isNightMode)

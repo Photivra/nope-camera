@@ -71,6 +71,7 @@ struct ProToolsSheet: View {
             }
             .navigationTitle(Text("Pro Tools", bundle: .module, comment: "Button that opens metering, locks, bracketing and interval shooting."))
             .navigationBarTitleDisplayMode(.inline)
+            .sheetHelpButton("sheet.proTools")
         }
     }
 

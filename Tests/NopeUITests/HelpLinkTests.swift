@@ -62,6 +62,28 @@ struct HelpLinkTests {
         #expect(String(localized: HelpText.learnMoreAbout("Share a copy")) == "Learn more about Share a copy")
         #expect(String(localized: HelpText.helpWithTopic("Warnings")) == "Help: Warnings")
         #expect(String(localized: HelpText.opensTopic) == "Opens Help at this topic.")
+        #expect(String(localized: HelpText.moreInHelp) == "More in Help")
+        #expect(String(localized: HelpText.searchHelpFor("raw")) == "Search Help for “raw”")
+    }
+
+    @Test func settingsPagesAndRowsHaveTheirTopics() throws {
+        let manual = try Self.manual()
+        // Every Settings page has a "?", from the help map (docs/design/manual-1.1.md, 20.4).
+        for page in SettingsPage.allCases {
+            #expect(HelpLink.topic(forScreen: page.rawValue, in: manual, offersHelp: true) != nil, "\(page)")
+        }
+        // The rows with Learn More, when their topics are in the file.
+        let rows: [SettingsID: ManualTopicID] = [
+            .pairedWithRAW: "paired-with-raw", .copiesLook: "look", .mirrorFrontCamera: "mirror-front-camera",
+            .detailsLocation: "location", .detailsStandardFileTags: "standard-file-tags", .signEachPhoto: "sign-each-photo",
+            .focusOnFaces: "focus-on-faces", .shutterSound: "shutter-sound", .dimAfter: "keep-screen-on",
+        ]
+        for (row, topic) in rows {
+            #expect(HelpLink.topic(forScreen: row.rawValue, in: manual, offersHelp: true)?.id == topic, "\(row)")
+        }
+        #expect(SettingsSearchResults.helpTopicCount == 3)
+        #expect(HelpTopicPage(topic: "look", screen: "settings.copies.look") == HelpTopicPage(topic: "look", screen: "settings.copies.look"))
+        #expect(HelpHomePage(search: "raw") != HelpHomePage(search: ""))
     }
 
     @Test func theReaderHoldsItsTopicAndScreen() throws {

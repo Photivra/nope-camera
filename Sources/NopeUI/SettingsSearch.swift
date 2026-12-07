@@ -166,7 +166,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     /// The How to Use nope. row (issue #117), first in More: opens the how-to-use guide.
     case howToUse = "settings.howToUse"
     /// The Help row, under How to Use nope.: opens the user manual (`docs/design/manual-1.1.md`,
-    /// 6.1). Search lists it once the row is drawn in More (``SettingsSearch/searchable``).
+    /// 6.1), where Help is offered (``SettingsSearch/Availability/offersHelp``).
     case help = "settings.help"
     /// The Accessibility row and page.
     case accessibility = "settings.accessibility"
@@ -348,8 +348,51 @@ enum SettingsPage: String, Hashable, CaseIterable {
 /// Settings opens at its list again, as before.
 @MainActor @Observable
 final class SettingsNavigation {
-    /// The pages pushed above the Settings list.
-    var path: [SettingsPage] = []
+    /// The Settings pages pushed above the Settings list, under any page of Help.
+    private var pages: [SettingsPage] = []
+
+    /// What the navigation stack shows above the Settings list: the Settings pages, then the
+    /// pages of Help pushed above them (``HelpTopicPage``, ``HelpHomePage`` and Help's own
+    /// pages, which Help's links push themselves; `docs/design/manual-1.1.md`, 5.2).
+    private(set) var stack = NavigationPath()
+
+    /// The Settings pages pushed above the Settings list. Setting it shows those pages and closes
+    /// any page of Help above them.
+    var path: [SettingsPage] {
+        get { pages }
+        set {
+            pages = newValue
+            stack = NavigationPath(newValue)
+        }
+    }
+
+    /// Takes the stack as the navigation stack changed it: Back, or a link that pushed a page of
+    /// Help. Settings pages are pushed only through ``path``, so the stack grows only by Help's
+    /// pages, and a Settings page leaves it only from the top.
+    ///
+    /// - Parameter newStack: The stack.
+    func stackChanged(to newStack: NavigationPath) {
+        stack = newStack
+        if newStack.count < pages.count { pages = Array(pages.prefix(newStack.count)) }
+    }
+
+    /// Pushes a Help topic opened from a "?" or Learn More on a Settings page or row, above the
+    /// page.
+    ///
+    /// - Parameters:
+    ///   - topic: The topic.
+    ///   - screen: The identifier of the page or row whose control opened it.
+    func pushHelpTopic(_ topic: ManualTopicID, from screen: String) {
+        stack.append(HelpTopicPage(topic: topic, screen: screen))
+    }
+
+    /// Pushes Help's home page above the Settings page shown.
+    ///
+    /// - Parameter search: The search to show on it: Settings search's text for "Search Help
+    ///   for", or none.
+    func pushHelpHome(search: String = "") {
+        stack.append(HelpHomePage(search: search))
+    }
 
     /// The search text.
     var searchText = ""
@@ -382,6 +425,13 @@ final class SettingsNavigation {
     ///
     /// - Parameter id: The result's item.
     func openSearchResult(_ id: SettingsID) {
+        // The Help row opens Help, above the list; the search stays, for Back.
+        if id == .help {
+            path = []
+            scrollTarget = nil
+            pushHelpHome()
+            return
+        }
         if id.navigationPath.isEmpty { searchText = "" }
         path = id.navigationPath
         scrollTarget = id.scrollTarget
@@ -993,6 +1043,11 @@ enum SettingsSearch {
         /// Whether About shows the Rate or Review link: only once the app has an App Store ID
         /// (``AboutScreen/rateURL(appStoreID:)``).
         var offersRateOrReview = false
+        /// Whether Settings shows the Help row: where Help is offered
+        /// (``SwiftUICore/EnvironmentValues/offersHelp``) and its file can be read. Help's own
+        /// search leaves it out, as it lists settings, not Help itself
+        /// (`docs/design/manual-1.1.md`, 20.3).
+        var offersHelp = false
 
         /// Creates the availability.
         ///
@@ -1008,11 +1063,13 @@ enum SettingsSearch {
         ///   - offersPinch: Whether the device has two or more rear lenses, so Pinch applies.
         ///   - offersAssistantAccessPage: Whether the Assistant Access page can be opened.
         ///   - offersRateOrReview: Whether About shows the Rate or Review link.
+        ///   - offersHelp: Whether Settings shows the Help row.
         init(
             hasPresets: Bool = true, offersPhotoSize: Bool = false, hasFrontCamera: Bool = true,
             offersLocation: Bool = true, offersProcessedMarker: Bool = false, offersLiveActivity: Bool = false,
             offersAstro: Bool = false, offersKeepScreenOn: Bool = true,
-            offersPinch: Bool = false, offersAssistantAccessPage: Bool = true, offersRateOrReview: Bool = false
+            offersPinch: Bool = false, offersAssistantAccessPage: Bool = true, offersRateOrReview: Bool = false,
+            offersHelp: Bool = false
         ) {
             self.hasPresets = hasPresets
             self.offersPhotoSize = offersPhotoSize
@@ -1025,6 +1082,7 @@ enum SettingsSearch {
             self.offersPinch = offersPinch
             self.offersAssistantAccessPage = offersAssistantAccessPage
             self.offersRateOrReview = offersRateOrReview
+            self.offersHelp = offersHelp
         }
 
         /// Whether the item exists here.
@@ -1044,16 +1102,15 @@ enum SettingsSearch {
             case .pinch: offersPinch
             case .assistantAccess, .assistantAccessSwitch, .assistantAsk: offersAssistantAccessPage
             case .rateOrReview: offersRateOrReview
+            case .help: offersHelp
             default: true
             }
         }
     }
 
-    /// The items search lists: every row and page, without the group headers. The Help row
-    /// isn't listed until it is drawn in More (`docs/plans/notes-1.1/ML.md`): a result must open a
-    /// row that is there.
+    /// The items search lists: every row and page, without the group headers.
     static let searchable: [SettingsID] = SettingsID.allCases.filter {
-        ![.photos, .privacy, .camera, .screen, .more, .honestyCloseUpFocus, .aboutHowToUse, .accessibilityShutterSound, .help]
+        ![.photos, .privacy, .camera, .screen, .more, .honestyCloseUpFocus, .aboutHowToUse, .accessibilityShutterSound]
             .contains($0)
     }
 
@@ -1181,6 +1238,15 @@ struct SettingsSearchResults: View {
     /// Opens an item.
     let open: (SettingsID) -> Void
 
+    /// Pushes Help's home page with the search, for "Search Help for".
+    @Environment(\.openHelpHome) private var openHelpHome
+
+    /// How many Help topics the Help section lists (`docs/design/manual-1.1.md`, 20.3).
+    static let helpTopicCount = 3
+
+    /// The manual, where Settings shows Help.
+    private var manual: Manual? { availability.offersHelp ? ManualLibrary.bundled : nil }
+
     /// Creates the results.
     ///
     /// - Parameters:
@@ -1196,7 +1262,8 @@ struct SettingsSearchResults: View {
     /// The results, or the empty state.
     var body: some View {
         let (pointers, settings) = SettingsSearch.results(for: query, availability: availability)
-        if pointers.isEmpty && settings.isEmpty {
+        let topics = helpTopics
+        if pointers.isEmpty && settings.isEmpty && topics.isEmpty {
             ContentUnavailableView.search(text: query)
                 // Its own background, so the sheet's, which night mode's red can't reach, doesn't
                 // show through in Night Mode (issue #88).
@@ -1227,7 +1294,54 @@ struct SettingsSearchResults: View {
                         }
                     }
                 }
+                if let manual, !topics.isEmpty {
+                    helpSection(topics, in: manual)
+                }
             }
+        }
+    }
+
+    /// The first Help topics the same search finds (`docs/design/manual-1.1.md`, 20.3, decision
+    /// M4), or none where Settings shows no Help.
+    private var helpTopics: [ManualSearch.Result] {
+        guard let manual else { return [] }
+        return Array(
+            ManualSearch.results(for: query, in: manual, lacking: availability.lacking(in: manual)).prefix(Self.helpTopicCount))
+    }
+
+    /// Help, after the settings: the first topics found, each opening the topic where it matched,
+    /// and "Search Help for", which opens Help's home page with the same search. Shown only when
+    /// a topic is found.
+    ///
+    /// - Parameters:
+    ///   - topics: The topics found.
+    ///   - manual: The manual.
+    private func helpSection(_ topics: [ManualSearch.Result], in manual: Manual) -> some View {
+        Section {
+            ForEach(topics) { result in
+                let topic = manual.topic(result.topic)
+                let words = ManualSearch.words(of: query)
+                NavigationLink(value: ManualPage.topic(result.topic, anchor: result.anchor)) {
+                    ManualRowLabel(
+                        title: Text(ManualSearchResults.marked(topic?.title ?? "", words: words)),
+                        lines: [
+                            topic.flatMap { manual.group($0.group) }.map { Text(verbatim: $0.title) },
+                            Text(ManualSearchResults.marked(result.line, words: words)),
+                            result.lacksFeature ? Text(ManualText.notOnThisDevice) : nil,
+                        ])
+                }
+                .accessibilityIdentifier("settings.search.help.\(result.topic.rawValue)")
+            }
+            Button {
+                openHelpHome?(search: query)
+            } label: {
+                SettingsValueRow(title: Text(HelpText.searchHelpFor(query)), value: nil, mark: .chevron)
+            }
+            .foregroundStyle(.primary)
+            .accessibilityIdentifier("settings.search.help.searchHelp")
+        } header: {
+            Text(ManualText.help)
+                .accessibilityAddTraits(.isHeader)
         }
     }
 

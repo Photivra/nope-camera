@@ -650,6 +650,8 @@ struct IntervalSheet: View {
             .animation(reduceMotion ? .easeInOut : .default, value: model.astro.isOn)
             .navigationTitle(Text("Interval Shooting", bundle: .module, comment: "Section title: a series of photos taken at a fixed interval."))
             .navigationBarTitleDisplayMode(.inline)
+            // Astro's topic while Astro is on, as the sheet then shows Astro's settings.
+            .sheetHelpButton(model.astro.isOn ? "sheet.astro" : "sheet.interval")
         }
     }
 }

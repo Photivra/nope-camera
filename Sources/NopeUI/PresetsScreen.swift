@@ -293,6 +293,7 @@ struct PresetsSheet: View {
                         DoneButton { dismiss() }
                     }
                 }
+                .sheetHelpButton("sheet.presets")
         }
     }
 }

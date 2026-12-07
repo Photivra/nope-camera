@@ -21,6 +21,120 @@ extension EnvironmentValues {
     /// Presents a Help topic from the ready camera, for a warning chip's popover: the chip closes
     /// its popover, then calls this. `nil` outside the ready camera.
     @Entry var cameraHelpTopicHost: PresentHelpTopicAction?
+
+    /// Pushes Help's home page, with a search or none, onto the Settings stack: set by Settings
+    /// for the Help row, the list's "?", About's Help row and "Search Help for". `nil` outside
+    /// Settings, where those aren't drawn.
+    @Entry var openHelpHome: OpenHelpHomeAction?
+}
+
+/// Pushes Help's home page. Call it like a function, with the search to show or none.
+struct OpenHelpHomeAction {
+    /// Pushes the page.
+    private let handler: @MainActor (String) -> Void
+
+    /// Creates the action.
+    ///
+    /// - Parameter handler: Pushes the page with the search, on the main actor.
+    init(_ handler: @escaping @MainActor (String) -> Void) {
+        self.handler = handler
+    }
+
+    /// Pushes the page.
+    ///
+    /// - Parameter search: The search to show on it, or none.
+    @MainActor func callAsFunction(search: String = "") {
+        handler(search)
+    }
+}
+
+/// A Help topic pushed inside Settings from a "?" or Learn More, with the screen that opened it,
+/// so the topic draws All Help Topics at its foot and no Open in Settings for that screen's
+/// setting (`docs/design/manual-1.1.md`, 5.2).
+struct HelpTopicPage: Hashable {
+    /// The topic.
+    let topic: ManualTopicID
+
+    /// The identifier of the page or row whose control opened it.
+    let screen: String
+
+    /// Creates a page for a topic opened from a screen.
+    ///
+    /// - Parameters:
+    ///   - topic: The topic.
+    ///   - screen: The identifier of the page or row whose control opened it.
+    init(topic: ManualTopicID, screen: String) {
+        self.topic = topic
+        self.screen = screen
+    }
+}
+
+/// Help's home page pushed inside Settings, with a search to show or none.
+struct HelpHomePage: Hashable {
+    /// The search shown on the page.
+    let search: String
+
+    /// Creates Help's home page with a search.
+    ///
+    /// - Parameter search: The search shown on the page, or an empty string for none.
+    init(search: String) {
+        self.search = search
+    }
+}
+
+extension View {
+    /// Registers Help's pages on the Settings stack: Help's own pages, a topic opened from a "?"
+    /// or Learn More, and the home page with a search. Call it once, on the stack's root.
+    ///
+    /// - Parameter manual: The manual, or `nil` when its file can't be read: nothing is
+    ///   registered, and no control pushes a page of Help.
+    @ViewBuilder
+    func settingsHelpDestinations(_ manual: Manual?) -> some View {
+        if let manual {
+            manualDestinations(manual)
+                .navigationDestination(for: HelpTopicPage.self) { page in
+                    if let topic = manual.topic(page.topic) {
+                        ManualTopicView(manual: manual, topic: topic, anchor: nil)
+                            .environment(\.manualOpenedFrom, page.screen)
+                    } else {
+                        ManualHomeView(manual: manual)
+                    }
+                }
+                .navigationDestination(for: HelpHomePage.self) { page in
+                    ManualHomeView(manual: manual, searchText: page.search)
+                }
+        } else {
+            self
+        }
+    }
+
+    /// Puts a sheet's "?" in its navigation bar, on the trailing side before Done
+    /// (`docs/design/manual-1.1.md`, 5.1 and 20.4), and presents its topic as a sheet from here,
+    /// over the sheet; Done returns to the sheet below, unchanged (5.2). Put it on the root of the
+    /// sheet's navigation stack, or on a page pushed in it.
+    ///
+    /// - Parameter screen: The sheet's identifier in the help map, such as `sheet.proTools`.
+    func sheetHelpButton(_ screen: String) -> some View {
+        modifier(SheetHelpButton(screen: screen))
+    }
+
+    /// Draws Learn More under a Settings row (`docs/design/manual-1.1.md`, 5.1 and 20.4): on a
+    /// line of its own in the explanation's footnote style, its own element and target, while
+    /// the row keeps its own action. The row's identifier goes on the row, and its scroll
+    /// identity on the row and the link together, as ``SwiftUICore/View/settingsRow(_:)`` gives
+    /// them to a row alone. Nothing is added where the topic isn't in the file.
+    ///
+    /// - Parameters:
+    ///   - id: The row's identifier.
+    ///   - screen: The identifier the help map knows the row by; the row's own by default.
+    func settingsRow(_ id: SettingsID, learnMore screen: String? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            accessibilityIdentifier(id.rawValue)
+            LearnMoreLink(screen: screen ?? id.rawValue)
+                .font(.footnote)
+        }
+        .id(id)
+    }
 }
 
 /// Presents a Help topic as a sheet. Call it like a function with the manual, the topic and the
@@ -154,8 +268,25 @@ struct PushHelpTopicAction {
 }
 
 /// The words of the "?" and Learn More (`docs/design/manual-1.1.md`, 20.2, strings R23 to R26).
-/// R3 and R27 to R30 come with the Help row, the guide's link and Settings search's Help section.
+/// R27 and R28 are the guide's link and Settings search's last Help row. R3 (the row in place of
+/// a "?" that doesn't fit) and R30 (the iPad menu command) aren't built: see
+/// `docs/plans/notes-1.1/ML.md`.
 enum HelpText {
+    /// R27, "More in Help": the link on the how-to-use guide's last page.
+    static let moreInHelp = LocalizedStringResource(
+        "More in Help", bundle: SettingsText.bundle,
+        comment: "Link on the last page of the how-to-use guide: closes the guide and opens Help, the app's user manual, in Settings.")
+
+    /// R28, "Search Help for “%@”": the last row of the Help section in Settings search.
+    ///
+    /// - Parameter search: The search text.
+    /// - Returns: The row's words.
+    static func searchHelpFor(_ search: String) -> LocalizedStringResource {
+        LocalizedStringResource(
+            "Search Help for “%@”", defaultValue: "Search Help for “\(search)”", bundle: SettingsText.bundle,
+            comment: "Settings search: the last row of the Help section, which opens Help, the app's user manual, searching for the same text. The placeholder is the search text.")
+    }
+
     /// R23, "Help: %@": the accessibility label of a "?", with the topic's title.
     ///
     /// - Parameter title: The topic's title, from the manual's file.
@@ -281,11 +412,23 @@ struct HelpButton: View {
     /// The screen's identifier.
     let screen: String
 
+    /// Whether Night Mode is on: the symbol is then drawn in the night ink, which Night Mode's
+    /// filter turns red, not in the system's blue.
+    @Environment(\.isNightMode) private var isNightMode
+
     /// Creates the button.
     ///
     /// - Parameter screen: The screen whose topic it opens.
     init(screen: HelpScreen) {
         self.screen = screen.rawValue
+    }
+
+    /// Creates the button for a Settings page or a sheet.
+    ///
+    /// - Parameter screen: The page's or sheet's identifier in the help map, such as
+    ///   `settings.formats` or `sheet.bracket`.
+    init(screen: String) {
+        self.screen = screen
     }
 
     /// The button.
@@ -304,6 +447,7 @@ struct HelpButton: View {
             .accessibilityInputLabels([Text(ManualText.help)])
             .accessibilityShowsLargeContentViewer()
             .accessibilityIdentifier("help.button.\(screen)")
+            .tint(isNightMode ? NopeColor.nightInk : nil)
         }
     }
 }
@@ -324,6 +468,14 @@ struct LearnMoreLink: View {
         self.screen = screen.rawValue
     }
 
+    /// Creates the link for a Settings row.
+    ///
+    /// - Parameter screen: The row's identifier in the help map, such as
+    ///   `settings.focusOnFaces`.
+    init(screen: String) {
+        self.screen = screen
+    }
+
     /// The link.
     var body: some View {
         HelpOpener(screen: screen) { topic, open in
@@ -341,6 +493,132 @@ struct LearnMoreLink: View {
             .accessibilityRemoveTraits(.isButton)
             .accessibilityInputLabels([Text(HelpText.learnMore)])
             .accessibilityIdentifier("help.learnMore.\(screen)")
+        }
+    }
+}
+
+/// A sheet's "?" in its bar, with the sheet's host for the topic
+/// (``SwiftUICore/View/sheetHelpButton(_:)``).
+private struct SheetHelpButton: ViewModifier {
+    /// The sheet's identifier in the help map.
+    let screen: String
+
+    /// Whether Night Mode is on, for the bar item's background.
+    @Environment(\.isNightMode) private var isNightMode
+
+    /// The content with the "?" and the host.
+    ///
+    /// - Parameter content: The sheet's root or pushed page.
+    func body(content: Content) -> some View {
+        content
+            .toolbar { HelpToolbarItem(screen: screen, isNightMode: isNightMode) }
+            .helpTopicHost()
+    }
+}
+
+/// The "?" as a bar item on the trailing side, before Done. In Night Mode the system's glass
+/// behind it is left out: the system draws it gray, outside the views Night Mode's red reaches
+/// (Done is drawn in the tint, red).
+struct HelpToolbarItem: ToolbarContent {
+    /// The page's or sheet's identifier in the help map, or `nil` for the Settings list's "?",
+    /// which opens Help's home page.
+    let screen: String?
+
+    /// Whether Night Mode is on.
+    let isNightMode: Bool
+
+    /// Creates the item.
+    ///
+    /// - Parameters:
+    ///   - screen: The page's or sheet's identifier, or `nil` for the Settings list.
+    ///   - isNightMode: Whether Night Mode is on.
+    init(screen: String?, isNightMode: Bool) {
+        self.screen = screen
+        self.isNightMode = isNightMode
+    }
+
+    /// The item.
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .primaryAction) {
+            if let screen {
+                HelpButton(screen: screen)
+            } else {
+                HelpHomeButton()
+            }
+        }
+        .sharedBackgroundVisibility(isNightMode ? .hidden : .automatic)
+    }
+}
+
+/// The Settings list's "?" (`docs/design/manual-1.1.md`, 20.4): opens Help's home page, pushed.
+/// VoiceOver reads "Help" alone, with the hint "Opens Help at this topic." (20.2); its Voice
+/// Control name is "Help". Nothing is drawn where Help isn't offered or its file can't be read.
+struct HelpHomeButton: View {
+    /// Pushes Help's home page.
+    @Environment(\.openHelpHome) private var openHelpHome
+
+    /// Whether Help is offered here.
+    @Environment(\.offersHelp) private var offersHelp
+
+    /// Whether Night Mode is on, for the symbol's color (as ``HelpButton``).
+    @Environment(\.isNightMode) private var isNightMode
+
+    /// Creates the button.
+    init() {}
+
+    /// The button.
+    var body: some View {
+        if offersHelp, ManualLibrary.bundled != nil, let openHelpHome {
+            Button {
+                openHelpHome()
+            } label: {
+                Label {
+                    Text(ManualText.help)
+                } icon: {
+                    Image(systemName: "questionmark.circle")
+                }
+                .labelStyle(.iconOnly)
+            }
+            .accessibilityHint(Text(HelpText.opensTopic))
+            .accessibilityInputLabels([Text(ManualText.help)])
+            .accessibilityShowsLargeContentViewer()
+            .accessibilityIdentifier("help.button.settings")
+            .tint(isNightMode ? NopeColor.nightInk : nil)
+        }
+    }
+}
+
+/// The Help row of Settings › More and of About (`docs/design/manual-1.1.md`, 6.1 and 20.2,
+/// R1): "Help" and a chevron, as the page rows beside it; it pushes Help's home page. Nothing is
+/// drawn where Help isn't offered or its file can't be read.
+struct HelpRow: View {
+    /// The row's identifier: ``SettingsID/help``, or the About row's.
+    let id: String
+
+    /// Pushes Help's home page.
+    @Environment(\.openHelpHome) private var openHelpHome
+
+    /// Whether Help is offered here.
+    @Environment(\.offersHelp) private var offersHelp
+
+    /// Creates the row.
+    ///
+    /// - Parameter id: The row's identifier.
+    init(id: String) {
+        self.id = id
+    }
+
+    /// The row.
+    var body: some View {
+        if offersHelp, ManualLibrary.bundled != nil, let openHelpHome {
+            Button {
+                openHelpHome()
+            } label: {
+                SettingsValueRow(title: Text(ManualText.help), value: nil, mark: .chevron, details: [])
+            }
+            .foregroundStyle(.primary)
+            .id(id)
+            .accessibilityIdentifier(id)
         }
     }
 }

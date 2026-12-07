@@ -4,10 +4,11 @@ import XCTest
 /// 20.4): the Every Tag page's "?", and Learn More on the share step and its summary, the
 /// camera-access screens, a warning chip's explanation and the Lock Screen copy notice. Each opens
 /// its topic as a sheet with Done, which returns to the screen below, unchanged; the Lock Screen
-/// camera draws none. Audited on the topic, and in Night Mode the topic is all red.
+/// copy notice is inside Settings, so its topic is pushed, with Back. The Lock Screen camera
+/// draws none. Audited on the topic, and in Night Mode the topic is all red.
 ///
-/// The "?" on every Settings page and sheet, the Help row and their tests (`HelpLinksUITests`)
-/// come with the rest of group ML (`docs/plans/notes-1.1/ML.md`).
+/// The "?" on every Settings page and sheet, the Help rows and Settings search's Help section are
+/// in `HelpLinksUITests`.
 extension NopeAppUITests {
     /// A Help control by the screen it is on: `help.button.<screen>` or `help.learnMore.<screen>`.
     @MainActor
@@ -37,8 +38,22 @@ extension NopeAppUITests {
         if audits {
             try auditHelpTopic(app, title: title, file: file, line: line)
         }
-        app.navigationBars[title].buttons["Done"].tap()
-        XCTAssertTrue(app.navigationBars[title].waitForNonExistence(timeout: 5), "Done closes the topic", file: file, line: line)
+        // The topic's Done: a sheet whose title is the topic's (Appearance) has a bar of the same
+        // title below; the topic's sheet is the one drawn lowest on screen.
+        let bars = app.navigationBars.matching(identifier: title)
+        XCTAssertTrue(app.navigationBars[title].buttons["Done"].waitForExistence(timeout: 5), "no Done", file: file, line: line)
+        let done =
+            bars.allElementsBoundByIndex.map { $0.buttons["Done"] }.filter(\.exists).max { $0.frame.minY < $1.frame.minY }
+            ?? app.navigationBars[title].buttons["Done"]
+        let frame = done.frame
+        done.tap()
+        // Gone when no Done of that title is left where the topic's was.
+        XCTAssertTrue(
+            waitUntil(timeout: .seconds(5)) {
+                let open = bars.allElementsBoundByIndex
+                guard !open.isEmpty else { return !app.navigationBars[title].exists }
+                return !open.contains { $0.buttons["Done"].exists && $0.buttons["Done"].frame == frame }
+            }, "Done closes the topic", file: file, line: line)
     }
 
     /// Audits a topic opened from a Help control. On iPad the topic is a sheet over the screen
@@ -46,8 +61,8 @@ extension NopeAppUITests {
     /// inaccessible text" (or element) with no element, as it does beside a popover
     /// (`isTextCutByAPopover`) and beside Bracket Settings (`auditBracketSettings`). The screen
     /// below is behind a modal sheet, so its text is not meant to be reached. There only that
-    /// element-less finding, an element-less contrast finding and "Text clipped" on the bar's
-    /// title are skipped; every other finding on an element still fails, contrast included.
+    /// element-less finding, element-less contrast and "Text clipped" findings, and "Text clipped"
+    /// on the bar's title are skipped; every other finding on an element still fails, contrast included.
     ///
     /// The bar's inline title can be cut short, so the topic's first row (`help.title`) holds
     /// it whole; that row is checked here, and on iPad a "Text clipped" finding on it still fails.
@@ -65,7 +80,8 @@ extension NopeAppUITests {
             if issue.auditType == .elementDetection, issue.element == nil { return true }
             // The dimmed screen below is measured where the sheet's edge cuts it, with no element
             // (as in `auditBracketSettings`); contrast on every element still fails.
-            guard issue.element != nil else { return issue.auditType == .contrast }
+            // Text clipped with no element is the same cut text, measured at the sheet's edge.
+            guard issue.element != nil else { return issue.auditType == .contrast || issue.auditType == .textClipped }
             guard issue.auditType == .textClipped, let element = issue.currentElement else { return false }
             return element.label == title && element.identifier != "help.title"
         }
@@ -208,8 +224,16 @@ extension NopeAppUITests {
         XCTAssertTrue(link.isHittable, "in view with Try Again")
         XCTAssertGreaterThan(link.frame.minY, lockScreenCopyMessage(app).frame.minY, "after the sentence")
         XCTAssertLessThan(link.frame.minY, lockScreenCopyTryAgain(app).frame.minY, "before Try Again")
+        // The notice is inside Settings, so its topic is pushed, with Back (docs/design/manual-1.1.md,
+        // 5.2).
         let title = "When the Lock Screen camera hasn't received a changed setting"
-        try openHelpTopic(app, from: link, title: title)
+        link.tap()
+        let bar = app.navigationBars[title]
+        XCTAssertTrue(bar.waitForExistence(timeout: 5), "the topic didn't open")
+        XCTAssertFalse(bar.buttons["Done"].exists, "pushed, not a sheet")
+        try auditHelpTopic(app, title: title)
+        bar.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "Back didn't return")
         assertLockScreenCopyNotice(app, says: Self.lockScreenCopyNotReceived)
     }
 

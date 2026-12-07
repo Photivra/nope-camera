@@ -720,3 +720,13 @@
 2 3 NopeAppUITests/testHonestyLimitsAtTheLargestTextSizeRightToLeftAndInNightMode 542e 469e
 3 5 NopeAppUITests/testSettingsSearchFindsHonestyByItsNewWords 231e 128e
 5 4 NopeAppUITests/testHonestyLimitsEntriesAreThereInOrder 74e 70e
+4 2 NopeAppUITests/testEverySettingsPageHelpOpensItsTopic 228e 228e
+6 4 NopeAppUITests/testGuideMoreInHelpOpensHelpAfterTheGuideCloses 54e 54e
+6 4 NopeAppUITests/testHelpControlsPassAudits 148e 148e
+1 1 NopeAppUITests/testHelpRowsSearchAndTheGuideOpenHelp 74e 74e
+1 2 NopeAppUITests/testPhotoSheetsHelp 54e 54e
+6 1 NopeAppUITests/testSettingsListHelpOpensHelpAndAllHelpTopicsReachesIt 34e 34e
+1 1 NopeAppUITests/testSettingsListLearnMoreAtMostThreeInEachGroupAndBackKeepsTheScroll 74e 74e
+1 1 NopeAppUITests/testSettingsPagesLearnMoreOpenTheirTopics 52e 52e
+5 5 NopeAppUITests/testSheetHelpOpensASheetAndDoneReturnsToTheSheet 84e 84e
+5 5 NopeAppUITests/testTheLockScreenCameraSettingsHaveNoHelp 70e 70e

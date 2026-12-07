@@ -59,6 +59,9 @@ struct EveryTagPage: View {
     /// The search text.
     @State private var query = ""
 
+    /// Whether Night Mode is on, for the "?"'s bar item.
+    @Environment(\.isNightMode) private var isNightMode
+
     /// Creates the page.
     ///
     /// - Parameters:
@@ -116,11 +119,7 @@ struct EveryTagPage: View {
         .navigationBarTitleDisplayMode(.inline)
         // Help's topic `whats-in-this-photo`, as a sheet over this one (docs/design/manual-1.1.md,
         // 20.4). The page has no Done, so the "?" is the bar's trailing item.
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                HelpButton(screen: .everyTag)
-            }
-        }
+        .toolbar { HelpToolbarItem(screen: HelpScreen.everyTag.rawValue, isNightMode: isNightMode) }
     }
 
     /// Whether a group is open: opened by the person, or holding a match while searching.

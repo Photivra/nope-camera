@@ -37,6 +37,8 @@ struct ManualCoverageTests {
         "intent.stopInterval", "intent.switchLens", "intent.takeBracket", "intent.takePhoto", "intent.turnOffLight",
         "intent.turnOnLight",
         "warning.battery", "warning.lightUnavailable", "warning.location", "warning.signing", "warning.storage",
+        // The Help row of Settings › More (group ML, part 2): no topic or A to Z entry names it yet.
+        "settings.help",
     ]
 
     /// The Help screens no topic claims yet in its `screens:` (the namespace is new with the
@@ -190,7 +192,7 @@ struct ManualCoverageTests {
         let known: Set<String> = [
             "hasPresets", "offersPhotoSize", "hasFrontCamera", "offersLocation", "offersProcessedMarker",
             "offersLiveActivity", "offersAstro", "offersKeepScreenOn", "offersPinch", "offersAssistantAccessPage",
-            "offersRateOrReview",
+            "offersRateOrReview", "offersHelp",
         ]
         // The names `SettingsSearch.Availability.has(_:)` reads are its properties: all of them.
         let source = try String(contentsOf: Self.repositoryRoot.appending(path: "Sources/NopeUI/SettingsSearch.swift"), encoding: .utf8)

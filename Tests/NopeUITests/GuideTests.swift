@@ -64,8 +64,16 @@ struct GuideTests {
         // The drive modes page links to Settings › Shooting Modes, with that page's title (issue #172).
         #expect(GuidePage.driveModes.link?.destination == .shootingModes)
         #expect(GuidePage.driveModes.link.map { String(localized: $0.title) } == "Shooting Modes")
-        #expect(GuidePage.allCases.filter { $0.link != nil } == [.unprocessed, .privacy, .hideControls, .driveModes])
-        #expect(withoutLinks == [.takePhoto, .lenses, .autoAndManual, .quickMenu])
+        #expect(GuidePage.allCases.filter { $0.link != nil } == [.unprocessed, .privacy, .hideControls, .driveModes, .quickMenu])
+        #expect(withoutLinks == [.takePhoto, .lenses, .autoAndManual])
+        // The last page's link, More in Help, opens Settings › Help, only where Help is offered
+        // (docs/design/manual-1.1.md, 20.2, R27).
+        #expect(GuidePage.quickMenu.link?.destination == .help)
+        #expect(GuidePage.quickMenu.link.map { String(localized: $0.title) } == "More in Help")
+        #expect(GuidePage.quickMenu.link(offersHelp: true)?.destination == .help)
+        #expect(GuidePage.quickMenu.link(offersHelp: false) == nil)
+        #expect(GuidePage.privacy.link(offersHelp: false)?.destination == .details)
+        #expect(GuidePage.takePhoto.link(offersHelp: true) == nil)
     }
 
     @Test func theKeyIdeasAreHonestyStrings() {

@@ -145,7 +145,12 @@ struct PrivacySettingsView: View {
     /// it right under it.
     private var locationSection: some View {
         Section {
-            itemToggle(.location)
+            VStack(alignment: .leading, spacing: 0) {
+                itemToggle(.location)
+                LearnMoreLink(screen: SettingsID.detailsLocation.rawValue)
+                    .font(.footnote)
+            }
+            .id(SettingsID.detailsLocation)
             if let location, location.access == .denied || location.access == .restricted {
                 locationAccessRows(location.access)
             }
@@ -205,7 +210,7 @@ struct PrivacySettingsView: View {
                         tableName: "Honesty", bundle: .module,
                         comment: "Explains the Standard File Tags switch. Must not claim more than the English."))
             }
-            .settingsRow(.detailsStandardFileTags)
+            .settingsRow(.detailsStandardFileTags, learnMore: nil)
         }
     }
 

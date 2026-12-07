@@ -222,6 +222,16 @@ internal, declared in `Sources/NopeUI/AboutScreen.swift`
 
 The identifier of the full hash under Built from Commit.
 
+## `AboutScreen/helpID`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static let helpID: String
+```
+
+The identifier of About's Help row.
+
 ## `AboutScreen/init(lenses:)`
 
 internal, declared in `Sources/NopeUI/AboutScreen.swift`
@@ -7929,6 +7939,18 @@ declined, photos access declined). `nil` hides those buttons, so an interface wi
 way to open Settings shows no button that does nothing. The app target sets it with
 `UIApplication.openSettingsURLString`.
 
+## `EnvironmentValues/openHelpHome`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+var openHelpHome: OpenHelpHomeAction? { get set }
+```
+
+Pushes Help's home page, with a search or none, onto the Settings stack: set by Settings
+for the Help row, the list's "?", About's Help row and "Search Help for". `nil` outside
+Settings, where those aren't drawn.
+
 ## `EnvironmentValues/openPhotosApp`
 
 public, declared in `Sources/NopeUI/CameraEnvironment.swift`
@@ -10939,7 +10961,23 @@ internal, declared in `Sources/NopeUI/GuideView.swift`
 var link: (title: LocalizedStringResource, destination: SettingsID)? { get }
 ```
 
-The page's link into Settings: its words and the page it opens, or `nil`.
+The page's link into Settings: its words and the page it opens, or `nil`. The last
+page's link, More in Help, opens Settings › Help (`docs/design/manual-1.1.md`, 20.2, R27);
+it is drawn only where Help is offered (``link(offersHelp:)``).
+
+## `GuidePage/link(offersHelp:)`
+
+internal, declared in `Sources/NopeUI/GuideView.swift`
+
+```swift
+func link(offersHelp: Bool) -> (title: LocalizedStringResource, destination: SettingsID)?
+```
+
+The page's link where it is drawn: More in Help only where Help is offered and its file
+can be read.
+
+- Parameter offersHelp: Whether Help is offered and can be read.
+- Returns: The link, or `nil`.
 
 ## `GuidePage/next`
 
@@ -11723,6 +11761,19 @@ Creates the button.
 
 - Parameter screen: The screen whose topic it opens.
 
+## `HelpButton/init(screen:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor init(screen: String)
+```
+
+Creates the button for a Settings page or a sheet.
+
+- Parameter screen: The page's or sheet's identifier in the help map, such as
+  `settings.formats` or `sheet.bracket`.
+
 ## `HelpButton/screen`
 
 internal, declared in `Sources/NopeUI/HelpLink.swift`
@@ -11732,6 +11783,70 @@ internal, declared in `Sources/NopeUI/HelpLink.swift`
 ```
 
 The screen's identifier.
+
+## `HelpHomeButton`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor struct HelpHomeButton
+```
+
+The Settings list's "?" (`docs/design/manual-1.1.md`, 20.4): opens Help's home page, pushed.
+VoiceOver reads "Help" alone, with the hint "Opens Help at this topic." (20.2); its Voice
+Control name is "Help". Nothing is drawn where Help isn't offered or its file can't be read.
+
+## `HelpHomeButton/body`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The button.
+
+## `HelpHomeButton/init()`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the button.
+
+## `HelpHomePage`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+struct HelpHomePage
+```
+
+Help's home page pushed inside Settings, with a search to show or none.
+
+## `HelpHomePage/init(search:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+init(search: String)
+```
+
+Creates Help's home page with a search.
+
+- Parameter search: The search shown on the page, or an empty string for none.
+
+## `HelpHomePage/search`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+let search: String
+```
+
+The search shown on the page.
 
 ## `HelpLink`
 
@@ -11806,6 +11921,50 @@ The topic a screen's control opens.
   - offersHelp: Whether Help is offered here.
 - Returns: The topic, or `nil` when no control is drawn.
 
+## `HelpRow`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor struct HelpRow
+```
+
+The Help row of Settings › More and of About (`docs/design/manual-1.1.md`, 6.1 and 20.2,
+R1): "Help" and a chevron, as the page rows beside it; it pushes Help's home page. Nothing is
+drawn where Help isn't offered or its file can't be read.
+
+## `HelpRow/body`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The row.
+
+## `HelpRow/id`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor let id: String
+```
+
+The row's identifier: ``SettingsID/help``, or the About row's.
+
+## `HelpRow/init(id:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor init(id: String)
+```
+
+Creates the row.
+
+- Parameter id: The row's identifier.
+
 ## `HelpText`
 
 internal, declared in `Sources/NopeUI/HelpLink.swift`
@@ -11815,7 +11974,9 @@ enum HelpText
 ```
 
 The words of the "?" and Learn More (`docs/design/manual-1.1.md`, 20.2, strings R23 to R26).
-R3 and R27 to R30 come with the Help row, the guide's link and Settings search's Help section.
+R27 and R28 are the guide's link and Settings search's last Help row. R3 (the row in place of
+a "?" that doesn't fit) and R30 (the iPad menu command) aren't built: see
+`docs/plans/notes-1.1/ML.md`.
 
 ## `HelpText/helpWithTopic(_:)`
 
@@ -11853,6 +12014,16 @@ R26, "Learn more about %@": the link's accessibility label, with the topic's tit
 - Parameter title: The topic's title, from the manual's file.
 - Returns: The label.
 
+## `HelpText/moreInHelp`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+static let moreInHelp: LocalizedStringResource
+```
+
+R27, "More in Help": the link on the how-to-use guide's last page.
+
 ## `HelpText/opensTopic`
 
 internal, declared in `Sources/NopeUI/HelpLink.swift`
@@ -11862,6 +12033,76 @@ static let opensTopic: LocalizedStringResource
 ```
 
 R24: the VoiceOver hint of a "?".
+
+## `HelpText/searchHelpFor(_:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+static func searchHelpFor(_ search: String) -> LocalizedStringResource
+```
+
+R28, "Search Help for “%@”": the last row of the Help section in Settings search.
+
+- Parameter search: The search text.
+- Returns: The row's words.
+
+## `HelpToolbarItem`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor struct HelpToolbarItem
+```
+
+The "?" as a bar item on the trailing side, before Done. In Night Mode the system's glass
+behind it is left out: the system draws it gray, outside the views Night Mode's red reaches
+(Done is drawn in the tint, red).
+
+## `HelpToolbarItem/body`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor var body: some ToolbarContent { get }
+```
+
+The item.
+
+## `HelpToolbarItem/init(screen:isNightMode:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor init(screen: String?, isNightMode: Bool)
+```
+
+Creates the item.
+
+- Parameters:
+  - screen: The page's or sheet's identifier, or `nil` for the Settings list.
+  - isNightMode: Whether Night Mode is on.
+
+## `HelpToolbarItem/isNightMode`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor let isNightMode: Bool
+```
+
+Whether Night Mode is on.
+
+## `HelpToolbarItem/screen`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor let screen: String?
+```
+
+The page's or sheet's identifier in the help map, or `nil` for the Settings list's "?",
+which opens Help's home page.
 
 ## `HelpTopicHost`
 
@@ -11908,6 +12149,52 @@ internal, declared in `Sources/NopeUI/HelpLink.swift`
 ```
 
 The environment value the action is given to the view under.
+
+## `HelpTopicPage`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+struct HelpTopicPage
+```
+
+A Help topic pushed inside Settings from a "?" or Learn More, with the screen that opened it,
+so the topic draws All Help Topics at its foot and no Open in Settings for that screen's
+setting (`docs/design/manual-1.1.md`, 5.2).
+
+## `HelpTopicPage/init(topic:screen:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+init(topic: ManualTopicID, screen: String)
+```
+
+Creates a page for a topic opened from a screen.
+
+- Parameters:
+  - topic: The topic.
+  - screen: The identifier of the page or row whose control opened it.
+
+## `HelpTopicPage/screen`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+let screen: String
+```
+
+The identifier of the page or row whose control opened it.
+
+## `HelpTopicPage/topic`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+let topic: ManualTopicID
+```
+
+The topic.
 
 ## `HelpTopicReader`
 
@@ -13332,6 +13619,19 @@ internal, declared in `Sources/NopeUI/HelpLink.swift`
 Creates the link.
 
 - Parameter screen: The screen whose topic it opens.
+
+## `LearnMoreLink/init(screen:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor init(screen: String)
+```
+
+Creates the link for a Settings row.
+
+- Parameter screen: The row's identifier in the help map, such as
+  `settings.focusOnFaces`.
 
 ## `LearnMoreLink/screen`
 
@@ -23369,6 +23669,40 @@ internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
 
 The smallest height, in points.
 
+## `OpenHelpHomeAction`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+struct OpenHelpHomeAction
+```
+
+Pushes Help's home page. Call it like a function, with the search to show or none.
+
+## `OpenHelpHomeAction/callAsFunction(search:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor func callAsFunction(search: String = "")
+```
+
+Pushes the page.
+
+- Parameter search: The search to show on it, or none.
+
+## `OpenHelpHomeAction/init(_:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+init(_ handler: @escaping @MainActor (String) -> Void)
+```
+
+Creates the action.
+
+- Parameter handler: Pushes the page with the search, on the main actor.
+
 ## `OpenPhotosButton`
 
 internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
@@ -31666,7 +32000,7 @@ case help
 ```
 
 The Help row, under How to Use nope.: opens the user manual (`docs/design/manual-1.1.md`,
-6.1). Search lists it once the row is drawn in More (``SettingsSearch/searchable``).
+6.1), where Help is offered (``SettingsSearch/Availability/offersHelp``).
 
 ## `SettingsID/honesty`
 
@@ -32294,7 +32628,36 @@ internal, declared in `Sources/NopeUI/SettingsSearch.swift`
 @MainActor var path: [SettingsPage] { get set }
 ```
 
-The pages pushed above the Settings list.
+The Settings pages pushed above the Settings list. Setting it shows those pages and closes
+any page of Help above them.
+
+## `SettingsNavigation/pushHelpHome(search:)`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+@MainActor func pushHelpHome(search: String = "")
+```
+
+Pushes Help's home page above the Settings page shown.
+
+- Parameter search: The search to show on it: Settings search's text for "Search Help
+  for", or none.
+
+## `SettingsNavigation/pushHelpTopic(_:from:)`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+@MainActor func pushHelpTopic(_ topic: ManualTopicID, from screen: String)
+```
+
+Pushes a Help topic opened from a "?" or Learn More on a Settings page or row, above the
+page.
+
+- Parameters:
+  - topic: The topic.
+  - screen: The identifier of the page or row whose control opened it.
 
 ## `SettingsNavigation/reset()`
 
@@ -32325,6 +32688,32 @@ internal, declared in `Sources/NopeUI/SettingsSearch.swift`
 ```
 
 The search text.
+
+## `SettingsNavigation/stack`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+@MainActor var stack: NavigationPath { get set }
+```
+
+What the navigation stack shows above the Settings list: the Settings pages, then the
+pages of Help pushed above them (``HelpTopicPage``, ``HelpHomePage`` and Help's own
+pages, which Help's links push themselves; `docs/design/manual-1.1.md`, 5.2).
+
+## `SettingsNavigation/stackChanged(to:)`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+@MainActor func stackChanged(to newStack: NavigationPath)
+```
+
+Takes the stack as the navigation stack changed it: Back, or a link that pushed a page of
+Help. Settings pages are pushed only through ``path``, so the stack grows only by Help's
+pages, and a Settings page leaves it only from the top.
+
+- Parameter newStack: The stack.
 
 ## `SettingsPage`
 
@@ -32616,7 +33005,8 @@ navigation stack, opened from the camera (`docs/design/BUILD-SPEC.md`, 3.10;
   (issue #178), Night Mode, Keep
   Night Mode After Astro (where the device offers Astro), Red Viewfinder, Keep Screen On and
   Dim After (not in the Lock Screen camera), Live Activity;
-- More: How to Use nope. (issue #117), Accessibility, Honesty, About and Licenses.
+- More: How to Use nope. (issue #117), Help (`docs/design/manual-1.1.md`), Accessibility,
+  Honesty, About and Licenses.
 
 A row is shown or not by the device only; no row appears or disappears when a setting
 changes, so focus never moves by itself. Every row with a value or a choice follows one
@@ -32813,12 +33203,12 @@ var hasPresets: Bool
 
 Whether presets exist (not in the Lock Screen camera).
 
-## `SettingsSearch/Availability/init(hasPresets:offersPhotoSize:hasFrontCamera:offersLocation:offersProcessedMarker:offersLiveActivity:offersAstro:offersKeepScreenOn:offersPinch:offersAssistantAccessPage:offersRateOrReview:)`
+## `SettingsSearch/Availability/init(hasPresets:offersPhotoSize:hasFrontCamera:offersLocation:offersProcessedMarker:offersLiveActivity:offersAstro:offersKeepScreenOn:offersPinch:offersAssistantAccessPage:offersRateOrReview:offersHelp:)`
 
 internal, declared in `Sources/NopeUI/SettingsSearch.swift`
 
 ```swift
-init(hasPresets: Bool = true, offersPhotoSize: Bool = false, hasFrontCamera: Bool = true, offersLocation: Bool = true, offersProcessedMarker: Bool = false, offersLiveActivity: Bool = false, offersAstro: Bool = false, offersKeepScreenOn: Bool = true, offersPinch: Bool = false, offersAssistantAccessPage: Bool = true, offersRateOrReview: Bool = false)
+init(hasPresets: Bool = true, offersPhotoSize: Bool = false, hasFrontCamera: Bool = true, offersLocation: Bool = true, offersProcessedMarker: Bool = false, offersLiveActivity: Bool = false, offersAstro: Bool = false, offersKeepScreenOn: Bool = true, offersPinch: Bool = false, offersAssistantAccessPage: Bool = true, offersRateOrReview: Bool = false, offersHelp: Bool = false)
 ```
 
 Creates the availability.
@@ -32835,6 +33225,7 @@ Creates the availability.
   - offersPinch: Whether the device has two or more rear lenses, so Pinch applies.
   - offersAssistantAccessPage: Whether the Assistant Access page can be opened.
   - offersRateOrReview: Whether About shows the Rate or Review link.
+  - offersHelp: Whether Settings shows the Help row.
 
 ## `SettingsSearch/Availability/lacking(in:)`
 
@@ -32896,6 +33287,19 @@ var offersAstro: Bool
 
 Whether the device offers Astro (`CameraModel/deviceOffersAstro`), so the Keep Night
 Mode After Astro switch applies.
+
+## `SettingsSearch/Availability/offersHelp`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+var offersHelp: Bool
+```
+
+Whether Settings shows the Help row: where Help is offered
+(``SwiftUICore/EnvironmentValues/offersHelp``) and its file can be read. Help's own
+search leaves it out, as it lists settings, not Help itself
+(`docs/design/manual-1.1.md`, 20.3).
 
 ## `SettingsSearch/Availability/offersKeepScreenOn`
 
@@ -33060,9 +33464,7 @@ internal, declared in `Sources/NopeUI/SettingsSearch.swift`
 static let searchable: [SettingsID]
 ```
 
-The items search lists: every row and page, without the group headers. The Help row
-isn't listed until it is drawn in More (`docs/plans/notes-1.1/ML.md`): a result must open a
-row that is there.
+The items search lists: every row and page, without the group headers.
 
 ## `SettingsSearch/settings(matching:availability:)`
 
@@ -33187,6 +33589,16 @@ internal, declared in `Sources/NopeUI/SettingsSearch.swift`
 ```
 
 The results, or the empty state.
+
+## `SettingsSearchResults/helpTopicCount`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+@MainActor static let helpTopicCount: Int
+```
+
+How many Help topics the Help section lists (`docs/design/manual-1.1.md`, 20.3).
 
 ## `SettingsSearchResults/init(query:availability:open:)`
 
@@ -38560,6 +38972,21 @@ identifier on a container element, so the control inside keeps its own element.
 
 - Parameter id: The row's identifier.
 
+## `View/settingsHelpDestinations(_:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@ViewBuilder @MainActor func settingsHelpDestinations(_ manual: Manual?) -> some View
+
+```
+
+Registers Help's pages on the Settings stack: Help's own pages, a topic opened from a "?"
+or Learn More, and the home page with a search. Call it once, on the stack's root.
+
+- Parameter manual: The manual, or `nil` when its file can't be read: nothing is
+  registered, and no control pushes a page of Help.
+
 ## `View/settingsRow(_:)`
 
 internal, declared in `Sources/NopeUI/SettingsSearch.swift`
@@ -38573,6 +39000,41 @@ Gives a Settings row its stable identifier: the scroll identity search uses and 
 accessibility identifier.
 
 - Parameter id: The row's identifier.
+
+## `View/settingsRow(_:learnMore:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor func settingsRow(_ id: SettingsID, learnMore screen: String? = nil) -> some View
+
+```
+
+Draws Learn More under a Settings row (`docs/design/manual-1.1.md`, 5.1 and 20.4): on a
+line of its own in the explanation's footnote style, its own element and target, while
+the row keeps its own action. The row's identifier goes on the row, and its scroll
+identity on the row and the link together, as ``SwiftUICore/View/settingsRow(_:)`` gives
+them to a row alone. Nothing is added where the topic isn't in the file.
+
+- Parameters:
+  - id: The row's identifier.
+  - screen: The identifier the help map knows the row by; the row's own by default.
+
+## `View/sheetHelpButton(_:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor func sheetHelpButton(_ screen: String) -> some View
+
+```
+
+Puts a sheet's "?" in its navigation bar, on the trailing side before Done
+(`docs/design/manual-1.1.md`, 5.1 and 20.4), and presents its topic as a sheet from here,
+over the sheet; Done returns to the sheet below, unchanged (5.2). Put it on the root of the
+sheet's navigation stack, or on a page pushed in it.
+
+- Parameter screen: The sheet's identifier in the help map, such as `sheet.proTools`.
 
 ## `View/shutterDriveValue(_:)`
 
