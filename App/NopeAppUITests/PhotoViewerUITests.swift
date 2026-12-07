@@ -438,6 +438,8 @@ extension NopeAppUITests {
         XCTAssertEqual(reopened.label, "Photo", "Space took a photo while the viewer was open")
         app.buttons["Close"].tap()
         XCTAssertTrue(app.buttons["Last Photo"].appears(timeout: 10))
+        // The viewer's closing first: a Space during it took no photo.
+        settle()
         app.typeKey(" ", modifierFlags: [])
         XCTAssertTrue(wait(openViewer(app), "label == 'Photo 2 of 2'"), "the next Space didn't take a photo")
     }
