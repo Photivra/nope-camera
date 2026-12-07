@@ -4,7 +4,7 @@ Status: proposed 2026-12-07 for release 1.2.0. Not built, and not in the screen 
 
 How this was made, and its limits:
 
-- Every open issue of milestone 1.2.0 was read with its comments on 2026-12-07: issues 202, 207, 208 and 217 to 228. Issue 229 joined the milestone later the same day and is section 2A. Issue 206 (milestone 1.3.0) was read because issue 202 belongs to it.
+- Every open issue of milestone 1.2.0 was read with its comments on 2026-12-07: issues 202, 207, 208 and 217 to 228. Issues 229 and 230 joined the milestone later the same day and are sections 2A and 2B. Issue 206 (milestone 1.3.0) was read because issue 202 belongs to it.
 - The code was read on `int-1.1.0` at `4051f9d8`, which holds 1.1.0 as far as it is built. File names and line numbers are from that commit. Two fixes are still to land there (a capture failure and a movement in Save Preset); neither changes a file's role in this design.
 - **Nothing was built, run or measured.** No Simulator picture was taken: the machine was running test suites. The "Before" figures are redrawn from the code and from the issues' descriptions. Sizes of text are estimated from the system's type sizes and are confirmed when each part is built.
 - Statements about what iOS, a file format or another app does are marked as assumptions, each with the research step that settles it (plan, section 4).
@@ -25,6 +25,7 @@ Rules every section follows:
 | 1 | 218 | App icon: the "n" centered in the frame | [icon-centering.svg](release-1.2/icon-centering.svg) |
 | 2 | 219 | Lens button: "1×" with "No RAW" | [lens-button.html](release-1.2/lens-button.html) |
 | 2A | 229 | Manual readout row: fixed tile widths (added 2026-12-07) | [readout-row.html](release-1.2/readout-row.html) |
+| 2B | 230 | Manual row: Pro Tools in one tap; All Auto inside Pro Tools (added 2026-12-07) | [pro-tools.html](release-1.2/pro-tools.html) |
 | 3 | 221 | Notices and error messages: shared parts, six forms | [notices.html](release-1.2/notices.html) |
 | 4 | 220 | Settings: one structure for every choice row | [settings-rows.html](release-1.2/settings-rows.html) |
 | 5 | 228 | About without the How to Use nope. row | [settings-rows.html](release-1.2/settings-rows.html) |
@@ -73,7 +74,7 @@ Rules every section follows:
 
 ## 2A. Manual readout row: fixed tile widths (issue 229)
 
-Added 2026-12-07, when the owner put issue 229 in the milestone. Decisions 111 and 112 are pending with the owner (plan, 9.2); this section shows option (a) of each.
+Added 2026-12-07, when the owner put issue 229 in the milestone. Decisions 111 and 112 were answered (a) by the owner the same day (plan, 9.2): compact forms in one row where the widest values do not fit, and widths from the widest values across every rear lens.
 
 **Need.** While framing in changing light with settings on A, the row of readouts must hold still. A tile that moves makes its neighbor's value harder to read and puts a different control under the thumb.
 
@@ -95,6 +96,46 @@ Added 2026-12-07, when the owner put issue 229 in the milestone. Decisions 111 a
 **Accessibility.** VoiceOver, the adjustable action, Voice Control names and the Large Content Viewer are unchanged. Values are never truncated: the widest value is the measure, so every real value fits. Contrast is unchanged. The audits for clipped text and contrast run in each state above.
 
 **Out of scope.** The order of the tiles, their values' formats, the dials, and the drive strip.
+
+## 2B. Manual row: Pro Tools in one tap; All Auto inside Pro Tools (issue 230)
+
+Added 2026-12-07, when the owner put issue 230 in the milestone. Decisions 113 to 116 are pending with the owner (plan, 9.3); this section shows option (a) of each.
+
+**Need.** Pro Tools is opened often and should take one tap. Putting every control back on Auto is used less often, must not be hit by accident, and must say exactly what it does.
+
+**What exists.** The row's last tile (`ManualOptionsMenu`, the ellipsis, named "More Manual Controls") opens a menu: All Auto, Pro Tools. All Auto returns every manual control to Auto, turns off both locks and sets Metering back to its default; Manual Controls stay on. It is disabled when every control is already automatic; it gives the `allAuto` haptic and the announcement "All controls on Auto". Each readout has a VoiceOver action "All Auto".
+
+**Design.**
+
+- **The last tile opens Pro Tools directly.** No menu. Same size (44 points wide, the readout's height) and place, so section 2A's widths do not change.
+  - **Symbol** (decision 115): the sliders symbol (`slider.horizontal.3`), which the menu's Pro Tools item had. An ellipsis promises a menu of more things; the tile now opens one thing and shows it.
+  - **Name**: "Pro Tools" (the existing string) for VoiceOver, Voice Control and the Large Content Viewer; hint "Opens Pro Tools." (string 494). Voice Control also accepts "More", the old short name, as an input label for this release.
+  - The test identifier becomes `manualRowProTools`; UI tests find the tile by it, not by its name.
+- **The control in Pro Tools.**
+  - **Name** (decision 113): "Set All Controls to Auto" (string 492).
+  - **Place** (decision 114): the first group of the sheet, alone, above Exposure Mode. It stays two taps from the camera, as today, with no scrolling at any text size.
+  - **Footer**: "Every manual control goes back to Auto, both locks turn off and Metering goes back to its default. Manual Controls stay on." (string 493). It states everything the action does today; nothing about the action changes.
+  - **Form**: a plain button row in the tint color, as Done is; not destructive, because nothing is lost that one dial turn does not bring back.
+  - **Disabled** when every control is already automatic, at the disabled contrast, with the footer "Every manual control is on Auto." (string 495) in place of 493.
+  - **After a tap** (decision 116): the controls are set, the sheet closes so that the readouts are in view, and the haptic and the announcement "All controls on Auto" are given as today. An open dial closes, as today.
+- **The VoiceOver action on each readout** stays, so that no one has to leave the row: it is renamed to the control's name, "Set All Controls to Auto", and is offered only when it would do something, as today. The other actions ("Switch to Auto", "Switch to Manual") are unchanged.
+- **The Lock Screen camera and iPad** use the same row and sheet. Where the row's readouts are not shown but the last tile is (`CameraLayout.swift` describes such a column), the tile behaves the same; group RT confirms that case in code.
+
+**Help, the guide and search.**
+
+- `manual/en-US/manual-controls.md`: the readouts list ends with **Pro Tools**, not with a menu; "to put every control back on Auto" becomes: open Pro Tools, then **Set All Controls to Auto**. Its index keeps "All Auto" as a "see" entry pointing to the new name, so a search for the old name still finds it.
+- `manual/en-US/pro-tools.md`: a first entry for the control, with what it resets; the sentence about locks and Metering names the control by its new name.
+- `manual/en-US/voiceover.md`: the action's new name.
+- The names are `{ui:...}` tokens, so they follow the catalog. The pictures of the Manual row and of Pro Tools are retaken.
+- The guide (How to Use nope.) does not name All Auto today; its Manual page's picture of the row is retaken.
+- Settings search has no entry for All Auto or Pro Tools today, because neither is in Settings; none is added. Help's search finds "All Auto" and "reset" through the index entries above.
+- `docs/design/SETTING-SCOPE.md`, `navigation.md`, `level-haptic.md` and `tokens.md` name All Auto; each gets the new name and path.
+
+**States.** Controls all on Auto (row disabled); one or more set by hand; a lock on; a dial open when the tile is tapped (it closes, and Pro Tools opens); a series running (the readouts and the tile are hidden, as today); Astro; iPhone upright and sideways; iPad; the largest text size (the scrolling layout's list gets a full-width "Pro Tools" row in the tile's place); Night Mode.
+
+**Accessibility.** One tap fewer for everyone, and one swipe fewer for VoiceOver. The tile keeps a 44-point target. The disabled row meets 3:1. The sheet's reading order: title, Set All Controls to Auto, its footer, then the rest as today. Voice Control: "Tap Pro Tools", then "Tap Set All Controls to Auto".
+
+**Out of scope.** What the action resets; the rest of Pro Tools; any change to Q.
 
 ## 3. Notices and error messages (issue 221)
 
@@ -578,3 +619,7 @@ Drafts for the Honesty review. "H" marks strings for `Honesty.xcstrings`. Durati
 | 489 | Photo Details | Clip-On Lens | Row title in the Lens section. | |
 | 490 | Photo Details | Pixel Shape | Row title: the recorded width-to-height shape of one pixel, such as "1.33 : 1". | |
 | 491 | Photo Details, note | Recorded in the RAW file. Its pixels are not resampled. | Under Pixel Shape. | H |
+| 492 | Pro Tools, button; VoiceOver action on each readout | Set All Controls to Auto | Returns every manual control to automatic in one tap. Replaces "All Auto". Auto is the app's word for a control the camera sets. | |
+| 493 | Pro Tools, footer | Every manual control goes back to Auto, both locks turn off and Metering goes back to its default. Manual Controls stay on. | Under "Set All Controls to Auto". Manual Controls is the name of a setting. | |
+| 494 | Manual row, VoiceOver hint | Opens Pro Tools. | Hint of the last tile of the manual controls row. | |
+| 495 | Pro Tools, footer | Every manual control is on Auto. | Under "Set All Controls to Auto" while it is disabled because there is nothing to set. | |
