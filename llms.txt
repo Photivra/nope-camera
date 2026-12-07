@@ -56,6 +56,7 @@ The rules for contributors and coding agents are in AGENTS.md. Read it before ch
 - [docs/plans/notes-1.1/AF.md](docs/plans/notes-1.1/AF.md): group AF of release 1.1.0, an astro run keeps one frame waiting to be saved (3.56, part 5): what was changed and its tests; removed before the release pull request
 - [docs/plans/notes-1.1/B.md](docs/plans/notes-1.1/B.md): group B of release 1.1.0, Show Controls in clean view, quieter (#120): what was built, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/C.md](docs/plans/notes-1.1/C.md): group C of release 1.1.0, Shutter Sound (#128): what was built, its tests and its hand-offs; removed before the release pull request
+- [docs/plans/notes-1.1/CAP.md](docs/plans/notes-1.1/CAP.md): group CAP of release 1.1.0, RAW photos refused by the single-frame check (#179): the cause, the fix, its device check and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/CP.md](docs/plans/notes-1.1/CP.md): group CP of release 1.1.0, capture speed (#179, #104): what was built, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/CV.md](docs/plans/notes-1.1/CV.md): group CV of release 1.1.0, the clean view swipe and the Guide: what was built, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/D.md](docs/plans/notes-1.1/D.md): group D of release 1.1.0, capture status (#129, steps 1 and 2): what was built, its tests and its hand-offs; removed before the release pull request
