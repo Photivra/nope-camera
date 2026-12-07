@@ -105,10 +105,12 @@ public struct CameraScreen<Viewfinder: View>: View {
         // the sheet only the height above the keyboard. Taller than that, the camera was centered
         // in it, 144 points higher on a 402 × 874 point iPhone, so its picture showed above the
         // sheet in place of the black band, and moved back when the keyboard closed. The
-        // geometry reader takes the space it is offered and holds the camera at its top, and
-        // ignoring the keyboard keeps the camera's own size, so nothing behind the sheet is laid
-        // out again. `ignoresSafeArea(.keyboard)` on the stack alone didn't stop the move.
-        GeometryReader { _ in
+        // geometry reader takes the space it is offered, and ignoring the keyboard keeps the
+        // camera's own size, so nothing behind the sheet is laid out again.
+        // `ignoresSafeArea(.keyboard)` on the stack alone didn't stop the move. The stack is
+        // framed to the reader's size, so content larger than a small window (Split View, Stage
+        // Manager) stays centered, as it was before the reader.
+        GeometryReader { proxy in
             VStack(spacing: 0) {
                 if showsSettingsButton {
                     HStack {
@@ -120,6 +122,7 @@ public struct CameraScreen<Viewfinder: View>: View {
                 content
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+            .frame(width: proxy.size.width, height: proxy.size.height)
         }
         .ignoresSafeArea(.keyboard)
         // Clean view and Night Mode hide the status bar and ask the Home indicator to hide, the

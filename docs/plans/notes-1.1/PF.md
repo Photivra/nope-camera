@@ -42,3 +42,15 @@ On the final tree, iOS 27.2 Simulators (slot 1: iPhone 18 Pro, iPad Air 11-inch 
 ## Open question
 
 - The keyboard still rises during the push to Save Preset, as before and as in the system's own apps. Option (a), recommended: keep it. Option (b): focus the field only once the push has finished, so the page arrives first and the keyboard follows; no longer needed for the fix.
+
+## Review items (Fable, approved at a78c3233)
+
+1. **`CameraScreen.swift`:** the stack is framed to the geometry reader's size, so content larger than a small window (Split View, Stage Manager) stays centered, as before the reader; `ignoresSafeArea(.keyboard)` kept. The band check still fails without the fix (15,678 light pixels against 0) and passes with it.
+2. **`scripts/run-ui-test-shard.sh`:** after `bootstatus`, `HardwareKeyboardLastSeen` is written `false` (a failure doesn't stop the run). Finding: the effect could not be confirmed either way. Writing `true`, alone or with `AutomaticMinimizationEnabled` `true`, with or without a reboot, did not hide the software keyboard on the slot 1 iPhone (the band test passed each time), so the hidden keyboard seen earlier came from something the preferences alone don't reproduce. Writing `false` without a reboot left the keyboard shown. The line is kept as a harmless reset; it is not proven to fix that state.
+3. **`PresetsUITests.swift`:** the band is the upper half of the space above the list's bar, and the sheet's bar must stay below it, instead of the exact sheet-top equality, so a sheet that settles a little differently on another iPad size passes.
+
+Tests after the review items (load average 25 to 55):
+
+- `PresetsUITests` on iPhone: 4 passed. On iPad: 3 passed, 1 failed: `testPresetsSaveApplyUndoRenameAndDelete` at `savePreset` (the Presets bar didn't come back within 5 seconds after Save). The run's recording shows the keyboard closing and opening again around the Save tap, with the Settings popover moving with it, so the tap likely missed. Run once alone afterwards: passed. The same test passed on iPad in the run on `a78c3233`. Reported as a load failure, not fixed; worth watching in the final run.
+- `scripts/test-ui-test-shards.sh`: the first run, during a build, reported 1 failed case (its output wasn't kept); a second run passed all 208.
+- check-repo, check-localization, check-no-ai: pass. check-docs: pass.
