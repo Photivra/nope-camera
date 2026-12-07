@@ -133,7 +133,25 @@ Each topic page carries the topic's `hash`; `scripts/check-manual.sh --site DIR`
 
 `shots.json` says what each picture is for the person who reads it: `devices` (the Simulators),
 `settings` (the fixed capture settings), and for each picture its `device`, `state` and `crop` in
-words. `manual/shots/manifest.json` is written by group MP's capture script and records what was
+words, the `topic` it is for, `shows` and, when it applies, `whole` (design, 20.5):
+
+| Key | Required | Value |
+| --- | --- | --- |
+| `device` | Yes | A key of `devices` |
+| `state`, `crop` | Yes | In words: the state the test sets up, and the part of the screen it keeps |
+| `topic` | No | The topic whose step shows it |
+| `shows` | Yes | The controls the step names, as the picture test finds them: each one's accessibility identifier, or its label where it has none. The test fails unless each is wholly inside the crop |
+| `whole` | No | Why the crop may be taller than 45% of the screen, in words (the camera screen; a sheet or page that is the subject) |
+
+```json
+{ "camera-lens-row": { "device": "iphone", "state": "The camera with default settings",
+                       "crop": "The lens row", "topic": "lenses",
+                       "shows": ["ManualControlsButton", "Wide", "Switch Camera"] } }
+```
+
+Each picture has one test, `testManualShot` and its name in camel case (`testManualShotCameraLensRow`),
+in `App/NopeAppUITests/ManualShotsUITests.swift`, or `App/NopeWatchUITests/ManualShotsWatchUITests.swift`
+for the watch. `manual/shots/manifest.json` is written by group MP's capture script and records what was
 captured:
 
 ```json

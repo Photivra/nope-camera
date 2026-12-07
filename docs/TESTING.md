@@ -234,8 +234,12 @@ What `check-manual.sh` fails on:
 - **Gates.** A gate with no state or no decision named; a topic or part whose gate was dropped and
   that is still there. A topic or part whose gate is `pending` is checked as written but left out
   of every output, and its interface names, settings and tests are not looked up until it ships.
-- **Pictures.** A `shot:` not in `shots.json`; a picture of `shots.json` used by no topic or by
-  two; alternative text that is not 20 to 250 characters, says "screenshot" or equals its caption;
+- **Pictures.** A `shot:` not in `shots.json`; a picture used by two topics (used by none: only
+  with `--release`, since a topic's step is written after its picture is listed); a picture of
+  `shots.json` without `shows` (a list of the identifiers of the controls its step names), with a
+  `whole` that is not a reason in words, with an unknown key, or with no test
+  `testManualShot<Name>` (its name in camel case) in `ManualShotsUITests.swift`, or
+  `ManualShotsWatchUITests.swift` for the watch; alternative text that is not 20 to 250 characters, says "screenshot" or equals its caption;
   a captured file whose SHA-256 is not the one in `manual/shots/manifest.json`, or a manifest
   entry without its crop in whole pixels; a `settings.json` entry missing for a setting in the
   output, or one that is no `SettingsID` or is named by no topic; an app picture
@@ -261,6 +265,58 @@ At a release, `scripts/build-manual.py --record-released` runs the release check
 passes, adds every topic id and heading anchor of the output to `manual/released-ids.txt`; from
 then on the check keeps them from changing. `build-manual.py` runs Python isolated (`-I`), as the
 check does.
+
+### The manual's pictures
+
+Each picture of `manual/shots.json` is taken by one UI test (`docs/design/manual-1.1.md`,
+sections 11.2 and 20.5): `App/NopeAppUITests/ManualShotsUITests.swift` for the iPhone and
+`App/NopeWatchUITests/ManualShotsWatchUITests.swift` for the watch, a test named
+`testManualShot` plus the picture's name in camel case. Each test reaches the screen the way the
+topic's steps say and checks the three rules of 20.5 before it attaches anything:
+
+1. **The point is in the picture.** Every element of the entry's `shows` exists, and its frame
+   lies wholly inside the crop. An entry of `shows` is what the test looks the element up by: its
+   accessibility identifier, or its label where it has none.
+2. **Cropped to the point.** The crop is at most 45% of the screen's height, unless the entry has
+   `whole`, the reason in words that the subject is the screen or most of it.
+3. **At a size to read.** The crop is no wider than the screen, and each control of `shows`
+   (a button, switch, slider or cell) is at least 44 points in each direction inside the crop.
+   A text is not measured: it is drawn at the app's own size. A control known to be smaller is
+   listed in `underMinimumTargets` with its hand-off and measured as a strict expected failure,
+   so the test fails once it is fixed until the entry is removed.
+
+The test then attaches the screen as `manual-shot.<name>.png` and the crop, the screen's size in
+points, `shows` and `whole` as `manual-shot.<name>.json`. The tests run in the UI test shards, so
+each run proves every pictured screen is still reached as the manual says. The tests' `shows` and
+`whole` must equal `shots.json`'s; the capture script fails when they differ.
+
+```sh
+scripts/capture-manual-shots.sh --dry-run --out /tmp/shots          # run, check, write nothing
+scripts/capture-manual-shots.sh --only camera-lens-row --out /tmp/shots  # a trial, outside the repository
+scripts/capture-manual-shots.sh                                     # the release set, into the repository
+```
+
+`scripts/capture-manual-shots.sh` builds the app for testing, sets the Simulator to the capture
+settings of `shots.json` (the dark appearance, the default text size, the status bar at 9:41
+with a full battery), runs the picture tests, exports the attachments from the result bundle,
+crops each picture, removes its metadata (only the image and its color profile are kept), and
+writes the lossless PNG to `manual/shots/`, the app's HEIC (with `sips`, 780 pixels wide for a
+full-width iPhone crop, never enlarged) to `Sources/NopeUI/Resources/Manual/images/`, their
+SHA-256, crop and HEIC quality to `manual/shots/manifest.json`, and `review.html` (each picture at the size the
+reader draws it, with its step's crop, state and topic, for the look of 20.5, rule 4) beside its
+work files, not in the repository. `--out DIR` writes the same folders under `DIR` instead, for a
+trial. The viewfinder shows the store's still, `store/screenshots/source/viewfinder-creek.heic`
+(`-NopeSimulatedViewfinderImage`, the store screenshots' argument); `--still PATH` takes another,
+and `--still none` shows the simulated gray picture. The pictures of focus peaking and the histogram never use the still, since
+those overlays measure the simulated frame. Run it at integration on an idle Mac, after the last
+change to a pictured screen, then `scripts/check-manual.sh`.
+
+Each app copy must fit the 60 KB picture budget, and fits it by quality, never by width or by a
+larger budget (owner, 2026-12-06). The script writes the HEIC at `--quality` (default 70); if it
+is over 60 KB it writes it again 5 lower, then 1 lower once within 10% of the budget, down to a
+floor of 20, and records the quality used for each picture in the manifest. A picture still over
+60 KB at 20 fails the capture; crop it tighter. Check each stepped-down picture in `review.html`:
+its text and controls must stay sharp.
 
 ### Help in the app
 
@@ -2645,8 +2701,8 @@ gh api repos/Photivra/nope-camera/statuses/<commit> -f state=failure \
 
 ### UI test shards
 
-By the listed times the UI suite takes about 681 minutes of test time on the iPhone Simulator
-and 655 on the iPad Simulator on the GitHub macOS runner (about twice as long as on a recent
+By the listed times the UI suite takes about 709 minutes of test time on the iPhone Simulator
+and 658 on the iPad Simulator on the GitHub macOS runner (about twice as long as on a recent
 Mac, so CI limits are sized from runner times, never from local ones). Every time is an
 estimate (`e`): twice the test's time in a local run of the whole suite (2026-12-06, after
 the cuts of issue #157, below), on a Mac that was running two other groups' tests at the
@@ -2655,14 +2711,15 @@ instead: four that stalled in that run on XCTest's idle waits while the Simulato
 did not answer, and the Help test that now also opens a topic at the largest text size. Twelve tests
 merged after the rebalance (the Astro card's end line, the Live Activity's missed photos and the
 Learn More links) carry twice their time in a local run of those tests alone, each added to the
-shard with the least time on each device. CI runs it in six iPhone shards and five
+shard with the least time on each device. The 44 manual picture tests (`ManualShotsUITests`) carry
+the estimates of their group, each added the same way. CI runs it in six iPhone shards and five
 iPad shards, each its own job:
 
 | Job | Tests (listed times) | With about 7 minutes of setup | Limit |
 |---|---|---|---|
-| `ui-tests 1/6` … `6/6` | 113 to 116 minutes | 120 to 123 minutes | 150 minutes |
-| `ui-tests-ipad 1/5` … `5/5` | 130 to 133 minutes | 137 to 140 minutes | 180 minutes |
-| `ui-tests 1/6 (iOS 26)` | 113 minutes | 130 minutes, with the runtime download | 160 minutes |
+| `ui-tests 1/6` … `6/6` | 118 minutes each | 125 minutes | 150 minutes |
+| `ui-tests-ipad 1/5` … `5/5` | 131 to 133 minutes | 138 to 140 minutes | 180 minutes |
+| `ui-tests 1/6 (iOS 26)` | 118 minutes | 135 minutes, with the runtime download | 160 minutes |
 | `ui-tests-watch` | 2 minutes | 13 minutes, with its build | 45 minutes |
 | `ui-tests-watch (watchOS 26)` | 2 minutes | 23 minutes, with the runtime download | 70 minutes, with room for the runtime wait |
 

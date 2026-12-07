@@ -1,0 +1,60 @@
+{
+  "shots": {
+    "watch-burst-start": {
+      "png": "6ab5fec5d675f10169f03ae204893fa300b1f596f548a0f3257e99fdfa194c55",
+      "heic": "08b52e4a75729bbd53126c7f45b00e6e2592dba49866f1deea1d607aebbcecea",
+      "crop": {
+        "x": 0,
+        "y": 0,
+        "width": 416,
+        "height": 496
+      },
+      "quality": 70
+    },
+    "watch-delay": {
+      "png": "63cb5c63997469bd4739813610371a35e5d8f949204881bc524db2e8c137db54",
+      "heic": "1babe718d6f7a659ca9c870a738f514d2b6e2ea5743d577e757874197dd5fba0",
+      "crop": {
+        "x": 0,
+        "y": 0,
+        "width": 416,
+        "height": 496
+      },
+      "quality": 70
+    },
+    "watch-last-result": {
+      "png": "d0aa92e903dd2f17ad3a1da56a5e9878e31b9490ea8e920569dbfcc5c91db7aa",
+      "heic": "301d3eb08d50423790f6d3f5cabc6e6a9bf749c8203568b4ca13ea1b790a25d4",
+      "crop": {
+        "x": 0,
+        "y": 0,
+        "width": 416,
+        "height": 496
+      },
+      "quality": 70
+    },
+    "watch-status-unavailable": {
+      "png": "25be213ea11e45036b77bf6ec8646e81e511c2ad8abea239e2c5eaa0e9d1c714",
+      "heic": "5f65e10fe3177269254206754bf3678b035779b5366d3439b045553481441807",
+      "crop": {
+        "x": 0,
+        "y": 0,
+        "width": 416,
+        "height": 496
+      },
+      "quality": 70
+    },
+    "watch-status-unreachable": {
+      "png": "3dc9031c06f19b78a75a130294f2b28d490947314e34a031afb72b6aed3f5705",
+      "heic": "f2d960510d9ad2fe9f6f9e64be4e571103f33078dbf3ed71e6baba7763118056",
+      "crop": {
+        "x": 0,
+        "y": 0,
+        "width": 416,
+        "height": 496
+      },
+      "quality": 70
+    }
+  },
+  "appVersion": "1.0.0"
+}
