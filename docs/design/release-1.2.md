@@ -140,7 +140,7 @@ Added 2026-12-07, when the owner put issue 230 in the milestone. Decisions 113 t
 
 ## 2C. Clean view: the eye button, filled (issue 231)
 
-Added 2026-12-07, when the owner put issue 231 in the milestone. Decisions 117 and 118 are pending with the owner (plan, 9.4); this section shows option (a) of each.
+Added 2026-12-07, when the owner put issue 231 in the milestone. Decisions 117 and 118 were answered (a) by the owner the same day (plan, 9.4): a full light disc with a black eye, and in Night Mode a filled red disc with a black eye.
 
 **Need.** In clean view the eye button is the only way back to the controls that is on screen. It must read as a button at a glance, on the dark row under the picture.
 
