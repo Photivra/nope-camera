@@ -345,3 +345,17 @@ Each claim was read against the code on `int-1.1.0` (cdd3ee69). Corrected:
   so its step is optional; the estimate of a timed series is a number of photos, not a time.
 - **`appearance`:** the sentence that the manual's pictures show the Standard theme (design 11.4
   and 20.11) was missing; a warning mark can be a symbol alone.
+
+## For ML's Learn More rows and "?" buttons (2026-12-07, branch n110-MW2)
+
+- `clean-view` claims `settings.startInCleanView` and `night-mode` claims `settings.nightMode` in
+  `screens:`.
+- `get-help` names `settings.help` (in `settings:`, with the A to Z entry "Help"), with one
+  sentence pointing to Help; `manual/settings.json` gains its title and place ("Help", "More").
+- **For the integrator:** when n110-ML merges, remove `"settings.help"` from
+  `ManualCoverageTests.awaitingTopics` (ML adds it there; it isn't on this branch).
+- **Not done: `sheet.astro`.** `IntervalControls.swift` on n110-ML passes `"sheet.astro"` to
+  `sheetHelpButton` while Astro is on, but there is no `AstroSheet` view since IV (#214), so
+  `scripts/check-manual.sh` refuses `screens: sheet.astro` ("a view named <Name>Sheet"). Either
+  ML uses an id the check accepts, or the `sheet` namespace in `manual_tool.py` also reads the
+  ids passed to `sheetHelpButton`; then `astro` gets `screens: sheet.astro`.

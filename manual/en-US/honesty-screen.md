@@ -13,7 +13,7 @@ related: unprocessed, no-connections, details-in-each-photo, about-and-licenses,
 tests: DeviceFeedbackUITests/testHonestyEntriesInBothForms, DeviceFeedbackUITests/testAboutCloseUpFocusOpensTheHonestyEntry, ComparisonUITests/testHonestyScreenSaysTheComparisonPhotoIsNeverSaved, NopeAppUITests
 ---
 
-The Honesty screen in [Settings](settings:settings.honesty) has three parts of short entries.
+The Honesty screen in [Settings](settings:settings.honesty) lists short entries in three parts.
 
 ## What the App Never Does {#never}
 
