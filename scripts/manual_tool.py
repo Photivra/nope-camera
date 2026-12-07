@@ -239,7 +239,7 @@ COVERAGE_TESTS = "Tests/NopeUITests/ManualCoverageTests.swift"
 NAMESPACES = {
     "settings": f"a SettingsID raw value ({SETTINGS_SOURCE})",
     "q": f"q.<id>, the id of a QuickControlItem(id: ...) made in {NOPEUI_FOLDER}",
-    "sheet": f"sheet.<name>, a view named <Name>Sheet in {NOPEUI_FOLDER}",
+    "sheet": f"sheet.<name>, a view named <Name>Sheet, or an id passed to .sheetHelpButton(...), in {NOPEUI_FOLDER}",
     "watch": f"watch.<name>, a watch accessibility identifier Watch<Name> in {WATCH_FOLDER}",
     "camera": f"camera.<id>, the id of a CameraPointer, a camera control Settings search points to ({SETTINGS_SOURCE})",
     "drive": f"drive.<case>, a case of DriveWord, the drive strip's modes ({DRIVE_SOURCE})",
@@ -269,6 +269,10 @@ def load_identifiers(root, settings_ids):
         # QuickControls.swift and in the files of the features they belong to.
         ids.update("q." + name for name in re.findall(r'QuickControlItem\(\s*id:\s*"([A-Za-z0-9]+)"', source))
         ids.update("sheet." + lower_camel(name) for name in re.findall(r"\bstruct ([A-Z][A-Za-z0-9]*)Sheet\b", source))
+        # A sheet that shows another feature's "?", such as the Interval sheet in Astro mode
+        # (`.sheetHelpButton(model.astro.isOn ? "sheet.astro" : "sheet.interval")`).
+        for call in re.findall(r"\.sheetHelpButton\(([^\n]*)\)", source):
+            ids.update(re.findall(r'"(sheet\.[A-Za-z0-9]+)"', call))
     for source in swift_sources(root, WATCH_FOLDER):
         ids.update("watch." + lower_camel(name)
                    for name in re.findall(r'(?:accessibilityIdentifier\(|identifier: )"Watch([A-Z][A-Za-z0-9]*)"', source))

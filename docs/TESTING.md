@@ -179,7 +179,7 @@ a topic covers. Each identifier is in one namespace, read from the code that the
 | --- | --- | --- |
 | `settings` | A `SettingsID` raw value, such as `settings.fastShutter` | `Sources/NopeUI/SettingsSearch.swift` |
 | `q` | `q.` and the id of a Q tile, such as `q.fastShutter`: an id passed to `QuickControlItem(id: ...)` | `Sources/NopeUI/*.swift` (`QuickControls.swift`, and the tiles made in `OverlaySettingsView.swift`, `ComparisonScreen.swift` and `PresetsScreen.swift`) |
-| `sheet` | `sheet.` and the name of a view `<Name>Sheet`, such as `sheet.formatDetails` for `FormatDetailsSheet` | `Sources/NopeUI/*.swift` |
+| `sheet` | `sheet.` and the name of a view `<Name>Sheet`, such as `sheet.formatDetails` for `FormatDetailsSheet`, or a `sheet.` id passed to `.sheetHelpButton(_:)`, such as `sheet.astro` for the Interval sheet in Astro mode | `Sources/NopeUI/*.swift` |
 | `watch` | `watch.` and a watch accessibility identifier without its `Watch`, such as `watch.delay` for `WatchDelay` | `App/NopeWatch/*.swift` |
 | `camera` | `camera.` and the id of a camera control Settings search points to, such as `camera.selfTimer` | `CameraPointer.all` in `Sources/NopeUI/SettingsSearch.swift` |
 | `drive` | `drive.` and a mode of the drive strip, such as `drive.burst` | the cases of `DriveWord` in `Sources/NopeUI/DriveStrip.swift` |

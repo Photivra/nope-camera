@@ -257,3 +257,30 @@ From `int-1.1.0` at `4051f9d8` (group K part 2 merged). Design: `docs/design/man
   Appearance sheet's topic is not audited, because its dimmed popover footer fails contrast.
 - `scripts/ui-test-shards.txt` lists the 10 new tests; check-repo, check-localization,
   check-manual, check-no-ai and check-docs pass on the final tree.
+
+### Review fixes (2026-12-07)
+
+- Help's own search inside Settings no longer lists the Help row (20.3): Help gets this screen's
+  availability with `offersHelp` off. `testHelpRowsSearchAndTheGuideOpenHelp` checks it.
+- Learn More on Start in Clean View and on Red Viewfinder (the Night Mode topic), as 20.4 gives.
+  They draw once MW's `screens:` lines for `settings.startInCleanView` and `settings.nightMode`
+  are in the manual.
+- The "?" toolbar item on pages with no topic: screenshots of License and of the Lock Screen
+  camera's Settings list and Formats page show no empty glass circle, so the item stays as it
+  is; `testEverySettingsPageHelpOpensItsTopic` already checks that License has no "?".
+- Astro: the Interval sheet in Astro mode shows the `sheet.astro` "?". check-manual and
+  `ManualCoverageTests` now read `sheet.` ids passed to `.sheetHelpButton(...)` as well as
+  `<Name>Sheet` views (`docs/TESTING.md` updated). `sheet.astro` is in
+  `ManualCoverageTests.awaitingScreens` until the manual claims it.
+  **MW or the integrator adds this line to the front matter of `manual/en-US/astro.md`**, after
+  `needs: offersAstro`, then runs `scripts/build-manual.py` and removes `sheet.astro` from
+  `awaitingScreens`:
+
+  ```
+  screens: sheet.astro
+  ```
+
+  `testPhotoSheetsHelp` now checks that the Astro sheet's "?" opens the Astro topic; it fails
+  until that line is in the built manual. It passed here with the line added locally, not
+  committed.
+- Command-? (R30) is built by the group that owns the keyboard shortcuts, not ML.

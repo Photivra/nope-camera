@@ -228,7 +228,15 @@ public struct SettingsScreen: View {
             navigation.pushHelpHome(search: search)
         })
         .environment(\.openSettingsAt, OpenSettingsAction { id in navigation.open(id) })
-        .environment(\.manualAvailability, availability)
+        .environment(\.manualAvailability, helpAvailability)
+    }
+
+    /// The availability Help's search lists settings with: this screen's, without the Help row,
+    /// which would only reopen Help (`docs/design/manual-1.1.md`, 20.3).
+    private var helpAvailability: SettingsSearch.Availability {
+        var shown = availability
+        shown.offersHelp = false
+        return shown
     }
 
     /// The Settings list.
@@ -413,7 +421,7 @@ public struct SettingsScreen: View {
                 explanation: Text(
                     "The camera opens with only the viewfinder and the shutter. Warnings about the photo always show.",
                     bundle: .module, comment: "Explains the clean view switch."))
-            .settingsRow(.startInCleanView)
+            .settingsRow(.startInCleanView, learnMore: nil)
             pageRow(.overlays, value: OverlaySettingsView.summary(of: settings.overlays))
             if availability.offersProcessedMarker {
                 ExplainedToggle(
@@ -457,7 +465,7 @@ public struct SettingsScreen: View {
                     "In Night Mode, shows the live picture in red too. Only the screen changes; photos keep their colors.",
                     tableName: "Honesty", bundle: .module,
                     comment: "Explains the Red Viewfinder switch, which is always shown and applies while Night Mode is on. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English."))
-            .settingsRow(.redViewfinder)
+            .settingsRow(.redViewfinder, learnMore: SettingsID.nightMode.rawValue)
             if availability.offersKeepScreenOn {
                 ExplainedToggle(
                     isOn: Binding(get: { settings.keepsScreenOn }, set: { settings.setKeepsScreenOn($0) }),

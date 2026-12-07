@@ -221,6 +221,21 @@ extension NopeAppUITests {
         XCTAssertEqual(field.value as? String, "raw", "Help didn't open with the search")
         app.navigationBars["Help"].buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
+        // Help's own search lists settings, but not the Help row, which would only reopen Help
+        // (20.3); "user guide" finds it in Settings search above. Last, as the active search
+        // hides Back on iPad.
+        searchHelp.tap()
+        XCTAssertTrue(app.navigationBars["Help"].appears(timeout: 5))
+        XCTAssertTrue(field.appears(timeout: 5))
+        field.buttons["Clear text"].tap()
+        searchSettings(app, for: "user guide")
+        let answered = waitUntil(timeout: .seconds(5)) {
+            app.descendants(matching: .any)["help.noResults"].exists
+                || self.elements(app, startingWith: "help.result.").firstMatch.exists
+                || self.elements(app, startingWith: "help.setting.").firstMatch.exists
+        }
+        XCTAssertTrue(answered, "Help's search showed nothing for \"user guide\"")
+        XCTAssertFalse(app.descendants(matching: .any)["help.setting.help"].exists, "Help's search lists the Help row")
     }
 
     @MainActor
@@ -281,6 +296,13 @@ extension NopeAppUITests {
         openBracketSettings(bracket)
         try openSheetHelp(bracket, sheet: "Bracket Settings", screen: "sheet.bracket", topic: "Bracketing", audits: false)
         closeBracketSettings(bracket)
+        bracket.terminate()
+
+        // The Interval sheet in Astro mode opens Astro's topic, not Interval Shooting's.
+        let astro = launch("manual")
+        waitForTheShutter(astro)
+        turnOnAstro(astro, closesSheet: false)
+        try openSheetHelp(astro, sheet: "Interval Shooting", screen: "sheet.astro", topic: "Astro", audits: false)
     }
 
     /// Opens a sheet's "?", checks the topic's sheet, and closes it with Done, back on the sheet.
