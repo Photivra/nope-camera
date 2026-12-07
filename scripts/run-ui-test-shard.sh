@@ -140,6 +140,10 @@ prepare() {
   limited 180 xcrun simctl boot "$udid" 2>/dev/null || status=$?
   [[ $status -ne 124 ]] || { echo "error: booting $device didn't return" >&2; return 1; }
   limited 600 xcrun simctl bootstatus "$udid" -b || return 1
+  # Tests that check the keyboard (the presets band check, the night search tests) need the
+  # software keyboard, which a Simulator that has seen a hardware keyboard can keep minimized,
+  # with HardwareKeyboardLastSeen set. The record is cleared; a failure here doesn't stop the run.
+  limited 60 xcrun simctl spawn "$udid" defaults write com.apple.keyboard.preferences HardwareKeyboardLastSeen -bool false || true
   # The Simulator's scheduler starts first-boot background tasks a few minutes after boot, and
   # the runner stalls while they run; no test needs it. It is stopped first, before they start.
   limited 180 "$scripts/stop-simulator-background-tasks.sh" "$udid" || return 1

@@ -78,6 +78,7 @@ The rules for contributors and coding agents are in AGENTS.md. Read it before ch
 - [docs/plans/notes-1.1/N.md](docs/plans/notes-1.1/N.md): group N of release 1.1.0, the level when pointing straight up (#152): what was built, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/O.md](docs/plans/notes-1.1/O.md): group O of release 1.1.0, the Last Photo viewer (#140, #143, #148, #196): what was built, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/P.md](docs/plans/notes-1.1/P.md): group P of release 1.1.0, model fixes (#149, #150, #154): what was built, its tests and its hand-offs; removed before the release pull request
+- [docs/plans/notes-1.1/PF.md](docs/plans/notes-1.1/PF.md): group PF of release 1.1.0, the camera moving behind a sheet when the keyboard rises (Save Current Settings): the cause, the fix, its test and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/R.md](docs/plans/notes-1.1/R.md): group R of release 1.1.0, disabled controls (#142): what was built, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/S.md](docs/plans/notes-1.1/S.md): group S of release 1.1.0, camera rows (#169): what was built, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/SE.md](docs/plans/notes-1.1/SE.md): group SE of release 1.1.0, Settings and modes (#172, #173, #178, #180): what was built, its tests and its hand-offs; removed before the release pull request

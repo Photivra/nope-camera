@@ -175,6 +175,27 @@ extension NopeAppUITests {
         // Settings screens (testSettingsScreensPassAccessibilityAudits).
         try audit(app, checksDynamicType: false)
 
+        // Save Current Settings raises the keyboard, and the camera behind the sheet keeps its
+        // place: the band along the top, where the white viewfinder would show above the sheet,
+        // is as it was. The camera used to be laid out again above the keyboard, and on iPhone
+        // the picture filled that band. The band is the upper half of the space above the list's
+        // bar, so a sheet that settles a little differently on another iPad size stays out of
+        // it; the sheet may move, but not into the band.
+        let listTop = app.navigationBars["Presets"].frame.minY
+        let band = listTop / 2
+        let bandBefore = lightPixelsInTheTopBandNow(height: band)
+        tapListButton(app, "Save Current Settings")
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.appears(timeout: 5))
+        settle()
+        XCTAssertLessThan(
+            keyboard.frame.minY, app.windows.firstMatch.frame.maxY,
+            "the software keyboard isn't on screen, and this check needs it (a Simulator that has seen a hardware keyboard minimizes it)")
+        XCTAssertGreaterThan(app.navigationBars["Save Preset"].frame.minY, band, "the sheet moved into the band when the keyboard rose")
+        XCTAssertEqual(lightPixelsInTheTopBandNow(height: band), bandBefore, "the camera behind the sheet moved when the keyboard rose")
+        backOneScreen(app)
+        XCTAssertTrue(app.navigationBars["Presets"].appears(timeout: 5))
+
         // Applying from Q works as in Settings: Factory Defaults turns night mode off.
         factoryDefaults(app).tap()
         XCTAssertTrue(element(app, containing: "Factory Defaults applied.").appears(timeout: 5))

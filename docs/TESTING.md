@@ -2797,7 +2797,13 @@ and an `e`.
 Each shard job runs `scripts/run-ui-test-shard.sh`: it boots the Simulator and waits until it
 has booted (`simctl bootstatus -b`), switches it to dark and back with simctl (so the tests'
 changes of the light or dark setting apply, see "UI tests and accessibility audits"), installs the
-app and launches it once, then runs the shard. Both scripts first stop the Simulator's
+app and launches it once, then runs the shard. After the boot it also writes
+`HardwareKeyboardLastSeen` false in the device's `com.apple.keyboard.preferences` domain: the
+band check in `testPresetsFromTheTrayInNightMode` and `NightSearchUITests` need the software
+keyboard, and a Simulator that has seen a hardware keyboard can keep it minimized (the test then
+fails with a message that says so). On the Mac, `xcrun simctl spawn <device> defaults write
+com.apple.keyboard.preferences HardwareKeyboardLastSeen -bool false` brought it back once; it is
+not proven to clear every such state. Both scripts first stop the Simulator's
 background task scheduler (`scripts/stop-simulator-background-tasks.sh`, see "The Simulator's
 background tasks on the runner" below) and its push service (`scripts/stop-simulator-push.sh`,
 see "The Simulator's push service on the runner" below). The watch job does the same with `scripts/prepare-simulator.sh` before
