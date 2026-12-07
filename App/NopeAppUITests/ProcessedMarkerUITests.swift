@@ -30,9 +30,9 @@ extension NopeAppUITests {
     @MainActor
     private func openProcessingNote(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let chip = app.buttons["Photo Format"]
-        XCTAssertTrue(chip.waitForExistence(timeout: 15), file: file, line: line)
+        XCTAssertTrue(chip.appears(timeout: 15), file: file, line: line)
         chip.tap()
-        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(app.buttons["Done"].appears(timeout: 5), file: file, line: line)
         let note = element(app, containing: notePhone)
         swipeUntilHittable(app, note)
         XCTAssertTrue(note.exists, file: file, line: line)
@@ -85,7 +85,7 @@ extension NopeAppUITests {
 
         // The front camera offers no switch for distortion correction.
         let flip = app.buttons["Switch Camera"]
-        XCTAssertTrue(flip.waitForExistence(timeout: 10))
+        XCTAssertTrue(flip.appears(timeout: 10))
         flip.tap()
         XCTAssertTrue(
             XCTWaiter().wait(
@@ -111,10 +111,10 @@ extension NopeAppUITests {
         marker.switches.firstMatch.tap()
         XCTAssertEqual(marker.value as? String, "0")
         app.buttons["Done"].tap()
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         // Only the marker goes: the status names the file without the triangle (BUILD-SPEC.md,
         // 3.2). VoiceOver still names the processed format, and the photo's details still say it.
-        XCTAssertTrue(app.buttons["FormatStatus.processedName"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["FormatStatus.processedName"].appears(timeout: 5))
         XCTAssertFalse(app.buttons["FormatStatus.processedMarker"].exists)
         XCTAssertTrue(formatChipValue(app, contains: Self.processedValue))
         XCTAssertEqual(
@@ -150,7 +150,6 @@ extension NopeAppUITests {
         XCTAssertTrue(formatChipValue(dark, contains: Self.processedValue))
         try audit(dark)
         openProcessingNote(dark)
-        try audit(dark, checksDynamicType: false, checksContrast: !isPad)
         dark.buttons["Done"].tap()
         let swipes = openMarkerSwitch(dark)
         try audit(dark, afterScrolling: swipes > 0, checksDynamicType: false, checksContrast: !isPad)

@@ -23,9 +23,9 @@ extension NopeAppUITests {
         // Through search: at the largest text size the Honesty row is far down the list.
         searchSettings(app, for: "machine learning")
         let result = app.buttons["settings.search.settings.honesty"]
-        XCTAssertTrue(result.waitForExistence(timeout: 5), "search for \"machine learning\" finds Honesty")
+        XCTAssertTrue(result.appears(timeout: 5), "search for \"machine learning\" finds Honesty")
         result.tap()
-        XCTAssertTrue(app.navigationBars["Honesty"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Honesty"].appears(timeout: 5))
     }
 
     /// An entry by its identifier.
@@ -38,7 +38,7 @@ extension NopeAppUITests {
         let app = launch("denied")
         openHonesty(app)
         let noAI = honestyEntry(app, "honesty.noAI")
-        XCTAssertTrue(noAI.waitForExistence(timeout: 5))
+        XCTAssertTrue(noAI.appears(timeout: 5))
         XCTAssertTrue(noAI.label.hasPrefix("No AI Image Processing"), noAI.label)
         XCTAssertTrue(noAI.label.contains("Photivra Nope Camera adds no AI image processing."), noAI.label)
         XCTAssertTrue(noAI.label.contains("the app can't turn that off or say what it includes"), noAI.label)
@@ -88,7 +88,7 @@ extension NopeAppUITests {
         for word in ["AI", "machine learning", "backup", "update", "shared", "App Store", "downloads"] {
             searchSettings(app, for: word)
             let result = app.buttons["settings.search.settings.honesty"]
-            XCTAssertTrue(result.waitForExistence(timeout: 5), "search for \"\(word)\" finds Honesty")
+            XCTAssertTrue(result.appears(timeout: 5), "search for \"\(word)\" finds Honesty")
         }
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
     }

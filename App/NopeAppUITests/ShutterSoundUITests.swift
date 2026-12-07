@@ -100,7 +100,7 @@ extension NopeAppUITests {
         openSettingsScreen(app)
         for (index, word) in ["sound", "silent", "mute", "Shutter Sound"].enumerated() {
             let field = app.searchFields.firstMatch
-            XCTAssertTrue(field.waitForExistence(timeout: 5))
+            XCTAssertTrue(field.appears(timeout: 5))
             field.tap()
             if index > 0 {
                 field.buttons.firstMatch.tap()
@@ -108,7 +108,7 @@ extension NopeAppUITests {
             }
             field.typeText(word + "\n")
             let result = app.buttons["settings.search.settings.shutterSound"]
-            XCTAssertTrue(result.waitForExistence(timeout: 5), "search for \"\(word)\" finds Shutter Sound")
+            XCTAssertTrue(result.appears(timeout: 5), "search for \"\(word)\" finds Shutter Sound")
             XCTAssertTrue(result.label.contains("Camera"), result.label)
             if ["sound", "silent"].contains(word) {
                 let entry = app.buttons["settings.search.settings.honesty.shutterSound"]
@@ -124,18 +124,18 @@ extension NopeAppUITests {
         // Choosing the switch scrolls to it.
         app.buttons["settings.search.settings.shutterSound"].tap()
         let row = app.descendants(matching: .any).matching(identifier: "settings.shutterSound").firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.appears(timeout: 5))
         settle()
         XCTAssertTrue(row.isHittable, "choosing the result scrolls to the row")
 
         // Choosing the Honesty entry opens Honesty at the entry.
         searchSettings(app, for: "silent")
         let entryResult = app.buttons["settings.search.settings.honesty.shutterSound"]
-        XCTAssertTrue(entryResult.waitForExistence(timeout: 5))
+        XCTAssertTrue(entryResult.appears(timeout: 5))
         entryResult.tap()
-        XCTAssertTrue(app.navigationBars["Honesty"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Honesty"].appears(timeout: 5))
         let entry = app.descendants(matching: .any)["settings.honesty.shutterSound"]
-        XCTAssertTrue(entry.waitForExistence(timeout: 5))
+        XCTAssertTrue(entry.appears(timeout: 5))
         settle()
         XCTAssertTrue(entry.isHittable, "the entry is scrolled into view")
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
@@ -146,7 +146,7 @@ extension NopeAppUITests {
         let app = launch("denied")
         openSettings(app)
         open(app, row: "Honesty")
-        XCTAssertTrue(app.navigationBars["Honesty"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Honesty"].appears(timeout: 5))
         let entry = app.descendants(matching: .any)["settings.honesty.shutterSound"]
         var swipes = 0
         while !(entry.exists && entry.isHittable) && swipes < 10 {
@@ -179,7 +179,7 @@ extension NopeAppUITests {
             let app = launch("denied", extraArguments: arguments)
             openSettings(app)
             open(app, row: "Accessibility")
-            XCTAssertTrue(app.navigationBars["Accessibility"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.navigationBars["Accessibility"].appears(timeout: 5))
             let pointer = app.buttons["settings.accessibility.shutterSound"]
             var swipes = 0
             while !(pointer.exists && pointer.isHittable) && swipes < 10 {
@@ -198,10 +198,10 @@ extension NopeAppUITests {
             try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
 
             pointer.tap()
-            XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
             XCTAssertFalse(app.navigationBars["Accessibility"].exists)
             let row = app.descendants(matching: .any).matching(identifier: "settings.shutterSound").firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: 5))
+            XCTAssertTrue(row.appears(timeout: 5))
             settle()
             XCTAssertTrue(row.isHittable, "Settings is scrolled to the Shutter Sound row")
             XCTAssertEqual(switchValue(row), value == "On" ? "1" : "0")
@@ -215,7 +215,7 @@ extension NopeAppUITests {
             let app = launch("denied", extraArguments: arguments)
             openSettings(app)
             open(app, row: "Accessibility")
-            XCTAssertTrue(app.navigationBars["Accessibility"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.navigationBars["Accessibility"].appears(timeout: 5))
             let pointer = app.buttons["settings.accessibility.shutterSound"]
             var swipes = 0
             while !(pointer.exists && pointer.isHittable) && swipes < 30 {
@@ -243,24 +243,24 @@ extension NopeAppUITests {
         openPresetsRow(app)
         savePreset(app, named: "Quiet")
         backOneScreen(app)
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         flipSwitch(settingsElement(app, "settings.shutterSound"))
         XCTAssertEqual(switchValue(settingsElement(app, "settings.shutterSound")), "1")
 
         // Applying the preset keeps it on.
         openPresetsRow(app)
         app.buttons["Quiet"].tap()
-        XCTAssertTrue(element(app, containing: "applied.").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "applied.").appears(timeout: 5))
         backOneScreen(app)
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         XCTAssertEqual(switchValue(settingsElement(app, "settings.shutterSound")), "1", "a preset never changes it")
 
         // Factory Defaults turns it off.
         openPresetsRow(app)
         factoryDefaults(app).tap()
-        XCTAssertTrue(element(app, containing: "Factory Defaults applied.").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "Factory Defaults applied.").appears(timeout: 5))
         backOneScreen(app)
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         XCTAssertEqual(switchValue(settingsElement(app, "settings.shutterSound")), "0", "Factory Defaults turns it off")
     }
 
@@ -281,7 +281,7 @@ extension NopeAppUITests {
         XCTAssertTrue(self.row(row, shows: reason), row.debugDescription)
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
         open(app, row: "Accessibility")
-        XCTAssertTrue(app.navigationBars["Accessibility"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Accessibility"].appears(timeout: 5))
         let pointer = app.buttons["settings.accessibility.shutterSound"]
         var swipes = 0
         while !(pointer.exists && pointer.isHittable) && swipes < 10 {
@@ -301,7 +301,7 @@ extension NopeAppUITests {
         let app = launch("allow", extraArguments: ["-NopeSimulatedSilenceLog"])
         continuePastFirstRun(app)
         let log = app.staticTexts["SimulatedSilenceLog"]
-        XCTAssertTrue(log.waitForExistence(timeout: 10))
+        XCTAssertTrue(log.appears(timeout: 10))
         XCTAssertEqual(log.label.trimmingCharacters(in: .whitespaces), "silent:", "no photo asked for anything yet")
 
         func takePhoto(expecting expected: String) {

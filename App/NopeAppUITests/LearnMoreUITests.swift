@@ -138,7 +138,8 @@ extension NopeAppUITests {
             let link = helpControl(app, "learnMore", "screen.cameraAccess")
             XCTAssertTrue(link.waitForExistence(timeout: 5))
             XCTAssertGreaterThanOrEqual(link.frame.height, 44, "a full-size target")
-            try audit(app)
+            // Not audited here: testDeniedAndUnavailableScreens audits this screen, with its
+            // link, at the largest text size and right to left (one audit per state, issue #157).
             app.terminate()
         }
     }

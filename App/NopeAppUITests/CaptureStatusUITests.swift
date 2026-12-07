@@ -51,7 +51,7 @@ extension NopeAppUITests {
         waitForTheShutter(app)
         app.buttons["Take Photo"].tap()
         let saving = spot(app, "Last photo, saving")
-        XCTAssertTrue(saving.waitForExistence(timeout: 10))
+        XCTAssertTrue(saving.appears(timeout: 10))
         XCTAssertFalse(app.buttons["Last photo, saving"].exists, "a photo that is saving isn't a button")
         XCTAssertFalse(app.buttons["Last Photo"].exists, "nothing can be opened yet")
         XCTAssertTrue(spotShowsThePreview(app, saving), "the photo's own preview, not the neutral tile")
@@ -75,18 +75,18 @@ extension NopeAppUITests {
     func testABurstShowsTheNeutralTile() throws {
         let app = launch("burst")
         let words = app.buttons.matching(NSPredicate(format: "label == %@", "Burst"))
-        XCTAssertTrue(words.firstMatch.waitForExistence(timeout: 20))
+        XCTAssertTrue(words.firstMatch.appears(timeout: 20))
         let lowest = words.allElementsBoundByIndex.max { $0.frame.minY < $1.frame.minY }
         try XCTUnwrap(lowest).tap()
         let start = app.buttons["Start Burst"]
-        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        XCTAssertTrue(start.appears(timeout: 5))
         start.tap()
         let saving = spot(app, "Last photo, saving")
-        XCTAssertTrue(saving.waitForExistence(timeout: 10))
+        XCTAssertTrue(saving.appears(timeout: 10))
         XCTAssertFalse(spotShowsThePreview(app, saving), "no preview during a burst")
         XCTAssertFalse(app.buttons["Last Photo"].exists)
         let stop = app.buttons["Stop Burst"]
-        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        XCTAssertTrue(stop.appears(timeout: 5))
         stop.tap()
         XCTAssertTrue(lastPhoto(app, says: "Saved", timeout: 60))
         XCTAssertFalse(saving.exists)
@@ -105,9 +105,9 @@ extension NopeAppUITests {
         waitForTheShutter(app)
         shutter.tap()
         XCTAssertTrue(
-            app.staticTexts["Not saved: the photo library couldn't add the photo. Try again."].waitForExistence(timeout: 15))
+            app.staticTexts["Not saved: the photo library couldn't add the photo. Try again."].appears(timeout: 15))
         let notSaved = spot(app, "Last photo, not saved")
-        XCTAssertTrue(notSaved.waitForExistence(timeout: 5))
+        XCTAssertTrue(notSaved.appears(timeout: 5))
         XCTAssertFalse(app.buttons["Last photo, not saved"].exists, "a photo that wasn't saved isn't a button")
         XCTAssertFalse(app.buttons["Last Photo"].exists, "no thumbnail that looks saved")
         XCTAssertTrue(spotShowsThePreview(app, notSaved), "the failed photo's preview, marked")
@@ -115,7 +115,7 @@ extension NopeAppUITests {
         XCTAssertTrue(notSaved.exists, "it lasts as long as the message, not on a timer")
 
         app.buttons["Dismiss"].tap()
-        XCTAssertTrue(app.buttons["Last Photo"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Last Photo"].appears(timeout: 5))
         XCTAssertTrue(lastPhoto(app, says: "Saved", timeout: 5), "the last saved photo is back")
         XCTAssertFalse(notSaved.exists)
     }
@@ -129,14 +129,14 @@ extension NopeAppUITests {
         app.buttons["Take Photo"].tap()
         XCTAssertTrue(
             app.staticTexts["Not saved: Photivra Nope Camera couldn't confirm that the photo holds only the details you chose."]
-                .waitForExistence(timeout: 15))
+                .appears(timeout: 15))
         let notSaved = spot(app, "Last photo, not saved")
-        XCTAssertTrue(notSaved.waitForExistence(timeout: 5))
+        XCTAssertTrue(notSaved.appears(timeout: 5))
         XCTAssertFalse(spotShowsThePreview(app, notSaved), "the preview is dropped")
         XCTAssertEqual(savedTexts(app).count, 0)
         try audit(app)
         app.buttons["Dismiss"].tap()
-        XCTAssertTrue(app.buttons["openPhotos"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["openPhotos"].appears(timeout: 5))
         XCTAssertFalse(notSaved.exists)
     }
 
@@ -151,7 +151,7 @@ extension NopeAppUITests {
         waitForTheShutter(app)
         shutter.tap()
         let notSaved = spot(app, "Last photo, not saved")
-        XCTAssertTrue(notSaved.waitForExistence(timeout: 15))
+        XCTAssertTrue(notSaved.appears(timeout: 15))
         XCTAssertEqual(nonRedPixels(app, outside: app.otherElements["Viewfinder"].frame), 0)
         try audit(app)
     }
@@ -163,7 +163,7 @@ extension NopeAppUITests {
         waitForTheShutter(app)
         app.buttons["Take Photo"].tap()
         let saving = spot(app, "Last photo, saving")
-        XCTAssertTrue(saving.waitForExistence(timeout: 10))
+        XCTAssertTrue(saving.appears(timeout: 10))
         XCTAssertTrue(spotShowsThePreview(app, saving))
         try audit(app)
         XCTAssertTrue(lastPhoto(app, says: "Saved", timeout: 30))
@@ -176,7 +176,7 @@ extension NopeAppUITests {
         waitForTheShutter(app)
         app.buttons["Take Photo"].tap()
         let saving = spot(app, "Last photo, saving")
-        XCTAssertTrue(saving.waitForExistence(timeout: 10))
+        XCTAssertTrue(saving.appears(timeout: 10))
         XCTAssertEqual(nonRedPixels(app, outside: app.otherElements["Viewfinder"].frame), 0)
         try audit(app)
         XCTAssertTrue(lastPhoto(app, says: "Saved", timeout: 30))
@@ -190,7 +190,7 @@ extension NopeAppUITests {
         waitForTheShutter(app)
         app.buttons["Take Photo"].tap()
         let saving = spot(app, "Last photo, saving")
-        XCTAssertTrue(saving.waitForExistence(timeout: 10))
+        XCTAssertTrue(saving.appears(timeout: 10))
         XCTAssertLessThan(saving.frame.width, 76, "the spot stays smaller than the shutter")
         try auditScrollingScreen(app)
         XCTAssertTrue(lastPhoto(app, says: "Saved", timeout: 30))

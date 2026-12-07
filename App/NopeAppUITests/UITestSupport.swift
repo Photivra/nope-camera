@@ -39,6 +39,29 @@ extension Duration {
     }
 }
 
+extension XCUIElement {
+    /// Waits until the element exists, and says whether it did: the UI tests' wait in place of
+    /// `waitForExistence(timeout:)`, with the same timeout (issue #157; docs/TESTING.md, "Shorter
+    /// UI test shards").
+    ///
+    /// It checks `exists` at once and returns when the element is already there; otherwise it
+    /// polls every 0.2 seconds against a deadline on the monotonic clock
+    /// (``waitUntil(timeout:poll:_:)``). In the 1.0.0 release run 96% of the 5,861
+    /// `waitForExistence(timeout:)` calls found the element at XCTest's first check, about a
+    /// second after the wait started; this returns as soon as the element is there. Waits for an
+    /// element to go away keep `waitForNonExistence(timeout:)`, and an element that can go away by
+    /// itself is tapped with ``XCTestCase/tapIfStillThere(_:)``.
+    ///
+    /// - Parameter timeout: The longest wait, in seconds.
+    /// - Returns: Whether the element exists before the time runs out.
+    @MainActor
+    @discardableResult
+    func appears(timeout: TimeInterval) -> Bool {
+        if exists { return true }
+        return waitUntil(timeout: .milliseconds(Int((timeout * 1000).rounded()))) { exists }
+    }
+}
+
 /// Helpers shared by the UI test classes for the slower CI runner (docs/TESTING.md, "UI test
 /// shards").
 extension XCUIApplication {

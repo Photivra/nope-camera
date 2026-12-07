@@ -30,7 +30,7 @@ extension NopeAppUITests {
                 .withOffset(CGVector(dx: visible.midX, dy: visible.minY + min(24, visible.height / 2))).tap()
         }
         XCTAssertTrue(
-            app.navigationBars["Shooting Modes"].waitForExistence(timeout: 5), "the page opens: \(row.frame)", file: file,
+            app.navigationBars["Shooting Modes"].appears(timeout: 5), "the page opens: \(row.frame)", file: file,
             line: line)
     }
 
@@ -63,7 +63,7 @@ extension NopeAppUITests {
             XCTAssertTrue(driveStripWord(app, "Burst").exists)
             openShootingModes(app)
             let single = app.descendants(matching: .any).matching(identifier: "settings.shootingModes.single").firstMatch
-            XCTAssertTrue(single.waitForExistence(timeout: 5))
+            XCTAssertTrue(single.appears(timeout: 5))
             XCTAssertEqual(single.label, "Single")
             XCTAssertEqual(single.value as? String, "Always Shown")
             XCTAssertFalse(app.switches["settings.shootingModes.single"].exists, "Single has no switch")
@@ -84,7 +84,7 @@ extension NopeAppUITests {
             flipSwitch(burst)
             XCTAssertEqual(switchValue(shootingModeSwitch(app, "burst")), "0")
             app.navigationBars.buttons.element(boundBy: 0).tap()
-            XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
             XCTAssertTrue(row(settingsElement(app, "settings.shootingModes"), shows: "4 of 5"))
             closeSettingsToCamera(app)
             XCTAssertTrue(driveStripWord(app, "Single").exists)
@@ -162,12 +162,12 @@ extension NopeAppUITests {
         let app = launch("manual")
         driveStripWord(app, "Interval").tap()
         let interval = app.buttons.matching(NSPredicate(format: "label == %@ AND selected == YES", "Interval")).firstMatch
-        XCTAssertTrue(interval.waitForExistence(timeout: 5))
+        XCTAssertTrue(interval.appears(timeout: 5))
         openShootingModes(app)
         flipSwitch(shootingModeSwitch(app, "interval"))
         closeSettingsToCamera(app)
         let single = app.buttons.matching(NSPredicate(format: "label == %@ AND selected == YES", "Single")).firstMatch
-        XCTAssertTrue(single.waitForExistence(timeout: 5), "the camera is in Single")
+        XCTAssertTrue(single.appears(timeout: 5), "the camera is in Single")
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label == %@", "Interval")).firstMatch.exists)
     }
 
@@ -179,7 +179,7 @@ extension NopeAppUITests {
         for word in ["hide", "Astro"] {
             searchSettings(app, for: word)
             let result = app.buttons["settings.search.settings.shootingModes"]
-            XCTAssertTrue(result.waitForExistence(timeout: 5), word)
+            XCTAssertTrue(result.appears(timeout: 5), word)
             XCTAssertTrue(result.label.contains("Shooting Modes"), result.label)
             app.searchFields.firstMatch.buttons.firstMatch.tap()
         }

@@ -28,7 +28,7 @@ final class OverlayUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-NopeSimulatedCamera", scenario, "-NopeSimulatedGravity", "tilted"] + arguments
         app.launchAfterThePreviousRunExits()
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
         return app
     }
 
@@ -103,7 +103,7 @@ final class OverlayUITests: XCTestCase {
     @MainActor
     private func openTray(_ app: XCUIApplication) {
         let quick = quickMenuButton(app)
-        XCTAssertTrue(quick.waitForExistence(timeout: 10))
+        XCTAssertTrue(quick.appears(timeout: 10))
         quick.tap()
     }
 
@@ -123,7 +123,7 @@ final class OverlayUITests: XCTestCase {
             XCTAssertTrue(settings.exists)
         }
         settings.tap()
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
     }
 
     @MainActor
@@ -132,24 +132,24 @@ final class OverlayUITests: XCTestCase {
         XCTAssertFalse(app.otherElements["Level"].exists)
         openTray(app)
         let level = app.buttons["Level"]
-        XCTAssertTrue(level.waitForExistence(timeout: 5))
+        XCTAssertTrue(level.appears(timeout: 5))
         XCTAssertFalse(level.isSelected)
         level.tap()
         XCTAssertTrue(level.isSelected)
         let levelOverlay = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Level' AND value CONTAINS 'clockwise'")).firstMatch
-        XCTAssertTrue(levelOverlay.waitForExistence(timeout: 5))
+        XCTAssertTrue(levelOverlay.appears(timeout: 5))
         XCTAssertEqual(levelOverlay.value as? String, "Tilted 5° clockwise")
 
         let grid = app.buttons["Grid"]
         grid.tap()
         // The golden grids were removed (issue #76); 4 × 4 is a menu choice like them.
         let fourByFour = app.buttons["4 × 4"]
-        XCTAssertTrue(fourByFour.waitForExistence(timeout: 5))
+        XCTAssertTrue(fourByFour.appears(timeout: 5))
         fourByFour.tap()
         // Q stays open after a menu choice; Q itself is audited with every tile in
         // QuickMenuUITests.
         let hide = app.buttons["Hide Controls"]
-        XCTAssertTrue(hide.waitForExistence(timeout: 5))
+        XCTAssertTrue(hide.appears(timeout: 5))
         XCTAssertEqual(grid.value as? String, "4 × 4")
         for _ in 0..<3 where hide.exists {
             quickMenuButton(app).tap()
@@ -161,7 +161,7 @@ final class OverlayUITests: XCTestCase {
 
         // Both stay on for the next launch and show in clean view; the tray shows them as on.
         let again = launch("manual", ["-NopeSimulatedViewfinder", "white", "-NopeSettings.overlays.showsGrid", "YES", "-NopeSettings.overlays.showsLevel", "YES"])
-        XCTAssertTrue(again.descendants(matching: .any).matching(NSPredicate(format: "value CONTAINS 'clockwise'")).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(again.descendants(matching: .any).matching(NSPredicate(format: "value CONTAINS 'clockwise'")).firstMatch.appears(timeout: 5))
         try audit(again)
     }
 
@@ -171,7 +171,7 @@ final class OverlayUITests: XCTestCase {
         try audit(grid)
         grid.terminate()
         let level = launch("manual", ["-NopeSettings.overlays.showsLevel", "YES"])
-        XCTAssertTrue(level.otherElements["Level"].waitForExistence(timeout: 5))
+        XCTAssertTrue(level.otherElements["Level"].appears(timeout: 5))
         try audit(level)
     }
 
@@ -181,23 +181,23 @@ final class OverlayUITests: XCTestCase {
         app.launchArguments = ["-NopeSimulatedCamera", "manual", "-NopeSimulatedGravity", "flat", "-NopeSettings.overlays.showsLevel", "YES"]
         app.launchAfterThePreviousRunExits()
         let level = app.descendants(matching: .any).matching(NSPredicate(format: "value CONTAINS 'Pointing straight down'")).firstMatch
-        XCTAssertTrue(level.waitForExistence(timeout: 20))
+        XCTAssertTrue(level.appears(timeout: 20))
     }
 
     @MainActor
     func testHistogramAndReadoutShowWithTheManualControls() throws {
         let app = launch("manual", Self.liveAidsOn)
         let histogram = app.otherElements["Histogram"]
-        XCTAssertTrue(histogram.waitForExistence(timeout: 10))
+        XCTAssertTrue(histogram.appears(timeout: 10))
         XCTAssertEqual(histogram.value as? String, "Highlights and shadows clipped")
-        XCTAssertTrue(app.otherElements["Live Camera Readout"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.otherElements["Live Camera Readout"].appears(timeout: 5))
         XCTAssertTrue(app.staticTexts["1/120 · ISO 100 · f/1.8 · Auto"].exists)
         try audit(app)
 
         // Clean view hides both; the guides and peaking would stay.
         openTray(app)
         app.buttons["Hide Controls"].tap()
-        XCTAssertFalse(histogram.waitForExistence(timeout: 2))
+        XCTAssertFalse(histogram.appears(timeout: 2))
         XCTAssertFalse(app.otherElements["Live Camera Readout"].exists)
     }
 
@@ -206,55 +206,55 @@ final class OverlayUITests: XCTestCase {
     func testPinnedReadoutStaysInCleanView() throws {
         let app = launch("manual", ["-NopeSettings.overlays.showsLiveReadout", "YES"])
         let readout = app.otherElements["Live Camera Readout"]
-        XCTAssertTrue(readout.waitForExistence(timeout: 10))
+        XCTAssertTrue(readout.appears(timeout: 10))
         openTray(app)
         let menu = app.buttons["Readout"]
-        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        XCTAssertTrue(menu.appears(timeout: 5))
         menu.tap()
         let pin = app.buttons["Keep Readout in Clean View"]
-        XCTAssertTrue(pin.waitForExistence(timeout: 5))
+        XCTAssertTrue(pin.appears(timeout: 5))
         pin.tap()
         let hide = app.buttons["Hide Controls"]
-        XCTAssertTrue(hide.waitForExistence(timeout: 5))
+        XCTAssertTrue(hide.appears(timeout: 5))
         hide.tap()
-        XCTAssertTrue(app.buttons["Show Controls"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Show Controls"].appears(timeout: 5))
         // Waited for, not read at once (issue #158): clean view lays the camera out again, and
         // the new copy of the overlays shows the readout only once its first reading arrives,
         // which can be after Show Controls appears.
-        XCTAssertTrue(readout.waitForExistence(timeout: 10), "the pinned readout stays in clean view")
+        XCTAssertTrue(readout.appears(timeout: 10), "the pinned readout stays in clean view")
         try audit(app)
         app.terminate()
 
         // Starting in clean view: the readout shows only when pinned. (UI test launches start
         // from empty settings, so each launch sets the switches it needs.)
         let unpinned = launch("manual", ["-NopeSettings.overlays.showsLiveReadout", "YES", "-NopeSettings.startsInCleanView", "YES"])
-        XCTAssertTrue(unpinned.buttons["Show Controls"].waitForExistence(timeout: 10))
-        XCTAssertFalse(unpinned.otherElements["Live Camera Readout"].waitForExistence(timeout: 3))
+        XCTAssertTrue(unpinned.buttons["Show Controls"].appears(timeout: 10))
+        XCTAssertFalse(unpinned.otherElements["Live Camera Readout"].appears(timeout: 3))
         unpinned.terminate()
         let pinned = launch("manual", [
             "-NopeSettings.overlays.showsLiveReadout", "YES", "-NopeSettings.overlays.pinsLiveReadout", "YES",
             "-NopeSettings.startsInCleanView", "YES",
         ])
-        XCTAssertTrue(pinned.otherElements["Live Camera Readout"].waitForExistence(timeout: 10))
+        XCTAssertTrue(pinned.otherElements["Live Camera Readout"].appears(timeout: 10))
     }
 
     @MainActor
     func testHistogramIsNeverShownInFullAuto() throws {
         let app = launch("manual", ["-NopeSettings.overlays.showsHistogram", "YES", "-NopeSettings.overlays.showsLiveReadout", "YES"])
-        XCTAssertTrue(app.otherElements["Live Camera Readout"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.otherElements["Live Camera Readout"].appears(timeout: 10))
         XCTAssertFalse(app.otherElements["Histogram"].exists)
     }
 
     @MainActor
     func testLiveAidsAtTheLargestTextSizeAndRightToLeft() throws {
         let large = launch("manual", Self.liveAidsOn + Self.largestTextSize)
-        XCTAssertTrue(large.otherElements["Histogram"].waitForExistence(timeout: 10))
+        XCTAssertTrue(large.otherElements["Histogram"].appears(timeout: 10))
         XCTAssertTrue(large.otherElements["Live Camera Readout"].exists)
         try audit(large, visibleBottom: large.scrollViews.firstMatch.frame.maxY)
         large.terminate()
 
         let mirrored = launch("manual", Self.liveAidsOn + Self.rightToLeft)
-        XCTAssertTrue(mirrored.otherElements["Histogram"].waitForExistence(timeout: 10))
+        XCTAssertTrue(mirrored.otherElements["Histogram"].appears(timeout: 10))
         try audit(mirrored)
     }
 
@@ -316,7 +316,7 @@ final class OverlayUITests: XCTestCase {
         openSettings(app)
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Viewfinder Overlays'")).firstMatch
         let popover = app.popovers.firstMatch
-        let list: XCUIElement = popover.waitForExistence(timeout: 2) ? popover : app
+        let list: XCUIElement = popover.appears(timeout: 2) ? popover : app
         // Inside the popover's frame: below it, a row of the lazy list still reads as hittable.
         var swipes = 0
         while !(row.exists && row.isHittable && list.frame.contains(row.frame)) && swipes < 80 {
@@ -324,7 +324,7 @@ final class OverlayUITests: XCTestCase {
             swipes += 1
         }
         row.tap()
-        XCTAssertTrue(app.navigationBars["Viewfinder Overlays"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Viewfinder Overlays"].appears(timeout: 5))
     }
 
     /// Scrolls a list up by about a third of its height: a swipe can pass a row of a lazy list
@@ -350,11 +350,13 @@ final class OverlayUITests: XCTestCase {
         var previous: CGFloat?
         var measured: [String] = []
         for category in categories {
+            // Opened at launch on the page, scrolled to Grid Style (issue #157): the page is opened
+            // by tapping in the other tests of this file.
             let app = launch("manual", [
                 "-NopeSettings.overlays.showsGrid", "YES", "-NopeSettings.overlays.gridStyle", "fourByFour",
                 "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category,
-            ])
-            openOverlaySettings(app)
+            ] + NopeAppUITests.settingsPageArguments("settings.overlays", row: "settings.overlays.gridStyle"))
+            XCTAssertTrue(app.navigationBars["Viewfinder Overlays"].appears(timeout: 20), category)
             let title = app.staticTexts["Grid Style"]
             let popover = app.popovers.firstMatch
             let page: XCUIElement = popover.exists ? popover : app

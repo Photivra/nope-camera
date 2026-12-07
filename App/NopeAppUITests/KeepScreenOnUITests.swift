@@ -41,10 +41,12 @@ extension NopeAppUITests {
 
     @MainActor
     func testKeepScreenOnRow() throws {
-        for appearance in [XCUIDevice.Appearance.light, .dark] {
-            useAppearance(appearance)
+        // Light, then dark in the same run on iPhone (``inLightAndDark(navigationBar:_:_:)``).
+        try inLightAndDark(navigationBar: "Settings", {
             let app = launch("denied")
             openSettingsScreen(app)
+            return app
+        }) { app in
             let red = settingsElement(app, "settings.redViewfinder")
             let row = settingsElement(app, "settings.keepScreenOn")
             XCTAssertTrue(row.exists, "Keep Screen On is in Settings")
@@ -58,9 +60,7 @@ extension NopeAppUITests {
             }
             XCTAssertEqual(row.switches.firstMatch.value as? String, "0", "off by default")
             try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
-            app.terminate()
         }
-        useAppearance(.light)
         let night = launch("denied", extraArguments: Self.nightModeOn)
         openSettingsScreen(night)
         let row = settingsElement(night, "settings.keepScreenOn")
@@ -93,7 +93,7 @@ extension NopeAppUITests {
         let app = launch("allow", extraArguments: Self.slowKeepScreenOnTimes)
         continuePastFirstRun(app)
         let cover = brightenScreen(app)
-        XCTAssertTrue(cover.waitForExistence(timeout: 40), "the screen didn't dim")
+        XCTAssertTrue(cover.appears(timeout: 40), "the screen didn't dim")
         XCTAssertEqual(cover.value as? String, "Screen dimmed to save battery. Tap to brighten it.")
         try audit(app)
         // The first touch only brightens.
@@ -101,7 +101,7 @@ extension NopeAppUITests {
         XCTAssertTrue(cover.waitForNonExistence(timeout: 5))
         XCTAssertFalse(lastPhoto(app, says: "Saved", timeout: 1), "the touch took no photo")
         // It dims again after the same time without a touch.
-        XCTAssertTrue(cover.waitForExistence(timeout: 40), "the screen didn't dim again")
+        XCTAssertTrue(cover.appears(timeout: 40), "the screen didn't dim again")
         // A photo from a hardware shutter or Siri while dimmed is taken; the screen stays dimmed.
         cover.tap()
         XCTAssertTrue(cover.waitForNonExistence(timeout: 5))
@@ -114,7 +114,7 @@ extension NopeAppUITests {
         let app = launch("allow", extraArguments: Self.keepScreenOnTimes + Self.nightModeOn)
         continuePastFirstRun(app)
         let cover = brightenScreen(app)
-        XCTAssertTrue(cover.waitForExistence(timeout: 20), "the screen didn't dim")
+        XCTAssertTrue(cover.appears(timeout: 20), "the screen didn't dim")
         XCTAssertEqual(nonRedPixels(app, outside: app.otherElements["Viewfinder"].frame), 0, "the cover isn't red on black")
         try audit(app)
     }
@@ -123,7 +123,7 @@ extension NopeAppUITests {
     func testKeepScreenOffDoesNotDim() throws {
         let app = launch("allow", extraArguments: ["-NopeKeepScreenOnSeconds", "2,1,60", "-NopeSimulatedBrightness", "0.8"])
         continuePastFirstRun(app)
-        XCTAssertFalse(brightenScreen(app).waitForExistence(timeout: 8), "the screen dimmed with Keep Screen On off")
+        XCTAssertFalse(brightenScreen(app).appears(timeout: 8), "the screen dimmed with Keep Screen On off")
     }
 
     @MainActor
@@ -133,29 +133,29 @@ extension NopeAppUITests {
         openSettings(app)
         // Settings over the camera: not used, so nothing dims under it, for longer than the
         // 15 seconds after which the camera would dim.
-        XCTAssertFalse(brightenScreen(app).waitForExistence(timeout: 20), "the screen dimmed under Settings")
+        XCTAssertFalse(brightenScreen(app).appears(timeout: 20), "the screen dimmed under Settings")
         app.buttons["Done"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
         // Back on the camera, the count starts again: no cover at once, then after the time.
         XCTAssertFalse(brightenScreen(app).exists, "the screen dimmed at once after the sheet closed")
-        XCTAssertTrue(brightenScreen(app).waitForExistence(timeout: 40), "the screen didn't dim on the camera")
+        XCTAssertTrue(brightenScreen(app).appears(timeout: 40), "the screen didn't dim on the camera")
     }
 
     @MainActor
     func testKeepScreenOnNotUsedWhileBatteryLowShows() throws {
         let app = launch("noRAW", extraArguments: Self.keepScreenOnTimes + ["-NopeSimulatedDeviceStatus", "lowBattery"])
         let chip = app.buttons["Battery Low"]
-        XCTAssertTrue(chip.waitForExistence(timeout: 10))
+        XCTAssertTrue(chip.appears(timeout: 10))
         XCTAssertTrue(
             (chip.value as? String)?.contains("Charge the device soon to keep taking photos. Keep Screen On is not used now.") == true,
             chip.value as? String ?? "")
-        XCTAssertFalse(brightenScreen(app).waitForExistence(timeout: 8), "the screen dimmed while Battery Low shows")
+        XCTAssertFalse(brightenScreen(app).appears(timeout: 8), "the screen dimmed while Battery Low shows")
         try audit(app)
         app.terminate()
         // Low Power Mode has its own sentence, with the same addition.
         let lowPower = launch("noRAW", extraArguments: Self.keepScreenOnTimes + ["-NopeSimulatedDeviceStatus", "lowBatteryLowPower"])
         let lowPowerChip = lowPower.buttons["Battery Low"]
-        XCTAssertTrue(lowPowerChip.waitForExistence(timeout: 10))
+        XCTAssertTrue(lowPowerChip.appears(timeout: 10))
         XCTAssertTrue(
             (lowPowerChip.value as? String)?.contains("Low Power Mode is on. Keep Screen On is not used now.") == true,
             lowPowerChip.value as? String ?? "")
@@ -163,7 +163,7 @@ extension NopeAppUITests {
         // With the switch off, the warning says nothing about it.
         let off = launch("noRAW", extraArguments: ["-NopeSimulatedDeviceStatus", "lowBattery"])
         let offChip = off.buttons["Battery Low"]
-        XCTAssertTrue(offChip.waitForExistence(timeout: 10))
+        XCTAssertTrue(offChip.appears(timeout: 10))
         XCTAssertFalse((offChip.value as? String)?.contains("Keep Screen On") == true)
     }
 
@@ -173,7 +173,7 @@ extension NopeAppUITests {
         openSettingsScreen(app)
         for (index, word) in ["auto-lock", "awake", "Keep Screen On"].enumerated() {
             let field = app.searchFields.firstMatch
-            XCTAssertTrue(field.waitForExistence(timeout: 5))
+            XCTAssertTrue(field.appears(timeout: 5))
             field.tap()
             if index > 0 {
                 field.buttons.firstMatch.tap()
@@ -182,12 +182,12 @@ extension NopeAppUITests {
             }
             field.typeText(word + "\n")
             let result = app.buttons["settings.search.settings.keepScreenOn"]
-            XCTAssertTrue(result.waitForExistence(timeout: 5), "search for \"\(word)\" finds Keep Screen On")
+            XCTAssertTrue(result.appears(timeout: 5), "search for \"\(word)\" finds Keep Screen On")
             XCTAssertTrue(result.label.contains("Screen"), result.label)
         }
         app.buttons["settings.search.settings.keepScreenOn"].tap()
         let row = app.descendants(matching: .any).matching(identifier: "settings.keepScreenOn").firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.appears(timeout: 5))
         settle()
         XCTAssertTrue(row.isHittable, "choosing the result scrolls to the row")
     }
@@ -204,15 +204,15 @@ extension NopeAppUITests {
         savePreset(app, named: "Tripod")
         // Factory Defaults turns it off; the preset turns it on again.
         factoryDefaults(app).tap()
-        XCTAssertTrue(element(app, containing: "Factory Defaults applied.").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "Factory Defaults applied.").appears(timeout: 5))
         backOneScreen(app)
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         XCTAssertEqual(switchValue(settingsElement(app, "settings.keepScreenOn")), "0", "Factory Defaults turns it off")
         openPresetsRow(app)
         app.buttons["Tripod"].tap()
-        XCTAssertTrue(element(app, containing: "applied.").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "applied.").appears(timeout: 5))
         backOneScreen(app)
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         XCTAssertEqual(switchValue(settingsElement(app, "settings.keepScreenOn")), "1", "the preset turns it on")
     }
 
@@ -230,28 +230,29 @@ extension NopeAppUITests {
         let app = launch("allow", extraArguments: ["-NopeSimulatedBrightness", "0.05"])
         continuePastFirstRun(app)
         let shutter = app.buttons["Take Photo"]
-        XCTAssertTrue(shutter.waitForExistence(timeout: 20))
+        XCTAssertTrue(shutter.appears(timeout: 20))
         chooseDrive(app, "Interval")
         shutter.tap()
-        XCTAssertTrue(element(app, containing: "photos taken").waitForExistence(timeout: 20))
-        XCTAssertFalse(brightenScreen(app).waitForExistence(timeout: 8), "a dark screen was dimmed")
+        XCTAssertTrue(element(app, containing: "photos taken").appears(timeout: 20))
+        XCTAssertFalse(brightenScreen(app).appears(timeout: 8), "a dark screen was dimmed")
         app.terminate()
         let bright = launch("allow", extraArguments: ["-NopeSimulatedBrightness", "0.5"])
         continuePastFirstRun(bright)
         let brightShutter = bright.buttons["Take Photo"]
-        XCTAssertTrue(brightShutter.waitForExistence(timeout: 20))
+        XCTAssertTrue(brightShutter.appears(timeout: 20))
         chooseDrive(bright, "Interval")
         brightShutter.tap()
-        XCTAssertTrue(brightenScreen(bright).waitForExistence(timeout: 15), "the series didn't dim the screen")
+        XCTAssertTrue(brightenScreen(bright).appears(timeout: 15), "the series didn't dim the screen")
     }
 
     // MARK: - Dim After (issue #119)
 
-    /// Opens Settings and checks the Dim After row: right after Keep Screen On, 2 Minutes by
-    /// default, with its note and without the note for Never.
+    /// Checks the Dim After row of Settings, opened at launch on the row
+    /// (``dimAfterRowAtLaunch``): right after Keep Screen On, 2 Minutes by default, with its note
+    /// and without the note for Never.
     @MainActor @discardableResult
     func checkDimAfterRow(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
-        openSettingsScreen(app, file: file, line: line)
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 20), file: file, line: line)
         let keep = settingsElement(app, "settings.keepScreenOn")
         let row = settingsElement(app, "settings.dimAfter")
         XCTAssertTrue(row.exists, "Dim After is in Settings", file: file, line: line)
@@ -263,11 +264,16 @@ extension NopeAppUITests {
         return row
     }
 
+    /// The launch arguments that open Settings on its list at the Dim After row (issue #157). The
+    /// Dim After tests only need the row's state; the list and its Keep Screen On row beside Dim
+    /// After are opened by tapping in `testKeepScreenOnRow`.
+    static let dimAfterRowAtLaunch = settingsPageArguments("settings", row: "settings.dimAfter")
+
     @MainActor
     func testDimAfterRow() throws {
-        for appearance in [XCUIDevice.Appearance.light, .dark] {
-            useAppearance(appearance)
-            let app = launch("denied")
+        // Light, then dark in the same run on iPhone (``inLightAndDark(navigationBar:_:_:)``). The
+        // checks end on 2 Minutes, the default, as they start.
+        try inLightAndDark(navigationBar: "Settings", { launch("denied", extraArguments: Self.dimAfterRowAtLaunch) }) { app in
             let row = checkDimAfterRow(app)
             XCTAssertTrue(self.row(row, shows: "2 Minutes"), "2 Minutes by default: \(row.debugDescription)")
             XCTAssertFalse(self.row(row, shows: "Never uses more battery"), "no Never note by default")
@@ -283,11 +289,9 @@ extension NopeAppUITests {
                     try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
                 }
             }
-            app.terminate()
         }
-        useAppearance(.light)
         // Night mode: red on black, with the Never note.
-        let night = launch("denied", extraArguments: Self.nightModeOn + ["-NopeSettings.dimAfter", "never"])
+        let night = launch("denied", extraArguments: Self.nightModeOn + ["-NopeSettings.dimAfter", "never"] + Self.dimAfterRowAtLaunch)
         let row = checkDimAfterRow(night)
         XCTAssertTrue(self.row(row, shows: dimAfterNeverNote), row.debugDescription)
         XCTAssertEqual(nonRedPixels(night, outside: .zero), 0)
@@ -297,8 +301,8 @@ extension NopeAppUITests {
     @MainActor
     func testDimAfterRowAtTheLargestTextSizeAndRightToLeft() throws {
         for arguments in [Self.largestTextSize, Self.rightToLeft] {
-            let app = launch("denied", extraArguments: arguments + ["-NopeSettings.dimAfter", "never"])
-            openSettingsScreen(app)
+            let app = launch("denied", extraArguments: arguments + ["-NopeSettings.dimAfter", "never"] + Self.dimAfterRowAtLaunch)
+            XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 20))
             // Dragged wholly into view, so no row is left cut at the list's edge for the audit.
             let row = settingsElement(app, "settings.dimAfter")
             for _ in 0..<30 where !(row.exists && row.isHittable) { app.swipeUp() }
@@ -335,7 +339,7 @@ extension NopeAppUITests {
     func testDimAfterNeverDoesNotDim() throws {
         let app = launch("allow", extraArguments: Self.keepScreenOnTimes + ["-NopeSettings.dimAfter", "never"])
         continuePastFirstRun(app)
-        XCTAssertFalse(brightenScreen(app).waitForExistence(timeout: 10), "the screen dimmed with Never")
+        XCTAssertFalse(brightenScreen(app).appears(timeout: 10), "the screen dimmed with Never")
         // Low Power Mode and heat still dim with Never: `KeepScreenOnTests` (the Simulator has
         // neither) and the device check in docs/TESTING.md.
     }
@@ -346,7 +350,7 @@ extension NopeAppUITests {
         openSettingsScreen(app)
         for (index, word) in ["dim", "brightness", "never", "Dim After"].enumerated() {
             let field = app.searchFields.firstMatch
-            XCTAssertTrue(field.waitForExistence(timeout: 5))
+            XCTAssertTrue(field.appears(timeout: 5))
             field.tap()
             if index > 0 {
                 field.buttons.firstMatch.tap()
@@ -354,13 +358,13 @@ extension NopeAppUITests {
             }
             field.typeText(word + "\n")
             let result = app.buttons["settings.search.settings.dimAfter"]
-            XCTAssertTrue(result.waitForExistence(timeout: 5), "search for \"\(word)\" finds Dim After")
+            XCTAssertTrue(result.appears(timeout: 5), "search for \"\(word)\" finds Dim After")
             XCTAssertTrue(result.label.contains("Screen"), result.label)
         }
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
         app.buttons["settings.search.settings.dimAfter"].tap()
         let row = app.descendants(matching: .any).matching(identifier: "settings.dimAfter").firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.appears(timeout: 5))
         settle()
         XCTAssertTrue(row.isHittable, "choosing the result scrolls to the row")
     }

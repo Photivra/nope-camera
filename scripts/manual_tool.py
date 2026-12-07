@@ -69,6 +69,10 @@ TEXT_BYTES_MAX = 250 * 1024
 PICTURE_BYTES_MAX = 60 * 1024
 PICTURES_BYTES_MAX = 2 * 1024 * 1024
 PICTURES_MAX = 50
+# The picture tests (design, 11.2 and 20.5): one test for each entry of shots.json, named
+# testManualShot plus the picture's name in camel case, in the file for its device.
+SHOT_TESTS = {"watch": "App/NopeWatchUITests/ManualShotsWatchUITests.swift"}
+SHOT_TESTS_DEFAULT = "App/NopeAppUITests/ManualShotsUITests.swift"
 
 # Words that mark a statement about processing, tracking, the network, signing or what a file
 # holds (design, 8.3). Each is matched at the start of a word, also after "un", so "signed",
@@ -1268,13 +1272,35 @@ def check_shots(ctx):
                 if name in used:
                     report.error(topic["path"], f"shot:{name} is also used in {used[name]}; each picture is in one place")
                 used[name] = topic["path"]
+    test_sources = {}
     for name, shot in shots.items():
         if not ID_RE.match(name):
             report.error("manual/shots.json", f"picture name {name!r} is lowercase words with hyphens")
         if not isinstance(shot, dict) or shot.get("device") not in devices or not shot.get("state") or not shot.get("crop"):
             report.error("manual/shots.json", f"picture {name!r} needs a device of \"devices\", its state and its crop")
+            continue
+        # The rules of design 20.5: what the step names is in the picture (`shows`), and a crop
+        # taller than 45% of the screen says why (`whole`).
+        shows = shot.get("shows")
+        if not (isinstance(shows, list) and shows and all(isinstance(s, str) and s.strip() for s in shows)):
+            report.error("manual/shots.json", f"picture {name!r} needs \"shows\": the identifiers of the controls its step names")
+        if "whole" in shot and not (isinstance(shot["whole"], str) and shot["whole"].strip()):
+            report.error("manual/shots.json", f"picture {name!r}: \"whole\" is the reason in words that the crop is the screen or most of it")
+        unknown = sorted(set(shot) - {"device", "state", "crop", "topic", "shows", "whole"})
+        if unknown:
+            report.error("manual/shots.json", f"picture {name!r} has unknown key(s) {', '.join(unknown)}")
+        source = SHOT_TESTS.get(shot["device"], SHOT_TESTS_DEFAULT)
+        if source not in test_sources:
+            test_sources[source] = read_text(ctx.root, source) if os.path.exists(os.path.join(ctx.root, source)) else ""
+        test = "testManualShot" + "".join(part.capitalize() for part in name.split("-"))
+        if not re.search(r"\bfunc\s+" + re.escape(test) + r"\s*\(", test_sources[source]):
+            report.error("manual/shots.json", f"picture {name!r} has no test {test} in {source}")
         if name not in used:
-            report.error("manual/shots.json", f"picture {name!r} is used by no topic")
+            # MW writes a picture's step after MP lists it (design, 20.5); only a release needs each one used.
+            if ctx.release:
+                report.error("manual/shots.json", f"picture {name!r} is used by no topic")
+            else:
+                report.note("manual/shots.json", f"picture {name!r} is used by no topic yet")
     # The captured files (design, 11.3).
     manifest_shots = ctx.manifest.get("shots", {})
     if not isinstance(manifest_shots, dict) or not all(isinstance(e, dict) for e in manifest_shots.values()):

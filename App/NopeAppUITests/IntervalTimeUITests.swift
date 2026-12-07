@@ -10,10 +10,10 @@ extension NopeAppUITests {
     @MainActor
     private func chooseInPicker(_ app: XCUIApplication, _ picker: String, _ option: String) {
         let row = formRow(app, picker)
-        XCTAssertTrue(row.waitForExistence(timeout: 5), picker)
+        XCTAssertTrue(row.appears(timeout: 5), picker)
         row.tap()
         let item = app.buttons.matching(NSPredicate(format: "label == %@", option)).firstMatch
-        XCTAssertTrue(item.waitForExistence(timeout: 5), "\(picker): \(option)")
+        XCTAssertTrue(item.appears(timeout: 5), "\(picker): \(option)")
         item.tap()
         XCTAssertTrue(item.waitForNonExistence(timeout: 5), "the menu or page closes")
     }
@@ -33,9 +33,9 @@ extension NopeAppUITests {
     private func openTimedIntervalSettings(_ app: XCUIApplication) {
         chooseDrive(app, "Interval Shooting")
         // Start may be below the window at the largest text size (issue #213's rows).
-        XCTAssertTrue(app.navigationBars["Interval Shooting"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Interval Shooting"].appears(timeout: 10))
         chooseInPicker(app, "Stop After", "Time")
-        XCTAssertTrue(formRow(app, "Hours").waitForExistence(timeout: 5))
+        XCTAssertTrue(formRow(app, "Hours").appears(timeout: 5))
     }
 
     /// Audits Interval Settings with Stop After: Time without the Dynamic Type check. At the
@@ -64,7 +64,7 @@ extension NopeAppUITests {
     @MainActor
     private func brightenTimedSeries(_ app: XCUIApplication) {
         let brighten = app.buttons["Brighten Screen"]
-        if brighten.waitForExistence(timeout: 3) {
+        if brighten.appears(timeout: 3) {
             brighten.tap()
             _ = brighten.waitForNonExistence(timeout: 3)
         }
@@ -77,7 +77,7 @@ extension NopeAppUITests {
         let app = launch("noRAW")
         openTimedIntervalSettings(app)
         // One hour by default, ten seconds apart.
-        XCTAssertTrue(element(app, containing: "At most 360").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "At most 360").appears(timeout: 5))
         XCTAssertTrue(element(app, containing: "The time keeps running while the series is paused").exists)
         XCTAssertTrue(app.buttons["Start"].isEnabled)
         try auditTimedIntervalSettings(app)
@@ -85,34 +85,34 @@ extension NopeAppUITests {
         // An interval as long as the time: Start is disabled and the sheet says why.
         chooseInPicker(app, "Interval", "1 hr")
         let reason = element(app, containing: "Choose an interval shorter than the time.")
-        XCTAssertTrue(reason.waitForExistence(timeout: 5))
+        XCTAssertTrue(reason.appears(timeout: 5))
         XCTAssertFalse(app.buttons["Start"].isEnabled)
         XCTAssertFalse(element(app, containing: "At most").exists)
         try auditTimedIntervalSettings(app)
 
         // Two hours: two photos at most, and Start again.
         chooseInPicker(app, "Hours", "2")
-        XCTAssertTrue(element(app, containing: "At most 2").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "At most 2").appears(timeout: 5))
         XCTAssertTrue(app.buttons["Start"].isEnabled)
         XCTAssertFalse(reason.exists)
 
         // Back to a number of photos: the count is as it was, and the time rows go.
         chooseInPicker(app, "Stop After", "Number of Photos")
-        XCTAssertTrue(formRow(app, "Photos").waitForExistence(timeout: 5))
+        XCTAssertTrue(formRow(app, "Photos").appears(timeout: 5))
         XCTAssertFalse(formRow(app, "Hours").exists)
         chooseInPicker(app, "Stop After", "Time")
         closeIntervalSettings(app)
         let card = app.buttons["Interval Settings"]
-        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertTrue(card.appears(timeout: 5))
         XCTAssertEqual(card.value as? String, "Every 1 hour, for 2 hours")
         try audit(app)
 
         // The card says why the shutter can't start a series whose interval is too long.
         card.tap()
-        XCTAssertTrue(app.buttons["Start"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Start"].appears(timeout: 5))
         chooseInPicker(app, "Hours", "1")
         closeIntervalSettings(app)
-        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertTrue(card.appears(timeout: 5))
         XCTAssertEqual(card.value as? String, "Every 1 hour, for 1 hour, Choose an interval shorter than the time.")
         XCTAssertFalse(app.buttons["Take Photo"].isEnabled)
         try audit(app)
@@ -126,24 +126,24 @@ extension NopeAppUITests {
         openTimedIntervalSettings(app)
         closeIntervalSettings(app)
         let card = app.buttons["Interval Settings"]
-        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertTrue(card.appears(timeout: 5))
         XCTAssertEqual(card.value as? String, "Every 10 seconds, for 1 hour")
         app.buttons["Take Photo"].tap()
         let progress = element(app, containing: "photo")
-        XCTAssertTrue(element(app, containing: "taken · ").waitForExistence(timeout: 20))
+        XCTAssertTrue(element(app, containing: "taken · ").appears(timeout: 20))
         brightenTimedSeries(app)
         // VoiceOver reads the units in full: "1 photo taken · 1 hour left" or "... 59 minutes left".
         let spoken = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label MATCHES %@", ".*photos? taken · .*(hour|minute).* left.*")).firstMatch
-        XCTAssertTrue(spoken.waitForExistence(timeout: 5), progress.label)
-        XCTAssertTrue(element(app, containing: "Next photo in").waitForExistence(timeout: 15))
+        XCTAssertTrue(spoken.appears(timeout: 5), progress.label)
+        XCTAssertTrue(element(app, containing: "Next photo in").appears(timeout: 15))
         XCTAssertFalse(element(app, containing: " of 10 photos").exists, "no count of a set number")
         try audit(app)
         let stop = app.buttons["Stop"]
         XCTAssertTrue(stop.exists)
         stop.tap()
         XCTAssertTrue(element(app, containing: "taken · ").waitForNonExistence(timeout: 5))
-        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertTrue(card.appears(timeout: 5))
     }
 
     /// The sheet and the running card at the largest text size, right to left and in night mode.
@@ -159,20 +159,20 @@ extension NopeAppUITests {
                 for _ in 0..<4 where !estimate.exists || !estimate.isHittable {
                     app.collectionViews.firstMatch.swipeUp()
                 }
-                XCTAssertTrue(estimate.waitForExistence(timeout: 5))
+                XCTAssertTrue(estimate.appears(timeout: 5))
                 try audit(app, afterScrolling: true)
             } else {
-                XCTAssertTrue(element(app, containing: "At most 360").waitForExistence(timeout: 5))
+                XCTAssertTrue(element(app, containing: "At most 360").appears(timeout: 5))
                 try auditTimedIntervalSettings(app)
             }
             closeIntervalSettings(app)
-            XCTAssertTrue(app.buttons["Interval Settings"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.buttons["Interval Settings"].appears(timeout: 5))
             app.buttons["Take Photo"].tap()
             let text = element(app, containing: "taken · ")
-            XCTAssertTrue(text.waitForExistence(timeout: 20))
+            XCTAssertTrue(text.appears(timeout: 20))
             brightenTimedSeries(app)
             let stop = app.buttons["Stop"]
-            XCTAssertTrue(stop.waitForExistence(timeout: 5))
+            XCTAssertTrue(stop.appears(timeout: 5))
             if arguments == Self.largestTextSize {
                 // Without the contrast check: during a series the camera screen dims again after
                 // a while (SeriesScreenKeeper), and the scrolled camera's own "Off" (Manual

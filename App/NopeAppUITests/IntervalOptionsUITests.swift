@@ -36,7 +36,7 @@ extension NopeAppUITests {
     ///   - style: The text style the app sets it in.
     ///   - category: The text size the app runs at.
     @MainActor
-    private func assertHoldsItsWholeText(
+    func assertHoldsItsWholeText(
         _ element: XCUIElement, _ text: String, style: UIFont.TextStyle, category: UIContentSizeCategory,
         in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
     ) {
@@ -87,7 +87,7 @@ extension NopeAppUITests {
     func testIntervalOptionsRowsAndEstimate() throws {
         let app = launch("manual")
         chooseDrive(app, "Interval Shooting")
-        XCTAssertTrue(app.buttons["Start"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Start"].appears(timeout: 10))
         let delay = intervalRow(app, "IntervalStartDelay")
         XCTAssertTrue(delay.exists)
         XCTAssertTrue(delay.label.hasPrefix("Start Delay"), delay.label)
@@ -118,7 +118,7 @@ extension NopeAppUITests {
         flipSwitch(shows)
         XCTAssertTrue(app.descendants(matching: .any)["IntervalEstimate"].waitForNonExistence(timeout: 5))
         flipSwitch(intervalRow(app, "IntervalShowsEstimate"))
-        XCTAssertTrue(app.descendants(matching: .any)["IntervalEstimate"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["IntervalEstimate"].appears(timeout: 5))
     }
 
     /// With a start delay of 10 seconds, the shutter counts down on the Interval card ("Photo in"
@@ -127,21 +127,21 @@ extension NopeAppUITests {
     func testIntervalStartDelayCountsDownBeforeTheFirstPhoto() throws {
         let app = launch("noRAW")
         chooseDrive(app, "Interval Shooting")
-        XCTAssertTrue(app.buttons["Start"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Start"].appears(timeout: 10))
         intervalRow(app, "IntervalStartDelay").tap()
         let ten = app.buttons["10 seconds"].firstMatch
-        XCTAssertTrue(ten.waitForExistence(timeout: 5))
+        XCTAssertTrue(ten.appears(timeout: 5))
         ten.tap()
         let delay = intervalRow(app, "IntervalStartDelay")
-        XCTAssertTrue(delay.waitForExistence(timeout: 5))
+        XCTAssertTrue(delay.appears(timeout: 5))
         XCTAssertEqual(delay.value as? String, "10 seconds", "the delay is chosen")
         closeIntervalOptions(app)
 
         app.buttons["Take Photo"].tap()
         // The series dims the screen; its cover hides the card until it is brightened.
         let brighten = app.buttons["Brighten Screen"]
-        if brighten.waitForExistence(timeout: 3) { brighten.tap() }
-        XCTAssertTrue(element(app, containing: "Photo in").waitForExistence(timeout: 5), "the start delay counts down")
+        if brighten.appears(timeout: 3) { brighten.tap() }
+        XCTAssertTrue(element(app, containing: "Photo in").appears(timeout: 5), "the start delay counts down")
         let stop = app.buttons["Stop"]
         XCTAssertTrue(stop.exists)
         XCTAssertFalse(element(app, containing: "photos taken").exists, "no photo before the count ends")
@@ -176,7 +176,7 @@ extension NopeAppUITests {
         for arguments in [Self.largestTextSize, Self.nightModeOn, Self.rightToLeft] {
             let app = launch("manual", extraArguments: arguments)
             chooseDrive(app, "Interval Shooting")
-            XCTAssertTrue(app.navigationBars["Interval Shooting"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.navigationBars["Interval Shooting"].appears(timeout: 10))
             settle()
             let largest = arguments == Self.largestTextSize
             if largest {

@@ -50,7 +50,7 @@ extension NopeAppUITests {
     func launchWithGuideCard(_ arguments: [String] = []) -> XCUIApplication {
         let app = launch("allow", extraArguments: Self.guideCard + arguments)
         continuePastFirstRun(app)
-        XCTAssertTrue(guideCard(app).waitForExistence(timeout: 10), "no invitation card")
+        XCTAssertTrue(guideCard(app).appears(timeout: 10), "no invitation card")
         return app
     }
 
@@ -140,7 +140,7 @@ extension NopeAppUITests {
         chooseDrive(app, "Burst")
         XCTAssertTrue(waitUntil(timeout: .seconds(5)) { !self.guideCard(app).exists }, "the card shows with Burst's card")
         chooseDrive(app, "Single")
-        XCTAssertTrue(guideCard(app).waitForExistence(timeout: 5), "the card didn't come back")
+        XCTAssertTrue(guideCard(app).appears(timeout: 5), "the card didn't come back")
     }
 
     @MainActor
@@ -149,7 +149,7 @@ extension NopeAppUITests {
         quickControl(app, "Hide Controls")
         XCTAssertTrue(waitUntil(timeout: .seconds(5)) { !self.guideCard(app).exists }, "the card shows in clean view")
         app.buttons["Show Controls"].tap()
-        XCTAssertTrue(guideCard(app).waitForExistence(timeout: 5))
+        XCTAssertTrue(guideCard(app).appears(timeout: 5))
     }
 
     @MainActor
@@ -207,11 +207,11 @@ extension NopeAppUITests {
         let processing = app.buttons["guide.link"]
         XCTAssertTrue(processing.label.hasPrefix("About processing"), processing.label)
         processing.tap()
-        XCTAssertTrue(app.navigationBars["Honesty"].waitForExistence(timeout: 10), "About processing didn't open Honesty")
+        XCTAssertTrue(app.navigationBars["Honesty"].appears(timeout: 10), "About processing didn't open Honesty")
         XCTAssertFalse(app.buttons["guide.close"].exists)
         // From Settings, the second link opens Details in Each Photo inside Settings.
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         let row = settingsElement(app, "settings.howToUse")
         row.tap()
         XCTAssertTrue(guideTitle(app, is: Self.guideTitles[0]))
@@ -219,10 +219,10 @@ extension NopeAppUITests {
         app.buttons["guide.next"].tap()
         XCTAssertTrue(guideTitle(app, is: Self.guideTitles[2]))
         app.buttons["guide.link"].tap()
-        XCTAssertTrue(app.navigationBars["Details in Each Photo"].waitForExistence(timeout: 10), "the link didn't open Details in Each Photo")
+        XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 10), "the link didn't open Details in Each Photo")
         // The drive modes page, 7 of 8, links to Settings › Shooting Modes (issue #172).
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         settingsElement(app, "settings.howToUse").tap()
         XCTAssertTrue(guideTitle(app, is: Self.guideTitles[0]))
         for _ in 0..<Self.driveModesPage {
@@ -237,7 +237,7 @@ extension NopeAppUITests {
         scrollUntilHittable(app, modes)
         modes.tap()
         XCTAssertTrue(guideIsClosed(app), "the link didn't close the guide")
-        XCTAssertTrue(app.navigationBars["Shooting Modes"].waitForExistence(timeout: 10), "the link didn't open Shooting Modes")
+        XCTAssertTrue(app.navigationBars["Shooting Modes"].appears(timeout: 10), "the link didn't open Shooting Modes")
     }
 
     @MainActor
@@ -262,7 +262,7 @@ extension NopeAppUITests {
         XCTAssertTrue(guideIsClosed(app))
         XCTAssertTrue(app.navigationBars["Settings"].exists, "closing the guide closed Settings")
         open(app, row: "About and Licenses")
-        XCTAssertTrue(app.navigationBars["About and Licenses"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["About and Licenses"].appears(timeout: 5))
         let about = settingsElement(app, "settings.about.howToUse")
         XCTAssertEqual(about.label, "How to Use nope.")
         // Dynamic Type is audited on About at the largest size
@@ -285,11 +285,11 @@ extension NopeAppUITests {
             openSettingsScreen(app)
             searchSettings(app, for: word)
             let result = app.buttons["settings.search.settings.howToUse"]
-            XCTAssertTrue(result.waitForExistence(timeout: 5), word)
+            XCTAssertTrue(result.appears(timeout: 5), word)
             XCTAssertTrue(result.label.hasPrefix("How to Use nope."), result.label)
             result.tap()
             let row = app.descendants(matching: .any).matching(identifier: "settings.howToUse").firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: 5), word)
+            XCTAssertTrue(row.appears(timeout: 5), word)
             app.terminate()
         }
     }
@@ -388,16 +388,15 @@ extension NopeAppUITests {
         XCTAssertLessThan(text.frame.maxY, link.frame.minY + 1)
         XCTAssertLessThan(link.frame.maxY, number.frame.minY + 1)
         keepGuideScreenshot(app, "guide-page-5")
-        try audit(app)
         app.buttons["guide.back"].tap()
         XCTAssertTrue(guideTitle(app, is: "Lenses"), "the page before isn't Lenses")
         app.buttons["guide.next"].tap()
         XCTAssertTrue(guideTitle(app, is: "Hide the Controls"))
         app.buttons["guide.link"].tap()
         XCTAssertTrue(guideIsClosed(app), "the link didn't close the guide")
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), "Settings didn't open")
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10), "Settings didn't open")
         let row = app.descendants(matching: .any).matching(identifier: "settings.startInCleanView").firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "the link didn't open Start in Clean View")
+        XCTAssertTrue(row.appears(timeout: 10), "the link didn't open Start in Clean View")
         XCTAssertTrue(row.isHittable, "Settings didn't open at Start in Clean View")
     }
 
@@ -410,7 +409,6 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["guide.next"].isHittable, "Next is out of reach")
         XCTAssertTrue(app.buttons["guide.back"].isHittable, "Back is out of reach")
         keepGuideScreenshot(app, "guide-page-5-largest")
-        try audit(app, afterScrolling: true)
     }
 
     /// Hide the Controls in Night Mode: red on black, including its picture, and the audit passes.

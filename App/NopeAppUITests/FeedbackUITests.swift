@@ -106,7 +106,7 @@ extension NopeAppUITests {
         let app = openAbout(Self.mailFailsThenOpens)
         tapSendFeedback(app)
         let address = app.descendants(matching: .any).matching(identifier: Self.feedbackAddress).firstMatch
-        XCTAssertTrue(address.waitForExistence(timeout: 5))
+        XCTAssertTrue(address.appears(timeout: 5))
         // One element, text, not a button: "Email address", with the address as its value, as
         // the source code row reads.
         XCTAssertEqual(address.label, "Email address")
@@ -115,7 +115,7 @@ extension NopeAppUITests {
         // The footer is below the address: the row after it is scrolled into view, so the
         // footer is laid out and the whole address is above the screen's bottom edge.
         settingsElement(app, Self.reportProblemRow)
-        XCTAssertTrue(element(app, containing: Self.mailDidNotOpen).waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: Self.mailDidNotOpen).appears(timeout: 5))
         // String 141 replaces the first paragraph; the second stays.
         XCTAssertFalse(element(app, containing: sendFeedbackFooter).exists)
         XCTAssertTrue(element(app, containing: Self.mailHandlingFooter).exists)
@@ -153,12 +153,12 @@ extension NopeAppUITests {
         let app = openAbout(Self.mailFails)
         tapSendFeedback(app)
         let address = app.descendants(matching: .any).matching(identifier: Self.feedbackAddress).firstMatch
-        XCTAssertTrue(address.waitForExistence(timeout: 5))
+        XCTAssertTrue(address.appears(timeout: 5))
         // Back to Settings, and About again.
         app.navigationBars["About and Licenses"].buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         open(app, row: "About and Licenses")
-        XCTAssertTrue(app.navigationBars["About and Licenses"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["About and Licenses"].appears(timeout: 5))
         XCTAssertTrue(settingsElement(app, Self.sendFeedbackRow).exists)
         XCTAssertFalse(address.exists)
         XCTAssertFalse(element(app, containing: Self.mailDidNotOpen).exists)
@@ -172,7 +172,7 @@ extension NopeAppUITests {
         let app = openAbout(Self.mailFails)
         tapSendFeedback(app)
         let address = app.descendants(matching: .any).matching(identifier: Self.feedbackAddress).firstMatch
-        XCTAssertTrue(address.waitForExistence(timeout: 5))
+        XCTAssertTrue(address.appears(timeout: 5))
         // The license page, and back.
         let license = settingsElement(app, "settings.about.license")
         XCTAssertTrue(license.exists)
@@ -181,7 +181,7 @@ extension NopeAppUITests {
         waitUntil(timeout: .seconds(5)) { !about.exists }
         XCTAssertFalse(about.exists, "the license page didn't open")
         app.navigationBars.firstMatch.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(about.waitForExistence(timeout: 5))
+        XCTAssertTrue(about.appears(timeout: 5))
         XCTAssertTrue(settingsElement(app, Self.feedbackAddress).exists, "the address went when a page opened from About")
         settingsElement(app, Self.reportProblemRow)
         XCTAssertTrue(element(app, containing: Self.mailDidNotOpen).exists)
@@ -203,7 +203,7 @@ extension NopeAppUITests {
         // With the address and string 141.
         tapSendFeedback(app)
         let address = app.descendants(matching: .any).matching(identifier: Self.feedbackAddress).firstMatch
-        XCTAssertTrue(address.waitForExistence(timeout: 5))
+        XCTAssertTrue(address.appears(timeout: 5))
         scrollSettings(app, to: address)
         XCTAssertTrue(element(app, containing: Self.mailDidNotOpen).exists)
         try audit(app, afterScrolling: true, checksContrast: !isPad)
@@ -223,7 +223,7 @@ extension NopeAppUITests {
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
         tapSendFeedback(app)
         let address = app.descendants(matching: .any).matching(identifier: Self.feedbackAddress).firstMatch
-        XCTAssertTrue(address.waitForExistence(timeout: 5))
+        XCTAssertTrue(address.appears(timeout: 5))
         // The value is the address as written, character for character, right to left too.
         XCTAssertEqual(address.value as? String, Self.feedbackAddressText)
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
@@ -234,7 +234,7 @@ extension NopeAppUITests {
         let app = openAbout(Self.mailFails + Self.nightModeOn)
         tapSendFeedback(app)
         let address = app.descendants(matching: .any).matching(identifier: Self.feedbackAddress).firstMatch
-        XCTAssertTrue(address.waitForExistence(timeout: 5))
+        XCTAssertTrue(address.appears(timeout: 5))
         settingsElement(app, Self.reportProblemRow)
         settle()
         // The back button is the system's glass, outside Night Mode's reach on every pushed
@@ -267,13 +267,13 @@ extension NopeAppUITests {
                 let clear = app.searchFields.firstMatch.buttons["Clear text"]
                 if clear.exists { clear.tap() }
                 searchSettings(app, for: word)
-                XCTAssertTrue(app.buttons["settings.search." + row].waitForExistence(timeout: 5), "\(word) finds \(row)")
+                XCTAssertTrue(app.buttons["settings.search." + row].appears(timeout: 5), "\(word) finds \(row)")
             }
         }
         app.buttons["settings.search." + Self.reportProblemRow].tap()
-        XCTAssertTrue(app.navigationBars["About and Licenses"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["About and Licenses"].appears(timeout: 5))
         let found = app.descendants(matching: .any).matching(identifier: Self.reportProblemRow).firstMatch
-        XCTAssertTrue(found.waitForExistence(timeout: 5))
+        XCTAssertTrue(found.appears(timeout: 5))
         settle()
         XCTAssertTrue(found.isHittable, "About is scrolled to the row")
     }

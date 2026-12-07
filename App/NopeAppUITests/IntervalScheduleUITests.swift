@@ -14,16 +14,16 @@ extension NopeAppUITests {
     func testIntervalSettingsSayEachPhotoStartsOneIntervalAfterTheLast() throws {
         for arguments in [[], Self.largestTextSize, Self.rightToLeft, Self.nightModeOn] {
             let app = launch("noRAW", extraArguments: arguments)
-            XCTAssertTrue(app.otherElements["Viewfinder"].waitForExistence(timeout: 20))
+            XCTAssertTrue(app.otherElements["Viewfinder"].appears(timeout: 20))
             let viewfinder = app.otherElements["Viewfinder"].frame
             chooseDrive(app, "Interval Shooting")
             // Start may be below the window at the largest text size (issue #213's rows).
-            XCTAssertTrue(app.navigationBars["Interval Shooting"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.navigationBars["Interval Shooting"].appears(timeout: 10))
             let sentence = app.staticTexts["IntervalSchedule"]
             for _ in 0..<6 where !sentence.exists || !sentence.isHittable {
                 app.collectionViews.firstMatch.swipeUp()
             }
-            XCTAssertTrue(sentence.waitForExistence(timeout: 5))
+            XCTAssertTrue(sentence.appears(timeout: 5))
             XCTAssertEqual(sentence.label, "Takes 10 photos, starting one every 10 seconds.")
             if arguments == Self.largestTextSize {
                 try audit(app, afterScrolling: true)

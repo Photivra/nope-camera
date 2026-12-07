@@ -27,7 +27,7 @@ extension NopeAppUITests {
         let app = launch("denied", extraArguments: arguments)
         openSettings(app)
         open(app, row: "About and Licenses")
-        XCTAssertTrue(app.navigationBars["About and Licenses"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["About and Licenses"].appears(timeout: 5))
         return app
     }
 
@@ -48,7 +48,7 @@ extension NopeAppUITests {
         // Search doesn't list a row that isn't there.
         app.navigationBars.buttons.element(boundBy: 0).tap()
         searchSettings(app, for: "review")
-        XCTAssertFalse(app.buttons["settings.search." + Self.rateOrReviewRow].waitForExistence(timeout: 2))
+        XCTAssertFalse(app.buttons["settings.search." + Self.rateOrReviewRow].appears(timeout: 2))
     }
 
     @MainActor
@@ -78,11 +78,11 @@ extension NopeAppUITests {
             openSettingsScreen(app)
             searchSettings(app, for: word)
             let result = app.buttons["settings.search." + Self.rateOrReviewRow]
-            XCTAssertTrue(result.waitForExistence(timeout: 5), word)
+            XCTAssertTrue(result.appears(timeout: 5), word)
             result.tap()
-            XCTAssertTrue(app.navigationBars["About and Licenses"].waitForExistence(timeout: 5), word)
+            XCTAssertTrue(app.navigationBars["About and Licenses"].appears(timeout: 5), word)
             let row = app.descendants(matching: .any).matching(identifier: Self.rateOrReviewRow).firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: 5), word)
+            XCTAssertTrue(row.appears(timeout: 5), word)
         }
     }
 

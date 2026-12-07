@@ -18,7 +18,7 @@ extension NopeAppUITests {
     @MainActor
     private func auditLiveActivityGallery(_ app: XCUIApplication, checksDynamicType: Bool = true) throws {
         XCTAssertTrue(
-            element(app, containing: "Paused: 42 of 120 photos taken. Open nope. to continue.").waitForExistence(timeout: 15))
+            element(app, containing: "Paused: 42 of 120 photos taken. Open nope. to continue.").appears(timeout: 15))
         XCTAssertTrue(app.buttons["Stop"].firstMatch.exists, "Stop is offered while an interval series runs or is paused")
         try audit(app, checksDynamicType: checksDynamicType)
         let last = element(app, containing: "A photo wasn't saved. Open nope. for details.")
@@ -36,7 +36,7 @@ extension NopeAppUITests {
     @MainActor
     func testLiveActivityLayoutsPassAccessibilityAudits() throws {
         let app = launchLiveActivityGallery()
-        XCTAssertTrue(element(app, containing: "Photo in").waitForExistence(timeout: 15))
+        XCTAssertTrue(element(app, containing: "Photo in").appears(timeout: 15))
         XCTAssertTrue(element(app, containing: "Frame 5 of 20").exists)
         try auditLiveActivityGallery(app)
         app.terminate()
@@ -234,7 +234,7 @@ extension NopeAppUITests {
     @MainActor
     func testOutOfDateLiveActivityLayoutsPassAccessibilityAudits() throws {
         let app = launchLiveActivityGallery()
-        XCTAssertTrue(element(app, containing: "Photo in").waitForExistence(timeout: 15))
+        XCTAssertTrue(element(app, containing: "Photo in").appears(timeout: 15))
         try checkNoProgressBarOutOfDate(app)
         app.terminate()
         let fresh = launchLiveActivityGallery()
@@ -256,7 +256,7 @@ extension NopeAppUITests {
     @MainActor
     func testLiveActivitySwitchIsOffByDefaultAndTurnsOn() throws {
         let app = launch("photosDenied")
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         openSettings(app)
         let toggle = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Live Activity")).firstMatch
         // Short drags inside the list, below the navigation bar: full-window swipes fling the
@@ -278,7 +278,7 @@ extension NopeAppUITests {
     @MainActor
     func testLiveActivitySwitchAtTheLargestTextSize() throws {
         let app = launch("photosDenied", extraArguments: Self.largestTextSize)
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         openSettings(app)
         let toggle = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Live Activity")).firstMatch
         // The switch itself in view below the navigation bar: the row can be taller than the

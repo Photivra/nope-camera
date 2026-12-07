@@ -60,7 +60,7 @@ extension NopeAppUITests {
     @MainActor
     func testUpLevelIsRedInNightMode() throws {
         let app = launch("manual", extraArguments: ["-NopeSimulatedGravity", "up"] + Self.levelOn + Self.redViewfinder)
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
         XCTAssertTrue(levelReads(app, "Pointing straight up, level"))
         let level = app.otherElements.matching(NSPredicate(format: "label == 'Level'")).firstMatch
         let center = CGPoint(x: level.frame.midX, y: level.frame.midY)
@@ -81,7 +81,7 @@ extension NopeAppUITests {
         let app = launch("denied")
         openSettingsScreen(app)
         openLevelSettingsRow(app, "settings.overlays")
-        XCTAssertTrue(app.navigationBars["Viewfinder Overlays"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Viewfinder Overlays"].appears(timeout: 5))
         let explanation = scrollIntoView(app, element(app, containing: Self.upLevelExplanation))
         XCTAssertTrue(explanation.exists, "the Level explanation names straight up")
         try audit(app, checksContrast: !isPad)

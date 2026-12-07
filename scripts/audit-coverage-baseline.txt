@@ -1,0 +1,1161 @@
+# The audited states of the audit coverage table in docs/TESTING.md ("Audit coverage") as first
+# written, before any audit was moved or removed (issue #157): screen | state | text size | layout |
+# appearance | device | checks, without the test's name. scripts/check-audit-coverage.sh fails when
+# one of them is no longer in the table. A row leaves this file only in a commit that says why
+# (the screen was removed, for example).
+Appearance | after choosing each theme in turn | default | left to right | Gray | both | all but Dynamic Type (test choice)
+Appearance | color rows disabled, scrolled to the color rows | default | left to right | Night Mode | both | all but Dynamic Type (test choice)
+Appearance | custom colors picked | default | left to right | Custom | both | all but Dynamic Type (test choice)
+Appearance | default | default | left to right | dark | both | all but Dynamic Type (test choice)
+Appearance | default | default | right to left | dark | both | all but Dynamic Type (test choice)
+Appearance | default | largest | left to right | dark | both | all
+Appearance | scrolled to Purple and Yellow, chosen | largest | left to right | Purple and Yellow | both | all but contrast (after a scroll)
+Bracket Settings | exposure bracket, 7 frames at 2 EV, scrolled to the limited frame (dim lens) | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
+Bracket Settings | exposure bracket, Metered First, 5 frames | default | left to right | dark | both | all but Dynamic Type (default size)
+Bracket Settings | exposure bracket, default | default | left to right | Night Mode | both | all but Dynamic Type (default size)
+Bracket Settings | exposure bracket, default | default | left to right | dark | both | all but Dynamic Type (default size)
+Bracket Settings | exposure bracket, default | default | left to right | dark | iPad | all but Dynamic Type (default size)
+Bracket Settings | exposure bracket, default | default | right to left | dark | both | all but Dynamic Type (default size)
+Bracket Settings | exposure bracket, default | largest | left to right | dark | both | all
+Bracket Settings | exposure bracket, scrolled to the flash note | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
+Bracket Settings | focus bracket on an aid lens (Type dimmed) | default | left to right | dark | both | all but Dynamic Type (default size)
+Bracket Settings | focus bracket, default | default | left to right | Night Mode | both | all but Dynamic Type (default size)
+Bracket Settings | focus bracket, default | default | left to right | dark | iPad | all but Dynamic Type (default size)
+Bracket Settings | focus bracket, default | default | right to left | dark | both | all but Dynamic Type (default size)
+Bracket Settings | focus bracket, default | largest | left to right | dark | both | all
+Bracket Settings | focus bracket, scrolled to Use the Whole Range (in use) | default | left to right | Night Mode | both | all but Dynamic Type (test choice); findings on Use the Whole Range only
+Bracket Settings | focus bracket, scrolled to Use the Whole Range (in use) | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
+Bracket Settings | focus bracket, scrolled to Use the Whole Range (in use) | default | right to left | dark | both | all but Dynamic Type (test choice); findings on Use the Whole Range only
+Bracket Settings | focus bracket, scrolled to Use the Whole Range (in use) | largest | left to right | dark | both | all but Dynamic Type (test choice); findings on Use the Whole Range only
+Bracket Settings | focus bracket, scrolled to the honesty note | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
+Button Gallery | scrolled to the end | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Button Gallery | scrolled to the end | default | left to right | dark | both | all but contrast (after a scroll)
+Button Gallery | scrolled to the end | default | right to left | dark | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Button Gallery | scrolled to the end | largest | left to right | dark | both | all but contrast (after a scroll)
+Button Gallery | top | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (contrast-only audit follows)
+Button Gallery | top | default | left to right | Night Mode | both | contrast only
+Button Gallery | top | default | left to right | dark | both | all but contrast (contrast-only audit follows)
+Button Gallery | top | default | left to right | dark | both | contrast only
+Button Gallery | top | default | right to left | dark | both | all but Dynamic Type (test choice), contrast (contrast-only audit follows)
+Button Gallery | top | default | right to left | dark | both | contrast only
+Button Gallery | top | largest | left to right | dark | both | all but contrast (contrast-only audit follows)
+Button Gallery | top | largest | left to right | dark | both | contrast only
+Camera Access Is Off | default | default | left to right | dark | both | all
+Camera Access Is Off | default | default | left to right | light | both | all
+Camera Access Is Off | default | default | right to left | light | both | all
+Camera Access Is Off | default | largest | left to right | light | both | all
+Camera Access Is Off | default | largest | left to right | light | both | all (elements past the window edge left out)
+Camera | Astro frames running after leaving and returning to the app | default | left to right | Night Mode | both | all
+Camera | Astro frames running | default | left to right | Night Mode | both | all
+Camera | Astro frames running, screen dimmed | default | left to right | Night Mode | both | all
+Camera | Astro on (Interval selected, manual controls on) | default | left to right | dark | both | all
+Camera | Astro on, manual controls open | default | left to right | dark | both | all
+Camera | Astro ready card | default | left to right | Night Mode | both | all
+Camera | Astro running | default | left to right | Night Mode | both | all
+Camera | Astro with the manual bar open, ISO 12,096 | default | left to right | Night Mode | both | all
+Camera | Astro with the manual bar open, ISO 12,096 | default | left to right | dark | both | all
+Camera | Astro with the manual bar open, ISO 12,096 | default | right to left | dark | both | all
+Camera | Astro with the manual bar open, ISO 12,096 | largest | left to right | dark | both | all
+Camera | Astro | default | left to right | Night Mode | both | all
+Camera | Astro | default | right to left | Night Mode | both | all
+Camera | Astro | largest | left to right | Night Mode | both | all
+Camera | Astro, 5 photos saved, signing on | default | left to right | Night Mode | both | all
+Camera | Astro, signing on | default | left to right | Night Mode | both | all
+Camera | Battery Low and Light Unavailable warnings | default | left to right | Night Mode | both | all
+Camera | Battery Low and Light Unavailable warnings | default | left to right | dark | both | all
+Camera | Battery Low and Light Unavailable warnings | default | right to left | dark | both | all
+Camera | Battery Low warning | default | left to right | dark | both | all
+Camera | Battery Low warning, Keep Screen On not used (no RAW) | default | left to right | dark | both | all
+Camera | Battery Low warning, Low Power Mode | default | left to right | dark | both | all
+Camera | Bracket selected, idle bracket card (full auto) | default | left to right | dark | both | all
+Camera | Bracket selected, idle bracket card | default | left to right | Night Mode | both | all
+Camera | Bracket selected, idle bracket card | default | left to right | dark | iPad | all
+Camera | Bracket selected, idle bracket card | default | right to left | dark | both | all
+Camera | Bracket selected, idle bracket card | largest | left to right | dark | both | all
+Camera | Bracket selected, idle focus bracket card | default | left to right | Night Mode | both | all
+Camera | Bracket selected, idle focus bracket card | default | left to right | dark | both | all
+Camera | Bracket selected, idle focus bracket card | default | left to right | dark | iPad | all
+Camera | Bracket selected, idle focus bracket card | default | right to left | dark | both | all
+Camera | Bracket selected, idle focus bracket card | largest | left to right | dark | both | all
+Camera | Burst hidden from the shooting-mode row, system set to dark | default | left to right | dark | both | all
+Camera | Burst hidden from the shooting-mode row, system set to light | default | left to right | dark | both | all
+Camera | Burst running | default | left to right | Night Mode | both | all
+Camera | Burst running | default | left to right | dark | both | all
+Camera | Burst running | default | right to left | dark | both | all
+Camera | Burst running | largest | left to right | dark | both | all
+Camera | Burst selected, after a single photo (signed) | default | left to right | dark | both | all
+Camera | Burst selected, after a single photo (signed, an old stored limit ignored) | default | left to right | dark | both | all
+Camera | Burst selected, flash stored on | default | left to right | Night Mode | both | all
+Camera | Burst selected, flash stored on | default | left to right | dark | both | all
+Camera | Burst selected, flash stored on | default | right to left | dark | both | all
+Camera | Burst selected, flash stored on | largest | left to right | dark | both | all
+Camera | Burst selected, idle burst card (slow) | default | left to right | dark | both | all
+Camera | Burst selected, idle burst card | default | left to right | Night Mode | both | all
+Camera | Burst selected, idle burst card | default | left to right | dark | both | all
+Camera | Burst selected, idle burst card | default | left to right | dark | iPad | all
+Camera | Burst selected, idle burst card | default | right to left | dark | both | all
+Camera | Burst selected, idle burst card | largest | left to right | dark | both | all
+Camera | Close-Up on, focus set by hand (manual controls) | default | left to right | Night Mode | both | all
+Camera | Close-Up on, focus set by hand (manual controls) | default | left to right | dark | both | all
+Camera | Close-Up on, focus set by hand (manual controls) | default | right to left | dark | both | all
+Camera | Close-Up on, focus set by hand (manual controls) | largest | left to right | dark | both | all
+Camera | Close-Up, Magnify and Fast Shutter pills | default | left to right | dark | both | all
+Camera | Far Focus pill, manual controls on | default | left to right | dark | both | all
+Camera | Fast Shutter pill, low battery warning | default | left to right | dark | both | all
+Camera | Flash set to On from Q, Flash On pill | default | left to right | dark | both | all
+Camera | Interval card, every 1 hour for 2 hours | default | left to right | dark | both | all
+Camera | Interval card, interval too long, shutter disabled | default | left to right | dark | both | all
+Camera | Interval idle card | default | left to right | Night Mode | both | all
+Camera | Interval idle card | default | left to right | dark | both | all
+Camera | Interval idle card | default | right to left | dark | both | all
+Camera | Interval idle card | largest | left to right | dark | both | all
+Camera | Interval running in full auto, brightened | default | left to right | dark | both | all
+Camera | Interval running, next photo countdown and Stop | default | left to right | Night Mode | both | all
+Camera | Interval running, next photo countdown and Stop | default | left to right | dark | both | all
+Camera | Interval running, next photo countdown and Stop | default | right to left | dark | both | all
+Camera | Interval running, screen dimmed (Brighten Screen cover) | default | left to right | dark | both | all
+Camera | Interval selected in the drive strip (no RAW lens) | default | left to right | dark | both | all
+Camera | Light Unavailable warning (light refused) | default | left to right | dark | both | all
+Camera | Light on at 25%, Q closed | default | left to right | dark | both | all
+Camera | Location On warning | default | left to right | dark | both | all
+Camera | Location On warning | default | right to left | dark | both | all
+Camera | Lock Screen camera | default | left to right | White | both | all
+Camera | Lock Screen camera, after leaving Astro | default | left to right | dark | both | all
+Camera | Manual Controls list with the Meter row (manual ISO) | largest | left to right | dark | both | all
+Camera | Manual Controls on, 1 s shutter, steady hint gone | default | left to right | dark | both | all
+Camera | Manual Controls on, manual ISO, meter scale shown | default | left to right | Night Mode | both | all
+Camera | Manual Controls on, manual ISO, meter scale shown | default | left to right | dark | both | all
+Camera | Manual Controls on, manual ISO, meter scale shown | default | right to left | dark | both | all
+Camera | Night Mode status (time only, battery unknown) | default | right to left | Night Mode | both | all
+Camera | Night Mode status (time, battery 5 percent), low battery warning | default | left to right | Night Mode | both | all
+Camera | Night Mode status (time, battery 80 percent, charging) | largest | left to right | Night Mode | both | all
+Camera | Night Mode turned on from Q, white picture | default | left to right | Night Mode | both | all
+Camera | Not Signed chip after a photo (signing failed) | default | left to right | dark | both | all
+Camera | Not Signed warning after a photo, Light on | default | left to right | Night Mode | both | all
+Camera | Photos access denied, nothing saved | default | left to right | dark | both | all
+Camera | Photos couldn't be opened message, before the first photo | default | left to right | dark | both | all
+Camera | Storage Full warning | default | left to right | dark | both | all
+Camera | Storage Low warning | default | left to right | dark | both | all
+Camera | Storage Low warning | default | right to left | dark | both | all
+Camera | Storage Low warning | largest | left to right | dark | both | all
+Camera | after a photo | default | left to right | dark | iPhone | all
+Camera | after a photo, not signed (signing off) | default | left to right | dark | both | all
+Camera | after a photo, saved, Last Photo shown | default | left to right | dark | both | all
+Camera | after leaving Astro | default | left to right | dark | both | all
+Camera | after leaving Astro | default | right to left | dark | both | all
+Camera | after leaving Astro | largest | left to right | dark | both | all
+Camera | after leaving Astro, Keep Night Mode After Astro on | default | left to right | Night Mode | both | all
+Camera | assistant notice (action ran) | default | left to right | dark | both | all but contrast, Dynamic Type (test choice)
+Camera | assistant refusal card (1 request refused) | default | left to right | Night Mode | both | all but contrast, Dynamic Type (test choice)
+Camera | assistant refusal card (1 request refused) | largest | left to right | dark | both | all
+Camera | assistant refusal card (6 requests refused) | default | left to right | dark | both | all but contrast, Dynamic Type (test choice)
+Camera | assistant tip after five confirmations | default | left to right | dark | both | all but contrast, Dynamic Type (test choice)
+Camera | before the first photo, Open Photos shown | default | left to right | Night Mode | both | all
+Camera | before the first photo, Open Photos shown | default | left to right | dark | both | all
+Camera | before the first photo, Open Photos shown | default | right to left | dark | both | all
+Camera | before the first photo, Open Photos shown | largest | left to right | dark | both | all
+Camera | blank picture, restart the device explained | default | left to right | dark | both | all
+Camera | blank picture, restart the device explained | largest | left to right | dark | iPad | all but contrast (iPad)
+Camera | blank picture, restart the device explained | largest | left to right | dark | iPhone | all
+Camera | bracket saved card (3 photos saved) | default | left to right | dark | both | all
+Camera | bracket start delay counting down | default | left to right | dark | both | all
+Camera | burst ended card | largest | left to right | dark | both | all
+Camera | burst speed menu open | default | left to right | dark | both | all
+Camera | burst summary after a held burst (signed) | default | left to right | dark | both | all
+Camera | burst summary after a held burst (signed) | default | left to right | dark | iPad | all
+Camera | camera paused message | default | left to right | Night Mode | both | all but Dynamic Type (default size)
+Camera | camera paused message | default | left to right | dark | both | all
+Camera | camera paused message | default | right to left | dark | both | all but Dynamic Type (default size)
+Camera | camera paused message | largest | left to right | dark | both | all
+Camera | capture failed, Try Again banner | default | left to right | dark | both | all
+Camera | clean view (controls hidden) | default | left to right | dark | both | all
+Camera | clean view after a photo, Light pill at 50% | default | left to right | dark | both | all
+Camera | clean view | default | left to right | Night Mode | both | all
+Camera | clean view | default | left to right | dark | both | all
+Camera | clean view, Night Mode status (time, battery 45 percent) | default | left to right | Night Mode | both | all
+Camera | clean view, Telephoto without RAW | default | left to right | dark | both | all
+Camera | clean view, after a swipe down below the picture | default | left to right | dark | both | all
+Camera | clean view, live readout pinned | default | left to right | dark | both | all
+Camera | clean view, manual controls on | default | left to right | dark | both | all
+Camera | clean view, status bar hidden | default | left to right | dark | both | all
+Camera | close-up hint (About Close-Up Focus, Dismiss, Switch to Ultra Wide) | default | left to right | dark | both | all
+Camera | close-up hint (About Close-Up Focus, Dismiss, Switch to Ultra Wide) | largest | left to right | dark | iPad | all but contrast (iPad)
+Camera | close-up hint (About Close-Up Focus, Dismiss, Switch to Ultra Wide) | largest | left to right | dark | iPhone | all
+Camera | default | default | left to right | Hot Pink | both | all
+Camera | default | default | left to right | Night Mode | both | all
+Camera | default | default | left to right | White | both | all
+Camera | default | default | left to right | dark | both | all
+Camera | default | default | right to left | dark | both | all
+Camera | default | largest | left to right | dark | both | all but contrast (checked separately)
+Camera | default | largest | left to right | dark | both | contrast only (elements under the pinned top or off screen skipped)
+Camera | default, after first run | default | left to right | dark | iPad | all
+Camera | default, after first run | default | left to right | dark | iPhone | all
+Camera | default, after first run, landscape | default | left to right | dark | iPad | all
+Camera | dim light, Astro (hint hidden) | default | left to right | Night Mode | both | all
+Camera | dim light, after leaving Astro (no hint) | default | left to right | dark | both | all
+Camera | dim light, focus square with Lock held (assistive technology) | largest | left to right | dark | iPad | all but contrast (iPad)
+Camera | dim light, focus square with Lock held (assistive technology) | largest | left to right | dark | iPhone | all
+Camera | dim light, focus square with Lock held (assistive technology), exposure dial open | default | right to left | dark | both | all
+Camera | dim light, hold it steady | default | left to right | dark | both | all
+Camera | dim light, steady hint off | default | left to right | dark | both | all
+Camera | dim light, steady hint shown | default | left to right | dark | both | all
+Camera | drive strip scrolled to its last word (only on an iPhone whose strip scrolls) | default | left to right | dark | iPhone | all
+Camera | drive strip scrolled to its last word (only on an iPhone whose strip scrolls) | default | right to left | dark | iPhone | all
+Camera | exposure dial open at +0.3 | default | left to right | dark | both | all
+Camera | first start (starting the camera) | default | left to right | Night Mode | both | all
+Camera | first start (starting the camera) | largest | left to right | dark | both | all
+Camera | first start (starting the camera), system set to dark | default | right to left | dark | both | all
+Camera | first start (starting the camera), system set to light | default | left to right | dark | both | all
+Camera | focus and exposure locked (AE/AF), assistive technology on | default | left to right | Night Mode | both | all
+Camera | focus and exposure locked by touch and hold (AE/AF) | default | left to right | dark | iPhone | all
+Camera | focus and exposure locked, lock pill | default | left to right | dark | both | all
+Camera | focus bracket end card (frames not at planned focus) | default | left to right | dark | both | all
+Camera | focus bracket running | default | left to right | dark | both | all but contrast (test choice)
+Camera | focus range dial, setting farthest focus | default | right to left | dark | both | all
+Camera | focus range dial, setting nearest focus | default | left to right | dark | both | all
+Camera | focus square with Lock after a tap, assistive technology on | default | left to right | Night Mode | both | all
+Camera | front camera, Bracket not offered | default | left to right | dark | both | all
+Camera | full auto | default | left to right | Night Mode | iPhone | all
+Camera | full auto | default | left to right | dark | iPhone | all
+Camera | full auto | default | right to left | dark | iPhone | all
+Camera | full auto, column layout | default | left to right | Night Mode | iPad | all
+Camera | full auto, column layout | default | left to right | dark | iPad | all
+Camera | full auto, column layout | default | right to left | dark | iPad | all
+Camera | full auto, column layout, landscape | default | left to right | Night Mode | iPad | all
+Camera | full auto, column layout, landscape | default | left to right | dark | iPad | all
+Camera | full auto, column layout, landscape | default | right to left | dark | iPad | all
+Camera | grid 4 × 4 and level on from Q, Q closed | default | left to right | dark | both | all
+Camera | grid and level on at launch, white viewfinder | default | left to right | dark | both | all
+Camera | grid on | default | left to right | dark | both | all
+Camera | guide invitation card | default | left to right | Night Mode | both | all
+Camera | guide invitation card | default | left to right | dark | both | all
+Camera | guide invitation card | default | right to left | dark | both | all
+Camera | guide invitation card | largest | left to right | dark | both | all
+Camera | interrupted by another app or a call | default | left to right | dark | both | all
+Camera | interrupted by another app or a call | largest | left to right | dark | iPad | all but contrast (iPad)
+Camera | interrupted by another app or a call | largest | left to right | dark | iPhone | all
+Camera | interval series running with a start delay, after the first photo | default | left to right | dark | both | all
+Camera | interval series running, lens controls disabled | default | left to right | Night Mode | both | all
+Camera | interval series running, lens controls disabled | default | left to right | dark | both | all
+Camera | interval series running, lens controls disabled | default | right to left | dark | both | all
+Camera | interval series running, lens controls disabled | largest | left to right | dark | iPad | all but contrast (iPad)
+Camera | interval series running, lens controls disabled | largest | left to right | dark | iPhone | all
+Camera | landscape left | default | left to right | dark | both | all
+Camera | landscape left | largest | left to right | dark | both | all
+Camera | landscape left, manual controls on (spacing) | default | left to right | dark | iPhone | all but turned text (sideways: quarter-turned text measured unturned)
+Camera | landscape left, manual controls | default | left to right | dark | iPhone | all but turned text (sideways: quarter-turned text measured unturned)
+Camera | landscape right | default | left to right | dark | both | all
+Camera | landscape right, manual controls on (spacing) | default | left to right | dark | iPhone | all but turned text (sideways: quarter-turned text measured unturned)
+Camera | landscape right, manual controls | default | left to right | dark | iPhone | all but turned text (sideways: quarter-turned text measured unturned)
+Camera | landscape right, signing on, photo saved, Telephoto without RAW | default | left to right | dark | both | all
+Camera | landscape, Bracket chosen | default | left to right | dark | iPhone | all but turned text (sideways: quarter-turned text measured unturned)
+Camera | landscape, Burst chosen | default | left to right | dark | iPhone | all but turned text (sideways: quarter-turned text measured unturned)
+Camera | landscape, Fast Shutter pill, no RAW | default | left to right | dark | iPhone | all but turned text (sideways: quarter-turned text measured unturned)
+Camera | landscape, Interval chosen, no RAW | default | left to right | dark | iPhone | all but turned text (sideways: quarter-turned text measured unturned)
+Camera | landscape, manual control ISO chosen | default | left to right | dark | iPhone | all but turned text (sideways: quarter-turned text measured unturned)
+Camera | last photo not saved (details check failed), no preview, message shown | default | left to right | dark | both | all
+Camera | last photo not saved, message shown | default | left to right | Night Mode | both | all
+Camera | last photo not saved, message shown | default | left to right | dark | both | all
+Camera | last photo saved | default | left to right | dark | both | all
+Camera | last photo saving | default | left to right | Night Mode | both | all
+Camera | last photo saving | default | left to right | dark | both | all
+Camera | last photo saving | default | right to left | dark | both | all
+Camera | last photo saving | largest | left to right | dark | both | all
+Camera | lens pinch label shown (Telephoto) | default | left to right | Night Mode | iPad | all but contrast (iPad)
+Camera | lens pinch label shown (Telephoto) | default | left to right | Night Mode | iPhone | all
+Camera | lens pinch label shown (Telephoto) | default | left to right | dark | iPad | all but contrast (iPad)
+Camera | lens pinch label shown (Telephoto) | default | left to right | dark | iPhone | all
+Camera | lens pinch label shown (Telephoto) | default | right to left | dark | iPad | all but contrast (iPad)
+Camera | lens pinch label shown (Telephoto) | default | right to left | dark | iPhone | all
+Camera | level on | default | left to right | dark | both | all
+Camera | level shown, level | default | left to right | dark | both | all
+Camera | level shown, pointing down, not level | default | left to right | dark | both | all
+Camera | level shown, pointing straight down, level | default | left to right | dark | both | all
+Camera | level shown, pointing straight up, level | default | left to right | dark | both | all
+Camera | level shown, pointing straight up, level, red viewfinder | default | left to right | Night Mode | both | all
+Camera | level shown, pointing up, not level | default | left to right | dark | both | all
+Camera | level shown, tilted 5° clockwise | default | left to right | dark | both | all
+Camera | magnifier on | default | left to right | Night Mode | both | all
+Camera | magnifier on, red viewfinder | default | left to right | Night Mode | both | all
+Camera | manual controls list | largest | left to right | dark | both | all (elements past the window edge left out)
+Camera | manual controls off | default | left to right | dark | both | all
+Camera | manual controls on (turned off and on again) | default | left to right | dark | both | all
+Camera | manual controls on | default | left to right | dark | both | all
+Camera | manual controls on | default | left to right | dark | iPhone | all
+Camera | manual controls on | default | right to left | dark | both | all
+Camera | manual controls on | largest | left to right | dark | both | all but contrast (checked separately)
+Camera | manual controls on | largest | left to right | dark | both | contrast only (elements under the pinned top or off screen skipped)
+Camera | manual controls on, ISO and shutter manual, exposure compensation dial unavailable | default | left to right | dark | both | all
+Camera | manual controls on, ISO dial open, ISO manual | default | left to right | dark | both | all
+Camera | manual controls on, Interval running, brightened, photo saved | default | left to right | dark | both | all
+Camera | manual controls on, Interval running, screen dimmed | default | left to right | dark | both | all
+Camera | manual controls on, Timer selected | default | left to right | Night Mode | both | all
+Camera | manual controls on, Ultra Wide, aperture dial fixed | default | left to right | dark | both | all
+Camera | manual controls on, after All Auto | default | left to right | dark | both | all
+Camera | manual controls on, column layout | default | left to right | dark | iPad | all
+Camera | manual controls on, column layout, landscape | default | left to right | dark | iPad | all
+Camera | manual controls on, exposure and focus lock pill | default | left to right | dark | both | all
+Camera | manual controls on, scrolling layout | largest | left to right | dark | both | all but contrast (test choice)
+Camera | manual controls on, signing on, Bracket, bracket saved | default | left to right | dark | both | all
+Camera | manual controls readout list | largest | left to right | dark | both | all
+Camera | manual controls readout row | default | left to right | dark | both | all
+Camera | manual controls with histogram, live readout and focus peaking | default | left to right | dark | both | all
+Camera | manual controls with histogram, live readout and focus peaking | default | right to left | dark | both | all
+Camera | manual controls with histogram, live readout and focus peaking | largest | left to right | dark | both | all
+Camera | manual controls, Aperture dial open | default | left to right | dark | both | all (f-number element description findings ignored)
+Camera | manual controls, Focus dial open | default | left to right | dark | both | all
+Camera | manual controls, ISO dial open | default | left to right | dark | both | all
+Camera | manual controls, ISO dial open | default | right to left | dark | both | all
+Camera | manual controls, ISO dial open, ISO set manually | default | left to right | Night Mode | both | all
+Camera | manual controls, Shutter dial open | default | left to right | dark | both | all
+Camera | manual controls, Ultra Wide, fixed Aperture dial open | default | left to right | dark | both | all
+Camera | manual controls, White Balance dial open | default | left to right | Night Mode | both | all
+Camera | manual controls, White Balance dial open | default | left to right | dark | both | all
+Camera | metadata check failed, nothing saved | default | left to right | dark | both | all
+Camera | metadata check failed, nothing saved | largest | left to right | dark | both | all
+Camera | no RAW on any lens, HEIF fallback | default | left to right | dark | both | all
+Camera | no RAW on any lens, HEIF fallback, landscape left | default | left to right | dark | both | all
+Camera | no RAW, fallback chip | largest | left to right | dark | both | all (elements past the window edge left out)
+Camera | one shooting mode (Single) in the row | default | left to right | dark | both | all
+Camera | paused for multitasking | default | left to right | dark | both | all
+Camera | paused to cool down | default | left to right | dark | both | all
+Camera | photo not taken banner | default | left to right | dark | both | all
+Camera | photo not taken banner | largest | left to right | dark | both | all (elements past the window edge left out)
+Camera | photo saving, no preview (neutral tile) | default | left to right | dark | both | all
+Camera | processed HEIF lens (no RAW), processed marker hidden | default | left to right | dark | both | all
+Camera | processed HEIF lens (no RAW), processed marker shown | default | left to right | Night Mode | both | all
+Camera | processed HEIF lens (no RAW), processed marker shown | default | left to right | dark | both | all
+Camera | processed HEIF lens (no RAW), processed marker shown | default | right to left | dark | both | all
+Camera | processed HEIF lens (no RAW), processed marker shown | largest | left to right | dark | both | all (findings on elements outside the window skipped)
+Camera | processed marker (lens without RAW) | default | left to right | dark | both | all
+Camera | processed marker (lens without RAW) | largest | left to right | dark | both | all (elements past the window edge left out)
+Camera | processed marker (lens without RAW), Fast Shutter pill | default | left to right | Night Mode | both | all
+Camera | processed marker (lens without RAW), Fast Shutter pill | default | right to left | dark | both | all
+Camera | processed marker (lens without RAW), controls hidden | default | left to right | dark | both | all
+Camera | processed marker off, No RAW named | default | left to right | dark | both | all
+Camera | processed marker off, controls hidden | default | left to right | dark | both | all
+Camera | processed marker, Fast Shutter pill, low battery warning | default | left to right | Night Mode | iPad | all
+Camera | processed marker, Fast Shutter pill, low battery warning | default | left to right | dark | iPad | all
+Camera | processed marker, Fast Shutter pill, low battery warning | default | right to left | dark | iPad | all
+Camera | screen dimmed, Brighten Screen cover | default | left to right | Night Mode | both | all
+Camera | screen dimmed, Brighten Screen cover | default | left to right | dark | both | all
+Camera | self-timer counting down (10 s) | default | left to right | dark | both | all
+Camera | self-timer counting down (10 s) | largest | left to right | dark | both | all
+Camera | self-timer counting down (10 seconds) | default | left to right | dark | both | all
+Camera | self-timer counting down (60 s, from a shortcut), lens controls disabled | default | left to right | dark | both | all
+Camera | self-timer counting down | default | left to right | dark | both | all
+Camera | self-timer counting down | default | right to left | dark | both | all
+Camera | self-timer counting down | largest | left to right | dark | both | all
+Camera | self-timer counting down, subject too close, close-up switch disabled | default | left to right | dark | both | all
+Camera | signing off, photo saved | default | left to right | dark | both | all
+Camera | signing on, before a photo | largest | left to right | Night Mode | both | all
+Camera | signing on, photo saved | default | left to right | dark | both | all
+Camera | signing on, photo saved, Telephoto without RAW | default | left to right | dark | both | all
+Camera | signing on, signed file failed the check, saved unsigned | default | left to right | dark | both | all
+Camera | signing on, signing failed, saved unsigned | default | left to right | dark | both | all
+Camera | signing on, signing failed, saved unsigned | default | right to left | dark | both | all
+Camera | three pills and +1 more | default | left to right | Night Mode | both | all
+Camera | three pills and +1 more | default | left to right | dark | both | all
+Camera | three pills and +1 more | default | right to left | dark | both | all
+Camera | three shooting modes in the row | default | left to right | dark | both | all
+Camera | timed interval series running | default | left to right | Night Mode | both | all
+Camera | timed interval series running | default | left to right | dark | both | all
+Camera | timed interval series running | default | right to left | dark | both | all
+Camera | timed interval series running | largest | left to right | dark | both | all but contrast (screen dims during a series)
+Camera | too close, Ultra Wide suggested | default | left to right | dark | both | all
+Camera | two photos not saved, one message shown | default | left to right | dark | both | all
+Camera | two photos saved | default | left to right | dark | both | all
+Camera | two photos saving, counted spot | default | left to right | Night Mode | both | all
+Camera | two photos saving, counted spot | default | left to right | dark | both | all
+Camera | two photos saving, counted spot | default | right to left | dark | both | all
+Camera | two photos saving, counted spot | largest | left to right | dark | both | all
+Camera | watch burst countdown on the phone | default | left to right | dark | both | all but Dynamic Type (default size)
+Camera | white picture, manual controls on, photo saved, ISO dial open | default | left to right | dark | iPad | all but contrast (iPad)
+Camera | white picture, manual controls on, photo saved, ISO dial open | default | left to right | dark | iPhone | all
+Camera | yellow picture, manual controls on, photo saved, ISO dial open | default | left to right | dark | iPad | all but contrast (iPad)
+Camera | yellow picture, manual controls on, photo saved, ISO dial open | default | left to right | dark | iPhone | all
+Comparison | Nothing to Compare (second photo failed), nope. photo saved | default | left to right | Night Mode | both | all
+Comparison | RAW-only photo, split view | default | left to right | dark | both | all
+Comparison | phone (iPad) picture only, zoomed in 2× | default | left to right | dark | both | all
+Comparison | split view | default | left to right | dark | both | all
+Comparison | split view | default | right to left | dark | both | all but contrast (after a scroll)
+Comparison | split view | largest | left to right | dark | both | all but contrast (after a scroll)
+Comparison › Details | RAW-only photo | default | left to right | dark | both | all
+Comparison › Details | default | default | left to right | dark | both | all
+Comparison › Details | default | default | right to left | dark | both | all but contrast (after a scroll)
+Comparison › Details | default | largest | left to right | dark | both | all but contrast (after a scroll)
+Comparison › Details | scrolled to Show Value (ImageUniqueID hidden) | default | left to right | dark | both | all but contrast (after a scroll)
+First run | default | default | left to right | dark | both | all
+First run | default | default | left to right | light | both | all
+First run | default | default | right to left | light | both | all
+First run | default | largest | left to right | light | both | all (elements past the window edge left out)
+First run | default | largest | left to right | light | both | all (issues outside the window skipped)
+Formats (format sheet) | lens with RAW, HEIF ticked, Look row | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Formats (format sheet) | lens with RAW, HEIF ticked, Look row | default | left to right | dark | iPhone | all but Dynamic Type (default size); contrast in a second audit
+Formats (format sheet) | lens without RAW, processing note | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad)
+Formats (format sheet) | lens without RAW, processing note | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size); contrast in a second audit
+Formats (format sheet) | lens without RAW, processing note | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Formats (format sheet) | lens without RAW, processing note | default | left to right | dark | iPhone | all but Dynamic Type (default size); contrast in a second audit
+Formats (format sheet) | lens without RAW, processing note | default | right to left | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Formats (format sheet) | lens without RAW, processing note | default | right to left | dark | iPhone | all but Dynamic Type (default size); contrast in a second audit
+Formats (format sheet) | lens without RAW, processing note | largest | left to right | dark | iPad | all but contrast (iPad)
+Formats (format sheet) | lens without RAW, processing note | largest | left to right | dark | iPhone | all (contrast in a second audit)
+Formats (format sheet) | lens without RAW, scrolled to Formats for Other Lenses | default | left to right | dark | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size)
+Formats (format sheet) | processed HEIF lens (no RAW), Front, scrolled to the lens processing note | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Formats (format sheet) | processed HEIF lens (no RAW), Front, scrolled to the lens processing note | default | left to right | dark | iPhone | all but Dynamic Type (default size)
+Formats (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the lens processing note | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad)
+Formats (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the lens processing note | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size)
+Formats (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the lens processing note | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Formats (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the lens processing note | default | left to right | dark | iPhone | all but Dynamic Type (default size)
+Formats (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the lens processing note | default | right to left | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Formats (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the lens processing note | default | right to left | dark | iPhone | all but Dynamic Type (default size)
+Formats (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the lens processing note | largest | left to right | dark | iPad | all but contrast (iPad)
+Formats (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the lens processing note | largest | left to right | dark | iPhone | all
+Formats (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the note's last line | largest | left to right | dark | both | all but contrast (after a scroll)
+Formats (format sheet) | telephoto without RAW, scrolled to Formats for Other Lenses | default | left to right | Night Mode | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size)
+Formats (format sheet) | telephoto without RAW, scrolled to Formats for Other Lenses | default | left to right | dark | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size)
+Formats (format sheet) | telephoto without RAW, scrolled to Formats for Other Lenses | default | right to left | dark | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size)
+Formats (format sheet) | telephoto without RAW, scrolled to Formats for Other Lenses | largest | left to right | dark | iPad | all but contrast, text clipped (after a scroll), Dynamic Type (iPad)
+Formats (format sheet) | telephoto without RAW, scrolled to Formats for Other Lenses | largest | left to right | dark | iPhone | all but contrast, text clipped (after a scroll)
+Formats (format sheet) | telephoto without RAW, scrolled to its file and the footer | default | left to right | Night Mode | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size)
+Formats (format sheet) | telephoto without RAW, scrolled to its file and the footer | default | left to right | dark | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size)
+Formats (format sheet) | telephoto without RAW, scrolled to its file and the footer | default | right to left | dark | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size)
+Formats (format sheet) | telephoto without RAW, scrolled to its file and the footer | largest | left to right | dark | iPad | all but contrast, text clipped (after a scroll), Dynamic Type (iPad)
+Formats (format sheet) | telephoto without RAW, scrolled to its file and the footer | largest | left to right | dark | iPhone | all but contrast, text clipped (after a scroll)
+Formats | opened from the format chip | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Formats | opened from the format chip | default | left to right | dark | iPhone | all but Dynamic Type (default size)
+Guide | page 1 of 8, Take a photo | default | left to right | dark | both | all
+Guide | page 1 of 8, Take a photo | default | left to right | light | both | all
+Guide | page 1 of 8, Take a photo | largest | left to right | dark | both | all but contrast (after a scroll)
+Guide | page 2 of 8, Photos as the camera took them | default | left to right | Night Mode | both | all
+Guide | page 2 of 8, Photos as the camera took them | default | left to right | dark | both | all
+Guide | page 2 of 8, Photos as the camera took them | default | right to left | dark | both | all
+Guide | page 2 of 8, Photos as the camera took them | largest | left to right | dark | both | all but contrast (after a scroll)
+Guide | page 3 of 8, Private by design | default | left to right | dark | both | all
+Guide | page 3 of 8, Private by design | largest | left to right | dark | both | all but contrast (after a scroll)
+Guide | page 4 of 8, Lenses | default | left to right | dark | both | all
+Guide | page 4 of 8, Lenses | largest | left to right | dark | both | all but contrast (after a scroll)
+Guide | page 5 of 8, Hide the Controls | default | left to right | Night Mode | both | all
+Guide | page 5 of 8, Hide the Controls | default | left to right | dark | both | all
+Guide | page 5 of 8, Hide the Controls | largest | left to right | dark | both | all but contrast (after a scroll)
+Guide | page 6 of 8, Auto and manual | default | left to right | dark | both | all
+Guide | page 6 of 8, Auto and manual | largest | left to right | dark | both | all but contrast (after a scroll)
+Guide | page 7 of 8, One photo or a series | default | left to right | dark | both | all
+Guide | page 7 of 8, One photo or a series | largest | left to right | dark | both | all but contrast (after a scroll)
+Guide | page 8 of 8, Q and Settings | default | left to right | dark | both | all
+Guide | page 8 of 8, Q and Settings | largest | left to right | dark | both | all but contrast (after a scroll)
+Help | Help file can't be read | default | left to right | light | both | all but Dynamic Type (default size)
+Help | default | default | left to right | dark | both | all but Dynamic Type (default size)
+Help | default | default | left to right | light | both | all but Dynamic Type (default size)
+Help | default | default | right to left | light | both | all but Dynamic Type (default size)
+Help | default | largest | left to right | light | both | all
+Help | pictures fixture file | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad)
+Help | pictures fixture file | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size)
+Help | scrolled to the A to Z, the guide and the foot | default | left to right | light | both | all but Dynamic Type (default size)
+Help | searched for "raw" | default | left to right | light | both | all but Dynamic Type (default size)
+Help | searched for "raw" | largest | left to right | light | both | all
+Help | searched for "raw", scrolled to the In Settings results | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)
+Help | searched for "zqxj", no results | default | left to right | light | both | all but Dynamic Type (default size)
+Help › A photo was not saved | default | default | left to right | light | both | all but Dynamic Type (default size)
+Help › A photo was not saved | default | largest | left to right | light | both | all
+Help › A to Z | default | default | left to right | Night Mode | iPad | all but (section index findings set aside), Dynamic Type (test choice), contrast (iPad)
+Help › A to Z | default | default | left to right | Night Mode | iPhone | all but (section index findings set aside), Dynamic Type (test choice)
+Help › A to Z | default | default | left to right | light | both | all (section index findings set aside)
+Help › A to Z | default | default | right to left | light | both | all (section index findings set aside)
+Help › A to Z | default | largest | left to right | light | both | all (section index findings set aside)
+Help › Choose what gets saved | default | default | left to right | dark | both | all but Dynamic Type (default size)
+Help › Choose what gets saved | default | default | left to right | light | both | all but Dynamic Type (default size)
+Help › Fast Shutter | default | default | left to right | light | both | all but Dynamic Type (default size)
+Help › Fast Shutter | opened as from a help button, scrolled to All Help Topics | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)
+Help › Pictures in Help | picture opened full screen | default | left to right | light | both | all but Dynamic Type (default size)
+Help › Pictures in Help | pictures fixture, one picture shown, one missing | default | left to right | light | both | all but Dynamic Type (default size)
+Help › Shoot RAW | default | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad)
+Help › Shoot RAW | default | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size)
+Help › Shoot RAW | default | default | left to right | dark | both | all but Dynamic Type (default size)
+Help › Shoot RAW | default | default | left to right | light | both | all but Dynamic Type (default size)
+Help › Shoot RAW | default | default | right to left | light | both | all but Dynamic Type (default size)
+Help › Shoot RAW | default | largest | left to right | light | both | all
+Help › Shoot RAW | scrolled to Related and Open Formats in Settings | default | left to right | light | both | all but contrast, Dynamic Type (test choice); Open Formats in Settings clipped-text finding set aside (measured at largest)
+Help › When a lens says Processed | feature the device lacks (no camera access, no lenses) | default | left to right | light | both | all but Dynamic Type (default size)
+Interval Shooting | Astro on | default | left to right | Night Mode | both | all but Dynamic Type (test choice)
+Interval Shooting | Astro on | default | right to left | Night Mode | both | all but Dynamic Type (test choice)
+Interval Shooting | Astro on, 5 frames chosen | default | left to right | Night Mode | both | all but Dynamic Type (test choice)
+Interval Shooting | Astro running, switch disabled | default | left to right | dark | both | all but Dynamic Type (test choice)
+Interval Shooting | Astro switch off, interval rows | default | left to right | dark | both | all but Dynamic Type (test choice)
+Interval Shooting | default | default | left to right | Night Mode | both | all but Dynamic Type (test choice)
+Interval Shooting | default | default | right to left | dark | both | all but Dynamic Type (test choice)
+Interval Shooting | default | largest | left to right | dark | both | all but Dynamic Type (test choice)
+Interval Shooting | full auto | default | left to right | dark | both | all but Dynamic Type (default size)
+Interval Shooting | full auto | default | right to left | dark | both | all but Dynamic Type (default size)
+Interval Shooting | full auto | largest | left to right | dark | both | all
+Interval Shooting | schedule sentence in view | default | left to right | Night Mode | both | all but Dynamic Type (default size)
+Interval Shooting | schedule sentence in view | default | left to right | dark | both | all but Dynamic Type (default size)
+Interval Shooting | schedule sentence in view | default | right to left | dark | both | all but Dynamic Type (default size)
+Interval Shooting | scrolled to Show Estimate | largest | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Interval Shooting | scrolled to the end | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Interval Shooting | scrolled to the end | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Interval Shooting | scrolled to the end | default | right to left | dark | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Interval Shooting | scrolled to the estimate | default | left to right | dark | both | all but Dynamic Type (test choice)
+Interval Shooting | scrolled to the schedule sentence | largest | left to right | dark | both | all but contrast (after a scroll)
+Interval Shooting | stop after time (1 hour, every 10 seconds) | default | left to right | Night Mode | both | all but Dynamic Type (test choice)
+Interval Shooting | stop after time (1 hour, every 10 seconds) | default | left to right | dark | both | all but Dynamic Type (test choice)
+Interval Shooting | stop after time (1 hour, every 10 seconds) | default | right to left | dark | both | all but Dynamic Type (test choice)
+Interval Shooting | stop after time (1 hour, every 10 seconds) | largest | left to right | dark | both | all
+Interval Shooting | stop after time, interval as long as the time, Start disabled | default | left to right | dark | both | all but Dynamic Type (test choice)
+Interval Shooting | stop after time, scrolled to the estimate | largest | left to right | dark | both | all but contrast (after a scroll)
+Live Activity Gallery | default | default | left to right | Night Mode | both | all
+Live Activity Gallery | default | default | left to right | light | both | all
+Live Activity gallery | default (top: countdown, interval, Astro cards) | default | left to right | Night Mode | both | all but Dynamic Type (test choice)
+Live Activity gallery | default (top: countdown, interval, Astro cards) | default | left to right | light | both | all
+Live Activity gallery | default (top: countdown, interval, Astro cards) | default | right to left | light | both | all but Dynamic Type (test choice)
+Live Activity gallery | default (top: countdown, interval, Astro cards) | largest | left to right | light | both | all
+Live Activity gallery | scrolled past every out-of-date card | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Live Activity gallery | scrolled past every out-of-date card | default | left to right | light | both | all but contrast (after a scroll)
+Live Activity gallery | scrolled past every out-of-date card | default | right to left | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Live Activity gallery | scrolled past every out-of-date card | largest | left to right | light | both | all but contrast (after a scroll)
+Live Activity gallery | scrolled to the end (photo not saved, not signed cards) | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Live Activity gallery | scrolled to the end (photo not saved, not signed cards) | default | left to right | light | both | all but contrast (after a scroll)
+Live Activity gallery | scrolled to the end (photo not saved, not signed cards) | default | right to left | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Live Activity gallery | scrolled to the end (photo not saved, not signed cards) | largest | left to right | light | both | all but contrast (after a scroll)
+Live Activity gallery | scrolled to the first out-of-date card | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Live Activity gallery | scrolled to the first out-of-date card | default | left to right | light | both | all but contrast (after a scroll)
+Live Activity gallery | scrolled to the first out-of-date card | default | right to left | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Live Activity gallery | scrolled to the first out-of-date card | largest | left to right | light | both | all but contrast (after a scroll)
+No Camera Available | default | default | left to right | light | both | all
+Photo Details | HEIF photo, scrolled to Processing, no preview row | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
+Photo Details | Photos couldn't be opened, scrolled to Open in Photos, signing on | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Photo Details | Photos couldn't be opened, scrolled to Open in Photos, signing on | default | left to right | White | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Photo Details | Photos couldn't be opened, scrolled to Open in Photos, signing on | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Photo Details | Photos couldn't be opened, scrolled to Open in Photos, signing on | largest | right to left | dark | both | all but contrast (after a scroll)
+Photo Details | RAW and HEIF pair, scrolled to the preview explanation | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
+Photo Details | RAW and HEIF, More Exposure Details open, scrolled to Pattern | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
+Photo Details | RAW and HEIF, More Sensor Details, Left Out, Always Saved and Timing open, scrolled to Taking the Photo | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
+Photo Details | RAW and HEIF, signed, 5 details kept | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Photo Details | RAW and HEIF, signed, 5 details kept | default | left to right | dark | iPhone | all but Dynamic Type (default size)
+Photo Details | RAW and HEIF, signed, 5 details kept | default | right to left | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Photo Details | RAW and HEIF, signed, 5 details kept | default | right to left | dark | iPhone | all but Dynamic Type (default size)
+Photo Details | RAW and HEIF, signed, centered sheet | default | left to right | dark | iPad | all but contrast, Dynamic Type (test choice)
+Photo Details | RAW and HEIF, signed, landscape | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Photo Details | RAW and HEIF, signed, landscape | default | left to right | dark | iPhone | all but Dynamic Type (default size)
+Photo Details | RAW and HEIF, signed, scrolled back to the Files group | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
+Photo Details | RAW and HEIF, signed, scrolled to In the Files | default | right to left | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
+Photo Details | RAW and HEIF, signing failed | largest | left to right | dark | both | all
+Photo Details | RAW and HEIF, signing failed, scrolled to Open in Photos | largest | left to right | dark | both | all but contrast (after a scroll)
+Photo Details | RAW and HEIF, signing failed, scrolled to Standard File Tags | largest | left to right | dark | both | all but contrast (after a scroll)
+Photo Details | RAW photo, scrolled to the preview explanation | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
+Photo Details | RAW photo, scrolled to the preview explanation | default | right to left | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
+Photo Details | RAW photo, scrolled to the preview row | default | left to right | Night Mode | both | all but Dynamic Type (default size), contrast (after a scroll)
+Photo Details | RAW photo, scrolled to the preview row | largest | left to right | dark | both | all but contrast (after a scroll)
+Photo Details | after a photo | default | left to right | Hot Pink | both | all but Dynamic Type (test choice)
+Photo Details | after a photo | default | left to right | White | both | all but Dynamic Type (test choice)
+Photo Details | beside the viewer, landscape | default | left to right | dark | iPad | all but contrast, Dynamic Type (test choice)
+Photo Details | beside the viewer, new photo arrived under it, interval series running | default | left to right | dark | iPad | all but contrast, Dynamic Type (test choice)
+Photo Details | beside the viewer, portrait | default | left to right | dark | iPad | all but contrast, Dynamic Type (test choice)
+Photo Details | bracket, frame 2 of 3 | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Photo Details | bracket, frame 2 of 3 | default | left to right | dark | iPhone | all but Dynamic Type (default size)
+Photo Details | default photo (RAW, signing off, no optional details) | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Photo Details | default photo (RAW, signing off, no optional details) | default | left to right | dark | iPhone | all but Dynamic Type (default size)
+Photo Details | default photo, scrolled to the Lens row | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
+Photo Details | exposure bracket frame, Brightest First | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Photo Details | exposure bracket frame, Brightest First | default | left to right | dark | iPhone | all but Dynamic Type (default size)
+Photo Details | focus bracket frame | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Photo Details | focus bracket frame | default | left to right | dark | iPhone | all but Dynamic Type (default size)
+Photo Details | location kept, scrolled to the hidden location value | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
+Photo Details | opened from the viewer, photo not signed (signing failed) | default | left to right | dark | both | all but Dynamic Type (test choice)
+Photo Details | processed photo (no RAW on this lens) | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Photo Details | processed photo (no RAW on this lens) | default | left to right | dark | iPhone | all but Dynamic Type (default size)
+Photo Details | processed photo (no RAW on this lens) | default | right to left | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Photo Details | processed photo (no RAW on this lens) | default | right to left | dark | iPhone | all but Dynamic Type (default size)
+Photo Details | processed photo, scrolled to the processing explanation | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
+Photo Details | processed photo, scrolled to the processing explanation | default | right to left | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
+Photo Details | signed, scrolled to the signature explanation | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
+Photo Details | signing failed | default | left to right | Night Mode | both | all but Dynamic Type (default size)
+Photo Details | signing failed, scrolled to the signature explanation | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
+Photo Details | signing off, scrolled to the signature explanation | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
+Photo Details | signing on, scrolled to Files | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
+Photo Details | signing on, scrolled to the left-out details (Off in Settings) | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
+Photo Details › RAW (DNG) (Every Tag) | red search field at rest | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Photo Details › RAW (DNG) (Every Tag) | red search field at rest | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice)
+Photo Details › RAW (DNG) (Every Tag) | searched for "DNGVersion" | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Photo Details › RAW (DNG) (Every Tag) | searched for "DNGVersion" | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice)
+Photo Details › RAW (DNG) | every tag of the RAW, groups closed | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Photo Details › RAW (DNG) | every tag of the RAW, groups closed | default | left to right | dark | iPad | all but contrast, Dynamic Type (test choice)
+Photo Details › RAW (DNG) | every tag of the RAW, groups closed | default | left to right | dark | iPhone | all but Dynamic Type (default size)
+Photo Details › RAW (DNG) | location kept, GPS group open, scrolled to Show Hidden Values | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
+Photo Viewer | Lock Screen camera, no preview, no Open in Photos | default | left to right | dark | both | all
+Photo Viewer | New Photo button, interval series running | default | left to right | dark | both | all
+Photo Viewer | Photo Not Saved chip, interval series running | default | left to right | dark | both | all
+Photo Viewer | Photos couldn't be opened message | default | left to right | dark | both | all
+Photo Viewer | Preview Not Kept fallback after the app was in the background | default | left to right | dark | both | all
+Photo Viewer | Preview Not Kept fallback after the app was in the background | default | left to right | dark | iPad | all
+Photo Viewer | Share… unavailable after the app left the foreground | default | left to right | dark | iPad | all but contrast (iPad)
+Photo Viewer | Share… unavailable after the app left the foreground | default | left to right | dark | iPhone | all
+Photo Viewer | after a photo | default | left to right | Hot Pink | both | all
+Photo Viewer | after a photo | default | left to right | White | both | all
+Photo Viewer | after a photo, Share… available | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad)
+Photo Viewer | after a photo, Share… available | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size)
+Photo Viewer | after a photo, Share… available | default | left to right | dark | iPad | all but contrast (iPad)
+Photo Viewer | after a photo, Share… available | default | left to right | dark | iPhone | all
+Photo Viewer | after a photo, Share… available | default | right to left | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Photo Viewer | after a photo, Share… available | default | right to left | dark | iPhone | all but Dynamic Type (default size)
+Photo Viewer | after a photo, Share… available | largest | left to right | dark | iPad | all but contrast (iPad)
+Photo Viewer | after a photo, Share… available | largest | left to right | dark | iPhone | all
+Photo Viewer | bracket frame 3 of 3 with bracket chip | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Photo Viewer | bracket frame 3 of 3 with bracket chip | default | left to right | dark | iPhone | all but Dynamic Type (default size)
+Photo Viewer | bracket stopped part way, frame 1 of 3 saved | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Photo Viewer | bracket stopped part way, frame 1 of 3 saved | default | left to right | dark | iPhone | all but Dynamic Type (default size)
+Photo Viewer | controls hidden | default | left to right | dark | both | all
+Photo Viewer | controls shown again after hiding | default | left to right | dark | both | all
+Photo Viewer | one photo, RAW, signed | default | left to right | dark | both | all
+Photo Viewer | one photo, not signed (signing failed) | default | left to right | dark | both | all
+Photo Viewer | one photo, not signed (signing off) | default | left to right | dark | both | all
+Photo Viewer | one photo, processed, signed | default | left to right | dark | both | all
+Photo Viewer | one photo, processed, signed | default | left to right | dark | iPad | all
+Photo Viewer | one photo, processed, signed, landscape | default | left to right | dark | iPad | all
+Photo Viewer | one photo, processed, signed, landscape | default | left to right | dark | iPhone | all
+Photo Viewer | one photo, processed, signed, night status in place of the status bar | default | left to right | Night Mode | both | all
+Photo Viewer | one photo, processed, signed, three actions | XXXL | left to right | dark | iPhone | all
+Photo Viewer | one photo, processed, signed, three actions | default | left to right | dark | both | all
+Photo Viewer | photo 2 of 2 after hardware shutter presses | default | left to right | dark | both | all
+Photo Viewer | photo 2 of 2 | largest | left to right | dark | both | all
+Photo Viewer | photo 2 of 2, not signed (signing failed) | default | left to right | Night Mode | both | all
+Photo Viewer | photo 2 of 2, not signed (signing failed) | default | right to left | dark | iPad | all but contrast (iPad)
+Photo Viewer | photo 2 of 2, not signed (signing failed) | default | right to left | dark | iPhone | all
+Photo Viewer | photo 2 of 2, zoomed in with the preview hint | default | left to right | dark | both | all
+Photo Viewer | photo 2 of 3, paged back | default | left to right | dark | both | all
+Presets | opened from Q | default | left to right | Night Mode | both | all but Dynamic Type (test choice)
+Presets | opened from Q | largest | left to right | light | iPad | all but contrast (iPad)
+Presets | opened from Q | largest | left to right | light | iPhone | all
+Presets | opened from Q, preset saved and applied | largest | left to right | light | iPad | all but contrast (iPad)
+Presets | opened from Q, preset saved and applied | largest | left to right | light | iPhone | all
+Pro Tools | default | default | left to right | dark | both | all but Dynamic Type (test choice: rows pushed out of the window); issues outside the window skipped
+Pro Tools | scrolled to Live Aids | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Pro Tools › Light Meter | camera in use by another app, no reading | default | left to right | dark | both | all but Dynamic Type (default size)
+Pro Tools › Light Meter | live reading, full auto | default | left to right | dark | both | all but Dynamic Type (default size)
+Pro Tools › Light Meter | live reading, manual ISO | default | left to right | Night Mode | both | all but Dynamic Type (default size)
+Pro Tools › Light Meter | live reading, manual ISO | largest | left to right | dark | both | all
+Pro Tools › Light Meter | manual shutter, For This Photo with Use | default | left to right | dark | both | all but Dynamic Type (default size)
+Pro Tools › Light Meter | reading held | default | left to right | dark | both | all but Dynamic Type (default size)
+Pro Tools › Light Meter | reading held, Calculate Aperture, result outside the range | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
+Pro Tools › Light Meter | scrolled to What This Measures | largest | left to right | dark | both | all but contrast (after a scroll)
+Pro Tools › Light Meter | scrolled to the end (Readings are approximate) | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
+Pro Tools › Light Meter | scrolled to the end (Readings are approximate) | largest | left to right | dark | both | all but contrast (after a scroll)
+Pro Tools › Light Meter | too dark to meter | default | left to right | dark | both | all but Dynamic Type (default size)
+Q | Burst selected, flash stored on | default | left to right | Night Mode | both | all
+Q | Burst selected, flash stored on | default | left to right | dark | both | all
+Q | Burst selected, flash stored on | default | right to left | dark | both | all
+Q | Burst selected, flash stored on | largest | left to right | dark | both | all
+Q | Close-Up on, focus set by hand (manual controls) | default | left to right | Night Mode | both | all
+Q | Close-Up on, focus set by hand (manual controls) | default | left to right | dark | both | all
+Q | Close-Up on, focus set by hand (manual controls) | default | right to left | dark | both | all
+Q | Close-Up on, focus set by hand (manual controls) | largest | left to right | dark | both | all
+Q | Fast Shutter 1/500, manual controls off, Fast Shutter tile shown | default | left to right | dark | both | all
+Q | Fast Shutter set, manual controls on, no Fast Shutter tile | default | left to right | dark | both | all
+Q | Grid set to Thirds, Fast Shutter set to 1/500 | default | left to right | dark | both | all
+Q | Level and Focus Peaking turned on | default | left to right | dark | both | all
+Q | Manual Controls on | default | left to right | dark | both | all
+Q | Night Mode turned off from its tile | default | left to right | dark | both | all
+Q | Q open, after first run | default | left to right | dark | both | all
+Q | Q open, after first run | default | left to right | dark | iPad | all
+Q | Q open, after first run, landscape | default | left to right | dark | iPad | all
+Q | default (White theme chosen) | default | left to right | Night Mode | both | all
+Q | default | default | left to right | Gray | both | all
+Q | default | default | left to right | Hot Pink | both | all
+Q | default | default | left to right | White | both | all
+Q | default | default | left to right | dark | both | all
+Q | double-length text | XXXL | left to right | dark | both | all
+Q | double-length text | XXXL | right to left | dark | both | all
+Q | first start (starting the camera), mark alone | largest | left to right | dark | both | all
+Q | full auto, Night Mode tile on | default | left to right | Night Mode | both | all
+Q | full auto, default tiles | default | left to right | Purple and Yellow | both | contrast only
+Q | full auto, default tiles | default | left to right | dark | both | all
+Q | full auto, default tiles | default | left to right | dark | both | contrast only
+Q | full auto, default tiles | default | right to left | dark | both | all
+Q | list layout with Done (scrolling camera) | largest | left to right | dark | both | all
+Q | manual controls on, Q open | default | left to right | dark | iPhone | all
+Q | manual controls on, column layout, Q open | default | left to right | dark | iPad | all
+Q | manual controls on, column layout, Q open, landscape | default | left to right | dark | iPad | all
+Settings | Dim After row in view, 2 Minutes | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings | Dim After row in view, 2 Minutes | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings | Dim After row in view, Never with its note | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings | Dim After row in view, Never with its note | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings | Dim After row in view, Never with its note | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings | Dim After row in view, Never with its note | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings | Dim After row in view, Never with its note | largest | left to right | light | both | all but contrast (after a scroll)
+Settings | Fast Shutter set to Freeze Fast Motion, manual controls off | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings | Fast Shutter set to Freeze Fast Motion, manual controls on | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings | How to Use nope. row in view (from Camera Access Is Off) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings | Keep Screen On row in view, off | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings | Keep Screen On row in view, off | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings | Keep Screen On row in view, off | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings | Keep Screen On row in view, off | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings | Keep Screen On row in view, off | largest | left to right | light | both | all but contrast (after a scroll)
+Settings | Lock Screen copy notice, Try Again showing "Trying…" | default | left to right | light | both | all but contrast, Dynamic Type (test choice)
+Settings | Lock Screen copy notice: change not received (copy differs) | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings | Lock Screen copy notice: change not received (copy differs) | default | left to right | light | iPhone | all but Dynamic Type (default size)
+Settings | Lock Screen copy notice: change not received (hand-off failed) | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings | Lock Screen copy notice: change not received (hand-off failed) | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size)
+Settings | Lock Screen copy notice: change not received (hand-off failed) | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings | Lock Screen copy notice: change not received (hand-off failed) | default | left to right | light | iPhone | all but Dynamic Type (default size)
+Settings | Lock Screen copy notice: change not received (hand-off failed) | default | right to left | light | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings | Lock Screen copy notice: change not received (hand-off failed) | default | right to left | light | iPhone | all but Dynamic Type (default size)
+Settings | Lock Screen copy notice: no copy, first-launch settings | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings | Lock Screen copy notice: no copy, first-launch settings | default | left to right | light | iPhone | all but Dynamic Type (default size)
+Settings | Lock Screen copy notice: settings too large | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings | Lock Screen copy notice: settings too large | default | left to right | light | iPhone | all but Dynamic Type (default size)
+Settings | Lock Screen copy notice: settings too large | largest | left to right | light | both | all but contrast (after a scroll)
+Settings | Lock Screen copy notice: settings too large, landscape | largest | left to right | light | iPhone | all but contrast (after a scroll)
+Settings | Shutter Sound row Always On (sound required by the system) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings | Shutter Sound row in view, off | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings | Shutter Sound row in view, off | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings | Shutter Sound row in view, off | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings | Shutter Sound row in view, off | largest | left to right | light | both | all but contrast (after a scroll)
+Settings | Shutter Sound row in view, on | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings | default | default | left to right | Hot Pink | both | all but Dynamic Type (test choice)
+Settings | default | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings | default | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice)
+Settings | default | default | left to right | White | both | all but Dynamic Type (test choice)
+Settings | default | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings | default | default | left to right | dark | iPhone | all but Dynamic Type (default size)
+Settings | default | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings | default | default | left to right | light | iPhone | all but Dynamic Type (default size)
+Settings | default | default | right to left | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings | default | default | right to left | Night Mode | iPhone | all but Dynamic Type (test choice)
+Settings | default | default | right to left | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings | default | default | right to left | dark | iPhone | all but Dynamic Type (default size)
+Settings | default | default | right to left | light | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings | default | default | right to left | light | iPhone | all but Dynamic Type (test choice)
+Settings | default | largest | left to right | Night Mode | iPad | all but contrast (iPad)
+Settings | default | largest | left to right | Night Mode | iPhone | all
+Settings | default | largest | left to right | dark | iPad | all but contrast (iPad)
+Settings | default | largest | left to right | dark | iPhone | all
+Settings | default | largest | left to right | light | iPad | all but contrast (iPad)
+Settings | default | largest | left to right | light | iPhone | all
+Settings | dim light, Show Steady Hint row in view | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings | dim light, Show Steady Hint row in view | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings | landscape | default | left to right | light | both | all but Dynamic Type, text clipped (landscape time limit), contrast (popover and rotated-sheet finding)
+Settings | lens without RAW, Show Processed Marker switched, scrolled to Photo Size | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings | lock screen camera, scrolled to the read-only Assistant Access row | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings | manual controls on, Fast Shutter row note | default | left to right | Night Mode | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings | manual controls on, Fast Shutter row note | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings | manual controls on, Fast Shutter row note | largest | left to right | light | both | all but contrast (after a scroll)
+Settings | moved from the popover to the Night Mode sheet, scrolled to Night Mode | default | left to right | Night Mode | iPad | all but contrast, Dynamic Type (test choice)
+Settings | popover over the camera, scrolled to Show Processed Marker | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings | red search field at rest | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings | red search field at rest | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice)
+Settings | red search field at rest | largest | left to right | Night Mode | iPad | all but contrast (iPad)
+Settings | red search field at rest | largest | left to right | Night Mode | iPhone | all
+Settings | rows scrolled into view for measuring | largest | left to right | light | both | all but contrast (after a scroll)
+Settings | scrolled to Focus on Faces, turned on | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings | scrolled to Keep Night Mode After Astro | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings | scrolled to Keep Night Mode After Astro | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings | scrolled to Keep Night Mode After Astro | default | right to left | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings | scrolled to Keep Night Mode After Astro | largest | left to right | light | both | all but contrast (after a scroll)
+Settings | scrolled to Live Activity, turned on | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings | scrolled to Live Activity, turned on | largest | left to right | light | both | all but contrast (after a scroll)
+Settings | scrolled to Mirror Front Camera, turned on | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings | scrolled to Mirror Front Camera, turned on | default | left to right | light | iPhone | all but Dynamic Type (default size), contrast (after a scroll, when the row was below the fold)
+Settings | scrolled to Red Viewfinder | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings | scrolled to Red Viewfinder | largest | left to right | light | both | all but contrast (after a scroll)
+Settings | scrolled to Show Processed Marker, on | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings | scrolled to Show Processed Marker, on | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size), and contrast if the list scrolled to the switch (after a scroll)
+Settings | scrolled to Show Processed Marker, on | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings | scrolled to Show Processed Marker, on | default | left to right | dark | iPhone | all but Dynamic Type (default size), and contrast if the list scrolled to the switch (after a scroll)
+Settings | scrolled to Show Processed Marker, on | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings | scrolled to Show Processed Marker, on | default | left to right | light | iPhone | all but Dynamic Type (default size), and contrast if the list scrolled to the switch (after a scroll)
+Settings | scrolled to Show Processed Marker, on | default | right to left | light | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings | scrolled to Show Processed Marker, on | default | right to left | light | iPhone | all but Dynamic Type (default size), and contrast if the list scrolled to the switch (after a scroll)
+Settings | scrolled to Show Processed Marker, on | largest | left to right | light | both | all but contrast (after a scroll)
+Settings | scrolled to Sign Each Photo | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings | scrolled to Sign Each Photo | largest | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings | scrolled to Switch Lenses (pinch) from search | default | right to left | light | both | all but contrast (after a scroll)
+Settings | scrolled to Switch Lenses (pinch) from search | largest | left to right | light | both | all but contrast (after a scroll)
+Settings | scrolled to Switch Lenses (pinch) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings | scrolled to the Assistant Access row | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings | searched for "Dim After" (after "dim", "brightness", "never") | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings | searched for "Dim After" (after "dim", "brightness", "never") | default | left to right | light | iPhone | all but Dynamic Type (test choice)
+Settings | searched for "Shutter Sound" (after "sound", "silent", "mute") | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings | searched for "Shutter Sound" (after "sound", "silent", "mute") | default | left to right | light | iPhone | all but Dynamic Type (test choice)
+Settings | searched for "flash" | largest | left to right | light | iPad | all but contrast (iPad)
+Settings | searched for "flash" | largest | left to right | light | iPhone | all
+Settings | searched for "gps" | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings | searched for "gps" | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice)
+Settings | searched for "gps" | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings | searched for "gps" | default | left to right | light | iPhone | all but Dynamic Type (test choice)
+Settings | searched for "gps" | default | right to left | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings | searched for "gps" | default | right to left | Night Mode | iPhone | all but Dynamic Type (test choice)
+Settings | searched for "gps" | default | right to left | light | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings | searched for "gps" | default | right to left | light | iPhone | all but Dynamic Type (test choice)
+Settings | searched for "gps" | largest | left to right | Night Mode | iPad | all but contrast (iPad)
+Settings | searched for "gps" | largest | left to right | Night Mode | iPhone | all
+Settings | searched for "manual", camera pointer | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings | searched for "manual", camera pointer | default | left to right | light | iPhone | all but Dynamic Type (test choice)
+Settings | searched for "night", Lock Screen copy notice above the results | default | left to right | light | both | all but contrast, Dynamic Type (test choice)
+Settings | searched for "rename" | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings | searched for "rename" | default | left to right | light | iPhone | all but Dynamic Type (default size)
+Settings | searched for "stars" | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings | searched for "stars" | default | left to right | light | iPhone | all but Dynamic Type (test choice)
+Settings | searched for "zqxj", no results | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings | searched for "zqxj", no results | default | left to right | light | iPhone | all but Dynamic Type (test choice)
+Settings › About and Licenses | Feedback section | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings › About and Licenses | Feedback section | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings › About and Licenses | Feedback section | largest | left to right | light | both | all but contrast (after a scroll)
+Settings › About and Licenses | Mail didn't open, feedback address shown | default | left to right | Night Mode | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings › About and Licenses | Mail didn't open, feedback address shown | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings › About and Licenses | Mail didn't open, feedback address shown | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings › About and Licenses | Mail didn't open, feedback address shown | largest | left to right | light | both | all but contrast (after a scroll)
+Settings › About and Licenses | built from a commit with uncommitted changes | default | left to right | Night Mode | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings › About and Licenses | built from a commit with uncommitted changes, scrolled to the commit footer | largest | left to right | light | both | all but contrast (after a scroll)
+Settings › About and Licenses | built from a commit | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings › About and Licenses | clean commit, scrolled to Built from Commit | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings › About and Licenses | clean commit, scrolled to the copyright line | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings › About and Licenses | commit not recorded | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings › About and Licenses | commit with uncommitted changes, scrolled to Built from Commit | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings › About and Licenses | default | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings › About and Licenses | default | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice)
+Settings › About and Licenses | default | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › About and Licenses | default | default | left to right | dark | iPhone | all but Dynamic Type (default size)
+Settings › About and Licenses | default | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › About and Licenses | default | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings › About and Licenses | default | default | left to right | light | iPhone | all but Dynamic Type (default size)
+Settings › About and Licenses | default | default | left to right | light | iPhone | all but Dynamic Type (test choice)
+Settings › About and Licenses | default | default | right to left | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings › About and Licenses | default | default | right to left | Night Mode | iPhone | all but Dynamic Type (test choice)
+Settings › About and Licenses | default | default | right to left | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › About and Licenses | default | default | right to left | dark | iPhone | all but Dynamic Type (default size)
+Settings › About and Licenses | default | largest | left to right | Night Mode | iPad | all but contrast (iPad)
+Settings › About and Licenses | default | largest | left to right | Night Mode | iPhone | all
+Settings › About and Licenses | default | largest | left to right | dark | iPad | all but contrast (iPad)
+Settings › About and Licenses | default | largest | left to right | dark | iPhone | all
+Settings › About and Licenses | default | largest | left to right | light | iPad | all but contrast (iPad)
+Settings › About and Licenses | default | largest | left to right | light | iPhone | all
+Settings › About and Licenses | scrolled to Rate or Review | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings › About and Licenses | scrolled to Rate or Review | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings › About and Licenses | scrolled to Rate or Review | default | right to left | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings › About and Licenses | scrolled to Report a Problem on GitHub | largest | left to right | light | both | all but contrast (after a scroll)
+Settings › About and Licenses | scrolled to the end (Rate or Review) | largest | left to right | light | both | all but contrast (after a scroll)
+Settings › About and Licenses | scrolled to the source code address above Feedback | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings › About and Licenses › GNU General Public License | default | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings › About and Licenses › GNU General Public License | default | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice)
+Settings › About and Licenses › GNU General Public License | default | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › About and Licenses › GNU General Public License | default | default | left to right | dark | iPhone | all but Dynamic Type (default size)
+Settings › About and Licenses › GNU General Public License | default | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › About and Licenses › GNU General Public License | default | default | left to right | light | iPhone | all but Dynamic Type (default size)
+Settings › About and Licenses › GNU General Public License | default | default | right to left | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings › About and Licenses › GNU General Public License | default | default | right to left | Night Mode | iPhone | all but Dynamic Type (test choice)
+Settings › About and Licenses › GNU General Public License | default | default | right to left | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › About and Licenses › GNU General Public License | default | default | right to left | dark | iPhone | all but Dynamic Type (default size)
+Settings › About and Licenses › GNU General Public License | default | largest | left to right | Night Mode | iPad | all but contrast (iPad)
+Settings › About and Licenses › GNU General Public License | default | largest | left to right | Night Mode | iPhone | all
+Settings › About and Licenses › GNU General Public License | default | largest | left to right | dark | iPad | all but contrast (iPad)
+Settings › About and Licenses › GNU General Public License | default | largest | left to right | dark | iPhone | all
+Settings › About and Licenses › GNU General Public License | default | largest | left to right | light | iPad | all but contrast (iPad)
+Settings › About and Licenses › GNU General Public License | default | largest | left to right | light | iPhone | all
+Settings › Accessibility | default | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings › Accessibility | default | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice)
+Settings › Accessibility | default | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › Accessibility | default | default | left to right | dark | iPhone | all but Dynamic Type (default size)
+Settings › Accessibility | default | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › Accessibility | default | default | left to right | light | iPhone | all but Dynamic Type (default size)
+Settings › Accessibility | default | default | right to left | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings › Accessibility | default | default | right to left | Night Mode | iPhone | all but Dynamic Type (test choice)
+Settings › Accessibility | default | default | right to left | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › Accessibility | default | default | right to left | dark | iPhone | all but Dynamic Type (default size)
+Settings › Accessibility | default | largest | left to right | Night Mode | iPad | all but contrast (iPad)
+Settings › Accessibility | default | largest | left to right | Night Mode | iPhone | all
+Settings › Accessibility | default | largest | left to right | dark | iPad | all but contrast (iPad)
+Settings › Accessibility | default | largest | left to right | dark | iPhone | all
+Settings › Accessibility | default | largest | left to right | light | iPad | all but contrast (iPad)
+Settings › Accessibility | default | largest | left to right | light | iPhone | all
+Settings › Accessibility | scrolled to the Feedback row | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings › Accessibility | scrolled to the Feedback row | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings › Accessibility | scrolled to the Feedback row | default | right to left | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings › Accessibility | scrolled to the Feedback row | largest | left to right | light | both | all but contrast (after a scroll)
+Settings › Accessibility | scrolled to the Shutter Sound row, Off | default | left to right | Night Mode | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings › Accessibility | scrolled to the Shutter Sound row, Off | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings › Accessibility | scrolled to the Shutter Sound row, Off | largest | left to right | light | both | all but contrast (after a scroll)
+Settings › Accessibility | scrolled to the Shutter Sound row, On | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings › Accessibility | scrolled to the focus square and Lock text | default | left to right | light | both | all but contrast (after a scroll)
+Settings › Assistant Access | access on, Ask Every Action | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › Assistant Access | access on, Ask Every Action | default | left to right | light | iPhone | all but Dynamic Type (default size)
+Settings › Assistant Access | default (access off) | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › Assistant Access | default (access off) | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size)
+Settings › Assistant Access | default (access off) | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › Assistant Access | default (access off) | default | left to right | light | iPhone | all but Dynamic Type (default size)
+Settings › Assistant Access | default (access off) | default | right to left | light | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › Assistant Access | default (access off) | default | right to left | light | iPhone | all but Dynamic Type (default size)
+Settings › Assistant Access | default (access off) | largest | left to right | light | iPad | all but (title's Dynamic Type and clipped-text findings set aside), contrast (iPad)
+Settings › Assistant Access | default (access off) | largest | left to right | light | iPhone | all (title's Dynamic Type and clipped-text findings set aside)
+Settings › Assistant Access | default (access off), scrolled to the empty request list | largest | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings › Details in Each Photo | Location declined, access-off note | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › Details in Each Photo | Location declined, access-off note | default | left to right | light | iPhone | all but Dynamic Type (default size)
+Settings › Details in Each Photo | Location declined, access-off note | largest | left to right | light | iPad | all but contrast (iPad)
+Settings › Details in Each Photo | Location declined, access-off note | largest | left to right | light | iPhone | all
+Settings › Details in Each Photo | Location turned on | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › Details in Each Photo | Location turned on | default | left to right | light | iPhone | all but Dynamic Type (default size)
+Settings › Details in Each Photo | Neutral File Names off | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings › Details in Each Photo | Neutral File Names on | default | left to right | Night Mode | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings › Details in Each Photo | Neutral File Names on | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings › Details in Each Photo | Neutral File Names on | largest | left to right | light | both | all but contrast (after a scroll)
+Settings › Details in Each Photo | default | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings › Details in Each Photo | default | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice)
+Settings › Details in Each Photo | default | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › Details in Each Photo | default | default | left to right | dark | iPhone | all but Dynamic Type (default size)
+Settings › Details in Each Photo | default | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › Details in Each Photo | default | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings › Details in Each Photo | default | default | left to right | light | iPhone | all but Dynamic Type (default size)
+Settings › Details in Each Photo | default | default | left to right | light | iPhone | all but Dynamic Type (test choice)
+Settings › Details in Each Photo | default | default | right to left | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings › Details in Each Photo | default | default | right to left | Night Mode | iPhone | all but Dynamic Type (test choice)
+Settings › Details in Each Photo | default | default | right to left | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › Details in Each Photo | default | default | right to left | dark | iPhone | all but Dynamic Type (default size)
+Settings › Details in Each Photo | default | largest | left to right | Night Mode | iPad | all but contrast (iPad)
+Settings › Details in Each Photo | default | largest | left to right | Night Mode | iPhone | all
+Settings › Details in Each Photo | default | largest | left to right | dark | iPad | all but contrast (iPad)
+Settings › Details in Each Photo | default | largest | left to right | dark | iPhone | all
+Settings › Details in Each Photo | default | largest | left to right | light | iPad | all but contrast (iPad)
+Settings › Details in Each Photo | default | largest | left to right | light | iPhone | all
+Settings › Details in Each Photo | opened from a search result | default | right to left | light | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings › Details in Each Photo | opened from a search result | default | right to left | light | iPhone | all but Dynamic Type (test choice)
+Settings › Details in Each Photo | scrolled down | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings › Details in Each Photo | scrolled down | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings › Details in Each Photo | scrolled down | default | right to left | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings › Details in Each Photo | scrolled down | default | right to left | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings › Details in Each Photo | scrolled down | largest | left to right | Night Mode | both | all but contrast (after a scroll)
+Settings › Details in Each Photo | scrolled down | largest | left to right | dark | both | all but contrast (after a scroll)
+Settings › Details in Each Photo | scrolled to Standard File Tags | largest | left to right | light | both | all but contrast (after a scroll)
+Settings › Details in Each Photo | scrolled to Standard File Tags, turned off | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings › Details in Each Photo | scrolled | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings › Details in Each Photo | scrolled | largest | left to right | light | both | all but contrast (after a scroll)
+Settings › Fast Shutter | default | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › Fast Shutter | default | default | left to right | light | iPhone | all but Dynamic Type (default size)
+Settings › Fast Shutter | default | largest | left to right | light | iPad | all but contrast (iPad)
+Settings › Fast Shutter | default | largest | left to right | light | iPhone | all
+Settings › Fast Shutter | manual controls off | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › Fast Shutter | manual controls off | default | left to right | light | iPhone | all but Dynamic Type (default size)
+Settings › Fast Shutter | manual controls on, "not used now" line | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › Fast Shutter | manual controls on, "not used now" line | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size)
+Settings › Fast Shutter | manual controls on, "not used now" line | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › Fast Shutter | manual controls on, "not used now" line | default | left to right | light | iPhone | all but Dynamic Type (default size)
+Settings › Fast Shutter | manual controls on, "not used now" line | default | right to left | light | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › Fast Shutter | manual controls on, "not used now" line | default | right to left | light | iPhone | all but Dynamic Type (default size)
+Settings › Fast Shutter | manual controls on, "not used now" line | largest | left to right | light | iPad | all but contrast (iPad)
+Settings › Fast Shutter | manual controls on, "not used now" line | largest | left to right | light | iPhone | all
+Settings › Fast Shutter | manual controls on, scrolled to the end | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings › Fast Shutter | manual controls on, scrolled to the end | largest | left to right | light | both | all but contrast (after a scroll)
+Settings › Formats | all three formats, Paired with RAW shown | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › Formats | all three formats, Paired with RAW shown | default | left to right | light | iPhone | all but Dynamic Type (default size)
+Settings › Formats | all three formats, Paired with RAW shown | largest | left to right | light | iPad | all but contrast (iPad)
+Settings › Formats | all three formats, Paired with RAW shown | largest | left to right | light | iPhone | all but contrast (after a scroll, when the picker was below the fold)
+Settings › Formats | default | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings › Formats | default | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice)
+Settings › Formats | default | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › Formats | default | default | left to right | dark | iPhone | all but Dynamic Type (default size)
+Settings › Formats | default | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › Formats | default | default | left to right | light | iPhone | all but Dynamic Type (default size)
+Settings › Formats | default | default | right to left | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings › Formats | default | default | right to left | Night Mode | iPhone | all but Dynamic Type (test choice)
+Settings › Formats | default | default | right to left | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › Formats | default | default | right to left | dark | iPhone | all but Dynamic Type (default size)
+Settings › Formats | default | largest | left to right | Night Mode | iPad | all but contrast (iPad)
+Settings › Formats | default | largest | left to right | Night Mode | iPhone | all
+Settings › Formats | default | largest | left to right | dark | iPad | all but contrast (iPad)
+Settings › Formats | default | largest | left to right | dark | iPhone | all
+Settings › Formats | default | largest | left to right | light | iPad | all but contrast (iPad)
+Settings › Formats | default | largest | left to right | light | iPhone | all
+Settings › Formats | opened from Formats for Other Lenses on a lens without RAW | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings › Formats | opened from Formats for Other Lenses on a lens without RAW | default | left to right | light | iPhone | all but Dynamic Type (test choice)
+Settings › HEIF and JPEG Copies | HEIF on | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings › HEIF and JPEG Copies | HEIF on | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice)
+Settings › HEIF and JPEG Copies | HEIF on | default | right to left | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings › HEIF and JPEG Copies | HEIF on | default | right to left | Night Mode | iPhone | all but Dynamic Type (test choice)
+Settings › HEIF and JPEG Copies | HEIF on | largest | left to right | Night Mode | iPad | all but contrast (iPad)
+Settings › HEIF and JPEG Copies | HEIF on | largest | left to right | Night Mode | iPhone | all
+Settings › HEIF and JPEG Copies | HEIF on, scrolled to the end | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings › HEIF and JPEG Copies | HEIF on, scrolled to the end | default | right to left | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings › HEIF and JPEG Copies | HEIF on, scrolled to the end | largest | left to right | Night Mode | both | all but contrast (after a scroll)
+Settings › HEIF and JPEG Copies | HEIF selected | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › HEIF and JPEG Copies | HEIF selected | default | left to right | dark | iPhone | all but Dynamic Type (default size)
+Settings › HEIF and JPEG Copies | HEIF selected | default | right to left | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › HEIF and JPEG Copies | HEIF selected | default | right to left | dark | iPhone | all but Dynamic Type (default size)
+Settings › HEIF and JPEG Copies | HEIF selected | largest | left to right | dark | iPad | all but contrast (iPad)
+Settings › HEIF and JPEG Copies | HEIF selected | largest | left to right | dark | iPhone | all
+Settings › HEIF and JPEG Copies | HEIF selected, scrolled to the end | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings › HEIF and JPEG Copies | HEIF selected, scrolled to the end | default | right to left | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings › HEIF and JPEG Copies | HEIF selected, scrolled to the end | largest | left to right | dark | both | all but contrast (after a scroll)
+Settings › HEIF and JPEG Copies | Half Size chosen, scrolled to the end | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings › HEIF and JPEG Copies | all three formats, sRGB chosen, scrolled to the end | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings › HEIF and JPEG Copies | default | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings › HEIF and JPEG Copies | default | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice)
+Settings › HEIF and JPEG Copies | default | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › HEIF and JPEG Copies | default | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings › HEIF and JPEG Copies | default | default | left to right | light | iPhone | all but Dynamic Type (default size)
+Settings › HEIF and JPEG Copies | default | default | left to right | light | iPhone | all but Dynamic Type (test choice)
+Settings › HEIF and JPEG Copies | default | largest | left to right | light | iPad | all but contrast (iPad)
+Settings › HEIF and JPEG Copies | default | largest | left to right | light | iPhone | all
+Settings › HEIF and JPEG Copies | scrolled to Copy Size | largest | left to right | light | both | all but contrast (after a scroll)
+Settings › HEIF and JPEG Copies | scrolled to the end | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings › HEIF and JPEG Copies | scrolled to the end | largest | left to right | light | both | all but contrast (after a scroll)
+Settings › Honesty | default | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings › Honesty | default | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice)
+Settings › Honesty | default | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › Honesty | default | default | left to right | dark | iPhone | all but Dynamic Type (default size)
+Settings › Honesty | default | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › Honesty | default | default | left to right | light | iPhone | all but Dynamic Type (default size)
+Settings › Honesty | default | default | right to left | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings › Honesty | default | default | right to left | Night Mode | iPhone | all but Dynamic Type (test choice)
+Settings › Honesty | default | default | right to left | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › Honesty | default | default | right to left | dark | iPhone | all but Dynamic Type (default size)
+Settings › Honesty | default | largest | left to right | Night Mode | iPad | all but contrast (iPad)
+Settings › Honesty | default | largest | left to right | Night Mode | iPhone | all
+Settings › Honesty | default | largest | left to right | dark | iPad | all but contrast (iPad)
+Settings › Honesty | default | largest | left to right | dark | iPhone | all
+Settings › Honesty | default | largest | left to right | light | iPad | all but contrast (iPad)
+Settings › Honesty | default | largest | left to right | light | iPhone | all
+Settings › Honesty | scrolled down | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings › Honesty | scrolled down | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings › Honesty | scrolled down | default | right to left | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings › Honesty | scrolled down | default | right to left | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings › Honesty | scrolled down | largest | left to right | Night Mode | both | all but contrast (after a scroll)
+Settings › Honesty | scrolled down | largest | left to right | dark | both | all but contrast (after a scroll)
+Settings › Honesty | scrolled to Lenses Never Switch on Their Own (from search for "macro") | default | left to right | Night Mode | both | all but contrast (after a scroll)
+Settings › Honesty | scrolled to Lenses Never Switch on Their Own (from search for "macro") | default | right to left | light | both | all but contrast (after a scroll)
+Settings › Honesty | scrolled to Lenses Never Switch on Their Own (from search for "macro") | largest | left to right | light | both | all but contrast (after a scroll)
+Settings › Honesty | scrolled to Lenses Never Switch on Their Own (from the close-up hint) | default | left to right | light | both | all but contrast (after a scroll)
+Settings › Honesty | scrolled to The Shutter Sound entry (from search for "silent") | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings › Honesty | scrolled to What No App Can Remove, below The Shutter Sound entry | default | left to right | light | both | all but contrast (after a scroll)
+Settings › Honesty | scrolled | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings › Honesty | scrolled | largest | left to right | light | both | all but contrast (after a scroll)
+Settings › Photo Size | lenses without RAW | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings › Photo Size | lenses without RAW | default | left to right | light | iPhone | all but Dynamic Type (test choice)
+Settings › Photo Size | lenses without RAW | largest | left to right | light | iPad | all but contrast (iPad)
+Settings › Photo Size | lenses without RAW | largest | left to right | light | iPhone | all
+Settings › Presets | Factory Defaults applied, Undo offered, one preset saved | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings › Presets | Factory Defaults applied, Undo offered, one preset saved | default | left to right | light | iPhone | all but Dynamic Type (test choice)
+Settings › Presets | no saved presets | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings › Presets | no saved presets | default | left to right | light | iPhone | all but Dynamic Type (test choice)
+Settings › Presets | one saved preset (Street) | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings › Presets | one saved preset (Street) | default | left to right | light | iPhone | all but Dynamic Type (test choice)
+Settings › Presets | preset renamed | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings › Presets | preset renamed | default | left to right | light | iPhone | all but Dynamic Type (test choice)
+Settings › Presets | preset saved and applied | default | right to left | light | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings › Presets | preset saved and applied | default | right to left | light | iPhone | all but Dynamic Type (test choice)
+Settings › Presets › Rename Preset | default | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings › Presets › Rename Preset | default | default | left to right | light | iPhone | all but Dynamic Type (test choice)
+Settings › Presets › Save Preset | default | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings › Presets › Save Preset | default | default | left to right | light | iPhone | all but Dynamic Type (test choice)
+Settings › Shooting Modes | Timer hidden (3 of 4) | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings › Shooting Modes | Timer hidden (3 of 4) | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice)
+Settings › Shooting Modes | no lens known (four basic modes), scrolled to Interval | default | right to left | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings › Shooting Modes | no lens known (four basic modes), scrolled to Interval | largest | left to right | light | both | all but contrast (after a scroll)
+Settings › Shooting Modes | scrolled to Interval | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings › Shooting Modes | scrolled to Interval | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings › Viewfinder Overlays | grid 4 × 4 and live readout on | largest | left to right | light | iPad | all but contrast (iPad)
+Settings › Viewfinder Overlays | grid 4 × 4 and live readout on | largest | left to right | light | iPhone | all
+Settings › Viewfinder Overlays | grid 4 × 4 and live readout on, scrolled down two swipes | largest | left to right | light | iPad | all but contrast (iPad)
+Settings › Viewfinder Overlays | grid 4 × 4 and live readout on, scrolled down two swipes | largest | left to right | light | iPhone | all
+Settings › Viewfinder Overlays | grid on, 4 × 4 style chosen, scrolled to the styles | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › Viewfinder Overlays | grid on, 4 × 4 style chosen, scrolled to the styles | default | left to right | light | iPhone | all but Dynamic Type (default size)
+Settings › Viewfinder Overlays | manual controls and live readout on | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › Viewfinder Overlays | manual controls and live readout on | default | left to right | light | iPhone | all but Dynamic Type (default size)
+Settings › Viewfinder Overlays | scrolled to the Level explanation | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings › Viewfinder Overlays | scrolled to the Level explanation | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice)
+Settings › Viewfinder Overlays | scrolled to the Level explanation | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings › Viewfinder Overlays | scrolled to the Level explanation | default | left to right | light | iPad | all but contrast (iPad)
+Settings › Viewfinder Overlays | scrolled to the Level explanation | default | left to right | light | iPhone | all
+Settings › Viewfinder Overlays | scrolled to the Level explanation | default | left to right | light | iPhone | all but Dynamic Type (test choice)
+Settings › Viewfinder Overlays | scrolled to the Level explanation | default | right to left | light | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings › Viewfinder Overlays | scrolled to the Level explanation | default | right to left | light | iPhone | all but Dynamic Type (test choice)
+Settings › Viewfinder Overlays | scrolled to the Level explanation | largest | left to right | light | both | all but contrast (after a scroll)
+Settings › When Sharing | As Saved chosen | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › When Sharing | As Saved chosen | default | left to right | dark | iPhone | all but Dynamic Type (default size)
+Settings › When Sharing | As Saved chosen | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad)
+Settings › When Sharing | As Saved chosen | default | left to right | light | iPhone | all but Dynamic Type (default size)
+Settings › When Sharing | Without Optional Details chosen | default | left to right | Night Mode | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings › When Sharing | Without Optional Details chosen | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll)
+Settings › When Sharing | Without Optional Details chosen | largest | left to right | light | both | all but contrast (after a scroll)
+Share a Copy | Without Optional Details chosen, random file name | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Share a Copy | neither option chosen, Continue unavailable | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad)
+Share a Copy | neither option chosen, Continue unavailable | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size)
+Share a Copy | neither option chosen, Continue unavailable | default | left to right | dark | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Share a Copy | neither option chosen, Continue unavailable | default | left to right | dark | iPhone | all but Dynamic Type (test choice)
+Share a Copy | neither option chosen, Continue unavailable | default | right to left | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Share a Copy | neither option chosen, Continue unavailable | default | right to left | dark | iPhone | all but Dynamic Type (default size)
+Share a Copy | neither option chosen, Continue unavailable | largest | left to right | dark | both | all but contrast (after a scroll)
+Watch › Delay | default | default | left to right | dark | watch | all
+Watch › Delay | default | default | right to left | dark | watch | all
+Watch › Delay | default | largest | left to right | dark | watch | all
+Watch › Delay | double-length text | default | left to right | dark | watch | all
+Watch › Delay | scrolled to 10 seconds | largest | left to right | dark | watch | all
+Watch › Last Burst | burst ended by the lost link | default | left to right | dark | watch | all
+Watch › Last Burst | burst saved and signed | default | left to right | dark | watch | all
+Watch › Last Burst | burst saved, not all signed (signing failed) | default | left to right | dark | watch | all
+Watch › Last Burst | burst saved, not all signed (signing off) | default | left to right | dark | watch | all
+Watch › Last Photo | camera busy, no photo taken | default | left to right | dark | watch | all
+Watch › Last Photo | photo not confirmed | default | left to right | dark | watch | all
+Watch › Last Photo | photo not saved | default | left to right | dark | watch | all
+Watch › Last Photo | photo saved and signed | default | left to right | dark | watch | all
+Watch › Last Photo | photo saved and signed, scrolled to the result | largest | left to right | dark | watch | all
+Watch › Last Photo | photo saved, not signed (no reason) | default | left to right | dark | watch | all
+Watch › Last Photo | photo saved, not signed (signing failed) | default | left to right | dark | watch | all
+Watch › Last Photo | photo saved, not signed (signing off) | default | left to right | dark | watch | all
+Watch › Last Photo | several photos saved, not all signed (signing failed) | default | left to right | dark | watch | all
+Watch › Remote Shutter | burst countdown | default | left to right | dark | watch | all
+Watch › Remote Shutter | burst ready | default | left to right | dark | watch | all
+Watch › Remote Shutter | burst ready | largest | left to right | dark | watch | all
+Watch › Remote Shutter | burst ready, 10-second delay chosen | default | left to right | dark | watch | all
+Watch › Remote Shutter | burst ready, burst saved and signed | default | left to right | dark | watch | all
+Watch › Remote Shutter | burst running | default | left to right | dark | watch | all
+Watch › Remote Shutter | burst running | largest | left to right | dark | watch | all
+Watch › Remote Shutter | burst running, can't reach your phone | default | left to right | dark | watch | all
+Watch › Remote Shutter | burst running, scrolled to Delay | largest | left to right | dark | watch | all
+Watch › Remote Shutter | burst stopped, saving | default | left to right | dark | watch | all
+Watch › Remote Shutter | camera access is off | default | left to right | dark | watch | all
+Watch › Remote Shutter | camera access is off | largest | left to right | dark | watch | all
+Watch › Remote Shutter | camera access needed | default | left to right | dark | watch | all
+Watch › Remote Shutter | camera access needed | largest | left to right | dark | watch | all
+Watch › Remote Shutter | camera busy, no photo taken | default | left to right | dark | watch | all
+Watch › Remote Shutter | camera not available after a photo, no photo taken | default | left to right | dark | watch | all
+Watch › Remote Shutter | camera not available | default | left to right | dark | watch | all
+Watch › Remote Shutter | camera not available | largest | left to right | dark | watch | all
+Watch › Remote Shutter | camera ready | default | left to right | dark | watch | all
+Watch › Remote Shutter | camera ready | largest | left to right | dark | watch | all
+Watch › Remote Shutter | camera ready, double-length text | default | left to right | dark | watch | all
+Watch › Remote Shutter | camera ready, double-length text | default | right to left | dark | watch | all
+Watch › Remote Shutter | camera ready, photo saved and signed | default | left to right | dark | watch | all
+Watch › Remote Shutter | camera ready, photo saved and signed | largest | left to right | dark | watch | all
+Watch › Remote Shutter | camera ready, photo saved and signed, scrolled to the last result | largest | left to right | dark | watch | all
+Watch › Remote Shutter | can't reach your phone | default | left to right | dark | watch | all
+Watch › Remote Shutter | can't reach your phone | largest | left to right | dark | watch | all
+Watch › Remote Shutter | can't reach your phone, double-length text | default | left to right | dark | watch | all
+Watch › Remote Shutter | can't reach your phone, scrolled to Delay | largest | left to right | dark | watch | all
+Watch › Remote Shutter | connecting | default | left to right | dark | watch | all
+Watch › Remote Shutter | connecting | largest | left to right | dark | watch | all
+Watch › Remote Shutter | different versions | default | left to right | dark | watch | all
+Watch › Remote Shutter | different versions | largest | left to right | dark | watch | all
+Watch › Remote Shutter | different versions, after a tap on the shutter | default | left to right | dark | watch | all
+Watch › Remote Shutter | no camera to use | default | left to right | dark | watch | all
+Watch › Remote Shutter | no camera to use | largest | left to right | dark | watch | all
+Watch › Remote Shutter | photo countdown | default | left to right | dark | watch | all
+Watch › Remote Shutter | photo countdown | largest | left to right | dark | watch | all
+Watch › Remote Shutter | photo countdown, scrolled to Delay | largest | left to right | dark | watch | all
+Watch › Remote Shutter | photo not confirmed | default | left to right | dark | watch | all
+Watch › Remote Shutter | photo not saved | default | left to right | dark | watch | all
+Watch › Remote Shutter | photo saved, not signed (no reason) | default | left to right | dark | watch | all
+Watch › Remote Shutter | photo saved, not signed (signing failed) | default | left to right | dark | watch | all
+Watch › Remote Shutter | photo saved, not signed (signing off) | default | left to right | dark | watch | all
+Watch › Remote Shutter | photo saved, not signed (signing off) | default | right to left | dark | watch | all
+Watch › Remote Shutter | several photos saved and signed | default | left to right | dark | watch | all
+Watch › Remote Shutter | several photos saved, not all signed (signing failed) | default | left to right | dark | watch | all
+Watch › Remote Shutter | several photos saved, not all signed (signing off) | default | left to right | dark | watch | all
+Watch › Remote Shutter | taking photo | default | left to right | dark | watch | all
+Without Optional Details | Making the copy…, Continue unavailable | default | left to right | dark | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Without Optional Details | Making the copy…, Continue unavailable | default | left to right | dark | iPhone | all but Dynamic Type (test choice)
+Without Optional Details | not shared: the copy couldn't be checked | default | left to right | dark | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Without Optional Details | not shared: the copy couldn't be checked | default | left to right | dark | iPhone | all but Dynamic Type (test choice)
+Without Optional Details | not shared: the copy couldn't be made | default | left to right | dark | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Without Optional Details | not shared: the copy couldn't be made | default | left to right | dark | iPhone | all but Dynamic Type (test choice)
+Without Optional Details | summary scrolled to What Stays | default | left to right | Night Mode | both | all but Dynamic Type (default size), contrast (after a scroll)
+Without Optional Details | summary scrolled to What Stays | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Without Optional Details | summary scrolled to What Stays | default | right to left | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
+Without Optional Details | summary scrolled to What Stays | largest | left to right | dark | both | all but contrast (after a scroll)

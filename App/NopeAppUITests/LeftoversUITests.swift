@@ -24,7 +24,7 @@ extension NopeAppUITests {
         let app = XCUIApplication()
         app.launchArguments = ["-NopeSimulatedCamera", "manual", "-NopeContainerScan"]
         app.launchAfterThePreviousRunExits()
-        XCTAssertTrue(app.navigationBars["Container scan"].waitForExistence(timeout: 15), "the scan didn't open", file: file, line: line)
+        XCTAssertTrue(app.navigationBars["Container scan"].appears(timeout: 15), "the scan didn't open", file: file, line: line)
         let nothingLeft = app.staticTexts["containerScan.nothingLeft"]
         let files = app.staticTexts.matching(identifier: "containerScan.file")
         let listed = waitUntil(timeout: .seconds(10)) { nothingLeft.exists || files.count > 0 }
@@ -50,12 +50,12 @@ extension NopeAppUITests {
     @MainActor
     func takeAPhotoAndWait(_ app: XCUIApplication, for message: String, file: StaticString = #filePath, line: UInt = #line) {
         let shutter = app.buttons["Take Photo"]
-        XCTAssertTrue(shutter.waitForExistence(timeout: 10), file: file, line: line)
+        XCTAssertTrue(shutter.appears(timeout: 10), file: file, line: line)
         waitForTheShutter(app, file: file, line: line)
         shutter.tap()
         XCTAssertTrue(
             app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", message, message))
-                .firstMatch.waitForExistence(timeout: 15),
+                .firstMatch.appears(timeout: 15),
             "the save didn't end with \"\(message)\"", file: file, line: line)
     }
 
@@ -83,7 +83,7 @@ extension NopeAppUITests {
     @MainActor
     func testTheScanFindsALeftoverAndTheNextLaunchSweepsIt() throws {
         let app = launch("manual", extraArguments: ["-NopeSimulatedLeftover"])
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         let found = scanTheContainer()
         XCTAssertEqual(found.count, 2, "\(found)")
         XCTAssertEqual(found.filter { $0.hasPrefix("tmp/NopeStaging/") && $0.hasSuffix(".dng") }.count, 1, "\(found)")
@@ -101,7 +101,7 @@ extension NopeAppUITests {
             takeAPhotoAndOpenTheViewer(app)
             tapShare(app)
             if choice == "withoutOptionalDetails" {
-                XCTAssertTrue(shareElement(app, "share.summary.title").waitForExistence(timeout: 15))
+                XCTAssertTrue(shareElement(app, "share.summary.title").appears(timeout: 15))
                 revealShareElement(app, "share.continue").tap()
             }
             let record = shareSheetRecord(app)
@@ -122,9 +122,9 @@ extension NopeAppUITests {
             takeAPhotoAndOpenTheViewer(app)
             tapShare(app)
             if choice == "withoutOptionalDetails" {
-                XCTAssertTrue(shareElement(app, "share.summary.title").waitForExistence(timeout: 15))
+                XCTAssertTrue(shareElement(app, "share.summary.title").appears(timeout: 15))
             } else {
-                XCTAssertTrue(shareElement(app, "share.step.withoutOptionalDetails").waitForExistence(timeout: 5))
+                XCTAssertTrue(shareElement(app, "share.step.withoutOptionalDetails").appears(timeout: 5))
                 shareElement(app, "share.step.withoutOptionalDetails").tap()
             }
             revealShareElement(app, "share.cancel").tap()

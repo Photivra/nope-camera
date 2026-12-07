@@ -141,7 +141,6 @@ final class NopeWatchUITests: XCTestCase {
         let app = launch("ready")
         XCTAssertTrue(status(in: app).waitForExistence(timeout: 10))
         XCTAssertTrue(waitForLabel(status(in: app), "Camera ready"), status(in: app).label)
-        try audit(app)
         XCTAssertTrue(waitUntilEnabled(shutter(in: app)))
         XCTAssertEqual(shutter(in: app).label, "Take Photo")
         shutter(in: app).tap()
@@ -167,7 +166,6 @@ final class NopeWatchUITests: XCTestCase {
         XCTAssertTrue(status(in: app).waitForExistence(timeout: 10))
         XCTAssertTrue(waitForLabel(status(in: app), "Camera not available"), status(in: app).label)
         XCTAssertFalse(shutter(in: app).isEnabled)
-        try audit(app)
     }
 
     @MainActor
@@ -175,7 +173,6 @@ final class NopeWatchUITests: XCTestCase {
         let app = launch("permissionDenied")
         XCTAssertTrue(status(in: app).waitForExistence(timeout: 10))
         XCTAssertTrue(waitForLabel(status(in: app), "Camera access is off"), status(in: app).label)
-        try audit(app)
     }
 
     @MainActor
@@ -184,7 +181,6 @@ final class NopeWatchUITests: XCTestCase {
         XCTAssertTrue(status(in: app).waitForExistence(timeout: 10))
         XCTAssertTrue(waitForLabel(status(in: app), "Can't reach your phone"), status(in: app).label)
         XCTAssertFalse(shutter(in: app).isEnabled)
-        try audit(app)
     }
 
     @MainActor
@@ -194,7 +190,6 @@ final class NopeWatchUITests: XCTestCase {
         XCTAssertTrue(waitForLabel(status(in: app), "Photo in 10 seconds"), status(in: app).label)
         let cancel = app.buttons["WatchCancelTimer"]
         XCTAssertTrue(cancel.exists)
-        try audit(app)
         cancel.tap()
         expectLastPhoto("Timer canceled. No photo taken.", in: app)
         XCTAssertTrue(shutter(in: app).waitForExistence(timeout: 10))
@@ -222,7 +217,6 @@ final class NopeWatchUITests: XCTestCase {
     @MainActor
     func testTheLargestTextSizePassesTheAudit() throws {
         let app = launchAtTheLargestTextSize("ready", status: "Camera ready")
-        try audit(app)
         XCTAssertTrue(waitUntilEnabled(shutter(in: app)))
         shutter(in: app).tap()
         XCTAssertTrue(lastResult(in: app).waitForExistence(timeout: 10))

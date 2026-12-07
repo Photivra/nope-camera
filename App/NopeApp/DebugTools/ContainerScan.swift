@@ -105,7 +105,7 @@ enum ContainerScan {
     /// - Parameter container: The container's directory.
     /// - Returns: The paths.
     static func files(in container: URL) -> [String] {
-        let root = container.resolvingSymlinksInPath().path
+        let root = canonicalPath(container)
         guard let walker = FileManager.default.enumerator(
             at: container, includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey])
         else { return [] }
@@ -113,10 +113,41 @@ enum ContainerScan {
         for case let url as URL in walker {
             let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
             guard values?.isRegularFile == true || values?.isSymbolicLink == true else { continue }
-            let full = url.resolvingSymlinksInPath().path
-            paths.append(full.hasPrefix(root + "/") ? String(full.dropFirst(root.count + 1)) : full)
+            let full = canonicalPath(url)
+            paths.append(relativePath(full, in: root))
         }
         return paths
+    }
+
+    /// A path with its links resolved and without a leading `/private`. On a device the container
+    /// is under `/private/var`, reached as `/var`, and `resolvingSymlinksInPath()` keeps
+    /// `/private` for a file the app can't read (the container's own metadata), so the
+    /// container's path and its files' paths are compared in this one form.
+    ///
+    /// - Parameter url: The file or folder.
+    /// - Returns: Its path.
+    static func canonicalPath(_ url: URL) -> String {
+        canonicalPath(url.resolvingSymlinksInPath().path)
+    }
+
+    /// A path without a leading `/private` (``canonicalPath(_:)-(URL)``).
+    ///
+    /// - Parameter path: An absolute path.
+    /// - Returns: The path, `/private/var/…` as `/var/…`.
+    static func canonicalPath(_ path: String) -> String {
+        path.hasPrefix("/private/") ? String(path.dropFirst("/private".count)) : path
+    }
+
+    /// A file's path relative to its container, both in ``canonicalPath(_:)-(String)``'s form;
+    /// a file outside the container keeps its whole path.
+    ///
+    /// - Parameters:
+    ///   - path: The file's path.
+    ///   - root: The container's path.
+    /// - Returns: The relative path.
+    static func relativePath(_ path: String, in root: String) -> String {
+        let path = canonicalPath(path), root = canonicalPath(root)
+        return path.hasPrefix(root + "/") ? String(path.dropFirst(root.count + 1)) : path
     }
 
     /// What a settings file is, or `nil` for any other file:
@@ -126,7 +157,8 @@ enum ContainerScan {
     /// - `Library/com.apple.SecureCapture/AppIntentContext.data`: the settings copy handed to the
     ///   Lock Screen camera (`OpenCameraIntent`'s app context, issue #134), which
     ///   LockedCameraCapture keeps. Counted as settings only when it decodes to a settings
-    ///   snapshot and nothing else (``holdsOnlySettings(_:)``); otherwise it is left behind.
+    ///   snapshot and nothing else (``holdsOnlySettings(_:)``), in either of its forms; otherwise
+    ///   it is left behind.
     ///
     /// - Parameters:
     ///   - path: The path inside the container; an App Group path starts with ``appGroupPrefix``.
@@ -141,17 +173,21 @@ enum ContainerScan {
         return nil
     }
 
-    /// Whether the Lock Screen camera's app context holds a settings snapshot and nothing else:
-    /// JSON with the one key `values`, which decodes to ``NopeSettingsSnapshot``, whose values are
-    /// a dictionary of settings keys only (`SharedSettingsStore.isSettingsKey(_:)`).
+    /// Whether the Lock Screen camera's app context holds a settings snapshot and nothing else,
+    /// in one of the two forms ``LockScreenSettingsCopy`` reads: JSON with exactly the keys `z`,
+    /// `n` and `c` (the compressed values, their length and their checksum, since 1.1.0), or with
+    /// the one key `values` (1.0.0's ``NopeSettingsSnapshot``). Its values must be a dictionary
+    /// of settings keys only (`SharedSettingsStore.isSettingsKey(_:)`).
     ///
     /// - Parameter url: The file.
     /// - Returns: `true` when it holds settings only.
     static func holdsOnlySettings(_ url: URL) -> Bool {
         guard let data = try? Data(contentsOf: url),
-            let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any], Set(json.keys) == ["values"],
-            let snapshot = try? JSONDecoder().decode(NopeSettingsSnapshot.self, from: data),
-            let values = try? PropertyListSerialization.propertyList(from: snapshot.values, format: nil) as? [String: Any]
+            let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+            Set(json.keys) == ["z", "n", "c"] || Set(json.keys) == ["values"],
+            let copy = try? JSONDecoder().decode(LockScreenSettingsCopy.self, from: data),
+            let values = try? PropertyListSerialization.propertyList(from: copy.snapshot.values, format: nil)
+                as? [String: Any]
         else { return false }
         return values.keys.allSatisfy(SharedSettingsStore.isSettingsKey)
     }
@@ -173,18 +209,22 @@ enum ContainerScan {
     ///   nothing but the scene's identifier, the window group's type (``holdsOnlyTheSceneID(_:)``);
     ///   anything more, such as a value a view saved, is listed as left behind.
     /// - `SystemData/` and `.com.apple.mobile_container_manager.metadata.plist`: the system's
-    ///   records of the container.
+    ///   records of the container, in the app's container and its App Group container.
+    /// - `Library/Caches/com.apple.dyld/`: the dynamic loader's cache of the app's launch closure
+    ///   (`<executable>.dyld4`), written on a device only (found there on 2026-12-06).
     ///
     /// - Parameters:
-    ///   - path: The path inside the container.
+    ///   - path: The path inside the container; an App Group path starts with ``appGroupPrefix``.
     ///   - url: Where the file is, to read a scene's restoration record.
     /// - Returns: A short description, or `nil`.
     static func systemFile(_ path: String, at url: URL) -> String? {
+        let path = path.hasPrefix(appGroupPrefix) ? String(path.dropFirst(appGroupPrefix.count)) : path
         let parts = path.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
         if path.hasPrefix("Library/SplashBoard/") { return "snapshots" }
         if path.hasPrefix("SystemData/") || path == ".com.apple.mobile_container_manager.metadata.plist" {
             return "container records"
         }
+        if path.hasPrefix("Library/Caches/com.apple.dyld/") { return "launch closure cache" }
         if parts.count > 4, parts[0] == "Library", parts[1] == "Caches", parts[3] == "com.apple.metal" {
             return "shader cache"
         }

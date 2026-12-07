@@ -15,28 +15,28 @@ extension NopeAppUITests {
         continuePastFirstRun(app)
         quickControl(app, "Light")
         let lightPill = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND value == %@", "Light", "25%")).firstMatch
-        XCTAssertTrue(lightPill.waitForExistence(timeout: 5), "the Light pill shows the brightness")
+        XCTAssertTrue(lightPill.appears(timeout: 5), "the Light pill shows the brightness")
         closeTray(app)
         try audit(app)
         // The light stays on through a capture.
         app.buttons["Take Photo"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["Last Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["Last Photo"].appears(timeout: 10))
         XCTAssertTrue(lightPill.exists, "the light is still on after the photo")
         // A brightness from the pill's menu.
         lightPill.tap()
         let half = app.buttons["Brightness 50%"]
-        XCTAssertTrue(half.waitForExistence(timeout: 5))
+        XCTAssertTrue(half.appears(timeout: 5))
         half.tap()
         let halfPill = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND value == %@", "Light", "50%")).firstMatch
-        XCTAssertTrue(halfPill.waitForExistence(timeout: 5))
+        XCTAssertTrue(halfPill.appears(timeout: 5))
         // The pill stays in clean view, so the light can always be turned off in one place.
         quickControl(app, "Hide Controls")
-        XCTAssertTrue(app.buttons["Show Controls"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Show Controls"].appears(timeout: 5))
         XCTAssertTrue(halfPill.exists)
         try audit(app)
         halfPill.tap()
         let off = app.buttons["Turn Off Light"]
-        XCTAssertTrue(off.waitForExistence(timeout: 5))
+        XCTAssertTrue(off.appears(timeout: 5))
         off.tap()
         XCTAssertTrue(halfPill.waitForNonExistence(timeout: 5))
     }
@@ -47,28 +47,28 @@ extension NopeAppUITests {
         continuePastFirstRun(app)
         quickControl(app, "Flash")
         let flashOn = app.buttons["Flash On"]
-        XCTAssertTrue(flashOn.waitForExistence(timeout: 5))
+        XCTAssertTrue(flashOn.appears(timeout: 5))
         flashOn.tap()
         let flashPill = app.buttons["Flash On"]
-        XCTAssertTrue(flashPill.waitForExistence(timeout: 5), "the flash pill shows a flash that isn't off")
+        XCTAssertTrue(flashPill.appears(timeout: 5), "the flash pill shows a flash that isn't off")
         try audit(app)
         // The steady light replaces the flash: no flash pill while the light is on.
         app.buttons["Light"].tap()
         let lightPill = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND value == %@", "Light", "25%")).firstMatch
-        XCTAssertTrue(lightPill.waitForExistence(timeout: 5))
+        XCTAssertTrue(lightPill.appears(timeout: 5))
         XCTAssertFalse(flashPill.exists)
         closeTray(app)
         lightPill.tap()
         app.buttons["Turn Off Light"].tap()
         // The pill's action turns the flash off.
-        XCTAssertTrue(flashPill.waitForExistence(timeout: 5))
+        XCTAssertTrue(flashPill.appears(timeout: 5))
         flashPill.tap()
         XCTAssertTrue(flashPill.waitForNonExistence(timeout: 5))
         // The ultra wide has neither: Q doesn't offer them.
         closeTray(app)
         app.buttons["Ultra Wide"].tap()
         quickMenuButton(app).tap()
-        XCTAssertTrue(app.buttons["Hide Controls"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Hide Controls"].appears(timeout: 5))
         XCTAssertFalse(app.buttons["Light"].exists)
         XCTAssertFalse(app.buttons["Flash"].exists)
         XCTAssertTrue(app.buttons["Night Mode"].exists)
@@ -77,10 +77,10 @@ extension NopeAppUITests {
     @MainActor
     func testRefusedLightIsExplainedAndCanBeCleared() throws {
         let app = launch("lightUnavailable")
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         quickControl(app, "Light")
         let warning = app.buttons["Light Unavailable"]
-        XCTAssertTrue(warning.waitForExistence(timeout: 5))
+        XCTAssertTrue(warning.appears(timeout: 5))
         XCTAssertTrue((warning.value as? String)?.contains("didn't allow it") == true)
         try audit(app)
         // Turning the switch off clears the warning.
@@ -107,24 +107,24 @@ extension NopeAppUITests {
     @MainActor
     func testNightModeCameraWithPhotoWarningAndLight() throws {
         let app = launch("signingFails", extraArguments: Self.signingOn + Self.nightModeOn)
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         app.buttons["Take Photo"].tap()
-        XCTAssertTrue(app.buttons["Not Signed"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Not Signed"].appears(timeout: 10))
         quickControl(app, "Light")
-        XCTAssertTrue(app.buttons["Light"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Light"].firstMatch.appears(timeout: 5))
         XCTAssertEqual(nonRedPixelsWithTheTopBand(app, outside: app.otherElements["Viewfinder"].frame), 0)
         try audit(app)
         app.terminate()
 
         let large = launch("signingFails", extraArguments: Self.signingOn + Self.nightModeOn + Self.largestTextSize)
-        XCTAssertTrue(large.buttons["Take Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(large.buttons["Take Photo"].appears(timeout: 10))
         try auditScrollingScreen(large)
     }
 
     @MainActor
     func testRedViewfinderOption() throws {
         let app = launch("photosDenied", extraArguments: Self.redViewfinder + ["-NopeSimulatedViewfinder", "white"])
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         settle()
         XCTAssertEqual(centerColor(app, of: app.otherElements["Viewfinder"].frame), .red)
     }
@@ -142,7 +142,7 @@ extension NopeAppUITests {
             "manual",
             extraArguments: Self.largestTextSize + ["-NopeSettings.showsManualControls", "YES", "-NopeSimulatedViewfinder", "white"])
         let viewfinder = app.otherElements["Viewfinder"]
-        XCTAssertTrue(viewfinder.waitForExistence(timeout: 10))
+        XCTAssertTrue(viewfinder.appears(timeout: 10))
         settle()
         let before = viewfinder.frame
         XCTAssertEqual(centerColor(app, of: before), .white)
@@ -162,7 +162,7 @@ extension NopeAppUITests {
     @MainActor
     func testNightModeSettingsScreensPassAccessibilityAudits() throws {
         let app = launch("photosDenied", extraArguments: Self.nightModeOn)
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         openSettings(app)
         let tint = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Red Viewfinder")).firstMatch
         var swipes = 0
@@ -184,14 +184,14 @@ extension NopeAppUITests {
     @MainActor
     func testNightModeSettingsScreensAtTheLargestTextSize() throws {
         let large = launch("photosDenied", extraArguments: Self.nightModeOn + Self.largestTextSize)
-        XCTAssertTrue(large.buttons["Take Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(large.buttons["Take Photo"].appears(timeout: 10))
         try auditSettingsScreens(large, checksContrast: !isPad)
     }
 
     @MainActor
     func testNightModeSettingsScreensRightToLeft() throws {
         let rightToLeft = launch("photosDenied", extraArguments: Self.nightModeOn + Self.rightToLeft)
-        XCTAssertTrue(rightToLeft.buttons["Take Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(rightToLeft.buttons["Take Photo"].appears(timeout: 10))
         try auditSettingsScreens(rightToLeft, checksDynamicType: false, checksContrast: !isPad)
     }
 
@@ -211,13 +211,10 @@ extension NopeAppUITests {
         let labels = Self.measuredDynamicTypeLabels
         var previous: [String: CGFloat] = [:]
         for category in categories {
-            let app = launch(
-                "photosDenied",
+            // Opened at launch: the page is opened by tapping in the Settings audit tests.
+            let app = launchOnSettingsPage(
+                "photosDenied", page: "settings.details", title: "Details in Each Photo",
                 extraArguments: Self.nightModeOn + ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category])
-            XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 10))
-            openSettings(app)
-            open(app, row: "Details in Each Photo")
-            XCTAssertTrue(app.navigationBars["Details in Each Photo"].waitForExistence(timeout: 5))
             for label in labels {
                 // "Location" is also the switch's title; the header is the first match, above it.
                 let text = app.staticTexts[label].firstMatch
@@ -225,7 +222,7 @@ extension NopeAppUITests {
                 // header is below the list's lower edge, and the list makes no element for a row
                 // it hasn't laid out: drag it into view, a short step at a time.
                 var drags = 0
-                while !text.waitForExistence(timeout: 2) && drags < 6 {
+                while !text.appears(timeout: 2) && drags < 6 {
                     let list = app.windows.firstMatch
                     list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).press(
                         forDuration: 0.05, thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)),
@@ -338,9 +335,9 @@ extension NopeAppUITests {
             "manual",
             extraArguments: ["-NopeSettings.showsManualControls", "YES", "-NopeSimulatedViewfinder", "yellow"]
                 + Self.largestTextSize)
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
         let scrollView = app.scrollViews.firstMatch
-        XCTAssertTrue(scrollView.waitForExistence(timeout: 5))
+        XCTAssertTrue(scrollView.appears(timeout: 5))
         XCTAssertGreaterThan(yellowPixels(app, outside: scrollView.frame), -1)
         XCTAssertEqual(yellowPixels(app, outside: scrollView.frame), 0, "the viewfinder shows outside the scroll view")
         // Scroll the picture partly past the scroll view's top edge.
@@ -356,9 +353,9 @@ extension NopeAppUITests {
     @MainActor
     func testViewfinderFillsThePictureRightToLeft() throws {
         let app = launch("manual", extraArguments: Self.rightToLeft + ["-NopeSimulatedViewfinder", "yellow"])
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
         let viewfinder = app.otherElements["Viewfinder"]
-        XCTAssertTrue(viewfinder.waitForExistence(timeout: 5))
+        XCTAssertTrue(viewfinder.appears(timeout: 5))
         let frame = viewfinder.frame
         XCTAssertEqual(yellowPixels(app, outside: frame), 0, "the viewfinder shows outside the picture's frame")
         // Halfway down, just inside each side edge, where no control is drawn over the picture.

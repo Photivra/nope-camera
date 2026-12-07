@@ -32,10 +32,10 @@ extension NopeAppUITests {
     @discardableResult
     func openQuickMenu(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         let button = quickMenuButton(app)
-        XCTAssertTrue(button.waitForExistence(timeout: 20), file: file, line: line)
+        XCTAssertTrue(button.appears(timeout: 20), file: file, line: line)
         button.tap()
         let panel = app.descendants(matching: .any)["quickMenu"]
-        XCTAssertTrue(panel.waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(panel.appears(timeout: 5), file: file, line: line)
         settle()
         attachQuickScreenshot("Q open")
         return panel
@@ -178,12 +178,12 @@ extension NopeAppUITests {
         app.buttons["quick.hideControls"].tap()
         XCTAssertTrue(panel.waitForNonExistence(timeout: 5))
         let show = app.buttons["Show Controls"]
-        XCTAssertTrue(show.waitForExistence(timeout: 5))
+        XCTAssertTrue(show.appears(timeout: 5))
         show.tap()
         // Settings closes the panel and opens Settings.
         openQuickMenu(app)
         app.buttons["quick.settings"].tap()
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10))
         XCTAssertFalse(panel.exists)
     }
 
@@ -195,17 +195,17 @@ extension NopeAppUITests {
         let grid = quickTile(app, "grid")
         grid.tap()
         let thirds = app.buttons["Thirds"]
-        XCTAssertTrue(thirds.waitForExistence(timeout: 5))
+        XCTAssertTrue(thirds.appears(timeout: 5))
         attachQuickScreenshot("Q, Grid menu")
         thirds.tap()
-        XCTAssertTrue(panel.waitForExistence(timeout: 5))
+        XCTAssertTrue(panel.appears(timeout: 5))
         XCTAssertEqual(grid.value as? String, "Thirds")
         // Fast Shutter's value is the short form of the choice.
         let fastShutter = quickTile(app, "fastShutter")
         XCTAssertEqual(fastShutter.value as? String, "Standard")
         fastShutter.tap()
         let freeze = app.buttons["Freeze Motion (1/500 s)"]
-        XCTAssertTrue(freeze.waitForExistence(timeout: 5))
+        XCTAssertTrue(freeze.appears(timeout: 5))
         freeze.tap()
         XCTAssertEqual(fastShutter.value as? String, "1/500")
         attachQuickScreenshot("Q, tiles on")
@@ -215,7 +215,7 @@ extension NopeAppUITests {
         XCTAssertTrue(exposure.exists)
         exposure.tap()
         XCTAssertTrue(panel.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Reset Exposure"].exists || app.sliders.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Reset Exposure"].exists || app.sliders.firstMatch.appears(timeout: 5))
     }
 
     @MainActor
@@ -239,7 +239,7 @@ extension NopeAppUITests {
         // Settings, which is the only way to Settings there.
         let list = openQuickMenu(app)
         XCTAssertTrue(app.buttons["quick.done"].exists)
-        XCTAssertTrue(quickTile(app, "exposure").waitForExistence(timeout: 5))
+        XCTAssertTrue(quickTile(app, "exposure").appears(timeout: 5))
         attachQuickScreenshot("Q, largest text")
         try audit(app)
         let level = quickTile(app, "closeUp")
@@ -256,7 +256,7 @@ extension NopeAppUITests {
             swipes += 1
         }
         settings.tap()
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10))
     }
 
     @MainActor
