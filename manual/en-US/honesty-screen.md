@@ -4,7 +4,7 @@ title: The Honesty screen
 summary: One page in Settings that lists what the app never does, what iOS may still do, and what no app can remove.
 kind: concept
 keywords: honesty, limits, claims, promises, what it does, ios, icloud, noise pattern, source code
-index: Honesty = settings.honesty; What nope. Never Does > #never; What iOS May Still Do > #ios; What No App Can Remove > #limits; Lenses Never Switch on Their Own = settings.honesty.closeUpFocus
+index: Honesty = settings.honesty; What the App Never Does > #never; What iOS May Still Do > #ios; What No App Can Remove > #limits; Lenses Never Switch on Their Own = settings.honesty.closeUpFocus
 settings: settings.honesty, settings.honesty.closeUpFocus
 screens: settings.honesty
 since: 1.0.0
@@ -15,7 +15,7 @@ tests: DeviceFeedbackUITests/testHonestyEntriesInBothForms, DeviceFeedbackUITest
 
 The Honesty screen is in [Settings](settings:settings.honesty). It says, in short entries, what the app does and doesn't do, and where its limits are. Each entry is a heading and a few sentences. The page has three parts.
 
-## What nope. Never Does {#never}
+## What the App Never Does {#never}
 
 **{ui:What the App Never Does}** lists what the app itself never does, and what it does only if you turn it on. It starts with **{ui:No Network}**: {ui:Photivra Nope Camera contains no networking code and makes no network connections.} Its **{ui:Check It Yourself}** entry says how to confirm that; see [Check that the app makes no connections](topic:no-connections).
 

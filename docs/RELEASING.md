@@ -270,10 +270,11 @@ Review notes, submitting for review, and releasing. A field without a file in
 
 The tool doesn't publish the version's What's New text, so paste it into App Store Connect
 (the version's "What's New in This Version") before submitting. For 1.1.0 it is the list below
-(`docs/design/marketing-1.1.md`, 4.7): each line is there only because its item shipped and its
-check is recorded or rests only on the Honesty review. The lines held back, and the check that
-would let each one in, are in `docs/plans/notes-1.1/K.md`, "Verify on TestFlight"; add a held line
-only when its check is recorded in `docs/TESTING.md`. No line says "faster", and there is no "bug
+(`docs/design/marketing-1.1.md`, 4.7): each line is there because its item shipped and automated
+tests cover what the line states. Before pasting, run the "Verify on TestFlight" list in
+`docs/plans/notes-1.1/K.md` on the TestFlight build, and take out any line whose check fails there.
+The lines held back, and the check that would let each one in, are in the same notes; add a held
+line only when its check is recorded in `docs/TESTING.md`. No line says "faster", and there is no "bug
 fixes and improvements" line.
 
 ```text
@@ -286,7 +287,7 @@ fixes and improvements" line.
 • A name the app gives a shared copy has no date unless the file holds one.
 • Shooting Modes: choose which modes show in the camera's row.
 • Level: a two-axis level when the camera points straight up.
-• Clean view hides the status bar and the Home indicator. Night Mode shows the app's own red time and battery.
+• Clean view hides the status bar. Night Mode shows the app's own red time and battery.
 • The Honesty screen lists three more limits: copies outside the app, backups to a computer, and updates to the app.
 • Send Feedback and Report a Problem on the About screen. They open Mail or the browser only when you tap them.
 ```

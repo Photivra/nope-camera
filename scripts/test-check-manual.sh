@@ -345,6 +345,11 @@ expect fail "steps not numbered from 1" "should be numbered 3" "sub $alpha '3. O
 expect fail "a task without steps" "a task topic has numbered steps" "sub $beta 'kind: reference' 'kind: task'"
 expect fail "more than nine steps" "steps; at most 9" "sub $alpha \$'3. Open [Settings](settings:settings.formats).\\n' \"\$(printf '3. Open [Settings](settings:settings.formats).\\n'; for n in 4 5 6 7 8 9 10; do printf '%s. Step.\\n' \$n; done)\""
 expect fail "more than 250 words" "words; a topic has at most 250" "sub $beta 'Nothing is tracked here, says claim C1.' \"\$(for n in \$(seq 1 260); do printf 'word '; done)\""
+# The name rule: "nope." alone in the manual's own words fails; quoted, or as a kept item name, it passes.
+expect fail "the app named nope. in prose" "not \"nope.\"" "sub $beta 'Nothing is tracked here, says claim C1.' 'nope. tracks nothing here, says claim C1.'"
+expect fail "the app named nope. in a heading" "not \"nope.\"" "sub $beta '## More {#more}' '## More in nope. {#more}'"
+expect pass "a Siri phrase in quotation marks keeps nope." "" "sub $beta 'Nothing is tracked here, says claim C1.' 'Say “Take a photo with nope.” Nothing is tracked here, says claim C1.' && rebuild"
+expect pass "the guide's name keeps nope." "" "sub $beta 'Nothing is tracked here, says claim C1.' 'How to Use nope. is a tour. Nothing is tracked here, says claim C1.' && rebuild"
 expect fail "a note without its bold label" "a note starts with its label in bold" "sub $alpha '> **Good to know.** It is' '> It is'"
 expect fail "a lone bold mark" "is not in the subset" "sub $beta 'Nothing is tracked' '**Nothing is tracked'"
 expect fail "a token in a title" "is plain text, with no tokens or marks" "sub $beta 'title: Beta reference' 'title: Beta {ui:Done}'"

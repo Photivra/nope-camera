@@ -35,9 +35,9 @@ for any user-facing claim comes from
   default (`SaveSettings`, issue #80); HEIF and JPEG copies are added in Settings › Formats, and
   settings a person saved before keep their formats. A lens without RAW saves its labeled
   processed fallback (see "Processing"). If a
-  file fails the check, nothing is saved and the screen says "Not saved: nope. couldn't confirm
-  that the photo holds only the details you chose." Files aren't written to disk, with one
-  exception PhotoKit requires: the processed copy paired with a RAW is added to Photos from a
+  file fails the check, nothing is saved and the screen says "Not saved: Photivra Nope Camera
+  couldn't confirm that the photo holds only the details you chose." Files aren't written to disk,
+  with one exception PhotoKit requires: the processed copy paired with a RAW is added to Photos from a
   file, written under a random name in the app's temporary directory, moved into Photos, and
   deleted as soon as the save ends if anything is left (`docs/TESTING.md`, "RAW pairs not saved
   (PhotoKit error 3300)"). That file is protected until the device is first unlocked after it
@@ -249,8 +249,8 @@ drive and astro values, saved when the person taps Save Current Settings.
 - **Where:** in the same on-device store as the settings (the App Group's `UserDefaults`, key
   `NopePresets.saved`). Presets are not part of the copy handed to the Lock Screen camera, and
   the app never syncs or sends them; device backups (iCloud Backup or a computer) include them as
-  they include the settings. The app's wording: "nope. doesn't sync or send presets. Your device
-  backups include them, like other app settings."
+  they include the settings. The app's wording: "Photivra Nope Camera doesn't sync or send presets.
+  Your device backups include them, like other app settings."
 - **Typing a name.** The preset's name is typed with the system keyboard. A third-party keyboard
   or dictation the person uses handles that text under its own rules; the app can't change that.
 - **Permissions are never bypassed.** Applying a preset that has Location on asks for location

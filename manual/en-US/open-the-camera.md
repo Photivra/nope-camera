@@ -10,7 +10,7 @@ related: siri-and-shortcuts, buttons, night-mode
 tests: SharedSettingsTests, PhotoViewerTests/theLockScreenCameraSaysItMakesNoPreviews, AssistantAccessUITests/testAssistantAccessIsReadOnlyInTheLockScreenCamera
 ---
 
-nope. has a control, **{ui:Open nope.}**, that opens its camera. You add it where
+Photivra Nope Camera has a control, **{ui:Open nope.}**, that opens its camera. You add it where
 iOS lets you place controls.
 
 ## Add the control {#add}

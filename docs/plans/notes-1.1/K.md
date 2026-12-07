@@ -179,6 +179,15 @@ The owner took each recommendation on 2026-12-07:
 
 After the answers (2026-12-07), once each: `test-check-localization`, `check-localization`, `test-check-store`, `check-store`, `check-manual`, `check-repo` pass; the 5 `ComparisonUITests` pass on iPhone and iPad; `test_check_site.py` 249 pass and the same 6 captured-picture cases fail as on `int-1.1.0`, and `check-site.sh --static-only` stops on the same manual pictures (group MP).
 
+### Review changes (2026-12-07)
+
+Owner answers of 2026-12-07 after the review:
+
+- **A. The strings in `App/Shared` keep "nope." for 1.1.0:** the Siri answers, the Shortcuts descriptions, the Live Activity lines and the "Open nope." control. The sweep is issue #227 (milestone 1.2.0), which lists the 45 strings. The exception belongs in the name rule of `docs/design/release-1.1.md`, section 35; that file is on `plan-1.1.0` only, so the integrator adds: "Exception for 1.1.0 (owner, 2026-12-07): the strings in `App/Shared` (Siri answers, Shortcuts descriptions, the Live Activity and the Open nope. control) keep "nope."; issue #227 rewords them in 1.2.0."
+- **B. What's New:** the clean view line is "Clean view hides the status bar. Night Mode shows the app's own red time and battery." (`docs/RELEASING.md`; no test or store file held the old line).
+
+From the review: `docs/RELEASING.md` says the What's New lines are covered by automated tests and that the "Verify on TestFlight" list is run before pasting; the manual's `honesty-screen` heading and index say "What the App Never Does"; `open-the-camera` names the app in full; `docs/PRIVACY.md` (two places) and `docs/TESTING.md` quote the strings as they ship; `scripts/manual_tool.py` fails "nope." alone in a topic's own words (quotation marks, `{ui:}` quotes and the item names How to Use nope. and Open nope. are exempt), with two failing and two passing cases in `scripts/test-check-manual.sh`; `manual.json` rebuilt.
+
 ### Hand-offs
 
 - **MW:** `astro` quotes string 255 with `{ui:}`; `unprocessed` and `look` use string 329's sentence ("the app develops each copy from the same single frame, with no frames merged"); `honesty-screen` quotes 328.
