@@ -1,6 +1,6 @@
 # Designs for 1.2.0
 
-Status: proposed 2026-12-07 for release 1.2.0. Not built, not yet accepted, and not in the screen counts of [README.md](README.md). Everything here is a proposal; the open choices are decisions 90 to 103 in [docs/plans/1.2.0.md](../plans/1.2.0.md), section 9. All wording is a draft until the Honesty review. The figures are HTML and SVG files in [release-1.2/](release-1.2/); they are sketches of layout, states and wording at true point sizes, not pixel-exact screens. The full screen set (`screens/`) is redrawn when each design is accepted and built.
+Status: proposed 2026-12-07 for release 1.2.0. Not built, and not in the screen counts of [README.md](README.md). **The owner answered decisions 90 to 103 on 2026-12-07** ([docs/plans/1.2.0.md](../plans/1.2.0.md), section 9), and this document is in step with the answers: issue 202 moved to milestone 1.3.0 (section 11), issue 208 moved to the backlog (section 13, kept for a later plan), and issue 207 is built without a research gate (section 12). Seven choices by the design lead that a person would see are pending with the owner as decisions 104 to 110 (plan, 9.1); this document shows the recommended option of each. All wording is a draft until the Honesty review. The figures are HTML and SVG files in [release-1.2/](release-1.2/); they are sketches of layout, states and wording at true point sizes, not pixel-exact screens. The full screen set (`screens/`) is redrawn when each design is accepted and built.
 
 How this was made, and its limits:
 
@@ -8,7 +8,7 @@ How this was made, and its limits:
 - The code was read on `int-1.1.0` at `4051f9d8`, which holds 1.1.0 as far as it is built. File names and line numbers are from that commit. Two fixes are still to land there (a capture failure and a movement in Save Preset); neither changes a file's role in this design.
 - **Nothing was built, run or measured.** No Simulator picture was taken: the machine was running test suites. The "Before" figures are redrawn from the code and from the issues' descriptions. Sizes of text are estimated from the system's type sizes and are confirmed when each part is built.
 - Statements about what iOS, a file format or another app does are marked as assumptions, each with the research step that settles it (plan, section 4).
-- An earlier document with this file's name, on branch `plan-1.1.0`, describes issue 83 (protection for high-risk use). Issue 83 is now in milestone 1.3.0. Decision 91 proposes renaming that document; it is not changed here.
+- An earlier document with this file's name, on branch `plan-1.1.0`, described issue 83 (protection for high-risk use), which is now in milestone 1.3.0. It was renamed there to `release-1.3.md` on 2026-12-07 (decision 91).
 
 Rules every section follows:
 
@@ -17,7 +17,7 @@ Rules every section follows:
 - **No setting copies an iOS setting.**
 - **Night Mode** stays red on black for everything the app draws. A section says so where a new part needs more than the camera's night filter.
 - **Accessibility is part of each design:** contrast (4.5:1 text, 3:1 marks and controls, 3:1 disabled), no clipped or truncated text at any Dynamic Type size, 44-point targets, VoiceOver labels and order, Reduce Motion, Differentiate Without Color, right-to-left layout. Each section lists only what is particular to it.
-- **Wording:** U.S. English. The app is "Photivra Nope Camera" on first use in a passage and "the app" after it; "nope." appears only where an existing interface string is quoted. Nothing describes a feature that is not built and verified; two features here have a go or no-go step before any wording about them ships (sections 12 and 13).
+- **Wording:** U.S. English. The app is "Photivra Nope Camera" on first use in a passage and "the app" after it; "nope." appears only where an existing interface string is quoted. Nothing describes a feature that is not built and verified; zebras and false color are described in the store text, the site and the manual only after their device check has passed (section 12).
 - **Strings** are numbered from 400, leaving 330 to 399 for 1.1.0. "H" marks a string for `Honesty.xcstrings`. Every string has its translator comment. English only.
 
 | Section | Issue | What | Figure |
@@ -32,9 +32,9 @@ Rules every section follows:
 | 8 | 225 | Timer and Burst options on the card | [mode-cards.html](release-1.2/mode-cards.html) |
 | 9 | 226 | Watch remote: one row structure | [watch-rows.html](release-1.2/watch-rows.html) |
 | 10 | 227 | The full name in Siri answers, Shortcuts, the Live Activity and the control | none (words only) |
-| 11 | 202 | Reusable modules as a Swift package | none (no screen) |
+| 11 | 202 | Reusable modules as a Swift package: moved to milestone 1.3.0 | none (no screen) |
 | 12 | 207 | Zebras and false color | [exposure-aids.html](release-1.2/exposure-aids.html) |
-| 13 | 208 | Clip-on and anamorphic lenses | [clip-on-lens.html](release-1.2/clip-on-lens.html) |
+| 13 | 208 | Clip-on and anamorphic lenses: moved to the backlog, not in 1.2.0 | [clip-on-lens.html](release-1.2/clip-on-lens.html) |
 | 14 | | Every draft string | |
 
 ## 1. App icon: the "n" centered in the frame (issue 218)
@@ -96,7 +96,7 @@ New file `Sources/NopeUI/Notices.swift`. Every form below is built only from the
 - **Severity** (`NoticeSeverity`): three, each with one symbol and one color token. Three shapes, so severity never rests on color.
   - *Information*: `info.circle`, the label color. Nothing went wrong.
   - *Warning*: `exclamationmark.triangle.fill`, `NopeColor.warning`. Something may go wrong, or a limit applies. This is today's mark.
-  - *Failure*: `exclamationmark.octagon.fill`, `NopeColor.destructive`. Something did not happen or was not kept. New (decision 92).
+  - *Failure*: `exclamationmark.octagon.fill`, `NopeColor.destructive`. Something did not happen or was not kept. New (decision 92 (a), decided).
   - The mark is drawn by the existing `WarningMark` rules, extended to the three: in the Standard theme the symbol in its color; in other themes the dark symbol on a small filled square of the mark color; in Night Mode red, where the three shapes still differ.
 - **Text**: a *title* that says what happened (`NopeFont.status`, subheadline semibold, title case, no period) and an optional *sentence* that says what it means or what to do (subheadline; footnote inside a Settings row). A form that has room for only one line uses the sentence alone.
 - **Actions** (`NoticeActions`): at most two. The *primary* action first, a compact capsule (`NopeCapsuleStyle(isCompact: true)`, 36 points in a 44-point target). *Learn More* second: `LearnMoreLink`, underlined, in the sentence's size. Side by side with 12 points between them; one per line when they do not fit. *Dismiss*, where the case allows it, is the round close button at the top trailing corner, never in the action row.
@@ -112,7 +112,7 @@ New file `Sources/NopeUI/Notices.swift`. Every form below is built only from the
 | 2. Camera banner | B | `NoticeBanner` | Mark, title and sentence in one text column; Dismiss top trailing; actions in one row under the text. Failure severity for a photo that was not saved or not taken; warning for "Photos couldn't be opened." Solid backing, large radius, outline in the severity color, as today. |
 | 3. Hint | C | `NoticeHint` (today's `HintLabel`) | Unchanged: one line on the backing with the hint's own symbol, no severity mark, no title. A hint with an action puts the shared action row under its sentence; Dismiss is the shared close button. |
 | 4. Blocking state | D | `StatusMessageView`, `SessionStatusView` | Layout unchanged. Symbols come from the shared set where they are severity marks; the primary button stays the large prominent one, because here it is the screen's one action. |
-| 5. Notice card | E | `NoticeCard` | The first group of the Settings list, with the grouped row's fill, radius and inset and the standard gap to the next group; no outline. It scrolls with the list (decision 101). Title, sentence, then Try Again and Learn More in one row. |
+| 5. Notice card | E | `NoticeCard` | The first group of the Settings list, with the grouped row's fill, radius and inset and the standard gap to the next group; no outline. It scrolls with the list (decision 101 (a), decided). Title, sentence, then Try Again and Learn More in one row. |
 | 6. Note line | F | `NoticeLine` | Footnote text at the row's or sheet's text width, with a severity mark only when something is limited or failed. On a picture or a dark screen the same line sits on the backing, at most 480 points wide. |
 | Watch status | G | `StatusLineView` (watch) | Unchanged in form. It uses the same three symbols and color tokens. |
 | System dialog | H | `confirmationDialog` | Unchanged. |
@@ -205,7 +205,7 @@ The same three parts in every arrangement, from the same components.
 
 1. **The photo area**: everything the other two parts do not use. The photo is fitted inside it. Notes about the photo are drawn here, never among the actions.
 2. **The facts block** (`ViewerFacts`): line one, the formats and the signing status ("RAW + HEIF · Signed"), in `NopeFont.status`; line two, position, lens and time ("3 of 5 · 1× · 11:10 PM"), in `NopeFont.pill`, secondary, monospaced digits. The signing status keeps its mark (the seal for Signed, the warning mark when signing failed, none when signing is off) and "Processed" keeps its warning mark. **The block is the Photo Details button**: it ends in "Details" with the forward mark (string 430), and opens "What's in This Photo". There is no separate Photo Details button.
-3. **The actions** (`ViewerActions`): Share…, Open in Photos, and Close. Share… and Open in Photos are one component (`ViewerActionButton`): a 44-point round button with its name under it in `NopeFont.tileName`, two lines allowed. Order is fixed: Share…, Open in Photos. Close is the 52-point round close button at the place Last Photo has on the camera (decision 93 keeps it there).
+3. **The actions** (`ViewerActions`): Share…, Open in Photos, and Close. Share… and Open in Photos are one component (`ViewerActionButton`): a 44-point round button with its name under it in `NopeFont.tileName`, two lines allowed. Order is fixed: Share…, Open in Photos. Close is the 52-point round close button at the place Last Photo has on the camera (decision 93 (a), decided).
 
 ### 6.2 The arrangements
 
@@ -251,7 +251,7 @@ Gestures, paging, the swipe down to close, the privacy cover, keyboard keys and 
 
 - **Padding** 16 points on every side (`NopeSpace.m`); corner radius and backing unchanged (`NopeRadius.large`, `ModeCardBackground`).
 - **Text column**: status (`NopeFont.status`, monospaced digits), 2 points, detail (`NopeFont.pill`, secondary). Lines wrap; nothing is truncated.
-- **Stop**: one place, trailing, centered on the text column; one style in every mode: 44 points high, at least 88 wide, the stop fill with the dark mark ink (`NopeControlAppearance.stopFilled`, which exists), the `stop.fill` symbol and the word "Stop" (string 440). VoiceOver and Voice Control keep each mode's own name ("Stop Burst", "Stop Frames", "Stop Bracket", "Stop Interval"), with "Stop" as an input label (decision 96).
+- **Stop**: one place, trailing, centered on the text column; one style in every mode: 44 points high, at least 88 wide, the stop fill with the dark mark ink (`NopeControlAppearance.stopFilled`, which exists), the `stop.fill` symbol and the word "Stop" (string 440). VoiceOver and Voice Control keep each mode's own name ("Stop Burst", "Stop Frames", "Stop Bracket", "Stop Interval"), with "Stop" as an input label (decision 96 (a), decided).
 - **Cancel** (a countdown that has taken no photo): the same place and size, the neutral capsule, the word "Cancel" (existing strings).
 - **Progress**: a 4-point bar (new `NopeSize.modeCardBar`), the width of the card's content, 12 points under the text, drawn only where a total is known. Hidden from VoiceOver, as today; the status line says the same thing.
 - **Width and place**: the card has the mode switch's leading and trailing edges in every arrangement (the picture's width less 8 points each side on iPhone; at most 480 points on iPad). 12 points (`NopeSpace.s`) separate card and switch.
@@ -288,7 +288,7 @@ Gestures, paging, the swipe down to close, the privacy cover, keyboard keys and 
 - Where the lens offers more than one speed, the card gains the forward mark and opens the **Burst** sheet (447): a choice group headed "Speed" (448) with "Fast", "As fast as the camera is ready", and "Slow", "Up to 2 photos a second" (existing strings). Start Burst stays its own button on the card; the rest of the card is the target that opens the sheet.
 - With one speed there is no mark and no sheet.
 
-No mode keeps a pop-up menu. Decision 95 offers the alternative of choices on the card itself.
+No mode keeps a pop-up menu (decision 95 (a), decided).
 
 **Accessibility.** The sheets are standard lists; each choice is a button with the selected trait. At the largest text size the card's lines wrap and the forward mark stays on the first line. Tests: each delay and each speed chosen through the card, on iPhone and iPad, at the default and largest sizes, with a check that the shutter uses the value (plan, group MC).
 
@@ -322,7 +322,7 @@ No mode keeps a pop-up menu. Decision 95 offers the alternative of choices on th
 - **Siri and Shortcuts answers** (spoken and shown): "Photivra Nope Camera" at the first mention in the answer, "the app" after it.
 - **Shortcuts action descriptions**: the same. The path "nope. › Settings › Privacy" becomes "the app's Settings › Privacy".
 - **Live Activity lines** (little room, and iOS shows the app's icon beside them): "the app".
-- **The control**: its name stays "Open nope." (decision 100); its description uses the full name.
+- **The control**: its name stays "Open nope." (decision 100 (a), decided); its description uses the full name.
 - Unchanged, as in 1.1.0: the Home Screen name, the permission prompts and the quoted Siri phrases.
 
 **The strings.** Translator comments keep their meaning and gain "Use the app's full name; do not shorten it" or "'the app' is Photivra Nope Camera" as fits.
@@ -356,7 +356,7 @@ No mode keeps a pop-up menu. Decision 95 offers the alternative of choices on th
 | nope. is already taking a photo. | Photivra Nope Camera is already taking a photo. |
 | nope. is busy. The lens didn't change. | Photivra Nope Camera is busy. The lens didn't change. |
 | nope. is still doing an earlier request. Nothing changed. | Photivra Nope Camera is still doing an earlier request. Nothing changed. |
-| Open nope. | Open nope. (unchanged; decision 100) |
+| Open nope. | Open nope. (unchanged; decision 100 (a)) |
 | Open nope. to allow camera access. | Open Photivra Nope Camera to allow camera access. |
 | Opens the nope. camera. | Opens Photivra Nope Camera. |
 | Paused: %lld of %lld frames. Open nope. to continue. | Paused: %lld of %lld frames. Open the app to continue. |
@@ -379,16 +379,15 @@ The fourteen Shortcuts action descriptions that end "Needs Assistant Access, in 
 
 ## 11. Reusable modules as a Swift package (issue 202)
 
-There is no screen. What 1.2.0 does depends on decision 90, because issue 202 is part 1 of issue 206, which is in milestone 1.3.0.
+**Moved to milestone 1.3.0 with issue 206 (decision 90 (a), the owner, 2026-12-07). 1.2.0 changes nothing in the package.** The rest of this section is kept for the 1.3.0 plan. There is no screen.
 
 Facts that shape the choice: the five modules are already products of the package at the repository's root, and the app uses it as a local package. Release tags are `vMAJOR.MINOR.PATCH`, which Swift Package Manager reads as package versions, so an outside project can already resolve the package at an app release. No document says which symbols are a supported interface or how they may change. Several modules contain the app's own name: the software name written into each photo (`MetadataPlan.swift:19`), the name in each signature (`ClaimGenerator.swift`, `SelfIssuedCertificate.swift`), the feedback address and the source link. Issue 206, part 2, moves those into one configuration.
 
-- **If decision 90 is (a), recommended:** issue 202 moves to milestone 1.3.0 with issue 206, and 1.2.0 changes nothing in the package.
-- **If it is (b), a preview in 1.2.0:** `docs/PACKAGE.md` says what can be used today and on what terms: the package's version is the app's version; before issue 206 is done nothing is promised to stay the same between releases; `NopeCore` and `NopeDevelop` (the DNG preview writer, the metadata allowlist and its verifier) are the modules an outside project can use as they are; `NopeSigning` and `NopeUI` carry this app's name and are not yet for outside use; the license is GPL-3.0-only, and the name and marks are not licensed with the code (TRADEMARKS.md). A small consumer package under `Tools/PackageConsumer/` is built in CI against the package so that a break is seen. A license review of every file and dependency in the two modules is recorded in `THIRD_PARTY.md`. No interface is renamed or made public for it.
+- **Option (b), not chosen, a preview before issue 206:** `docs/PACKAGE.md` says what can be used today and on what terms: the package's version is the app's version; before issue 206 is done nothing is promised to stay the same between releases; `NopeCore` and `NopeDevelop` (the DNG preview writer, the metadata allowlist and its verifier) are the modules an outside project can use as they are; `NopeSigning` and `NopeUI` carry this app's name and are not yet for outside use; the license is GPL-3.0-only, and the name and marks are not licensed with the code (TRADEMARKS.md). A small consumer package under `Tools/PackageConsumer/` is built in CI against the package so that a break is seen. A license review of every file and dependency in the two modules is recorded in `THIRD_PARTY.md`. No interface is renamed or made public for it.
 
 ## 12. Zebras and false color (issue 207)
 
-**Built only if research step R1 is a go** (plan, section 4): the aids must be useful at the rate and resolution the battery rules allow, measured on a phone. Until then nothing in the store text, the site or the manual mentions them.
+**Built in 1.2.0 without a research gate (the owner, 2026-12-07).** The aids must be useful at the rate and resolution the battery rules allow; that is measured on a phone inside the build and at the device check (plan, 3.10 and section 8). Until the device check has passed, nothing in the store text, the site or the manual mentions them.
 
 **Need.** While framing, see where the preview is at or near clipping (zebras), or read the brightness of every part of the frame at once (false color), without looking away to the histogram.
 
@@ -419,8 +418,8 @@ Both aids read the same `LumaFrame` as the histogram, so they agree with it by c
 | Deep shadows | above clipping to 10% | `bandDeepShadows` (blue) | level lines |
 | Shadows clipped | 0 to 3 | `bandShadowsClipped` (violet) | crosshatch |
 
-  The ranges are the design's own; they are tuned in R1 against a gray card and a step chart, and the legend shows whatever ships.
-- **Drawing** (decision 97): the live view is covered by a brightness map made from the cells: gray at the cell's brightness outside the bands, the band's color inside one. The map is a small image scaled to the picture with smoothing. The live picture is not altered; it is covered on screen. Focus peaking, the grid, the level and the focus point stay on top. Zebras are not drawn while false color is on.
+  The ranges are the design's own; they are tuned in the build against a gray card and a step chart, and the legend shows whatever ships.
+- **Drawing** (decision 97 (a), decided): the live view is covered by a brightness map made from the cells: gray at the cell's brightness outside the bands, the band's color inside one. The map is a small image scaled to the picture with smoothing. The live picture is not altered; it is covered on screen. Focus peaking, the grid, the level and the focus point stay on top. Zebras are not drawn while false color is on.
 - **Legend**: a panel on the picture's edge opposite the histogram: six swatches with their names, brightest first, and "Preview · other areas in gray" (string 470). At accessibility text sizes, where the live aids panel is not drawn over the picture, the legend is a full-width block under the picture in the scrolling layout, so it is readable at every size.
 - **Night Mode**: the camera's night filter makes every band red, so each band also has a pattern, drawn at screen resolution inside the band's area. The same patterns are drawn with Differentiate Without Color. In Night Mode the areas outside the bands are plain dark red by brightness.
 
@@ -432,7 +431,7 @@ The Honesty note under Live Aids gains: "Live aids measure the preview on the sc
 
 ### 12.5 States
 
-Off; zebras on with nothing at the level (no stripes; the panel line still shows the level); false color on; both switches on (false color is drawn, zebras are not); Low Power Mode or heat (slower updates, as every aid); critical heat or the camera paused (the aids rest, and the map is removed rather than left stale); clean view (zebras and false color follow focus peaking's rule; the legend is hidden with the other panels); an anamorphic clip-on lens (the maps follow the desqueezed frame); right-to-left (the legend and the histogram swap sides).
+Off; zebras on with nothing at the level (no stripes; the panel line still shows the level); false color on; both switches on (false color is drawn, zebras are not); Low Power Mode or heat (slower updates, as every aid); critical heat or the camera paused (the aids rest, and the map is removed rather than left stale); clean view (zebras and false color follow focus peaking's rule; the legend is hidden with the other panels); right-to-left (the legend and the histogram swap sides).
 
 ### 12.6 Accessibility
 
@@ -445,7 +444,7 @@ Off; zebras on with nothing at the level (no stripes; the panel line still shows
 
 ## 13. Clip-on and anamorphic lenses (issue 208)
 
-**Built only if research step R2 is a go** (plan, section 4): the pixel-shape tag must be written into a valid DNG that every tested app still opens, and the feature must be checked on a phone with a real anamorphic clip-on lens. Until then nothing in the store text, the site or the manual mentions it, and the wording below is a draft that names no other app.
+**Not in 1.2.0.** The owner moved issue 208 to the backlog, with no milestone, on 2026-12-07. This section, its figure and strings 480 to 491 are kept as written for the plan that picks it up; nothing here is built, and decisions 98, 99 and 102 are moot until then. As first written: built only if research step R2 is a go (plan, section 4): the pixel-shape tag must be written into a valid DNG that every tested app still opens, and the feature must be checked on a phone with a real anamorphic clip-on lens. Until then nothing in the store text, the site or the manual mentions it, and the wording below is a draft that names no other app.
 
 **Need.** A person who puts a lens in front of the phone's lens wants the photo to say so, and, with an anamorphic lens, wants to frame an undistorted picture and get a file that opens at the right shape, with the RAW data exactly as the sensor recorded it.
 
@@ -492,7 +491,7 @@ None; a plain clip-on lens (name only); anamorphic on the Used On lens; another 
 
 ## 14. Draft strings
 
-Drafts for the Honesty review. "H" marks strings for `Honesty.xcstrings`. Durations, counts and percentages come from the system's formatters. Strings 460 to 474 ship only if R1 is a go, and 480 to 491 only if R2 is.
+Drafts for the Honesty review. "H" marks strings for `Honesty.xcstrings`. Durations, counts and percentages come from the system's formatters. Strings 480 to 491 belong to issue 208 and are not in 1.2.0.
 
 | # | Where | Text | Translator comment | H |
 | --- | --- | --- | --- | --- |
