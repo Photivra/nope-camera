@@ -31,8 +31,8 @@ The default is {fact:look.default}.
 
 ## What neither look does {#neither}
 
-- Neither look adds noise reduction, sharpening or local tone mapping. The app turns them
-  off for the copies it develops.
+- The app develops each copy from the same single frame, with no frames merged, and with
+  noise reduction, sharpening and local tone mapping turned off. Neither look adds them.
 - {ui:This changes only the HEIF and JPEG copies. The RAW is never changed.}
 - The size, compression and color space of the copies are set apart from the look. See
   [File options for HEIF and JPEG copies](topic:copy-file-options).

@@ -13,21 +13,23 @@ related: unprocessed, no-connections, details-in-each-photo, about-and-licenses,
 tests: DeviceFeedbackUITests/testHonestyEntriesInBothForms, DeviceFeedbackUITests/testAboutCloseUpFocusOpensTheHonestyEntry, ComparisonUITests/testHonestyScreenSaysTheComparisonPhotoIsNeverSaved, NopeAppUITests
 ---
 
-The Honesty screen is in [Settings](settings:settings.honesty). It says, in short entries, what the app does and doesn't do, and where its limits are. Each entry is a heading and a few sentences. The page has three parts.
+The Honesty screen in [Settings](settings:settings.honesty) has three parts of short entries.
 
 ## What the App Never Does {#never}
 
-**{ui:What the App Never Does}** lists what the app itself never does, and what it does only if you turn it on. It starts with **{ui:No Network}**: {ui:Photivra Nope Camera contains no networking code and makes no network connections.} Its **{ui:Check It Yourself}** entry says how to confirm that; see [Check that the app makes no connections](topic:no-connections).
+**{ui:What the App Never Does}** also lists what the app does only if you turn it on. It starts with **{ui:No Network}**: {ui:Photivra Nope Camera contains no networking code and makes no network connections.} To confirm it, see [Check that the app makes no connections](topic:no-connections).
+
+**{ui:No AI Image Processing}**: {ui:Photivra Nope Camera adds no AI image processing. It has no machine-learning models, no AI enhancement and no generated pixels. A RAW photo is one frame from the sensor. A HEIF or JPEG copy is developed by the app from that same single frame, with no frames merged. On a lens that can't save RAW, the phone processes the photo before the app receives it; the app can't turn that off or say what it includes. The comparison shot is the phone's fully processed photo, on purpose.}
 
 ## What iOS May Still Do {#ios}
 
-**{ui:What iOS May Still Do}** lists what the system, Photos and other Apple features may do with your photos and your device. The app can't change these. {ui:iOS itself, for example iCloud Photos, makes its own connections.}
+**{ui:What iOS May Still Do}** lists what the system and Photos may do, which the app can't change.
 Its last entry, **{ui:The Shutter Sound}**, is about the sound iOS plays; see
 [Shutter Sound](topic:shutter-sound).
 
 ## What No App Can Remove {#limits}
 
-**{ui:What No App Can Remove}** lists limits that no camera app can get around, such as the faint noise pattern every camera sensor leaves in its photos.
+**{ui:What No App Can Remove}** lists limits no camera app avoids, such as a sensor's faint noise pattern.
 
 ## From the camera {#camera}
 

@@ -11,7 +11,7 @@ related: night-mode, manual-controls, interval, live-activity
 tests: AstroTests, AstroPauseTests, AstroNightModeTests, AstroUITests, AstroNightModeUITests
 ---
 
-Astro takes single frames one after another and saves each one as its own photo, in the formats you chose. It doesn't stack or merge them: stack them in other software.
+{ui:Photivra Nope Camera takes single frames one after another and saves each one as its own photo, in the formats you chose. It never stacks or merges them: stack them in other software.}
 
 ## Set up {#set}
 
@@ -32,7 +32,7 @@ Astro takes single frames one after another and saves each one as its own photo,
 2. To stop early, press the shutter or tap **{ui:Stop Frames}**. Frames taken are kept.
    Each frame saves while the next is taken.
 
-When frames finish or stop for a reason below, Astro's card and VoiceOver give the number saved.
+When the frames end, Astro's card and VoiceOver give the number saved.
 
 ## Good to know {#notes}
 
