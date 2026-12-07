@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Manual row: Pro Tools in one tap; All Auto inside it (issue 230)</title>
+<link rel="stylesheet" href="mock.css">
+<style>.rr{display:flex;gap:4px;width:386px;margin-bottom:10px}.t{height:48px;border-radius:12px;background:var(--backing);display:flex;flex:1;align-items:center;justify-content:center;font-size:15px;font-weight:600}.t.m{width:44px;flex:none}.wrap{background:linear-gradient(160deg,var(--pic),var(--pic2));padding:10px;zoom:.9;position:relative}</style></head><body>
+<h1>Manual row: Pro Tools in one tap; All Auto inside Pro Tools</h1>
+<p class="lead">Issue 230. Decisions 113 to 116 are pending with the owner; the figure shows option (a) of each.</p>
+<div class="figs">
+<figure><span class="tag">Before</span><div class="wrap before" style="height:170px"><div class="rr"><div class="t">0.0</div><div class="t">ISO 64</div><div class="t">1/120</div><div class="t">ƒ1.78</div><div class="t">0.62</div><div class="t">5,210 K</div><div class="t m">•••</div></div>
+ <div style="position:absolute;right:10px;top:64px;width:190px;background:#3a3b40;border-radius:14px;box-shadow:0 8px 30px #000a" class="t-body"><div style="padding:10px 16px;border-bottom:1px solid #555">All Auto <span style="float:right">Ⓐ</span></div><div style="padding:10px 16px">Pro Tools <span style="float:right">☰</span></div></div></div>
+<figcaption>Today: the last tile opens a menu of two items. Pro Tools is two taps away.</figcaption></figure>
+<figure><span class="tag new">1.2.0 · the row</span><div class="wrap" style="height:170px"><div class="rr"><div class="t">0.0</div><div class="t">ISO 64</div><div class="t">1/120</div><div class="t">ƒ1.78</div><div class="t">0.62</div><div class="t">5,210 K</div><div class="t m">☰</div></div></div>
+<figcaption>The last tile opens Pro Tools directly. Because it now opens one thing, it shows that thing's symbol (the sliders the menu item had) and is named "Pro Tools" for VoiceOver and Voice Control (decision 115). Same size and place.</figcaption></figure>
+<figure><span class="tag new">1.2.0 · Pro Tools</span><div class="sheet"><div class="t-head" style="text-align:center;margin-bottom:14px">Pro Tools</div>
+ <div class="group"><div class="srow t-body" style="color:var(--fact)">Set All Controls to Auto</div></div>
+ <div class="t-foot sec" style="margin:-12px 16px 18px">Every manual control goes back to Auto, both locks turn off and Metering goes back to its default. Manual Controls stay on.</div>
+ <div class="group"><div class="srow t-body"><div class="line1">Exposure Mode<span class="value">P</span><span class="mark">⌃⌄</span></div></div><div class="srow t-body"><div class="line1">Metering<span class="value">Matrix</span><span class="mark">⌃⌄</span></div></div><div class="srow t-body"><div class="line1">Light Meter<span class="mark" style="margin-left:auto">›</span></div></div></div>
+ <div class="group"><div class="srow t-body"><div class="line1">Exposure Lock (AE-L)<span class="value">◯</span></div></div><div class="srow t-body"><div class="line1">Focus Lock (AF-L)<span class="value">◯</span></div></div></div>
+ <div class="t-foot sec" style="margin:0 16px">Live Aids · Done …</div></div>
+<figcaption>The control is the first group of Pro Tools, so it is still two taps from the camera and needs no scrolling (decision 114). Its name says what it does (decision 113); the footer says the rest. A tap sets the controls, closes the sheet so the readouts are in view, and gives the haptic and the announcement it gives today (decision 116).</figcaption></figure>
+<figure><span class="tag new">1.2.0 · nothing to set</span><div class="sheet"><div class="group"><div class="srow t-body ter">Set All Controls to Auto</div></div>
+ <div class="t-foot sec" style="margin:-12px 16px 0">Every manual control is on Auto.</div></div>
+<figcaption>When every control is already on Auto the row is disabled, at the disabled contrast, and its footer says why.</figcaption></figure>
+</div></body></html>
