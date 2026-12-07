@@ -90,7 +90,7 @@ Files are in `store/metadata/en-US/`. Counts are characters, except keywords, wh
 
 ### 4.4 Description
 
-3,891 of 4,000 characters without the tags (4,001 with the store-only last line of section 4.5), after the changes the owner decided on 2026-11-29 (section 8.4). Today's description is 1,985.
+3,891 of 4,000 characters without the tags (4,001 with the store-only last line of section 4.5), after the changes the owner decided on 2026-11-29 (section 8.4), before the RAW group gained strings 327 and 329 (2026-12-07). Today's description is 1,985.
 
 ```text
 Photivra Nope Camera saves unprocessed RAW by default, wherever the lens allows it: one frame of sensor data per photo, never ProRAW and never merged frames. It makes no network connections, and it can cryptographically sign each photo. Open it and shoot: there's nothing to set up. ⟨M9⟩
@@ -98,8 +98,9 @@ Photivra (foh-TIV-ruh, /foʊˈtɪvɹə/) ⟨M16⟩
 
 ONE FRAME. UNPROCESSED RAW.
 • With RAW on, as it is from the start, each photo from a lens that can save RAW is a single-frame Bayer RAW (DNG), with as little processing as the camera allows. These photos are never ProRAW or merged frames.
+• No AI image processing in your RAW photos.
 • If a lens can't save unprocessed RAW, the app tells you before you shoot, unless you turn that marker off, and labels the photo.
-• You can also save HEIF or JPEG, or save them in place of the RAW: the app develops them from the same single frame, with noise reduction, sharpening and local tone mapping turned off.
+• You can also save HEIF or JPEG, or save them in place of the RAW: the app develops each copy from the same single frame, with no frames merged, and with noise reduction, sharpening and local tone mapping turned off.
 • There is no digital zoom. Pinch to switch lenses: the picture is never enlarged or cropped. ⟨M1⟩
 • Each RAW file holds a small preview, so file browsers can show a thumbnail. What's in This Photo lists it. ⟨M11⟩
 
@@ -148,6 +149,7 @@ What changed from 1.0.0, and why:
 - **The second line** is the pronunciation (release-1.1.md, section 35; ⟨M16⟩).
 - **Seven groups in place of five.** The three lead groups have new headings that match the site's sections; "MANUAL WHEN YOU WANT IT" and "ON IPHONE, IPAD AND APPLE WATCH" are the two paragraphs the 1.0.0 store page plan drafted (section 2.2) and held back for their device checks. They are still held back by the same checks (⟨M2⟩ to ⟨M8⟩).
 - **Each bullet is one sentence or two that can be removed alone.** A group with no bullets left is removed with its heading; the site drops the section in the same build.
+- **The RAW group** (brought in step with release-1.1.md, 2026-12-07): its second bullet is string 327, the scoped No AI headline (proof: `scripts/check-no-ai.sh` and `scripts/check-archive.sh`), and its fourth is string 329, word for word.
 - **The signing group** says what a signature is before what it isn't, and keeps "It is not proof" as its own bullet. The last bullet (an edit breaks a signature) is claim 22 of `docs/research/privacy-claims.md`.
 
 ### 4.5 The store-only last line
@@ -170,7 +172,7 @@ raw,dng,bayer,unprocessed,manual,privacy,metadata,exif,c2pa,content credentials,
 raw,dng,bayer,unprocessed,privacy,private,metadata,exif,c2pa,content credentials,offline,open source
 ```
 
-100 of 100 bytes. Left out on purpose: words in the name ("camera", "nope", "photivra"); "proraw" (a keyword can't say "not"); "signed" alone and "authentic" (they invite the reading that a photo is proven; "c2pa" and "content credentials" name the standard); "pro", "best", "ai"; any other app's or company's name. Decision 10.
+100 of 100 bytes. 1.1.0 submits this second list until M2 and M3 are recorded (2026-12-07). Left out on purpose: words in the name ("camera", "nope", "photivra"); "proraw" (a keyword can't say "not"); "signed" alone and "authentic" (they invite the reading that a photo is proven; "c2pa" and "content credentials" name the standard); "pro", "best", "ai"; any other app's or company's name. Decision 10.
 
 ### 4.7 What's New in 1.1.0
 
@@ -394,12 +396,12 @@ Already enforced: axe-core at WCAG 2.2 A and AA on every page, in both themes an
 ### 7.3 Performance
 
 - **Static HTML, no JavaScript,** one hashed CSS file with only the classes the pages use, two Inter font files. No new font weight and no new CSS file. The Content-Security-Policy is unchanged.
-- **Pictures:** each as AVIF and WebP with a PNG fallback in a `picture` element, in two or three widths with `srcset` and `sizes` (the column is about 15rem wide on a desktop and at most the window's width on a phone); `width` and `height` always set, so nothing shifts; the hero picture loads eagerly with `fetchpriority="high"`; every other picture has `loading="lazy"` and `decoding="async"`. Files are written by the build from the store's captures and carry no metadata.
+- **Pictures:** each as WebP with a PNG fallback in a `picture` element (no AVIF, as the owner decided for the manual's pictures), in two or three widths with `srcset` and `sizes` (the column is about 15rem wide on a desktop and at most the window's width on a phone); `width` and `height` always set, so nothing shifts; the hero picture loads eagerly with `fetchpriority="high"`; every other picture has `loading="lazy"` and `decoding="async"`. Files are written by the build from the store's captures and carry no metadata.
 - **No external requests.** The badge, the pictures, the fonts and the icons are served from the site.
 - **Budgets are not raised** (`nope-site.md`, section 11): HTML 12 KB as served, CSS 10 KB, fonts 45 KB, the hero picture 45 KB, each picture below the fold 60 KB, the first view 150 KB, the whole landing page 400 KB, JavaScript 0, requests to other hosts 0. With six pictures on the page the whole-page budget is the tight one: the first view (150 KB) plus five pictures must stay under 400 KB, so each picture below the fold is targeted at 45 KB, under its own 60 KB limit. Settings pages on black compress well; the two camera pictures are the ones to watch. If the set can't fit, a picture is left off the page or the question goes to the owner; a budget is never raised without the owner.
 - **Targets** are unchanged: Largest Contentful Paint under 2.5 s, Cumulative Layout Shift under 0.1, on the slow 4G profile; Lighthouse performance at least 95.
 
-Already enforced: every size budget; no script; no request to another host in a real page load; Lighthouse floors; lazy loading of pictures below the first. Added checks: every `img` has `width` and `height`; every picture has AVIF, WebP and PNG sources and a `sizes` attribute; exactly one picture on the page is eager and has `fetchpriority="high"`; at most one App Store badge on a page.
+Already enforced: every size budget; no script; no request to another host in a real page load; Lighthouse floors; lazy loading of pictures below the first. Added checks: every `img` has `width` and `height`; every picture has WebP and PNG sources and a `sizes` attribute; exactly one picture on the page is eager and has `fetchpriority="high"`; at most one App Store badge on a page.
 
 ### 7.4 Use by agents
 
@@ -420,7 +422,7 @@ For `scripts/site_checks.py`, each with a passing and a failing page in `scripts
 2. No skipped heading level; every `section` named by a heading that exists.
 3. `og:title` and `og:description` equal the page's; the social image is 1200 × 630.
 4. JSON-LD: every `screenshot` is a picture on the page with its caption; no `featureList`, award or rating; `softwareVersion` equals the app's version.
-5. Every `img`: non-empty alternative text, `width` and `height`; every `picture`: AVIF, WebP and PNG sources and `sizes`; exactly one eager picture with `fetchpriority="high"`.
+5. Every `img`: non-empty alternative text, `width` and `height`; every `picture`: WebP and PNG sources and `sizes`; exactly one eager picture with `fetchpriority="high"`.
 6. Every `figcaption` equals a caption string of `store/screenshots/captions/en-US.json`, and its picture is a file of the store set.
 7. Every statement in sections 4 to 9 is a bullet of `description.txt`; every description heading has a section entry in `home.json` (today's rule for the `groups` map, extended).
 8. Each tagline part is followed by a sentence with claim ids.

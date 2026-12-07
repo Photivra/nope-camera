@@ -1506,6 +1506,7 @@ Figure: [release-1.1/presets-tile.html](release-1.1/presets-tile.html). **Needs 
 - Every changed string is checked at the largest text size and on the 40 mm watch; translator comments are updated; UI tests that match the text are updated with it.
 - AGENTS.md, "Name and wordmark", is brought in step: the sentence "the rest of the interface keeps "nope."" becomes "Settings, the guide and the Honesty screen use the full name too; the camera screen's branding, Siri phrases and permission prompts keep "nope."" (plan, 3.57).
 - **Which screens the rule covers** (made exact 2026-11-29, for the localization check). The rule is about sentences, not screens: a sentence that names the app says "Photivra Nope Camera" wherever it is shown, and that includes the Honesty catalog's sentences on the Welcome screen ("nope. never connects to the internet…"), in the camera's sheets (Astro Settings, Bracket Settings, Interval Settings), in the viewer and in Photo Details. "nope." stays only as the wordmark (the Welcome screen's and the camera's), under the icon, and inside a quoted Siri phrase or permission prompt. The check's allowed list is those cases and no others. Confirmed by the owner on 2026-11-29 (plan, decision 64).
+- Exception for 1.1.0 (owner, 2026-12-07): the strings in `App/Shared` (Siri answers, Shortcuts descriptions, the Live Activity and the Open nope. control) keep "nope."; issue #227 rewords them in 1.2.0.
 
 ### 35.1 The Astro sentence (issue 197)
 
