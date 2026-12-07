@@ -2,8 +2,9 @@
 // tool, not part of the build; the outputs are committed in site/assets/):
 //   apple-touch-icon.png  180 x 180, the app icon without rounded corners (iOS rounds them)
 //   favicon.ico           32 x 32, the app icon (one PNG inside an ICO container)
-//   social.png            1200 x 630, the wordmark lockup on black with the tagline and the scoped
-//                         sentence in Inter (docs/design/nope-site.md, section 10)
+//   social.png            1200 x 630, the wordmark lockup on black with the home page's promise
+//                         ("Unprocessed RAW. One frame per photo.") and the scoped sentence under it
+//                         in Inter (docs/design/marketing-1.1.md, 7.1)
 // Run from site/ after `npm ci --ignore-scripts`, with Google Chrome installed:
 //   node tools/render-images.mjs
 // Chrome's screenshots carry no metadata beyond the image itself.
@@ -31,8 +32,8 @@ const strip = (svg) => svg.replace(/<\?xml[^>]*\?>\s*/, "").replace(/<!--[\s\S]*
 const icon = strip(readFileSync(path.join(assets, "icon.svg"), "utf8"));
 const square = icon.replace(/ rx="225"/, "");
 const wordmark = strip(readFileSync(path.join(assets, "wordmark.svg"), "utf8"));
-const description = readFileSync(path.join(root, "store/metadata/en-US/description.txt"), "utf8");
-const sentence = description.split(/(?<=\.)\s/)[0];
+// The home page's promise (site/content/home.json), the social image's headline (docs/design/marketing-1.1.md, 7.1).
+const promise = JSON.parse(readFileSync(path.join(site, "content", "home.json"), "utf8")).text.promise.md;
 const font = (name) => `url("file://${path.join(assets, "fonts", name)}") format("woff2")`;
 
 const executablePath = process.env.CHROME_PATH || Launcher.getInstallations()[0];
@@ -131,8 +132,8 @@ writeFileSync(path.join(site, "assets", "favicon.ico"), Buffer.concat([header, f
 const social = `<div style="box-sizing:border-box;width:1200px;height:630px;padding:84px 96px;color:#F2F2F7;font-family:Inter">
   <div style="width:${(2.4709 * 150).toFixed(1)}px">${wordmark.replace("<svg ", '<svg style="display:block;width:100%;height:auto" ')}</div>
   <div style="margin-top:22px;font-weight:600;font-size:40px;letter-spacing:-0.01em">Photivra Nope Camera</div>
-  <div style="margin-top:56px;font-weight:600;font-size:40px;letter-spacing:-0.01em">Processing? Nope. Tracking? Nope. Network? Nope.</div>
-  <div style="margin-top:20px;font-weight:400;font-size:30px;line-height:1.4;color:#AEAEB2;max-width:980px">${sentence}</div>
+  <div style="margin-top:56px;font-weight:600;font-size:40px;letter-spacing:-0.01em">${promise}</div>
+  <div style="margin-top:20px;font-weight:400;font-size:30px;line-height:1.4;color:#AEAEB2;max-width:980px">With as little processing as the camera allows.</div>
 </div>`;
 writeFileSync(path.join(assets, "social.png"), await shot(social, 1200, 630));
 await browser.close();

@@ -1,8 +1,9 @@
 {
-  "about": "Sentences on every page: the header, the footer and the shared labels. \"claims\" as in home.json. {version}, {commit}, {commitUrl} and {copyright} are filled by the build; {copyright} is the years, 2026 to the build's year in UTC (\"2026\" in 2026, \"2026–2027\" in 2027), and the holder named in store/metadata/en-US/copyright.txt.",
+  "about": "Sentences on every page: the header, the footer and the shared labels. \"claims\" as in home.json. {version}, {commit}, {commitUrl} and {copyright} are filled by the build; {pronunciation} is shown on the home page under the app's name and on the support page; the build checks that it equals the second line of store/metadata/en-US/description.txt and the About screen's line in Sources/NopeUI/AboutScreen.swift (issue #183). {copyright} is the years, 2026 to the build's year in UTC (\"2026\" in 2026, \"2026–2027\" in 2027), and the holder named in store/metadata/en-US/copyright.txt.",
   "text": {
     "skip": {"md": "Skip to content", "claims": ["none"]},
     "name": {"md": "Photivra Nope Camera", "claims": ["none"]},
+    "pronunciation": {"md": "Photivra (foh-TIV-ruh, /foʊˈtɪvɹə/)", "claims": ["C28"]},
     "navLabel": {"md": "Site", "claims": ["none"]},
     "navPrivacy": {"md": "Privacy", "claims": ["none"]},
     "navSupport": {"md": "Support", "claims": ["none"]},

@@ -266,6 +266,53 @@ Review notes, submitting for review, and releasing. A field without a file in
 `store/metadata/en-US/` (today the three URL files) is left as App Store Connect has it.
 `scripts/check-store.sh` checks the text's limits and the pictures' sizes on every pull request.
 
+### What's New, by hand
+
+The tool doesn't publish the version's What's New text, so paste it into App Store Connect
+(the version's "What's New in This Version") before submitting. For 1.1.0 it is the list below
+(`docs/design/marketing-1.1.md`, 4.7): each line is there only because its item shipped and its
+check is recorded or rests only on the Honesty review. The lines held back, and the check that
+would let each one in, are in `docs/plans/notes-1.1/K.md`, "Verify on TestFlight"; add a held line
+only when its check is recorded in `docs/TESTING.md`. No line says "faster", and there is no "bug
+fixes and improvements" line.
+
+```text
+• Share a copy without its optional details from the Last Photo viewer. Choose how in Settings › Privacy › When Sharing.
+• A new photo shows at once as saving, and is marked saved only when the save is confirmed.
+• You can take the next photo while the last one is still saving.
+• Appearance: nine color themes, or your own two colors, from the last tile in Q.
+• Apple Watch: one clear status at a time.
+• When you leave the app, its picture in the app switcher is covered.
+• A name the app gives a shared copy has no date unless the file holds one.
+• Shooting Modes: choose which modes show in the camera's row. The Burst Limit setting is gone; Start Burst stays.
+• Level: a two-axis level when the camera points straight up.
+• Clean view hides the status bar and the Home indicator. Night Mode shows the app's own red time and battery.
+• The Honesty screen lists four more limits: deleting is not erasing, copies outside the app, backups to a computer, and updates to the app.
+• Send Feedback and Report a Problem on the About screen. They open Mail or the browser only when you tap them.
+```
+
+### Custom product pages, by hand
+
+Two custom product pages, "Privacy first" and "Signing first", hold their promotional text and
+assigned keywords in `store/custom-pages/` (its README; `docs/design/marketing-1.1.md`, section
+11). The `store page` workflow doesn't publish them; you create and submit them in App Store
+Connect, after the release:
+
+1. Wait until 1.1.0 is the version on the App Store: the pages' pictures show 1.1.0 screens.
+2. Compose each page's pictures from the default set's captures (frames P3, S2, S3 and S4 are
+   captured with the default set; `docs/store/STORE-PAGE-PLAN.md`, section 8) into
+   `store/custom-pages/<page>/screenshots/en-US/<placement group>/`, in a pull request;
+   `scripts/check-store.sh` checks their sizes. A page is published only with at least three
+   pictures and with its first picture's claim recorded.
+3. In App Store Connect, App Store › Custom Product Pages, create "Privacy first" from the default
+   page: replace the screenshots for each size with the folder's pictures, in their order; paste
+   `privacy-first/en-US/promotional_text.txt`; assign the keywords of
+   `privacy-first/en-US/keywords.txt`; leave the deep link empty. Submit it for review.
+4. Do the same for "Signing first", from `signing-first/`.
+5. Record each page's product page ID in `store/custom-pages/README.md`, in a pull request.
+
+Each submission is yours to approve (AGENTS.md, rule 5); an agent doesn't create or submit a page.
+
 ## The website, nope.photivra.com
 
 The site is built from `site/` by `scripts/build-site.py` and published to GitHub Pages by the
