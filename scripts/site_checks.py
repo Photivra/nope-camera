@@ -72,6 +72,7 @@ HELP = "/help/"
 HELP_TYPES = {"BreadcrumbList", "HowTo", "TechArticle"}
 HELP_INNER_TYPES = {"ListItem", "HowToStep", "HowToSection"}
 HELP_TITLE_MAX = 90
+TITLE_MAX = 60  # outside /help/ (docs/design/marketing-1.1.md, 7.1)
 DESCRIPTION_RANGE = (70, 160)
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 
@@ -93,6 +94,9 @@ class Page(html.parser.HTMLParser):
         self.ids = set()
         self.id_counts = collections.Counter()
         self.text = []
+        # Text inside an element marked lang="en-fonipa" (the pronunciation's IPA), and all other text.
+        self.fonipa_text = []
+        self.other_text = []
         self.scripts = []  # (attrs, content)
         self._script = None
         self.title = ""
@@ -104,7 +108,10 @@ class Page(html.parser.HTMLParser):
         # <ol class="steps"> there, the headings, and the text of every element by its id.
         self.topic_text = None
         self.steps = []
-        self.headings = []  # (level, text, id)
+        self.headings = []  # (level, text, id), in the order the headings close
+        self.headings_in_order = []  # (level, text, id), in the order they open
+        self.statements = []  # the text of each <li> of a <ul class="statements">
+        self.figcaptions = []
         self._open = []     # (tag, attributes, [text]) of the open elements
 
     def handle_starttag(self, tag, attrs):
@@ -125,6 +132,8 @@ class Page(html.parser.HTMLParser):
             self._in_title = True
         if tag == "h1":
             self.h1 += 1
+        if re.fullmatch(r"h[1-6]", tag):
+            self.headings_in_order.append((int(tag[1]), None, attributes.get("id")))
 
     def handle_startendtag(self, tag, attrs):
         self.handle_starttag(tag, attrs)
@@ -144,6 +153,13 @@ class Page(html.parser.HTMLParser):
                     self.steps.append(content)
                 if re.fullmatch(r"h[1-6]", open_tag):
                     self.headings.append((int(open_tag[1]), content, attributes.get("id")))
+                    for index, (level, text, heading_id) in enumerate(self.headings_in_order):
+                        if text is None and level == int(open_tag[1]) and heading_id == attributes.get("id"):
+                            self.headings_in_order[index] = (level, content, heading_id)
+                if open_tag == "li" and self._open and self._open[-1][0] == "ul" and "statements" in self._open[-1][1].get("class", "").split():
+                    self.statements.append(content)
+                if open_tag == "figcaption":
+                    self.figcaptions.append(" ".join(content.split()))
                 if open_tag == tag:
                     break
         if tag == "head":
@@ -161,6 +177,10 @@ class Page(html.parser.HTMLParser):
         if self._in_title:
             self.title += data
         self.text.append(data)
+        if any(attributes.get("lang") == "en-fonipa" for _, attributes, _ in self._open):
+            self.fonipa_text.append(data)
+        else:
+            self.other_text.append(data)
         if self._open:
             self._open[-1][2].append(data)
 
@@ -459,8 +479,12 @@ class Checks:
             first, _, last = line[2:].partition("-")
             allowed.update(range(int(first, 16), int(last or first, 16) + 1))
         allowed.update({0x0A, 0x09, 0x0D})
+        # IPA (U+0250 to U+02FF) may appear only in text marked lang="en-fonipa": the browser draws it
+        # with the fallback font, which has those characters (docs/design/release-1.1.md, section 35).
+        ipa = set(range(0x0250, 0x0300))
         for address, (file, page) in self.pages.items():
-            missing = sorted({ch for ch in "".join(page.text) if ord(ch) not in allowed})
+            missing = sorted({ch for ch in "".join(page.other_text) if ord(ch) not in allowed}
+                             | {ch for ch in "".join(page.fonipa_text) if ord(ch) not in allowed | ipa})
             if missing:
                 self.fail("truth", f"{address}: characters outside the font subset {missing} (site/assets/fonts/charset.txt)")
 
@@ -972,12 +996,169 @@ class Checks:
         if text.count("\nhash: ") + text.startswith("hash: ") != len(topics):
             self.fail("manual", "llms-full.txt holds a topic that isn't built")
 
+    # -- home (docs/design/marketing-1.1.md, 7.5) -------------------------------------------
+
+    def home(self):
+        """The added checks of the marketing design's 7.5, on every page outside /help/ (whose
+        pages have the manual's own rules), and the No AI scope rule on every page (plan 3.73)."""
+        version = re.search(r"^MARKETING_VERSION = (\S+)$", (ROOT / "Config/Base.xcconfig").read_text(), re.M).group(1)
+        descriptions = {}
+        for address, (file, page) in self.pages.items():
+            if address == "/404.html":
+                continue
+            heads = {}
+            for tag, attrs in page.head_order:
+                if tag == "meta":
+                    heads[attrs.get("name") or attrs.get("property")] = attrs.get("content", "")
+            title, description = page.title.strip(), heads.get("description", "")
+            if heads.get("og:title") != title or heads.get("og:description") != description:
+                self.fail("home", f"{address}: og:title and og:description must equal the page's title and description")
+            if address.startswith(HELP):
+                continue
+            if len(title) > TITLE_MAX:
+                self.fail("home", f"{address}: the title has {len(title)} characters; at most {TITLE_MAX}")
+            if not DESCRIPTION_RANGE[0] <= len(description) <= DESCRIPTION_RANGE[1]:
+                self.fail("home", f"{address}: the meta description has {len(description)} characters; 70 to 160")
+            if description in descriptions:
+                self.fail("home", f"{address}: the same meta description as {descriptions[description]}")
+            descriptions.setdefault(description, address)
+            self.outline(address, page)
+            self.images(address, page)
+            badges = sum(1 for tag, attrs, _ in page.elements
+                         if tag == "img" and pathlib.Path(self.config.get("badge", "x")).stem in attrs.get("src", ""))
+            if badges > 1:
+                self.fail("home", f"{address}: {badges} App Store badges; at most one on a page")
+        for social in (self.out / "assets").glob("social.*.png"):
+            data = social.read_bytes()
+            if data[12:16] != b"IHDR" or (int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")) != (1200, 630):
+                self.fail("home", f"{social.name}: the social image must be 1200 x 630")
+        home = self.pages.get("/")
+        if home:
+            self.home_page(home[0], home[1], version)
+        for address, (file, page) in self.pages.items():
+            for problem in unscoped_no_ai(" ".join(" ".join(page.text).split())):
+                self.fail("home", f"{address}: {problem}")
+        repository_llms = (ROOT / "llms.txt").read_text(encoding="utf-8") if (ROOT / "llms.txt").exists() else ""
+        if f"https://{self.domain}" not in repository_llms:
+            self.fail("home", f"llms.txt (the repository's) doesn't hold the site's address https://{self.domain}")
+
+    def outline(self, address, page):
+        """No heading level is skipped; every <section> is named by aria-labelledby, which resolves
+        to a heading on the page."""
+        previous = 0
+        for level, text, _ in page.headings_in_order:
+            if previous and level > previous + 1:
+                self.fail("home", f"{address}: h{level} after h{previous}: a heading level is skipped")
+            previous = level
+        heading_ids = {heading_id for _, _, heading_id in page.headings_in_order if heading_id}
+        for tag, attrs, line in page.elements:
+            if tag == "section" and attrs.get("aria-labelledby") not in heading_ids:
+                self.fail("home", f"{address} line {line}: a section not named by a heading (aria-labelledby)")
+
+    def images(self, address, page):
+        """Every img has alternative text, width and height; every picture has WebP and PNG sources
+        and sizes (no AVIF: the owner's decision of 2026-11-29); at most one picture is eager, and it
+        has fetchpriority="high"."""
+        in_picture, sources, eager, pictures = False, [], 0, 0
+        for tag, attrs, line in page.elements:
+            if tag == "picture":
+                in_picture, sources = True, []
+                pictures += 1
+            elif tag == "source" and in_picture:
+                sources.append(attrs)
+            elif tag == "img":
+                if not attrs.get("alt", "").strip() or not attrs.get("width") or not attrs.get("height"):
+                    self.fail("home", f"{address} line {line}: an image without alternative text, width and height")
+                if in_picture:
+                    types = {s.get("type") for s in sources}
+                    if "image/webp" not in types or not attrs.get("src", "").endswith(".png") \
+                            or not all(s.get("sizes") for s in sources) or not attrs.get("sizes"):
+                        self.fail("home", f"{address} line {line}: a picture needs a WebP source, a PNG image and sizes")
+                    if attrs.get("loading") != "lazy":
+                        eager += 1
+                        if attrs.get("fetchpriority") != "high":
+                            self.fail("home", f"{address} line {line}: the eager picture needs fetchpriority=\"high\"")
+                in_picture = False
+        if pictures and eager != 1:
+            self.fail("home", f"{address}: {eager} eager pictures; exactly one, the first")
+
+    def home_page(self, file, page, version):
+        """The landing page: its statements are the description's bullets, its sections are there
+        for the description's groups, its figure captions are the store's, and its structured data
+        names only true fields."""
+        text = (ROOT / "store/metadata/en-US/description.txt").read_text(encoding="utf-8")
+        bullets = {line[2:].strip() for line in text.splitlines() if line.startswith("• ")}
+        for item in page.statements:
+            if " ".join(item.split()) not in bullets:
+                self.fail("home", f"/: the statement {item[:60]!r} isn't a bullet of description.txt")
+        content = json.loads((ROOT / "site/content/home.json").read_text(encoding="utf-8"))
+        headings = [block.splitlines()[0].strip() for block in re.split(r"\n\s*\n", text.strip())[1:-1]]
+        for heading in headings:
+            entry = content["groups"].get(heading)
+            if not entry:
+                self.fail("home", f"/: the description group {heading!r} has no section entry in site/content/home.json")
+            elif entry.get("id") not in page.ids:
+                self.fail("home", f"/: no section #{entry.get('id')} for the description group {heading!r}")
+        for part in content.get("tagline", []):
+            if not re.fullmatch(r"\*\*[^*]+\? Nope\.\*\* \S.*", part["md"]) or part.get("claims") in (None, [], ["none"]):
+                self.fail("home", f"/: the tagline part {part['md']!r} isn't followed by a sentence with claim ids")
+        captions_file = ROOT / "store/screenshots/captions/en-US.json"
+        captions = set(re.findall(r'"((?:[^"\\]|\\.)*)"', captions_file.read_text(encoding="utf-8"))) if captions_file.exists() else set()
+        store_set = {p.name for p in (ROOT / "store/screenshots").rglob("*.png")}
+        manifest_file = ROOT / "site/assets/home/manifest.json"
+        manifest = json.loads(manifest_file.read_text()).get("figures", {}) if manifest_file.exists() else {}
+        sources = {pathlib.Path(e["source"]).name for e in manifest.values()}
+        for caption in page.figcaptions:
+            if caption not in captions:
+                self.fail("home", f"/: the figure caption {caption!r} isn't a caption of store/screenshots/captions/en-US.json")
+        if page.figcaptions and not sources <= store_set:
+            self.fail("home", "/: a picture isn't made from a file of the store set (site/assets/home/manifest.json)")
+        for attrs, data in page.scripts:
+            if attrs.get("type") != "application/ld+json":
+                continue
+            try:
+                graph = json.loads(data).get("@graph", [])
+            except json.JSONDecodeError:
+                continue
+            for node in graph:
+                if node.get("@type") != "MobileApplication":
+                    continue
+                if node.get("softwareVersion") != version:
+                    self.fail("home", f"/: the structured data's softwareVersion isn't the app's version ({version})")
+                if "featureList" in node:
+                    self.fail("home", "/: the structured data holds a featureList")
+                images = {attrs_.get("src") for tag, attrs_, _ in page.elements if tag == "img"}
+                for shot in node.get("screenshot", []):
+                    path = urllib.parse.urlparse(shot.get("url", "")).path
+                    if path not in images or shot.get("caption") not in page.figcaptions:
+                        self.fail("home", f"/: the structured data's screenshot {path} isn't a picture on the page with its caption")
+
+
     def run(self):
         if not self.pages:
             self.fail("links", f"no pages in {self.out}")
-        for group in (self.promises, self.links, self.search, self.truth, self.size, self.manual):
+        for group in (self.promises, self.links, self.search, self.truth, self.size, self.manual, self.home):
             group()
         return self.failures
+
+
+# "No AI" as a claim: "No AI" alone or "No AI image processing" ("no AI enhancement" in string 328
+# names a feature the app lacks, not the claim).
+NO_AI = re.compile(r"\bno AI(?= image processing\b|\s*[.,:;!?)]|\s*$)", re.I)
+
+
+def unscoped_no_ai(text):
+    """Each "No AI" that is not scoped (plan 3.73): it must be "adds no AI…" ("the app adds"), or be
+    followed in its sentence by "in your RAW photos", or be a heading followed at once by the
+    sentence "… adds no AI image processing". Shared with scripts/check-store.sh's rule."""
+    problems = []
+    for match in NO_AI.finditer(text):
+        before, after = text[max(0, match.start() - 5):match.start()], text[match.end():]
+        sentence = re.split(r"(?<=[.!?])\s", after, maxsplit=1)[0]
+        if before.lower().endswith("adds ") or "in your RAW photos" in sentence or "adds no AI image processing" in after[:120]:
+            continue
+        problems.append(f"\"No AI\" without its scope (\"in your RAW photos\" or \"the app adds\"): …{text[match.start():match.start() + 60]!r}")
+    return problems
 
 
 def list_items(text):
@@ -1021,7 +1202,7 @@ def main():
     if failures:
         print(f"site checks failed: {len(failures)} problem(s)", file=sys.stderr)
         return 1
-    print("site checks passed (promises, links, search, truth, size, manual)")
+    print("site checks passed (promises, links, search, truth, size, manual, home)")
     return 0
 
 
