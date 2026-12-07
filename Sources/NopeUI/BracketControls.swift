@@ -852,14 +852,14 @@ struct BracketDetailsSection: View {
         } footer: {
             if place.focus != nil {
                 Text(
-                    "Focus is a position on this lens’s own scale from 0 to 1, not a distance. Kept by nope. until it closes; not written to the files.",
+                    "Focus is a position on this lens’s own scale from 0 to 1, not a distance. Kept by Photivra Nope Camera until it closes; not written to the files.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Footer of the Bracket group in the photo details of a focus bracket's frame. Keep \"nope.\" unchanged: it is the app's name. Must not claim more than the English: no distance is known, and the values are in memory only.")
+                    comment: "Footer of the Bracket group in the photo details of a focus bracket's frame. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: no distance is known, and the values are in memory only.")
             } else {
                 Text(
-                    "Kept by nope. until it closes, to group the frames here. Not written to the files; in Photos each frame is a separate photo.",
+                    "Kept by Photivra Nope Camera until it closes, to group the frames here. Not written to the files; in Photos each frame is a separate photo.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Footer of the Bracket group in the photo details. Keep \"nope.\" unchanged: it is the app's name. Must not claim more than the English: the values are in memory only.")
+                    comment: "Footer of the Bracket group in the photo details. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: the values are in memory only.")
             }
         }
     }

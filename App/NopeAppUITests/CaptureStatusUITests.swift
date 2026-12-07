@@ -128,7 +128,7 @@ extension NopeAppUITests {
         waitForTheShutter(app)
         app.buttons["Take Photo"].tap()
         XCTAssertTrue(
-            app.staticTexts["Not saved: nope. couldn't confirm that the photo holds only the details you chose."]
+            app.staticTexts["Not saved: Photivra Nope Camera couldn't confirm that the photo holds only the details you chose."]
                 .waitForExistence(timeout: 15))
         let notSaved = spot(app, "Last photo, not saved")
         XCTAssertTrue(notSaved.waitForExistence(timeout: 5))

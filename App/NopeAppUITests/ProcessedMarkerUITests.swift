@@ -8,8 +8,8 @@ extension NopeAppUITests {
     @MainActor
     private var notePhone: String {
         deviceText(
-            "The phone's camera processes this file before nope. receives it.",
-            iPad: "The iPad's camera processes this file before nope. receives it.")
+            "The phone's camera processes this file before Photivra Nope Camera receives it.",
+            iPad: "The iPad's camera processes this file before Photivra Nope Camera receives it.")
     }
 
     /// The format status's VoiceOver value on the simulated lenses without RAW.
@@ -20,7 +20,7 @@ extension NopeAppUITests {
 
     /// The note's line for a lens that lets the app turn off distortion correction (the
     /// simulated wide lens without RAW).
-    private static let noteDistortionOff = "Distortion correction: this lens lets apps turn it off, and nope. does."
+    private static let noteDistortionOff = "Distortion correction: this lens lets apps turn it off, and Photivra Nope Camera does."
 
     /// The note's line for a lens that offers no switch (the simulated front camera without RAW).
     private static let noteDistortionMay = "doesn't let apps turn it off or report whether it's used"

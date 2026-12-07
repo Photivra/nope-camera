@@ -511,7 +511,7 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["Photo Details"].exists)
         XCTAssertFalse(app.buttons["Open in Photos"].exists)
         XCTAssertTrue(
-            wait(photo, "value CONTAINS %@", "No Preview. On the Lock Screen, nope. doesn't make previews."),
+            wait(photo, "value CONTAINS %@", "No Preview. On the Lock Screen, Photivra Nope Camera doesn't make previews."),
             photo.value as? String ?? "")
         XCTAssertFalse((photo.value as? String ?? "").contains("released"))
         try audit(app)

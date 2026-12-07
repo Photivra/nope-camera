@@ -83,7 +83,7 @@ struct PhotoDetailsTextTests {
         let raw = PhotoSummaryCard.rows(of: Self.details([Self.file(.raw, .none)]))[0]
         #expect(raw == .init(id: .kind, symbol: "camera", tone: .plain, title: "RAW: one frame of sensor data", detail: nil))
         let copy = PhotoSummaryCard.rows(of: Self.details([Self.file(.raw, .none), Self.file(.heif, .developed(.standard))]))[0]
-        #expect(copy.title == "RAW: one frame of sensor data, and a HEIF copy developed by nope.")
+        #expect(copy.title == "RAW: one frame of sensor data, and a HEIF copy developed by Photivra Nope Camera.")
         let processed = PhotoSummaryCard.rows(of: Self.details([Self.file(.heif, .byDevice)]))[0]
         #expect(
             processed

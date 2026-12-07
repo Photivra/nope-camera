@@ -547,13 +547,13 @@ enum SettingsText {
     /// "Sign Each Photo".
     static let signEachPhoto = LocalizedStringResource("Sign Each Photo", table: "Honesty", bundle: bundle, comment: "Switch that adds a Content Credentials signature to each photo.")
     /// "When Sharing" (string 101).
-    static let whenSharing = LocalizedStringResource("When Sharing", bundle: bundle, comment: "Settings › Privacy row, its page title and its Voice Control name: what Share… in nope. shares, the file as saved or a copy without optional details (issue #132). A name in nope.'s Settings. Draft wording for the string review.")
+    static let whenSharing = LocalizedStringResource("When Sharing", bundle: bundle, comment: "Settings › Privacy row, its page title and its Voice Control name: what Share… in the app shares, the file as saved or a copy without optional details (issue #132). A name in the app's Settings. Draft wording for the string review.")
     /// "Neutral File Names" (string 110).
-    static let neutralFileNames = LocalizedStringResource("Neutral File Names", table: "Honesty", bundle: bundle, comment: "Switch on Details in Each Photo, under Date and Time: when on, every name nope. gives a file is random, also when the file holds its date and time (issue #133). A name in nope.'s Settings. Draft wording for the Honesty review.")
+    static let neutralFileNames = LocalizedStringResource("Neutral File Names", table: "Honesty", bundle: bundle, comment: "Switch on Details in Each Photo, under Date and Time: when on, every name the app gives a file is random, also when the file holds its date and time (issue #133). A name in the app's Settings. Draft wording for the Honesty review.")
     /// "Assistant Access" (issue #82).
-    static let assistantAccess = LocalizedStringResource("Assistant Access", table: "Honesty", bundle: bundle, comment: "Settings row, page title and switch: whether Siri, Shortcuts and other assistants can use nope.'s actions. A name in nope.'s Settings.")
+    static let assistantAccess = LocalizedStringResource("Assistant Access", table: "Honesty", bundle: bundle, comment: "Settings row, page title and switch: whether Siri, Shortcuts and other assistants can use the app's actions. A name in the app's Settings.")
     /// "Ask First", on the Assistant Access page.
-    static let askFirst = LocalizedStringResource("Ask First", table: "Honesty", bundle: bundle, comment: "Section header and setting on nope.'s Assistant Access page: when nope. asks before an assistant's action runs. A name in nope.'s Settings.")
+    static let askFirst = LocalizedStringResource("Ask First", table: "Honesty", bundle: bundle, comment: "Section header and setting on the app's Assistant Access page: when the app asks before an assistant's action runs. A name in the app's Settings.")
     /// "Fast Shutter".
     static let fastShutter = LocalizedStringResource("Fast Shutter", bundle: bundle, comment: "Setting and quick control: how fast a shutter full auto prefers, to avoid blur.")
     /// "Focus on Faces".
@@ -588,9 +588,9 @@ enum SettingsText {
     /// "Show Steady Hint" (issue #178, string 172).
     static let showSteadyHint = LocalizedStringResource("Show Steady Hint", bundle: bundle, comment: "Switch in Settings › Screen and its Voice Control name: whether the camera shows the hint \"Hold it steady or use a tripod.\" when the shutter is slow for hand-holding (issue #178).")
     /// "Night Mode".
-    static let nightMode = LocalizedStringResource("Night Mode", bundle: bundle, comment: "Switch and its Voice Control name: shows nope.'s screens in red on black for working in the dark. Keep \"nope.\" unchanged.")
+    static let nightMode = LocalizedStringResource("Night Mode", bundle: bundle, comment: "Switch and its Voice Control name: shows the app's screens in red on black for working in the dark.")
     /// "Keep Night Mode After Astro".
-    static let keepNightModeAfterAstro = LocalizedStringResource("Keep Night Mode After Astro", bundle: bundle, comment: "Switch and its Voice Control name: night mode stays on after leaving Astro, the night sky drive mode, instead of going back off. Night Mode and Astro are names of nope.'s features; use their translations.")
+    static let keepNightModeAfterAstro = LocalizedStringResource("Keep Night Mode After Astro", bundle: bundle, comment: "Switch and its Voice Control name: night mode stays on after leaving Astro, the night sky drive mode, instead of going back off. Night Mode and Astro are names of the app's features; use their translations.")
     /// "Red Viewfinder".
     static let redViewfinder = LocalizedStringResource("Red Viewfinder", bundle: bundle, comment: "Switch: in night mode, the live camera picture on screen is shown in red too.")
     /// "Keep Screen On".
@@ -602,7 +602,7 @@ enum SettingsText {
     /// "Accessibility".
     static let accessibility = LocalizedStringResource("Accessibility", bundle: bundle, comment: "Settings row and screen title: taking photos without looking at the screen (hardware buttons, haptics, spoken feedback).")
     /// "Honesty".
-    static let honesty = LocalizedStringResource("Honesty", table: "Honesty", bundle: bundle, comment: "Settings row and screen title: what nope. does and doesn't do, and what it can't control.")
+    static let honesty = LocalizedStringResource("Honesty", table: "Honesty", bundle: bundle, comment: "Settings row and screen title: what the app does and doesn't do, and what it can't control.")
     /// "Lenses Never Switch on Their Own": the Honesty entry on close-up focus, its heading and
     /// its name in Settings (docs/design/device-feedback-1.0.md, section 3).
     static let honestyCloseUpFocus = LocalizedStringResource(
@@ -749,7 +749,7 @@ enum SettingsText {
         case .focusOnFaces:
             LocalizedStringResource("Search keywords: Focus on Faces", defaultValue: "face detection, people, portrait", bundle: bundle, comment: "Settings search keywords for Focus on Faces, separated by commas. Not shown on screen.")
         case .pinch:
-            LocalizedStringResource("Search keywords: Pinch", defaultValue: "zoom, lens, lenses, gesture, two fingers", bundle: bundle, comment: "Settings search keywords for the Pinch setting, separated by commas. Not shown on screen. Zoom is listed so people who look for it find the setting and read that nope. has no zoom; keep a word for zoom.")
+            LocalizedStringResource("Search keywords: Pinch", defaultValue: "zoom, lens, lenses, gesture, two fingers", bundle: bundle, comment: "Settings search keywords for the Pinch setting, separated by commas. Not shown on screen. Zoom is listed so people who look for it find the setting and read that the app has no zoom; keep a word for zoom.")
         case .shutterSound, .accessibilityShutterSound:
             LocalizedStringResource("Search keywords: Shutter Sound", defaultValue: "sound, shutter, silent, quiet, mute, click, noise", bundle: bundle, comment: "Settings search keywords for the Shutter Sound switch, separated by commas. Not shown on screen: list the words people in your language would type to make photos silent or to hear the shutter (issue #128).")
         case .honestyShutterSound:
@@ -769,7 +769,7 @@ enum SettingsText {
         case .liveActivity:
             LocalizedStringResource("Search keywords: Live Activity", defaultValue: "Lock Screen, Dynamic Island", bundle: bundle, comment: "Settings search keywords for Live Activity, separated by commas. Not shown on screen. Lock Screen and Dynamic Island are iOS names: use the names iOS shows in this language.")
         case .honesty:
-            LocalizedStringResource("Search keywords: Honesty", defaultValue: "close-up, macro, close, near, blurry, soft, lens", bundle: bundle, comment: "Settings search keywords for the Honesty page, separated by commas. Not shown on screen: the page explains why nope. never changes lenses for a close-up. Keep nope. unchanged if it appears.")
+            LocalizedStringResource("Search keywords: Honesty", defaultValue: "close-up, macro, close, near, blurry, soft, lens, AI, machine learning, delete, backup, update, shared, App Store, downloads", bundle: bundle, comment: "Settings search keywords for the Honesty page, separated by commas. Not shown on screen: the page explains why the app never changes lenses for a close-up, that it adds no AI image processing or machine learning (issue #216), the limits no app can get around: deleting, copies shared elsewhere, backups and updates (issue #137), and the App Store's totals (issue #168). AI and App Store: use the usual term and Apple's name in this language.")
         case .howToUse:
             LocalizedStringResource("Search keywords: How to Use nope.", defaultValue: "help, guide, how, instructions, tutorial, start", bundle: bundle, comment: "Settings search keywords for the How to Use nope. row, which opens the app's how-to-use guide, separated by commas. Not shown on screen: list the words people in your language would type to find help on using the app.")
         case .help:
@@ -912,7 +912,7 @@ struct CameraPointer: Identifiable, Equatable {
                 place: .aboveShutter),
             CameraPointer(
                 id: "astro",
-                title: LocalizedStringResource("Astro", bundle: bundle, comment: "Quick control, pill and its Voice Control name on the camera: the helper for night sky photos, which takes a series of single RAW frames for stacking in other software."),
+                title: LocalizedStringResource("Astro", bundle: bundle, comment: "Quick control, pill and its Voice Control name on the camera: the helper for night sky photos, which takes a series of single frames for stacking in other software."),
                 keywords: LocalizedStringResource("Search keywords: Astro", defaultValue: "stars, night sky, stacking", bundle: bundle, comment: "Settings search keywords for the camera's Astro mode, separated by commas. Not shown on screen."),
                 place: .aboveShutter),
             CameraPointer(
@@ -948,7 +948,7 @@ struct CameraPointer: Identifiable, Equatable {
             CameraPointer(id: "level", title: SettingsText.level, keywords: LocalizedStringResource("Search keywords: Level", defaultValue: "horizon, straight, tap, haptic, vibration, up, ceiling, sky", bundle: bundle, comment: "Settings search keywords for the Level, separated by commas. Not shown on screen."), place: .inQ),
             CameraPointer(
                 id: "compare",
-                title: LocalizedStringResource("Compare", bundle: bundle, comment: "Title of the compare view, and the camera switch and its Voice Control name that turns the comparison shot on: nope.'s photo next to the phone-processed version, which isn't saved."),
+                title: LocalizedStringResource("Compare", bundle: bundle, comment: "Title of the compare view, and the camera switch and its Voice Control name that turns the comparison shot on: the app's photo next to the phone-processed version, which isn't saved."),
                 keywords: LocalizedStringResource("Search keywords: Compare", defaultValue: "comparison, side by side, phone processing", bundle: bundle, comment: "Settings search keywords for the camera's Compare switch, separated by commas. Not shown on screen."),
                 place: .inQ),
         ]

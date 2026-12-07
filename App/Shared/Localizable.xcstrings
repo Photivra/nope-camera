@@ -138,7 +138,7 @@
       "comment" : "The name of nope.'s action that applies a settings preset (Factory Defaults or one the person saved), in the Shortcuts app."
     },
     "Astro" : {
-      "comment" : "Title on nope.'s Live Activity: the night sky helper, which takes a series of single RAW frames."
+      "comment" : "Title on the app's Live Activity: the night sky helper, which takes a series of single frames."
     },
     "Autofocus has no range limit." : {
       "comment" : "Siri's answer after nope.'s autofocus range limit (Close-Up or Far Focus) was lifted."

@@ -17,6 +17,16 @@ struct StatusLineTests {
         #expect(FormatChip.spokenValue(for: Self.raw, savedFormats: [.raw, .heif]) == "single-frame RAW, RAW + HEIF")
     }
 
+    /// The format sheet says "saved as RAW" only while RAW is chosen (issue #197, decision 65):
+    /// with RAW off, the sentence says only the copies are saved.
+    @Test(arguments: [
+        (Set<PhotoFormat>([.raw]), true), ([.raw, .heif], true), ([.raw, .jpeg], true), ([.raw, .heif, .jpeg], true),
+        ([.heif], false), ([.jpeg], false), ([.heif, .jpeg], false),
+    ])
+    func theFormatSheetSaysRAWOnlyWhileRAWIsChosen(formats: Set<PhotoFormat>, saysRAW: Bool) {
+        #expect(FormatChip.savesRAW(formats) == saysRAW)
+    }
+
     @Test func processedShowsTheMarkerOrTheFileButAlwaysSaysProcessed() {
         let heif = CaptureFormat.processedFallback(.heif)
         let jpeg = CaptureFormat.processedFallback(.jpeg)

@@ -71,14 +71,14 @@ struct PhotoViewerTests {
                 == "Processed: no RAW on this lens, HEIF. Saved. Not signed: signing is off in Settings. \(time).")
         let released = Self.photo(1, preview: nil, released: true)
         #expect(PhotoViewerFacts.spokenValue(of: released, isZoomed: true).hasSuffix(
-            "Preview Not Kept. nope. keeps previews in memory only and has released this one. The photo is saved in Photos."))
+            "Preview Not Kept. Photivra Nope Camera keeps previews in memory only and has released this one. The photo is saved in Photos."))
     }
 
     @Test func aPreviewThatCouldNotBeMadeIsNotCalledReleased() {
         // ImageIO couldn't make a preview: nothing was released (third review of 1.0.0, L8).
         let photo = Self.photo(1, preview: nil)
         let value = PhotoViewerFacts.spokenValue(of: photo, isZoomed: false)
-        #expect(value.hasSuffix("No Preview. nope. couldn't make a preview of this photo. The photo is saved in Photos."))
+        #expect(value.hasSuffix("No Preview. Photivra Nope Camera couldn't make a preview of this photo. The photo is saved in Photos."))
         #expect(!value.contains("released"))
         #expect(PhotoViewerText.noPreviewTitle(makesPreviews: true, wasReleased: false) == "No Preview")
         #expect(PhotoViewerText.noPreviewSentence(makesPreviews: true, wasReleased: false) == PhotoViewerText.previewNotMadeSentence)
@@ -88,7 +88,7 @@ struct PhotoViewerTests {
         // The Lock Screen camera makes no previews, so none was released (owner decision 1).
         let photo = Self.photo(1, preview: nil)
         let value = PhotoViewerFacts.spokenValue(of: photo, isZoomed: false, makesPreviews: false)
-        #expect(value.hasSuffix("No Preview. On the Lock Screen, nope. doesn't make previews. The photo is saved in Photos."))
+        #expect(value.hasSuffix("No Preview. On the Lock Screen, Photivra Nope Camera doesn't make previews. The photo is saved in Photos."))
         #expect(!value.contains("released"))
         #expect(PhotoViewerText.noPreviewTitle(makesPreviews: false, wasReleased: false) == "No Preview")
         #expect(PhotoViewerText.noPreviewTitle(makesPreviews: false, wasReleased: true) == "No Preview")
@@ -97,7 +97,7 @@ struct PhotoViewerTests {
             PhotoViewerText.noPreviewSentence(makesPreviews: true, wasReleased: true) == PhotoViewerText.previewNotKeptSentence)
         #expect(
             PhotoViewerText.noPreviewSentence(makesPreviews: false, wasReleased: false)
-                == "On the Lock Screen, nope. doesn't make previews. The photo is saved in Photos.")
+                == "On the Lock Screen, Photivra Nope Camera doesn't make previews. The photo is saved in Photos.")
     }
 
     @Test func spokenValueAddsTheHintWhenThePreviewIsSmaller() {

@@ -35,7 +35,7 @@ struct SaveQueueSpotTests {
                 == "1 of 3 photos was not saved: the photo library couldn't add the photo.")
         #expect(
             CaptureMessages.message(for: SaveFailureCount(notSaved: 1, total: 2), firstError: .metadataNotAllowed)
-                == "1 of 2 photos was not saved: nope. couldn't confirm that the photo holds only the details you chose.")
+                == "1 of 2 photos was not saved: Photivra Nope Camera couldn't confirm that the photo holds only the details you chose.")
     }
 
     @Test func everyReasonContinuesTheSentence() {

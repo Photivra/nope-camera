@@ -190,6 +190,16 @@ struct FormatChip: View {
         return "\(processed), \(files)"
     }
 
+    /// Whether the format sheet's explanation says the photo is saved as RAW: only while RAW is
+    /// among the chosen formats (issue #197, decision 65). With RAW off, a lens that gives Bayer
+    /// RAW saves only the copies developed from its frame.
+    ///
+    /// - Parameter formats: The chosen formats.
+    /// - Returns: `true` if RAW is among them.
+    static func savesRAW(_ formats: Set<PhotoFormat>) -> Bool {
+        formats.contains(.raw)
+    }
+
     /// The formats' short names joined with plus signs, such as "RAW + HEIF". The names are the
     /// same in every language and aren't translated.
     ///
@@ -441,11 +451,18 @@ struct FormatDetailsSheet: View {
                 .warningMark(when: !format.isBayerRAW, otherwise: AnyShapeStyle(CameraStyle.fact))
                 .accessibilityHidden(true)
             Group {
-                if format.isBayerRAW {
+                if format.isBayerRAW, FormatChip.savesRAW(settings.formats) {
                     Text(
                         "Each photo is one frame from the sensor, saved as RAW with as little processing as this phone allows. HEIF and JPEG copies are developed from it.",
                         tableName: "Honesty", bundle: .module,
-                        comment: "Explains the format chip on the camera. RAW, HEIF and JPEG are file format names. Must not claim more than the English: as little processing as the phone allows, not zero.")
+                        comment: "Explains the format chip on the camera while RAW is among the chosen formats. RAW, HEIF and JPEG are file format names. Must not claim more than the English: as little processing as the phone allows, not zero.")
+                } else if format.isBayerRAW {
+                    // Issue #197, decision 65: with RAW off, the file saved is a copy, so the
+                    // sentence doesn't say "saved as RAW".
+                    Text(
+                        "Each photo is one frame from the sensor. RAW is off, so Photivra Nope Camera saves only the HEIF or JPEG copies it develops from that frame, with no frames merged.",
+                        tableName: "Honesty", bundle: .module,
+                        comment: "Explains the format chip on the camera while RAW is not among the chosen formats: each photo is saved only as the HEIF or JPEG copy the app develops from one frame. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. Must not claim more than the English: one frame, never merged; don't say the saved file is RAW or unprocessed. Draft for the Honesty review.")
                 } else {
                     Text(
                         "This lens can't save unprocessed RAW. Its photos have some device processing.",

@@ -171,7 +171,7 @@ extension NopeAppUITests {
         checkSummary(
             app, head: ["RAW (DNG) and HEIF"],
             rows: [
-                "RAW: one frame of sensor data, and a HEIF copy developed by nope.", "Signed", "5 optional details in the files",
+                "RAW: one frame of sensor data, and a HEIF copy developed by Photivra Nope Camera.", "Signed", "5 optional details in the files",
                 "No location in the files",
             ])
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
@@ -257,7 +257,7 @@ extension NopeAppUITests {
             ])
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
         XCTAssertTrue(scrollDetails(app, to: element(app, containing: "Distortion correction")))
-        XCTAssertTrue(scrollDetails(app, to: element(app, containing: "nope. didn't change this file's picture.")))
+        XCTAssertTrue(scrollDetails(app, to: element(app, containing: "Photivra Nope Camera didn't change this file's picture.")))
         XCTAssertFalse(app.staticTexts["RAW Sensor Data"].exists)
         try audit(app, afterScrolling: true, checksDynamicType: false)
     }
@@ -349,7 +349,7 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "HEIF, ")).firstMatch.exists)
         raw.tap()
         XCTAssertTrue(app.navigationBars["RAW (DNG)"].waitForExistence(timeout: 5))
-        XCTAssertTrue(element(app, containing: "as nope. read them back").exists)
+        XCTAssertTrue(element(app, containing: "as Photivra Nope Camera read them back").exists)
         for group in ["TIFF", "EXIF", "DNG"] {
             XCTAssertTrue(disclosureRow(app, group).exists, group)
         }
@@ -425,7 +425,7 @@ extension NopeAppUITests {
         checkSummary(
             app, head: ["RAW (DNG) and HEIF"],
             rows: [
-                "RAW: one frame of sensor data, and a HEIF copy developed by nope.",
+                "RAW: one frame of sensor data, and a HEIF copy developed by Photivra Nope Camera.",
                 "Warning, Not signed, The signature couldn't be made", "5 optional details in the files", "No location in the files",
             ])
         try audit(app)
@@ -442,7 +442,7 @@ extension NopeAppUITests {
         checkSummary(
             app, head: ["RAW (DNG) and HEIF"],
             rows: [
-                "RAW: one frame of sensor data, and a HEIF copy developed by nope.", "Signed", "5 optional details in the files",
+                "RAW: one frame of sensor data, and a HEIF copy developed by Photivra Nope Camera.", "Signed", "5 optional details in the files",
                 "No location in the files",
             ])
         // Right to left the rows' words end on the right, where the symbol column is.
@@ -461,7 +461,7 @@ extension NopeAppUITests {
                 "Warning, Processed by this iPhone, This lens can't save RAW",
                 iPad: "Warning, Processed by this iPad, This lens can't save RAW"))
         try audit(processed, checksDynamicType: false, checksContrast: !isPad)
-        XCTAssertTrue(scrollDetails(processed, to: element(processed, containing: "nope. didn't change this file's picture.")))
+        XCTAssertTrue(scrollDetails(processed, to: element(processed, containing: "Photivra Nope Camera didn't change this file's picture.")))
         try audit(processed, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
     }
 

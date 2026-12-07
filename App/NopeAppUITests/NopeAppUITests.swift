@@ -463,7 +463,7 @@ final class NopeAppUITests: XCTestCase {
         waitForTheShutter(app)
         shutter.tap()
         XCTAssertTrue(
-            app.staticTexts["Not saved: nope. couldn't confirm that the photo holds only the details you chose."]
+            app.staticTexts["Not saved: Photivra Nope Camera couldn't confirm that the photo holds only the details you chose."]
                 .waitForExistence(timeout: 15))
         XCTAssertTrue(shutter.isEnabled)
         try audit(app)
@@ -1242,7 +1242,7 @@ final class NopeAppUITests: XCTestCase {
             swipes += 1
         }
         XCTAssertEqual(sign.value as? String, "0")
-        XCTAssertTrue(sign.label.contains("The signature names nope. and its version as the maker."), sign.label)
+        XCTAssertTrue(sign.label.contains("The signature names Photivra Nope Camera and its version as the maker."), sign.label)
         open(app, row: "Details in Each Photo")
         let detailMaster = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Remove All Optional Details")).firstMatch
         XCTAssertTrue(detailMaster.waitForExistence(timeout: 5))
@@ -1577,7 +1577,7 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts[deviceText("Photos with as little processing as this phone allows.", iPad: "Photos with as little processing as this iPad allows.")].waitForExistence(timeout: 10))
         XCTAssertTrue(
             element(app, labeled: "You can cryptographically sign each photo, so anyone can check that the file hasn't changed since it was signed. Signing is off until you turn it on.").exists)
-        XCTAssertTrue(app.staticTexts["nope. never connects to the internet and collects nothing about you."].exists)
+        XCTAssertTrue(app.staticTexts["Photivra Nope Camera never connects to the internet and collects nothing about you."].exists)
         XCTAssertTrue(element(app, containing: "Photos access is asked the first time you save").exists)
         try audit(app)
         continuePastFirstRun(app)
@@ -1883,7 +1883,7 @@ final class NopeAppUITests: XCTestCase {
     @MainActor
     func testMultitaskingPauseIsExplained() throws {
         let app = launch("multitasking")
-        XCTAssertTrue(element(app, containing: "only when nope. fills the screen").waitForExistence(timeout: 10))
+        XCTAssertTrue(element(app, containing: "only when Photivra Nope Camera fills the screen").waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["Take Photo"].isEnabled)
         try audit(app)
     }

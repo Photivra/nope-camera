@@ -41,7 +41,7 @@ enum ManualText {
     /// R7, "The quick tour": the second line of the How to Use nope. row.
     static let quickTour = LocalizedStringResource(
         "The quick tour", bundle: bundle,
-        comment: "Help's home page: second line of the How to Use nope. row, which opens the seven-page guide.")
+        comment: "Help's home page: second line of the How to Use the app row, which opens the seven-page guide.")
 
     /// R8: the foot of the home page, with the app's version. A statement about the network
     /// (claim C4), so it is in the Honesty table.

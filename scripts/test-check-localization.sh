@@ -59,5 +59,38 @@ expect pass "plural cases" "Count." "plural:one=%lld Photo|other=%lld Photos" tr
 expect fail "plural case with an empty value" "Count." "plural:one=%lld Photo|other=" translated
 expect fail "plural cases, new state" "Count." "plural:one=%lld Photo|other=%lld Photos" new
 
+# The app's name in the interface's catalogs (issue #183): name_case pass|fail "name" "<key>" [value] [dir]
+name_case() {
+  local want=$1 name=$2 key=$3 value=${4:-} dir=${5:-Sources/NopeUI/Resources} d got
+  d=$(mktemp -d); mkdir -p "$d/$dir"
+  python3 -I -c '
+import json, sys
+key, value = sys.argv[1:3]
+entry = {"comment": "Text."}
+if value.startswith("device:"):
+    entry["localizations"] = {"en": {"variations": {"device": {
+        "iphone": {"stringUnit": {"state": "translated", "value": value[7:]}},
+        "other": {"stringUnit": {"state": "translated", "value": key}}}}}}
+elif value:
+    entry["localizations"] = {"en": {"stringUnit": {"state": "translated", "value": value}}}
+print(json.dumps({"sourceLanguage": "en", "version": "1.0", "strings": {key: entry}}))
+' "$key" "$value" >"$d/$dir/Honesty.xcstrings"
+  if "$check" "$d" >/dev/null 2>&1; then got=pass; else got=fail; fi
+  if [[ $got == "$want" ]]; then echo "ok   $name"; else echo "FAIL $name (expected $want, got $got)"; failures=$((failures + 1)); fi
+  rm -rf "$d"
+}
+
+name_case pass "the full name" "Photivra Nope Camera never connects to the internet."
+name_case fail "nope. in a sentence" "nope. never connects to the internet."
+name_case fail "nope.'s in a sentence" "Turn it on in nope.'s settings."
+name_case fail "nope. in an English value" "Key" "Keep nope. open."
+name_case fail "nope. in a device variant" "This device has no camera." "device:This iPhone has no camera that nope. can use."
+name_case pass "a quoted Siri phrase" "“Take a photo with nope.” works after you turn on Assistant Access."
+name_case fail "a quoted Siri phrase and nope. outside it" "“Take a photo with nope.” works. nope. then asks."
+name_case pass "the site's address" "Read the same topics at nope.photivra.com/help."
+name_case pass "the name under the icon, allowed" "To take photos, turn on camera access for nope. in the Settings app."
+name_case pass "another word ending in nope" "Synope. Text."
+name_case pass "outside the interface's catalogs" "nope. is already taking a photo." "" "App/Shared"
+
 if [[ $failures -ne 0 ]]; then echo "$failures case(s) failed"; exit 1; fi
 echo "all localization check tests passed"

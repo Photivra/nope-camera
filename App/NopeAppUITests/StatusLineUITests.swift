@@ -239,9 +239,9 @@ extension NopeAppUITests {
         openFormatSheet(app)
         XCTAssertTrue(element(app, containing: "This lens can't save unprocessed RAW").exists)
         XCTAssertTrue(element(app, containing: deviceText("What the Phone Does on This Lens", iPad: "What the iPad Does on This Lens")).exists)
-        XCTAssertTrue(element(app, containing: "processes this file before nope. receives it").exists)
-        XCTAssertTrue(element(app, containing: "this lens lets apps turn it off, and nope. does").exists)
-        XCTAssertTrue(element(app, containing: "What nope. Does").exists)
+        XCTAssertTrue(element(app, containing: "processes this file before Photivra Nope Camera receives it").exists)
+        XCTAssertTrue(element(app, containing: "this lens lets apps turn it off, and Photivra Nope Camera does").exists)
+        XCTAssertTrue(element(app, containing: "What the App Does").exists)
         XCTAssertTrue(element(app, containing: "get the Standard look").exists)
         try auditFormatSheet(app)
         let marker = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Show Processed Marker")).firstMatch

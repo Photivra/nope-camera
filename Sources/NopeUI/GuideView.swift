@@ -659,7 +659,7 @@ enum GuideText {
     /// "Opens the guide.".
     static let opensGuide = LocalizedStringResource(
         "Opens the guide.", bundle: bundle,
-        comment: "VoiceOver hint of the Open button on the camera's how-to-use card, and of the How to Use nope. rows in Settings and About.")
+        comment: "VoiceOver hint of the Open button on the camera's how-to-use card, and of the How to Use the app rows in Settings and About.")
 
     /// "Dismiss".
     static let dismiss = LocalizedStringResource(
@@ -751,14 +751,14 @@ enum GuideText {
 
     /// Page 2's text.
     static let unprocessedText = LocalizedStringResource(
-        "nope. saves each photo with as little processing as the camera allows, so it can look flatter or noisier at first.",
+        "Photivra Nope Camera saves each photo with as little processing as the camera allows, so it can look flatter or noisier at first.",
         table: "Honesty", bundle: bundle,
-        comment: "Page 2 of the how-to-use guide. Keep \"nope.\" unchanged. Must not claim more than the English: as little processing as the camera allows, never none. Draft for the Honesty review.")
+        comment: "Page 2 of the how-to-use guide. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: as little processing as the camera allows, never none. Draft for the Honesty review.")
 
     /// "About processing".
     static let aboutProcessing = LocalizedStringResource(
         "About processing", bundle: bundle,
-        comment: "Link on page 2 of the how-to-use guide: closes the guide and opens the Honesty page in Settings, which explains what nope. does and doesn't process.")
+        comment: "Link on page 2 of the how-to-use guide: closes the guide and opens the Honesty page in Settings, which explains what the app does and doesn't process.")
 
     // Page 3: the second key idea.
 
@@ -769,8 +769,8 @@ enum GuideText {
 
     /// Page 3's text.
     static let privacyText = LocalizedStringResource(
-        "nope. never connects to the internet, and you choose which details each photo keeps.", table: "Honesty", bundle: bundle,
-        comment: "Page 3 of the how-to-use guide. Keep \"nope.\" unchanged. Must not claim more than the English: the app makes no network connections, and the person chooses the photo's optional details in Details in Each Photo. Draft for the Honesty review.")
+        "Photivra Nope Camera never connects to the internet, and you choose which details each photo keeps.", table: "Honesty", bundle: bundle,
+        comment: "Page 3 of the how-to-use guide. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: the app makes no network connections, and the person chooses the photo's optional details in Details in Each Photo. Draft for the Honesty review.")
 
     // Page 4.
 
@@ -799,8 +799,8 @@ enum GuideText {
                 comment: "Page 4 of the how-to-use guide, on a device with one rear lens and a front camera. Switch Camera is the name of the round button with arrows; use its translation.")
         case (false, false):
             LocalizedStringResource(
-                "nope. uses this device's one camera.", bundle: bundle,
-                comment: "Page 4 of the how-to-use guide, on a device with only one camera. Keep \"nope.\" unchanged.")
+                "Photivra Nope Camera uses this device's one camera.", bundle: bundle,
+                comment: "Page 4 of the how-to-use guide, on a device with only one camera. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.")
         }
     }
 

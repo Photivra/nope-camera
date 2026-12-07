@@ -74,9 +74,9 @@ struct ComparisonScreen: View {
                     title: Text("Nothing to Compare", bundle: .module, comment: "Title of the compare view when the phone-processed photo couldn't be taken."),
                     systemImage: "rectangle.split.2x1.slash",
                     message: Text(
-                        "Your nope. photo was saved. The second photo, with the phone's processing, couldn't be taken, so there is nothing to compare. You can try again.",
+                        "Your photo was saved. The second photo, with the phone's processing, couldn't be taken, so there is nothing to compare. You can try again.",
                         tableName: "Honesty", bundle: .module,
-                        comment: "Compare view, when the second photo of the comparison shot failed. Keep \"nope.\" unchanged. Must not claim more than the English."))
+                        comment: "Compare view, when the second photo of the comparison shot failed. Must not claim more than the English."))
             }
         case .preparing, .idle:
             ComparisonNavigation(close: close) {
@@ -275,7 +275,7 @@ struct ComparisonPicturesView: View {
             .gesture(panGesture)
             .simultaneousGesture(pinchGesture)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("Comparison", bundle: .module, comment: "VoiceOver name of the compare view's picture: nope.'s photo and the phone-processed version, split by a divider. Swipe up or down to move the divider."))
+            .accessibilityLabel(Text("Comparison", bundle: .module, comment: "VoiceOver name of the compare view's picture: the app's photo and the phone-processed version, split by a divider. Swipe up or down to move the divider."))
             .accessibilityValue(splitValue)
             .accessibilityIdentifier("ComparisonPicture")
             .accessibilityAdjustableAction { direction in
@@ -368,7 +368,7 @@ struct ComparisonPicturesView: View {
                 VStack(alignment: .leading, spacing: NopeSize.targetGap) { viewButtons }
             }
             Slider(value: Binding(get: { split }, set: { setSplit($0) }), in: 0...1) {
-                Text("Divider", bundle: .module, comment: "Name of the slider in the compare view that moves the divider between nope.'s photo and the phone-processed version.")
+                Text("Divider", bundle: .module, comment: "Name of the slider in the compare view that moves the divider between the app's photo and the phone-processed version.")
             }
             .accessibilityValue(splitValue)
             .nightModeTrackTint()
@@ -524,11 +524,11 @@ struct ComparisonSidesDescription: View {
                     PhotoDetailsSections.processing(file.processing)
                         .foregroundStyle(CameraStyle.secondaryText)
                     if file.format == .raw {
-                        Text("Shown here as iOS displays RAW files.", tableName: "Honesty", bundle: .module, comment: "Compare view, when only the RAW was saved: the RAW is displayed with the system's own RAW decoding, not developed by nope. RAW is a file format name; iOS is a product name.")
+                        Text("Shown here as iOS displays RAW files.", tableName: "Honesty", bundle: .module, comment: "Compare view, when only the RAW was saved: the RAW is displayed with the system's own RAW decoding, not developed by the app RAW is a file format name; iOS is a product name.")
                             .foregroundStyle(CameraStyle.secondaryText)
                     }
                 }
-                Text("Saved to Photos.", bundle: .module, comment: "Compare view: nope.'s photo, on one side, was saved to the photo library. Photos is the system photo library app.")
+                Text("Saved to Photos.", bundle: .module, comment: "Compare view: the app's photo, on one side, was saved to the photo library. Photos is the system photo library app.")
                     .foregroundStyle(CameraStyle.secondaryText)
             }
             .accessibilityElement(children: .combine)
@@ -536,9 +536,9 @@ struct ComparisonSidesDescription: View {
                 ComparisonText.phoneSide.font(.headline)
                 Text(verbatim: FormatsSettingsView.name(of: result.phoneFormat))
                 Text(
-                    "A second photo, started \(PhotoDetailsSections.milliseconds(result.secondPhotoDelay)) after nope.'s, with the processing iOS applies when an app asks for the highest quality. It may combine several frames, and it may differ from what other camera apps save.",
+                    "A second photo, started \(PhotoDetailsSections.milliseconds(result.secondPhotoDelay)) after the photo from Photivra Nope Camera, with the processing iOS applies when an app asks for the highest quality. It may combine several frames, and it may differ from what other camera apps save.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Compare view: what the phone-processed side is. The value is a time such as 850 ms. Keep \"nope.\" unchanged. Must not claim more than the English.")
+                    comment: "Compare view: what the phone-processed side is. The value is a time such as 850 ms. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English.")
                     .foregroundStyle(CameraStyle.secondaryText)
                 Text("Not saved: it is discarded when you close this view.", tableName: "Honesty", bundle: .module, comment: "Compare view: the phone-processed photo is never saved and is discarded on Done. Must not claim more than the English.")
                     .foregroundStyle(CameraStyle.secondaryText)
@@ -656,7 +656,7 @@ struct ComparisonEntryRow: View {
     /// or that the app never writes it.
     @ViewBuilder private var explanation: some View {
         if entry.isSignature {
-            Text("nope.'s Content Credentials signature.", tableName: "Honesty", bundle: .module, comment: "Compare view: this item of nope.'s file is its Content Credentials signature. Keep \"nope.\" unchanged.")
+            Text("Photivra Nope Camera's Content Credentials signature.", tableName: "Honesty", bundle: .module, comment: "Compare view: this item of the app's file is its Content Credentials signature. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.")
         } else if let item = entry.item {
             // The privacy setting that controls the item, with its explanation from Settings.
             VStack(alignment: .leading, spacing: NopeSpace.xxs) {
@@ -664,7 +664,7 @@ struct ComparisonEntryRow: View {
                 Text(PrivacySettingsView.explanation(of: item))
             }
         } else if entry.difference == .onlyInPhoneVersion {
-            Text("nope. never writes this.", tableName: "Honesty", bundle: .module, comment: "Compare view, for a metadata item only the phone-processed version holds and that no nope. setting can turn on: nope.'s allowlist never writes it. Keep \"nope.\" unchanged. Must not claim more than the English.")
+            Text("Photivra Nope Camera never writes this.", tableName: "Honesty", bundle: .module, comment: "Compare view, for a metadata item only the phone-processed version holds and that no the app setting can turn on: the app's allowlist never writes it. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English.")
         }
     }
 }
@@ -673,12 +673,12 @@ struct ComparisonEntryRow: View {
 enum ComparisonText {
     /// The view's title.
     static var title: Text {
-        Text("Compare", bundle: .module, comment: "Title of the compare view, and the camera switch and its Voice Control name that turns the comparison shot on: nope.'s photo next to the phone-processed version, which isn't saved.")
+        Text("Compare", bundle: .module, comment: "Title of the compare view, and the camera switch and its Voice Control name that turns the comparison shot on: the app's photo next to the phone-processed version, which isn't saved.")
     }
 
     /// The name of the details list, and of the button that opens it.
     static var details: Text {
-        Text("Details", bundle: .module, comment: "Button and screen title in the compare view: the metadata of nope.'s photo and of the phone-processed version, side by side.")
+        Text("Details", bundle: .module, comment: "Button and screen title in the compare view: the metadata of the app's photo and of the phone-processed version, side by side.")
     }
 
     /// The label of the app's side.
@@ -700,7 +700,7 @@ enum ComparisonText {
     static func name(of view: ComparisonView) -> Text {
         switch view {
         case .nope: Text("nope. Only", bundle: .module, comment: "Button in the compare view: shows only nope.'s photo. Keep \"nope.\" unchanged.")
-        case .split: Text("Split", bundle: .module, comment: "Button in the compare view: shows nope.'s photo and the phone-processed version side by side, split by a divider.")
+        case .split: Text("Split", bundle: .module, comment: "Button in the compare view: shows the app's photo and the phone-processed version side by side, split by a divider.")
         case .phone: Text("Phone Only", bundle: .module, comment: "Button in the compare view: shows only the phone-processed version.")
         }
     }
@@ -712,7 +712,7 @@ enum ComparisonText {
         switch difference {
         case .onlyInPhoneVersion: Text("Only in Phone Version", tableName: "Honesty", bundle: .module, comment: "Heading in the compare view's details, also spoken for each item: metadata only the phone-processed version holds.")
         case .different: Text("Different", tableName: "Honesty", bundle: .module, comment: "Heading in the compare view's details, also spoken for each item: metadata both files hold, with different values.")
-        case .onlyInNopeFile: Text("Only in nope.'s File", tableName: "Honesty", bundle: .module, comment: "Heading in the compare view's details, also spoken for each item: metadata only nope.'s saved file holds, such as its signature. Keep \"nope.\" unchanged.")
+        case .onlyInNopeFile: Text("Only in the App's File", tableName: "Honesty", bundle: .module, comment: "Heading in the compare view's details, also spoken for each item: metadata only the app's saved file holds, such as its signature.")
         case .same: Text("Same in Both", tableName: "Honesty", bundle: .module, comment: "Heading in the compare view's details, also spoken for each item: metadata both files hold with the same value.")
         }
     }
@@ -745,7 +745,7 @@ enum ComparisonText {
         case .count(let count):
             return String(localized: "Count: \(count)", bundle: .module, comment: "Compare view: how many times a container block appears in a file.")
         case .present:
-            return String(localized: "Present, no readable value", bundle: .module, comment: "Compare view: the file holds this metadata item, but its bytes have no value nope. can show, such as maker notes. Keep \"nope.\" unchanged if it appears.")
+            return String(localized: "Present, no readable value", bundle: .module, comment: "Compare view: the file holds this metadata item, but its bytes have no value the app can show, such as maker notes. Keep \"nope.\" unchanged if it appears.")
         }
     }
 }
@@ -801,7 +801,7 @@ struct ComparisonHint: View {
                 systemImage: "rectangle.split.2x1",
                 text: String(
                     localized: "Hold the camera steady or use a tripod. Two photos are taken, a moment apart.", bundle: .module,
-                    comment: "Hint on the camera while the comparison shot is on: nope. takes its photo and then one with the phone's processing."))
+                    comment: "Hint on the camera while the comparison shot is on: the app takes its photo and then one with the phone's processing."))
         }
     }
 }

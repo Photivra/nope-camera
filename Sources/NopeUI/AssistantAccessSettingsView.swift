@@ -264,7 +264,7 @@ struct AssistantNoticeHint: View {
             .accessibilityIdentifier("assistant.notice")
             Button(action: close) {
                 Label {
-                    Text("Assistant card: Close", tableName: "Honesty", bundle: .module, comment: "Button that closes nope.'s Assistant Access card, tip or hint on the camera.")
+                    Text("Assistant card: Close", tableName: "Honesty", bundle: .module, comment: "Button that closes the app's Assistant Access card, tip or hint on the camera.")
                 } icon: {
                     Image(systemName: "xmark")
                 }
@@ -333,7 +333,7 @@ struct AssistantCard: View {
             }
             Button(action: close) {
                 Label {
-                    Text("Assistant card: Close", tableName: "Honesty", bundle: .module, comment: "Button that closes nope.'s Assistant Access card, tip or hint on the camera.")
+                    Text("Assistant card: Close", tableName: "Honesty", bundle: .module, comment: "Button that closes the app's Assistant Access card, tip or hint on the camera.")
                 } icon: {
                     Image(systemName: "xmark")
                 }
@@ -357,13 +357,13 @@ enum AssistantAccessText {
     static let bundle = SettingsText.bundle
 
     /// The row's note (text 1).
-    static let rowNote = LocalizedStringResource("For Siri, Shortcuts and other assistants.", table: "Honesty", bundle: bundle, comment: "Note under the Assistant Access row in nope.'s Settings. Siri and Shortcuts are Apple's names. Draft for the Honesty review. Must not claim more than the English.")
+    static let rowNote = LocalizedStringResource("For Siri, Shortcuts and other assistants.", table: "Honesty", bundle: bundle, comment: "Note under the Assistant Access row in the app's Settings. Siri and Shortcuts are Apple's names. Draft for the Honesty review. Must not claim more than the English.")
 
     /// The note of the read-only row in the Lock Screen camera (text 24).
-    static let unlockToChange = LocalizedStringResource("Unlock to change.", table: "Honesty", bundle: bundle, comment: "Note under the Assistant Access row in the Settings of nope.'s Lock Screen camera, where the setting can't be changed. Draft for the Honesty review.")
+    static let unlockToChange = LocalizedStringResource("Unlock to change.", table: "Honesty", bundle: bundle, comment: "Note under the Assistant Access row in the Settings of the app's Lock Screen camera, where the setting can't be changed. Draft for the Honesty review.")
 
     /// The row's value while access is off (text 2).
-    static let valueOff = LocalizedStringResource("Assistant Access: Off", defaultValue: "Off", table: "Honesty", bundle: bundle, comment: "Value of the Assistant Access row in nope.'s Settings: assistants can't use nope.'s actions.")
+    static let valueOff = LocalizedStringResource("Assistant Access: Off", defaultValue: "Off", table: "Honesty", bundle: bundle, comment: "Value of the Assistant Access row in the app's Settings: assistants can't use the app's actions.")
 
     /// The row's value for an Ask First choice while access is on (text 2).
     ///
@@ -371,17 +371,17 @@ enum AssistantAccessText {
     /// - Returns: The value.
     static func value(of level: AssistantAskLevel) -> LocalizedStringResource {
         switch level {
-        case .everyAction: LocalizedStringResource("Ask Every Action", table: "Honesty", bundle: bundle, comment: "Value of the Assistant Access row in nope.'s Settings: access is on and nope. asks before every action.")
-        case .beforePhoto: LocalizedStringResource("Ask Before a Photo", table: "Honesty", bundle: bundle, comment: "Value of the Assistant Access row in nope.'s Settings: access is on and nope. asks only before an action that takes photos.")
-        case .never: LocalizedStringResource("Never Ask", table: "Honesty", bundle: bundle, comment: "Value of the Assistant Access row in nope.'s Settings: access is on and nope. never asks first.")
+        case .everyAction: LocalizedStringResource("Ask Every Action", table: "Honesty", bundle: bundle, comment: "Value of the Assistant Access row in the app's Settings: access is on and the app asks before every action.")
+        case .beforePhoto: LocalizedStringResource("Ask Before a Photo", table: "Honesty", bundle: bundle, comment: "Value of the Assistant Access row in the app's Settings: access is on and the app asks only before an action that takes photos.")
+        case .never: LocalizedStringResource("Never Ask", table: "Honesty", bundle: bundle, comment: "Value of the Assistant Access row in the app's Settings: access is on and the app never asks first.")
         }
     }
 
     /// The line at the top while access is off (text 3).
-    static let offLine = LocalizedStringResource("Assistant Access is off, so Ask First is not used now.", table: "Honesty", bundle: bundle, comment: "First row of the Assistant Access page in nope.'s Settings while the switch is off. Assistant Access and Ask First are names on the page. Draft for the Honesty review. Must not claim more than the English.")
+    static let offLine = LocalizedStringResource("Assistant Access is off, so Ask First is not used now.", table: "Honesty", bundle: bundle, comment: "First row of the Assistant Access page in the app's Settings while the switch is off. Assistant Access and Ask First are names on the page. Draft for the Honesty review. Must not claim more than the English.")
 
     /// The switch's explanation (text 4).
-    static let switchExplanation = LocalizedStringResource("Lets Siri, Shortcuts and other assistants on this device use nope.'s actions, such as taking a photo or switching lenses. While this is off, nope. refuses its actions.", table: "Honesty", bundle: bundle, comment: "Explains the Assistant Access switch in nope.'s Settings. Siri and Shortcuts are Apple's names. Keep \"nope.\" unchanged. Draft for the Honesty review. Must not claim more than the English.")
+    static let switchExplanation = LocalizedStringResource("Lets Siri, Shortcuts and other assistants on this device use Photivra Nope Camera's actions, such as taking a photo or switching lenses. While this is off, the app refuses its actions.", table: "Honesty", bundle: bundle, comment: "Explains the Assistant Access switch in the app's Settings. Siri and Shortcuts are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review. Must not claim more than the English.")
 
     /// An Ask First choice's name (text 5).
     ///
@@ -389,9 +389,9 @@ enum AssistantAccessText {
     /// - Returns: The name.
     static func name(of level: AssistantAskLevel) -> LocalizedStringResource {
         switch level {
-        case .everyAction: LocalizedStringResource("Every Action", table: "Honesty", bundle: bundle, comment: "A choice of Ask First on nope.'s Assistant Access page: nope. asks before every action. A name in nope.'s Settings.")
-        case .beforePhoto: LocalizedStringResource("Only Before a Photo", table: "Honesty", bundle: bundle, comment: "A choice of Ask First on nope.'s Assistant Access page: nope. asks only before an action that takes photos. A name in nope.'s Settings.")
-        case .never: LocalizedStringResource("Ask First: Never", defaultValue: "Never", table: "Honesty", bundle: bundle, comment: "A choice of Ask First on nope.'s Assistant Access page: nope. never asks first. A name in nope.'s Settings.")
+        case .everyAction: LocalizedStringResource("Every Action", table: "Honesty", bundle: bundle, comment: "A choice of Ask First on the app's Assistant Access page: the app asks before every action. A name in the app's Settings.")
+        case .beforePhoto: LocalizedStringResource("Only Before a Photo", table: "Honesty", bundle: bundle, comment: "A choice of Ask First on the app's Assistant Access page: the app asks only before an action that takes photos. A name in the app's Settings.")
+        case .never: LocalizedStringResource("Ask First: Never", defaultValue: "Never", table: "Honesty", bundle: bundle, comment: "A choice of Ask First on the app's Assistant Access page: the app never asks first. A name in the app's Settings.")
         }
     }
 
@@ -401,42 +401,42 @@ enum AssistantAccessText {
     /// - Returns: The sentence.
     static func sentence(of level: AssistantAskLevel) -> LocalizedStringResource {
         switch level {
-        case .everyAction: LocalizedStringResource("nope. names each action and asks before it runs.", table: "Honesty", bundle: bundle, comment: "Explains the Every Action choice of Ask First on nope.'s Assistant Access page. Keep \"nope.\" unchanged. Draft for the Honesty review. Must not claim more than the English.")
-        case .beforePhoto: LocalizedStringResource("Changes run without asking. nope. asks before an action that takes photos.", table: "Honesty", bundle: bundle, comment: "Explains the Only Before a Photo choice of Ask First on nope.'s Assistant Access page. Keep \"nope.\" unchanged. Draft for the Honesty review. Must not claim more than the English.")
-        case .never: LocalizedStringResource("Actions run without asking.", table: "Honesty", bundle: bundle, comment: "Explains the Never choice of Ask First on nope.'s Assistant Access page. Draft for the Honesty review. Must not claim more than the English.")
+        case .everyAction: LocalizedStringResource("Photivra Nope Camera names each action and asks before it runs.", table: "Honesty", bundle: bundle, comment: "Explains the Every Action choice of Ask First on the app's Assistant Access page. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review. Must not claim more than the English.")
+        case .beforePhoto: LocalizedStringResource("Changes run without asking. Photivra Nope Camera asks before an action that takes photos.", table: "Honesty", bundle: bundle, comment: "Explains the Only Before a Photo choice of Ask First on the app's Assistant Access page. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review. Must not claim more than the English.")
+        case .never: LocalizedStringResource("Actions run without asking.", table: "Honesty", bundle: bundle, comment: "Explains the Never choice of Ask First on the app's Assistant Access page. Draft for the Honesty review. Must not claim more than the English.")
         }
     }
 
     /// The Ask First footer (text 9).
-    static let askFooter = LocalizedStringResource("An automation that runs with no one there can’t answer, so it stops at the question.", table: "Honesty", bundle: bundle, comment: "Under the Ask First choices on nope.'s Assistant Access page: a Shortcuts automation that runs unattended stops at nope.'s question. Draft for the Honesty review. Must not claim more than the English.")
+    static let askFooter = LocalizedStringResource("An automation that runs with no one there can’t answer, so it stops at the question.", table: "Honesty", bundle: bundle, comment: "Under the Ask First choices on the app's Assistant Access page: a Shortcuts automation that runs unattended stops at the app's question. Draft for the Honesty review. Must not claim more than the English.")
 
     /// The What Assistants Get header.
-    static let whatAssistantsGetHeader = LocalizedStringResource("What Assistants Get", table: "Honesty", bundle: bundle, comment: "Section header on nope.'s Assistant Access page: what Siri, Shortcuts and other assistants can learn from nope.")
+    static let whatAssistantsGetHeader = LocalizedStringResource("What Assistants Get", table: "Honesty", bundle: bundle, comment: "Section header on the app's Assistant Access page: what Siri, Shortcuts and other assistants can learn from nope.")
 
     /// What Assistants Get, 1 (text 10).
-    static let whatAssistantsGet1 = LocalizedStringResource("After an action, the assistant gets one sentence about what happened, such as “Photo saved.” It never gets a photo, a location or a photo’s details from nope.", table: "Honesty", bundle: bundle, comment: "On nope.'s Assistant Access page. \"Photo saved.\" quotes Siri's answer; use its translation. Keep \"nope.\" unchanged. Draft for the Honesty review. Must not claim more than the English: \"from nope.\" is part of the claim.")
+    static let whatAssistantsGet1 = LocalizedStringResource("After an action, the assistant gets one sentence about what happened, such as “Photo saved.” It never gets a photo, a location or a photo’s details from Photivra Nope Camera.", table: "Honesty", bundle: bundle, comment: "On the app's Assistant Access page. \"Photo saved.\" quotes Siri's answer; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review. Must not claim more than the English: \"from nope.\" is part of the claim.")
 
     /// What Assistants Get, 2 (text 11).
-    static let whatAssistantsGet2 = LocalizedStringResource("While access is on, assistants can see the names of your presets. No action changes a Privacy setting, and a preset applied this way leaves your privacy settings as they are.", table: "Honesty", bundle: bundle, comment: "On nope.'s Assistant Access page. Privacy is the name of the group in nope.'s Settings. Draft for the Honesty review. Must not claim more than the English.")
+    static let whatAssistantsGet2 = LocalizedStringResource("While access is on, assistants can see the names of your presets. No action changes a Privacy setting, and a preset applied this way leaves your privacy settings as they are.", table: "Honesty", bundle: bundle, comment: "On the app's Assistant Access page. Privacy is the name of the group in the app's Settings. Draft for the Honesty review. Must not claim more than the English.")
 
     /// What Assistants Get, 3 (text 12).
-    static let whatAssistantsGet3 = LocalizedStringResource("This covers nope.’s own actions. The shutter, the volume buttons, Camera Control, the Apple Watch app and the Control Center controls are not affected. Photos saved to Photos, and what Siri or other apps can see or do outside nope., are up to iOS.", table: "Honesty", bundle: bundle, comment: "On nope.'s Assistant Access page. Camera Control, Apple Watch, Control Center, Photos, Siri and iOS are Apple's names. Keep \"nope.\" unchanged. Draft for the Honesty review. Must not claim more than the English.")
+    static let whatAssistantsGet3 = LocalizedStringResource("This covers Photivra Nope Camera’s own actions. The shutter, the volume buttons, Camera Control, the Apple Watch app and the Control Center controls are not affected. Photos saved to Photos, and what Siri or other apps can see or do outside the app, are up to iOS.", table: "Honesty", bundle: bundle, comment: "On the app's Assistant Access page. Camera Control, Apple Watch, Control Center, Photos, Siri and iOS are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review. Must not claim more than the English.")
 
     /// The This Session header (text 13).
-    static let sessionHeader = LocalizedStringResource("This Session", table: "Honesty", bundle: bundle, comment: "Section header on nope.'s Assistant Access page: the assistant requests since nope. opened.")
+    static let sessionHeader = LocalizedStringResource("This Session", table: "Honesty", bundle: bundle, comment: "Section header on the app's Assistant Access page: the assistant requests since the app opened.")
 
     /// The This Session list while it is empty (text 13).
-    static let noRequests = LocalizedStringResource("No requests since nope. opened.", table: "Honesty", bundle: bundle, comment: "On nope.'s Assistant Access page when no assistant asked for anything since nope. opened. Keep \"nope.\" unchanged.")
+    static let noRequests = LocalizedStringResource("No requests since Photivra Nope Camera opened.", table: "Honesty", bundle: bundle, comment: "On the app's Assistant Access page when no assistant asked for anything since Photivra Nope Camera opened. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.")
 
     /// The This Session footer (text 13).
-    static let sessionFooter = LocalizedStringResource("Kept in memory only. Cleared when nope. closes.", table: "Honesty", bundle: bundle, comment: "Under the This Session list on nope.'s Assistant Access page. Keep \"nope.\" unchanged. Draft for the Honesty review. Must not claim more than the English.")
+    static let sessionFooter = LocalizedStringResource("Kept in memory only. Cleared when Photivra Nope Camera closes.", table: "Honesty", bundle: bundle, comment: "Under the This Session list on the app's Assistant Access page. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review. Must not claim more than the English.")
 
     /// The camera hint's caption (text 20).
-    static let hintCaption = LocalizedStringResource("Siri or Shortcuts", table: "Honesty", bundle: bundle, comment: "Caption of the hint on nope.'s camera after Siri, Shortcuts or another assistant ran an action. nope. can't tell which one asked. Siri and Shortcuts are Apple's names.")
+    static let hintCaption = LocalizedStringResource("Siri or Shortcuts", table: "Honesty", bundle: bundle, comment: "Caption of the hint on the app's camera after Siri, Shortcuts or another assistant ran an action. the app can't tell which one asked. Siri and Shortcuts are Apple's names.")
 
     /// The tip (text 22).
     static var tip: String {
-        String(localized: "You’ve confirmed 5 assistant requests. You can change how nope. asks.", table: "Honesty", bundle: .module, comment: "Tip on nope.'s camera, shown once after the person confirmed five Siri or Shortcuts requests. Keep \"nope.\" unchanged. Draft for the Honesty review.")
+        String(localized: "You’ve confirmed 5 assistant requests. You can change how Photivra Nope Camera asks.", table: "Honesty", bundle: .module, comment: "Tip on the app's camera, shown once after the person confirmed five Siri or Shortcuts requests. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review.")
     }
 
     /// The refusal card (text 21).
@@ -444,7 +444,7 @@ enum AssistantAccessText {
     /// - Parameter count: The requests refused since the app opened, at least 1.
     /// - Returns: The sentence.
     static func refusals(_ count: Int) -> String {
-        String(localized: "Assistant Access is off. nope. refused \(count) requests since it opened.", table: "Honesty", bundle: .module, comment: "Card on nope.'s camera after Siri, Shortcuts or another assistant asked for an action while Assistant Access was off. The number is how many requests were refused. Keep \"nope.\" unchanged. Draft for the Honesty review.")
+        String(localized: "Assistant Access is off. Photivra Nope Camera refused \(count) requests since it opened.", table: "Honesty", bundle: .module, comment: "Card on the app's camera after Siri, Shortcuts or another assistant asked for an action while Assistant Access was off. The number is how many requests were refused. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review.")
     }
 
     /// What VoiceOver says for the hint.
@@ -452,7 +452,7 @@ enum AssistantAccessText {
     /// - Parameter sentence: The sentence the assistant got.
     /// - Returns: "Siri or Shortcuts." and the sentence.
     static func spokenHint(_ sentence: String) -> String {
-        String(localized: "Siri or Shortcuts. \(sentence)", table: "Honesty", bundle: .module, comment: "What VoiceOver says for the hint on nope.'s camera after an assistant ran an action. The placeholder is the sentence the assistant got, such as \"Now using the telephoto camera.\".")
+        String(localized: "Siri or Shortcuts. \(sentence)", table: "Honesty", bundle: .module, comment: "What VoiceOver says for the hint on the app's camera after an assistant ran an action. The placeholder is the sentence the assistant got, such as \"Now using the telephoto camera.\".")
     }
 
     /// One line of the This Session list: the action's name and what happened.
@@ -462,7 +462,7 @@ enum AssistantAccessText {
     static func line(for record: AssistantRequestRecord) -> String {
         let action = String(localized: name(of: record.action))
         let result = String(localized: name(of: record.result))
-        return String(localized: "Assistant session line", defaultValue: "\(action). \(result)", table: "Honesty", bundle: .module, comment: "One line of the This Session list on nope.'s Assistant Access page: an action's name, then what happened, such as \"Take Photo. Asked, allowed.\".")
+        return String(localized: "Assistant session line", defaultValue: "\(action). \(result)", table: "Honesty", bundle: .module, comment: "One line of the This Session list on the app's Assistant Access page: an action's name, then what happened, such as \"Take Photo. Asked, allowed.\".")
     }
 
     /// What happened to a request (text 14).
@@ -471,10 +471,10 @@ enum AssistantAccessText {
     /// - Returns: The words.
     static func name(of result: AssistantRequestResult) -> LocalizedStringResource {
         switch result {
-        case .askedAllowed: LocalizedStringResource("Asked, allowed.", table: "Honesty", bundle: bundle, comment: "In the This Session list on nope.'s Assistant Access page: nope. asked and the person allowed the action.")
-        case .askedCancelled: LocalizedStringResource("Asked, canceled.", table: "Honesty", bundle: bundle, comment: "In the This Session list on nope.'s Assistant Access page: nope. asked and the person cancelled.")
-        case .ranWithoutAsking: LocalizedStringResource("Ran without asking.", table: "Honesty", bundle: bundle, comment: "In the This Session list on nope.'s Assistant Access page: the action ran without a question.")
-        case .refused: LocalizedStringResource("Refused.", table: "Honesty", bundle: bundle, comment: "In the This Session list on nope.'s Assistant Access page: nope. refused the action.")
+        case .askedAllowed: LocalizedStringResource("Asked, allowed.", table: "Honesty", bundle: bundle, comment: "In the This Session list on the app's Assistant Access page: the app asked and the person allowed the action.")
+        case .askedCancelled: LocalizedStringResource("Asked, canceled.", table: "Honesty", bundle: bundle, comment: "In the This Session list on the app's Assistant Access page: the app asked and the person cancelled.")
+        case .ranWithoutAsking: LocalizedStringResource("Ran without asking.", table: "Honesty", bundle: bundle, comment: "In the This Session list on the app's Assistant Access page: the action ran without a question.")
+        case .refused: LocalizedStringResource("Refused.", table: "Honesty", bundle: bundle, comment: "In the This Session list on the app's Assistant Access page: the app refused the action.")
         }
     }
 
@@ -484,21 +484,21 @@ enum AssistantAccessText {
     /// - Returns: The name.
     static func name(of action: AssistantAction) -> LocalizedStringResource {
         switch action {
-        case .takePhoto: LocalizedStringResource("Assistant action: Take Photo", defaultValue: "Take Photo", bundle: bundle, comment: "The name of nope.'s Take Photo action, in the This Session list on the Assistant Access page.")
-        case .takeBracket: LocalizedStringResource("Assistant action: Take Bracket", defaultValue: "Take Bracket", bundle: bundle, comment: "The name of nope.'s Take Bracket action, in the This Session list on the Assistant Access page.")
-        case .startInterval: LocalizedStringResource("Assistant action: Start Interval Shooting", defaultValue: "Start Interval Shooting", bundle: bundle, comment: "The name of nope.'s Start Interval Shooting action, in the This Session list on the Assistant Access page.")
-        case .stopInterval: LocalizedStringResource("Assistant action: Stop Interval Shooting", defaultValue: "Stop Interval Shooting", bundle: bundle, comment: "The name of nope.'s Stop Interval Shooting action, in the This Session list on the Assistant Access page.")
-        case .switchLens: LocalizedStringResource("Assistant action: Switch Lens", defaultValue: "Switch Lens", bundle: bundle, comment: "The name of nope.'s Switch Lens action, in the This Session list on the Assistant Access page.")
-        case .turnOnLight: LocalizedStringResource("Assistant action: Turn On the Light", defaultValue: "Turn On the Light", bundle: bundle, comment: "The name of nope.'s Turn On the Light action, in the This Session list on the Assistant Access page.")
-        case .turnOffLight: LocalizedStringResource("Assistant action: Turn Off the Light", defaultValue: "Turn Off the Light", bundle: bundle, comment: "The name of nope.'s Turn Off the Light action, in the This Session list on the Assistant Access page.")
-        case .setNightMode: LocalizedStringResource("Assistant action: Set Night Mode", defaultValue: "Set Night Mode", bundle: bundle, comment: "The name of nope.'s Set Night Mode action, in the This Session list on the Assistant Access page.")
-        case .setFocusRange: LocalizedStringResource("Assistant action: Set Focus Range", defaultValue: "Set Focus Range", bundle: bundle, comment: "The name of nope.'s Set Focus Range action, in the This Session list on the Assistant Access page.")
-        case .setPhotoSize: LocalizedStringResource("Assistant action: Set Photo Size", defaultValue: "Set Photo Size", bundle: bundle, comment: "The name of nope.'s Set Photo Size action, in the This Session list on the Assistant Access page.")
-        case .setFastShutter: LocalizedStringResource("Assistant action: Set Fast Shutter", defaultValue: "Set Fast Shutter", bundle: bundle, comment: "The name of nope.'s Set Fast Shutter action, in the This Session list on the Assistant Access page.")
-        case .setFocusOnFaces: LocalizedStringResource("Assistant action: Set Focus on Faces", defaultValue: "Set Focus on Faces", bundle: bundle, comment: "The name of nope.'s Set Focus on Faces action, in the This Session list on the Assistant Access page.")
-        case .applyPreset: LocalizedStringResource("Assistant action: Apply Preset", defaultValue: "Apply Preset", bundle: bundle, comment: "The name of nope.'s Apply Preset action, in the This Session list on the Assistant Access page.")
-        case .openCamera: LocalizedStringResource("Assistant action: Open the Camera", defaultValue: "Open the Camera", bundle: bundle, comment: "The name of nope.'s Open the Camera action.")
-        case .openAssistantAccess: LocalizedStringResource("Assistant action: Open Assistant Access", defaultValue: "Open Assistant Access", bundle: bundle, comment: "The name of nope.'s Open Assistant Access action.")
+        case .takePhoto: LocalizedStringResource("Assistant action: Take Photo", defaultValue: "Take Photo", bundle: bundle, comment: "The name of the app's Take Photo action, in the This Session list on the Assistant Access page.")
+        case .takeBracket: LocalizedStringResource("Assistant action: Take Bracket", defaultValue: "Take Bracket", bundle: bundle, comment: "The name of the app's Take Bracket action, in the This Session list on the Assistant Access page.")
+        case .startInterval: LocalizedStringResource("Assistant action: Start Interval Shooting", defaultValue: "Start Interval Shooting", bundle: bundle, comment: "The name of the app's Start Interval Shooting action, in the This Session list on the Assistant Access page.")
+        case .stopInterval: LocalizedStringResource("Assistant action: Stop Interval Shooting", defaultValue: "Stop Interval Shooting", bundle: bundle, comment: "The name of the app's Stop Interval Shooting action, in the This Session list on the Assistant Access page.")
+        case .switchLens: LocalizedStringResource("Assistant action: Switch Lens", defaultValue: "Switch Lens", bundle: bundle, comment: "The name of the app's Switch Lens action, in the This Session list on the Assistant Access page.")
+        case .turnOnLight: LocalizedStringResource("Assistant action: Turn On the Light", defaultValue: "Turn On the Light", bundle: bundle, comment: "The name of the app's Turn On the Light action, in the This Session list on the Assistant Access page.")
+        case .turnOffLight: LocalizedStringResource("Assistant action: Turn Off the Light", defaultValue: "Turn Off the Light", bundle: bundle, comment: "The name of the app's Turn Off the Light action, in the This Session list on the Assistant Access page.")
+        case .setNightMode: LocalizedStringResource("Assistant action: Set Night Mode", defaultValue: "Set Night Mode", bundle: bundle, comment: "The name of the app's Set Night Mode action, in the This Session list on the Assistant Access page.")
+        case .setFocusRange: LocalizedStringResource("Assistant action: Set Focus Range", defaultValue: "Set Focus Range", bundle: bundle, comment: "The name of the app's Set Focus Range action, in the This Session list on the Assistant Access page.")
+        case .setPhotoSize: LocalizedStringResource("Assistant action: Set Photo Size", defaultValue: "Set Photo Size", bundle: bundle, comment: "The name of the app's Set Photo Size action, in the This Session list on the Assistant Access page.")
+        case .setFastShutter: LocalizedStringResource("Assistant action: Set Fast Shutter", defaultValue: "Set Fast Shutter", bundle: bundle, comment: "The name of the app's Set Fast Shutter action, in the This Session list on the Assistant Access page.")
+        case .setFocusOnFaces: LocalizedStringResource("Assistant action: Set Focus on Faces", defaultValue: "Set Focus on Faces", bundle: bundle, comment: "The name of the app's Set Focus on Faces action, in the This Session list on the Assistant Access page.")
+        case .applyPreset: LocalizedStringResource("Assistant action: Apply Preset", defaultValue: "Apply Preset", bundle: bundle, comment: "The name of the app's Apply Preset action, in the This Session list on the Assistant Access page.")
+        case .openCamera: LocalizedStringResource("Assistant action: Open the Camera", defaultValue: "Open the Camera", bundle: bundle, comment: "The name of the app's Open the Camera action.")
+        case .openAssistantAccess: LocalizedStringResource("Assistant action: Open Assistant Access", defaultValue: "Open Assistant Access", bundle: bundle, comment: "The name of the app's Open Assistant Access action.")
         case .nightModeControl: SettingsText.nightMode
         case .liveActivityStop: LocalizedStringResource("Stop", bundle: bundle, comment: "Button that stops interval shooting.")
         }

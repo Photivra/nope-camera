@@ -204,9 +204,9 @@ enum PinchText {
     /// What the setting does.
     static var explanation: Text {
         Text(
-            "Spread two fingers on the picture for the next longer lens, or pinch for the next wider one. nope. never enlarges or crops the picture.",
+            "Spread two fingers on the picture for the next longer lens, or pinch for the next wider one. Photivra Nope Camera never enlarges or crops the picture.",
             tableName: "Honesty", bundle: .module,
-            comment: "Explains the Pinch setting. Longer and wider describe the phone's separate rear lenses, not a zoom range; never translate as zoom. Keep \"nope.\" unchanged. Must not claim more than the English: the photo and the picture on screen are never enlarged or cropped by a pinch.")
+            comment: "Explains the Pinch setting. Longer and wider describe the phone's separate rear lenses, not a zoom range; never translate as zoom. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: the photo and the picture on screen are never enlarged or cropped by a pinch.")
     }
 
     /// Where the setting is used, a line of its own under the explanation.
@@ -214,7 +214,7 @@ enum PinchText {
         Text(
             "Used only on the rear cameras. Not used in Astro, while photos are being taken, or at the largest text sizes.",
             tableName: "Honesty", bundle: .module,
-            comment: "Note under the Pinch setting: when a pinch switches lenses. Astro is the name of nope.'s night sky mode; use its translation. Must not claim more than the English.")
+            comment: "Note under the Pinch setting: when a pinch switches lenses. Astro is the name of the app's night sky mode; use its translation. Must not claim more than the English.")
     }
 }
 

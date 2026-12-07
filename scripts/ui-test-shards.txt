@@ -672,3 +672,6 @@
 6 1 NopeAppUITests/testTheLockScreenCameraHasNoLearnMore 30e 30e
 6 3 NopeAppUITests/testLearnMoreAtTheLargestTextSizeAndRightToLeft 60e 60e
 3 2 NopeAppUITests/testWarningTopicTurnsWithTheIPhone 40e 2e
+5 5 NopeAppUITests/testHonestyLimitsEntriesAreThereInOrder 120e 120e
+1 1 NopeAppUITests/testSettingsSearchFindsHonestyByItsNewWords 160e 160e
+5 5 NopeAppUITests/testHonestyLimitsAtTheLargestTextSizeRightToLeftAndInNightMode 240e 240e

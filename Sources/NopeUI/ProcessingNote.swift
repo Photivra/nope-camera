@@ -10,7 +10,7 @@ import SwiftUI
 ///   receives it, and the app can't turn that off (AVFoundation offers no switch for a processed
 ///   photo's pipeline). Then the lens's distortion correction as the camera reports it
 ///   (`Lens/distortionCorrection`). No processing step is named unless it is verified.
-/// - **What nope. Does**: nothing more to this lens's file (`PhotoSaver` saves the camera's file
+/// - **What the App Does**: nothing more to this lens's file (`PhotoSaver` saves the camera's file
 ///   as it is); HEIF and JPEG copies developed from a RAW get the chosen look (`DevelopedLook`).
 ///
 /// The wording is a processing claim, so it lives in `Honesty.xcstrings` (AGENTS.md, "Honesty
@@ -52,17 +52,17 @@ struct ProcessingNote: View {
                 .fixedSize(horizontal: false, vertical: true)
         } header: {
             Text(
-                "What nope. Does", tableName: "Honesty", bundle: .module,
-                comment: "Heading in the processing note of a lens that can't save RAW: what nope. itself does to the file. Keep \"nope.\" unchanged. Honesty wording: a fluent human must review every translation before release.")
+                "What the App Does", tableName: "Honesty", bundle: .module,
+                comment: "Heading in the processing note of a lens that can't save RAW: what the app itself does to the file. Honesty wording: a fluent human must review every translation before release.")
         }
     }
 
     /// The phone's processing, in one sentence.
     private var byThePhone: Text {
         Text(
-            "The phone's camera processes this file before nope. receives it. nope. can't turn that processing off.",
+            "The phone's camera processes this file before Photivra Nope Camera receives it. The app can't turn that processing off.",
             tableName: "Honesty", bundle: .module,
-            comment: "Processing note of a lens that can't save RAW. Must not name any processing step: it says only that the phone processes the file and that nope. can't turn it off. Keep \"nope.\" unchanged. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent human must review every translation before release.")
+            comment: "Processing note of a lens that can't save RAW. Must not name any processing step: it says only that the phone processes the file and that the app can't turn it off. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent human must review every translation before release.")
     }
 
     /// What the app does to this lens's file and to the copies it develops from a RAW.
@@ -70,14 +70,14 @@ struct ProcessingNote: View {
         switch look {
         case .standard:
             Text(
-                "Nothing more to this lens's file. HEIF and JPEG copies that nope. develops from a RAW get the Standard look: one overall tone curve. For them, nope. turns off noise reduction, sharpening and local tone mapping.",
+                "Nothing more to this lens's file. HEIF and JPEG copies that Photivra Nope Camera develops from a RAW get the Standard look: one overall tone curve. For them, the app turns off noise reduction, sharpening and local tone mapping.",
                 tableName: "Honesty", bundle: .module,
-                comment: "Processing note of a lens that can't save RAW, while the HEIF and JPEG look is Standard: nope. adds no processing to this lens's file, and what it does to copies developed from a RAW. HEIF, JPEG and RAW are file format names; Standard is the name of the look in Settings, use its translation. Must not claim more than the English. Keep \"nope.\" unchanged. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent human must review every translation before release.")
+                comment: "Processing note of a lens that can't save RAW, while the HEIF and JPEG look is Standard: the app adds no processing to this lens's file, and what it does to copies developed from a RAW. HEIF, JPEG and RAW are file format names; Standard is the name of the look in Settings, use its translation. Must not claim more than the English. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent human must review every translation before release.")
         case .flat:
             Text(
-                "Nothing more to this lens's file. HEIF and JPEG copies that nope. develops from a RAW get the Flat look: no contrast curve. For them, nope. turns off noise reduction, sharpening and local tone mapping.",
+                "Nothing more to this lens's file. HEIF and JPEG copies that Photivra Nope Camera develops from a RAW get the Flat look: no contrast curve. For them, the app turns off noise reduction, sharpening and local tone mapping.",
                 tableName: "Honesty", bundle: .module,
-                comment: "Processing note of a lens that can't save RAW, while the HEIF and JPEG look is Flat: nope. adds no processing to this lens's file, and what it does to copies developed from a RAW. HEIF, JPEG and RAW are file format names; Flat is the name of the look in Settings, use its translation. Must not claim more than the English. Keep \"nope.\" unchanged. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent human must review every translation before release.")
+                comment: "Processing note of a lens that can't save RAW, while the HEIF and JPEG look is Flat: the app adds no processing to this lens's file, and what it does to copies developed from a RAW. HEIF, JPEG and RAW are file format names; Flat is the name of the look in Settings, use its translation. Must not claim more than the English. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent human must review every translation before release.")
         }
     }
 
@@ -90,9 +90,9 @@ struct ProcessingNote: View {
         switch correction {
         case .turnedOff:
             Text(
-                "Distortion correction: this lens lets apps turn it off, and nope. does.",
+                "Distortion correction: this lens lets apps turn it off, and Photivra Nope Camera does.",
                 tableName: "Honesty", bundle: .module,
-                comment: "Processing note and photo details: the lens lets the app turn off the camera's geometric distortion correction, which reshapes the picture. Keep \"nope.\" unchanged. Must not claim more than the English.")
+                comment: "Processing note and photo details: the lens lets the app turn off the camera's geometric distortion correction, which reshapes the picture. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English.")
         case .notSwitchable:
             Text(
                 "Distortion correction: this lens doesn't let apps turn it off or report whether it's used, so its photos may be corrected for lens distortion.",

@@ -8,7 +8,7 @@ import XCTest
 /// also in Night Mode, at the largest text size and right to left.
 extension NopeAppUITests {
     /// The end of the When Sharing footer (string 103).
-    static let whenSharingFooterEnd = "This applies to Share in nope., not to sharing from the Photos app."
+    static let whenSharingFooterEnd = "This applies to Share in Photivra Nope Camera, not to sharing from the Photos app."
 
     /// The start of the Neutral File Names explanation (string 292).
     static let neutralFileNamesExplanation = "A copy's name includes the date and time only when the file itself holds them."

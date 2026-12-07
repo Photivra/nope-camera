@@ -160,7 +160,16 @@ struct AboutScreen: View {
                 GuideRow(id: .aboutHowToUse, lenses: lenses)
                 copyrightRow
             } header: {
-                Text(verbatim: "Photivra Nope Camera")
+                VStack(alignment: .leading, spacing: NopeSpace.xxs) {
+                    Text(verbatim: "Photivra Nope Camera")
+                    // String 177, directly under the full name. Hidden from assistive
+                    // technologies: the name is read on the line above (docs/design/release-1.1.md,
+                    // section 35). The same line is on the site and in the store description;
+                    // scripts/site_checks.py compares the three.
+                    Text(verbatim: Self.pronunciation)
+                        .textCase(nil)
+                        .accessibilityHidden(true)
+                }
             } footer: {
                 commitFooter
             }
@@ -372,6 +381,9 @@ struct AboutScreen: View {
 
     /// The build of the running app, read once from its Info.plist.
     nonisolated static let mainBuildInfo = BuildInfo(info: Bundle.main.infoDictionary ?? [:])
+
+    /// How to say the name (issue #183, string 177), shown as written, not translated.
+    static let pronunciation = "Photivra (foh-TIV-ruh, /foʊˈtɪvɹə/)"
 
     /// The Version row's accessibility identifier.
     static let versionID = "settings.about.version"

@@ -133,7 +133,7 @@ enum SeriesActivityText {
         case .interval:
             Text("Interval Shooting", comment: "Title on nope.'s Live Activity: a series of photos taken at a fixed interval.")
         case .astro:
-            Text("Astro", comment: "Title on nope.'s Live Activity: the night sky helper, which takes a series of single RAW frames.")
+            Text("Astro", comment: "Title on the app's Live Activity: the night sky helper, which takes a series of single frames.")
         case .burst:
             Text("Burst", comment: "Title on nope.'s Live Activity: a rapid run of single photos.")
         case .timer:

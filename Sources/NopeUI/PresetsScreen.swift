@@ -83,7 +83,7 @@ struct PresetsScreen: View {
             } footer: {
                 VStack(alignment: .leading, spacing: NopeSpace.xs) {
                     Text("A preset holds every setting: photos, privacy, camera, the app's colors, and the lens, exposure and drive mode. A preset that includes Location still asks for location access.", bundle: .module, comment: "Explains what a settings preset contains. \"The app's colors\" is the Appearance theme chosen from the Quick Menu. Location is the name of the privacy switch.")
-                    Text("nope. doesn't sync or send presets. Your device backups include them, like other app settings.", tableName: "Honesty", bundle: .module, comment: "Privacy note under the settings presets. Must not claim more than the English.")
+                    Text("Photivra Nope Camera doesn't sync or send presets. Your device backups include them, like other app settings.", tableName: "Honesty", bundle: .module, comment: "Privacy note under the settings presets. Must not claim more than the English.")
                 }
             }
         }
@@ -471,7 +471,7 @@ enum PresetText {
     static func notice(_ notice: PresetNotice) -> String {
         switch notice {
         case .locationNotAllowed:
-            String(localized: "Location stays off, because location access isn't allowed for nope. You can allow it in Settings.", table: "Honesty", bundle: .module, comment: "Shown after applying a settings preset that includes Location when location access is off. Keep \"nope.\" unchanged. Must not claim more than the English.")
+            String(localized: "Location stays off, because location access isn't allowed for nope. You can allow it in Settings.", table: "Honesty", bundle: .module, comment: "Shown after applying a settings preset that includes Location when location access is off. Must not claim more than the English.")
         case .lensUnavailable:
             String(localized: "This device has no lens like the preset's, so the lens didn't change.", bundle: .module, comment: "Shown after applying a settings preset saved with a lens this device doesn't have.")
         case .cameraValuesAdjusted:

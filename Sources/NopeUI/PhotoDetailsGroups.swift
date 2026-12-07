@@ -42,7 +42,7 @@ struct ExposureSection: View {
             if details.exposure != nil {
                 PhotoDetailsText.asWritten
             } else if details.exposureNotInFiles != nil && isTurnedOff {
-                Text("Exposure Settings is off, so the files don't hold the exposure. These are the values the camera reported for this photo. nope. keeps them only until it closes.", tableName: "Honesty", bundle: .module, comment: "Footer of the Exposure group in the photo details when the files hold no exposure: the shutter and ISO shown are what the camera reported, kept in memory until the app closes. Exposure Settings is the name of the setting. Keep nope. unchanged. Draft wording for the Honesty review.")
+                Text("Exposure Settings is off, so the files don't hold the exposure. These are the values the camera reported for this photo. Photivra Nope Camera keeps them only until it closes.", tableName: "Honesty", bundle: .module, comment: "Footer of the Exposure group in the photo details when the files hold no exposure: the shutter and ISO shown are what the camera reported, kept in memory until the app closes. Exposure Settings is the name of the setting. Draft wording for the Honesty review.")
             } else if details.exposureNotInFiles != nil {
                 Text("The files don't record the exposure.", tableName: "Honesty", bundle: .module, comment: "Shown in the photo details when the saved files hold no exposure values although the exposure settings item is on, because the camera didn't supply them.")
             }
@@ -254,7 +254,7 @@ struct SensorSection: View {
             DetailRow(
                 title: Text("Lens Corrections", bundle: .module, comment: "Row in the photo details: whether the RAW file holds lens correction instructions."),
                 value: file.storesLensCorrections
-                    ? Text("Stored, not applied", tableName: "Honesty", bundle: .module, comment: "In the photo details: the RAW file holds lens correction instructions that editors can use, but nope. didn't apply them to the pixels.")
+                    ? Text("Stored, not applied", tableName: "Honesty", bundle: .module, comment: "In the photo details: the RAW file holds lens correction instructions that editors can use, but the app didn't apply them to the pixels.")
                     : Text("Not stored", tableName: "Honesty", bundle: .module, comment: "In the photo details: the RAW file holds no lens correction instructions."))
             DisclosureGroup {
                 more
@@ -377,9 +377,9 @@ struct SensorSection: View {
         case .noSamples:
             Text("Not measured: the camera gave no RAW samples to count.", tableName: "Honesty", bundle: .module, comment: "In the photo details, why the RAW clipping isn't shown: the camera returned no RAW sensor samples with the photo.")
         case .unsupportedLayout:
-            Text("Not measured: nope. can't read how this camera lays out its RAW samples.", tableName: "Honesty", bundle: .module, comment: "In the photo details, why the RAW clipping isn't shown: the camera's RAW sample format isn't one nope. reads. Keep nope. unchanged.")
+            Text("Not measured: Photivra Nope Camera can't read how this camera lays out its RAW samples.", tableName: "Honesty", bundle: .module, comment: "In the photo details, why the RAW clipping isn't shown: the camera's RAW sample format isn't one the app reads.")
         case .levelsUnreadable:
-            Text("Not measured: the camera's RAW file doesn't give black and white levels that nope. can apply.", tableName: "Honesty", bundle: .module, comment: "In the photo details, why the RAW clipping isn't shown: the RAW file's black and white levels are missing or in a form nope. doesn't apply. Keep nope. unchanged.")
+            Text("Not measured: the camera's RAW file doesn't give black and white levels that Photivra Nope Camera can apply.", tableName: "Honesty", bundle: .module, comment: "In the photo details, why the RAW clipping isn't shown: the RAW file's black and white levels are missing or in a form the app doesn't apply.")
         case .sizeMismatch:
             Text("Not measured: the RAW samples and the RAW file differ in size.", tableName: "Honesty", bundle: .module, comment: "In the photo details, why the RAW clipping isn't shown: the camera's RAW samples and its RAW file don't have the same size, so they can't be compared.")
         case .scaleMismatch:
@@ -434,7 +434,7 @@ struct FilesSection: View {
     static let previewTitle = Text("Preview for file browsers", tableName: "Honesty", bundle: .module, comment: "Row in the photo details, under the RAW file: the small JPEG picture inside the RAW file that Finder, Files and other file browsers show as its thumbnail. Name it as a preview, never as the photo. Draft wording for the Honesty review (issue #131).")
 
     /// The footer under the files when the RAW file holds a preview (string 146).
-    static let previewExplanation = Text("The preview is a small processed picture that nope. makes from the same RAW data, so Finder and Files can show a thumbnail. The RAW data is not changed by it.", tableName: "Honesty", bundle: .module, comment: "Footer in the photo details when the RAW file holds a preview for file browsers. nope. makes the preview from the RAW data; the RAW data itself stays as the camera recorded it. Finder and Files are Apple app names. Keep nope. unchanged. Draft wording for the Honesty review (issue #131).")
+    static let previewExplanation = Text("The preview is a small processed picture that Photivra Nope Camera makes from the same RAW data, so Finder and Files can show a thumbnail. The RAW data is not changed by it.", tableName: "Honesty", bundle: .module, comment: "Footer in the photo details when the RAW file holds a preview for file browsers. the app makes the preview from the RAW data; the RAW data itself stays as the camera recorded it. Finder and Files are Apple app names. Draft wording for the Honesty review (issue #131).")
 
     /// A file's size, in the system's byte-count format; for a RAW file with a preview, with the
     /// preview's share (string 243), both read back from the saved file.
@@ -509,9 +509,9 @@ struct FilesSection: View {
     static func pairing(_ pairing: PhotoDetails.PhotosPairing) -> Text {
         let paired = FormatsSettingsView.name(of: pairing.pairedFormat)
         guard let separate = pairing.separateFormat.map(FormatsSettingsView.name(of:)) else {
-            return Text("One photo: the RAW with its \(paired)", tableName: "Honesty", bundle: .module, comment: "In the photo details: the RAW and its copy (the placeholder is its format, such as HEIF) were added to Photos as one photo. States what nope. asked Photos to do. RAW is a file format name. Draft wording for the Honesty review.")
+            return Text("One photo: the RAW with its \(paired)", tableName: "Honesty", bundle: .module, comment: "In the photo details: the RAW and its copy (the placeholder is its format, such as HEIF) were added to Photos as one photo. States what the app asked Photos to do. RAW is a file format name. Draft wording for the Honesty review.")
         }
-        return Text("One photo: the RAW with its \(paired). The \(separate) is a photo of its own.", tableName: "Honesty", bundle: .module, comment: "In the photo details: the RAW and one copy (first placeholder, such as HEIF) were added to Photos as one photo, and the other copy (second placeholder, such as JPEG) as a photo of its own. States what nope. asked Photos to do. Draft wording for the Honesty review.")
+        return Text("One photo: the RAW with its \(paired). The \(separate) is a photo of its own.", tableName: "Honesty", bundle: .module, comment: "In the photo details: the RAW and one copy (first placeholder, such as HEIF) were added to Photos as one photo, and the other copy (second placeholder, such as JPEG) as a photo of its own. States what the app asked Photos to do. Draft wording for the Honesty review.")
     }
 }
 
@@ -555,7 +555,7 @@ struct ProcessingSection: View {
             if let correction = details.distortionCorrection {
                 ProcessingNote.distortion(correction)
                     .fixedSize(horizontal: false, vertical: true)
-                Text("nope. didn't change this file's picture.", tableName: "Honesty", bundle: .module, comment: "In the photo details, for a file the phone's camera processed (a lens without RAW): nope. didn't change its picture. Keep nope. unchanged. Draft wording for the Honesty review.")
+                Text("Photivra Nope Camera didn't change this file's picture.", tableName: "Honesty", bundle: .module, comment: "In the photo details, for a file the phone's camera processed (a lens without RAW): Photivra Nope Camera didn't change its picture. Draft wording for the Honesty review.")
                     .fixedSize(horizontal: false, vertical: true)
             }
         } header: {
@@ -570,9 +570,9 @@ struct ProcessingSection: View {
     @ViewBuilder static func look(of processing: PhotoDetails.Processing) -> some View {
         switch processing {
         case .developed(.standard):
-            Text("One overall tone curve. nope. turns off noise reduction, sharpening and local tone mapping.", tableName: "Honesty", bundle: .module, comment: "In the photo details, under a copy developed with the Standard look: what the look does. The same claims as the processing note. Draft wording for the Honesty review.")
+            Text("One overall tone curve. Photivra Nope Camera turns off noise reduction, sharpening and local tone mapping.", tableName: "Honesty", bundle: .module, comment: "In the photo details, under a copy developed with the Standard look: what the look does. The same claims as the processing note. Draft wording for the Honesty review.")
         case .developed(.flat):
-            Text("No contrast curve. nope. turns off noise reduction, sharpening and local tone mapping.", tableName: "Honesty", bundle: .module, comment: "In the photo details, under a copy developed with the Flat look: what the look does. The same claims as the processing note. Draft wording for the Honesty review.")
+            Text("No contrast curve. Photivra Nope Camera turns off noise reduction, sharpening and local tone mapping.", tableName: "Honesty", bundle: .module, comment: "In the photo details, under a copy developed with the Flat look: what the look does. The same claims as the processing note. Draft wording for the Honesty review.")
         case .none, .byDevice:
             EmptyView()
         }

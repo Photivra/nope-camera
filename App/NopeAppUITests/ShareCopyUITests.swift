@@ -342,7 +342,7 @@ extension NopeAppUITests {
     func testACopyThatCantBeMadeOrCheckedSharesNothing() throws {
         let failures = [
             ("fails", "Not shared: the copy couldn't be made."),
-            ("readBackFails", "Not shared: nope. couldn't confirm that the copy holds only the details listed."),
+            ("readBackFails", "Not shared: Photivra Nope Camera couldn't confirm that the copy holds only the details listed."),
         ]
         for (condition, message) in failures {
             let app = launch(

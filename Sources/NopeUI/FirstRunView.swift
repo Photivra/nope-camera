@@ -47,8 +47,8 @@ struct FirstRunView: View {
                                 comment: "First-run statement 2 of 3: signing is the person's choice and off by default. \"Cryptographically\" is said here, at the first mention of signing on the screen. Must not claim more than the English: the signature shows whether the file changed after it was signed, not who took the photo. Honesty wording: a fluent human must review every translation before release."))
                         statement(
                             Text(
-                                "nope. never connects to the internet and collects nothing about you.", tableName: "Honesty", bundle: .module,
-                                comment: "First-run statement 3 of 3. Keep \"nope.\" unchanged: it is the app's name. Must not claim more than the English."))
+                                "Photivra Nope Camera never connects to the internet and collects nothing about you.", tableName: "Honesty", bundle: .module,
+                                comment: "First-run statement 3 of 3. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English."))
                     }
                     VStack(alignment: .leading, spacing: 0) {
                         Text(

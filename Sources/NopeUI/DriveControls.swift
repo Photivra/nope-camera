@@ -488,7 +488,7 @@ enum ModeCardText {
         if progress.isPaused {
             return String(
                 localized: "Paused: \(progress.taken) photos taken · \(left) left", bundle: .module,
-                comment: "Interval shooting that stops after a time, paused because the camera is paused (for example by a call) or nope. is in the background: it continues when the camera is back, and its time keeps running meanwhile. The number is a count of photos; the placeholder is the time left, such as \"1 hr, 12 min\", formatted by the system. Keep \"nope.\" unchanged.")
+                comment: "Interval shooting that stops after a time, paused because the camera is paused (for example by a call) or the app is in the background: it continues when the camera is back, and its time keeps running meanwhile. The number is a count of photos; the placeholder is the time left, such as \"1 hr, 12 min\", formatted by the system.")
         }
         return String(
             localized: "\(progress.taken) photos taken · \(left) left", bundle: .module,
@@ -506,7 +506,7 @@ enum ModeCardText {
             return String(
                 localized: "Paused: \(progress.taken) photos taken, \(progress.missed) missed · \(left) left", table: "Honesty",
                 bundle: .module,
-                comment: "Interval card for a series that stops after a time, paused (the camera is paused or nope. is in the background), when photos were missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The numbers are the photos taken and the photos missed; the placeholder is the time left, such as \"1 hr, 12 min\", formatted by the system. Keep \"nope.\" unchanged. Must not claim more than the English.")
+                comment: "Interval card for a series that stops after a time, paused (the camera is paused or the app is in the background), when photos were missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The numbers are the photos taken and the photos missed; the placeholder is the time left, such as \"1 hr, 12 min\", formatted by the system. Must not claim more than the English.")
         }
         return String(
             localized: "\(progress.taken) photos taken, \(progress.missed) missed · \(left) left", table: "Honesty", bundle: .module,
@@ -541,7 +541,7 @@ enum ModeCardText {
         let total = progress.total ?? progress.taken
         if progress.missed > 0 { return intervalProgressWithMissed(progress, total: total) }
         return if progress.isPaused {
-            Text("Paused: \(progress.taken) of \(total) photos taken", bundle: .module, comment: "Interval shooting progress while the series is paused because the camera is paused (for example by a call) or nope. is in the background: it continues when the camera is back. Both numbers are counts of photos; the second is at least 2. Keep \"nope.\" unchanged.")
+            Text("Paused: \(progress.taken) of \(total) photos taken", bundle: .module, comment: "Interval shooting progress while the series is paused because the camera is paused (for example by a call) or the app is in the background: it continues when the camera is back. Both numbers are counts of photos; the second is at least 2.")
         } else {
             Text("\(progress.taken) of \(total) photos taken", bundle: .module, comment: "Interval shooting progress: how many photos of the series are taken so far. Both numbers are counts of photos; the second is at least 2.")
         }
@@ -556,7 +556,7 @@ enum ModeCardText {
         if progress.isPaused {
             Text(
                 "Paused: \(progress.taken) of \(total) photos taken, \(progress.missed) missed", tableName: "Honesty", bundle: .module,
-                comment: "Interval card on the camera while a series is paused (the camera is paused or nope. is in the background), when photos were missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The first two numbers are the photos taken of the series' photos; the third is the photos missed. Keep \"nope.\" unchanged. Must not claim more than the English.")
+                comment: "Interval card on the camera while a series is paused (the camera is paused or the app is in the background), when photos were missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The first two numbers are the photos taken of the series' photos; the third is the photos missed. Must not claim more than the English.")
         } else {
             Text(
                 "\(progress.taken) of \(total) photos taken, \(progress.missed) missed", tableName: "Honesty", bundle: .module,

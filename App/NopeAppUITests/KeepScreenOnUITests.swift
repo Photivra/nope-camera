@@ -316,7 +316,7 @@ extension NopeAppUITests {
     func testTheClippedTextExceptionMatchesOnlyTheRowsTexts() {
         let rowTexts = [
             "Dim After", "\u{200E}Dim After\u{200E}", Self.dimAfterNote, "Live Activity",
-            "Shows a series' progress on the Lock Screen and in the Dynamic Island when you leave nope. Counts only; nope. sends nothing.",
+            "Shows a series' progress on the Lock Screen and in the Dynamic Island when you leave Photivra Nope Camera. Counts only; the app sends nothing.",
             "Never uses more battery and can warm the phone. The screen still dims in Low Power Mode and when the phone is hot.",
         ]
         for text in rowTexts {

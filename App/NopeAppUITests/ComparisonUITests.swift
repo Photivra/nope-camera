@@ -157,7 +157,7 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
         takeComparisonShot(app)
         XCTAssertTrue(app.staticTexts["Nothing to Compare"].waitForExistence(timeout: 20))
-        XCTAssertTrue(element(app, containing: "Your nope. photo was saved.").exists)
+        XCTAssertTrue(element(app, containing: "Your photo was saved.").exists)
         try audit(app)
         closeComparison(app)
     }

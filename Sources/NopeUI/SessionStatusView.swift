@@ -95,7 +95,7 @@ struct SessionStatusView: View {
         case .interrupted(.inUseElsewhere):
             Text("The camera is in use by another app or a call. It comes back when that ends.", bundle: .module, comment: "Shown over the viewfinder when another app or a phone or video call is using the camera.")
         case .interrupted(.multitasking):
-            Text("The camera works only when nope. fills the screen.", bundle: .module, comment: "Shown on iPad in Split View, Slide Over or Stage Manager. Keep \"nope.\" unchanged: it is the app's name.")
+            Text("The camera works only when Photivra Nope Camera fills the screen.", bundle: .module, comment: "Shown on iPad in Split View, Slide Over or Stage Manager. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.")
         case .interrupted(.systemPressure), .pausedForHeat:
             Text("The camera is paused to let your device cool down.", bundle: .module, comment: "Shown over the viewfinder when the device is too hot to run the camera.")
         case .interrupted(.other):
