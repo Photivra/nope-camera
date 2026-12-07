@@ -38,7 +38,7 @@ it. The choices last until the app closes.
 ## The meter scale {#scale}
 
 With the shutter or ISO set by hand, a scale under the readouts shows how many stops the
-exposure is from the meter. When they match, it shows 0 and its marker is teal.
+exposure is from the meter. When they match, it shows 0, teal in the Standard theme.
 
 ## Good to know {#notes}
 
