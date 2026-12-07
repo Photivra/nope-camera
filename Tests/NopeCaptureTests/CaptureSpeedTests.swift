@@ -83,6 +83,35 @@ struct ZeroShutterLagRuleTests {
         #expect(CapturePolicy.isSingleUnprocessedFrame(DeliveredPhotoReport(), plan: Self.rawPlan, bracketFrameCount: nil))
     }
 
+    /// Rule 3, the processed image: an iPhone 16 Pro Max resolves a RAW-only request's
+    /// `photoDimensions` to the RAW's own size, not 0 × 0 as `AVCapturePhotoOutput.h` says (debug
+    /// tag check, 2026-12-07). That is no processed image; a different size, or a companion of
+    /// the same size counted by `expectedPhotoCount`, still is.
+    @Test func aRAWOnlyPhotoWhosePhotoSizeIsTheRAWSizeHasNoProcessedImage() {
+        let raw = PhotoDimensions(width: 4032, height: 3024)
+        #expect(!CapturePolicy.hasProcessedImage(photoDimensions: raw, rawPhotoDimensions: raw))
+        #expect(
+            !CapturePolicy.hasProcessedImage(
+                photoDimensions: PhotoDimensions(width: 0, height: 0), rawPhotoDimensions: raw))
+        #expect(
+            CapturePolicy.hasProcessedImage(
+                photoDimensions: PhotoDimensions(width: 1920, height: 1440), rawPhotoDimensions: raw))
+        #expect(
+            CapturePolicy.hasProcessedImage(
+                photoDimensions: PhotoDimensions(width: 4032, height: 0), rawPhotoDimensions: raw))
+        #expect(
+            CapturePolicy.hasProcessedImage(
+                photoDimensions: raw, rawPhotoDimensions: PhotoDimensions(width: 0, height: 0)))
+        // The device's report, as the hardware builds it: accepted.
+        let report = DeliveredPhotoReport(
+            hasProcessedImage: CapturePolicy.hasProcessedImage(photoDimensions: raw, rawPhotoDimensions: raw))
+        #expect(CapturePolicy.isSingleUnprocessedFrame(report, plan: Self.rawPlan, bracketFrameCount: nil))
+        // A same-size companion is a second photo, refused by the count.
+        #expect(
+            !CapturePolicy.isSingleUnprocessedFrame(
+                DeliveredPhotoReport(expectedPhotoCount: 2), plan: Self.rawPlan, bracketFrameCount: nil))
+    }
+
     /// Rule 3: anything else from a RAW plan is refused, one condition at a time.
     @Test(arguments: [
         DeliveredPhotoReport(isRAW: false),
