@@ -4,7 +4,7 @@ Status: proposed 2026-12-07 for release 1.2.0. Not built, and not in the screen 
 
 How this was made, and its limits:
 
-- Every open issue of milestone 1.2.0 was read with its comments on 2026-12-07: issues 202, 207, 208 and 217 to 228. Issue 206 (milestone 1.3.0) was read because issue 202 belongs to it.
+- Every open issue of milestone 1.2.0 was read with its comments on 2026-12-07: issues 202, 207, 208 and 217 to 228. Issue 229 joined the milestone later the same day and is section 2A. Issue 206 (milestone 1.3.0) was read because issue 202 belongs to it.
 - The code was read on `int-1.1.0` at `4051f9d8`, which holds 1.1.0 as far as it is built. File names and line numbers are from that commit. Two fixes are still to land there (a capture failure and a movement in Save Preset); neither changes a file's role in this design.
 - **Nothing was built, run or measured.** No Simulator picture was taken: the machine was running test suites. The "Before" figures are redrawn from the code and from the issues' descriptions. Sizes of text are estimated from the system's type sizes and are confirmed when each part is built.
 - Statements about what iOS, a file format or another app does are marked as assumptions, each with the research step that settles it (plan, section 4).
@@ -24,6 +24,7 @@ Rules every section follows:
 | --- | --- | --- | --- |
 | 1 | 218 | App icon: the "n" centered in the frame | [icon-centering.svg](release-1.2/icon-centering.svg) |
 | 2 | 219 | Lens button: "1×" with "No RAW" | [lens-button.html](release-1.2/lens-button.html) |
+| 2A | 229 | Manual readout row: fixed tile widths (added 2026-12-07) | [readout-row.html](release-1.2/readout-row.html) |
 | 3 | 221 | Notices and error messages: shared parts, six forms | [notices.html](release-1.2/notices.html) |
 | 4 | 220 | Settings: one structure for every choice row | [settings-rows.html](release-1.2/settings-rows.html) |
 | 5 | 228 | About without the How to Use nope. row | [settings-rows.html](release-1.2/settings-rows.html) |
@@ -69,6 +70,31 @@ Rules every section follows:
 **Accessibility.** VoiceOver is unchanged (the lens's name, the magnification as value, the reason as hint). The Large Content Viewer shows both lines. Contrast is unchanged. At accessibility text sizes the scrolling layout is used, not this item.
 
 **Out of scope.** The lens row's order, the pinch gesture, and any mark for other lens limits.
+
+## 2A. Manual readout row: fixed tile widths (issue 229)
+
+Added 2026-12-07, when the owner put issue 229 in the milestone. Decisions 111 and 112 are pending with the owner (plan, 9.2); this section shows option (a) of each.
+
+**Need.** While framing in changing light with settings on A, the row of readouts must hold still. A tile that moves makes its neighbor's value harder to read and puts a different control under the thumb.
+
+**What exists.** `ReadoutRowLayout` (`ManualControlsView.swift`) gives the six readouts equal widths, and a readout whose current value needs more than its share takes what it needs while the others share the rest. So "ISO 64" becoming "ISO 1,250" widens one tile and narrows five. When the values do not fit, the row gives up side inset (8 to 4 points), then draws a value at 85% or moves "ISO" above its number, then takes two rows of four. Each of those steps also follows the current values. The values' font does not use monospaced digits everywhere.
+
+**Design.**
+
+- **Each tile is measured with its setting's widest value, not its current one.** New `SlotValue.widestText(for:in:)` gives, for each control, the widest text the tile can show on this device: the longest of the formatted ends of the control's range (for example "ISO 12,800", "1/16000" or "30 s", "10,000 K", "−2.0"), the fixed value where the control is fixed ("ƒ1.78"), "n/a" and the dash. The layout reads the width of that text; the tile draws the current value centered in it.
+- **Monospaced digits** in every readout value (`NopeFont.readout` with `monospacedDigit()`), so "1/111" and "1/888" are the same width and the widest value can be found from the number of digits.
+- **The ranges of every rear lens of the device are used, not only the lens in use** (decision 112), so changing lens does not move the row either. The front camera, which has its own layout state, uses its own.
+- **The arrangement is chosen once.** The layout's existing steps stay, in the same order, but they are decided from the widest values: equal widths when every widest value fits its share; otherwise the wider tiles take their widest width and the rest share equally; then the smaller inset; then the compact forms; then two rows. Whatever step is reached is kept for every value (decision 111). The row's total width and its 4-point gaps do not change.
+- **When widths are worked out again:** the text size changes, the row's available width changes (rotation, an iPad window), or the device's capabilities are published. Never when a value changes, when a setting moves between A and manual, or when a dial opens.
+- **The A badge and the selected tile** do not change a tile's width: the badge is inside the measured tile, and the open tile changes only its fill.
+- **Accessibility text sizes** keep the existing list (`testManualReadoutListAtTheLargestTextSize`): one full-width row per control, where widths already do not depend on values.
+- More stays 44 points wide. The meter scale under the row is unchanged.
+
+**States.** Every setting on A in changing light; one or more set by hand; a control that is fixed or not available on a lens; Astro (which sets a high ISO); iPhone upright and sideways; iPad; Night Mode; a 375-point-wide iPhone, where the compact forms are most likely.
+
+**Accessibility.** VoiceOver, the adjustable action, Voice Control names and the Large Content Viewer are unchanged. Values are never truncated: the widest value is the measure, so every real value fits. Contrast is unchanged. The audits for clipped text and contrast run in each state above.
+
+**Out of scope.** The order of the tiles, their values' formats, the dials, and the drive strip.
 
 ## 3. Notices and error messages (issue 221)
 
