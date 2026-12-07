@@ -1278,7 +1278,7 @@ final class NopeAppUITests: XCTestCase {
             swipes += 1
         }
         XCTAssertEqual(sign.value as? String, "0")
-        XCTAssertTrue(sign.label.contains("The signature names nope. and its version as the maker."), sign.label)
+        XCTAssertTrue(sign.label.contains("The signature names Photivra Nope Camera and its version as the maker."), sign.label)
         open(app, row: "Details in Each Photo")
         let detailMaster = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Remove All Optional Details")).firstMatch
         XCTAssertTrue(detailMaster.appears(timeout: 5))
@@ -2656,6 +2656,7 @@ final class NopeAppUITests: XCTestCase {
         app.buttons["Done"].tap()
         let close = app.buttons["Close"]
         XCTAssertTrue(close.appears(timeout: 5))
+        settle()  // the sheet's dismissal first, as in testCameraSheetsStayDarkInTheLightSetting
         close.tap()
         XCTAssertTrue(app.buttons["Last Photo"].appears(timeout: 5))
     }

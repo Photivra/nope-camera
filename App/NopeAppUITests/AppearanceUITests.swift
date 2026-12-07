@@ -184,6 +184,8 @@ extension NopeAppUITests {
         app.buttons["Done"].tap()
         let close = app.buttons["Close"]
         XCTAssertTrue(close.appears(timeout: 5))
+        // The sheet's dismissal first: a tap on the viewer during it found the sheet's leftovers.
+        settle()
         close.tap()
         XCTAssertTrue(app.buttons["Photo Format"].appears(timeout: 5))
 

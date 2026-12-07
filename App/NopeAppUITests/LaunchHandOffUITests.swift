@@ -241,6 +241,8 @@ extension NopeAppUITests {
 
         let ultraWide = app.buttons["Ultra Wide"]
         XCTAssertTrue(ultraWide.appears(timeout: 10))
+        // The return's transition first: a tap during it didn't change the lens.
+        settle()
         ultraWide.tap()
         XCTAssertTrue(ultraWide.waitForSelection(), "the lens didn't change")
         XCTAssertFalse(startIndicator(app).exists, "the indicator came back after a lens change")

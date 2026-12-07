@@ -2812,7 +2812,8 @@ controls that end on their own", are unchanged.
   after the call even when the element was there (R14's logs), and that second had hidden
   animations that were still running: a measurement or a tap that must wait for a transition to
   end now calls `settle()` or waits for the state it needs (the theme contrast measurements, Try
-  Again's height, Clear Text in the red search, the viewer opened after a return or a turn, Photo Details' Done).
+  Again's height, Clear Text in the red search, the viewer opened after a return or a turn, a lens tapped after
+  a return, Close tapped just after Photo Details' Done).
   A row's own identifier in `-NopeSimulatedSettingsRow` opens the page that row leads to, not
   the list (Fast Shutter's note test opens the list alone).
 - **The settle before an audit.** `settle()` waits until two pictures of the screen half a second

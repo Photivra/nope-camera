@@ -314,6 +314,7 @@ extension NopeAppUITests {
         app.buttons["Done"].tap()
         let close = app.buttons["Close"]
         XCTAssertTrue(close.appears(timeout: 5))
+        settle()  // the sheet's dismissal first, as in testCameraSheetsStayDarkInTheLightSetting
         close.tap()
         XCTAssertTrue(app.buttons["Last Photo"].appears(timeout: 5))
         app.buttons["Last Photo"].tap()
