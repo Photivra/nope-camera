@@ -347,7 +347,7 @@ enum QuickControls {
         let settings = context.settings
         return QuickControlItem(
             id: "night",
-            title: Text("Night Mode", bundle: .module, comment: "Switch and its Voice Control name: shows nope.'s screens in red on black for working in the dark. Keep \"nope.\" unchanged."),
+            title: Text("Night Mode", bundle: .module, comment: "Switch and its Voice Control name: shows the app's screens in red on black for working in the dark."),
             systemImage: "moon.fill",
             kind: .toggle(isOn: settings.isNightModeOn) { settings.setNightMode($0) })
     }

@@ -88,13 +88,13 @@ struct PrivacySettingsView: View {
             Text(
                 "Location access is off for nope., so photos can't include a location. To add one, allow location access in Settings.",
                 tableName: "Honesty", bundle: .module,
-                comment: "Shown under the Location switch when the person declined location access. Keep \"nope.\" unchanged. Must not claim more than the English.")
+                comment: "Shown under the Location switch when the person declined location access. Must not claim more than the English.")
                 .font(.footnote)
             if let openAppSettings {
                 Button {
                     openAppSettings()
                 } label: {
-                    Text("Open Settings", bundle: .module, comment: "Button that opens nope.'s page in the system Settings app, where camera or photo library access can be allowed. Keep \"nope.\" unchanged.")
+                    Text("Open Settings", bundle: .module, comment: "Button that opens the app's page in the system Settings app, where camera or photo library access can be allowed.")
                 }
                 // Primary text: the tinted text of a form button failed the contrast audit on
                 // the dark grouped background.
@@ -266,7 +266,7 @@ struct PrivacySettingsView: View {
         case .systemVersion: LocalizedStringResource("iOS Version", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: the operating system version. iOS is a product name; keep it unchanged.")
         case .makerNotes: LocalizedStringResource("Maker Notes", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: the camera maker's private notes in the file.")
         case .nameAndCopyright: LocalizedStringResource("Your Name and Copyright", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item.")
-        case .appNameAndVersion: LocalizedStringResource("App Name and Version", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: records that nope. made the file.")
+        case .appNameAndVersion: LocalizedStringResource("App Name and Version", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: records that the app made the file.")
         }
     }
 
@@ -282,7 +282,7 @@ struct PrivacySettingsView: View {
         case .timeZone: LocalizedStringResource("Off: the photo's local time can't be converted to other time zones.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the time zone costs.")
         case .cameraMakeAndModel: LocalizedStringResource("Off: the file doesn't name the device.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the camera model costs.")
         case .lensMakeAndModel: LocalizedStringResource("Off: the file doesn't name the lens.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the lens model costs.")
-        case .exactCameraModel: LocalizedStringResource("Off: some RAW editors can't choose their color profile for this camera and use the file's own color data instead. The DNG standard requires this item, so nope. writes a generic value instead.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the exact model costs. RAW and DNG are file format names. Keep \"nope.\" unchanged.")
+        case .exactCameraModel: LocalizedStringResource("Off: some RAW editors can't choose their color profile for this camera and use the file's own color data instead. The DNG standard requires this item, so Photivra Nope Camera writes a generic value instead.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the exact model costs. RAW and DNG are file format names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.")
         case .lensCorrections: LocalizedStringResource("Off: editors can't automatically correct this lens's distortion and vignetting. The RAW's pixels are never corrected either way.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off lens correction instructions costs.")
         case .exposureSettings: LocalizedStringResource("Shutter speed, ISO, aperture and focal length. Off: you can't see later how the photo was taken.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What the exposure settings are, and what turning them off costs.")
         case .systemVersion: LocalizedStringResource("Off: nothing visible changes.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off a metadata item costs: nothing the person can see.")

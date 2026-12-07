@@ -321,7 +321,7 @@ public struct CameraScreen<Viewfinder: View>: View {
                     Button {
                         openAppSettings()
                     } label: {
-                        Text("Open Settings", bundle: .module, comment: "Button that opens nope.'s page in the system Settings app, where camera or photo library access can be allowed. Keep \"nope.\" unchanged.")
+                        Text("Open Settings", bundle: .module, comment: "Button that opens the app's page in the system Settings app, where camera or photo library access can be allowed.")
                     }
                 }
             }
@@ -330,9 +330,9 @@ public struct CameraScreen<Viewfinder: View>: View {
                 title: Text("No Camera Available", bundle: .module, comment: "Title when the device has no usable camera."),
                 systemImage: "camera",
                 message: Text(
-                    "This device has no camera that nope. can use.",
+                    "This device has no camera that Photivra Nope Camera can use.",
                     bundle: .module,
-                    comment: "Explains that the device has no usable camera. Keep \"nope.\" unchanged: it is the app's name."
+                    comment: "Explains that the device has no usable camera. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name."
                 )
             )
         case .ready(let capabilities):

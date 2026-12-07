@@ -362,7 +362,7 @@ public struct SettingsScreen: View {
                 title: Text(SettingsText.focusOnFaces),
                 explanation: Text(
                     "Autofocus and auto exposure follow faces the camera finds.", bundle: .module,
-                    comment: "Explains the Focus on Faces switch. It decides only whether nope.'s autofocus and auto exposure follow faces; don't describe it as turning face detection off."))
+                    comment: "Explains the Focus on Faces switch. It decides only whether the app's autofocus and auto exposure follow faces; don't describe it as turning face detection off."))
             .settingsRow(.focusOnFaces)
             pageRow(
                 .shootingModes,
@@ -413,7 +413,7 @@ public struct SettingsScreen: View {
                 explanation: Text(
                     "Red on black, to keep your eyes used to the dark. Night Mode doesn't change the screen's brightness.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Explains the Night Mode switch. Night Mode is the name of nope.'s switch; use its translation. Must not claim more than the English: Keep Screen On and interval shooting may dim the screen, Night Mode doesn't. Draft wording for the Honesty review."))
+                    comment: "Explains the Night Mode switch. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English: Keep Screen On and interval shooting may dim the screen, Night Mode doesn't. Draft wording for the Honesty review."))
             .settingsRow(.nightMode)
             if availability.offersAstro {
                 ExplainedToggle(
@@ -423,7 +423,7 @@ public struct SettingsScreen: View {
                     explanation: Text(
                         "When Astro turns Night Mode on, it stays on after you leave Astro instead of turning off again.",
                         bundle: .module,
-                        comment: "Explains the Keep Night Mode After Astro switch. Astro is the night sky drive mode; Night Mode is the name of nope.'s switch. Use their translations."))
+                        comment: "Explains the Keep Night Mode After Astro switch. Astro is the night sky drive mode; Night Mode is the name of the app's switch. Use their translations."))
                 .settingsRow(.keepNightModeAfterAstro)
             }
             ExplainedToggle(
@@ -432,7 +432,7 @@ public struct SettingsScreen: View {
                 explanation: Text(
                     "In Night Mode, shows the live picture in red too. Only the screen changes; photos keep their colors.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Explains the Red Viewfinder switch, which is always shown and applies while Night Mode is on. Night Mode is the name of nope.'s switch; use its translation. Must not claim more than the English."))
+                    comment: "Explains the Red Viewfinder switch, which is always shown and applies while Night Mode is on. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English."))
             .settingsRow(.redViewfinder)
             if availability.offersKeepScreenOn {
                 ExplainedToggle(
@@ -450,9 +450,9 @@ public struct SettingsScreen: View {
                     isOn: Binding(get: { settings.showsLiveActivity }, set: { settings.setShowsLiveActivity($0) }),
                     title: Text(SettingsText.liveActivity),
                     explanation: Text(
-                        "Shows a series' progress on the Lock Screen and in the Dynamic Island when you leave nope. Counts only; nope. sends nothing.",
+                        "Shows a series' progress on the Lock Screen and in the Dynamic Island when you leave Photivra Nope Camera. Counts only; the app sends nothing.",
                         tableName: "Honesty", bundle: .module,
-                        comment: "Explains the Live Activity switch. Privacy wording: the Live Activity shows only counts and status, and nothing is sent. Keep \"nope.\" unchanged. Lock Screen and Dynamic Island are names of iOS features: use their names in the language's iOS. Must not claim more than the English."))
+                        comment: "Explains the Live Activity switch. Privacy wording: the Live Activity shows only counts and status, and nothing is sent. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Lock Screen and Dynamic Island are names of iOS features: use their names in the language's iOS. Must not claim more than the English."))
                 .settingsRow(.liveActivity)
             }
         } header: {

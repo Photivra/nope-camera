@@ -31,8 +31,11 @@ COPY = [
     "docs/store/privacy-policy-draft.md", "docs/store/accessibility-label.md", "docs/store/README.md",
     "docs/design/tokens.md", "store/metadata/en-US", "store/accessibility-status.json",
     "Config/Base.xcconfig", "CHANGELOG.md", "README.md", "NOTICE",
-    "manual", "scripts/manual_tool.py", "scripts/site_manual.py",
+    "manual", "scripts/manual_tool.py", "scripts/site_manual.py", "llms.txt",
 ]
+# Mirrored files that cases edit: copied into the test tree as real files.
+EDITED_APP_FILES = ["Sources/NopeUI/AccessibilitySettingsView.swift", "Sources/NopeUI/AboutScreen.swift",
+                    "Sources/NopeUI/Resources/Honesty.xcstrings"]
 # Read-only inputs of the manual (String Catalogs, identifiers, test names): mirrored into the test
 # tree as real folders of symbolic links, which is quick; `edit` refuses to write through a link.
 MIRROR = ["Sources", "App", "Tests"]
@@ -72,9 +75,9 @@ def make_tree(base):
             target = tree / source.relative_to(ROOT)
             target.parent.mkdir(parents=True, exist_ok=True)
             target.symlink_to(source)
-    accessibility = tree / "Sources/NopeUI/AccessibilitySettingsView.swift"
-    accessibility.unlink()
-    shutil.copy(ROOT / "Sources/NopeUI/AccessibilitySettingsView.swift", accessibility)
+    for item in EDITED_APP_FILES:
+        (tree / item).unlink()
+        shutil.copy(ROOT / item, tree / item)
     for item in COPY:
         source, target = ROOT / item, tree / item
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -155,10 +158,13 @@ def add_picture(tree, shot="camera-format-status", site_images=True):
     images = tree / "Sources/NopeUI/Resources/Manual/images"
     images.mkdir(parents=True, exist_ok=True)
     (images / f"{shot}.heic").write_bytes(app_copy)
-    manifest = {"appVersion": "1.0.0", "shots": {shot: {
+    # Added to the repository's own records, which list the pictures already captured.
+    manifest_path = tree / "manual/shots/manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {"appVersion": "1.0.0", "shots": {}}
+    manifest["shots"][shot] = {
         "png": hashlib.sha256(capture).hexdigest(), "heic": hashlib.sha256(app_copy).hexdigest(),
-        "crop": {"x": 0, "y": 120, "width": 1206, "height": 180}}}}
-    (tree / "manual/shots/manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        "crop": {"x": 0, "y": 120, "width": 1206, "height": 180}}
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
     if not site_images:
         return
     folder = tree / "site/assets/help"
@@ -168,8 +174,10 @@ def add_picture(tree, shot="camera-format-status", site_images=True):
         name = f"{shot}-{width}.{kind}"
         (folder / name).write_bytes(data)
         files[name] = {"type": kind, "width": width, "sha256": hashlib.sha256(data).hexdigest()}
-    record = {"shots": {shot: {"source": hashlib.sha256(capture).hexdigest(), "width": 402, "height": 60, "files": files}}}
-    (folder / "manifest.json").write_text(json.dumps(record), encoding="utf-8")
+    record_path = folder / "manifest.json"
+    record = json.loads(record_path.read_text(encoding="utf-8")) if record_path.exists() else {"shots": {}}
+    record["shots"][shot] = {"source": hashlib.sha256(capture).hexdigest(), "width": 402, "height": 60, "files": files}
+    record_path.write_text(json.dumps(record), encoding="utf-8")
 
 
 def edit(tree, path, old, new, count=1):
@@ -329,6 +337,7 @@ def page_cases(tree, good):
         expect("css import", check(tree, out), False, "@import")
     expect("preview build without --preview", check(tree, good, preview=False), False, "--preview build")
     help_cases(tree, good)
+    home_cases(tree, good)
 
 
 def help_cases(tree, good):
@@ -401,6 +410,104 @@ def help_cases(tree, good):
     expect("help: a topic's first view", result, False, "first view")
     expect("help: a picture's budget", result, False, "over 46080")
 
+# The home page's checks (scripts/site_checks.py, "home"; docs/design/marketing-1.1.md, 7.5).
+HOME_CASES = [
+    ("home: short description", "support/index.html", '<meta name="description" content="How to get help with Photivra Nope Camera, report a problem, and check which devices it runs on.">',
+     '<meta name="description" content="Support.">', "70 to 160"),
+    ("home: same description", "support/index.html", '<meta name="description" content="How to get help with Photivra Nope Camera, report a problem, and check which devices it runs on.">',
+     '<meta name="description" content="Photivra Nope Camera saves single-frame Bayer RAW (DNG), never ProRAW or merged frames. No network connections. Optional signing. Free and open source.">', "the same meta description"),
+    ("home: og:title", "support/index.html", '<meta property="og:title" content="Support · Photivra Nope Camera">', '<meta property="og:title" content="Support">',
+     "og:title and og:description must equal"),
+    ("home: skipped heading", "index.html", '<h3 class="mt-8 mb-2 font-semibold text-h3 tracking-[-0.01em]" id="h-no-ai">No AI Image Processing</h3>',
+     '<h4 id="h-no-ai">No AI Image Processing</h4>', "a heading level is skipped"),
+    ("home: unnamed section", "index.html", 'aria-labelledby="h-raw"', 'aria-labelledby="h-none"', "a section not named by a heading"),
+    ("home: image without alternative text", "index.html", "</main>", '<img src="/favicon.ico" width="1" height="1"></main>', "without alternative text"),
+    ("home: picture without WebP", "index.html", "</main>", '<picture><img src="/favicon.ico" alt="x" width="1" height="1" fetchpriority="high"></picture></main>', "a WebP source"),
+    ("home: two eager pictures", "index.html", "</main>",
+     ('<picture><source type="image/webp" srcset="/favicon.ico 1w" sizes="1px"><img src="/a.png" sizes="1px" alt="x" width="1" height="1" fetchpriority="high"></picture>' * 2) + "</main>",
+     "2 eager pictures"),
+    ("home: eager picture priority", "index.html", "</main>",
+     '<picture><source type="image/webp" srcset="/favicon.ico 1w" sizes="1px"><img src="/a.png" sizes="1px" alt="x" width="1" height="1"></picture></main>', "fetchpriority"),
+    ("home: statement not in the listing", "index.html", "<li class=\"mb-2.5\">No AI image processing in your RAW photos.</li>",
+     "<li class=\"mb-2.5\">No AI image processing in your RAW photos, ever.</li>", "isn't a bullet of description.txt"),
+    ("home: section id", "index.html", 'id="raw" ', 'id="raw-photos" ', "no section #raw"),
+    ("home: figure caption", "index.html", "</main>", "<figure><figcaption>A caption of its own</figcaption></figure></main>", "isn't a caption of"),
+    ("home: softwareVersion", "index.html", '"softwareVersion":"', '"softwareVersion":"9.', "softwareVersion isn't the app's version"),
+    ("home: featureList", "index.html", '"isAccessibleForFree"', '"featureList":"x","isAccessibleForFree"', "featureList"),
+    ("home: screenshot not on the page", "index.html", '"isAccessibleForFree"', '"screenshot":[{"url":"https://nope.photivra.com/x.png","caption":"y"}],"isAccessibleForFree"',
+     "isn't a picture on the page"),
+    ("home: two badges", "support/index.html", "</main>", '<img src="/assets/app-store-badge.1.svg" alt="x" width="1" height="1">' * 2 + "</main>", "badges; at most one"),
+    ("home: No AI without its scope", "support/index.html", "</main>", "<p>No AI. Ever.</p></main>", "without its scope"),
+    ("home: No AI image processing without its scope", "support/index.html", "</main>", "<p>No AI image processing.</p></main>", "without its scope"),
+]
+
+
+def home_cases(tree, good):
+    for name, file, old, new, needle in HOME_CASES:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = pathlib.Path(tmp) / "site"
+            shutil.copytree(good, out)
+            target = out / file
+            text = target.read_text(encoding="utf-8")
+            if old not in text:
+                failures.append(f"{name}: test setup, {old!r} not in {file}")
+                continue
+            target.write_text(text.replace(old, new, 1), encoding="utf-8")
+            expect(name, check(tree, out), False, needle)
+    # Scoped forms pass.
+    for name, sentence in (("home: No AI scoped to RAW photos", "No AI image processing in your RAW photos."),
+                           ("home: No AI the app adds", "No AI Image Processing. Photivra Nope Camera adds no AI image processing.")):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = pathlib.Path(tmp) / "site"
+            shutil.copytree(good, out)
+            target = out / "support/index.html"
+            target.write_text(target.read_text(encoding="utf-8").replace("</main>", f"<p>{sentence}</p></main>", 1), encoding="utf-8")
+            expect(name, check(tree, out), True)
+    with tempfile.TemporaryDirectory() as tmp:
+        out = pathlib.Path(tmp) / "site"
+        shutil.copytree(good, out)
+        for social in (out / "assets").glob("social.*.png"):
+            social.write_bytes(png(1200, 600))
+        expect("home: social image size", check(tree, out), False, "1200 x 630")
+    page = (good / "index.html").read_text(encoding="utf-8")
+    global passed
+    if '<span lang="en-fonipa">/foʊˈtɪvɹə/</span>' in page and '<span lang="en-fonipa">' in (good / "support/index.html").read_text(encoding="utf-8"):
+        passed += 1
+    else:
+        failures.append("home: the pronunciation's IPA isn't marked lang=en-fonipa on the home and support pages")
+    with tempfile.TemporaryDirectory() as tmp:
+        out = pathlib.Path(tmp) / "site"
+        shutil.copytree(good, out)
+        target = out / "support/index.html"
+        target.write_text(target.read_text(encoding="utf-8").replace("</main>", "<p>ʊ</p></main>", 1), encoding="utf-8")
+        expect("home: IPA outside lang=en-fonipa", check(tree, out), False, "outside the font subset")
+    original = (tree / "llms.txt").read_text(encoding="utf-8")
+    (tree / "llms.txt").write_text(original.replace("https://nope.photivra.com", "https://example.invalid"), encoding="utf-8")
+    expect("home: the repository's llms.txt without the site's address", check(tree, good), False, "doesn't hold the site's address")
+    (tree / "llms.txt").write_text(original, encoding="utf-8")
+
+
+def add_home_figure(tree, caption="Unprocessed RAW. One frame.", captions_hold=True):
+    """A store capture, its caption in the store's captions file, and the site's copies of it as
+    site/assets/home/manifest.json records them (figure 2, the RAW section)."""
+    capture = png(1320, 2868)
+    shots = tree / "store/screenshots/en-US/IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE"
+    shots.mkdir(parents=True, exist_ok=True)
+    (shots / "02-raw.png").write_bytes(capture)
+    (tree / "store/screenshots/captions").mkdir(parents=True, exist_ok=True)
+    (tree / "store/screenshots/captions/en-US.json").write_text(
+        json.dumps({"02": {"caption": caption if captions_hold else "Something else."}}), encoding="utf-8")
+    folder = tree / "site/assets/home"
+    folder.mkdir(parents=True, exist_ok=True)
+    files = {}
+    for width, kind, data in ((240, "webp", b"RIFF-240"), (480, "webp", b"RIFF-480"), (240, "png", png(240, 520)), (480, "png", png(480, 1040))):
+        name = f"02-raw-{width}.{kind}"
+        (folder / name).write_bytes(data)
+        files[name] = {"type": kind, "width": width, "sha256": hashlib.sha256(data).hexdigest()}
+    manifest = {"figures": {"2": {"source": "store/screenshots/en-US/IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE/02-raw.png",
+                                  "caption": caption, "alt": "The camera. The status line reads RAW.", "width": 240, "height": 520, "files": files}}}
+    (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
 
 def build_cases(base):
     def fresh(name):
@@ -434,7 +541,29 @@ def build_cases(base):
         ("empty claims", "site/content/support.json", "\"h1\": {\"md\": \"Support\", \"claims\": [\"none\"]}", "\"h1\": {\"md\": \"Support\", \"claims\": []}", "or an empty one"),
         ("none with claims", "site/content/support.json", "\"h1\": {\"md\": \"Support\", \"claims\": [\"none\"]}", "\"h1\": {\"md\": \"Support\", \"claims\": [\"none\", \"C1\"]}", "names \"none\" with"),
         ("unknown claim", "site/content/support.json", "\"h1\": {\"md\": \"Support\", \"claims\": [\"none\"]}", "\"h1\": {\"md\": \"Support\", \"claims\": [\"C99\"]}", "unknown claims"),
-        ("new listing group", "store/metadata/en-US/description.txt", "FOR EVERYONE", "FOR ALL", "no sentence-case name"),
+        ("new listing group", "store/metadata/en-US/description.txt", "FOR EVERYONE", "FOR ALL", "has no section in site/content/home.json"),
+        # The home page's sources (docs/design/marketing-1.1.md, 7.5; plan 3.55, 3.57, 3.73).
+        ("pronunciation in the description", "store/metadata/en-US/description.txt", "Photivra (foh-TIV-ruh,", "Photivra (foh-TEEV-ruh,",
+         "isn't the site's pronunciation"),
+        ("pronunciation on About", "Sources/NopeUI/AboutScreen.swift", '"Photivra (foh-TIV-ruh,', '"Photivra (foh-TEEV-ruh,',
+         "the About screen's pronunciation line"),
+        ("home: long title", "site/content/support.json", '"md": "Support · Photivra Nope Camera"',
+         '"md": "Support · Photivra Nope Camera · get help, report a problem, devices"', "at most 60"),
+        ("pronunciation without IPA", "site/content/common.json", ", /foʊˈtɪvɹə/)", ")", "has no /IPA/ part"),
+        ("Honesty entry on the site", "site/content/home.json", "no generated pixels.", "no generated images.", "isn't a string of"),
+        ("Honesty heading on the site", "site/content/home.json", '"md": "No AI Image Processing"', '"md": "No AI Processing"', "noAiHeading isn't a string of"),
+        ("App Store totals in the policy", "docs/store/privacy-policy-draft.md", "was viewed in the store and downloaded.",
+         "was viewed in the store.", "the privacy policy doesn't say"),
+        ("tagline without its sentence", "site/content/home.json",
+         '"**Processing? Nope.** One frame of sensor data, with as little processing as the camera allows."', '"**Processing? Nope.**"',
+         "needs its sentence after it"),
+        ("claim not recorded", "site/content/home.json", '"md": "One frame. Bayer DNG. Nothing merged.", "claims": ["C1"]',
+         '"md": "One frame. Bayer DNG. Nothing merged.", "claims": ["C14"]', "unknown claims"),
+        ("no section for a group", "site/content/home.json", '"ON IPHONE, IPAD AND APPLE WATCH"', '"ON IPHONE"', "has no section in"),
+        ("set-apart statement missing", "site/content/home.json", '"starts": "Check it yourself"', '"starts": "Check it later"',
+         "no statement starts with"),
+        ("No AI unscoped in the listing", "store/metadata/en-US/description.txt", "• No AI image processing in your RAW photos.",
+         "• No AI image processing.", "without its scope"),
         ("README devices", "README.md", "iPhone 11 and later", "iPhone 12 and later", "relies on README.md"),
         ("app string", "site/content/accessibility.json", "take a photo.\", \"claims\": [\"C11\"]", "take a picture.\", \"claims\": [\"C11\"]", "isn't a string of"),
         ("app heading", "site/content/accessibility.json", "\"appHeading\": \"Feedback\"", "\"appHeading\": \"Responses\"", "isn't a string of"),
@@ -511,8 +640,26 @@ def build_cases(base):
     markdown = (out / "help/shoot-raw/index.md").read_text() if (out / "help/shoot-raw/index.md").exists() else ""
     if "![The top of the camera. The status line reads RAW.](https://nope.photivra.com/assets/help/camera-format-status-804." not in markdown:
         failures.append("help: a captured picture is not in the topic's Markdown")
-    edit(tree, "site/assets/help/manifest.json", '"source": "', '"source": "0')
+    edit(tree, "site/assets/help/manifest.json", '"camera-format-status": {"source": "', '"camera-format-status": {"source": "0')
     expect("help: site images from another capture", build(tree, out), False, "made from another capture")
+
+    # The home page's pictures: none until the store set is made; a figure needs a store capture and
+    # a store caption, and its picture (the page's first, so eager) is WebP and PNG, in the structured data with its caption.
+    tree, out = fresh("home-figure")
+    add_home_figure(tree)
+    expect("home: a figure builds", build(tree, out), True)
+    expect("home: a figure passes the checks", check(tree, out), True)
+    page = (out / "index.html").read_text() if (out / "index.html").exists() else ""
+    if '<figcaption class="mt-2 text-small text-muted">Unprocessed RAW. One frame.</figcaption>' not in page or 'fetchpriority="high"' not in page \
+            or '"screenshot":[{"@type":"ImageObject"' not in page or '<source type="image/webp"' not in page:
+        failures.append("home: a figure: no <picture> with WebP, eager as the first, with its caption and its structured data")
+    tree, out = fresh("home-figure-caption")
+    add_home_figure(tree, captions_hold=False)
+    expect("home: a figure whose caption isn't the store's", build(tree, out), False, "isn't a caption of")
+    tree, out = fresh("home-figure-file")
+    add_home_figure(tree)
+    (tree / "site/assets/home/02-raw-240.webp").write_bytes(b"other")
+    expect("home: a figure file the manifest doesn't record", build(tree, out), False, "isn't the file manifest.json records")
 
     tree, out = fresh("available")
     edit(tree, "site/site.json", "\"appStoreId\": null,\n  \"available\": false", "\"appStoreId\": \"6838151647\",\n  \"available\": true")

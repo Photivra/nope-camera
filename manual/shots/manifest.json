@@ -33,6 +33,17 @@
       },
       "quality": 70
     },
+    "watch-ready": {
+      "png": "1eb33c82af6287b84543637b7d7e7b9aad292312457e667204c128026a2dc1fd",
+      "heic": "800d3630b4d10674a084a74085f5602ae28d937e0003fbbce31e89199692b1ca",
+      "crop": {
+        "x": 0,
+        "y": 0,
+        "width": 416,
+        "height": 496
+      },
+      "quality": 70
+    },
     "watch-status-unavailable": {
       "png": "25be213ea11e45036b77bf6ec8646e81e511c2ad8abea239e2c5eaa0e9d1c714",
       "heic": "5f65e10fe3177269254206754bf3678b035779b5366d3439b045553481441807",

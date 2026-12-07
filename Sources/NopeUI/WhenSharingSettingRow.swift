@@ -12,23 +12,23 @@ enum WhenSharingText {
         case .asSaved:
             Text(
                 "As Saved", bundle: .module,
-                comment: "When Sharing choice and the row's value: Share… in nope. shares the file as it was saved, with every detail and its signature (issue #132). The default. Draft wording for the string review.")
+                comment: "When Sharing choice and the row's value: Share… in the app shares the file as it was saved, with every detail and its signature (issue #132). The default. Draft wording for the string review.")
         case .withoutOptionalDetails:
             Text(
                 "Without Optional Details", bundle: .module,
-                comment: "When Sharing choice and the row's value: Share… in nope. shares a copy with the optional details removed (issue #132). \"Optional details\" are the details people choose on the Details in Each Photo page; use the same words. Draft wording for the string review.")
+                comment: "When Sharing choice and the row's value: Share… in the app shares a copy with the optional details removed (issue #132). \"Optional details\" are the details people choose on the Details in Each Photo page; use the same words. Draft wording for the string review.")
         case .askEachTime:
             Text(
                 "Ask Each Time", bundle: .module,
-                comment: "When Sharing choice and the row's value: Share… in nope. asks each time whether to share the file as saved or a copy without optional details (issue #132). Draft wording for the string review.")
+                comment: "When Sharing choice and the row's value: Share… in the app asks each time whether to share the file as saved or a copy without optional details (issue #132). Draft wording for the string review.")
         }
     }
 
     /// The footer of the page (string 103): what each choice shares, and its limits.
     static let footer = Text(
-        "As Saved shares the file as it is, with every detail in it and its signature. Without Optional Details shares a copy with those details removed. The copy has no date and no signature, so it suits publishing, not a record. Every camera sensor also leaves a faint, unique noise pattern in the picture. With enough of your photos, forensic tools can match them to the same camera. No app can fully remove it. This applies to Share in nope., not to sharing from the Photos app.",
+        "As Saved shares the file as it is, with every detail in it and its signature. Without Optional Details shares a copy with those details removed. The copy has no date and no signature, so it suits publishing, not a record. Every camera sensor also leaves a faint, unique noise pattern in the picture. With enough of your photos, forensic tools can match them to the same camera. No app can fully remove it. This applies to Share in Photivra Nope Camera, not to sharing from the Photos app.",
         tableName: "Honesty", bundle: .module,
-        comment: "Footer of the When Sharing page (issue #132, string 103). As Saved and Without Optional Details are the names of the choices; use their translations. The sensor sentences are the Honesty screen's wording of the same claim; translate them the same way. Share is the name of nope.'s button. Keep \"nope.\" unchanged. Must not claim more than the English: the copy has no date and no signature; the sensor pattern can't be removed by any app; the setting doesn't change sharing from the Photos app. Draft for the Honesty review.")
+        comment: "Footer of the When Sharing page (issue #132, string 103). As Saved and Without Optional Details are the names of the choices; use their translations. The sensor sentences are the Honesty screen's wording of the same claim; translate them the same way. Share is the name of the app's button. Must not claim more than the English: the copy has no date and no signature; the sensor pattern can't be removed by any app; the setting doesn't change sharing from the Photos app. Draft for the Honesty review.")
 }
 
 /// The When Sharing page: the three choices and the footer (docs/design/release-1.1.md, 7.2;

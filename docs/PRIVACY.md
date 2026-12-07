@@ -35,9 +35,9 @@ for any user-facing claim comes from
   default (`SaveSettings`, issue #80); HEIF and JPEG copies are added in Settings › Formats, and
   settings a person saved before keep their formats. A lens without RAW saves its labeled
   processed fallback (see "Processing"). If a
-  file fails the check, nothing is saved and the screen says "Not saved: nope. couldn't confirm
-  that the photo holds only the details you chose." Files aren't written to disk, with one
-  exception PhotoKit requires: the processed copy paired with a RAW is added to Photos from a
+  file fails the check, nothing is saved and the screen says "Not saved: Photivra Nope Camera
+  couldn't confirm that the photo holds only the details you chose." Files aren't written to disk,
+  with one exception PhotoKit requires: the processed copy paired with a RAW is added to Photos from a
   file, written under a random name in the app's temporary directory, moved into Photos, and
   deleted as soon as the save ends if anything is left (`docs/TESTING.md`, "RAW pairs not saved
   (PhotoKit error 3300)"). That file is protected until the device is first unlocked after it
@@ -182,6 +182,27 @@ for any user-facing claim comes from
   `-NopeTagCheckRun`; it isn't compiled into Release builds. The `-NopeCameraProbe` diagnostic
   also saves one live video frame as a JPEG, to check exposure (see [`TESTING.md`](TESTING.md),
   "Black frames").
+- **What the app leaves (Honesty, What the App Leaves on This iPhone; claim 38 in
+  [`research/privacy-claims.md`](research/privacy-claims.md)):** the settings. The app adds
+  nothing about photos to system search (no Core Spotlight item, no indexed entity) or to the
+  clipboard, and removes its temporary files after each save and share. The container scan
+  (`SECURITY_AUDIT.md`, check 11) confirms the files; system search and the clipboard are checked
+  by hand on a device.
+- **Sharing (Honesty, Sharing from the App; claim 36):** Share sends the file as saved, or a copy
+  without optional details, as chosen in When Sharing. The receiving app may rename the file or
+  add its own details.
+- **The Lock Screen camera's settings (Honesty; claim 37):** the extension uses a copy of the
+  settings that the app sends after each change (see "Settings shared with the extensions"), and
+  Settings says so when the app knows a copy has not arrived.
+- **No AI image processing (Honesty, No AI Image Processing; claim 34):** the app links no
+  machine-learning framework and holds no model; `scripts/check-no-ai.sh` fails a pull request
+  that adds one. A HEIF or JPEG copy is developed from the same single frame as its RAW
+  (claim 35, `Tests/NopeCoreTests/CopyDevelopmentTests.swift`). On a lens without Bayer RAW the
+  phone processes the photo first (see "Processing").
+- **The preview inside a RAW file (Honesty, A Preview Inside RAW Files; claim 39):** each DNG
+  holds a small preview made from the same RAW data, so file browsers can show a thumbnail. The
+  preview is processed, carries no metadata of its own, and a signature covers it with the rest
+  of the file.
 
 ## Settings shared with the extensions
 
@@ -228,8 +249,8 @@ drive and astro values, saved when the person taps Save Current Settings.
 - **Where:** in the same on-device store as the settings (the App Group's `UserDefaults`, key
   `NopePresets.saved`). Presets are not part of the copy handed to the Lock Screen camera, and
   the app never syncs or sends them; device backups (iCloud Backup or a computer) include them as
-  they include the settings. The app's wording: "nope. doesn't sync or send presets. Your device
-  backups include them, like other app settings."
+  they include the settings. The app's wording: "Photivra Nope Camera doesn't sync or send presets.
+  Your device backups include them, like other app settings."
 - **Typing a name.** The preset's name is typed with the system keyboard. A third-party keyboard
   or dictation the person uses handles that text under its own rules; the app can't change that.
 - **Permissions are never bypassed.** Applying a preset that has Location on asks for location

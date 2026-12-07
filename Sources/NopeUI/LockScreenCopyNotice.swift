@@ -22,7 +22,7 @@ enum LockScreenCopyText {
     static let noUsableCopy = LocalizedStringResource(
         "The Lock Screen camera hasn't received your settings. It is using its first-launch settings.", table: "Honesty",
         bundle: SettingsText.bundle,
-        comment: "Notice at the top of Settings while the Lock Screen camera has no copy of the settings it can use (it never received one, or the copy is damaged), so it uses the settings nope. has on a new install (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.")
+        comment: "Notice at the top of Settings while the Lock Screen camera has no copy of the settings it can use (it never received one, or the copy is damaged), so it uses the settings the app has on a new install (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.")
 
     /// String 112: a copy over the system's limit.
     static let tooLarge = LocalizedStringResource(
@@ -35,7 +35,7 @@ enum LockScreenCopyText {
     static let tooLargeNoUsableCopy = LocalizedStringResource(
         "The Lock Screen camera can't receive these settings: together they are too large for iOS to pass on. It is using its first-launch settings.",
         table: "Honesty", bundle: SettingsText.bundle,
-        comment: "Notice at the top of Settings when the copy of the settings is over the size iOS passes to the Lock Screen camera, so nothing was sent, and the Lock Screen camera has no copy it can use, so it uses the settings nope. has on a new install (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.")
+        comment: "Notice at the top of Settings when the copy of the settings is over the size iOS passes to the Lock Screen camera, so nothing was sent, and the Lock Screen camera has no copy it can use, so it uses the settings the app has on a new install (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.")
 
     /// The notice's VoiceOver label: the warning first, then the sentence (design, 9.4).
     ///

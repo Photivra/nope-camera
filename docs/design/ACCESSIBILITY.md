@@ -184,7 +184,7 @@ Opening moves focus to the title. Done or the two-finger scrub closes the sheet 
 | 1 | Title | "What's in This Photo" | Heading |
 | 2 | Done | "Done" | Button |
 | 3 | Photo picker, for a bracket only | "Photo, Photo 2 of 3" | The system picker |
-| 4 | Summary | One element, read top to bottom: "RAW (DNG) and HEIF. 1×, 2:41 PM. 4032 × 3024 pixels, 26.9 MB. RAW: one frame of sensor data, and a HEIF copy developed by nope. Saved and signed. 7 optional details in the files. Location is in the files." | Static text. The symbols are hidden; the words carry the state |
+| 4 | Summary | One element, read top to bottom: "RAW (DNG) and HEIF. 1×, 2:41 PM. 4032 × 3024 pixels, 26.9 MB. RAW: one frame of sensor data, and a HEIF copy developed by Photivra Nope Camera Saved and signed. 7 optional details in the files. Location is in the files." | Static text. The symbols are hidden; the words carry the state |
 | 5 | Each group header | "Exposure", "Lens and Camera", "RAW Sensor Data", "Files", "Processing", "Details in This Photo", "Content Credentials", "Every Tag" | Heading |
 | 6 | A value row | Title, then value, then the note: "Shutter, 1/125 s"; "Shutter, 1/125 s, Not in the files"; "Size, 4032 × 3024 pixels, 12 megapixels" | One element for each row |
 | 7 | A disclosure row | "More Exposure Details, collapsed"; "Left Out, 5, collapsed"; "In the Files, 7, expanded" | Button; the system's Collapsed and Expanded. Its rows follow it directly when open |

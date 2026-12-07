@@ -69,7 +69,7 @@ enum PhotoViewerFacts {
         guard count > 1 else { return nil }
         return String(
             localized: "\(number) of \(count)", bundle: .module,
-            comment: "Caption in the Last Photo viewer: the position of the photo shown among the photos taken since nope. opened, such as 3 of 5. Shown only when there is more than one photo.")
+            comment: "Caption in the Last Photo viewer: the position of the photo shown among the photos taken since the app opened, such as 3 of 5. Shown only when there is more than one photo.")
     }
 
     /// The lens's visible label, as the lens row shows it: "1×", or its name when it has no
@@ -168,7 +168,7 @@ enum PhotoViewerFacts {
             return String(
                 localized: "Viewer: photo position", defaultValue: "Photo \(position.number) of \(position.count)",
                 bundle: .module,
-                comment: "VoiceOver label of the photo in the Last Photo viewer when there are several: its position among the photos taken since nope. opened, such as Photo 3 of 5.")
+                comment: "VoiceOver label of the photo in the Last Photo viewer when there are several: its position among the photos taken since the app opened, such as Photo 3 of 5.")
         }
         return String(
             localized: "Viewer: photo", defaultValue: "Photo", bundle: .module,
@@ -547,9 +547,9 @@ enum PhotoViewerText {
     /// Photos."
     static var previewNotKeptSentence: String {
         String(
-            localized: "nope. keeps previews in memory only and has released this one. The photo is saved in Photos.",
+            localized: "Photivra Nope Camera keeps previews in memory only and has released this one. The photo is saved in Photos.",
             table: "Honesty", bundle: .module,
-            comment: "Sentence under Preview Not Kept in the Last Photo viewer. Photos is the system photo library app. Keep \"nope.\" unchanged, lowercase with its period. Honesty wording: must not claim more than the English. Draft for the Honesty review.")
+            comment: "Sentence under Preview Not Kept in the Last Photo viewer. Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: must not claim more than the English. Draft for the Honesty review.")
     }
 
     /// "No Preview", the title in the Lock Screen camera's viewer, which makes no previews, and
@@ -557,23 +557,23 @@ enum PhotoViewerText {
     static var noPreviewTitle: String {
         String(
             localized: "No Preview", table: "Honesty", bundle: .module,
-            comment: "Title in the Last Photo viewer when the photo shown has no preview, so only its small thumbnail is shown: in the camera opened from the Lock Screen, which makes no previews, or when nope. couldn't make one. Honesty wording: must not claim more than the English. Draft for the Honesty review.")
+            comment: "Title in the Last Photo viewer when the photo shown has no preview, so only its small thumbnail is shown: in the camera opened from the Lock Screen, which makes no previews, or when the app couldn't make one. Honesty wording: must not claim more than the English. Draft for the Honesty review.")
     }
 
-    /// "nope. couldn't make a preview of this photo. The photo is saved in Photos."
+    /// "Photivra Nope Camera couldn't make a preview of this photo. The photo is saved in Photos."
     static var previewNotMadeSentence: String {
         String(
-            localized: "nope. couldn't make a preview of this photo. The photo is saved in Photos.",
+            localized: "Photivra Nope Camera couldn't make a preview of this photo. The photo is saved in Photos.",
             table: "Honesty", bundle: .module,
-            comment: "Sentence under No Preview in the Last Photo viewer when nope. couldn't make a screen-size preview of the saved photo (the file couldn't be read for one), so only its small thumbnail is shown. Photos is the system photo library app. Keep \"nope.\" unchanged, lowercase with its period. Honesty wording: must not claim more than the English. Draft for the Honesty review.")
+            comment: "Sentence under No Preview in the Last Photo viewer when the app couldn't make a screen-size preview of the saved photo (the file couldn't be read for one), so only its small thumbnail is shown. Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: must not claim more than the English. Draft for the Honesty review.")
     }
 
-    /// "On the Lock Screen, nope. doesn't make previews. The photo is saved in Photos."
+    /// "On the Lock Screen, Photivra Nope Camera doesn't make previews. The photo is saved in Photos."
     static var lockScreenNoPreviewSentence: String {
         String(
-            localized: "On the Lock Screen, nope. doesn't make previews. The photo is saved in Photos.",
+            localized: "On the Lock Screen, Photivra Nope Camera doesn't make previews. The photo is saved in Photos.",
             table: "Honesty", bundle: .module,
-            comment: "Sentence under No Preview in the Last Photo viewer of the camera opened from the Lock Screen, which makes no previews. Lock Screen is the system's name for it; Photos is the system photo library app. Keep \"nope.\" unchanged, lowercase with its period. Honesty wording: must not claim more than the English. Draft for the Honesty review.")
+            comment: "Sentence under No Preview in the Last Photo viewer of the camera opened from the Lock Screen, which makes no previews. Lock Screen is the system's name for it; Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: must not claim more than the English. Draft for the Honesty review.")
     }
 
     /// The title for a photo without a preview: ``previewNotKeptTitle`` where previews are made
@@ -626,7 +626,7 @@ enum PhotoViewerText {
 
     /// "Photo Details".
     static var photoDetails: Text {
-        Text("Photo Details", bundle: .module, comment: "Button and VoiceOver action on the last-photo thumbnail: shows the facts read back from the photo nope. just saved. Keep nope. unchanged if it appears.")
+        Text("Photo Details", bundle: .module, comment: "Button and VoiceOver action on the last-photo thumbnail: shows the facts read back from the photo the app just saved.")
     }
 
     /// "Open in Photos".

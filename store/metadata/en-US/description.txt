@@ -1,23 +1,32 @@
-Photivra Nope Camera takes photos with as little processing as the camera allows, can cryptographically sign each one, and keeps nothing that tracks you. Open it and shoot: there's nothing to set up.
+Photivra Nope Camera saves unprocessed RAW by default, wherever the lens allows it: one frame of sensor data per photo, never ProRAW and never merged frames. It makes no network connections, and it can cryptographically sign each photo. Open it and shoot: there's nothing to set up.
+Photivra (foh-TIV-ruh, /foʊˈtɪvɹə/)
 
-AS LITTLE PROCESSING AS THE CAMERA ALLOWS
-• On a lens that can save RAW, each photo is a single-frame Bayer RAW (DNG). These photos are never ProRAW or merged frames.
+ONE FRAME. UNPROCESSED RAW.
+• With RAW on, as it is from the start, each photo from a lens that can save RAW is a single-frame Bayer RAW (DNG), with as little processing as the camera allows. These photos are never ProRAW or merged frames.
+• No AI image processing in your RAW photos.
 • If a lens can't save unprocessed RAW, the app tells you before you shoot, unless you turn that marker off, and labels the photo.
-• You can also save HEIF or JPEG, developed by the app from the same RAW, with noise reduction, sharpening and local tone mapping turned off.
+• You can also save HEIF or JPEG, or save them in place of the RAW: the app develops each copy from the same single frame, with no frames merged, and with noise reduction, sharpening and local tone mapping turned off.
 
-NOTHING TRACKS YOU
+NO NETWORK. NO TRACKING.
 • The app contains no networking code and makes no network connections. No analytics, no ads, no accounts.
 • Check it yourself with App Privacy Report in Settings: the app should list no domains.
 • Optional details, such as the time zone, iOS version and maker notes, are removed by default. You choose what each photo keeps.
 • Location is off by default. So is Focus on Faces: autofocus and auto exposure don't follow faces unless you turn it on.
 • The app can only add photos to your library. iOS doesn't let it see your existing photos.
+• Share a copy without its optional details. The picture data is the same, and the photo in your library isn't changed.
+• When you leave the app, its picture in the app switcher is covered.
 
-SIGNED, IF YOU CHOOSE
-• Turn on signing and each photo carries Content Credentials, signed with a new key each time, so signatures can't link your photos together. Signing is off by default.
-• The signature shows whether the file has changed since it was signed, and names Photivra Nope Camera and its version as the maker. It is not proof: anyone could make a file that says the same, and it doesn't show who took the photo.
+CRYPTOGRAPHICALLY SIGNED, IF YOU CHOOSE
+• Turn on signing and each photo carries Content Credentials (C2PA), signed with a new key each time, so signatures can't link your photos together. Signing is off by default.
+• Anyone can check a signature. It shows whether the file has changed since it was signed, and names Photivra Nope Camera and its version as the maker.
+• It is not proof: anyone could make a file that says the same, and it doesn't show who took the photo.
+• A signature covers the file exactly as saved. An edit, or a share that converts the file, removes or breaks it. To keep it, share the original file.
 
 HONEST ABOUT THE LIMITS
 • What's in This Photo lists the details in the files of your last photo. The Honesty screen says what your device may still do outside the app's control, and what no app can remove, such as the sensor's faint noise pattern.
+
+ON IPHONE, IPAD AND APPLE WATCH
+• The Apple Watch app is a remote shutter for the iPhone: take a photo or start a timer. It takes no photos itself.
 
 FOR EVERYONE
 • The volume buttons work as a shutter.

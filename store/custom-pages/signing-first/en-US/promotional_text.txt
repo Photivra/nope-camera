@@ -1,0 +1,1 @@
+Cryptographically sign photos with Content Credentials (C2PA), a new key for each. A signature shows if a file changed since signing. It is not proof of who took a photo.

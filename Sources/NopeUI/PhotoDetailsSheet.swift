@@ -135,7 +135,7 @@ struct PhotoDetailsSheet: View {
                     withAnimation(reduceMotion ? nil : NopeMotion.panel) { proxy.scrollTo(Self.openInPhotosRow, anchor: .bottom) }
                 }
             }
-            .navigationTitle(Text("What's in This Photo", bundle: .module, comment: "Title of the sheet that lists the facts read back from the photo nope. just saved: files, exposure, signature, details kept and removed."))
+            .navigationTitle(Text("What's in This Photo", bundle: .module, comment: "Title of the sheet that lists the facts read back from the photo the app just saved: files, exposure, signature, details kept and removed."))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -246,7 +246,7 @@ struct PhotoDetailsSections: View {
                 Text("Timing", bundle: .module, comment: "Heading in the photo details: how long each step of taking and saving the photo took, in milliseconds.")
             }
         } footer: {
-            Text("Only for photos taken since nope. opened: nope. can't read your photo library, and these details aren't stored.", tableName: "Honesty", bundle: .module, comment: "Footer in the photo details. nope. has add-only access to the photo library, so it can show details only for photos it saved in this session, from memory. Keep nope. unchanged.")
+            Text("Only for photos taken since Photivra Nope Camera opened: the app can't read your photo library, and these details aren't stored.", tableName: "Honesty", bundle: .module, comment: "Footer in the photo details. the app has add-only access to the photo library, so it can show details only for photos it saved in this session, from memory.")
         }
     }
 
@@ -312,11 +312,11 @@ struct PhotoDetailsSections: View {
     static func processingText(_ processing: PhotoDetails.Processing) -> String {
         switch processing {
         case .none:
-            String(localized: "The RAW sensor data as the camera delivered it. nope. didn't develop it.", table: "Honesty", bundle: .module, comment: "In the photo details, the processing of the RAW (DNG) file: nope. didn't develop or change it. Must not claim more than the English: it doesn't say the phone did nothing. Keep nope. unchanged.")
+            String(localized: "The RAW sensor data as the camera delivered it. Photivra Nope Camera didn't develop it.", table: "Honesty", bundle: .module, comment: "In the photo details, the processing of the RAW (DNG) file: Photivra Nope Camera didn't develop or change it. Must not claim more than the English: it doesn't say the phone did nothing.")
         case .developed(.standard):
-            String(localized: "Developed by nope. from the RAW, Standard look", table: "Honesty", bundle: .module, comment: "In the photo details, the processing of a HEIF or JPEG file: nope. developed it from the RAW with the Standard look (one overall tone curve). Keep nope. unchanged.")
+            String(localized: "Developed by Photivra Nope Camera from the RAW, Standard look", table: "Honesty", bundle: .module, comment: "In the photo details, the processing of a HEIF or JPEG file: the app developed it from the RAW with the Standard look (one overall tone curve).")
         case .developed(.flat):
-            String(localized: "Developed by nope. from the RAW, Flat look", table: "Honesty", bundle: .module, comment: "In the photo details, the processing of a HEIF or JPEG file: nope. developed it from the RAW with the Flat look (no contrast curve). Keep nope. unchanged.")
+            String(localized: "Developed by Photivra Nope Camera from the RAW, Flat look", table: "Honesty", bundle: .module, comment: "In the photo details, the processing of a HEIF or JPEG file: the app developed it from the RAW with the Flat look (no contrast curve).")
         case .byDevice:
             String(localized: "Processed by the phone's camera: this lens can't save RAW", table: "Honesty", bundle: .module, comment: "In the photo details, the processing of the fallback file of a lens without RAW: the phone's camera processed it.")
         }

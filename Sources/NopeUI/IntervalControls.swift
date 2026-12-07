@@ -74,12 +74,12 @@ struct IntervalSection: View {
                 if settings.stopAfter == .time {
                     Text(
                         "The time keeps running while the series is paused, so the series ends on time.", bundle: .module,
-                        comment: "Explains interval shooting that stops after a time: if nope. leaves the screen or the camera is interrupted, the time still counts, and the series ends at the time it would have ended. Keep \"nope.\" unchanged if used.")
+                        comment: "Explains interval shooting that stops after a time: if the app leaves the screen or the camera is interrupted, the time still counts, and the series ends at the time it would have ended. Keep \"nope.\" unchanged if used.")
                 }
                 Text(
-                    "Each photo is separate. Nothing is combined. Keep nope. open while the series runs.", tableName: "Honesty",
+                    "Each photo is separate. Nothing is combined. Keep Photivra Nope Camera open while the series runs.", tableName: "Honesty",
                     bundle: .module,
-                    comment: "Explains interval shooting. Keep \"nope.\" unchanged: it is the app's name. Must not claim more than the English.")
+                    comment: "Explains interval shooting. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English.")
                 Text(
                     "Each photo is taken in full auto, or with your manual settings while Manual Controls are on.",
                     bundle: .module,

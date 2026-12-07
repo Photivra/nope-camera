@@ -636,7 +636,7 @@ struct FocusBracketSections: View {
             }
             .pickerStyle(.navigationLink)
         } footer: {
-            Text("Even steps on this lens’s own focus scale, from 0 (its closest focus) to 1 (far). iPhone doesn’t report focus as a distance, so nope. shows none.", tableName: "Honesty", bundle: .module, comment: "Footer under Focus Step in Bracket Settings. Keep \"nope.\" unchanged: it is the app's name. Must not claim more than the English: no distance is shown or known.")
+            Text("Even steps on this lens’s own focus scale, from 0 (its closest focus) to 1 (far). iPhone doesn’t report focus as a distance, so Photivra Nope Camera shows none.", tableName: "Honesty", bundle: .module, comment: "Footer under Focus Step in Bracket Settings. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: no distance is shown or known.")
         }
         Section {
             Picker(selection: Binding(get: { model.bracketing.focusStartDelay }, set: { send(.bracket(.setFocusStartDelay($0))) })) {

@@ -52,10 +52,10 @@ struct GuideTests {
         let lenses = GuideLenses([Self.wide])
         #expect(
             String(localized: GuidePage.unprocessed.text(lenses: lenses))
-                == "nope. saves each photo with as little processing as the camera allows, so it can look flatter or noisier at first.")
+                == "Photivra Nope Camera saves each photo with as little processing as the camera allows, so it can look flatter or noisier at first.")
         #expect(
             String(localized: GuidePage.privacy.text(lenses: lenses))
-                == "nope. never connects to the internet, and you choose which details each photo keeps.")
+                == "Photivra Nope Camera never connects to the internet, and you choose which details each photo keeps.")
         #expect(GuidePage.unprocessed.link?.destination == .honesty)
         #expect(GuidePage.unprocessed.link.map { String(localized: $0.title) } == "About processing")
         #expect(GuidePage.privacy.link?.destination == .details)
@@ -101,7 +101,7 @@ struct GuideTests {
         #expect(
             String(localized: GuidePage.lenses.text(lenses: GuideLenses([Self.wide, Self.front])))
                 == "Switch Camera turns to the front camera and back.")
-        #expect(String(localized: GuidePage.lenses.text(lenses: GuideLenses([Self.wide]))) == "nope. uses this device's one camera.")
+        #expect(String(localized: GuidePage.lenses.text(lenses: GuideLenses([Self.wide]))) == "Photivra Nope Camera uses this device's one camera.")
     }
 
     @Test func unknownLensesDescribeTheCommonDevice() {

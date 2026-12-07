@@ -70,7 +70,7 @@
       }
     },
     "%lld of %lld" : {
-      "comment" : "Caption in the Last Photo viewer: the position of the photo shown among the photos taken since nope. opened, such as 3 of 5. Shown only when there is more than one photo. Also the page number under the how-to-use guide, between Back and Next, such as 2 of 8 (issue #117).",
+      "comment" : "Caption in the Last Photo viewer: the position of the photo shown among the photos taken since the app opened, such as 3 of 5. Shown only when there is more than one photo. Also the page number under the how-to-use guide, between Back and Next, such as 2 of 8 (issue #117).",
       "extractionState" : "manual"
     },
     "%lld photos saved" : {
@@ -82,7 +82,7 @@
       "extractionState" : "manual"
     },
     "About processing" : {
-      "comment" : "Link on page 2 of the how-to-use guide: closes the guide and opens the Honesty page in Settings, which explains what nope. does and doesn't process.",
+      "comment" : "Link on page 2 of the how-to-use guide: closes the guide and opens the Honesty page in Settings, which explains what the app does and doesn't process.",
       "extractionState" : "manual"
     },
     "App Store" : {
@@ -110,11 +110,11 @@
       "extractionState" : "manual"
     },
     "As Saved" : {
-      "comment" : "When Sharing choice and the row's value: Share… in nope. shares the file as it was saved, with every detail and its signature (issue #132). The default. Draft wording for the string review.",
+      "comment" : "When Sharing choice and the row's value: Share… in the app shares the file as it was saved, with every detail and its signature (issue #132). The default. Draft wording for the string review.",
       "extractionState" : "manual"
     },
     "Ask Each Time" : {
-      "comment" : "When Sharing choice and the row's value: Share… in nope. asks each time whether to share the file as saved or a copy without optional details (issue #132). Draft wording for the string review.",
+      "comment" : "When Sharing choice and the row's value: Share… in the app asks each time whether to share the file as saved or a copy without optional details (issue #132). Draft wording for the string review.",
       "extractionState" : "manual"
     },
     "Astro can be turned off when the frames end." : {
@@ -138,11 +138,11 @@
       "extractionState" : "manual"
     },
     "Battery at %@. Charge the device soon to keep taking photos. Keep Screen On is not used now." : {
-      "comment" : "Explanation of the Battery Low warning on the camera while the Keep Screen On switch is on: the screen may lock by itself again until the battery is charged. The value is the battery charge as a percentage, such as 3%, formatted by the system. Keep Screen On is the name of nope.'s switch. Draft wording for the Honesty review (issue #97).",
+      "comment" : "Explanation of the Battery Low warning on the camera while the Keep Screen On switch is on: the screen may lock by itself again until the battery is charged. The value is the battery charge as a percentage, such as 3%, formatted by the system. Keep Screen On is the name of the app's switch. Draft wording for the Honesty review (issue #97).",
       "extractionState" : "manual"
     },
     "Battery at %@. Low Power Mode is on. Keep Screen On is not used now." : {
-      "comment" : "Explanation of the Battery Low warning on the camera while Low Power Mode is on and the Keep Screen On switch is on: the screen may lock by itself again until the battery is charged. The value is the battery charge as a percentage, such as 3%, formatted by the system. Low Power Mode is Apple's name for the iPhone and iPad setting; Keep Screen On is the name of nope.'s switch. Draft wording for the Honesty review (issue #97).",
+      "comment" : "Explanation of the Battery Low warning on the camera while Low Power Mode is on and the Keep Screen On switch is on: the screen may lock by itself again until the battery is charged. The value is the battery charge as a percentage, such as 3%, formatted by the system. Low Power Mode is Apple's name for the iPhone and iPad setting; Keep Screen On is the name of the app's switch. Draft wording for the Honesty review (issue #97).",
       "extractionState" : "manual"
     },
     "Bracket card: Cancel" : {
@@ -818,7 +818,7 @@
       "extractionState" : "manual"
     },
     "When Sharing" : {
-      "comment" : "Settings › Privacy row, its page title and its Voice Control name: what Share… in nope. shares, the file as saved or a copy without optional details (issue #132). A name in nope.'s Settings. Draft wording for the string review.",
+      "comment" : "Settings › Privacy row, its page title and its Voice Control name: what Share… in the app shares, the file as saved or a copy without optional details (issue #132). A name in the app's Settings. Draft wording for the string review.",
       "extractionState" : "manual"
     },
     "Where the lens allows, exposure and white balance are held at the first frame, so the frames match." : {
@@ -1082,15 +1082,15 @@
       "extractionState" : "manual"
     },
     "Night Mode doesn't change the screen's brightness. Dim it in Control Center, or with Reduce White Point in the Accessibility settings." : {
-      "comment" : "Accessibility screen, Night Mode: how to dim the screen. Night Mode is the name of nope.'s switch; use its translation. Control Center and Reduce White Point are names of iOS features: use their names in the language's iOS. Draft wording for the Honesty review (issue #97).",
+      "comment" : "Accessibility screen, Night Mode: how to dim the screen. Night Mode is the name of the app's switch; use its translation. Control Center and Reduce White Point are names of iOS features: use their names in the language's iOS. Draft wording for the Honesty review (issue #97).",
       "extractionState" : "manual"
     },
     "No photos were taken: the camera wasn't ready for the bracket. Try again." : {
       "comment" : "Shown when the shutter was pressed with an exposure bracket on, but the camera had not yet measured the exposure the bracket's photos are planned around (for example just after switching lenses), so nothing was taken.",
       "extractionState" : "manual"
     },
-    "nope. uses this device's one camera." : {
-      "comment" : "Page 4 of the how-to-use guide, on a device with only one camera. Keep \"nope.\" unchanged.",
+    "Photivra Nope Camera uses this device's one camera." : {
+      "comment" : "Page 4 of the how-to-use guide, on a device with only one camera. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.",
       "extractionState" : "manual"
     },
     "One photo or a series" : {
@@ -1548,7 +1548,7 @@
       "extractionState" : "manual"
     },
     "Search keywords: Pinch" : {
-      "comment" : "Settings search keywords for the Pinch setting, separated by commas. Not shown on screen. Zoom is listed so people who look for it find the setting and read that nope. has no zoom; keep a word for zoom.",
+      "comment" : "Settings search keywords for the Pinch setting, separated by commas. Not shown on screen. Zoom is listed so people who look for it find the setting and read that the app has no zoom; keep a word for zoom.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1692,7 +1692,7 @@
       "extractionState" : "manual"
     },
     "The keyboard and menus are drawn by iOS and are not red." : {
-      "comment" : "Accessibility screen, Night Mode: the system keyboard, which opens for search, and system menus keep the dark appearance; nope. can't draw them in red. Draft wording for the Honesty review (issue #88).",
+      "comment" : "Accessibility screen, Night Mode: the system keyboard, which opens for search, and system menus keep the dark appearance; the app can't draw them in red. Draft wording for the Honesty review (issue #88).",
       "extractionState" : "manual"
     },
     "This Frame" : {
@@ -1786,7 +1786,7 @@
       }
     },
     "Viewer: photo position" : {
-      "comment" : "VoiceOver label of the photo in the Last Photo viewer when there are several: its position among the photos taken since nope. opened, such as Photo 3 of 5.",
+      "comment" : "VoiceOver label of the photo in the Last Photo viewer when there are several: its position among the photos taken since the app opened, such as Photo 3 of 5.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1802,7 +1802,7 @@
       "extractionState" : "manual"
     },
     "Without Optional Details" : {
-      "comment" : "When Sharing choice and the row's value: Share… in nope. shares a copy with the optional details removed (issue #132). \"Optional details\" are the details people choose on the Details in Each Photo page; use the same words. Draft wording for the string review.",
+      "comment" : "When Sharing choice and the row's value: Share… in the app shares a copy with the optional details removed (issue #132). \"Optional details\" are the details people choose on the Details in Each Photo page; use the same words. Draft wording for the string review.",
       "extractionState" : "manual"
     },
     "Zoomed in." : {
@@ -1946,11 +1946,11 @@
       "extractionState" : "manual"
     },
     "Astro" : {
-      "comment" : "Quick control, pill and its Voice Control name on the camera: the helper for night sky photos, which takes a series of single RAW frames for stacking in other software.",
+      "comment" : "Quick control, pill and its Voice Control name on the camera: the helper for night sky photos, which takes a series of single frames for stacking in other software.",
       "extractionState" : "manual"
     },
     "Astro finished. Frames saved: %lld" : {
-      "comment" : "Announced to VoiceOver when the night sky helper has taken all its frames. The number is how many frames were saved.",
+      "comment" : "Announced to VoiceOver, and shown as the second line of Astro's card until the next action, when the night sky helper has taken all its frames. The number is how many frames were saved.",
       "extractionState" : "manual"
     },
     "Astro frames started." : {
@@ -1974,15 +1974,15 @@
       "extractionState" : "manual"
     },
     "Astro stopped: storage is full. Frames saved: %lld" : {
-      "comment" : "Announced to VoiceOver when the night sky helper stops because the next frame wouldn't fit in storage. The number is how many frames were saved.",
+      "comment" : "Announced to VoiceOver, and shown as the second line of Astro's card until the next action, when the night sky helper stops because the next frame wouldn't fit in storage. The number is how many frames were saved.",
       "extractionState" : "manual"
     },
     "Astro stopped: the battery is low. Frames saved: %lld" : {
-      "comment" : "Announced to VoiceOver when the night sky helper stops because the battery is nearly empty and not charging. The number is how many frames were saved.",
+      "comment" : "Announced to VoiceOver, and shown as the second line of Astro's card until the next action, when the night sky helper stops because the battery is nearly empty and not charging. The number is how many frames were saved.",
       "extractionState" : "manual"
     },
     "Astro stopped: the camera stopped. Frames saved: %lld" : {
-      "comment" : "Announced to VoiceOver when the night sky helper stops because the camera was interrupted or switched lenses. The number is how many frames were saved.",
+      "comment" : "Announced to VoiceOver, and shown as the second line of Astro's card until the next action, when the night sky helper stops because the camera was interrupted or switched lenses. The number is how many frames were saved.",
       "extractionState" : "manual"
     },
     "Astro. Press to start the frames after the start delay." : {
@@ -1998,7 +1998,7 @@
       "extractionState" : "manual"
     },
     "Autofocus and auto exposure follow faces the camera finds." : {
-      "comment" : "Explains the Focus on Faces switch. It decides only whether nope.'s autofocus and auto exposure follow faces; don't describe it as turning face detection off."
+      "comment" : "Explains the Focus on Faces switch. It decides only whether the app's autofocus and auto exposure follow faces; don't describe it as turning face detection off."
     },
     "Battery at %@. Charge the device soon to keep taking photos." : {
       "comment" : "Explanation of the Battery Low warning on the camera. The value is the battery charge as a percentage, such as 3%, formatted by the system.",
@@ -2101,11 +2101,11 @@
       "extractionState" : "manual"
     },
     "Compare" : {
-      "comment" : "Title of the compare view, and the camera switch and its Voice Control name that turns the comparison shot on: nope.'s photo next to the phone-processed version, which isn't saved.",
+      "comment" : "Title of the compare view, and the camera switch and its Voice Control name that turns the comparison shot on: the app's photo next to the phone-processed version, which isn't saved.",
       "extractionState" : "manual"
     },
     "Comparison" : {
-      "comment" : "VoiceOver name of the compare view's picture: nope.'s photo and the phone-processed version, split by a divider. Swipe up or down to move the divider.",
+      "comment" : "VoiceOver name of the compare view's picture: the app's photo and the phone-processed version, split by a divider. Swipe up or down to move the divider.",
       "extractionState" : "manual"
     },
     "Constant color" : {
@@ -2180,7 +2180,7 @@
       "extractionState" : "manual"
     },
     "Details" : {
-      "comment" : "Button and screen title in the compare view: the metadata of nope.'s photo and of the phone-processed version, side by side.",
+      "comment" : "Button and screen title in the compare view: the metadata of the app's photo and of the phone-processed version, side by side.",
       "extractionState" : "manual"
     },
     "Developing" : {
@@ -2200,7 +2200,7 @@
       "extractionState" : "manual"
     },
     "Divider" : {
-      "comment" : "Name of the slider in the compare view that moves the divider between nope.'s photo and the phone-processed version.",
+      "comment" : "Name of the slider in the compare view that moves the divider between the app's photo and the phone-processed version.",
       "extractionState" : "manual"
     },
     "Done" : {
@@ -2424,7 +2424,7 @@
       "extractionState" : "manual"
     },
     "Focus on Faces" : {
-      "comment" : "Settings switch and its Voice Control name: whether faces the camera finds steer nope.'s autofocus and auto exposure. Replaces Face Detection. The same name as the Shortcuts action Set Focus on Faces; use the same translation. Keep \"nope.\" unchanged.",
+      "comment" : "Settings switch and its Voice Control name: whether faces the camera finds steer the app's autofocus and auto exposure. Replaces Face Detection. The same name as the Shortcuts action Set Focus on Faces; use the same translation.",
       "extractionState" : "manual"
     },
     "Focus Peaking" : {
@@ -2548,7 +2548,7 @@
       "extractionState" : "manual"
     },
     "Hold the camera steady or use a tripod. Two photos are taken, a moment apart." : {
-      "comment" : "Hint on the camera while the comparison shot is on: nope. takes its photo and then one with the phone's processing.",
+      "comment" : "Hint on the camera while the comparison shot is on: the app takes its photo and then one with the phone's processing.",
       "extractionState" : "manual"
     },
     "In Q" : {
@@ -2596,7 +2596,7 @@
       "extractionState" : "manual"
     },
     "Keep Night Mode After Astro" : {
-      "comment" : "Switch and its Voice Control name: night mode stays on after leaving Astro, the night sky drive mode, instead of going back off. Night Mode and Astro are names of nope.'s features; use their translations.",
+      "comment" : "Switch and its Voice Control name: night mode stays on after leaving Astro, the night sky drive mode, instead of going back off. Night Mode and Astro are names of the app's features; use their translations.",
       "extractionState" : "manual"
     },
     "Keep Readout in Clean View" : {
@@ -2775,7 +2775,7 @@
       "extractionState" : "manual"
     },
     "Night Mode" : {
-      "comment" : "Switch and its Voice Control name: shows nope.'s screens in red on black for working in the dark. Keep \"nope.\" unchanged.",
+      "comment" : "Switch and its Voice Control name: shows the app's screens in red on black for working in the dark.",
       "extractionState" : "manual"
     },
     "No Camera Available" : {
@@ -2818,12 +2818,12 @@
       "comment" : "Plain summary of the GPL on the About screen. About sections use the app's full name: keep \"Photivra Nope Camera\" unchanged (AGENTS.md, \"Name and wordmark\").",
       "extractionState" : "manual"
     },
-    "nope. Only" : {
-      "comment" : "Button in the compare view: shows only nope.'s photo. Keep \"nope.\" unchanged.",
+    "This App Only" : {
+      "comment" : "Button in the compare view: shows only this app's photo, not the phone-processed one. \"This App\" is Photivra Nope Camera.",
       "extractionState" : "manual"
     },
-    "nope.: %@" : {
-      "comment" : "Compare view: the value nope.'s saved file holds for a metadata item. Keep \"nope.\" unchanged.",
+    "This app: %@" : {
+      "comment" : "Compare view: the value this app's saved file holds for a metadata item, beside the phone's. \"This app\" is Photivra Nope Camera.",
       "extractionState" : "manual"
     },
     "Not available" : {
@@ -2907,7 +2907,7 @@
       "extractionState" : "manual"
     },
     "Open Settings" : {
-      "comment" : "Button that opens nope.'s page in the system Settings app, where camera or photo library access can be allowed. Keep \"nope.\" unchanged.",
+      "comment" : "Button that opens the app's page in the system Settings app, where camera or photo library access can be allowed.",
       "extractionState" : "manual"
     },
     "Opens in your browser. Photivra Nope Camera itself makes no network connections." : {
@@ -2927,7 +2927,7 @@
       "extractionState" : "manual"
     },
     "Paused: %lld of %lld photos taken" : {
-      "comment" : "Interval shooting progress while the series is paused because the camera is paused (for example by a call) or nope. is in the background: it continues when the camera is back. Both numbers are counts of photos; the second is at least 2. Keep \"nope.\" unchanged.",
+      "comment" : "Interval shooting progress while the series is paused because the camera is paused (for example by a call) or the app is in the background: it continues when the camera is back. Both numbers are counts of photos; the second is at least 2.",
       "extractionState" : "manual"
     },
     "Phone Only" : {
@@ -3033,7 +3033,7 @@
       "extractionState" : "manual"
     },
     "Photo Details" : {
-      "comment" : "Button and VoiceOver action on the last-photo thumbnail: shows the facts read back from the photo nope. just saved. Keep nope. unchanged if it appears.",
+      "comment" : "Button and VoiceOver action on the last-photo thumbnail: shows the facts read back from the photo the app just saved.",
       "extractionState" : "manual"
     },
     "Photo in %@" : {
@@ -3105,7 +3105,7 @@
       "extractionState" : "manual"
     },
     "Present, no readable value" : {
-      "comment" : "Compare view: the file holds this metadata item, but its bytes have no value nope. can show, such as maker notes. Keep \"nope.\" unchanged if it appears.",
+      "comment" : "Compare view: the file holds this metadata item, but its bytes have no value the app can show, such as maker notes. Keep \"nope.\" unchanged if it appears.",
       "extractionState" : "manual"
     },
     "Presets" : {
@@ -3213,7 +3213,7 @@
       "extractionState" : "manual"
     },
     "Saved to Photos." : {
-      "comment" : "Compare view: nope.'s photo, on one side, was saved to the photo library. Photos is the system photo library app.",
+      "comment" : "Compare view: the app's photo, on one side, was saved to the photo library. Photos is the system photo library app.",
       "extractionState" : "manual"
     },
     "Screen" : {
@@ -3682,11 +3682,11 @@
       "extractionState" : "manual"
     },
     "Split" : {
-      "comment" : "Button in the compare view: shows nope.'s photo and the phone-processed version side by side, split by a divider.",
+      "comment" : "Button in the compare view: shows the app's photo and the phone-processed version side by side, split by a divider.",
       "extractionState" : "manual"
     },
-    "Split: %@ nope., %@ phone processing" : {
-      "comment" : "VoiceOver value of the compare view's divider: how much of the width shows nope.'s photo and how much the phone-processed version, such as 60% and 40%. Keep \"nope.\" unchanged. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.",
+    "Split: %@ this app, %@ phone processing" : {
+      "comment" : "VoiceOver value of the compare view's divider: how much of the width shows this app's photo and how much the phone-processed version, such as 60% and 40%. \"this app\" is Photivra Nope Camera. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3695,19 +3695,19 @@
               "ipad" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Split: %@ nope., %@ iPad processing"
+                  "value" : "Split: %@ this app, %@ iPad processing"
                 }
               },
               "iphone" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Split: %@ nope., %@ phone processing"
+                  "value" : "Split: %@ this app, %@ phone processing"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Split: %@ nope., %@ device processing"
+                  "value" : "Split: %@ this app, %@ device processing"
                 }
               }
             }
@@ -3875,8 +3875,8 @@
       "comment" : "Explains the clean view switch.",
       "extractionState" : "manual"
     },
-    "The camera works only when nope. fills the screen." : {
-      "comment" : "Shown on iPad in Split View, Slide Over or Stage Manager. Keep \"nope.\" unchanged: it is the app's name.",
+    "The camera works only when Photivra Nope Camera fills the screen." : {
+      "comment" : "Shown on iPad in Split View, Slide Over or Stage Manager. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.",
       "extractionState" : "manual"
     },
     "The camera's live values, such as shutter, ISO, focus and white balance." : {
@@ -3945,8 +3945,8 @@
       "comment" : "Grid style: two lines each way, at thirds (rule of thirds).",
       "extractionState" : "manual"
     },
-    "This device has no camera that nope. can use." : {
-      "comment" : "Explains that the device has no usable camera. Keep \"nope.\" unchanged: it is the app's name.",
+    "This device has no camera that Photivra Nope Camera can use." : {
+      "comment" : "Explains that the device has no usable camera. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.",
       "extractionState" : "manual"
     },
     "This device has no lens like the preset's, so the lens didn't change." : {
@@ -4070,11 +4070,11 @@
       "extractionState" : "manual"
     },
     "What's in This Photo" : {
-      "comment" : "Title of the sheet that lists the facts read back from the photo nope. just saved: files, exposure, signature, details kept and removed.",
+      "comment" : "Title of the sheet that lists the facts read back from the photo the app just saved: files, exposure, signature, details kept and removed.",
       "extractionState" : "manual"
     },
     "When Astro turns Night Mode on, it stays on after you leave Astro instead of turning off again." : {
-      "comment" : "Explains the Keep Night Mode After Astro switch. Astro is the night sky drive mode; Night Mode is the name of nope.'s switch. Use their translations.",
+      "comment" : "Explains the Keep Night Mode After Astro switch. Astro is the night sky drive mode; Night Mode is the name of the app's switch. Use their translations.",
       "extractionState" : "manual"
     },
     "White Balance" : {
@@ -4134,7 +4134,7 @@
       "extractionState" : "manual"
     },
     "The time keeps running while the series is paused, so the series ends on time." : {
-      "comment" : "Explains interval shooting that stops after a time: if nope. leaves the screen or the camera is interrupted, the time still counts, and the series ends at the time it would have ended. Keep \"nope.\" unchanged if used.",
+      "comment" : "Explains interval shooting that stops after a time: if the app leaves the screen or the camera is interrupted, the time still counts, and the series ends at the time it would have ended. Keep \"nope.\" unchanged if used.",
       "extractionState" : "manual"
     },
     "Choose an interval shorter than the time." : {
@@ -4184,7 +4184,7 @@
       }
     },
     "Paused: %lld photos taken · %@ left" : {
-      "comment" : "Interval shooting that stops after a time, paused because the camera is paused (for example by a call) or nope. is in the background: it continues when the camera is back, and its time keeps running meanwhile. The number is a count of photos; the placeholder is the time left, such as \"1 hr, 12 min\", formatted by the system. Keep \"nope.\" unchanged.",
+      "comment" : "Interval shooting that stops after a time, paused because the camera is paused (for example by a call) or the app is in the background: it continues when the camera is back, and its time keeps running meanwhile. The number is a count of photos; the placeholder is the time left, such as \"1 hr, 12 min\", formatted by the system.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4218,7 +4218,7 @@
       }
     },
     "Assistant action: Apply Preset" : {
-      "comment" : "The name of nope.'s Apply Preset action, in the This Session list on the Assistant Access page.",
+      "comment" : "The name of the app's Apply Preset action, in the This Session list on the Assistant Access page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4230,7 +4230,7 @@
       }
     },
     "Assistant action: Open Assistant Access" : {
-      "comment" : "The name of nope.'s Open Assistant Access action.",
+      "comment" : "The name of the app's Open Assistant Access action.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4242,7 +4242,7 @@
       }
     },
     "Assistant action: Open the Camera" : {
-      "comment" : "The name of nope.'s Open the Camera action.",
+      "comment" : "The name of the app's Open the Camera action.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4254,7 +4254,7 @@
       }
     },
     "Assistant action: Set Fast Shutter" : {
-      "comment" : "The name of nope.'s Set Fast Shutter action, in the This Session list on the Assistant Access page.",
+      "comment" : "The name of the app's Set Fast Shutter action, in the This Session list on the Assistant Access page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4266,7 +4266,7 @@
       }
     },
     "Assistant action: Set Focus Range" : {
-      "comment" : "The name of nope.'s Set Focus Range action, in the This Session list on the Assistant Access page.",
+      "comment" : "The name of the app's Set Focus Range action, in the This Session list on the Assistant Access page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4278,7 +4278,7 @@
       }
     },
     "Assistant action: Set Focus on Faces" : {
-      "comment" : "The name of nope.'s Set Focus on Faces action, in the This Session list on the Assistant Access page.",
+      "comment" : "The name of the app's Set Focus on Faces action, in the This Session list on the Assistant Access page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4290,7 +4290,7 @@
       }
     },
     "Assistant action: Set Night Mode" : {
-      "comment" : "The name of nope.'s Set Night Mode action, in the This Session list on the Assistant Access page.",
+      "comment" : "The name of the app's Set Night Mode action, in the This Session list on the Assistant Access page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4302,7 +4302,7 @@
       }
     },
     "Assistant action: Set Photo Size" : {
-      "comment" : "The name of nope.'s Set Photo Size action, in the This Session list on the Assistant Access page.",
+      "comment" : "The name of the app's Set Photo Size action, in the This Session list on the Assistant Access page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4314,7 +4314,7 @@
       }
     },
     "Assistant action: Start Interval Shooting" : {
-      "comment" : "The name of nope.'s Start Interval Shooting action, in the This Session list on the Assistant Access page.",
+      "comment" : "The name of the app's Start Interval Shooting action, in the This Session list on the Assistant Access page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4326,7 +4326,7 @@
       }
     },
     "Assistant action: Stop Interval Shooting" : {
-      "comment" : "The name of nope.'s Stop Interval Shooting action, in the This Session list on the Assistant Access page.",
+      "comment" : "The name of the app's Stop Interval Shooting action, in the This Session list on the Assistant Access page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4338,7 +4338,7 @@
       }
     },
     "Assistant action: Switch Lens" : {
-      "comment" : "The name of nope.'s Switch Lens action, in the This Session list on the Assistant Access page.",
+      "comment" : "The name of the app's Switch Lens action, in the This Session list on the Assistant Access page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4350,7 +4350,7 @@
       }
     },
     "Assistant action: Take Bracket" : {
-      "comment" : "The name of nope.'s Take Bracket action, in the This Session list on the Assistant Access page.",
+      "comment" : "The name of the app's Take Bracket action, in the This Session list on the Assistant Access page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4362,7 +4362,7 @@
       }
     },
     "Assistant action: Take Photo" : {
-      "comment" : "The name of nope.'s Take Photo action, in the This Session list on the Assistant Access page.",
+      "comment" : "The name of the app's Take Photo action, in the This Session list on the Assistant Access page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4374,7 +4374,7 @@
       }
     },
     "Assistant action: Turn Off the Light" : {
-      "comment" : "The name of nope.'s Turn Off the Light action, in the This Session list on the Assistant Access page.",
+      "comment" : "The name of the app's Turn Off the Light action, in the This Session list on the Assistant Access page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4386,7 +4386,7 @@
       }
     },
     "Assistant action: Turn On the Light" : {
-      "comment" : "The name of nope.'s Turn On the Light action, in the This Session list on the Assistant Access page.",
+      "comment" : "The name of the app's Turn On the Light action, in the This Session list on the Assistant Access page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4414,7 +4414,7 @@
       "extractionState" : "manual"
     },
     "Open Photos" : {
-      "comment" : "Button in the Last Photo spot beside the shutter, before the first photo since nope. opened: opens the Photos app. Photos is the system photo library app. Draft for the Honesty review.",
+      "comment" : "Button in the Last Photo spot beside the shutter, before the first photo since the app opened: opens the Photos app. Photos is the system photo library app. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "Open Photos: second name" : {
@@ -4438,17 +4438,17 @@
       "extractionState" : "manual"
     },
     "About Close-Up Focus" : {
-      "comment" : "Information button on the camera's close-up hint: opens the Honesty entry that explains why nope. never changes lenses for a close-up. Keep nope. unchanged if it appears. Draft for the Honesty review.",
+      "comment" : "Information button on the camera's close-up hint: opens the Honesty entry that explains why the app never changes lenses for a close-up. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "Search keywords: Honesty" : {
-      "comment" : "Settings search keywords for the Honesty page, separated by commas. Not shown on screen: the page explains why nope. never changes lenses for a close-up. Keep nope. unchanged if it appears.",
+      "comment" : "Settings search keywords for the Honesty page, separated by commas. Not shown on screen: the page explains why the app never changes lenses for a close-up, that it adds no AI image processing or machine learning (issue #216), the limits no app can get around: deleting, copies shared elsewhere, backups and updates (issue #137), and the App Store's totals (issue #168). AI and App Store: use the usual term and Apple's name in this language.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "close-up, macro, close, near, blurry, soft, lens"
+            "value" : "close-up, macro, close, near, blurry, soft, lens, AI, machine learning, delete, backup, update, shared, App Store, downloads"
           }
         }
       }

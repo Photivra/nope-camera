@@ -155,7 +155,7 @@ enum ShareText {
         case .couldNotMake:
             Text("Not shared: the copy couldn't be made.", tableName: "Honesty", bundle: .module, comment: "Shown when the copy to share couldn't be made or written, for example with no free space (issue #132, string 239). Nothing was shared.")
         case .readBackFailed:
-            Text("Not shared: nope. couldn't confirm that the copy holds only the details listed.", tableName: "Honesty", bundle: .module, comment: "Shown when the copy without optional details failed the app's read-back check, so nothing was shared (issue #132, string 34). Keep \"nope.\" unchanged. Must not claim more than the English.")
+            Text("Not shared: Photivra Nope Camera couldn't confirm that the copy holds only the details listed.", tableName: "Honesty", bundle: .module, comment: "Shown when the copy without optional details failed the app's read-back check, so nothing was shared (issue #132, string 34). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English.")
         }
     }
 
@@ -166,7 +166,7 @@ enum ShareText {
 
     /// Why Share… is unavailable (string 106).
     static var unavailable: Text {
-        Text("nope. no longer holds this photo's file. Share it from Photos; When Sharing does not apply there.", tableName: "Honesty", bundle: .module, comment: "Under the Last Photo viewer's controls while Share… is dimmed, and its VoiceOver hint (issue #132, string 106). Photos is the system photo library app; When Sharing is the setting's name. Keep \"nope.\" unchanged. Draft for the Honesty review.")
+        Text("Photivra Nope Camera no longer holds this photo's file. Share it from Photos; When Sharing does not apply there.", tableName: "Honesty", bundle: .module, comment: "Under the Last Photo viewer's controls while Share… is dimmed, and its VoiceOver hint (issue #132, string 106). Photos is the system photo library app; When Sharing is the setting's name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review.")
     }
 }
 

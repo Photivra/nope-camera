@@ -317,6 +317,16 @@ internal, declared in `Sources/NopeUI/AboutScreen.swift`
 
 The privacy policy address as a URL, opened by the system browser when tapped.
 
+## `AboutScreen/pronunciation`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static let pronunciation: String
+```
+
+How to say the name (issue #183, string 177), shown as written, not translated.
+
 ## `AboutScreen/rateAddress`
 
 internal, declared in `Sources/NopeUI/AboutScreen.swift`
@@ -10172,6 +10182,21 @@ internal, declared in `Sources/NopeUI/FormatChip.swift`
 The formats each photo is saved in, in display order. Used for a single-frame RAW; a lens
 without RAW saves only its processed file.
 
+## `FormatChip/savesRAW(_:)`
+
+internal, declared in `Sources/NopeUI/FormatChip.swift`
+
+```swift
+@MainActor static func savesRAW(_ formats: Set<PhotoFormat>) -> Bool
+```
+
+Whether the format sheet's explanation says the photo is saved as RAW: only while RAW is
+among the chosen formats (issue #197, decision 65). With RAW off, a lens that gives Bayer
+RAW saves only the copies developed from its frame.
+
+- Parameter formats: The chosen formats.
+- Returns: `true` if RAW is among them.
+
 ## `FormatChip/showsProcessedMarker`
 
 internal, declared in `Sources/NopeUI/FormatChip.swift`
@@ -12378,12 +12403,12 @@ internal, declared in `Sources/NopeUI/HonestyScreen.swift`
 
 The heading above the statement.
 
-## `HonestyStatement/init(title:text:)`
+## `HonestyStatement/init(title:text:note:)`
 
 internal, declared in `Sources/NopeUI/HonestyScreen.swift`
 
 ```swift
-@MainActor init(title: Text, text: Text)
+@MainActor init(title: Text, text: Text, note: Text? = nil)
 ```
 
 Creates a statement.
@@ -12391,6 +12416,18 @@ Creates a statement.
 - Parameters:
   - title: The heading.
   - text: The statement.
+  - note: A second paragraph under the statement, such as the Light Meter's accuracy
+    sentence. Defaults to `nil`.
+
+## `HonestyStatement/note`
+
+internal, declared in `Sources/NopeUI/HonestyScreen.swift`
+
+```swift
+@MainActor let note: Text?
+```
+
+A second paragraph, or `nil`.
 
 ## `HonestyStatement/text`
 
@@ -26136,7 +26173,7 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 static var lockScreenNoPreviewSentence: String { get }
 ```
 
-"On the Lock Screen, nope. doesn't make previews. The photo is saved in Photos."
+"On the Lock Screen, Photivra Nope Camera doesn't make previews. The photo is saved in Photos."
 
 ## `PhotoViewerText/newPhoto`
 
@@ -26270,7 +26307,7 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 static var previewNotMadeSentence: String { get }
 ```
 
-"nope. couldn't make a preview of this photo. The photo is saved in Photos."
+"Photivra Nope Camera couldn't make a preview of this photo. The photo is saved in Photos."
 
 ## `PhotoViewerText/processed`
 
@@ -27645,7 +27682,7 @@ scrolls between them at the largest text sizes:
   receives it, and the app can't turn that off (AVFoundation offers no switch for a processed
   photo's pipeline). Then the lens's distortion correction as the camera reports it
   (`Lens/distortionCorrection`). No processing step is named unless it is verified.
-- **What nope. Does**: nothing more to this lens's file (`PhotoSaver` saves the camera's file
+- **What the App Does**: nothing more to this lens's file (`PhotoSaver` saves the camera's file
   as it is); HEIF and JPEG copies developed from a RAW get the chosen look (`DevelopedLook`).
 
 The wording is a processing claim, so it lives in `Honesty.xcstrings` (AGENTS.md, "Honesty

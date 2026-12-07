@@ -12,7 +12,7 @@ related: take-a-photo, self-timer, devices
 tests: WatchTests, NopeWatchUITests, WatchScreensUITests, WatchStatusUITests
 ---
 
-The watch app is a remote shutter. It takes no photos itself: the photo is taken by
+The watch app is a remote shutter. It takes no photos: the photo is taken by
 the camera on your iPhone and saved there.
 
 ## Before you start {#before}

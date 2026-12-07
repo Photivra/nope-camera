@@ -19,7 +19,7 @@ enum CaptureMessages {
         case .developmentFailed:
             String(localized: "Not saved: the photo couldn't be developed. Try again.", bundle: .module, comment: "Shown when the app couldn't turn the RAW photo into a HEIF or JPEG file, so nothing was saved. HEIF and JPEG are not mentioned to keep it short.")
         case .metadataNotAllowed:
-            String(localized: "Not saved: nope. couldn't confirm that the photo holds only the details you chose.", table: "Honesty", bundle: .module, comment: "Shown when a finished photo file contained a metadata detail that is not on the privacy list, or couldn't be checked, so the app saved nothing. Honesty and privacy wording. Keep the name nope. unchanged, lowercase with its period.")
+            String(localized: "Not saved: Photivra Nope Camera couldn't confirm that the photo holds only the details you chose.", table: "Honesty", bundle: .module, comment: "Shown when a finished photo file contained a metadata detail that is not on the privacy list, or couldn't be checked, so the app saved nothing. Honesty and privacy wording. Keep the name the app unchanged, lowercase with its period.")
         case .photosAccessDenied:
             String(localized: "Not saved: nope. isn't allowed to add photos. You can allow it in the Settings app.", bundle: .module, comment: "Shown when the person hasn't allowed the app to add photos to their photo library. Keep the name nope. unchanged, lowercase with its period.")
         case .saveFailed:
@@ -65,7 +65,7 @@ enum CaptureMessages {
         case .developmentFailed:
             String(localized: "Reason: the photo couldn't be developed.", defaultValue: "the photo couldn't be developed.", bundle: .module, comment: "The reason after the colon in \"2 of 3 photos were not saved: …\": the app couldn't turn a RAW photo into a HEIF or JPEG file. Lowercase, it continues the sentence.")
         case .metadataNotAllowed:
-            String(localized: "Reason: nope. couldn't confirm the details.", defaultValue: "nope. couldn't confirm that the photo holds only the details you chose.", table: "Honesty", bundle: .module, comment: "The reason after the colon in \"2 of 3 photos were not saved: …\": a finished photo file contained a metadata detail that is not on the privacy list, or couldn't be checked, so the app saved nothing of it. Honesty and privacy wording. Keep the name nope. unchanged, lowercase with its period.")
+            String(localized: "Reason: Photivra Nope Camera couldn't confirm the details.", defaultValue: "Photivra Nope Camera couldn't confirm that the photo holds only the details you chose.", table: "Honesty", bundle: .module, comment: "The reason after the colon in \"2 of 3 photos were not saved: …\": a finished photo file contained a metadata detail that is not on the privacy list, or couldn't be checked, so the app saved nothing of it. Honesty and privacy wording. Keep the name the app unchanged, lowercase with its period.")
         case .photosAccessDenied:
             String(localized: "Reason: nope. isn't allowed to add photos.", defaultValue: "nope. isn't allowed to add photos. You can allow it in the Settings app.", bundle: .module, comment: "The reason after the colon in \"2 of 3 photos were not saved: …\": the person hasn't allowed the app to add photos to their photo library. Keep the name nope. unchanged, lowercase with its period.")
         case .saveFailed:
@@ -289,7 +289,7 @@ struct FailureBanner: View {
                 Button {
                     openAppSettings()
                 } label: {
-                    Text("Open Settings", bundle: .module, comment: "Button that opens nope.'s page in the system Settings app, where camera or photo library access can be allowed. Keep \"nope.\" unchanged.")
+                    Text("Open Settings", bundle: .module, comment: "Button that opens the app's page in the system Settings app, where camera or photo library access can be allowed.")
                 }
                 .buttonStyle(NopeCapsuleStyle(isCompact: true))
             }
@@ -712,7 +712,7 @@ struct ThumbnailSlot: View {
         if let showDetails {
             Button(action: showDetails) {
                 Label {
-                    Text("Photo Details", bundle: .module, comment: "Button and VoiceOver action on the last-photo thumbnail: shows the facts read back from the photo nope. just saved. Keep nope. unchanged if it appears.")
+                    Text("Photo Details", bundle: .module, comment: "Button and VoiceOver action on the last-photo thumbnail: shows the facts read back from the photo the app just saved.")
                 } icon: {
                     Image(systemName: "info.circle")
                 }
@@ -986,7 +986,7 @@ struct OpenPhotosButton: View {
 
     /// The button's name for VoiceOver, Voice Control and the Large Content Viewer.
     static var label: Text {
-        Text("Open Photos", bundle: .module, comment: "Button in the Last Photo spot beside the shutter, before the first photo since nope. opened: opens the Photos app. Photos is the system photo library app. Draft for the Honesty review.")
+        Text("Open Photos", bundle: .module, comment: "Button in the Last Photo spot beside the shutter, before the first photo since the app opened: opens the Photos app. Photos is the system photo library app. Draft for the Honesty review.")
     }
 
     /// The button.

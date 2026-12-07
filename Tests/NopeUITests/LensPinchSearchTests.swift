@@ -40,7 +40,7 @@ struct LensPinchSearchTests {
             String(localized: "Switch Lenses", bundle: .module),
             String(localized: "Pinch: Off", defaultValue: "Off", bundle: .module),
             String(
-                localized: "Spread two fingers on the picture for the next longer lens, or pinch for the next wider one. nope. never enlarges or crops the picture.",
+                localized: "Spread two fingers on the picture for the next longer lens, or pinch for the next wider one. Photivra Nope Camera never enlarges or crops the picture.",
                 table: "Honesty", bundle: .module),
             String(
                 localized: "Used only on the rear cameras. Not used in Astro, while photos are being taken, or at the largest text sizes.",

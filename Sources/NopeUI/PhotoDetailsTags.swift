@@ -34,7 +34,7 @@ struct EveryTagSection: View {
         } header: {
             Text("Every Tag", bundle: .module, comment: "Heading in the photo details: every metadata tag, block and property of each saved file.")
         } footer: {
-            Text("Every tag, block and property nope. read back from each file before saving it, with its value.", tableName: "Honesty", bundle: .module, comment: "Footer of Every Tag in the photo details. Keep nope. unchanged. Draft wording for the Honesty review.")
+            Text("Every tag, block and property Photivra Nope Camera read back from each file before saving it, with its value.", tableName: "Honesty", bundle: .module, comment: "Footer of Every Tag in the photo details. Draft wording for the Honesty review.")
         }
     }
 }
@@ -75,7 +75,7 @@ struct EveryTagPage: View {
     var body: some View {
         NopeList {
             Section {
-                Text("\(file.entries.count) tags, blocks and properties in this file, as nope. read them back before saving it. Names are the standards' own.", tableName: "Honesty", bundle: .module, comment: "Top of a file's Every Tag page in the photo details: how many metadata items the file holds. Tag, block and property names are not translated. Keep nope. unchanged. Draft wording for the Honesty review.")
+                Text("\(file.entries.count) tags, blocks and properties in this file, as Photivra Nope Camera read them back before saving it. Names are the standards' own.", tableName: "Honesty", bundle: .module, comment: "Top of a file's Every Tag page in the photo details: how many metadata items the file holds. Tag, block and property names are not translated. Draft wording for the Honesty review.")
                     .font(.footnote)
                     .foregroundStyle(CameraStyle.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
@@ -247,7 +247,7 @@ struct TagRow: View {
         case .alwaysSaved:
             Text("Always saved", bundle: .module, comment: "Every Tag page of the photo details: every file of this format holds the tag; no setting controls it.")
         case .signature:
-            Text("nope.'s Content Credentials signature.", tableName: "Honesty", bundle: .module, comment: "Compare view: this item of nope.'s file is its Content Credentials signature. Keep \"nope.\" unchanged.")
+            Text("Photivra Nope Camera's Content Credentials signature.", tableName: "Honesty", bundle: .module, comment: "Compare view: this item of the app's file is its Content Credentials signature. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.")
         }
     }
 }

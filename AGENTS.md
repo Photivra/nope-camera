@@ -30,7 +30,9 @@ files track the user. The full design is in issue #1.
      with a fresh key per photo, and a photo that could not be signed says so.
    - Nothing in the app or its files can track the user.
    - User-facing wording never claims more than is true. Say "as little processing as the camera
-     allows", never "zero processing".
+     allows", never "zero processing". "Unprocessed RAW" may name the single-frame Bayer RAW file
+     in a headline, a subtitle or a caption, but only with "one frame" or "as little processing as
+     the camera allows" in the same view, and never with "truly", "zero" or "no processing".
 4. **No network, no analytics.**
    - The app makes no network calls of any kind: no server, remote configuration, update check,
      downloaded asset or certificate check.
@@ -236,7 +238,8 @@ files, data, specifications, documentation and tools.
   (`CFBundleDisplayName`), permission prompts and interface text, and quotes of them elsewhere.
 - **Documentation and About sections use the full name,** "Photivra Nope Camera", not "nope."
   (see "Writing in this repository"). That includes the store listing and the app's About screen;
-  the rest of the interface keeps "nope.".
+  Settings, the guide and the Honesty screen use the full name too; the camera screen's branding,
+  Siri phrases and permission prompts keep "nope.".
 - **Wordmark lockup:** "nope." set large, with "Photivra Nope Camera" beneath it.
 - **The tagline is the exception:** in "Processing? Nope. Tracking? Nope. Network? Nope.",
   "Nope" is an answer, not the name, so it keeps its capital.

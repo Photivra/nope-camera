@@ -66,7 +66,7 @@ extension NopeAppUITests {
         let picture = waitForPictures(app)
         XCTAssertTrue(app.staticTexts[deviceText("Phone Processing", iPad: "iPad Processing")].exists)
         XCTAssertTrue(element(app, containing: "Not saved: it is discarded when you close this view.").exists)
-        XCTAssertEqual(picture.value as? String, deviceText("Split: 50% nope., 50% phone processing", iPad: "Split: 50% nope., 50% iPad processing"))
+        XCTAssertEqual(picture.value as? String, deviceText("Split: 50% this app, 50% phone processing", iPad: "Split: 50% this app, 50% iPad processing"))
         XCTAssertTrue(app.buttons["Split"].isSelected)
         try audit(app)
 
@@ -80,9 +80,9 @@ extension NopeAppUITests {
                 for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value BEGINSWITH %@", "Split: 8"), object: picture)],
                 timeout: 10) == .completed,
             String(describing: picture.value))
-        app.buttons["nope. Only"].tap()
-        XCTAssertTrue(app.buttons["nope. Only"].isSelected)
-        XCTAssertEqual(picture.value as? String, "nope. Only")
+        app.buttons["This App Only"].tap()
+        XCTAssertTrue(app.buttons["This App Only"].isSelected)
+        XCTAssertEqual(picture.value as? String, "This App Only")
         let phoneOnly = deviceText("Phone Only", iPad: "iPad Only")
         app.buttons[phoneOnly].tap()
         XCTAssertEqual(picture.value as? String, phoneOnly)
@@ -157,7 +157,7 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
         takeComparisonShot(app)
         XCTAssertTrue(app.staticTexts["Nothing to Compare"].appears(timeout: 20))
-        XCTAssertTrue(element(app, containing: "Your nope. photo was saved.").exists)
+        XCTAssertTrue(element(app, containing: "Your photo was saved.").exists)
         try audit(app)
         closeComparison(app)
     }

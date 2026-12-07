@@ -30,7 +30,7 @@ lens you choose, and never changes lenses for you.
 
 ## Pinch to switch {#pinch}
 
-{ui:Spread two fingers on the picture for the next longer lens, or pinch for the next wider one. nope. never enlarges or crops the picture.}
+{ui:Spread two fingers on the picture for the next longer lens, or pinch for the next wider one. Photivra Nope Camera never enlarges or crops the picture.}
 A pinch stops at the widest and the longest rear lens; it never reaches the front camera.
 
 {ui:Used only on the rear cameras. Not used in Astro, while photos are being taken, or at the largest text sizes.}

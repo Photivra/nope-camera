@@ -24,8 +24,8 @@ After the photo, the camera shows one of these:
 
 ## Why {#why}
 
-- {ui:Signing was on, but nope. couldn't create the signature for this photo. The files were saved without one. The camera shows Not Signed after a photo that could not be signed, until the next photo is signed or signing is turned off.}
-- {ui:Signing was on, but the signed file didn't pass nope.'s check, so the file that passed was saved without a signature. The camera shows Not Signed after a photo that could not be signed, until the next photo is signed or signing is turned off.}
+- {ui:Signing was on, but Photivra Nope Camera couldn't create the signature for this photo. The files were saved without one. The camera shows Not Signed after a photo that could not be signed, until the next photo is signed or signing is turned off.}
+- {ui:Signing was on, but the signed file didn't pass Photivra Nope Camera's check, so the file that passed was saved without a signature. The camera shows Not Signed after a photo that could not be signed, until the next photo is signed or signing is turned off.}
 - {ui:Signing was on, but this version of the app can't sign photos. The files were saved without a signature.}
 
 ## Where the app says so {#where}
@@ -37,7 +37,6 @@ After the photo, the camera shows one of these:
 
 ## What to do {#do}
 
-The photo is in Photos, without a signature. Keep shooting: the warning goes once a
-photo is signed.
+The photo is in Photos, unsigned. Keep shooting: the warning goes once a photo is signed.
 
 > **Good to know.** With Sign Each Photo off, the camera says **{ui:Saved. Not signed: signing is off in Settings.}** This is not a warning.

@@ -79,6 +79,15 @@ SHOT_TESTS_DEFAULT = "App/NopeAppUITests/ManualShotsUITests.swift"
 # "unprocessed" and "connection" are found. The list finds candidates; the review decides.
 CLAIM_WORD = re.compile(r"\b(?:un)?(process|track|network|connect|sign|metadata|location|anonym|priva)", re.I)
 
+# The app's name in the manual's own words (AGENTS.md, "Name and wordmark"; design, section 35):
+# "Photivra Nope Camera" or "the app", never "nope." alone. A {ui:...} token quotes the app's
+# own text, and a phrase in quotation marks (a Siri phrase such as “Take a photo with nope.”)
+# quotes what a person says, so both may hold it; the site's address doesn't count. Two names of
+# the app's own items keep "nope." and may be named in plain words: the guide, How to Use nope.
+# (owner, 2026-12-07), and the control, Open nope.
+NAME_ALONE = re.compile(r"(?<![\w.])nope\.(?![\w/])")
+QUOTED = re.compile(r"“[^”]*”|\"[^\"]*\"|How to Use nope\.|Open nope\.")
+
 ID_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 DOTTED_RE = re.compile(r"^[a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)+$")
 VERSION_RE = re.compile(r"^\d+\.\d+\.\d+$")
@@ -909,6 +918,12 @@ def resolve_topic(topic, group, ctx):
             if word:
                 report.error(here, f"{word.group(0)!r} marks a statement about processing, privacy or signing: "
                                    "name its claim in claims:, or quote the reviewed sentence whole as {ui:...}")
+
+    entries = [(path, entry.rpartition(" = ")[0] if " = " in entry else entry) for entry in header.get("index", [])]
+    for here, literal in [(path, header.get("title", "")), (path, header.get("summary", ""))] + entries + literal_by_block:
+        if NAME_ALONE.search(QUOTED.sub("", literal or "")):
+            report.error(here, 'the app is "Photivra Nope Camera" or "the app" in the manual\'s own words, '
+                               'not "nope." (quote the app\'s text as {ui:...})')
 
     if not included:
         return None

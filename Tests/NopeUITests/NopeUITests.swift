@@ -132,6 +132,12 @@ struct AboutScreenTests {
         #expect(AboutScreen.copyrightSpokenLabel(nil) == nil)
     }
 
+    /// String 177 (issue #183): the same line the site and the store description show;
+    /// `scripts/site_checks.py` compares the three sources.
+    @Test func thePronunciationIsString177() {
+        #expect(AboutScreen.pronunciation == "Photivra (foh-TIV-ruh, /foʊˈtɪvɹə/)")
+    }
+
     @Test func copyrightIsSpokenAsWords() throws {
         let one = try #require(CopyrightNotice(firstYear: 2026, lastYear: 2026, holder: "Holder"))
         let range = try #require(CopyrightNotice(firstYear: 2026, lastYear: 2027, holder: "Holder"))

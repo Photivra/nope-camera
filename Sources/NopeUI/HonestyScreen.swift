@@ -62,14 +62,14 @@ struct HonestyScreen: View {
     private var closeUpFocusText: Text {
         if let closeUpLensLabel {
             Text(
-                "nope. never changes lenses for you, not even for a close-up. Each lens is a separate camera with its own sensor, so the photo comes from the lens you chose. Every lens has a closest distance it can focus at. Nearer than that, the picture stays soft. For a close-up, try the Ultra Wide lens (\(closeUpLensLabel)), or move back until the picture is sharp.",
+                "Photivra Nope Camera never changes lenses for you, not even for a close-up. Each lens is a separate camera with its own sensor, so the photo comes from the lens you chose. Every lens has a closest distance it can focus at. Nearer than that, the picture stays soft. For a close-up, try the Ultra Wide lens (\(closeUpLensLabel)), or move back until the picture is sharp.",
                 tableName: "Honesty", bundle: .module,
-                comment: "Honesty statement under Lenses Never Switch on Their Own, on a device whose Ultra Wide lens can autofocus. The value is that lens's label on the lens buttons, such as 0.5×. docs/design/device-feedback-1.0.md, section 3. Keep \"nope.\" unchanged. Must not claim more than the English: no distance, no other app. Draft for the Honesty review.")
+                comment: "Honesty statement under Lenses Never Switch on Their Own, on a device whose Ultra Wide lens can autofocus. The value is that lens's label on the lens buttons, such as 0.5×. docs/design/device-feedback-1.0.md, section 3. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: no distance, no other app. Draft for the Honesty review.")
         } else {
             Text(
-                "nope. never changes lenses for you, not even for a close-up. Each lens is a separate camera with its own sensor, so the photo comes from the lens you chose. Every lens has a closest distance it can focus at. Nearer than that, the picture stays soft. For a close-up, move back until the picture is sharp.",
+                "Photivra Nope Camera never changes lenses for you, not even for a close-up. Each lens is a separate camera with its own sensor, so the photo comes from the lens you chose. Every lens has a closest distance it can focus at. Nearer than that, the picture stays soft. For a close-up, move back until the picture is sharp.",
                 tableName: "Honesty", bundle: .module,
-                comment: "Honesty statement under Lenses Never Switch on Their Own, on a device without an Ultra Wide lens that can autofocus. docs/design/device-feedback-1.0.md, section 3. Keep \"nope.\" unchanged. Must not claim more than the English: no distance, no other app. Draft for the Honesty review.")
+                comment: "Honesty statement under Lenses Never Switch on Their Own, on a device without an Ultra Wide lens that can autofocus. docs/design/device-feedback-1.0.md, section 3. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: no distance, no other app. Draft for the Honesty review.")
         }
     }
 
@@ -79,67 +79,106 @@ struct HonestyScreen: View {
             HonestyStatement(
                 title: Text("No Network", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the app never goes online."),
                 text: Text(
-                    "nope. contains no networking code and makes no network connections.", tableName: "Honesty", bundle: .module,
-                    comment: "Claim 1 in docs/research/privacy-claims.md. Keep \"nope.\" unchanged. Must not claim more than the English."))
+                    "Photivra Nope Camera contains no networking code and makes no network connections.", tableName: "Honesty", bundle: .module,
+                    comment: "Claim 1 in docs/research/privacy-claims.md. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English."))
             HonestyStatement(
                 title: Text("No Data Collected", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the app collects no data."),
                 text: Text(
-                    "nope. contains no analytics, crash-reporting or advertising code, and collects no data.", tableName: "Honesty",
+                    "Photivra Nope Camera contains no analytics, crash-reporting or advertising code, and collects no data.", tableName: "Honesty",
                     bundle: .module,
-                    comment: "Claims 3 and 5 in docs/research/privacy-claims.md (Data Not Collected; privacy manifest). Keep \"nope.\" unchanged."))
+                    comment: "Claims 3 and 5 in docs/research/privacy-claims.md (Data Not Collected; privacy manifest). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name."))
             HonestyStatement(
                 title: Text("Your Photo Library Is Never Read", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the app can only add photos to the photo library, never see what is in it. Draft for the Honesty review."),
                 text: Text(
-                    "nope. asks to add photos, never to read them. With that permission, iOS doesn't let nope. see or change what is in your library. The small pictures nope. shows of the photos you just took are kept in memory only, until nope. closes. So each time nope. opens, the Last Photo spot starts with a button that opens the Photos app.",
+                    "Photivra Nope Camera asks to add photos, never to read them. With that permission, iOS doesn't let the app see or change what is in your library. The small pictures the app shows of the photos you just took are kept in memory only, until the app closes. So each time the app opens, the Last Photo spot starts with a button that opens the Photos app.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Claim 29 in docs/research/privacy-claims.md (PHAccessLevel.addOnly); docs/PRIVACY.md, \"Last photo and its details\"; docs/design/device-feedback-1.0.md, section 1. Last Photo is the name of the spot beside the shutter; Photos and iOS are Apple's names. Keep \"nope.\" unchanged. Must not claim more than the English. Draft for the Honesty review."))
+                    comment: "Claim 29 in docs/research/privacy-claims.md (PHAccessLevel.addOnly); docs/PRIVACY.md, \"Last photo and its details\"; docs/design/device-feedback-1.0.md, section 1. Last Photo is the name of the spot beside the shutter; Photos and iOS are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Draft for the Honesty review."))
             HonestyStatement(
                 title: Text("Check It Yourself", tableName: "Honesty", bundle: .module, comment: "Honesty heading: how to verify that the app makes no connections."),
                 text: Text(
-                    "Turn on App Privacy Report (Settings › Privacy & Security). It lists every domain an app contacts during the last 7 days, starting from when you turn it on. nope. should list none.",
+                    "Turn on App Privacy Report (Settings › Privacy & Security). It lists every domain an app contacts during the last 7 days, starting from when you turn it on. Photivra Nope Camera should list none.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Claim 1 in docs/research/privacy-claims.md. App Privacy Report and the Settings path are Apple's names: use the names iOS shows in this language. Keep \"nope.\" unchanged."))
+                    comment: "Claim 1 in docs/research/privacy-claims.md. App Privacy Report and the Settings path are Apple's names: use the names iOS shows in this language. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name."))
             HonestyStatement(
                 title: Text("The RAW Is Never Changed", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the HEIF and JPEG look setting doesn't alter the RAW. RAW is a file format name."),
                 text: Text(
-                    "The HEIF and JPEG look in Settings changes only the copies nope. develops from the RAW. The RAW itself is never changed by it.",
+                    "The HEIF and JPEG look in Settings changes only the copies Photivra Nope Camera develops from the RAW. The RAW itself is never changed by it.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Keep \"nope.\" unchanged. RAW, HEIF and JPEG are file format names. Must not claim more than the English."))
+                    comment: "Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. Must not claim more than the English."))
             HonestyStatement(title: Text(SettingsText.honestyCloseUpFocus), text: closeUpFocusText)
                 .settingsRow(.honestyCloseUpFocus)
                 .accessibilityFocused($isCloseUpEntryFocused)
             HonestyStatement(
+                title: Text("No AI Image Processing", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the app adds no AI image processing (issue #216, string 328). AI is the common abbreviation for artificial intelligence; use the usual term in this language."),
+                text: Text(
+                    "Photivra Nope Camera adds no AI image processing. It has no machine-learning models, no AI enhancement and no generated pixels. A RAW photo is one frame from the sensor. A HEIF or JPEG copy is developed by the app from that same single frame, with no frames merged. On a lens that can't save RAW, the phone processes the photo before the app receives it; the app can't turn that off or say what it includes. The comparison shot is the phone's fully processed photo, on purpose.",
+                    tableName: "Honesty", bundle: .module,
+                    comment: "Issue #216, string 328 (decision 88): claim 34 in docs/research/privacy-claims.md, kept true by scripts/check-no-ai.sh and scripts/check-archive.sh. The site shows this text word for word. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. Must not claim more than the English: never that a HEIF or JPEG from a lens that can't save RAW is free of AI processing, and nothing about the phone's own processing beyond that the app can't turn it off. Draft for the Honesty review."))
+                .accessibilityIdentifier("honesty.noAI")
+            HonestyStatement(
+                title: Text("A Preview Inside RAW Files", tableName: "Honesty", bundle: .module, comment: "Honesty heading: each RAW file holds a small preview picture for file browsers (issue #131, string 147). RAW is a file format name."),
+                text: Text(
+                    "Each RAW file holds a small preview picture, made from the same RAW data, so file browsers can show a thumbnail. The preview is processed; the RAW data is not. The preview holds no details of its own, and a signature covers it with the rest of the file.",
+                    tableName: "Honesty", bundle: .module,
+                    comment: "Issue #131, string 147; claim 39 in docs/research/privacy-claims.md; docs/PRIVACY.md, \"Preview for file browsers\". RAW is a file format name. Must not claim more than the English: the preview is processed, the RAW data is not. Draft for the Honesty review."))
+                .accessibilityIdentifier("honesty.dngPreview")
+            HonestyStatement(
                 title: Text("Location Only If You Turn It On", tableName: "Honesty", bundle: .module, comment: "Honesty heading: photos include a location only when the person turns Location on."),
                 text: Text(
-                    "Location is off unless you turn it on under Details in Each Photo in nope.'s settings. Then nope. uses your location only while the camera is open, and each photo gets its latitude and longitude, and its altitude when iOS reports one. A photo taken before iOS has a position, or from the Lock Screen, gets none. No direction, speed or GPS time is written, and nope. never sends your location anywhere.",
+                    "Location is off unless you turn it on under Details in Each Photo in Photivra Nope Camera's settings. Then the app uses your location only while the camera is open, and each photo gets its latitude and longitude, and its altitude when iOS reports one. A photo taken before iOS has a position, or from the Lock Screen, gets none. No direction, speed or GPS time is written, and the app never sends your location anywhere.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Issue #43; docs/PRIVACY.md, \"Location\". Details in Each Photo is the name of nope.'s own settings page; use its translation. Keep \"nope.\" unchanged. Must not claim more than the English."))
+                    comment: "Issue #43; docs/PRIVACY.md, \"Location\". Details in Each Photo is the name of the app's own settings page; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English."))
             HonestyStatement(
                 title: Text("Signing Is Your Choice", tableName: "Honesty", bundle: .module, comment: "Honesty heading: photos are signed with Content Credentials only when the person turns signing on."),
                 text: Text(
-                    "Photos aren't signed unless you turn on Sign Each Photo in nope.'s settings. A signed photo lets anyone check that it hasn't changed since it was signed. The signature names nope. and its version as the maker. It is not proof: anyone could make a file that says the same. It doesn't identify you or your device.",
+                    "Photos aren't signed unless you turn on Sign Each Photo in Photivra Nope Camera's settings. A cryptographically signed photo lets anyone check that it hasn't changed since it was signed. The signature names the app and its version as the maker. It is not proof: anyone could make a file that says the same. It doesn't identify you or your device.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Issue #80; docs/PRIVACY.md, \"Content Credentials\". Sign Each Photo is the name of nope.'s own switch; use its translation. Keep \"nope.\" unchanged. Must not claim more than the English."))
+                    comment: "Issue #80 and #139 (string 132); docs/PRIVACY.md, \"Content Credentials\"; claim 22. Sign Each Photo is the name of the app's own switch; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. \"Cryptographically\" says the signature is a cryptographic one; it does not say who took the photo. Must not claim more than the English. Draft for the Honesty review."))
+            HonestyStatement(
+                title: Text("Sharing from the App", tableName: "Honesty", bundle: .module, comment: "Honesty heading: what Share in the app sends (issue #132, string 119)."),
+                text: Text(
+                    "Share in Photivra Nope Camera sends the file as saved, or a copy without optional details, as you choose in When Sharing. The app you send it to may rename it or add its own details.",
+                    tableName: "Honesty", bundle: .module,
+                    comment: "Issue #132, string 119; claim 36 in docs/research/privacy-claims.md. Share and When Sharing are the names of the app's own button and setting; use their translations. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Keep \"may\": what each receiving app does is not checked. Must not claim more than the English. Draft for the Honesty review."))
+                .accessibilityIdentifier("honesty.sharing")
             HonestyStatement(
                 title: Text("The Comparison Photo Is Never Saved", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the phone-processed photo of the comparison shot is never saved."),
                 text: Text(
-                    "With Compare on, nope. takes a second photo with the phone's processing, only to show it next to yours. That photo is never saved, signed or shared, and it is discarded when you close the comparison. Only your nope. photo goes to Photos.",
+                    "With Compare on, Photivra Nope Camera takes a second photo with the phone's processing, only to show it next to yours. That photo is never saved, signed or shared, and it is discarded when you close the comparison. Only your own photo goes to Photos.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Issue #55; docs/PRIVACY.md, \"Comparison shot\". Compare is the name of nope.'s own camera switch; use its translation. Photos is the system photo library app. Keep \"nope.\" unchanged. Must not claim more than the English."))
+                    comment: "Issue #55; docs/PRIVACY.md, \"Comparison shot\". Compare is the name of the app's own camera switch; use its translation. Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English."))
+            HonestyStatement(
+                title: Text("What the App Leaves on This iPhone", tableName: "Honesty", bundle: .module, comment: "Honesty heading: what the app leaves on the device (issue #135, string 121). The device's name follows the device: iPhone or iPad."),
+                text: Text(
+                    "Photivra Nope Camera keeps your settings. It adds nothing about your photos to system search or the clipboard, and removes its temporary files after each save and share.",
+                    tableName: "Honesty", bundle: .module,
+                    comment: "Issue #135, string 121; claim 38 in docs/research/privacy-claims.md. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: it says what the app itself adds and removes, not what iOS records. Draft for the Honesty review."))
+                .accessibilityIdentifier("honesty.leftBehind")
+            HonestyStatement(
+                title: Text("The Lock Screen Camera's Settings", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the Lock Screen camera uses a copy of the person's settings (issue #134, string 120). Lock Screen is Apple's name."),
+                text: Text(
+                    "The Lock Screen camera uses a copy of your settings. Photivra Nope Camera sends it each change, and Settings tells you when it knows one has not arrived.",
+                    tableName: "Honesty", bundle: .module,
+                    comment: "Issue #134, string 120 as changed in docs/design/release-1.1.md, 39.6; claim 37 in docs/research/privacy-claims.md. Lock Screen is Apple's name; Settings is the app's own settings. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: Settings tells only when the app knows a change did not arrive. Draft for the Honesty review."))
+                .accessibilityIdentifier("honesty.lockScreenCopy")
             HonestyStatement(
                 title: Text("Apple Watch Sends Only Commands", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the Apple Watch app exchanges only commands and short status with the phone. Apple Watch is Apple's product name."),
                 text: Text(
-                    "nope. on Apple Watch sends only your commands, such as the shutter and the delay, to nope. on your iPhone, and gets back only short status, such as \"Saved and signed\". No photos or photo details go to the watch. watchOS and iOS carry these messages between your paired devices in their own way; nope. opens no network connection.",
+                    "Photivra Nope Camera on Apple Watch sends only your commands, such as the shutter and the delay, to the app on your iPhone, and gets back only short status, such as \"Saved and signed\". No photos or photo details go to the watch. watchOS and iOS carry these messages between your paired devices in their own way; the app opens no network connection.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Claim 19 in docs/research/privacy-claims.md; issue #63. Apple Watch, iPhone, watchOS and iOS are Apple's names. \"Saved and signed\" is the watch app's own result text; use its translation. Keep \"nope.\" unchanged. Must not claim more than the English."))
+                    comment: "Claim 19 in docs/research/privacy-claims.md; issue #63. Apple Watch, iPhone, watchOS and iOS are Apple's names. \"Saved and signed\" is the watch app's own result text; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English."))
             HonestyStatement(
-                title: Text("Siri, Shortcuts and Assistants", tableName: "Honesty", bundle: .module, comment: "Honesty heading: what Siri, Shortcuts and other assistants can do with nope. and learn from it (issue #82). Siri and Shortcuts are Apple's names."),
+                title: Text("Siri, Shortcuts and Assistants", tableName: "Honesty", bundle: .module, comment: "Honesty heading: what Siri, Shortcuts and other assistants can do with the app and learn from it (issue #82). Siri and Shortcuts are Apple's names."),
                 text: Text(
-                    "Siri, Shortcuts and other assistants can use nope. only if you turn on Assistant Access, and nope. asks before each action unless you choose otherwise. An assistant gets one sentence about what happened. It never gets a photo, a location or a photo’s details from nope. This covers nope.’s own actions; photos you save to Photos, and what you let an assistant see on your screen, are up to iOS.",
+                    "Siri, Shortcuts and other assistants can use Photivra Nope Camera only if you turn on Assistant Access, and the app asks before each action unless you choose otherwise. An assistant gets one sentence about what happened. It never gets a photo, a location or a photo’s details from the app. This covers the app’s own actions; photos you save to Photos, and what you let an assistant see on your screen, are up to iOS.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Issue #82; docs/design/assistant-access.md, text 25. Assistant Access is the name of nope.'s setting. Siri, Shortcuts, Photos and iOS are Apple's names. Keep \"nope.\" unchanged. Draft for the Honesty review. Must not claim more than the English."))
+                    comment: "Issue #82; docs/design/assistant-access.md, text 25. Assistant Access is the name of the app's setting. Siri, Shortcuts, Photos and iOS are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review. Must not claim more than the English."))
+            HonestyStatement(
+                title: Text("The Light Meter", tableName: "Honesty", bundle: .module, comment: "Honesty heading: what the Light Meter measures and how accurate it is (issue #184, string 189)."),
+                text: LightMeterText.whatThisMeasures, note: LightMeterText.accuracy)
+                .accessibilityIdentifier("honesty.lightMeter")
         } header: {
-            Text("What nope. Never Does", tableName: "Honesty", bundle: .module, comment: "Honesty section header. Keep \"nope.\" unchanged.")
+            Text("What the App Never Does", tableName: "Honesty", bundle: .module, comment: "Honesty section header.")
         }
     }
 
@@ -178,15 +217,19 @@ struct HonestyScreen: View {
             HonestyStatement(
                 title: Text("What Photos Records", tableName: "Honesty", bundle: .module, comment: "Honesty heading: what the Photos app records about each photo outside the file. Draft for the Honesty review."),
                 text: Text(
-                    "Photos keeps its own record of when each photo was added and which app added it. That record isn't in the file, and nope. can't change it.",
+                    "Photos keeps its own record of when each photo was added and which app added it. That record isn't in the file, and Photivra Nope Camera can't change it.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Claim 21 in docs/research/privacy-claims.md; to confirm on a device (Photos' info panel for a photo saved with every detail off). Photos is the system photo library app. Keep \"nope.\" unchanged. Must not claim more than the English. Draft for the Honesty review."))
+                    comment: "Claim 21 in docs/research/privacy-claims.md; to confirm on a device (Photos' info panel for a photo saved with every detail off). Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Draft for the Honesty review."))
             HonestyStatement(
                 title: Text("Share with App Developers", tableName: "Honesty", bundle: .module, comment: "Honesty heading. Apple's setting name: use the name iOS shows in this language."),
                 text: Text(
                     "If you opt in, Apple may share aggregated, non-identifying crash and usage statistics with developers. They never include your photos. It's in Settings › Privacy & Security › Analytics & Improvements.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Claim 12 and note 12 in docs/research/privacy-claims.md. Use the setting names iOS shows in this language."))
+                    comment: "Claim 12 and note 12 in docs/research/privacy-claims.md. Use the setting names iOS shows in this language."),
+                note: Text(
+                    "The App Store gives the developer totals from Apple's own records, such as how many times the app was viewed in the store and downloaded. The app itself sends nothing.",
+                    tableName: "Honesty", bundle: .module,
+                    comment: "Honesty, the second paragraph of Share with App Developers (issue #168, string 176); claim 30 in docs/research/privacy-claims.md. The privacy policy has the same two sentences; scripts/site_checks.py compares them. App Store is Apple's name. Must not claim more than the English: totals from Apple's records, not from the app. Draft for the Honesty review."))
             HonestyStatement(
                 title: Text("Sharing from Photos", tableName: "Honesty", bundle: .module, comment: "Honesty heading: what is sent when a photo is shared from the Photos app."),
                 text: Text(
@@ -196,27 +239,27 @@ struct HonestyScreen: View {
             HonestyStatement(
                 title: Text("Signatures and Sharing", tableName: "Honesty", bundle: .module, comment: "Honesty heading: what editing and sharing do to a Content Credentials signature. Draft for the Honesty review."),
                 text: Text(
-                    "A signature covers the file exactly as nope. saved it. An edit, or sharing in a way that converts the file, removes or breaks it. To keep it, share the original file.",
+                    "A signature covers the file exactly as Photivra Nope Camera saved it. An edit, or sharing in a way that converts the file, removes or breaks it. To keep it, share the original file.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Claim 22 in docs/research/privacy-claims.md; docs/PRIVACY.md, \"Content Credentials\". Keep \"nope.\" unchanged. Must not claim more than the English. Draft for the Honesty review."))
+                    comment: "Claim 22 in docs/research/privacy-claims.md; docs/PRIVACY.md, \"Content Credentials\". Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Draft for the Honesty review."))
             HonestyStatement(
                 title: Text("Finding Your Location", tableName: "Honesty", bundle: .module, comment: "Honesty heading: how iOS finds the location when Location is on. Draft for the Honesty review."),
                 text: Text(
-                    "With Location on, iOS works out where you are from GPS, nearby Wi-Fi networks and cell towers, and it may exchange data with Apple to do that. nope. receives only the location iOS reports.",
+                    "With Location on, iOS works out where you are from GPS, nearby Wi-Fi networks and cell towers, and it may exchange data with Apple to do that. Photivra Nope Camera receives only the location iOS reports.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Claim 23 in docs/research/privacy-claims.md (Apple's Location Services and Privacy page). Location is the name of nope.'s own switch; use its translation. Keep \"nope.\" unchanged. Must not claim more than the English. Draft for the Honesty review."))
+                    comment: "Claim 23 in docs/research/privacy-claims.md (Apple's Location Services and Privacy page). Location is the name of the app's own switch; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Draft for the Honesty review."))
             HonestyStatement(
                 title: Text("Siri Requests", tableName: "Honesty", bundle: .module, comment: "Honesty heading: what Siri may send to Apple. Siri is Apple's name. Draft for the Honesty review."),
                 text: Text(
-                    "When you ask Siri to use nope., Siri may send your request to Apple.",
+                    "When you ask Siri to use Photivra Nope Camera, Siri may send your request to Apple.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Claim 24 in docs/research/privacy-claims.md (Apple's Siri and privacy page). Siri is Apple's name. Keep \"nope.\" unchanged. Must not claim more than the English. Draft for the Honesty review."))
+                    comment: "Claim 24 in docs/research/privacy-claims.md (Apple's Siri and privacy page). Siri is Apple's name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Draft for the Honesty review."))
             HonestyStatement(
                 title: Text("Live Activities on Other Devices", tableName: "Honesty", bundle: .module, comment: "Honesty heading: iOS may show the Live Activity on other devices. Draft for the Honesty review."),
                 text: Text(
-                    "iOS may also show nope.'s Live Activity on a paired Apple Watch, in CarPlay or on a Mac. It shows the same counts.",
+                    "iOS may also show Photivra Nope Camera's Live Activity on a paired Apple Watch, in CarPlay or on a Mac. It shows the same counts.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Claim 25 in docs/research/privacy-claims.md. Live Activity, Apple Watch, CarPlay and Mac are Apple's names: use the names iOS shows in this language. Keep \"nope.\" unchanged. Keep \"may\". Must not claim more than the English. Draft for the Honesty review."))
+                    comment: "Claim 25 in docs/research/privacy-claims.md. Live Activity, Apple Watch, CarPlay and Mac are Apple's names: use the names iOS shows in this language. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Keep \"may\". Must not claim more than the English. Draft for the Honesty review."))
             HonestyStatement(
                 title: Text("Apple Watch Messages", tableName: "Honesty", bundle: .module, comment: "Honesty heading: how watchOS and iOS carry messages between Apple Watch and iPhone. Apple Watch is Apple's product name. Draft for the Honesty review."),
                 text: Text(
@@ -232,9 +275,9 @@ struct HonestyScreen: View {
             HonestyStatement(
                 title: Text("Lenses Without RAW", tableName: "Honesty", bundle: .module, comment: "Honesty heading: on lenses that can't save RAW, the phone processes the photo. RAW is a file format name."),
                 text: Text(
-                    "On a lens that can't save RAW, the phone processes the photo before nope. receives it, and nope. can't turn that processing off. The camera marks these lenses Processed, unless you turn off Show Processed Marker in nope.'s settings, and the photo's details always say so.",
+                    "On a lens that can't save RAW, the phone processes the photo before Photivra Nope Camera receives it, and the app can't turn that processing off. The camera marks these lenses Processed, unless you turn off Show Processed Marker in the app's settings, and the photo's details always say so.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Issue #80; docs/PRIVACY.md, \"Processing\". \"Processed\" is the marker on the camera and Show Processed Marker the name of nope.'s own switch; use their translations. RAW is a file format name. Keep \"nope.\" unchanged. Must not claim more than the English."))
+                    comment: "Issue #80; docs/PRIVACY.md, \"Processing\". \"Processed\" is the marker on the camera and Show Processed Marker the name of the app's own switch; use their translations. RAW is a file format name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English."))
             HonestyStatement(
                 title: Text("Before an App Gets the RAW", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the camera's own electronics handle the sensor data before any app receives the RAW. RAW is a file format name. Draft for the Honesty review."),
                 text: Text(
@@ -250,15 +293,15 @@ struct HonestyScreen: View {
             HonestyStatement(
                 title: Text("Faces and Autofocus", tableName: "Honesty", bundle: .module, comment: "Honesty heading: iOS may detect faces to choose where to focus."),
                 text: Text(
-                    "iOS may detect faces in the viewfinder to decide where to focus. Focus on Faces in nope.'s settings decides only whether nope.'s autofocus and auto exposure follow them. nope. doesn't read or save which faces it found. With Exposure Settings on in Details in Each Photo, the files can record the area the camera focused on.",
+                    "iOS may detect faces in the viewfinder to decide where to focus. Focus on Faces in Photivra Nope Camera's settings decides only whether the app's autofocus and auto exposure follow them. The app doesn't read or save which faces it found. With Exposure Settings on in Details in Each Photo, the files can record the area the camera focused on.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Claim 18 in docs/research/privacy-claims.md (AVCaptureDevice face-driven autofocus and auto exposure); issue #80. Focus on Faces is the name of nope.'s own switch; use its translation. Don't describe the switch as turning face detection off. Keep \"nope.\" unchanged. Exposure Settings and Details in Each Photo are nope.'s own names; use their translations. The last sentence is the EXIF SubjectArea tag (docs/PRIVACY.md). Must not claim more than the English. Draft wording for the Honesty review."))
+                    comment: "Claim 18 in docs/research/privacy-claims.md (AVCaptureDevice face-driven autofocus and auto exposure); issue #80. Focus on Faces is the name of the app's own switch; use its translation. Don't describe the switch as turning face detection off. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Exposure Settings and Details in Each Photo are the app's own names; use their translations. The last sentence is the EXIF SubjectArea tag (docs/PRIVACY.md). Must not claim more than the English. Draft wording for the Honesty review."))
             HonestyStatement(
-                title: Text("Keep Screen On", tableName: "Honesty", bundle: .module, comment: "Honesty heading: what the Keep Screen On switch does to the screen, the battery and locking. Keep Screen On is the name of nope.'s own switch; use its translation. Draft wording for the Honesty review."),
+                title: Text("Keep Screen On", tableName: "Honesty", bundle: .module, comment: "Honesty heading: what the Keep Screen On switch does to the screen, the battery and locking. Keep Screen On is the name of the app's own switch; use its translation. Draft wording for the Honesty review."),
                 text: Text(
                     "Keep Screen On stops the screen from locking by itself while the camera is showing, so the camera keeps running and uses more battery. The screen dims after the time chosen in Dim After without a touch, 2 minutes unless you change it. With Never it doesn't dim, which uses more battery and can warm the phone; it still dims after 30 seconds in Low Power Mode and when the phone is hot. After 30 minutes without a touch or a photo, the phone's Auto-Lock applies again. While the screen is on, the phone is unlocked. The side button always locks it.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Issues #97 and #119; docs/design/keep-screen-on.md, wording 7, and docs/design/finish-1.0.md, 4.4. Keep Screen On, Dim After and Never are the names of nope.'s own switch, menu and choice; Low Power Mode and Auto-Lock are Apple's names: use the names iOS shows in this language. Must not claim more than the English. Draft wording for the Honesty review."))
+                    comment: "Issues #97 and #119; docs/design/keep-screen-on.md, wording 7, and docs/design/finish-1.0.md, 4.4. Keep Screen On, Dim After and Never are the names of the app's own switch, menu and choice; Low Power Mode and Auto-Lock are Apple's names: use the names iOS shows in this language. Must not claim more than the English. Draft wording for the Honesty review."))
             HonestyStatement(
                 title: Text("When the Camera Pauses", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the camera pauses after a while without use, to save battery (issue #179, design string 291). Draft for the Honesty review."),
                 text: Text(
@@ -288,6 +331,27 @@ struct HonestyScreen: View {
                     "Apple encrypts and re-signs App Store apps, so there's no standard way to confirm a download was built from our public source.",
                     tableName: "Honesty", bundle: .module,
                     comment: "Claim 15 in docs/research/privacy-claims.md. App Store is Apple's name."))
+            HonestyStatement(
+                title: Text("Copies Outside the App", tableName: "Honesty", bundle: .module, comment: "Honesty heading: copies shared or saved elsewhere are outside the app's reach (issue #137, string 116)."),
+                text: Text(
+                    "A copy you shared, or saved somewhere else, is held by the person, app or service that has it. Photivra Nope Camera can't reach, change or delete it.",
+                    tableName: "Honesty", bundle: .module,
+                    comment: "Issue #137, string 116; claim 31 in docs/research/privacy-claims.md. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Draft for the Honesty review."))
+                .accessibilityIdentifier("honesty.copiesOutside")
+            HonestyStatement(
+                title: Text("Backups to a Computer", tableName: "Honesty", bundle: .module, comment: "Honesty heading: a backup of the device to a computer (issue #137, string 117)."),
+                text: Text(
+                    "A backup of this iPhone to a Mac or PC is not encrypted unless you select Encrypt local backup.",
+                    tableName: "Honesty", bundle: .module,
+                    comment: "Issue #137, string 117 as far as its source supports it; claim 32 in docs/research/privacy-claims.md (Apple, \"About encrypted backups on your iPhone, iPad, or iPod touch\"). Encrypt local backup is Apple's name for the option: use the name Finder or the Apple Devices app shows in this language. Mac and PC are product names. Must not claim more than the English. Draft for the Honesty review."))
+                .accessibilityIdentifier("honesty.backups")
+            HonestyStatement(
+                title: Text("Updates to the App", tableName: "Honesty", bundle: .module, comment: "Honesty heading: what an update to the app could do (issue #137, string 118)."),
+                text: Text(
+                    "An update to Photivra Nope Camera can read everything the app can read, and could add a network connection this version does not have. The app can't protect against its own updates.",
+                    tableName: "Honesty", bundle: .module,
+                    comment: "Issue #137, string 118; claim 33 in docs/research/privacy-claims.md; pairs with This Build and the Source (claim 15). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Draft for the Honesty review."))
+                .accessibilityIdentifier("honesty.updates")
         } header: {
             Text("What No App Can Remove", tableName: "Honesty", bundle: .module, comment: "Honesty section header: limits no camera app can get around.")
         }
@@ -302,14 +366,20 @@ struct HonestyStatement: View {
     /// The statement.
     let text: Text
 
+    /// A second paragraph, or `nil`.
+    let note: Text?
+
     /// Creates a statement.
     ///
     /// - Parameters:
     ///   - title: The heading.
     ///   - text: The statement.
-    init(title: Text, text: Text) {
+    ///   - note: A second paragraph under the statement, such as the Light Meter's accuracy
+    ///     sentence. Defaults to `nil`.
+    init(title: Text, text: Text, note: Text? = nil) {
         self.title = title
         self.text = text
+        self.note = note
     }
 
     /// The heading above the statement.
@@ -319,6 +389,11 @@ struct HonestyStatement: View {
                 .font(.headline)
             text
                 .foregroundStyle(CameraStyle.secondaryText)
+            if let note {
+                note
+                    .foregroundStyle(CameraStyle.secondaryText)
+                    .padding(.top, NopeSpace.xxs)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)

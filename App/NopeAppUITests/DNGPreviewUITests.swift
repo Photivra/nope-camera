@@ -17,7 +17,7 @@ extension NopeAppUITests {
 
     /// The explanation under the files.
     static let previewExplanation =
-        "The preview is a small processed picture that nope. makes from the same RAW data, so Finder and Files can show a thumbnail. The RAW data is not changed by it."
+        "The preview is a small processed picture that Photivra Nope Camera makes from the same RAW data, so Finder and Files can show a thumbnail. The RAW data is not changed by it."
 
     /// Opens the details and scrolls to the preview's row; checks the row, the RAW file's size
     /// line and the explanation.

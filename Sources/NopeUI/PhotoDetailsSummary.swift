@@ -275,9 +275,9 @@ struct PhotoSummaryCard: View {
         case 0:
             return String(localized: "RAW: one frame of sensor data", table: "Honesty", bundle: .module, comment: "Summary line in the photo details: the photo is a RAW file, one frame of the sensor's data. It must not be read as 'no processing': it says only what the file is. RAW is a file format name. Draft wording for the Honesty review.")
         case 1:
-            return String(localized: "RAW: one frame of sensor data, and a \(names) copy developed by nope.", table: "Honesty", bundle: .module, comment: "Summary line in the photo details: a RAW file, one frame of the sensor's data, and one copy (the placeholder is its format, such as HEIF) that nope. developed from it. RAW is a file format name. Keep nope. unchanged. Draft wording for the Honesty review.")
+            return String(localized: "RAW: one frame of sensor data, and a \(names) copy developed by Photivra Nope Camera", table: "Honesty", bundle: .module, comment: "Summary line in the photo details: a RAW file, one frame of the sensor's data, and one copy (the placeholder is its format, such as HEIF) that the app developed from it. RAW is a file format name. Draft wording for the Honesty review.")
         default:
-            return String(localized: "RAW: one frame of sensor data, and \(names) copies developed by nope.", table: "Honesty", bundle: .module, comment: "Summary line in the photo details: a RAW file, one frame of the sensor's data, and copies (the placeholder lists their formats, such as HEIF and JPEG) that nope. developed from it. RAW is a file format name. Keep nope. unchanged. Draft wording for the Honesty review.")
+            return String(localized: "RAW: one frame of sensor data, and \(names) copies developed by Photivra Nope Camera.", table: "Honesty", bundle: .module, comment: "Summary line in the photo details: a RAW file, one frame of the sensor's data, and copies (the placeholder lists their formats, such as HEIF and JPEG) that the app developed from it. RAW is a file format name. Draft wording for the Honesty review.")
         }
     }
 
@@ -399,7 +399,7 @@ enum PhotoDetailsText {
 
     /// "Not in the files", the note under a value the files don't hold.
     static var notInFiles: Text {
-        Text("Not in the files", tableName: "Honesty", bundle: .module, comment: "In the photo details, under a value the saved files don't hold: it is what the camera reported or the lens that was selected, kept by nope. in memory. Must stay true if those values stop being kept. Draft wording for the Honesty review.")
+        Text("Not in the files", tableName: "Honesty", bundle: .module, comment: "In the photo details, under a value the saved files don't hold: it is what the camera reported or the lens that was selected, kept by the app in memory. Must stay true if those values stop being kept. Draft wording for the Honesty review.")
     }
 
     /// "As written in the files.", the footer of the Exposure and Lens and Camera groups.

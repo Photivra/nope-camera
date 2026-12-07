@@ -7,7 +7,7 @@ import SwiftUI
 enum AstroText {
     /// "Astro".
     static var title: Text {
-        Text("Astro", bundle: .module, comment: "Quick control, pill and its Voice Control name on the camera: the helper for night sky photos, which takes a series of single RAW frames for stacking in other software.")
+        Text("Astro", bundle: .module, comment: "Quick control, pill and its Voice Control name on the camera: the helper for night sky photos, which takes a series of single frames for stacking in other software.")
     }
 
     /// "Astro Settings".
@@ -18,9 +18,9 @@ enum AstroText {
     /// What the app does with the frames, and what it doesn't.
     static var honesty: Text {
         Text(
-            "nope. takes single RAW frames one after another and saves each one as its own photo. It doesn't stack, merge or process them: stack them in other software.",
+            "Photivra Nope Camera takes single frames one after another and saves each one as its own photo, in the formats you chose. It never stacks or merges them: stack them in other software.",
             tableName: "Honesty", bundle: .module,
-            comment: "Explains the night sky (astro) helper. Keep \"nope.\" unchanged: it is the app's name. Must not claim more than the English: the frames are never combined. Honesty wording: a fluent human must review every translation before release.")
+            comment: "Explains the night sky (astro) helper. Must not claim more than the English: each frame is a single exposure saved on its own, in the formats the person chose (RAW, HEIF or JPEG), and frames are never combined. Do not say the frames are RAW or unprocessed. Honesty wording: a fluent human must review every translation before release.")
     }
 
     /// What VoiceOver hears when Astro comes on. From the drive strip it also turns on the
@@ -62,13 +62,13 @@ enum AstroText {
         case .limitReached, .countReached:
             // Astro runs end at their own frame count with limitReached; countReached is a Siri
             // burst's, listed so the switch covers every case.
-            String(localized: "Astro finished. Frames saved: \(result.saved)", bundle: .module, comment: "Announced to VoiceOver when the night sky helper has taken all its frames. The number is how many frames were saved.")
+            String(localized: "Astro finished. Frames saved: \(result.saved)", bundle: .module, comment: "Announced to VoiceOver, and shown as the second line of Astro's card until the next action, when the night sky helper has taken all its frames. The number is how many frames were saved.")
         case .storageFull:
-            String(localized: "Astro stopped: storage is full. Frames saved: \(result.saved)", bundle: .module, comment: "Announced to VoiceOver when the night sky helper stops because the next frame wouldn't fit in storage. The number is how many frames were saved.")
+            String(localized: "Astro stopped: storage is full. Frames saved: \(result.saved)", bundle: .module, comment: "Announced to VoiceOver, and shown as the second line of Astro's card until the next action, when the night sky helper stops because the next frame wouldn't fit in storage. The number is how many frames were saved.")
         case .batteryLow:
-            String(localized: "Astro stopped: the battery is low. Frames saved: \(result.saved)", bundle: .module, comment: "Announced to VoiceOver when the night sky helper stops because the battery is nearly empty and not charging. The number is how many frames were saved.")
+            String(localized: "Astro stopped: the battery is low. Frames saved: \(result.saved)", bundle: .module, comment: "Announced to VoiceOver, and shown as the second line of Astro's card until the next action, when the night sky helper stops because the battery is nearly empty and not charging. The number is how many frames were saved.")
         case .cameraStopped:
-            String(localized: "Astro stopped: the camera stopped. Frames saved: \(result.saved)", bundle: .module, comment: "Announced to VoiceOver when the night sky helper stops because the camera was interrupted or switched lenses. The number is how many frames were saved.")
+            String(localized: "Astro stopped: the camera stopped. Frames saved: \(result.saved)", bundle: .module, comment: "Announced to VoiceOver, and shown as the second line of Astro's card until the next action, when the night sky helper stops because the camera was interrupted or switched lenses. The number is how many frames were saved.")
         }
     }
 }

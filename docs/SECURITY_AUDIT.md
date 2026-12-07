@@ -388,9 +388,16 @@ complete file protection and is deleted at once (AGENTS.md, "Photos never linger
     the viewfinder when the scene becomes inactive.
   - Backups: confirm nothing photo-related is in the container, so device backups carry only
     settings.
+  - System search and the clipboard (the Honesty entry What the App Leaves on This iPhone,
+    claim 38 in `docs/research/privacy-claims.md`): the container scan can't see them, so check
+    by hand on a device. After the session, search the Home Screen for a photo's file name and
+    for "Photivra" and confirm no result comes from the app; paste in Notes and confirm the app
+    put nothing on the clipboard. In code, `grep -rn 'CSSearchable\|NSUserActivity\|UIPasteboard'
+    Sources App` finds no use that carries photo data.
 - **Pass:** after the session the container holds only `Library/Preferences/<bundle id>.plist`
   and system-managed folders, with no photo data, thumbnails, DNG/HEIF/JPEG files, reports or
-  logs; snapshots show no photo content.
+  logs; snapshots show no photo content; nothing from the app in system search or on the
+  clipboard.
 
 ### 12. Settings storage (`UserDefaults`)
 
@@ -493,8 +500,9 @@ MASVS-CODE-4.
 
 - **Run:** CodeQL code scanning for Swift (weekly; read the latest results for the release
   commit); Xcode **Product › Analyze** on the Release configuration; the build with warnings as
-  errors and strict concurrency.
-- **Pass:** no open high or critical findings; no analyzer warnings.
+  errors and strict concurrency. `scripts/check-no-ai.sh` (issue #216) for the Honesty entry
+  No AI Image Processing (claim 34).
+- **Pass:** no open high or critical findings; no analyzer warnings; `check-no-ai.sh` passes.
 
 ### 19. App Store privacy label and privacy policy
 
@@ -541,14 +549,14 @@ Copy this into the audit report issue for each release.
 - [ ] 8. Packet capture, App Privacy Report and offline run: zero app traffic
 - [ ] 9. Metadata dumps of every format and switch combination match the allowlist; fail-closed tests pass; tag check rerun on the release iOS version
 - [ ] 10. New Secure Enclave key per photo, never exported; generic certificate; valid in the C2PA reference tool; tampered files fail
-- [ ] 11. No photos, thumbnails, reports or logs left in the container; snapshots hide photo content
+- [ ] 11. No photos, thumbnails, reports or logs left in the container; snapshots hide photo content; nothing in system search or on the clipboard
 - [ ] 12. `UserDefaults` holds only documented settings
 - [ ] 13. Logs private and free of photo data and metadata
 - [ ] 14. No crash reporting, analytics or MetricKit
 - [ ] 15. Photo buffers freed after each save
 - [ ] 16. Only the expected permission prompts
 - [ ] 17. No untrusted input surfaces; parsers fuzzed
-- [ ] 18. CodeQL and Analyze clean
+- [ ] 18. CodeQL and Analyze clean; `check-no-ai.sh` passes
 - [ ] 19. App Store privacy answers and privacy policy match the results
 - [ ] 20. Distribution-signed, `get-task-allow` false
 - [ ] Every Blocker fixed and re-tested; Major and Minor findings filed

@@ -111,6 +111,47 @@ for value in '© 2026 Holder' 'Copyright (C) 2026 Holder' '2026-2027 Holder' '20
   expect fail "the copyright field '$value'" "$d"
 done
 
+# "No AI image processing" always carries its scope (issue #216).
+n=0
+for value in 'No AI image processing in your RAW photos.' 'Photivra Nope Camera adds no AI image processing.' \
+  'It has no machine-learning models, no AI enhancement and no generated pixels.'; do
+  n=$((n + 1)); d=$(new_tree "no-ai-ok-$n"); printf 'Intro.\n\n• %s\n' "$value" >"$d/store/metadata/en-US/description.txt"
+  expect pass "the scoped claim '$value'" "$d"
+done
+n=0
+for value in 'No AI image processing.' 'No AI.' 'Unprocessed RAW. No AI' 'Signed photos, no AI image processing, no tracking.'; do
+  n=$((n + 1)); d=$(new_tree "no-ai-bad-$n"); printf '%s\n' "$value" >"$d/store/metadata/en-US/promotional_text.txt"
+  expect fail "the claim without its scope '$value'" "$d"
+done
+d=$(new_tree no-ai-page); mkdir -p "$d/store/custom-pages/p/en-US"
+printf 'No AI image processing.\n' >"$d/store/custom-pages/p/en-US/promotional_text.txt"
+expect fail "the claim without its scope on a custom product page" "$d"
+
+# Custom product pages (docs/design/marketing-1.1.md, section 11).
+custom_page() { # custom_page <root> <page> <promotional text> <keywords>
+  mkdir -p "$1/store/custom-pages/$2/en-US"
+  printf '%s\n' "$3" >"$1/store/custom-pages/$2/en-US/promotional_text.txt"
+  printf '%s\n' "$4" >"$1/store/custom-pages/$2/en-US/keywords.txt"
+}
+d=$(new_tree custom-ok); custom_page "$d" privacy-first "No network connections." "raw"; custom_page "$d" signing-first "Signed." "dng"
+mkdir -p "$d/store/custom-pages/privacy-first/screenshots/en-US/$group"
+picture "$d/store/custom-pages/privacy-first/screenshots/en-US/$group/01.png" png 1320 2868
+expect pass "two custom pages, each with its own keywords from the keyword field" "$d"
+d=$(new_tree custom-promo); custom_page "$d" p "$(printf '%0171d' 0)" "raw"
+expect fail "a custom page's promotional text of 171 characters" "$d"
+d=$(new_tree custom-empty); custom_page "$d" p "" "raw"
+expect fail "a custom page without promotional text" "$d"
+d=$(new_tree custom-keyword); custom_page "$d" p "Text." "raw,signed"
+expect fail "a custom page's keyword that isn't in the keyword field" "$d"
+d=$(new_tree custom-twice); custom_page "$d" a "Text." "raw"; custom_page "$d" b "Text." "dng,raw"
+expect fail "a keyword assigned to two custom pages" "$d"
+d=$(new_tree custom-size); custom_page "$d" p "Text." "raw"; mkdir -p "$d/store/custom-pages/p/screenshots/en-US/$group"
+picture "$d/store/custom-pages/p/screenshots/en-US/$group/01.png" png 1242 2688
+expect fail "a custom page's screenshot at a size the group doesn't accept" "$d"
+d=$(new_tree custom-eleven); custom_page "$d" p "Text." "raw"; mkdir -p "$d/store/custom-pages/p/screenshots/en-US/$group"
+for i in $(seq -w 1 11); do picture "$d/store/custom-pages/p/screenshots/en-US/$group/$i.png" png 1320 2868; done
+expect fail "11 screenshots in one group of a custom page" "$d"
+
 expect pass "the repository's own store/" "$here"
 
 if [[ $failures -ne 0 ]]; then echo "$failures store check test(s) failed"; exit 1; fi

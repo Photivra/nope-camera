@@ -11,12 +11,12 @@ related: shoot-raw, look, processed-marker, honesty-screen, compare
 tests: NeutralDevelopmentTests, ProcessedMarkerUITests, CapturePolicyTests
 ---
 
-{ui:nope. saves each photo with as little processing as the camera allows, so it can look flatter or noisier at first.}
+{ui:Photivra Nope Camera saves each photo with as little processing as the camera allows, so it can look flatter or noisier at first.}
 
 With RAW on, as it is from the start, each photo from a lens that can save RAW is one frame
-from the sensor, saved as a RAW file (DNG). It is never ProRAW, and frames are never merged into it. A HEIF or JPEG copy is
+from the sensor, saved as a RAW file (DNG). It is never ProRAW, and frames are never merged. A HEIF or JPEG copy is
 developed by the app from that RAW, with noise reduction, sharpening and local
-tone mapping turned off. {ui:The HEIF and JPEG look in Settings changes only the copies nope. develops from the RAW. The RAW itself is never changed by it.}
+tone mapping turned off. {ui:The HEIF and JPEG look in Settings changes only the copies Photivra Nope Camera develops from the RAW. The RAW itself is never changed by it.}
 See [Shoot RAW](topic:shoot-raw) and [Choose the look of copies](topic:look).
 
 Where iOS supports it for a lens with RAW, the photo can be a frame the sensor exposed just

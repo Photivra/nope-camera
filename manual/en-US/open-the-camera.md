@@ -10,7 +10,7 @@ related: siri-and-shortcuts, buttons, night-mode
 tests: SharedSettingsTests, PhotoViewerTests/theLockScreenCameraSaysItMakesNoPreviews, AssistantAccessUITests/testAssistantAccessIsReadOnlyInTheLockScreenCamera
 ---
 
-nope. has a control, **{ui:Open nope.}**, that opens its camera. You add it where
+Photivra Nope Camera has a control, **{ui:Open nope.}**, that opens its camera. You add it where
 iOS lets you place controls.
 
 ## Add the control {#add}
@@ -28,7 +28,7 @@ iOS lets you place controls.
 ## Good to know {#notes}
 
 - The camera on the Lock Screen starts with the settings you chose in the app.
-- {ui:On the Lock Screen, nope. doesn't make previews. The photo is saved in Photos.}
+- {ui:On the Lock Screen, Photivra Nope Camera doesn't make previews. The photo is saved in Photos.}
 - On the Lock Screen there are no presets, and Assistant Access can't be changed.
 - A second control, **{ui:Night Mode}**, turns Night Mode on or off. See
   [Night Mode](topic:night-mode).

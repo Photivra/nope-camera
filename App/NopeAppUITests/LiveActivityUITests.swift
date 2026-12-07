@@ -264,7 +264,7 @@ extension NopeAppUITests {
         scrollSettings(app, to: toggle)
         XCTAssertTrue(toggle.exists, "Settings offers the Live Activity where the device shows them")
         XCTAssertEqual(toggle.value as? String, "0", "off by default")
-        XCTAssertTrue(element(app, containing: "Counts only; nope. sends nothing.").exists)
+        XCTAssertTrue(element(app, containing: "Counts only; the app sends nothing.").exists)
         toggle.switches.firstMatch.tap()
         XCTAssertEqual(toggle.value as? String, "1")
         // Dynamic Type is checked at the largest size by the Settings audits
@@ -287,7 +287,7 @@ extension NopeAppUITests {
             .switches.firstMatch
         scrollSettings(app, to: liveActivitySwitch)
         XCTAssertTrue(toggle.exists)
-        XCTAssertTrue(toggle.label.contains("nope. sends nothing."), "the explanation is read with the switch: \(toggle.label)")
+        XCTAssertTrue(toggle.label.contains("the app sends nothing."), "the explanation is read with the switch: \(toggle.label)")
         // The form's width: the window on iPhone, the Settings sheet on iPad.
         let form = app.navigationBars["Settings"].frame
         XCTAssertGreaterThan(toggle.frame.width, form.width * 0.8, "the explanation runs across the row")

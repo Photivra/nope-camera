@@ -22,7 +22,7 @@ It is in Settings, under **{ui:More}**: [Accessibility](settings:settings.access
 
 - **{ui:Taking Photos}**: the volume buttons, the Camera Control and a keyboard's
   Space bar take photos. See [Buttons and a keyboard](topic:buttons).
-- **{ui:Siri and Shortcuts}**: {ui:“Take a photo with nope.” works after you turn on Assistant Access in Settings › Privacy. nope. then asks before each action; Only Before a Photo or Never asks less. VoiceOver, Voice Control, Switch Control, the volume buttons and Camera Control always work.}
+- **{ui:Siri and Shortcuts}**: {ui:“Take a photo with nope.” works after you turn on Assistant Access in Settings › Privacy. Photivra Nope Camera then asks before each action; Only Before a Photo or Never asks less. VoiceOver, Voice Control, Switch Control, the volume buttons and Camera Control always work.}
 - **{ui:Self-Timer and Burst}**: the self-timer, and the ways to take a burst.
 - **{ui:Focus and Exposure Lock}**: {ui:Tap the picture to focus there. Lock appears under the focus square for a few seconds. Touch and hold the picture to lock right away.}
 - **{ui:Feedback}**: {ui:On iPhone, a tap you can feel confirms each press of the shutter and each saved photo, and marks the moment the level is level.} {ui:VoiceOver says when each photo is saved and signed, or what went wrong.}
