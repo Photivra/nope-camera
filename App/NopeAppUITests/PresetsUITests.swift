@@ -175,6 +175,24 @@ extension NopeAppUITests {
         // Settings screens (testSettingsScreensPassAccessibilityAudits).
         try audit(app, checksDynamicType: false)
 
+        // Save Current Settings raises the keyboard, and the camera behind the sheet keeps its
+        // place: the band above the sheet, where the white viewfinder would show, is as it was.
+        // The camera used to be laid out again above the keyboard, and on iPhone the picture
+        // filled that band. The sheet itself stays where it was.
+        let listTop = app.navigationBars["Presets"].frame.minY
+        let bandBefore = lightPixelsInTheTopBandNow(height: listTop)
+        tapListButton(app, "Save Current Settings")
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.appears(timeout: 5))
+        settle()
+        XCTAssertLessThan(
+            keyboard.frame.minY, app.windows.firstMatch.frame.maxY,
+            "the software keyboard isn't on screen, and this check needs it (a Simulator that has seen a hardware keyboard minimizes it)")
+        XCTAssertEqual(app.navigationBars["Save Preset"].frame.minY, listTop, "the sheet moved when the keyboard rose")
+        XCTAssertEqual(lightPixelsInTheTopBandNow(height: listTop), bandBefore, "the camera behind the sheet moved when the keyboard rose")
+        backOneScreen(app)
+        XCTAssertTrue(app.navigationBars["Presets"].appears(timeout: 5))
+
         // Applying from Q works as in Settings: Factory Defaults turns night mode off.
         factoryDefaults(app).tap()
         XCTAssertTrue(element(app, containing: "Factory Defaults applied.").appears(timeout: 5))

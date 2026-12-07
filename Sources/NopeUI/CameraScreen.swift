@@ -99,17 +99,29 @@ public struct CameraScreen<Viewfinder: View>: View {
         // Outside the ready camera, the Settings button sits above the content, not over it, so
         // scrolling content at large text sizes never passes under it. The ready camera opens
         // Settings from Q, or from its control column.
-        VStack(spacing: 0) {
-            if showsSettingsButton {
-                HStack {
-                    Spacer()
-                    SettingsButton { showsSettings = true }
+        //
+        // The keyboard never moves the camera: the camera has no text field, and a keyboard
+        // raised in a sheet over it (for a preset's name, for example) left the camera behind
+        // the sheet only the height above the keyboard. Taller than that, the camera was centered
+        // in it, 144 points higher on a 402 × 874 point iPhone, so its picture showed above the
+        // sheet in place of the black band, and moved back when the keyboard closed. The
+        // geometry reader takes the space it is offered and holds the camera at its top, and
+        // ignoring the keyboard keeps the camera's own size, so nothing behind the sheet is laid
+        // out again. `ignoresSafeArea(.keyboard)` on the stack alone didn't stop the move.
+        GeometryReader { _ in
+            VStack(spacing: 0) {
+                if showsSettingsButton {
+                    HStack {
+                        Spacer()
+                        SettingsButton { showsSettings = true }
+                    }
+                    .padding(.horizontal, NopeSpace.m)
                 }
-                .padding(.horizontal, NopeSpace.m)
+                content
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            content
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .ignoresSafeArea(.keyboard)
         // Clean view and Night Mode hide the status bar and ask the Home indicator to hide, the
         // picture keeps its place, and Night Mode draws its own time and battery in the band the
         // bar leaves (issues #175, #176; ``SystemBarsModifier``). Inside night mode's style
