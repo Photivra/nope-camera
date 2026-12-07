@@ -7,6 +7,7 @@ keywords: night, dark, red, red light, astronomy, stars, night vision, dark mode
 index: Night Mode = settings.nightMode; Time and battery, in Night Mode > #time; Status bar, in Night Mode > #time; Night Mode, in Q = q.night; Red Viewfinder = settings.redViewfinder; Keep Night Mode After Astro = settings.keepNightModeAfterAstro; Red light (see); Night vision (see)
 settings: settings.nightMode, settings.redViewfinder, settings.keepNightModeAfterAstro
 controls: q.night
+screens: settings.nightMode
 since: 1.0.0
 related: astro, keep-screen-on, flash-and-light, open-the-camera
 tests: LightAndNightModeUITests, SystemBarsUITests/testNightModeShowsItsOwnTimeAndBattery, PhotoViewerUITests/testViewerNightModeHidesTheStatusBarAndShowsTheNightStatus, NightStatusTests, NightModeViewfinderTests, QuickMenuUITests/testQuickMenuNightMode, AstroNightModeUITests, AstroNightModeTests

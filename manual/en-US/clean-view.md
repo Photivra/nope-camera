@@ -7,6 +7,7 @@ keywords: clean view, hide controls, minimal, full screen, uncluttered, distract
 index: Clean view; Status bar, in clean view > #notes; Hide Controls = q.hideControls; Show Controls; Start in Clean View = settings.startInCleanView; Full screen (see); Minimal screen (see)
 settings: settings.startInCleanView
 controls: q.hideControls
+screens: settings.startInCleanView
 since: 1.0.0
 claims: C2
 related: quick-menu, camera-screen

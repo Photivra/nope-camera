@@ -66,6 +66,11 @@ extension NopeAppUITests {
     ///
     /// The bar's inline title can be cut short, so the topic's first row (`help.title`) holds
     /// it whole; that row is checked here, and on iPad a "Text clipped" finding on it still fails.
+    ///
+    /// On iPad the sheet's bottom edge can cut the topic's last row in two. A contrast finding on
+    /// such a row is measured only where the sheet shows it (``XCUIApplication/isSetAsideByMeasuredContrast(_:shownIn:)``):
+    /// the part below the edge is the dimmed screen below. A row the edge hides entirely isn't
+    /// shown, and is measured once scrolled into view, as on iPhone.
     @MainActor
     func auditHelpTopic(_ app: XCUIApplication, title: String, file: StaticString = #filePath, line: UInt = #line) throws {
         let titleRow = app.descendants(matching: .any).matching(identifier: "help.title").firstMatch
@@ -76,8 +81,19 @@ extension NopeAppUITests {
             return
         }
         settle()
+        // The topic's list: the sheet's area below its bar, where its rows can be seen.
+        let list = app.collectionViews.containing(.any, identifier: "help.title").firstMatch
+        let shown = list.exists ? list.frame : nil
         try app.performCompleteAccessibilityAudit(for: Self.auditTypes(contrast: true, dynamicType: false)) { issue in
             if issue.auditType == .elementDetection, issue.element == nil { return true }
+            if issue.auditType == .contrast, let shown, let element = issue.currentElement, !shown.contains(element.frame) {
+                let part = element.frame.intersection(shown)
+                guard part.height >= 1 else {
+                    NSLog("Contrast finding set aside: \"%@\" at %@, below the sheet's edge %@", element.label, "\(element.frame)", "\(shown)")
+                    return true
+                }
+                return app.isSetAsideByMeasuredContrast(issue, shownIn: shown)
+            }
             // The dimmed screen below is measured where the sheet's edge cuts it, with no element
             // (as in `auditBracketSettings`); contrast on every element still fails.
             // Text clipped with no element is the same cut text, measured at the sheet's edge.

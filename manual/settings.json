@@ -278,5 +278,9 @@
   "settings.howToUse": {
     "title": "How to Use nope.",
     "place": "More"
+  },
+  "settings.help": {
+    "title": "Help",
+    "place": "More"
   }
 }

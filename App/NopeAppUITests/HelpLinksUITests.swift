@@ -35,7 +35,7 @@ extension NopeAppUITests {
         "Photos": ["settings.mirrorFrontCamera"],
         "Privacy": ["settings.signEachPhoto"],
         "Camera": ["settings.focusOnFaces", "settings.shutterSound"],
-        "Screen": ["settings.dimAfter"],
+        "Screen": ["settings.startInCleanView", "settings.nightMode", "settings.dimAfter"],
     ]
 
     /// Every element whose identifier starts with a prefix.
@@ -137,7 +137,7 @@ extension NopeAppUITests {
             }
         }
         let expected = Set(Self.settingsListLearnMore.values.flatMap { $0 })
-        for row in ["settings.mirrorFrontCamera", "settings.signEachPhoto", "settings.focusOnFaces", "settings.shutterSound", "settings.dimAfter"] {
+        for row in ["settings.mirrorFrontCamera", "settings.signEachPhoto", "settings.focusOnFaces", "settings.shutterSound", "settings.startInCleanView", "settings.nightMode", "settings.dimAfter"] {
             XCTAssertTrue(settingsElement(app, "help.learnMore.\(row)").exists, "no Learn More under \(row)")
             collect()
         }
@@ -298,11 +298,12 @@ extension NopeAppUITests {
         closeBracketSettings(bracket)
         bracket.terminate()
 
-        // The Interval sheet in Astro mode opens Astro's topic, not Interval Shooting's.
+        // The Interval sheet in Astro mode opens Astro's topic, not Interval Shooting's. Audited
+        // here, in Night Mode (Astro turns it on); the two topics above are audited elsewhere.
         let astro = launch("manual")
         waitForTheShutter(astro)
         turnOnAstro(astro, closesSheet: false)
-        try openSheetHelp(astro, sheet: "Interval Shooting", screen: "sheet.astro", topic: "Astro", audits: false)
+        try openSheetHelp(astro, sheet: "Interval Shooting", screen: "sheet.astro", topic: "Astro")
     }
 
     /// Opens a sheet's "?", checks the topic's sheet, and closes it with Done, back on the sheet.

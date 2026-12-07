@@ -141,11 +141,15 @@ extension XCUIApplication {
     /// looks it up again and fails the test if it went in between ("Findings on an element that
     /// is gone", docs/TESTING.md).
     ///
-    /// - Parameter issue: A finding of the accessibility audit.
+    /// - Parameters:
+    ///   - issue: A finding of the accessibility audit.
+    ///   - shown: The part of the screen where the element can be seen, such as a sheet that cuts
+    ///     off its last row; only the element's part inside it is measured. `nil` measures the
+    ///     whole frame.
     @MainActor
-    func isSetAsideByMeasuredContrast(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
+    func isSetAsideByMeasuredContrast(_ issue: XCUIAccessibilityAuditIssue, shownIn shown: CGRect? = nil) -> Bool {
         guard issue.auditType == .contrast, let element = issue.currentElement else { return false }
-        let frame = element.frame
+        let frame = shown.map { element.frame.intersection($0) } ?? element.frame
         guard !frame.isEmpty, windows.firstMatch.frame.contains(frame) else { return false }
         let appFrame = self.frame
         guard let whole = screenshot().image.cgImage, appFrame.width > 0 else { return false }

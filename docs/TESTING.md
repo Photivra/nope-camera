@@ -928,8 +928,11 @@ other finding fails the test:
     element and a contrast finding with no element, both on the dimmed screen below that the
     sheet's edge cuts, as beside a popover and beside Bracket Settings; and "Text clipped" on the
     bar's inline title, whose whole text the topic's first row (`help.title`) holds and both
-    devices check. A "Text clipped" finding on that row, and every other finding on an element,
-    contrast included, still fail;
+    devices check. A contrast finding on a topic row that the sheet's bottom edge cuts is
+    measured only where the sheet shows it (below the edge is the dimmed screen below), and one
+    on a row the edge hides entirely is set aside; that row is audited once scrolled into view,
+    as on iPhone. A "Text clipped" finding on the title row, and every other finding on an
+    element, contrast included, still fail;
   - on the Photo Format sheet after it was scrolled, every "Text clipped" finding: the audit
     reported the Show Processed Marker explanation on iPhone and the switch's title in the iPad
     popover (184.5 points wide beside the switch at the default size) as text that may be
@@ -1774,12 +1777,17 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Help › A to Z | default | default | left to right | light | both | all (section index findings set aside) | `NopeAppUITests/testHelpAToZListsEveryEntryWithItsPlace` |
 | Help › A to Z | default | default | right to left | light | both | all (section index findings set aside) | `NopeAppUITests/testHelpRightToLeft` |
 | Help › A to Z | default | largest | left to right | light | both | all (section index findings set aside) | `NopeAppUITests/testHelpAtTheLargestTextSize` |
+| Help › Appearance | opened from the Appearance sheet's "?" | default | left to right | dark | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testSheetHelpOpensASheetAndDoneReturnsToTheSheet` |
+| Help › Astro | opened from the Interval Shooting sheet's "?" with Astro on | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice); text of the screen below cut by the sheet's edge set aside | `NopeAppUITests/testPhotoSheetsHelp` |
+| Help › Astro | opened from the Interval Shooting sheet's "?" with Astro on | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPhotoSheetsHelp` |
 | Help › Choose what gets saved | default | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpInTheDarkAppearance` |
 | Help › Choose what gets saved | default | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpGroupListsItsTopicsWithTheirSummaries` |
 | Help › Fast Shutter | default | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpReferenceAndProblemTopics` |
 | Help › Fast Shutter | opened as from a help button, scrolled to All Help Topics | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testHelpTopicOpenedAsFromAHelpButton` |
 | Help › Pictures in Help | picture opened full screen | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpPicturesShowOpenAndFallBackToTheirText` |
 | Help › Pictures in Help | pictures fixture, one picture shown, one missing | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpPicturesShowOpenAndFallBackToTheirText` |
+| Help › Pro Tools | opened from the Pro Tools sheet's "?" | default | left to right | dark | iPad | all but Dynamic Type (test choice); text of the screen below cut by the sheet's edge set aside | `NopeAppUITests/testSheetHelpOpensASheetAndDoneReturnsToTheSheet` |
+| Help › Pro Tools | opened from the Pro Tools sheet's "?" | default | left to right | dark | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testSheetHelpOpensASheetAndDoneReturnsToTheSheet` |
 | Help › Share a copy | opened from the share step's Learn more | default | left to right | dark | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testShareStepAndSummaryLearnMore` |
 | Help › Share a copy | opened from the share step's Learn more | default | left to right | dark | iPad | all but Dynamic Type (test choice); text of the screen below cut by the sheet's edge set aside | `NopeAppUITests/testShareStepAndSummaryLearnMore` |
 | Help › Shoot RAW | default | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testHelpAToZAndTopicInNightMode` |
@@ -2257,6 +2265,18 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Details in Each Photo | scrolled down | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
 | Settings › Details in Each Photo | scrolled to Standard File Tags | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testDetailsInEachPhotoAtTheLargestTextSize` |
 | Settings › Details in Each Photo | scrolled to Standard File Tags, turned off | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testStandardFileTagsAreOnByDefaultAndCanBeTurnedOff` |
+| Settings › Details in Each Photo | with its "?" and Learn More (Help controls) | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testHelpControlsPassAudits` |
+| Settings › Details in Each Photo | with its "?" and Learn More (Help controls) | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testHelpControlsPassAudits` |
+| Settings › Details in Each Photo | scrolled to Location's Learn More (Help controls) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testHelpControlsPassAudits` |
+| Settings › Details in Each Photo | with its "?" and Learn More (Help controls) | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testHelpControlsPassAudits` |
+| Settings › Details in Each Photo | with its "?" and Learn More (Help controls) | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testHelpControlsPassAudits` |
+| Settings › Details in Each Photo | scrolled to Location's Learn More (Help controls) | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testHelpControlsPassAudits` |
+| Settings › Details in Each Photo | with its "?" and Learn More (Help controls) | default | right to left | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testHelpControlsPassAudits` |
+| Settings › Details in Each Photo | with its "?" and Learn More (Help controls) | default | right to left | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testHelpControlsPassAudits` |
+| Settings › Details in Each Photo | scrolled to Location's Learn More (Help controls) | default | right to left | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testHelpControlsPassAudits` |
+| Settings › Details in Each Photo | with its "?" and Learn More (Help controls) | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testHelpControlsPassAudits` |
+| Settings › Details in Each Photo | with its "?" and Learn More (Help controls) | largest | left to right | light | iPhone | all | `NopeAppUITests/testHelpControlsPassAudits` |
+| Settings › Details in Each Photo | scrolled to Location's Learn More (Help controls) | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testHelpControlsPassAudits` |
 | Settings › Fast Shutter | default | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testFastShutterSettingPassesAudits` |
 | Settings › Fast Shutter | default | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testFastShutterSettingPassesAudits` |
 | Settings › Fast Shutter | default | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testFastShutterSettingPassesAudits` |

@@ -37,13 +37,11 @@ struct ManualCoverageTests {
         "intent.stopInterval", "intent.switchLens", "intent.takeBracket", "intent.takePhoto", "intent.turnOffLight",
         "intent.turnOnLight",
         "warning.battery", "warning.lightUnavailable", "warning.location", "warning.signing", "warning.storage",
-        // The Help row of Settings › More (group ML, part 2): no topic or A to Z entry names it yet.
-        "settings.help",
     ]
 
     /// The Help screens no topic claims yet in its `screens:` (the namespace is new with the
     /// reader). Group MW claims each, then removes it here.
-    static let awaitingScreens: Set<String> = ["sheet.astro"]
+    static let awaitingScreens: Set<String> = []
 
     /// Screens that have no "?" on purpose (20.4): the guide itself, and its last page, whose
     /// link opens Help's home page.
