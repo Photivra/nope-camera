@@ -311,7 +311,7 @@ Added 2026-12-07, when the owner put issue 232 in the milestone. The wording is 
 
 ## 5B. Shutter Sound: on by default for new installs (issue 233)
 
-Added 2026-12-07, when the owner put issue 233 in the milestone (decided the same day). Decisions 119 and 120 are pending (plan, 9.5).
+Added 2026-12-07, when the owner put issue 233 in the milestone (decided the same day). Decisions 119 and 120 were answered (a) by the owner the same day (plan, 9.5).
 
 **Need.** A person who installs a camera app expects it to sound as the built-in Camera app does: the shutter sound plays, and Silent Mode mutes it. A person who already uses the app, and has it silent, must not find it making a sound after an update.
 
@@ -320,7 +320,7 @@ Added 2026-12-07, when the owner put issue 233 in the milestone (decided the sam
 **Design.**
 
 - **New installs:** Shutter Sound is on. The switch, its place in Settings › Camera and its two explanations stay; the On text is string 496.
-- **Updates:** the switch stays as it was, Off included, also for a person who never touched it. An update never turns the sound on. (Updating from 1.0 directly is decision 120; the recommendation is the same rule.)
+- **Updates:** the switch stays as it was, Off included, also for a person who never touched it. An update never turns the sound on. Updating from 1.0 directly follows the same rule and gives off (decision 120).
 - **Factory Defaults** turns Shutter Sound on, and its Undo puts back what it was.
 - **Presets** do not hold Shutter Sound, and applying one leaves it as it is, as in 1.1.0. No saved preset changes.
 - **Where iOS always plays the sound, the row is hidden** (the owner's addition to the issue, 2026-12-07). Settings › Camera has no Shutter Sound row, the Accessibility page has none, and Settings search does not list it: a row that cannot be changed is not a setting. This replaces 1.1.0's "Shutter Sound: Always On" row and its sentence. The Camera group keeps its other rows, so no empty group or gap is left.
@@ -333,7 +333,7 @@ Added 2026-12-07, when the owner put issue 233 in the milestone (decided the sam
 
 **States.** Fresh install (on); update with off, with on, and with nothing chosen (off); after Factory Defaults (on); where iOS always plays the sound (no row; the Honesty entry with string 498).
 
-**Accessibility.** No information depends on hearing the sound: each photo is still confirmed on screen, by a haptic and by VoiceOver. The Accessibility page's Shutter Sound row shows the value as before, and is absent where iOS always plays the sound, so VoiceOver meets no row that does nothing. The "Hearing" rule of AGENTS.md is written for the off default; its new text is decision 119.
+**Accessibility.** No information depends on hearing the sound: each photo is still confirmed on screen, by a haptic and by VoiceOver. The Accessibility page's Shutter Sound row shows the value as before, and is absent where iOS always plays the sound, so VoiceOver meets no row that does nothing. The "Hearing" rule of AGENTS.md is written for the off default; its new text is decision 119 (a), applied when group SS is built.
 
 **What this supersedes in the 1.1.0 documents** (on branch `plan-1.1.0`; they stay true for 1.1.0 and are marked when next edited): `release-1.1.md`, section 2 ("the setting is off by default"; the Lock Screen camera "with no snapshot: off, the default"; "Factory Defaults sets it to off"; the Always On row of 2.2 and the Accessibility row's Always On value of 2.4), and `docs/plans/1.1.0.md`, 3.3 and decision 82, for 1.2.0 and later.
 
