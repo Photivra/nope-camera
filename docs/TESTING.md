@@ -928,11 +928,11 @@ other finding fails the test:
     element and a contrast finding with no element, both on the dimmed screen below that the
     sheet's edge cuts, as beside a popover and beside Bracket Settings; and "Text clipped" on the
     bar's inline title, whose whole text the topic's first row (`help.title`) holds and both
-    devices check. A contrast finding on a topic row that the sheet's bottom edge cuts is
-    measured only where the sheet shows it (below the edge is the dimmed screen below), and one
-    on a row the edge hides entirely is set aside; that row is audited once scrolled into view,
-    as on iPhone. A "Text clipped" finding on the title row, and every other finding on an
-    element, contrast included, still fail;
+    devices check. A contrast finding on a topic row that reaches past the bottom of the topic's
+    list is set aside and logged: the sheet's edge cuts that row, and the audit measures it
+    against the dimmed screen below the edge; the same topic is audited whole on iPhone. A
+    "Text clipped" finding on the title row, and every other finding on an element, contrast
+    included, still fail;
   - on the Photo Format sheet after it was scrolled, every "Text clipped" finding: the audit
     reported the Show Processed Marker explanation on iPhone and the switch's title in the iPad
     popover (184.5 points wide beside the switch at the default size) as text that may be
