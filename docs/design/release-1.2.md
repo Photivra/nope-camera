@@ -4,7 +4,7 @@ Status: proposed 2026-12-07 for release 1.2.0. Not built, and not in the screen 
 
 How this was made, and its limits:
 
-- Every open issue of milestone 1.2.0 was read with its comments on 2026-12-07: issues 202, 207, 208 and 217 to 228. Issues 229, 230 and 231 joined the milestone later the same day and are sections 2A, 2B and 2C. Issue 206 (milestone 1.3.0) was read because issue 202 belongs to it.
+- Every open issue of milestone 1.2.0 was read with its comments on 2026-12-07: issues 202, 207, 208 and 217 to 228. Issues 229, 230 and 231 joined the milestone later the same day and are sections 2A, 2B and 2C; issue 232 followed and is section 5A. Issue 206 (milestone 1.3.0) was read because issue 202 belongs to it.
 - The code was read on `int-1.1.0` at `4051f9d8`, which holds 1.1.0 as far as it is built. File names and line numbers are from that commit. Two fixes are still to land there (a capture failure and a movement in Save Preset); neither changes a file's role in this design.
 - **Nothing was built, run or measured.** No Simulator picture was taken: the machine was running test suites. The "Before" figures are redrawn from the code and from the issues' descriptions. Sizes of text are estimated from the system's type sizes and are confirmed when each part is built.
 - Statements about what iOS, a file format or another app does are marked as assumptions, each with the research step that settles it (plan, section 4).
@@ -30,6 +30,7 @@ Rules every section follows:
 | 3 | 221 | Notices and error messages: shared parts, six forms | [notices.html](release-1.2/notices.html) |
 | 4 | 220 | Settings: one structure for every choice row | [settings-rows.html](release-1.2/settings-rows.html) |
 | 5 | 228 | About without the How to Use nope. row | [settings-rows.html](release-1.2/settings-rows.html) |
+| 5A | 232 | Shutter Sound: the On text names Silent Mode (added 2026-12-07) | none (words only) |
 | 6 | 222, 217 | Last Photo viewer: one layout system | [viewer.html](release-1.2/viewer.html) |
 | 7 | 224 | Running cards for shooting modes | [mode-cards.html](release-1.2/mode-cards.html) |
 | 8 | 225 | Timer and Burst options on the card | [mode-cards.html](release-1.2/mode-cards.html) |
@@ -284,6 +285,28 @@ Every other notice keeps its words.
 **Design.** The row is removed from About. About's first group is Version, Built from Commit and the copyright line. `SettingsID.aboutHowToUse` is removed; searching "How to Use" lands on the Settings › More row, which is the only search entry (it already was: the About row was excluded from search). The manual's About topic drops the row's name.
 
 **Accessibility.** The audit coverage table loses one row; nothing else changes.
+
+## 5A. Shutter Sound: the On text names Silent Mode (issue 232)
+
+Added 2026-12-07, when the owner put issue 232 in the milestone. The wording is the owner's; there is no decision to make.
+
+**Need.** A person who turns Shutter Sound on and hears nothing should learn why from the setting itself. With the switch on, iOS does not play its shutter sound while the device is in Silent Mode (observed on an iPhone 16 Pro Max with the 1.1.0 test build; the issue). The text under the switch says the sound plays for each photo and does not mention this.
+
+**What exists.** `ShutterSoundSettingRow.swift` shows "On: iOS plays its shutter sound for each photo." under the switch while it is on (1.1.0, string 3b, in `Honesty.xcstrings`). The manual's topic `shutter-sound.md` quotes it.
+
+**Design.**
+
+- **The On text** becomes string 496: "On: iOS plays its shutter sound for each photo, except when your iPhone is in Silent Mode." On iPad it says "your iPad", as a device variant of the same catalog entry, which is how the app's other strings name the device. "Silent Mode" is capitalized as iOS writes it.
+- **Nothing else on the row changes:** the Off text, the switch, the row's place and the Accessibility page's row and value.
+- **Where iOS always plays the sound,** the row shows Always On with its own sentence and never shows the On text, so the exception does not appear there. Silent Mode does not mute the sound on those devices.
+- **The Honesty entry** The Shutter Sound says what the app asks iOS for and that iOS plays the sound in some countries and regions. It does not say the sound plays when the switch is on, so it stays as it is.
+- **The manual's topic:** the On choice quotes string 496; "Good to know" gains "With Shutter Sound on, Silent Mode still mutes the sound, except where iOS always plays it."; "silent mode" joins the keywords, and the index gains "Silent Mode, and the shutter sound".
+
+**States.** Switch on (the new text); switch off and Always On (unchanged). The text is longer by about half a line; it wraps under the switch at every text size, as the Off text does.
+
+**Accessibility.** VoiceOver reads the new sentence as the switch's explanation, as it reads the old one. No layout, target or contrast changes.
+
+**Out of scope.** Detecting Silent Mode, showing its state in the app, and any sound of the app's own.
 
 ## 6. Last Photo viewer (issues 222, 217)
 
@@ -648,3 +671,4 @@ Drafts for the Honesty review. "H" marks strings for `Honesty.xcstrings`. Durati
 | 493 | Pro Tools, footer | Every manual control goes back to Auto, both locks turn off and Metering goes back to its default. Manual Controls stay on. | Under "Set All Controls to Auto". Manual Controls is the name of a setting. | |
 | 494 | Manual row, VoiceOver hint | Opens Pro Tools. | Hint of the last tile of the manual controls row. | |
 | 495 | Pro Tools, footer | Every manual control is on Auto. | Under "Set All Controls to Auto" while it is disabled because there is nothing to set. | |
+| 496 | Settings › Camera, under Shutter Sound while it is on | On: iOS plays its shutter sound for each photo, except when your iPhone is in Silent Mode. | Explains the Shutter Sound switch while it is on. Replaces "On: iOS plays its shutter sound for each photo." The sound is iOS's own; the app plays none. Silent Mode is the iOS name. Device variant: `ipad` says "your iPad". Must not claim more than the English. Wording approved by the owner (issue 232). | H |
