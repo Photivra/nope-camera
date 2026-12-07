@@ -63,6 +63,10 @@ struct FormatsSettingsView: View {
             if settings.offersRAWPairingChoice(deviceSupportsBayerRAW: deviceSupportsBayerRAW) {
                 Section {
                     pairingPicker
+                } footer: {
+                    // Under the row, as the row is a link of its own (`docs/design/manual-1.1.md`,
+                    // 20.4).
+                    LearnMoreLink(screen: SettingsID.pairedWithRAW.rawValue)
                 }
             }
             if let footer {

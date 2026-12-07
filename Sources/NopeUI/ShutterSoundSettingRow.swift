@@ -96,12 +96,12 @@ struct ShutterSoundSettingRow: View {
                 isOn: Binding(get: { settings.shutterSound }, set: { settings.setShutterSound($0) }),
                 title: Text(SettingsText.shutterSound),
                 explanation: settings.shutterSound ? ShutterSoundText.onExplanation : ShutterSoundText.offExplanation)
-            .settingsRow(.shutterSound)
+            .settingsRow(.shutterSound, learnMore: nil)
         } else {
             SettingsValueLabel(
                 title: Text(SettingsText.shutterSound), value: Text(ShutterSoundText.alwaysOn),
                 note: ShutterSoundText.alwaysOnExplanation)
-            .settingsRow(.shutterSound)
+            .settingsRow(.shutterSound, learnMore: nil)
         }
     }
 }

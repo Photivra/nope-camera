@@ -553,6 +553,14 @@
       "comment" : "VoiceOver hint of the message shown when the camera paused after a while without use (design string 190). Must not claim more than the English: the touch only resumes the camera.",
       "extractionState" : "manual"
     },
+    "More in Help" : {
+      "comment" : "Link on the last page of the how-to-use guide: closes the guide and opens Help, the app's user manual, in Settings.",
+      "extractionState" : "manual"
+    },
+    "Search Help for “%@”" : {
+      "comment" : "Settings search: the last row of the Help section, which opens Help, the app's user manual, searching for the same text. The placeholder is the search text.",
+      "extractionState" : "manual"
+    },
     "Search keywords: Help" : {
       "comment" : "Settings search keywords for the Help row, which opens the app's user manual, separated by commas. Not shown on screen: list the words people in your language would type to find the manual.",
       "extractionState" : "manual",

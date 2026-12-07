@@ -163,7 +163,10 @@ extension NopeAppUITests {
             XCTAssertEqual(number.label, "Page")
             XCTAssertEqual(number.value as? String, "\(index + 1) of 8")
             XCTAssertEqual(
-                app.buttons["guide.link"].exists, [1, 2, Self.hideControlsPage, Self.driveModesPage].contains(index), "page \(index + 1)'s link")
+                app.buttons["guide.link"].exists,
+                // The last page's link is More in Help (docs/design/manual-1.1.md, 20.2, R27).
+                [1, 2, Self.hideControlsPage, Self.driveModesPage, Self.guideTitles.count - 1].contains(index),
+                "page \(index + 1)'s link")
             keepGuideScreenshot(app, "guide-page-\(index + 1)")
             try audit(app)
             if index < Self.guideTitles.count - 1 {

@@ -179,7 +179,7 @@ a topic covers. Each identifier is in one namespace, read from the code that the
 | --- | --- | --- |
 | `settings` | A `SettingsID` raw value, such as `settings.fastShutter` | `Sources/NopeUI/SettingsSearch.swift` |
 | `q` | `q.` and the id of a Q tile, such as `q.fastShutter`: an id passed to `QuickControlItem(id: ...)` | `Sources/NopeUI/*.swift` (`QuickControls.swift`, and the tiles made in `OverlaySettingsView.swift`, `ComparisonScreen.swift` and `PresetsScreen.swift`) |
-| `sheet` | `sheet.` and the name of a view `<Name>Sheet`, such as `sheet.formatDetails` for `FormatDetailsSheet` | `Sources/NopeUI/*.swift` |
+| `sheet` | `sheet.` and the name of a view `<Name>Sheet`, such as `sheet.formatDetails` for `FormatDetailsSheet`, or a `sheet.` id passed to `.sheetHelpButton(_:)`, such as `sheet.astro` for the Interval sheet in Astro mode | `Sources/NopeUI/*.swift` |
 | `watch` | `watch.` and a watch accessibility identifier without its `Watch`, such as `watch.delay` for `WatchDelay` | `App/NopeWatch/*.swift` |
 | `camera` | `camera.` and the id of a camera control Settings search points to, such as `camera.selfTimer` | `CameraPointer.all` in `Sources/NopeUI/SettingsSearch.swift` |
 | `drive` | `drive.` and a mode of the drive strip, such as `drive.burst` | the cases of `DriveWord` in `Sources/NopeUI/DriveStrip.swift` |
@@ -361,6 +361,13 @@ nothing (`docs/design/manual-1.1.md`, sections 9 and 20). Its tests:
   its topic as a sheet whose Done returns to the screen below; the topic is audited, at the
   largest text size and right to left, all red in Night Mode, and on iPhone a warning's topic
   turns with the phone; the Lock Screen camera draws no "?" or Learn More.
+- `App/NopeAppUITests/HelpLinksUITests.swift`: Help's entry points in Settings and on the
+  camera's sheets (5.2, 20.2 to 20.4, 20.8 and 20.10): the "?" on every Settings page opens its
+  topic, the list's "?" opens Help's home page, Learn More rows (at most three in each group of
+  the list, and Back keeps the scroll), the Help rows in Settings and About, Settings search's
+  Help section, the guide's More in Help, the "?" on the camera's sheets (Done returns to the
+  sheet; Photo Format, Pro Tools, Bracket, Interval and Astro), no Help in the Lock Screen
+  camera's Settings, and audits of the controls.
 
 Until Help has its entry points in Settings, the guide and About, two Debug launch arguments
 open it (`App/NopeApp/DebugTools/SimulatedHelp.swift`):

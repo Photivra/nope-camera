@@ -250,7 +250,7 @@ struct SettingsSearchTests {
         let all = SettingsSearch.Availability(
             hasPresets: true, offersPhotoSize: true, hasFrontCamera: true, offersLocation: true,
             offersProcessedMarker: true, offersLiveActivity: true, offersAstro: true, offersPinch: true,
-            offersRateOrReview: true)
+            offersRateOrReview: true, offersHelp: true)
         for id in SettingsSearch.searchable {
             let title = String(localized: SettingsText.title(of: id))
             #expect(SettingsSearch.settings(matching: title, availability: all).contains(id), "\(id): \(title)")
@@ -265,7 +265,7 @@ struct SettingsSearchTests {
             ("Presets", SettingsID.presets), ("Photo Size", .photoSize), ("Mirror", .mirrorFrontCamera),
             ("gps", .detailsLocation), ("Processed", .showProcessedMarker), ("Live Activity", .liveActivity),
             ("Keep Night Mode", .keepNightModeAfterAstro), ("Keep Screen On", .keepScreenOn), ("auto-lock", .keepScreenOn),
-            ("Rate or Review", .rateOrReview), ("review", .rateOrReview),
+            ("Rate or Review", .rateOrReview), ("review", .rateOrReview), ("manual", .help),
         ] {
             #expect(!SettingsSearch.settings(matching: query, availability: none).contains(id), "\(id)")
         }
@@ -297,7 +297,7 @@ struct SettingsSearchTests {
 
     /// The Help row's place and keywords (`docs/design/manual-1.1.md`, 6.1 and 20.2, R29). Search
     /// doesn't list it until the row is drawn in More.
-    @Test func theHelpRowHasItsKeywordsAndIsNotListedYet() throws {
+    @Test func theHelpRowHasItsKeywordsAndIsListedWhereHelpIsOffered() throws {
         #expect(SettingsID.help.rawValue == "settings.help")
         let order = SettingsID.allCases
         let help = try #require(order.firstIndex(of: .help))
@@ -308,7 +308,10 @@ struct SettingsSearchTests {
         #expect(SettingsID.help.scrollTarget == .help)
         #expect(SettingsSearch.place(of: .help) == "More")
         #expect(String(localized: SettingsText.title(of: .help)) == "Help")
-        #expect(SettingsSearch.Availability().offers(.help))
+        // Only where Settings shows the row: not in the Lock Screen camera, and not in Help's own
+        // search, which leaves Help out (docs/design/manual-1.1.md, 20.3).
+        #expect(!SettingsSearch.Availability().offers(.help))
+        #expect(SettingsSearch.Availability(offersHelp: true).offers(.help))
         let keywords = SettingsSearch.keywords(from: String(localized: try #require(SettingsText.keywords(of: .help))))
         #expect(keywords == ["manual", "user guide", "instructions", "how to", "help", "questions"])
         // Each keyword, and the title, finds the row by the search's own matching.
@@ -317,9 +320,45 @@ struct SettingsSearchTests {
                 SettingsSearch.matches(SettingsSearch.words(of: word), title: "Help", keywords: keywords, requiresAll: true),
                 "\(word)")
         }
-        // Not listed until the row is drawn: a result must open a row that is there.
-        #expect(!SettingsSearch.searchable.contains(.help))
+        #expect(SettingsSearch.searchable.contains(.help))
+        #expect(SettingsSearch.settings(matching: "manual", availability: .init(offersHelp: true)).contains(.help))
         #expect(!SettingsSearch.settings(matching: "manual", availability: .init()).contains(.help))
+    }
+
+    @Test func helpIsPushedAboveTheSettingsPages() {
+        let navigation = SettingsNavigation()
+        navigation.path = [.formats]
+        navigation.pushHelpTopic("shoot-raw", from: "settings.formats")
+        #expect(navigation.stack.count == 2)
+        #expect(navigation.path == [.formats], "the Settings pages stay under Help")
+        navigation.pushHelpHome(search: "raw")
+        #expect(navigation.stack.count == 3)
+        // Back pops Help first, then the page.
+        var popped = navigation.stack
+        popped.removeLast(2)
+        navigation.stackChanged(to: popped)
+        #expect(navigation.path == [.formats])
+        popped.removeLast()
+        navigation.stackChanged(to: popped)
+        #expect(navigation.path.isEmpty)
+        #expect(navigation.stack.isEmpty)
+        // Opening a setting closes Help: the stack is the setting's pages again.
+        navigation.pushHelpHome()
+        navigation.open(.detailsLocation)
+        #expect(navigation.path == [.details])
+        #expect(navigation.stack.count == 1)
+        // The Help row opens Help's home page above the list; a search stays, for Back.
+        navigation.searchText = "manual"
+        navigation.openSearchResult(.help)
+        #expect(navigation.path.isEmpty)
+        #expect(navigation.stack.count == 1)
+        #expect(navigation.searchText == "manual")
+        #expect(navigation.scrollTarget == nil)
+        navigation.open(.help)
+        #expect(navigation.searchText.isEmpty)
+        #expect(navigation.stack.count == 1)
+        navigation.reset()
+        #expect(navigation.stack.isEmpty)
     }
 
     @Test func signatureRowIsInformationWhenSigningIsOff() {

@@ -61,10 +61,17 @@ struct DimAfterSettingRow: View {
 
     /// The menu with its label and note.
     var body: some View {
-        SettingsMenuRow(
-            title: Text(SettingsText.dimAfter),
-            selection: Binding(get: { settings.dimAfter }, set: { settings.setDimAfter($0) }), choices: DimAfter.allCases,
-            details: settings.dimAfter == .never ? [DimAfterText.note, DimAfterText.neverNote] : [DimAfterText.note],
-            id: .dimAfter, name: DimAfterText.name)
+        // Learn More, once for Keep Screen On and Dim After, under Dim After
+        // (`docs/design/manual-1.1.md`, 20.4).
+        VStack(alignment: .leading, spacing: 0) {
+            SettingsMenuRow(
+                title: Text(SettingsText.dimAfter),
+                selection: Binding(get: { settings.dimAfter }, set: { settings.setDimAfter($0) }), choices: DimAfter.allCases,
+                details: settings.dimAfter == .never ? [DimAfterText.note, DimAfterText.neverNote] : [DimAfterText.note],
+                id: .dimAfter, name: DimAfterText.name)
+            LearnMoreLink(screen: SettingsID.dimAfter.rawValue)
+                .font(.footnote)
+        }
+        .id(SettingsID.dimAfter)
     }
 }

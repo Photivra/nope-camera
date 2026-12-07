@@ -60,10 +60,15 @@ struct CopiesSettingsView: View {
             }
             .pickerStyle(.inline)
             .labelsHidden()
+            .accessibilityIdentifier(SettingsID.copiesLook.rawValue)
         } header: {
             Text(SettingsText.look)
+        } footer: {
+            // Under the choices, each a row of its own (`docs/design/manual-1.1.md`, 20.4).
+            LearnMoreLink(screen: SettingsID.copiesLook.rawValue)
         }
-        .settingsRow(.copiesLook)
+        // The scroll identity only: an identifier on the section would replace the link's own.
+        .id(SettingsID.copiesLook)
     }
 
     /// The five file options.

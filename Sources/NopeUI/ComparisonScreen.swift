@@ -124,6 +124,7 @@ struct ComparisonNavigation<Content: View>: View {
                         DoneButton(action: close)
                     }
                 }
+                .sheetHelpButton(HelpScreen.comparison.rawValue)
         }
     }
 }

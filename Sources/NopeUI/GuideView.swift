@@ -78,15 +78,28 @@ enum GuidePage: Int, CaseIterable, Identifiable {
         }
     }
 
-    /// The page's link into Settings: its words and the page it opens, or `nil`.
+    /// The page's link into Settings: its words and the page it opens, or `nil`. The last
+    /// page's link, More in Help, opens Settings › Help (`docs/design/manual-1.1.md`, 20.2, R27);
+    /// it is drawn only where Help is offered (``link(offersHelp:)``).
     var link: (title: LocalizedStringResource, destination: SettingsID)? {
         switch self {
         case .unprocessed: (GuideText.aboutProcessing, .honesty)
         case .privacy: (SettingsText.details, .details)
         case .hideControls: (SettingsText.startInCleanView, .startInCleanView)
         case .driveModes: (SettingsText.shootingModes, .shootingModes)
-        case .takePhoto, .lenses, .autoAndManual, .quickMenu: nil
+        case .quickMenu: (HelpText.moreInHelp, .help)
+        case .takePhoto, .lenses, .autoAndManual: nil
         }
+    }
+
+    /// The page's link where it is drawn: More in Help only where Help is offered and its file
+    /// can be read.
+    ///
+    /// - Parameter offersHelp: Whether Help is offered and can be read.
+    /// - Returns: The link, or `nil`.
+    func link(offersHelp: Bool) -> (title: LocalizedStringResource, destination: SettingsID)? {
+        guard let link, link.destination != .help || offersHelp else { return nil }
+        return link
     }
 
     /// The page after this one, or `nil` on the last.
@@ -164,6 +177,9 @@ struct GuideView: View {
     /// Closes the sheet.
     @Environment(\.dismiss) private var dismiss
 
+    /// Whether Help is offered, for the last page's link: not in the Lock Screen camera.
+    @Environment(\.offersHelp) private var offersHelp
+
     /// Whether Reduce Motion is on: pages cross-fade.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -238,7 +254,7 @@ struct GuideView: View {
                 .font(.body)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            if let link = page.link {
+            if let link = page.link(offersHelp: offersHelp && ManualLibrary.bundled != nil) {
                 Button {
                     openLink(link.destination)
                 } label: {

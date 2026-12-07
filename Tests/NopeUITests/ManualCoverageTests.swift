@@ -37,11 +37,13 @@ struct ManualCoverageTests {
         "intent.stopInterval", "intent.switchLens", "intent.takeBracket", "intent.takePhoto", "intent.turnOffLight",
         "intent.turnOnLight",
         "warning.battery", "warning.lightUnavailable", "warning.location", "warning.signing", "warning.storage",
+        // The Help row of Settings › More (group ML, part 2): no topic or A to Z entry names it yet.
+        "settings.help",
     ]
 
     /// The Help screens no topic claims yet in its `screens:` (the namespace is new with the
     /// reader). Group MW claims each, then removes it here.
-    static let awaitingScreens: Set<String> = []
+    static let awaitingScreens: Set<String> = ["sheet.astro"]
 
     /// Screens that have no "?" on purpose (20.4): the guide itself, and its last page, whose
     /// link opens Help's home page.
@@ -163,9 +165,13 @@ struct ManualCoverageTests {
 
     @Test func everyPageSheetAndScreenHasATopic() throws {
         let manual = try Self.manual()
-        let sheets = try Self.matches(#"\bstruct ([A-Z][A-Za-z0-9]*)Sheet\b"#, in: Self.swiftSources(in: "Sources/NopeUI"))
+        let sources = try Self.swiftSources(in: "Sources/NopeUI")
+        let sheets = try Self.matches(#"\bstruct ([A-Z][A-Za-z0-9]*)Sheet\b"#, in: sources)
+        // A sheet that shows another feature's "?", such as the Interval sheet in Astro mode.
+        let helpCalls = try Self.matches(#"\.sheetHelpButton\(([^\n]*)\)"#, in: sources)
+        let helpSheets = try Self.matches(#""(sheet\.[A-Za-z0-9]+)""#, in: Array(helpCalls))
         let screens =
-            SettingsPage.allCases.map(\.rawValue) + sheets.map { "sheet.\(Self.lowerCamel($0))" }
+            SettingsPage.allCases.map(\.rawValue) + sheets.map { "sheet.\(Self.lowerCamel($0))" } + helpSheets
             + HelpScreen.allCases.map(\.rawValue)
         for screen in screens.sorted() where !Self.screensWithoutATopic.contains(screen) {
             let hasTopic = manual.topic(forScreen: screen) != nil
@@ -190,7 +196,7 @@ struct ManualCoverageTests {
         let known: Set<String> = [
             "hasPresets", "offersPhotoSize", "hasFrontCamera", "offersLocation", "offersProcessedMarker",
             "offersLiveActivity", "offersAstro", "offersKeepScreenOn", "offersPinch", "offersAssistantAccessPage",
-            "offersRateOrReview",
+            "offersRateOrReview", "offersHelp",
         ]
         // The names `SettingsSearch.Availability.has(_:)` reads are its properties: all of them.
         let source = try String(contentsOf: Self.repositoryRoot.appending(path: "Sources/NopeUI/SettingsSearch.swift"), encoding: .utf8)

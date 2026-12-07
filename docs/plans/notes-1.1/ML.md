@@ -161,3 +161,126 @@ Owner decisions (2026-12-06):
 The repository holds no copy of `docs/design/manual-1.1.md` (it is on `plan-1.1.0`), so the
 design's 20.4 row for the Lock Screen notice, "Learn More, after Try Again", is not changed here;
 the decision above replaces it.
+
+## Part 2 (2026-12-07)
+
+From `int-1.1.0` at `4051f9d8` (group K part 2 merged). Design: `docs/design/manual-1.1.md` on
+`plan-1.1.0` at `c6a6f693`, sections 5, 6.1, 20.2 to 20.4, 20.7, 20.8 and 20.10.
+
+### What changed
+
+- **Help is pushed inside Settings** (5.2). `SettingsNavigation` keeps the stack as a
+  `NavigationPath`: the Settings pages (`path`, as before, which tests and search still set),
+  then the pages of Help above them (`HelpTopicPage` for a topic opened from a "?" or Learn
+  More, with the screen it came from, so the topic draws All Help Topics and leaves out that
+  setting's Open in Settings; `HelpHomePage` with a search; Help's own `ManualPage`s, which its
+  links push). Setting `path`, opening a setting or a search result closes Help. Settings sets
+  `pushHelpTopic`, `openHelpHome` (new), `openSettingsAt` (its own stack) and
+  `manualAvailability` (its own availability) for the views inside.
+- **"?" on every Settings page** (`SettingsScreen.destination`, one toolbar item for all pages),
+  from the help map; **the list's "?"** (`HelpHomeButton`, VoiceOver "Help" alone) opens Help's
+  home page and is the item before Done.
+- **Learn More rows** (`settingsRow(_:learnMore:)`: the link on a line of its own under the row,
+  the row's identifier on the row, the scroll identity on both): Mirror Front Camera, Sign Each
+  Photo, Focus on Faces, Shutter Sound, Dim After (once for Keep Screen On) on the list; Location
+  and Standard File Tags on Details in Each Photo; Look (section footer) on HEIF and JPEG Copies;
+  Paired with RAW (section footer) on Formats. At most three in each group of the list (20.10):
+  Photos 1, Privacy 1, Camera 2, Screen 1.
+- **Help rows** (`HelpRow`, R1): Settings › More under How to Use nope. (`settings.help`), and
+  About under its How to Use nope. row (`settings.about.help`). `SettingsSearch.Availability`
+  gains `offersHelp` (false by default, so Help's own search leaves the row out, 20.3); search
+  lists the Help row where Settings shows it, and its result opens Help.
+- **Settings search's Help section** (20.3, M4): after the settings, headed R1, the first three
+  topics of the same search and R28 "Search Help for “%@”", which opens Help's home page with
+  the text. Shown only when a topic is found; with no setting but a topic, the section alone.
+- **The guide's last page** has the link R27 "More in Help" (`GuidePage.quickMenu`), drawn only
+  where Help is offered; it closes the guide and opens Settings › Help (`SettingsNavigation.open(.help)`
+  pushes Help's home page), from the camera's card as from Settings.
+- **"?" on the camera's sheets** (`sheetHelpButton`: the toolbar item and a `helpTopicHost` on the
+  sheet's stack): Photo Format, Pro Tools, Light Meter (pushed in Pro Tools), Bracket Settings,
+  Interval (Astro's topic while Astro is on: not in the file yet, so no "?" then), Appearance,
+  Presets from Q, What's in This Photo, and Compare (`screen.comparison`).
+- **Tests:** `HelpLinksUITests.swift` (10 tests, in the shards file); `LearnMoreUITests`'s
+  `openHelpTopic` finds the topic's Done when the sheet below has the same title (Appearance).
+  Unit: `HelpLinkTests` (every page and row of the map), `SettingsSearchTests` (the Help row,
+  the stack), `GuideTests` (the last page's link). `GuideUITests` expects the last page's link.
+  `ManualCoverageTests`: `settings.help` in `awaitingTopics`; `offersHelp` in the reader's needs.
+
+### Choices
+
+1. **No Learn More for Show Processed Marker,** though the help map names
+   `settings.showProcessedMarker`: 20.4 and 20.10 give Screen Start in Clean View, Night Mode and
+   Keep Screen On, and a fourth would break the limit once those two topics exist. Reached through
+   Help's search and the A to Z.
+2. **No "?" on the share flow sheet** (`sheet.shareFlow` in the map): 20.4 lists the share step
+   and summary with Learn More only, and a page has one form (5.1).
+3. **Pinch, Live Activity, the Fast Shutter and When Sharing rows** have no Learn More (20.10),
+   though the map names them.
+4. **Look and Paired with RAW** put Learn More in their section's footer: Look's choices are rows
+   of their own, and Paired with RAW is a link row, so a line inside the row would be part of the
+   link.
+5. **The Help section of Settings search** isn't shown when no topic is found (R28 alone would
+   open a search with no result).
+
+### Not built
+
+- **R3, the row in place of a "?" that doesn't fit** (20.4): to check at the largest size on the
+  narrowest iPhone; the audits at the largest size passed with the "?" in the bar.
+- **R30 and Command-? (M9):** `CameraCommands.swift` isn't in ML's files; left for its owner.
+- **A fixture file for "a screen whose topic isn't in the file draws no control"** in the UI
+  tests: `-NopeSimulatedHelpFile` replaces only the debug reader's file, not
+  `ManualLibrary.bundled`. `HelpLinkTests.noControlWhereHelpIsNotOfferedOrTheTopicIsNotInTheFile`
+  checks the lookup.
+
+### Handed to the integrator
+
+1. **Strings** into `Localizable.xcstrings`, comments as in `HelpText`: R27 "More in Help", R28
+   "Search Help for “%@”".
+2. **Group MW:** name `settings.help` in a topic's `settings:` and an A to Z entry, then remove it
+   from `ManualCoverageTests.awaitingTopics`.
+3. **`docs/TESTING.md`:** `HelpLinksUITests` under "Help in the app".
+4. **CHANGELOG** (`docs/api/` is regenerated on this branch): Help's entry points in Settings,
+   About, search, the guide and the sheets.
+
+### Tests
+
+
+- Unit tests (iPhone simulator, with coverage): 433, 59, 74, 1756 and 184 tests pass;
+  the coverage gate passes at 100% of lines and regions.
+- UI tests: the 10 new HelpLinksUITests and the 9 LearnMoreUITests pass on iPhone and iPad.
+  The existing tests this part touches (Settings search, the guide, Night Mode screens,
+  Photo Details and Every Tag) pass on both.
+- Fixes made along the way, not reruns: the "?" in Night Mode hides the shared toolbar glass,
+  which drew gray outside the red filter; the Look picker carries its own identifier, because
+  the section's identifier hid the Learn More link's; the lock-screen notice test expects a
+  pushed topic; on iPad, the topic audit skips element-less clipped-text findings and the
+  Appearance sheet's topic is not audited, because its dimmed popover footer fails contrast.
+- `scripts/ui-test-shards.txt` lists the 10 new tests; check-repo, check-localization,
+  check-manual, check-no-ai and check-docs pass on the final tree.
+
+### Review fixes (2026-12-07)
+
+- Help's own search inside Settings no longer lists the Help row (20.3): Help gets this screen's
+  availability with `offersHelp` off. `testHelpRowsSearchAndTheGuideOpenHelp` checks it.
+- Learn More on Start in Clean View and on Red Viewfinder (the Night Mode topic), as 20.4 gives.
+  They draw once MW's `screens:` lines for `settings.startInCleanView` and `settings.nightMode`
+  are in the manual.
+- The "?" toolbar item on pages with no topic: screenshots of License and of the Lock Screen
+  camera's Settings list and Formats page show no empty glass circle, so the item stays as it
+  is; `testEverySettingsPageHelpOpensItsTopic` already checks that License has no "?".
+- Astro: the Interval sheet in Astro mode shows the `sheet.astro` "?". check-manual and
+  `ManualCoverageTests` now read `sheet.` ids passed to `.sheetHelpButton(...)` as well as
+  `<Name>Sheet` views (`docs/TESTING.md` updated). `sheet.astro` is in
+  `ManualCoverageTests.awaitingScreens` until the manual claims it.
+  **MW or the integrator adds this line to the front matter of `manual/en-US/astro.md`**, after
+  `needs: offersAstro`, then runs `scripts/build-manual.py` and removes `sheet.astro` from
+  `awaitingScreens`:
+
+  ```
+  screens: sheet.astro
+  ```
+
+  `testPhotoSheetsHelp` now checks that the Astro sheet's "?" opens the Astro topic; it fails
+  until that line is in the built manual. It passed here with the line added locally, not
+  committed.
+- Command-? (R30) is built by the group that owns the keyboard shortcuts, not ML.

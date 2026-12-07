@@ -38,6 +38,7 @@ struct AppearanceSheet: View {
                             .accessibilityIdentifier("appearance.done")
                     }
                 }
+                .sheetHelpButton("sheet.appearance")
         }
     }
 }
