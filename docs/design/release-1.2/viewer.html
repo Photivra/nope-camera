@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Last Photo viewer: one layout system (issues 222, 217)</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+.facts { padding: 6px 16px; min-height: 44px; display: flex; align-items: center; gap: 12px; }
+.bar88 { min-height: 88px; display: flex; align-items: center; padding: 0 32px; gap: 8px; }
+.colm { width: 104px; padding: 16px 8px; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+.ph { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 32px; }
+.thumb { width: 120px; height: 90px; border-radius: 12px; background: var(--fill); }
+</style></head><body>
+<h1>Last Photo viewer: one layout system</h1>
+<p class="lead">Issues 222 and 217. Three parts, the same on every device: the <b>photo area</b>, the <b>facts block</b> (which opens Photo Details) and the <b>actions</b> (Share…, Open in Photos, Close). A row under the photo where the camera's controls are under the picture; a column beside it where they are beside it. Sketches at true point sizes, shown at 70%.</p>
+
+<h2>iPhone, portrait</h2>
+<div class="figs">
+<figure><span class="tag">Before</span><div class="dev iphone before">
+  <div class="row t-status" style="min-height:44px;padding:0 16px;margin-top:50px">RAW + HEIF<span class="sp"></span><span class="sec">Not signed</span></div>
+  <div style="height:120px"></div><div class="pic" style="flex:none;height:302px"></div>
+  <div class="t-pill sec" style="text-align:center;padding:10px">1× · 11:10 PM</div><div class="sp"></div>
+  <div class="row" style="padding:0 32px 40px;align-items:flex-end"><span class="icon big">✕</span><span class="sp"></span>
+    <div class="col" style="gap:8px;align-items:center"><div class="row" style="gap:8px"><span class="capsule">Photo Details</span><span class="capsule">Share…</span></div><span class="capsule">Open in Photos</span></div></div>
+</div><figcaption>Today: facts in three places, text pills that wrap two and one, Close apart from them, unused bands above and below the photo.</figcaption></figure>
+<figure><span class="tag new">1.2.0</span><div class="dev iphone">
+  <div style="height:56px"></div><div class="pic"></div>
+  <div class="facts"><div class="col sp"><span class="t-status">RAW + HEIF · <span class="sec" style="font-weight:600">Not signed</span></span><span class="t-pill sec mono">3 of 5 · 1× · 11:10 PM</span></div><span class="t-pill ter">Details ›</span></div>
+  <div class="bar88"><span class="icon big">✕</span><span class="sp"></span>
+    <div class="act" style="width:96px"><span class="icon">⇧</span>Share…</div><div class="act" style="width:96px"><span class="icon">▣</span>Open in Photos</div></div>
+  <div style="height:34px"></div>
+</div><figcaption>The photo takes everything above the facts block. Facts block: formats and signing on line one, position, lens and time on line two; the whole block is the Photo Details button. Action bar in the shutter row's place (88 points): Close where Last Photo was, then Share… and Open in Photos as 44-point round buttons with their names, in fixed 96-point cells, always one row.</figcaption></figure>
+<figure><span class="tag new">1.2.0 · Preview Not Kept</span><div class="dev iphone">
+  <div style="height:56px"></div><div class="ph"><div class="thumb"></div><div class="t-head">Preview Not Kept</div>
+    <div class="t-sub sec">Photivra Nope Camera keeps previews in memory only and has released this one. The photo is saved in Photos.</div>
+    <div class="backing row t-foot" style="padding:10px 12px;align-items:flex-start;gap:6px;text-align:left;margin-top:8px;background:#2a2b2f"><span class="mk i" style="width:16px">ⓘ</span><span>Photivra Nope Camera no longer holds this photo's file. Share it from Photos; When Sharing does not apply there.</span></div></div>
+  <div class="facts"><div class="col sp"><span class="t-status">RAW + HEIF · Signed</span><span class="t-pill sec mono">1× · 11:10 PM</span></div><span class="t-pill ter">Details ›</span></div>
+  <div class="bar88"><span class="icon big">✕</span><span class="sp"></span>
+    <div class="act" style="width:96px;opacity:.45"><span class="icon">⇧</span>Share…</div><div class="act" style="width:96px"><span class="icon">▣</span>Open in Photos</div></div>
+  <div style="height:34px"></div>
+</div><figcaption>The same layout. The placeholder and the note are one centered group in the photo area, at most 480 points wide; the note is a note line (notices, form 6), never in the action bar. Share… is dimmed in place.</figcaption></figure>
+</div>
+
+<h2>iPhone, sideways, and iPad: the column</h2>
+<div class="figs">
+<figure><span class="tag new">1.2.0 · iPhone sideways</span><div class="dev iphone land"><div class="pic"></div>
+  <div class="colm" style="padding:12px 8px;gap:10px"><div class="col t-pill" style="align-items:center;text-align:center;gap:1px"><span>RAW + HEIF</span><span class="sec">Signed</span><span class="sec mono">1× · 11:10 PM</span><span class="ter">Details ›</span></div>
+   <div class="act"><span class="icon">⇧</span>Share…</div><div class="act"><span class="icon">▣</span>Open in Photos</div><span class="sp"></span><span class="icon big">✕</span></div>
+</div><figcaption>The parts are drawn upright while the screen stays in portrait, as the camera's are. Facts block at the top of the column, actions under it, Close where Last Photo was. If the column is too short, the facts and actions scroll; Close stays.</figcaption></figure>
+</div>
+<div class="figs" style="margin-top:28px">
+<figure><span class="tag">Before · iPad, Preview Not Kept</span><div class="dev ipad before" style="zoom:.6"><div class="ph"><div class="thumb"></div><div class="t-head">Preview Not Kept</div><div class="t-sub sec" style="max-width:420px">Photivra Nope Camera keeps previews in memory only and has released this one. The photo is saved in Photos.</div></div>
+  <div class="colm" style="justify-content:flex-start;padding-top:120px"><div class="t-foot" style="width:88px;hyphens:auto;word-break:break-all">Photivra Nope Camera no longer holds this pho-to's file. Share it from Photos ; When Shar-ing does not apply there.</div>
+   <div class="act" style="opacity:.45"><span class="icon">ⓘ</span>Photo Details</div><div class="act" style="opacity:.45"><span class="icon">⇧</span>Share…</div><div class="act"><span class="icon">▣</span><span style="height:8px;overflow:hidden">Open in Photos</span></div><span class="icon big">✕</span></div>
+</div><figcaption>Today (issue 217): the note wraps in the 104-point column, a label is cut, and the lower half is empty.</figcaption></figure>
+<figure><span class="tag new">1.2.0 · iPad portrait</span><div class="dev ipad" style="zoom:.6"><div class="ph"><div class="thumb"></div><div class="t-head">Preview Not Kept</div><div class="t-sub sec" style="max-width:480px">Photivra Nope Camera keeps previews in memory only and has released this one. The photo is saved in Photos.</div>
+    <div class="backing row t-foot" style="max-width:480px;padding:10px 12px;align-items:flex-start;gap:6px;text-align:left;margin-top:8px;background:#2a2b2f"><span class="mk i" style="width:16px">ⓘ</span><span>Photivra Nope Camera no longer holds this photo's file. Share it from Photos; When Sharing does not apply there.</span></div></div>
+  <div class="colm" style="justify-content:flex-end;padding-bottom:300px"><div class="col t-pill" style="align-items:center;text-align:center;gap:2px"><span>RAW + HEIF</span><span class="sec">Signed</span><span class="sec mono">1×</span><span class="sec mono">11:10 PM</span><span class="ter">Details ›</span></div>
+   <div class="act" style="opacity:.45"><span class="icon">⇧</span>Share…</div><div class="act"><span class="icon">▣</span>Open in Photos</div><span class="icon big" style="margin-top:8px">✕</span></div>
+</div><figcaption>One group in the column: facts, actions, then Close at Last Photo's height, 20 points apart, with nothing above them. The note is in the photo area at a readable width. iPad landscape and narrow windows use the same column; a window narrower than it is tall and compact in width uses the iPhone row.</figcaption></figure>
+</div>
+
+<h2>Largest text sizes: the scrolling layout</h2>
+<div class="figs"><figure><div class="dev iphone" style="height:700px"><div style="height:50px"></div><div class="pic" style="flex:none;height:230px"></div>
+  <div style="padding:12px 16px" class="col">
+   <div class="group" style="margin-bottom:12px"><div class="srow"><div class="line1" style="font-size:28px;font-weight:600">Photo Details<span class="mark" style="font-size:20px;margin-left:auto">›</span></div><div class="details" style="font-size:22px">RAW + HEIF<br>Signed<br>3 of 5 · 1× · 11:10 PM</div></div></div>
+   <div class="capsule" style="height:64px;border-radius:20px;font-size:28px;margin-bottom:12px">Share…</div><div class="capsule" style="height:64px;border-radius:20px;font-size:28px">Open in Photos</div></div>
+</div><figcaption>At accessibility text sizes the screen scrolls: photo, then the facts as a Photo Details row (the Settings value row of issue 220: title, mark, details under it), then one full-width button per action, Close last. No round buttons; every name is shown in full.</figcaption></figure></div>
+</body></html>

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Clip-on and anamorphic lenses (issue 208)</title>
+<link rel="stylesheet" href="mock.css"></head><body>
+<h1>Clip-on and anamorphic lenses</h1>
+<p class="lead">Issue 208. The person says which clip-on lens is on the phone. The RAW file's pixels are never resampled: the file records the lens and, for an anamorphic lens, the pixel shape. The live view is shown desqueezed on screen only. Built only if research step R2 is a go (plan, section 4).</p>
+<div class="figs">
+<figure><span class="tag new">Settings › Camera › Clip-On Lens</span><div class="sheet">
+ <div class="group"><div class="srow t-body"><div class="line1">None<span class="value"></span></div></div><div class="srow t-body"><div class="line1">Clip-On Lens</div><div class="details">No squeeze. Only the name is recorded.</div></div><div class="srow t-body"><div class="line1">Anamorphic 1.33×<span class="value" style="color:var(--fact)">✓</span></div></div><div class="srow t-body"><div class="line1">Anamorphic 1.55×</div></div></div>
+ <div class="group"><div class="srow t-body"><div class="line1">Used On<span class="value">1×</span><span class="mark">⌃⌄</span></div><div class="details">The built-in lens the clip-on lens covers. Other lenses are not changed.</div></div>
+ <div class="srow t-body"><div class="line1">Name<span class="value">Optional</span></div><div class="details">Recorded with the lens model when Lens Make and Model is on in Details in Each Photo.</div></div></div>
+ <div class="t-foot sec" style="margin:-12px 16px 0">With an anamorphic lens, the RAW file's pixels are saved as the sensor recorded them. The file records the pixel shape, so apps that read it show the photo at its full width. HEIF and JPEG copies are made at full width.</div></div>
+<figcaption>A choice group (issue 220), a menu row for the built-in lens, and an optional name of up to 40 characters. Off (None) by default.</figcaption></figure>
+<figure><span class="tag new">Camera, iPhone sideways, 1.33×</span><div class="dev iphone land" style="height:402px"><div style="flex:1;display:flex;align-items:center;justify-content:center;background:#000;position:relative"><div class="pic" style="flex:none;width:690px;height:389px"><div style="position:absolute;inset:0;background:linear-gradient(90deg,#0000 33.2%,#fff5 33.2% 33.5%,#0000 33.5% 66.5%,#fff5 66.5% 66.8%,#0000 66.8%),linear-gradient(0deg,#0000 33.2%,#fff5 33.2% 33.6%,#0000 33.6% 66.4%,#fff5 66.4% 66.8%,#0000 66.8%)"></div>
+ <span class="capsule t-pill" style="position:absolute;left:12px;top:12px;height:28px;background:var(--backing)">◐ Anamorphic 1.33×</span></div></div>
+ <div style="width:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px"><span class="icon">Q</span><span class="icon big" style="width:72px;height:72px;border-radius:36px;background:var(--ink)"></span><span class="icon big"></span></div></div>
+<figcaption>The picture is drawn 1.33 times as long on its long side (4:3 becomes about 16:9), fitted in the same area. The grid, focus point, peaking and exposure aids follow the desqueezed frame. A state pill names the clip-on lens for as long as it is on; a tap opens its setting.</figcaption></figure>
+<figure><span class="tag new">Photo Details › Lens</span><div class="sheet"><div class="group"><div class="srow t-body"><div class="line1">Lens<span class="value">Wide, 1×</span></div></div>
+ <div class="srow t-body"><div class="line1">Clip-On Lens<span class="value">Anamorphic 1.33×</span></div></div>
+ <div class="srow t-body"><div class="line1">Pixel Shape<span class="value">1.33 : 1</span></div><div class="details">Recorded in the RAW file. Its pixels are not resampled.</div></div></div></div>
+<figcaption>Photo Details shows what the files record. The viewer shows the preview desqueezed, as the camera did.</figcaption></figure>
+</div></body></html>

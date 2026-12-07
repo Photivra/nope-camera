@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Settings choice rows (issues 220, 228)</title>
+<link rel="stylesheet" href="mock.css"></head><body>
+<h1>Settings: one structure for every choice row</h1>
+<p class="lead">Issue 220 (and the About row of issue 228). Title leading; value and mark on the title's first baseline at the trailing edge; explanation and notes under the title at full width; the value under the title, at the same leading edge, when the two do not fit on one line.</p>
+<h2>The row</h2>
+<div class="figs">
+<figure><span class="tag">Before · HEIF Compression</span><div class="sheet before"><div class="group"><div class="srow t-body"><div>HEIF Compression</div><div class="details" style="max-width:270px">How much the HEIF copy is compressed. System Default lets iOS choose.</div><div style="margin:10px 0 2px 12px;color:var(--fact)">System Default ⌃⌄</div></div></div></div>
+<figcaption>Today, the five Files rows: the value on its own line, indented, in the tint color; the explanation wraps early.</figcaption></figure>
+<figure><span class="tag new">1.2.0 · at rest</span><div class="sheet"><div class="group">
+ <div class="srow t-body"><div class="line1">HEIF Compression<span class="value">System Default</span><span class="mark">⌃⌄</span></div><div class="details">How much the HEIF copy is compressed. System Default lets iOS choose.</div></div>
+ <div class="srow t-body"><div class="line1">Paired with RAW<span class="value">HEIF</span><span class="mark">›</span></div><div class="details">The copy saved beside each RAW file.</div></div>
+ <div class="srow t-body"><div class="line1">Shutter Sound<span class="value">Always On</span></div><div class="details">Required in this region.</div></div></div></div>
+<figcaption>Three marks from one component, all ending at one trailing edge: up-down for a menu, forward for a page, none for a value that cannot be changed here. Value in the secondary color, mark in footnote semibold, tertiary. 16 points at least between title and value; 4 points between title line, explanation and notes.</figcaption></figure>
+<figure><span class="tag new">1.2.0 · menu open</span><div class="sheet"><div class="group" style="position:relative">
+ <div class="srow t-body"><div class="line1">Dim After<span class="value">2 Minutes</span><span class="mark">⌃⌄</span></div><div class="details">The screen dims when the camera has not been used for this long.</div></div>
+ <div style="position:absolute;right:8px;top:44px;width:200px;background:#3a3b40;border-radius:14px;padding:6px 0;box-shadow:0 8px 30px #000a" class="t-body"><div style="padding:9px 16px">30 Seconds</div><div style="padding:9px 16px">1 Minute</div><div style="padding:9px 16px">✓ 2 Minutes</div><div style="padding:9px 16px">5 Minutes</div><div style="padding:9px 16px">Never</div></div></div><div style="height:150px"></div></div>
+<figcaption>The whole row is the target; the menu opens from the value at the trailing edge, and the row stays drawn while it is open (today it goes blank).</figcaption></figure>
+<figure><span class="tag new">1.2.0 · title and value do not fit</span><div class="sheet"><div class="group">
+ <div class="srow"><div class="line1" style="font-size:30px;font-weight:400">HEIF Compression<span class="mark" style="margin-left:auto;font-size:22px">⌃⌄</span></div><div style="font-size:30px" class="sec">System Default</div><div class="details" style="font-size:24px">How much the HEIF copy is compressed.</div></div></div></div>
+<figcaption>Stacked: the value under the title at the same leading edge, above the explanation; the mark stays on the title's first line. Nothing is truncated. A one-word title wider than its line takes the full width and the mark moves to the value's line.</figcaption></figure>
+</div>
+<h2>Choice groups, and the smaller findings</h2>
+<div class="figs">
+<figure><span class="tag">Before</span><div class="sheet before"><div class="group"><div class="srow t-body">When Sharing</div><div class="srow t-body"><div class="line1">As Saved<span class="value" style="color:var(--fact)">✓</span></div></div><div class="srow t-body">Without Optional Details</div></div></div><figcaption>The picker's label is drawn as a first row that looks like a choice.</figcaption></figure>
+<figure><span class="tag new">1.2.0</span><div class="sheet"><div class="group"><div class="srow t-body"><div class="line1">As Saved<span class="value" style="color:var(--fact)">✓</span></div></div><div class="srow t-body">Without Optional Details</div></div></div><figcaption>A choice group shows only the choices (When Sharing, Fast Shutter, Grid Style, Look, Ask First, and the Self-Timer and Burst sheets). A heading, where wanted, is the section header.</figcaption></figure>
+<figure><span class="tag new">1.2.0 · About (issue 228)</span><div class="sheet"><div class="t-foot sec" style="margin:0 16px 6px">PHOTIVRA NOPE CAMERA</div><div class="group"><div class="srow t-body"><div class="line1">Version<span class="value">1.2.0 (build 57)</span></div></div><div class="srow t-body"><div class="line1">Built from Commit<span class="value">4051f9d</span></div></div><div class="srow t-foot sec">© 2026–2027 …</div></div></div><figcaption>About without the How to Use nope. row. The guide stays in Settings › More and at the foot of Help; search for "How to Use" lands on the Settings › More row.</figcaption></figure>
+</div>
+</body></html>

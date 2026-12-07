@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Notices: forms chosen by need (issue 221)</title>
+<link rel="stylesheet" href="mock.css"></head><body>
+<h1>Notices: shared parts, six forms chosen by need</h1>
+<p class="lead">Issue 221. Each form answers one need (release-1.2.md, section 3). Every form is built from the same parts: the severity mark, the title and sentence type styles, the action row, and the reading order. Sketches at true point sizes, shown at 70%.</p>
+
+<h2>The shared parts</h2>
+<div class="figs">
+<figure><div class="sheet" style="width:520px">
+  <div class="row t-sub"><span class="mk i">ⓘ</span><b>Information</b><span class="sec">info.circle · label color · said as nothing extra</span></div>
+  <div class="row t-sub" style="margin-top:10px"><span class="mk w">▲</span><b>Warning</b><span class="sec">exclamationmark.triangle.fill · warning color · "Warning"</span></div>
+  <div class="row t-sub" style="margin-top:10px"><span class="mk f">⬣</span><b>Failure</b><span class="sec">exclamationmark.octagon.fill · stop color · "Not done"</span></div>
+  <hr style="border-color:#3a3b40;margin:16px 0">
+  <div class="t-status">Title: what happened (subheadline, semibold)</div>
+  <div class="t-sub sec" style="margin-top:4px">Sentence: what it means or what to do (subheadline; footnote inside a row).</div>
+  <div class="row" style="margin-top:12px"><span class="capsule">Primary Action</span><span class="t-sub link">Learn More</span></div>
+  <div class="t-foot sec" style="margin-top:12px">Action row: the primary action first, a compact capsule; Learn More second, underlined, in the sentence's size; both 44 points high as targets; stacked, each on its own line, when they do not fit side by side.</div>
+</div><figcaption>Severity marks, text styles and the action row. Three shapes, so severity never depends on color. In Night Mode all three are red; the shapes still differ.</figcaption></figure>
+</div>
+
+<h2>Form 1: status chip — a condition that lasts, on the camera</h2>
+<div class="figs"><figure><div class="dev iphone" style="height:300px;border-radius:44px 44px 0 0"><div class="pic">
+  <div class="row" style="position:absolute;top:16px;left:16px;gap:8px">
+    <span class="capsule t-pill" style="height:28px;border:1.5px solid var(--warn);background:var(--backing)"><span class="mk w" style="width:auto">▲</span>Storage Low</span>
+    <span class="capsule t-pill" style="height:28px;border:1.5px solid var(--warn);background:var(--backing)"><span class="mk w" style="width:auto">▲</span>Not Signed</span></div>
+  <div class="backing" style="position:absolute;top:56px;left:16px;width:300px;padding:16px">
+    <div class="t-status">Storage Low</div><div class="t-sub sec" style="margin-top:4px">About 40 more photos fit on this iPhone.</div>
+    <div class="t-sub link" style="margin-top:12px">Learn More</div></div>
+</div></div><figcaption>Unchanged in place and size (28-point chip, top of the picture). A tap opens the explanation, now with the shared title, sentence and Learn More styles. Stays while the condition lasts.</figcaption></figure></div>
+
+<h2>Form 2: camera banner — something happened to a photo</h2>
+<div class="figs">
+<figure><span class="tag">Before</span><div class="dev iphone before" style="height:260px;border-radius:44px 44px 0 0"><div class="pic">
+  <div style="position:absolute;top:16px;left:16px;right:16px;background:#000;border:1.5px solid var(--warn);border-radius:24px;padding:12px" class="row">
+    <span class="mk w">▲</span><span class="t-sub" style="font-weight:500">The photo wasn't saved: storage is full.</span><span class="capsule" style="padding:0 10px">Try Again</span><span class="icon" style="width:36px;height:36px">✕</span></div>
+</div></div><figcaption>Today: one sentence, the button and the dismiss mark share one line; no title.</figcaption></figure>
+<figure><span class="tag new">1.2.0</span><div class="dev iphone" style="height:260px;border-radius:44px 44px 0 0"><div class="pic">
+  <div style="position:absolute;top:16px;left:16px;right:16px;background:#000;border:1.5px solid var(--stop);border-radius:24px;padding:16px 8px 16px 16px">
+    <div class="row" style="align-items:flex-start"><span class="mk f" style="margin-top:1px">⬣</span>
+      <div class="col sp"><span class="t-status">Photo Not Saved</span><span class="t-sub sec" style="margin-top:4px">Storage is full. Free some space, then try again.</span></div>
+      <span class="icon" style="margin-top:-8px">✕</span></div>
+    <div class="row" style="margin:12px 0 0 32px"><span class="capsule">Try Again</span><span class="t-sub link">Learn More</span></div></div>
+</div></div><figcaption>Mark, title and sentence in one column aligned on the text; Dismiss at the top trailing corner; actions in one row under the text, aligned with it. Stays until dismissed or the next photo saves.</figcaption></figure>
+</div>
+
+<h2>Form 3: hint — advice that goes away by itself</h2>
+<div class="figs"><figure><div class="dev iphone" style="height:200px;border-radius:0"><div class="pic">
+  <div class="backing row t-status" style="position:absolute;bottom:16px;left:50%;transform:translateX(-50%);padding:10px 14px;white-space:nowrap"><span class="mk i">✋</span>Hold it steady or use a tripod.</div>
+</div></div><figcaption>Unchanged form (HintLabel): one line of status type on the backing, small radius, its own symbol. No severity mark, no title, no dismiss: nothing went wrong and nothing must be done. A hint that offers an action (Close-Up) adds the shared action row under the sentence.</figcaption></figure></div>
+
+<h2>Form 4: blocking state — the camera cannot take a photo</h2>
+<div class="figs"><figure><div class="dev iphone" style="height:520px"><div class="col" style="flex:1;align-items:center;justify-content:center;padding:32px;text-align:center;gap:12px">
+  <div style="font-size:34px" class="sec">▲</div><div class="t-title2">Camera Access Is Off</div>
+  <div class="t-body sec">To take photos, turn on camera access for nope. in the Settings app.</div><div class="t-body link">Learn More</div></div>
+  <div style="padding:16px 24px 32px"><div class="capsule sel" style="width:100%;height:50px;border-radius:25px;font-size:17px">Open Settings</div></div>
+</div><figcaption>Unchanged form (StatusMessageView and the paused-camera message): centered, large symbol, title, sentence, one primary action at the bottom. It takes the picture's place because no photo can be taken.</figcaption></figure></div>
+
+<h2>Form 5: notice card — a lasting problem in Settings that needs an action</h2>
+<div class="figs">
+<figure><span class="tag">Before</span><div class="sheet before"><div style="border:1.5px solid var(--warn);border-radius:12px;padding:12px;margin-bottom:36px">
+  <div class="row" style="align-items:flex-start"><span class="mk w">△</span><span class="t-sub">The Lock Screen camera hasn't received your settings. It is using its first-launch settings.</span></div>
+  <div class="t-sub link" style="margin:22px 0 12px">Learn More</div><span class="capsule sel" style="height:44px;border-radius:22px">Try Again</span></div>
+  <div class="group"><div class="srow t-body"><div class="line1">Presets<span class="value">Factory Defaults</span><span class="mark">›</span></div></div></div>
+</div><figcaption>Today: an outlined strip above the list, with its own radius, inset and gaps.</figcaption></figure>
+<figure><span class="tag new">1.2.0</span><div class="sheet"><div class="group" style="padding:12px 16px">
+  <div class="row" style="align-items:flex-start;gap:8px"><span class="mk w" style="margin-top:1px">▲</span>
+    <div class="col"><span class="t-status">Lock Screen Camera Not Updated</span>
+    <span class="t-sub sec" style="margin-top:4px">It hasn't received your settings and is using its first-launch settings.</span></div></div>
+  <div class="row" style="margin:12px 0 0 28px"><span class="capsule">Try Again</span><span class="t-sub link">Learn More</span></div></div>
+  <div class="group"><div class="srow t-body"><div class="line1">Presets<span class="value">Factory Defaults</span><span class="mark">›</span></div></div></div>
+</div><figcaption>The first group of the Settings list: the grouped row's fill, radius and inset, the standard gap to the next group. No outline; the mark and the title carry the severity.</figcaption></figure>
+</div>
+
+<h2>Form 6: note line — a limit or a result, beside the control it belongs to</h2>
+<div class="figs"><figure><div class="sheet"><div class="group">
+  <div class="srow t-body"><div class="line1">Photos<span class="value">500</span></div>
+   <div class="details row" style="align-items:flex-start;gap:6px"><span class="mk w" style="width:16px">▲</span><span>About 310 photos fit. The series stops when storage is full.</span></div></div>
+  <div class="srow t-body"><div class="line1">Fast Shutter<span class="value">Standard</span><span class="mark">›</span></div>
+   <div class="details">Manual Controls are on, so this choice is not used now.</div></div></div>
+  <div class="backing row t-foot" style="padding:10px 12px;align-items:flex-start;gap:6px;background:#2a2b2f"><span class="mk i" style="width:16px">ⓘ</span><span>Photivra Nope Camera no longer holds this photo's file. Share it from Photos; When Sharing does not apply there.</span></div>
+</div><figcaption>Footnote type at the text's full width, with the severity mark only when something is limited or failed; a plain "not used now" note has none. On a picture or a dark screen the same line sits on the backing (bottom example: the viewer, at most 480 points wide).</figcaption></figure></div>
+</body></html>

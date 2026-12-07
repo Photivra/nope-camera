@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Lens button with "No RAW" (issue 219)</title>
+<link rel="stylesheet" href="mock.css">
+<style>.grp{display:inline-flex;gap:4px;padding:0 4px;height:44px;align-items:center;background:var(--fill);border-radius:22px;zoom:3}
+.it{height:36px;min-width:40px;padding:0 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:18px;font-size:13px;font-weight:600}
+.it.sel{background:var(--ink);color:#000}.it small{font-size:11px;font-weight:700;line-height:13px}.it.two{border-radius:10px;padding:0 8px}.it.two b{line-height:15px;font-weight:600}</style></head><body>
+<h1>Lens button: "1×" with "No RAW"</h1>
+<p class="lead">Issue 219. Shown at three times size. The row stays 44 points; the lens item stays 36 points high.</p>
+<div class="figs">
+<figure><span class="tag">Before</span><div><div class="grp before"><div class="it">0.5×</div><div class="it sel"><span style="line-height:17px">1×</span><small>No RAW</small></div><div class="it">5×</div></div></div>
+<figcaption>Two lines with no gap in a capsule made for one line, 4 points of side padding: the words reach into the capsule's curve.</figcaption></figure>
+<figure><span class="tag new">1.2.0</span><div><div class="grp"><div class="it">0.5×</div><div class="it sel two"><b>1×</b><small style="margin-top:2px">No RAW</small></div><div class="it">5×</div></div></div>
+<figcaption>A lens without RAW uses the two-line lens item: a rounded rectangle (10-point continuous corners) in place of the capsule, 8 points of side padding, fixed line heights of 15 and 13 points with 2 points between them, 3 points above and below. Same 36-point height; other lenses keep the capsule.</figcaption></figure>
+<figure><span class="tag new">1.2.0 · iPhone sideways</span><div><div class="grp"><div class="it" style="transform:rotate(90deg)">0.5×</div><div class="it sel two" style="height:44px;width:36px;min-width:36px;padding:0;transform:rotate(90deg);margin:0 4px"><b>1×</b><small style="margin-top:1px;text-align:center">No<br>RAW</small></div><div class="it" style="transform:rotate(90deg)">5×</div></div></div>
+<figcaption>Sideways, each button is turned upright, so a button's width becomes the row's thickness. "No RAW" wraps at its space to two lines inside a 36-point-wide item; the item grows along the row instead (to about 48 points), and the group stays 44 points thick, clear of the picture's edge.</figcaption></figure>
+</div></body></html>

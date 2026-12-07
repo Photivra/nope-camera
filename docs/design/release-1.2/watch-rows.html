@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Watch remote rows (issue 226)</title>
+<link rel="stylesheet" href="mock.css">
+<style>.wb{height:56px;border-radius:28px;background:var(--fill);display:flex;align-items:center;justify-content:center;gap:6px;font-size:17px;font-weight:600;flex:none}
+.wr{border-radius:16px;background:var(--fill);padding:8px 12px;display:grid;grid-template-columns:22px 1fr 12px;column-gap:6px;font-size:15px;flex:none}
+.wr .t{font-weight:600}.wr .s{grid-column:2;color:var(--ink2);font-size:13px}.wr .c{color:var(--ink3);font-size:12px;font-weight:600;align-self:center}
+.st{font-size:15px;font-weight:600;padding:0 4px}.watch{zoom:1.25;overflow:auto}</style></head><body>
+<h1>Watch remote: one row structure</h1>
+<p class="lead">Issue 226. Every row on the remote screen has the main button's width and edges, and one structure: icon and title on the first line, secondary lines aligned with the title's text, the forward mark on the first line where the row opens something. Shown at 125% of a 46 mm watch.</p>
+<div class="figs">
+<figure><span class="tag">Before</span><div class="dev watch before"><div class="st sec">⌁ Connecting…</div><div class="wb" style="opacity:.5">◉ Take Photo</div>
+ <div style="border-radius:26px;background:var(--fill);padding:6px 10px;width:150px;font-size:15px;position:relative"><div>◷ Delay</div><div class="sec" style="margin-left:-2px">Off</div><span style="position:absolute;right:12px;top:18px" class="ter">›</span></div></div>
+<figcaption>Today: the value starts under the icon and sits in the capsule's curve; the row is narrower than Take Photo.</figcaption></figure>
+<figure><span class="tag new">1.2.0 · connecting</span><div class="dev watch"><div class="st sec">⌁ Connecting…</div><div class="wb" style="opacity:.5">◉ Take Photo</div>
+ <div class="wr"><span>◷</span><span class="t">Delay</span><span class="c">›</span><span class="s">Off</span></div></div>
+<figcaption>The row is a rounded rectangle (16-point corners), the full width of the main button, 12 points of side padding and 8 above and below, at least 44 points high. "Off" starts under the "D" of Delay.</figcaption></figure>
+<figure><span class="tag new">1.2.0 · ready, after a photo</span><div class="dev watch" style="height:300px"><div class="st">◉ Camera ready</div><div class="wb">◉ Take Photo</div>
+ <div class="wr"><span style="color:var(--fact)">✪</span><span class="t">Last photo</span><span class="c">›</span><span class="s">Just now</span><span class="s">Saved and signed</span></div>
+ <div class="wr"><span>◷</span><span class="t">Delay</span><span class="c">›</span><span class="s">3 seconds</span></div></div>
+<figcaption>Last photo (or Last burst): title with its result icon, then the age, then the result, each on its own line under the title's text. A wrapped line stays left-aligned under the same edge. The list scrolls, with 8 points of padding under the last row, so nothing is cut by the screen.</figcaption></figure>
+<figure><span class="tag new">1.2.0 · largest text, 40 mm</span><div class="dev watch" style="width:176px;height:300px"><div class="wb" style="height:auto;padding:8px;font-size:22px;border-radius:20px">Take Photo</div>
+ <div class="wr" style="font-size:22px;grid-template-columns:26px 1fr 12px"><span style="color:var(--fact)">✪</span><span class="t">Last photo</span><span class="c">›</span><span class="s" style="font-size:19px">Just now</span><span class="s" style="font-size:19px">Saved and signed</span></div></div>
+<figcaption>Largest text on the smallest watch: the same grid; "Saved and signed" wraps left-aligned.</figcaption></figure>
+</div></body></html>

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Mode cards: idle and running (issues 224, 225)</title>
+<link rel="stylesheet" href="mock.css">
+<style>.strip{display:flex;gap:4px;justify-content:center;background:var(--backing);border-radius:22px;padding:6px;height:44px;align-items:center}
+.strip span{padding:0 12px;height:32px;display:inline-flex;align-items:center;border-radius:16px;font-size:15px;font-weight:600;color:var(--ink2)}
+.strip .on{background:var(--ink);color:#000}.stack{position:absolute;left:8px;right:8px;bottom:8px;display:flex;flex-direction:column;gap:12px}
+.card .l1{font-size:15px;font-weight:600}.card .l2{font-size:13px;font-weight:600;color:var(--ink2);margin-top:2px}
+.w{width:386px;zoom:.7}</style></head><body>
+<h1>Mode cards: one anatomy, idle and running</h1>
+<p class="lead">Issues 224 and 225. A mode's card sits above the mode switch with the same leading and trailing edges and 12 points between them. Idle, it says what the shutter will do and opens the mode's options. Running, it shows status, detail, progress where a total is known, and one Stop.</p>
+
+<h2>Anatomy</h2>
+<div class="figs">
+<figure><span class="tag">Before · running</span><div class="w"><div class="card before" style="padding:8px 8px 8px 16px"><div class="row"><div class="col sp"><span class="l1">1 of 10 photos taken</span><span class="l2">Next photo in 10s</span></div><span class="capsule" style="color:var(--stop);padding:0 12px">Stop</span></div><div class="bar" style="margin-top:8px;height:3px"><i style="width:10%"></i></div></div></div>
+<figcaption>Today: 16 / 8 / 8 padding, a red word on a gray capsule, a thin bar against the lower edge.</figcaption></figure>
+<figure><span class="tag new">1.2.0 · running</span><div class="w"><div class="card"><div class="row"><div class="col sp"><span class="l1 mono">1 of 10 photos taken</span><span class="l2 mono">Next photo in 10s</span></div><span class="capsule stop" style="height:44px;border-radius:22px;min-width:88px">■ Stop</span></div><div class="bar" style="margin-top:12px"><i style="width:10%"></i></div></div></div>
+<figcaption>16 points of padding on every side. Text column: status, then detail. Stop: 44 points high, at least 88 wide, the stop fill with dark text and the stop square, centered on the text column. Bar: 4 points thick, the text's width, 12 points under the text.</figcaption></figure>
+<figure><span class="tag new">1.2.0 · idle</span><div class="w"><div class="card"><div class="row"><div class="col sp"><span class="l1">Every 10 seconds, 10 photos</span><span class="l2">Starts after 3 seconds</span></div><span class="ter t-status" style="width:28px;text-align:center">›</span></div></div></div>
+<figcaption>Idle: the same padding and text column; the whole card is the button; the forward mark sits where Stop will be.</figcaption></figure>
+</div>
+
+<h2>Timer and Burst use the card (issue 225)</h2>
+<div class="figs">
+<figure><div class="dev iphone" style="height:330px;border-radius:0"><div class="pic"><div class="stack">
+ <div class="card"><div class="row"><div class="col sp"><span class="l1">Photo after 3 seconds</span><span class="l2">Press the shutter to start.</span></div><span class="ter t-status" style="width:28px;text-align:center">›</span></div></div>
+ <div class="strip"><span>Single</span><span class="on">Timer</span><span>Burst</span><span>Bracket</span><span>Interval</span></div></div></div></div>
+<figcaption>Timer selected: the card replaces the pop-up menu. A tap on the card, or a second tap on "Timer", opens the Self-Timer sheet.</figcaption></figure>
+<figure><div class="sheet"><div class="row" style="margin-bottom:16px"><span class="t-head sp" style="text-align:center;padding-left:44px">Self-Timer</span><span class="t-body" style="font-weight:600">Done</span></div>
+ <div class="t-foot sec" style="margin:0 16px 6px;text-transform:uppercase">Delay</div>
+ <div class="group"><div class="srow t-body"><div class="line1">3 seconds<span class="value" style="color:var(--fact)">✓</span></div></div><div class="srow t-body"><div class="line1">10 seconds</div></div></div>
+ <div class="t-foot sec" style="margin:-12px 16px 0">The delay goes back to 3 seconds when the app is opened again.</div></div>
+<figcaption>Self-Timer sheet (half height on iPhone, a form sheet on iPad, full height at accessibility text sizes): a choice group (issue 220) with a checkmark.</figcaption></figure>
+<figure><div class="dev iphone" style="height:330px;border-radius:0"><div class="pic"><div class="stack">
+ <div class="card"><div class="row"><div class="col sp"><span class="l1">Fast burst</span><span class="l2">Hold the shutter. A tap takes one photo.</span></div><span class="capsule">Start Burst</span><span class="ter t-status" style="width:28px;text-align:center">›</span></div></div>
+ <div class="strip"><span>Single</span><span>Timer</span><span class="on">Burst</span><span>Bracket</span><span>Interval</span></div></div></div></div>
+<figcaption>Burst: the card keeps Start Burst. Where the lens offers more than one speed, the forward mark is added and the card opens the Burst sheet (Speed: Fast, Slow, each with its explanation). With one speed there is no mark and nothing to open.</figcaption></figure>
+</div>
+
+<h2>What each running card shows</h2>
+<table><tr><th>Mode</th><th>Status</th><th>Detail</th><th>Progress</th><th>Button</th></tr>
+<tr><td>Timer</td><td>Photo in 3s</td><td>—</td><td>none (the count is the progress)</td><td>Cancel (neutral capsule, same place and size)</td></tr>
+<tr><td>Burst</td><td>Photos taken: 12</td><td>2.6 a second · Release to stop</td><td>none (no total)</td><td>Stop; none while the shutter is held</td></tr>
+<tr><td>Burst, saving</td><td>Saving: 9 of 12 photos saved</td><td>—</td><td>bar</td><td>none</td></tr>
+<tr><td>Interval, counted</td><td>3 of 10 photos taken[, 2 missed]</td><td>Next photo in 6s</td><td>bar, photos</td><td>Stop</td></tr>
+<tr><td>Interval, timed</td><td>12 photos taken · 1 hr, 12 min left</td><td>Next photo in 6s</td><td>bar, time</td><td>Stop</td></tr>
+<tr><td>Astro</td><td>Frame 7 of 20</td><td>13s left</td><td>bar, frames</td><td>Stop</td></tr>
+<tr><td>Exposure bracket</td><td>Bracket in 3s, then Taking 3 frames</td><td>−1, 0, +1 EV</td><td>bar only while saving</td><td>Cancel during the countdown; none after</td></tr>
+<tr><td>Focus bracket</td><td>Frame 4 of 12</td><td>Focus 0.45</td><td>the focus track (it shows position as well as progress)</td><td>Stop</td></tr></table>
+
+<h2>Running, in place</h2>
+<div class="figs">
+<figure><span class="tag new">1.2.0 · iPad, Interval running</span><div class="dev" style="width:560px;height:300px;border-radius:0"><div class="pic"><div class="stack" style="left:40px;right:40px">
+ <div class="card"><div class="row"><div class="col sp"><span class="l1 mono">3 of 10 photos taken, 2 missed</span><span class="l2 mono">Next photo in 6s</span></div><span class="capsule stop" style="height:44px;border-radius:22px;min-width:88px">■ Stop</span></div><div class="bar" style="margin-top:12px"><i style="width:30%"></i></div></div></div></div></div>
+<figcaption>On iPad and in the column layout the mode switch is over the picture. While a series runs it cannot change the mode, so it is set aside and the running card takes its place, 8 points above the picture's lower edge, at most 480 points wide. It comes back when the series ends. Under the picture on iPhone the switch stays, dimmed, as today.</figcaption></figure>
+<figure><span class="tag new">1.2.0 · largest text</span><div class="w" style="width:386px"><div class="card"><div class="col"><span style="font-size:28px;font-weight:600">3 of 10 photos taken, 2 missed</span><span style="font-size:24px;font-weight:600" class="sec">Next photo in 6 seconds</span></div><div class="bar" style="margin:12px 0"><i style="width:30%"></i></div><div class="capsule stop" style="height:64px;border-radius:20px;font-size:28px;width:100%">■ Stop</div></div></div>
+<figcaption>At accessibility text sizes the lines wrap at the card's full width and Stop is a full-width button under the bar.</figcaption></figure>
+</div>
+</body></html>

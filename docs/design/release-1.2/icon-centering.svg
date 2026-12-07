@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2200 1180" font-family="Inter, Helvetica, Arial, sans-serif">
+<title>App icon: the n centered vertically in the frame (issue 218)</title>
+<rect width="2200" height="1180" fill="#111214"/>
+<text x="40" y="60" fill="#ededee" font-size="36" font-weight="700">App icon: the "n" centered in the frame (issue 218)</text>
+<text x="40" y="100" fill="#a9abb1" font-size="24">1024-unit canvas. Frame corners y 192 to 768 (center 480). Dashed line: the frame's center. Dotted line: the center of the "n".</text>
+<g transform="translate(40,130)">
+<rect width="1024" height="1024" rx="230" fill="#1c1c1e"/>
+<path fill="#EDEDEE" d="M96 192H320V256H160V416H96Z M928 192H704V256H864V416H928Z M96 768H320V704H160V544H96Z M928 768H704V704H864V544H928Z"/>
+<path fill="#EDEDEE" d="M352 288H416V324.0608A168 168 0 0 1 688 456V640H624V456A104 104 0 0 0 416 456V640H352Z"/>
+<circle cx="776" cy="576" r="48" fill="#40C8E0"/>
+<line x1="60" x2="964" y1="480" y2="480" stroke="#e24bd0" stroke-width="3" stroke-dasharray="14 10"/>
+<line x1="300" x2="740" y1="464" y2="464" stroke="#ff9f0a" stroke-width="3" stroke-dasharray="4 8"/>
+<text x="512" y="990" fill="#a9abb1" font-size="26" text-anchor="middle">Before: "n" y 288 to 640, center 464, 16 units above the frame's center; period center y 576</text>
+</g>
+<g transform="translate(1136,130)">
+<rect width="1024" height="1024" rx="230" fill="#1c1c1e"/>
+<path fill="#EDEDEE" d="M96 192H320V256H160V416H96Z M928 192H704V256H864V416H928Z M96 768H320V704H160V544H96Z M928 768H704V704H864V544H928Z"/>
+<g transform="translate(0,16)"><path fill="#EDEDEE" d="M352 288H416V324.0608A168 168 0 0 1 688 456V640H624V456A104 104 0 0 0 416 456V640H352Z"/>
+<circle cx="776" cy="576" r="48" fill="#40C8E0"/></g>
+<line x1="60" x2="964" y1="480" y2="480" stroke="#e24bd0" stroke-width="3" stroke-dasharray="14 10"/>
+<text x="512" y="990" fill="#a9abb1" font-size="26" text-anchor="middle">1.2.0: "n" y 304 to 656, center 480; period center y 592; horizontal positions unchanged</text>
+</g>
+</svg>

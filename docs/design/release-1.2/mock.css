@@ -1,0 +1,53 @@
+/* Shared styles for the 1.2.0 design figures (docs/design/release-1.2.md).
+   Figures are sketches of layout, states and wording at true point sizes, shown at 70%.
+   Colors stand in for the design tokens named in each figure; they are not new tokens. */
+:root {
+  --bg: #111214; --page: #1b1c1f; --ink: #ededee; --ink2: #a9abb1; --ink3: #74767c;
+  --row: #2a2b2f; --fill: #3a3b40; --backing: rgba(20,20,22,.78); --line: #4a4b50;
+  --warn: #ff9f0a; --stop: #ff7169; --fact: #40c8e0; --pic: #5b6b62; --pic2: #8a8f7c;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 32px; background: var(--bg); color: var(--ink);
+  font: 15px/1.45 -apple-system, "Inter", "Helvetica Neue", Arial, sans-serif; }
+h1 { font-size: 24px; margin: 0 0 4px; } h2 { font-size: 18px; margin: 40px 0 8px; }
+p.lead, p.note { color: var(--ink2); max-width: 900px; margin: 4px 0 16px; }
+.figs { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+figure { margin: 0; } figcaption { color: var(--ink2); font-size: 13px; max-width: 420px; margin-top: 8px; }
+.dev { zoom: .7; position: relative; background: #000; border: 2px solid var(--line); border-radius: 44px;
+  overflow: hidden; display: flex; flex-direction: column; }
+.iphone { width: 402px; height: 874px; } .iphone.land { width: 874px; height: 402px; flex-direction: row; }
+.ipad { width: 820px; height: 1180px; border-radius: 28px; flex-direction: row; }
+.ipad.land { width: 1180px; height: 820px; }
+.watch { width: 208px; height: 248px; border-radius: 48px; padding: 14px 10px; gap: 6px; zoom: 1; }
+.sheet { zoom: .7; width: 402px; background: var(--page); border-radius: 28px; padding: 16px; }
+.pic { background: linear-gradient(160deg, var(--pic), var(--pic2)); position: relative; flex: 1; min-height: 0; }
+.t-body { font-size: 17px; } .t-sub { font-size: 15px; } .t-status { font-size: 15px; font-weight: 600; }
+.t-foot { font-size: 13px; } .t-pill { font-size: 13px; font-weight: 600; } .t-cap2 { font-size: 11px; font-weight: 700; }
+.t-head { font-size: 17px; font-weight: 600; } .t-title2 { font-size: 22px; font-weight: 700; }
+.sec { color: var(--ink2); } .ter { color: var(--ink3); } .mono { font-variant-numeric: tabular-nums; }
+.row { display: flex; align-items: center; gap: 12px; } .col { display: flex; flex-direction: column; }
+.sp { flex: 1; }
+.group { background: var(--row); border-radius: 12px; margin: 0 0 20px; }
+.group > .srow { padding: 11px 16px; border-bottom: 1px solid #3a3b40; } .group > .srow:last-child { border: 0; }
+.srow .line1 { display: flex; align-items: baseline; gap: 16px; }
+.srow .value { color: var(--ink2); margin-left: auto; white-space: nowrap; }
+.srow .mark { color: var(--ink3); font-size: 13px; font-weight: 600; margin-left: 6px; }
+.srow .details { color: var(--ink2); font-size: 13px; margin-top: 4px; }
+.capsule { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 14px;
+  border-radius: 18px; background: var(--fill); font-size: 15px; font-weight: 600; white-space: nowrap; }
+.capsule.stop { background: var(--stop); color: #000; } .capsule.sel { background: var(--ink); color: #000; }
+.icon { width: 44px; height: 44px; border-radius: 22px; background: var(--fill); display: inline-flex;
+  align-items: center; justify-content: center; font-size: 18px; flex: none; }
+.icon.big { width: 52px; height: 52px; border-radius: 26px; }
+.act { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; text-align: center; }
+.backing { background: var(--backing); border-radius: 12px; }
+.card { background: var(--backing); border-radius: 24px; padding: 16px; }
+.bar { height: 4px; border-radius: 2px; background: #55565b; overflow: hidden; } .bar > i { display: block; height: 100%; background: var(--ink); }
+.mk { display: inline-block; width: 20px; text-align: center; flex: none; }
+.mk.w { color: var(--warn); } .mk.f { color: var(--stop); } .mk.i { color: var(--ink); } .mk.ok { color: var(--fact); }
+.link { text-decoration: underline; }
+.dim { outline: 1px dashed #e24bd0; outline-offset: 0; } .dimlabel { color: #e24bd0; font-size: 11px; }
+table { border-collapse: collapse; max-width: 1000px; } td, th { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; font-size: 13px; }
+th { color: var(--ink2); font-weight: 600; }
+.before { opacity: .92; } .tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+  padding: 2px 8px; border-radius: 4px; background: var(--fill); margin-bottom: 6px; } .tag.new { background: var(--fact); color: #000; }
