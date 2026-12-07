@@ -4,7 +4,7 @@ Status: proposed 2026-12-07 for release 1.2.0. Not built, and not in the screen 
 
 How this was made, and its limits:
 
-- Every open issue of milestone 1.2.0 was read with its comments on 2026-12-07: issues 202, 207, 208 and 217 to 228. Issues 229 and 230 joined the milestone later the same day and are sections 2A and 2B. Issue 206 (milestone 1.3.0) was read because issue 202 belongs to it.
+- Every open issue of milestone 1.2.0 was read with its comments on 2026-12-07: issues 202, 207, 208 and 217 to 228. Issues 229, 230 and 231 joined the milestone later the same day and are sections 2A, 2B and 2C. Issue 206 (milestone 1.3.0) was read because issue 202 belongs to it.
 - The code was read on `int-1.1.0` at `4051f9d8`, which holds 1.1.0 as far as it is built. File names and line numbers are from that commit. Two fixes are still to land there (a capture failure and a movement in Save Preset); neither changes a file's role in this design.
 - **Nothing was built, run or measured.** No Simulator picture was taken: the machine was running test suites. The "Before" figures are redrawn from the code and from the issues' descriptions. Sizes of text are estimated from the system's type sizes and are confirmed when each part is built.
 - Statements about what iOS, a file format or another app does are marked as assumptions, each with the research step that settles it (plan, section 4).
@@ -26,6 +26,7 @@ Rules every section follows:
 | 2 | 219 | Lens button: "1×" with "No RAW" | [lens-button.html](release-1.2/lens-button.html) |
 | 2A | 229 | Manual readout row: fixed tile widths (added 2026-12-07) | [readout-row.html](release-1.2/readout-row.html) |
 | 2B | 230 | Manual row: Pro Tools in one tap; All Auto inside Pro Tools (added 2026-12-07) | [pro-tools.html](release-1.2/pro-tools.html) |
+| 2C | 231 | Clean view: the eye button, filled (added 2026-12-07) | [eye-button.html](release-1.2/eye-button.html) |
 | 3 | 221 | Notices and error messages: shared parts, six forms | [notices.html](release-1.2/notices.html) |
 | 4 | 220 | Settings: one structure for every choice row | [settings-rows.html](release-1.2/settings-rows.html) |
 | 5 | 228 | About without the How to Use nope. row | [settings-rows.html](release-1.2/settings-rows.html) |
@@ -136,6 +137,30 @@ Added 2026-12-07, when the owner put issue 230 in the milestone. Decisions 113 t
 **Accessibility.** One tap fewer for everyone, and one swipe fewer for VoiceOver. The tile keeps a 44-point target. The disabled row meets 3:1. The sheet's reading order: title, Set All Controls to Auto, its footer, then the rest as today. Voice Control: "Tap Pro Tools", then "Tap Set All Controls to Auto".
 
 **Out of scope.** What the action resets; the rest of Pro Tools; any change to Q.
+
+## 2C. Clean view: the eye button, filled (issue 231)
+
+Added 2026-12-07, when the owner put issue 231 in the milestone. Decisions 117 and 118 are pending with the owner (plan, 9.4); this section shows option (a) of each.
+
+**Need.** In clean view the eye button is the only way back to the controls that is on screen. It must read as a button at a glance, on the dark row under the picture.
+
+**What exists.** `ShowControlsButton` (`CameraReadyView.swift`) uses `NopeIconButtonStyle` with the quiet prominence, made for 1.1.0 (issue 120): no fill, a 1.5-point ring and the eye in `NopeColor.quietControl` (a 46% gray, 4.62:1 on black); red in Night Mode; brighter with Increase Contrast. This issue reverses that choice.
+
+**Design.**
+
+- **Filled.** The disc is filled with the label color and the eye is drawn in the background color: white with a black eye in Standard, a dark disc with a light eye on a theme with a light background. This is the look a filled (selected) icon button already has, so no new color is added.
+- **A new prominence, `filled`,** takes the place of `quiet` in `NopeControlProminence`. It uses the selected button's fill and symbol colors without the selected trait: the button is not a switch that is on. `quiet`, `NopeColor.quietControl` and `NopeSize.quietOutline` have no other use and are removed with their gallery samples and tests.
+- **Size, place and target do not change:** 52 points (`NopeSize.thumbnail`) at Last Photo's place, upright when the iPhone is sideways, in the column on iPad. The eye stays `eye` at the title 3 size.
+- **Night Mode** (decision 118): the disc in the red Night Mode gives filled buttons, the eye black. Nothing white is drawn.
+- **Pressed, focused, Increase Contrast, Reduce Transparency:** as the filled icon button already behaves. No ring is added in any of them; the fill is the strongest contrast available.
+- **Disabled** does not occur: the button is shown only when it can act.
+- The swipe and the tap that also bring the controls back, and the button's hiding during the first-run guide card, do not change.
+
+**Accessibility.** The name stays "Show Controls" for VoiceOver and Voice Control, a button, not selected. Disc against row and eye against disc are far above 3:1 in every provided theme (calculated: 21:1 in Standard, about 5:1 in Night Mode) and are measured in `CleanViewContrastUITests` and `AppearanceMeasuredUITests`. Custom themes take the person's two colors, as every filled button does.
+
+**Pictures.** Everything that shows clean view is retaken: the guide's page on hiding the controls, the Help topic on clean view, `docs/design/screens/` for clean view, and any store screenshot that shows it. The 1.1.0 figures of the quiet button (`release-1.1/eye-button.svg`, `clean-view.html`) are marked superseded by this section when the 1.1.0 documents are next edited.
+
+**Out of scope.** The eye symbol, the button's place, what clean view hides, and any other quiet control (there is none).
 
 ## 3. Notices and error messages (issue 221)
 
