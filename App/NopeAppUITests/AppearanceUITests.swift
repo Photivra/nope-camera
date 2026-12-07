@@ -71,6 +71,39 @@ extension NopeAppUITests {
         }
     }
 
+    /// Runs a Settings check in the light and then in the dark system setting, with one launch on
+    /// iPhone (issue #157): the iPhone's Settings sheet follows a change of the setting while it
+    /// is open (`testSettingsAndPresetsFollowTheLightSetting`), so the setting changes in the same
+    /// run, and the sheet is checked to be dark before the second check. The iPad popover keeps the
+    /// setting it opened with until it closes, so on iPad the app is launched again in dark.
+    ///
+    /// The check must leave Settings open on the same screen and its settings as they were.
+    ///
+    /// - Parameters:
+    ///   - navigationBar: The navigation title of the screen the check leaves open.
+    ///   - open: Launches the app and opens Settings where the check starts.
+    ///   - check: The checks and audits, run once in each setting.
+    @MainActor
+    func inLightAndDark(
+        navigationBar title: String, _ open: () -> XCUIApplication, _ check: (XCUIApplication) throws -> Void
+    ) rethrows {
+        useAppearance(.light)
+        var app = open()
+        try check(app)
+        if isPad {
+            app.terminate()
+            useAppearance(.dark)
+            app = open()
+        } else {
+            useAppearance(.dark)
+            settle()
+            assertAppearance(app, isLight: false, in: presentedSample(app, navigationBar: title), "\(title) in dark")
+        }
+        try check(app)
+        app.terminate()
+        useAppearance(.light)
+    }
+
     /// In the light setting, first run, Settings, a pushed Settings page and Presets are light,
     /// while the camera behind them stays dark; the Settings sheet turns dark when the setting
     /// changes while it is open, and back (the iPad popover keeps its setting while open).
@@ -78,7 +111,7 @@ extension NopeAppUITests {
     func testSettingsAndPresetsFollowTheLightSetting() throws {
         useAppearance(.light)
         let app = launch("allow")
-        XCTAssertTrue(app.buttons["Continue"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Continue"].appears(timeout: 10))
         assertAppearance(app, isLight: true, "first run")
         continuePastFirstRun(app)
         assertAppearance(app, isLight: false, "the camera")
@@ -86,7 +119,7 @@ extension NopeAppUITests {
         openSettings(app)
         assertAppearance(app, isLight: true, in: presentedSample(app, navigationBar: "Settings"), "Settings")
         app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Formats")).firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Formats"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Formats"].appears(timeout: 5))
         assertAppearance(app, isLight: true, in: presentedSample(app, navigationBar: "Formats"), "Formats")
 
         // The system setting changes while Settings is open: the iPhone sheet follows; the iPad
@@ -103,7 +136,7 @@ extension NopeAppUITests {
         assertAppearance(app, isLight: false, "the camera after Settings")
 
         quickControl(app, "Presets")
-        XCTAssertTrue(app.navigationBars["Presets"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Presets"].appears(timeout: 5))
         assertAppearance(app, isLight: true, in: presentedSample(app, navigationBar: "Presets"), "Presets")
         app.buttons["Done"].tap()
     }
@@ -130,7 +163,7 @@ extension NopeAppUITests {
     func testSettingsFollowTheDarkSetting() throws {
         useAppearance(.dark)
         let app = launch("allow")
-        XCTAssertTrue(app.buttons["Continue"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Continue"].appears(timeout: 10))
         assertAppearance(app, isLight: false, "first run")
         openSettings(app)
         assertAppearance(app, isLight: false, in: presentedSample(app, navigationBar: "Settings"), "Settings")
@@ -145,30 +178,28 @@ extension NopeAppUITests {
         continuePastFirstRun(app)
 
         openPhotoDetails(app)
-        XCTAssertTrue(app.staticTexts["Exposure"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Exposure"].appears(timeout: 5))
         assertAppearance(app, isLight: false, "What's in This Photo")
         // Done returns to the Last Photo viewer, and Close to the camera.
         app.buttons["Done"].tap()
-        let close = app.buttons["Close"]
-        XCTAssertTrue(close.waitForExistence(timeout: 5))
-        close.tap()
-        XCTAssertTrue(app.buttons["Photo Format"].waitForExistence(timeout: 5))
+        closeTheViewer(app)
+        XCTAssertTrue(app.buttons["Photo Format"].appears(timeout: 5))
 
         app.buttons["Photo Format"].tap()
-        XCTAssertTrue(element(app, containing: "one frame from the sensor").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "one frame from the sensor").appears(timeout: 5))
         assertAppearance(app, isLight: false, "the format details")
         app.buttons["Done"].tap()
-        XCTAssertTrue(app.buttons["Photo Format"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Photo Format"].appears(timeout: 5))
 
         chooseDrive(app, "Interval Shooting")
-        XCTAssertTrue(app.buttons["Start"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Start"].appears(timeout: 10))
         assertAppearance(app, isLight: false, "the interval settings")
         // Done is the sheet's last row, below the options on an iPhone.
         closeIntervalOptions(app)
 
         let manual = launch("manual", extraArguments: ["-NopeSettings.showsManualControls", "YES"])
         manualMenu(manual, "Pro Tools")
-        XCTAssertTrue(manual.staticTexts["Metering"].waitForExistence(timeout: 20))
+        XCTAssertTrue(manual.staticTexts["Metering"].appears(timeout: 20))
         assertAppearance(manual, isLight: false, "Pro Tools")
     }
 
@@ -189,7 +220,7 @@ extension NopeAppUITests {
     func testSettingsAtTheLargestTextSizeInTheLightSetting() throws {
         useAppearance(.light)
         let app = launch("denied", extraArguments: Self.largestTextSize)
-        XCTAssertTrue(app.staticTexts["Camera Access Is Off"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Camera Access Is Off"].appears(timeout: 10))
         try audit(app)
         try auditSettingsScreens(app, checksContrast: !isPad)
     }

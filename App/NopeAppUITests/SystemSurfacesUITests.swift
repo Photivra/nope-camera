@@ -32,7 +32,7 @@ extension NopeAppUITests {
     @MainActor
     private func pausedIntervalRowHeight(_ app: XCUIApplication) -> CGFloat {
         let details = element(app, containing: "Paused: 42 of 120 photos taken")
-        XCTAssertTrue(details.waitForExistence(timeout: 15))
+        XCTAssertTrue(details.appears(timeout: 15))
         let titles = app.staticTexts.matching(NSPredicate(format: "label == %@", "Interval Shooting")).allElementsBoundByIndex
         let title = titles.map(\.frame).filter { $0.maxY <= details.frame.minY + 1 }.max { $0.minY < $1.minY }
         let stops = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Stop")).allElementsBoundByIndex
@@ -56,7 +56,7 @@ extension NopeAppUITests {
         for arguments in [[], ["-NopeLiveActivityGallery.night", "YES"]] {
             let app = launchSystemGallery(arguments)
             let stop = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Stop")).firstMatch
-            XCTAssertTrue(stop.waitForExistence(timeout: 15))
+            XCTAssertTrue(stop.appears(timeout: 15))
             XCTAssertGreaterThanOrEqual(stop.frame.height, 44, "Stop is at least 44 points high")
             let attachment = XCTAttachment(screenshot: app.screenshot())
             attachment.name = arguments.isEmpty ? "live-activity-lock" : "live-activity-night"

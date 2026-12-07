@@ -12,7 +12,7 @@ extension NopeAppUITests {
     func openPresetsInSettings(_ app: XCUIApplication) {
         openSettings(app)
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Presets")).firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Presets"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Presets"].appears(timeout: 5))
     }
 
     /// Scrolls the list until a button is on screen, then taps it. A row above the visible part
@@ -39,14 +39,14 @@ extension NopeAppUITests {
     func savePreset(_ app: XCUIApplication, named name: String) {
         tapListButton(app, "Save Current Settings")
         let field = app.textFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(field.appears(timeout: 5))
         // Focused first: typing needs the keyboard, which a field shown with focus may not have
         // yet on a slow runner.
         field.tap()
         field.typeText(name)
         app.navigationBars["Save Preset"].buttons["Save"].tap()
-        XCTAssertTrue(app.navigationBars["Presets"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons[name].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Presets"].appears(timeout: 5))
+        XCTAssertTrue(app.buttons[name].appears(timeout: 5))
     }
 
     /// The Mirror Front Camera switch in Settings, scrolled into view.
@@ -77,7 +77,7 @@ extension NopeAppUITests {
             swipes += 1
         }
         row.tap()
-        XCTAssertTrue(app.navigationBars["Presets"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Presets"].appears(timeout: 5))
     }
 
     /// Goes back one screen.
@@ -100,14 +100,14 @@ extension NopeAppUITests {
         XCTAssertEqual(mirror.value as? String, "1")
         openPresetsRow(app)
         tapListButton(app, "Save Current Settings")
-        XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.textFields.firstMatch.appears(timeout: 5))
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
         backOneScreen(app)
         savePreset(app, named: "Selfie")
 
         // Factory Defaults turns it off; the saved preset is kept.
         factoryDefaults(app).tap()
-        XCTAssertTrue(element(app, containing: "Factory Defaults applied.").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "Factory Defaults applied.").appears(timeout: 5))
         XCTAssertTrue(app.buttons["Selfie"].exists)
         XCTAssertTrue(app.buttons["Undo"].exists)
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
@@ -117,12 +117,12 @@ extension NopeAppUITests {
         // The preset turns it on again, and Undo turns it back off.
         openPresetsRow(app)
         app.buttons["Selfie"].tap()
-        XCTAssertTrue(element(app, containing: "“Selfie” applied.").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "“Selfie” applied.").appears(timeout: 5))
         backOneScreen(app)
         XCTAssertEqual(mirrorSwitch(app).value as? String, "1")
         openPresetsRow(app)
         app.buttons["Undo"].tap()
-        XCTAssertFalse(app.buttons["Undo"].waitForExistence(timeout: 2))
+        XCTAssertFalse(app.buttons["Undo"].appears(timeout: 2))
         backOneScreen(app)
         XCTAssertEqual(mirrorSwitch(app).value as? String, "0")
 
@@ -131,26 +131,26 @@ extension NopeAppUITests {
         openPresetsRow(app)
         tapListButton(app, "More for Selfie")
         let rename = app.buttons["Rename"]
-        XCTAssertTrue(rename.waitForExistence(timeout: 5))
+        XCTAssertTrue(rename.appears(timeout: 5))
         rename.tap()
-        XCTAssertTrue(app.navigationBars["Rename Preset"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Rename Preset"].appears(timeout: 5))
         let field = app.textFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(field.appears(timeout: 5))
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
         // Tap the field's trailing end, so the cursor is after the name, and add an "s".
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
         field.typeText("s")
         app.navigationBars["Rename Preset"].buttons["Save"].tap()
-        XCTAssertTrue(app.buttons["Selfies"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Selfies"].appears(timeout: 5))
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
         tapListButton(app, "More for Selfies")
         let delete = app.buttons["Delete"]
-        XCTAssertTrue(delete.waitForExistence(timeout: 5))
+        XCTAssertTrue(delete.appears(timeout: 5))
         delete.tap()
         let confirm = app.buttons["Delete Preset"]
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertTrue(confirm.appears(timeout: 5))
         confirm.tap()
-        XCTAssertTrue(element(app, containing: "No saved presets yet").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "No saved presets yet").appears(timeout: 5))
         XCTAssertFalse(app.buttons["More for Selfies"].exists)
     }
 
@@ -163,9 +163,9 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["Night Mode"].isSelected)
         // Presets is further along Q, which stays open after a switch.
         let presets = app.buttons["Presets"]
-        XCTAssertTrue(presets.waitForExistence(timeout: 5))
+        XCTAssertTrue(presets.appears(timeout: 5))
         presets.tap()
-        XCTAssertTrue(app.navigationBars["Presets"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Presets"].appears(timeout: 5))
         settle()
         // The white viewfinder keeps its natural colors behind the sheet; it shows at the sheet's
         // rounded top corners, so its frame is left out of the check.
@@ -177,12 +177,12 @@ extension NopeAppUITests {
 
         // Applying from Q works as in Settings: Factory Defaults turns night mode off.
         factoryDefaults(app).tap()
-        XCTAssertTrue(element(app, containing: "Factory Defaults applied.").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "Factory Defaults applied.").appears(timeout: 5))
         app.buttons["Done"].tap()
         let quick = quickMenuButton(app)
-        XCTAssertTrue(quick.waitForExistence(timeout: 5))
+        XCTAssertTrue(quick.appears(timeout: 5))
         if !quick.isSelected { quick.tap() }
-        XCTAssertTrue(app.buttons["Night Mode"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Night Mode"].appears(timeout: 5))
         XCTAssertFalse(app.buttons["Night Mode"].isSelected)
     }
 
@@ -191,11 +191,11 @@ extension NopeAppUITests {
         let app = launch("allow", extraArguments: Self.largestTextSize)
         continuePastFirstRun(app)
         quickControl(app, "Presets")
-        XCTAssertTrue(app.navigationBars["Presets"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Presets"].appears(timeout: 5))
         try audit(app, checksContrast: !isPad)
         savePreset(app, named: "Bugs at night")
         tapListButton(app, "Bugs at night")
-        XCTAssertTrue(element(app, containing: "“Bugs at night” applied.").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "“Bugs at night” applied.").appears(timeout: 5))
         try audit(app, checksContrast: !isPad)
     }
 
@@ -206,7 +206,7 @@ extension NopeAppUITests {
         openPresetsInSettings(app)
         savePreset(app, named: "Astro")
         app.buttons["Astro"].tap()
-        XCTAssertTrue(element(app, containing: "“Astro” applied.").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "“Astro” applied.").appears(timeout: 5))
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
     }
 }

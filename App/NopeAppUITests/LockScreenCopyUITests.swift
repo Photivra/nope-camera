@@ -77,13 +77,15 @@ extension NopeAppUITests {
         _ app: XCUIApplication, says sentence: String, file: StaticString = #filePath, line: UInt = #line
     ) {
         let notice = lockScreenCopyNotice(app)
-        XCTAssertTrue(notice.waitForExistence(timeout: 5), "the notice shows", file: file, line: line)
+        XCTAssertTrue(notice.appears(timeout: 5), "the notice shows", file: file, line: line)
         let message = lockScreenCopyMessage(app)
         XCTAssertEqual(message.label, "Warning. " + sentence, file: file, line: line)
         let button = lockScreenCopyTryAgain(app)
         XCTAssertEqual(app.buttons.matching(identifier: "lockScreenCopyTryAgain").count, 1, "one Try Again", file: file, line: line)
         XCTAssertTrue(button.exists && button.isHittable, "Try Again is in view: \(button.debugDescription)", file: file, line: line)
         XCTAssertEqual(button.label, "Try Again", file: file, line: line)
+        // Measured once still: just after a tap the pressed button measured 43.999 points.
+        settle()
         XCTAssertGreaterThanOrEqual(button.frame.height, 44, "Try Again is at least 44 points high", file: file, line: line)
         let bar = app.navigationBars.firstMatch
         if bar.exists {
@@ -103,7 +105,7 @@ extension NopeAppUITests {
             try audit(app, checksDynamicType: false, checksContrast: !isPad)
             // A page shows it too, and the list again on the way back.
             settingsElement(app, "settings.overlays").tap()
-            XCTAssertTrue(app.navigationBars.element(boundBy: 0).waitForExistence(timeout: 5))
+            XCTAssertTrue(app.navigationBars.element(boundBy: 0).appears(timeout: 5))
             assertLockScreenCopyNotice(app, says: sentence)
             app.navigationBars.buttons.element(boundBy: 0).tap()
             assertLockScreenCopyNotice(app, says: sentence)
@@ -137,7 +139,7 @@ extension NopeAppUITests {
         XCTAssertTrue(lockScreenCopyNotice(app).waitForNonExistence(timeout: 5), "the notice goes after a confirmed hand-off")
         // Further changes are confirmed too: no notice comes back.
         flipSwitch(settingsElement(app, "settings.startInCleanView"))
-        XCTAssertFalse(lockScreenCopyNotice(app).waitForExistence(timeout: 2))
+        XCTAssertFalse(lockScreenCopyNotice(app).appears(timeout: 2))
     }
 
     @MainActor
@@ -147,7 +149,7 @@ extension NopeAppUITests {
         assertLockScreenCopyNotice(app, says: Self.lockScreenCopyNotReceived)
         lockScreenCopyTryAgain(app).tap()
         let button = lockScreenCopyTryAgain(app)
-        XCTAssertTrue(button.waitForExistence(timeout: 2))
+        XCTAssertTrue(button.appears(timeout: 2))
         XCTAssertEqual(button.label, "Trying…")
         XCTAssertFalse(button.isEnabled, "disabled while its retry runs")
         XCTAssertTrue(lockScreenCopyNotice(app).exists, "the notice stays while the retry runs")
@@ -176,15 +178,15 @@ extension NopeAppUITests {
         assertLockScreenCopyNotice(app, says: Self.lockScreenCopyNotReceived)
         // A failed Try Again keeps it.
         lockScreenCopyTryAgain(app).tap()
-        XCTAssertTrue(lockScreenCopyTryAgain(app).waitForExistence(timeout: 5))
+        XCTAssertTrue(lockScreenCopyTryAgain(app).appears(timeout: 5))
         XCTAssertEqual(lockScreenCopyTryAgain(app).label, "Try Again")
         assertLockScreenCopyNotice(app, says: Self.lockScreenCopyNotReceived)
         // Above the search results.
         let field = app.searchFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(field.appears(timeout: 5))
         field.tap()
         field.typeText("night\n")
-        XCTAssertTrue(app.buttons["settings.search.settings.nightMode"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["settings.search.settings.nightMode"].appears(timeout: 5))
         assertLockScreenCopyNotice(app, says: Self.lockScreenCopyNotReceived)
         XCTAssertLessThan(lockScreenCopyNotice(app).frame.maxY, app.buttons["settings.search.settings.nightMode"].frame.minY + 1)
         try audit(app, checksDynamicType: false, checksContrast: false)
@@ -199,7 +201,7 @@ extension NopeAppUITests {
             changeASetting(app)
             XCUIDevice.shared.orientation = orientation
             let notice = lockScreenCopyNotice(app)
-            XCTAssertTrue(notice.waitForExistence(timeout: 5))
+            XCTAssertTrue(notice.appears(timeout: 5))
             let button = lockScreenCopyTryAgain(app)
             XCTAssertTrue(button.isHittable, "Try Again stays in view under the scrolling sentence")
             // At most half the page under the bar, so a row below it can still be reached.
@@ -237,7 +239,7 @@ extension NopeAppUITests {
     func testLockScreenCopyNoNoticeAfterAConfirmedChange() throws {
         let app = launchWithHandOff("succeeds")
         changeASetting(app)
-        XCTAssertFalse(lockScreenCopyNotice(app).waitForExistence(timeout: 2), "a confirmed change shows nothing")
+        XCTAssertFalse(lockScreenCopyNotice(app).appears(timeout: 2), "a confirmed change shows nothing")
         app.terminate()
 
         // That a change hands the copy over at all: with a failing hand-off the notice is there

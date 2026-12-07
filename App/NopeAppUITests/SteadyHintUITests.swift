@@ -13,8 +13,8 @@ extension NopeAppUITests {
     @MainActor
     func testSteadyHintOffNeverShowsTheHint() throws {
         let app = launch("dimLight", extraArguments: ["-NopeSettings.showsSteadyHint", "NO"])
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
-        XCTAssertFalse(element(app, containing: Self.steadyHint).waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
+        XCTAssertFalse(element(app, containing: Self.steadyHint).appears(timeout: 5))
         try audit(app)
     }
 
@@ -26,7 +26,7 @@ extension NopeAppUITests {
             useAppearance(appearance)
             let app = launch("dimLight")
             let hint = element(app, containing: Self.steadyHint)
-            XCTAssertTrue(hint.waitForExistence(timeout: 20), "on by default")
+            XCTAssertTrue(hint.appears(timeout: 20), "on by default")
             openSettingsScreen(app)
             let row = settingsElement(app, "settings.showSteadyHint")
             XCTAssertTrue(row.exists && row.isHittable)
@@ -41,11 +41,11 @@ extension NopeAppUITests {
             flipSwitch(settingsElement(app, "settings.showSteadyHint"))
             XCTAssertEqual(switchValue(settingsElement(app, "settings.showSteadyHint")), "0")
             closeSettingsToCamera(app)
-            XCTAssertFalse(hint.waitForExistence(timeout: 2), "off: no hint")
+            XCTAssertFalse(hint.appears(timeout: 2), "off: no hint")
             openSettingsScreen(app)
             flipSwitch(settingsElement(app, "settings.showSteadyHint"))
             closeSettingsToCamera(app)
-            XCTAssertTrue(hint.waitForExistence(timeout: 5), "on again: the hint")
+            XCTAssertTrue(hint.appears(timeout: 5), "on again: the hint")
         }
     }
 
@@ -56,7 +56,7 @@ extension NopeAppUITests {
         openSettingsScreen(app)
         for word in ["tripod", "steady", "shake", "blur", "hint"] {
             searchSettings(app, for: word)
-            XCTAssertTrue(app.buttons["settings.search.settings.showSteadyHint"].waitForExistence(timeout: 5), word)
+            XCTAssertTrue(app.buttons["settings.search.settings.showSteadyHint"].appears(timeout: 5), word)
             app.searchFields.firstMatch.buttons.firstMatch.tap()
         }
     }
@@ -67,17 +67,17 @@ extension NopeAppUITests {
     func testSteadyHintGivesWayToAstroAndDoesNotLinger() throws {
         let app = launch("dimLight")
         let hint = element(app, containing: "Hold it steady or use a tripod.")
-        XCTAssertTrue(hint.waitForExistence(timeout: 20))
+        XCTAssertTrue(hint.appears(timeout: 20))
         try audit(app)
         turnOnAstro(app)
         let astro = element(app, containing: "Astro frames")
         XCTAssertFalse(hint.exists)
         try audit(app)
         driveStripWord(app, "Single").tap()
-        XCTAssertFalse(element(app, containing: "Astro frames").waitForExistence(timeout: 5))
+        XCTAssertFalse(element(app, containing: "Astro frames").appears(timeout: 5))
         XCTAssertFalse(astro.exists)
         XCTAssertFalse(app.buttons["More Manual Controls"].exists, "manual controls go back off")
-        XCTAssertFalse(hint.waitForExistence(timeout: 2))
+        XCTAssertFalse(hint.appears(timeout: 2))
         try audit(app)
     }
 }

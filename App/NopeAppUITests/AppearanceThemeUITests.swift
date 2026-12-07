@@ -57,7 +57,7 @@ extension NopeAppUITests {
     /// was launched with.
     @MainActor
     func auditThemedScreens(_ app: XCUIApplication, _ name: String) throws {
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
         attachQuickScreenshot("Camera, \(name)")
         try audit(app)
         openQuickMenu(app)
@@ -74,7 +74,7 @@ extension NopeAppUITests {
         attachQuickScreenshot("What's in This Photo, \(name)")
         try audit(app, checksDynamicType: false)
         app.buttons["Done"].tap()
-        XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Close"].appears(timeout: 5))
         settle()
         attachQuickScreenshot("Viewer, \(name)")
         try audit(app)
@@ -83,7 +83,7 @@ extension NopeAppUITests {
     @MainActor
     func testWhiteThemePassesTheAudits() throws {
         let app = launch("aids", extraArguments: Self.theme("white"))
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
         // The camera's rows are white, not black.
         let shutter = app.buttons["Take Photo"].frame
         let window = app.windows.firstMatch.frame
@@ -130,7 +130,7 @@ extension NopeAppUITests {
         let app = launch(
             "aids", extraArguments: Self.theme("white") + Self.quickNightModeOn + ["-NopeSimulatedViewfinder", "white"])
         let viewfinder = app.otherElements["Viewfinder"]
-        XCTAssertTrue(viewfinder.waitForExistence(timeout: 20))
+        XCTAssertTrue(viewfinder.appears(timeout: 20))
         XCTAssertEqual(nonRedPixels(app, outside: viewfinder.frame), 0, "the camera is red on black")
         openQuickMenu(app)
         XCTAssertEqual(nonRedPixels(app, outside: viewfinder.frame), 0, "Q is red on black")
@@ -140,7 +140,7 @@ extension NopeAppUITests {
     @MainActor
     func testLockScreenCameraTakesTheTheme() throws {
         let app = launch("aids", extraArguments: Self.theme("white") + ["-NopeSimulatedLockScreenCamera"])
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
         let viewfinder = app.otherElements["Viewfinder"].frame
         let window = app.windows.firstMatch.frame
         // No black band: below the picture (iPhone) or beside it (iPad) the rows are White's.

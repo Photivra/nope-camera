@@ -100,7 +100,7 @@ extension NopeAppUITests {
         let guide = settingsElement(app, "settings.about.howToUse")
         if guide.exists { XCTAssertLessThan(hash.frame.minY, guide.frame.minY) }
         XCTAssertTrue(settingsElement(app, Self.fullCommit).exists)
-        XCTAssertTrue(element(app, containing: Self.commitFooter).waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: Self.commitFooter).appears(timeout: 5))
         XCTAssertFalse(element(app, containing: Self.noCommitFooter).exists)
         XCTAssertFalse(element(app, containing: "with uncommitted changes").exists)
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
@@ -136,7 +136,7 @@ extension NopeAppUITests {
         XCTAssertTrue(hash.exists)
         XCTAssertEqual(hash.label, Self.simulatedModifiedCommit)
         XCTAssertTrue(settingsElement(app, Self.fullCommit).exists)
-        XCTAssertTrue(element(app, containing: Self.commitFooter).waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: Self.commitFooter).appears(timeout: 5))
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
     }
 
@@ -153,7 +153,7 @@ extension NopeAppUITests {
         XCTAssertTrue(spokenText(row).contains("Not recorded"), spokenText(row))
         XCTAssertFalse(fullCommitElement(app).exists)
         XCTAssertFalse(app.links.matching(NSPredicate(format: "label == %@", "Built from Commit")).firstMatch.exists)
-        XCTAssertTrue(element(app, containing: Self.noCommitFooter).waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: Self.noCommitFooter).appears(timeout: 5))
         XCTAssertFalse(element(app, containing: Self.commitFooter).exists)
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
     }
@@ -168,7 +168,7 @@ extension NopeAppUITests {
         XCTAssertNotEqual(row.elementType, .link, "\(row.elementType.rawValue)")
         XCTAssertTrue(spokenText(row).contains("Not recorded"), spokenText(row))
         XCTAssertFalse(fullCommitElement(app).exists)
-        XCTAssertTrue(element(app, containing: Self.noCommitFooter).waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: Self.noCommitFooter).appears(timeout: 5))
     }
 
     @MainActor

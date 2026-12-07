@@ -41,7 +41,7 @@ extension NopeAppUITests {
     @MainActor
     func openWhenSharingPage(_ app: XCUIApplication, value: String = "As Saved", file: StaticString = #filePath, line: UInt = #line) {
         checkWhenSharingRow(app, value: value, file: file, line: line).tap()
-        XCTAssertTrue(app.navigationBars["When Sharing"].waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(app.navigationBars["When Sharing"].appears(timeout: 5), file: file, line: line)
     }
 
     /// A choice on the When Sharing page.
@@ -55,7 +55,7 @@ extension NopeAppUITests {
     func openNeutralFileNamesRow(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         openSettingsScreen(app, file: file, line: line)
         settingsElement(app, "settings.details").tap()
-        XCTAssertTrue(app.navigationBars["Details in Each Photo"].waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5), file: file, line: line)
         let row = settingsElement(app, "settings.details.neutralFileNames")
         XCTAssertTrue(row.exists && row.isHittable, "Neutral File Names is on Details in Each Photo", file: file, line: line)
         return row
@@ -72,7 +72,7 @@ extension NopeAppUITests {
             var previous: XCUIElement?
             for (choice, name) in zip(choices, names) {
                 let element = whenSharingChoice(app, choice)
-                XCTAssertTrue(element.waitForExistence(timeout: 5), "\(choice) is offered")
+                XCTAssertTrue(element.appears(timeout: 5), "\(choice) is offered")
                 XCTAssertTrue(element.label.contains(name), element.label)
                 XCTAssertEqual(element.isSelected, choice == "asSaved", "As Saved is the default: \(choice)")
                 if let previous { XCTAssertLessThan(previous.frame.minY, element.frame.minY, "\(name) in order") }
@@ -90,7 +90,7 @@ extension NopeAppUITests {
             XCTAssertTrue(waitUntil(timeout: .seconds(5)) { self.whenSharingChoice(app, "askEachTime").isSelected })
             XCTAssertFalse(whenSharingChoice(app, "asSaved").isSelected)
             backOneScreen(app)
-            XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
             XCTAssertTrue(self.row(settingsElement(app, "settings.whenSharing"), shows: "Ask Each Time"))
             app.terminate()
         }
@@ -103,7 +103,7 @@ extension NopeAppUITests {
             let app = launch("denied", extraArguments: arguments + Self.whenSharing("withoutOptionalDetails"))
             openWhenSharingPage(app, value: "Without Optional Details")
             let chosen = whenSharingChoice(app, "withoutOptionalDetails")
-            XCTAssertTrue(chosen.waitForExistence(timeout: 5))
+            XCTAssertTrue(chosen.appears(timeout: 5))
             XCTAssertTrue(chosen.isSelected)
             let footer = settingsElement(app, "settings.whenSharing.footer")
             XCTAssertTrue(footer.exists && footer.isHittable, "the footer is on the page")
@@ -131,7 +131,7 @@ extension NopeAppUITests {
         ]
         for (index, (word, identifier, name)) in searches.enumerated() {
             let field = app.searchFields.firstMatch
-            XCTAssertTrue(field.waitForExistence(timeout: 5))
+            XCTAssertTrue(field.appears(timeout: 5))
             field.tap()
             if index > 0 {
                 field.buttons.firstMatch.tap()
@@ -139,23 +139,23 @@ extension NopeAppUITests {
             }
             field.typeText(word + "\n")
             let result = app.buttons[identifier]
-            XCTAssertTrue(result.waitForExistence(timeout: 5), "search for \"\(word)\" finds \(name)")
+            XCTAssertTrue(result.appears(timeout: 5), "search for \"\(word)\" finds \(name)")
             XCTAssertTrue(result.label.contains(name), result.label)
         }
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
 
         // Choosing Neutral File Names opens Details in Each Photo at the switch.
         app.buttons["settings.search.settings.details.neutralFileNames"].tap()
-        XCTAssertTrue(app.navigationBars["Details in Each Photo"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5))
         let neutral = app.descendants(matching: .any).matching(identifier: "settings.details.neutralFileNames").firstMatch
-        XCTAssertTrue(neutral.waitForExistence(timeout: 5))
+        XCTAssertTrue(neutral.appears(timeout: 5))
         settle()
         XCTAssertTrue(neutral.isHittable, "choosing the result scrolls to the switch")
         backOneScreen(app)
 
         // Choosing When Sharing opens its page, as every result for a page does.
         let field = app.searchFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(field.appears(timeout: 5))
         field.tap()
         let clear = field.buttons.firstMatch
         if clear.exists {
@@ -165,10 +165,10 @@ extension NopeAppUITests {
         }
         field.typeText("share\n")
         let result = app.buttons["settings.search.settings.whenSharing"]
-        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        XCTAssertTrue(result.appears(timeout: 5))
         result.tap()
-        XCTAssertTrue(app.navigationBars["When Sharing"].waitForExistence(timeout: 5), "choosing the result opens the page")
-        XCTAssertTrue(whenSharingChoice(app, "asSaved").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["When Sharing"].appears(timeout: 5), "choosing the result opens the page")
+        XCTAssertTrue(whenSharingChoice(app, "asSaved").appears(timeout: 5))
     }
 
     @MainActor
@@ -227,22 +227,22 @@ extension NopeAppUITests {
         flipSwitch(openNeutralFileNamesRow(app))
         XCTAssertEqual(switchValue(settingsElement(app, "settings.details.neutralFileNames")), "1")
         backOneScreen(app)
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         settingsElement(app, "settings.whenSharing").tap()
-        XCTAssertTrue(app.navigationBars["When Sharing"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["When Sharing"].appears(timeout: 5))
         whenSharingChoice(app, "askEachTime").tap()
         XCTAssertTrue(waitUntil(timeout: .seconds(5)) { self.whenSharingChoice(app, "askEachTime").isSelected })
         backOneScreen(app)
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         XCTAssertTrue(self.row(settingsElement(app, "settings.whenSharing"), shows: "Ask Each Time"))
         openPresetsRow(app)
         factoryDefaults(app).tap()
-        XCTAssertTrue(element(app, containing: "Factory Defaults applied.").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "Factory Defaults applied.").appears(timeout: 5))
         backOneScreen(app)
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         XCTAssertTrue(self.row(settingsElement(app, "settings.whenSharing"), shows: "As Saved"), "Factory Defaults sets As Saved")
         settingsElement(app, "settings.details").tap()
-        XCTAssertTrue(app.navigationBars["Details in Each Photo"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5))
         XCTAssertEqual(
             switchValue(settingsElement(app, "settings.details.neutralFileNames")), "1",
             "Factory Defaults leaves Neutral File Names as it is (decision 40)")

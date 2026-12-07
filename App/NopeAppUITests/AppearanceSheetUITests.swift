@@ -29,7 +29,7 @@ extension NopeAppUITests {
     @MainActor
     func openAppearance(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         quickControl(app, "Appearance")
-        XCTAssertTrue(app.navigationBars["Appearance"].waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(app.navigationBars["Appearance"].appears(timeout: 5), file: file, line: line)
         settle()
     }
 
@@ -62,7 +62,7 @@ extension NopeAppUITests {
         XCTAssertEqual(tile.label, "Appearance")
         // A button tile: it closes Q and opens the sheet.
         tile.tap()
-        XCTAssertTrue(app.navigationBars["Appearance"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Appearance"].appears(timeout: 5))
         XCTAssertFalse(app.descendants(matching: .any)["quickMenu"].exists)
         settle()
         attachQuickScreenshot("Appearance, Standard")
@@ -123,7 +123,7 @@ extension NopeAppUITests {
         openQuickMenu(app)
         XCTAssertEqual(quickTile(app, "appearance").value as? String, "Custom")
         quickTile(app, "appearance").tap()
-        XCTAssertTrue(app.navigationBars["Appearance"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Appearance"].appears(timeout: 5))
         chooseTheme(app, "standard")
         closeAppearance(app)
     }
@@ -133,7 +133,7 @@ extension NopeAppUITests {
         let app = launch(
             "aids", extraArguments: Self.quickNightModeOn + ["-NopeSimulatedViewfinder", "white"])
         let viewfinder = app.otherElements["Viewfinder"]
-        XCTAssertTrue(viewfinder.waitForExistence(timeout: 20))
+        XCTAssertTrue(viewfinder.appears(timeout: 20))
         openAppearance(app)
         // The color rows can't be used, and the footer says why.
         let background = app.descendants(matching: .any)["appearance.background"]
@@ -155,7 +155,7 @@ extension NopeAppUITests {
         XCTAssertEqual(quickTile(app, "appearance").value as? String, "Orange")
         XCTAssertEqual(nonRedPixels(app, outside: viewfinder.frame), 0, "Q stays red on black")
         quickTile(app, "appearance").tap()
-        XCTAssertTrue(app.navigationBars["Appearance"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Appearance"].appears(timeout: 5))
         chooseTheme(app, "standard")
         closeAppearance(app)
     }
@@ -195,7 +195,7 @@ extension NopeAppUITests {
         closeAppearance(app)
         // Saved with White.
         quickControl(app, "Presets")
-        XCTAssertTrue(app.navigationBars["Presets"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Presets"].appears(timeout: 5))
         XCTAssertTrue(element(app, containing: "the app's colors").exists)
         savePreset(app, named: "Bright")
         app.buttons["Done"].tap()
@@ -205,24 +205,24 @@ extension NopeAppUITests {
         closeAppearance(app)
         // The preset applies White, and Undo returns Blue.
         quickControl(app, "Presets")
-        XCTAssertTrue(app.navigationBars["Presets"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Presets"].appears(timeout: 5))
         tapListButton(app, "Bright")
-        XCTAssertTrue(element(app, containing: "“Bright” applied.").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "“Bright” applied.").appears(timeout: 5))
         app.buttons["Done"].tap()
         openQuickMenu(app)
         XCTAssertEqual(quickTile(app, "appearance").value as? String, "White")
         quickTile(app, "presets").tap()
-        XCTAssertTrue(app.navigationBars["Presets"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Presets"].appears(timeout: 5))
         tapListButton(app, "Undo")
-        XCTAssertFalse(app.buttons["Undo"].waitForExistence(timeout: 2))
+        XCTAssertFalse(app.buttons["Undo"].appears(timeout: 2))
         app.buttons["Done"].tap()
         openQuickMenu(app)
         XCTAssertEqual(quickTile(app, "appearance").value as? String, "Blue")
         // Factory Defaults returns to Standard.
         quickTile(app, "presets").tap()
-        XCTAssertTrue(app.navigationBars["Presets"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Presets"].appears(timeout: 5))
         factoryDefaults(app).tap()
-        XCTAssertTrue(element(app, containing: "Factory Defaults applied.").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "Factory Defaults applied.").appears(timeout: 5))
         app.buttons["Done"].tap()
         openQuickMenu(app)
         XCTAssertEqual(quickTile(app, "appearance").value as? String, "Standard")

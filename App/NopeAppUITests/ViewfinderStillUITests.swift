@@ -17,14 +17,14 @@ extension NopeAppUITests {
         defer { try? FileManager.default.removeItem(at: still) }
 
         let app = launch("photosDenied", extraArguments: ["-NopeSimulatedViewfinderImage", still.path(percentEncoded: false)])
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         settle()
         XCTAssertEqual(centerColor(app, of: app.otherElements["Viewfinder"].frame), .white)
 
         // Without the argument the picture is the simulated dark gray.
         app.terminate()
         let plain = launch("photosDenied")
-        XCTAssertTrue(plain.buttons["Take Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(plain.buttons["Take Photo"].appears(timeout: 10))
         settle()
         XCTAssertNotEqual(centerColor(plain, of: plain.otherElements["Viewfinder"].frame), .white)
     }

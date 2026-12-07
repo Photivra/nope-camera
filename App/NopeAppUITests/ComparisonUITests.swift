@@ -9,8 +9,8 @@ extension NopeAppUITests {
     @MainActor
     private func allowCamera(_ app: XCUIApplication) {
         let allow = app.buttons["Continue"]
-        if allow.waitForExistence(timeout: 10) { allow.tap() }
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
+        if allow.appears(timeout: 10) { allow.tap() }
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
     }
 
     /// Turns Compare on from Q, closes Q (its panel covers the hints on the picture's lower
@@ -20,7 +20,7 @@ extension NopeAppUITests {
         quickControl(app, "Compare")
         closeTray(app)
         XCTAssertTrue(
-            element(app, containing: "Two photos are taken, a moment apart.").waitForExistence(timeout: 5))
+            element(app, containing: "Two photos are taken, a moment apart.").appears(timeout: 5))
         app.buttons["Take Photo"].tap()
     }
 
@@ -28,7 +28,7 @@ extension NopeAppUITests {
     @MainActor
     private func waitForPictures(_ app: XCUIApplication) -> XCUIElement {
         let picture = app.descendants(matching: .any)["ComparisonPicture"]
-        XCTAssertTrue(picture.waitForExistence(timeout: 20))
+        XCTAssertTrue(picture.appears(timeout: 20))
         return picture
     }
 
@@ -52,10 +52,10 @@ extension NopeAppUITests {
         _ = waitForPictures(app)
         try audit(app)
         app.buttons["Details"].tap()
-        XCTAssertTrue(app.staticTexts[deviceText("Only in Phone Version", iPad: "Only in iPad Version")].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts[deviceText("Only in Phone Version", iPad: "Only in iPad Version")].appears(timeout: 5))
         try audit(app)
         closeComparison(app)
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
     }
 
     @MainActor
@@ -92,7 +92,7 @@ extension NopeAppUITests {
 
         // The metadata, grouped, with the identifying value hidden until asked.
         app.buttons["Details"].tap()
-        XCTAssertTrue(app.staticTexts[deviceText("Only in Phone Version", iPad: "Only in iPad Version")].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts[deviceText("Only in Phone Version", iPad: "Only in iPad Version")].appears(timeout: 5))
         XCTAssertTrue(element(app, containing: "Make").exists)
         try audit(app)
         let uniqueID = element(app, containing: "ImageUniqueID")
@@ -121,19 +121,19 @@ extension NopeAppUITests {
         // The audit can scroll the list while it measures; Show Value is brought back first.
         scrollToShowValue()
         show.tap()
-        XCTAssertTrue(element(app, containing: "0A1B2C3D4E5F6071").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "0A1B2C3D4E5F6071").appears(timeout: 5))
 
         // Done discards the comparison. That only nope.'s photo is saved is checked by the unit
         // tests (ComparisonTests), which see what reaches the library.
         closeComparison(app)
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         XCTAssertFalse(app.descendants(matching: .any)["ComparisonPicture"].exists)
 
         // The pill turns Compare off, and the hint goes with it.
         app.buttons["Compare"].firstMatch.tap()
         let turnOff = app.buttons["Turn Off Compare"]
-        if turnOff.waitForExistence(timeout: 3) { turnOff.tap() }
-        XCTAssertFalse(element(app, containing: "Two photos are taken, a moment apart.").waitForExistence(timeout: 3))
+        if turnOff.appears(timeout: 3) { turnOff.tap() }
+        XCTAssertFalse(element(app, containing: "Two photos are taken, a moment apart.").appears(timeout: 3))
     }
 
     @MainActor
@@ -145,7 +145,7 @@ extension NopeAppUITests {
             _ = waitForPictures(app)
             try audit(app, afterScrolling: true)
             app.buttons["Details"].tap()
-            XCTAssertTrue(app.navigationBars["Details"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.navigationBars["Details"].appears(timeout: 5))
             try audit(app, afterScrolling: true)
             app.terminate()
         }
@@ -154,9 +154,9 @@ extension NopeAppUITests {
     @MainActor
     func testFailedSecondPhotoIsExplainedAndNopesPhotoIsSaved() throws {
         let app = launch("comparisonFails", extraArguments: Self.nightModeOn)
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
         takeComparisonShot(app)
-        XCTAssertTrue(app.staticTexts["Nothing to Compare"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["Nothing to Compare"].appears(timeout: 20))
         XCTAssertTrue(element(app, containing: "Your nope. photo was saved.").exists)
         try audit(app)
         closeComparison(app)

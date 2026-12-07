@@ -8005,6 +8005,17 @@ Keeps the screen awake and dimmed during an interval series (issue #48) and for 
 Screen On (issue #97), or `nil` when the app gives none, as in the Lock Screen camera and
 previews: then the screen is left alone.
 
+## `EnvironmentValues/settingsAtLaunch`
+
+public, declared in `Sources/NopeUI/SettingsAtLaunch.swift`
+
+```swift
+var settingsAtLaunch: SettingsAtLaunch? { get set }
+```
+
+Where Settings opens when the camera screen first appears, or `nil` to open nothing (the
+default; only the UI tests set it).
+
 ## `EnvironmentValues/showsStartIndicator`
 
 internal, declared in `Sources/NopeUI/SessionStatusView.swift`
@@ -23411,6 +23422,63 @@ Creates the action.
 
 - Parameter handler: Opens Settings at the item, on the main actor.
 
+## `OpensSettingsAtLaunch`
+
+internal, declared in `Sources/NopeUI/SettingsAtLaunch.swift`
+
+```swift
+@MainActor struct OpensSettingsAtLaunch
+```
+
+Opens Settings once, when the camera screen first appears, at ``SwiftUICore/EnvironmentValues/settingsAtLaunch``.
+
+## `OpensSettingsAtLaunch/body(content:)`
+
+internal, declared in `Sources/NopeUI/SettingsAtLaunch.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The content, which opens Settings when it first appears.
+
+- Parameter content: The camera screen.
+
+## `OpensSettingsAtLaunch/init(navigation:isShown:)`
+
+internal, declared in `Sources/NopeUI/SettingsAtLaunch.swift`
+
+```swift
+@MainActor init(navigation: SettingsNavigation, isShown: Binding<Bool>)
+```
+
+Creates the modifier.
+
+- Parameters:
+  - navigation: The camera screen's Settings navigation.
+  - isShown: Whether Settings is shown.
+
+## `OpensSettingsAtLaunch/isShown`
+
+internal, declared in `Sources/NopeUI/SettingsAtLaunch.swift`
+
+```swift
+@Binding @MainActor var isShown: Bool { get nonmutating set }
+```
+
+Whether Settings is shown.
+
+## `OpensSettingsAtLaunch/navigation`
+
+internal, declared in `Sources/NopeUI/SettingsAtLaunch.swift`
+
+```swift
+@MainActor let navigation: SettingsNavigation
+```
+
+The camera screen's Settings navigation.
+
 ## `OverlaySettingsView`
 
 internal, declared in `Sources/NopeUI/OverlaySettingsView.swift`
@@ -30960,6 +31028,58 @@ internal, declared in `Sources/NopeUI/PrivacySettingsView.swift`
 ```
 
 The setting's name.
+
+## `SettingsAtLaunch`
+
+public, declared in `Sources/NopeUI/SettingsAtLaunch.swift`
+
+```swift
+enum SettingsAtLaunch
+```
+
+Where Settings opens when the camera screen first appears: its list, or a page scrolled to a
+row, as opening a search result does. Only the UI tests set it, through the Debug launch
+arguments `-NopeSimulatedSettingsPage` and `-NopeSimulatedSettingsRow` (issue #157;
+docs/TESTING.md, "Shorter UI test shards"); without them nothing opens.
+
+## `SettingsAtLaunch/item(_:)`
+
+public, declared in `Sources/NopeUI/SettingsAtLaunch.swift`
+
+```swift
+case item(SettingsID)
+```
+
+The item's page, scrolled to the item's row (``SettingsNavigation/open(_:)``).
+
+## `SettingsAtLaunch/list`
+
+public, declared in `Sources/NopeUI/SettingsAtLaunch.swift`
+
+```swift
+case list
+```
+
+The Settings list.
+
+## `SettingsAtLaunch/named(page:row:)`
+
+public, declared in `Sources/NopeUI/SettingsAtLaunch.swift`
+
+```swift
+static func named(page: String?, row: String?) -> SettingsAtLaunch?
+```
+
+The place the launch arguments' values name, or `nil` for none or an unknown value.
+
+- Parameters:
+  - page: `settings` for the list, or the identifier of the row that opens a page
+    (``SettingsPage``'s raw values, such as `settings.formats`).
+  - row: The identifier of any row (a ``SettingsID`` raw value), whatever `page` says. A row
+    on a page opens that page, scrolled to the row; a row that opens a page of its own
+    (such as `settings.fastShutter`) opens that page, as tapping it would, not the list it
+    is on.
+- Returns: Where Settings opens.
 
 ## `SettingsButton`
 

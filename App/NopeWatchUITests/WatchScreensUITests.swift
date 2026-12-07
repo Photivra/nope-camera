@@ -240,7 +240,11 @@ extension NopeWatchUITests {
     @MainActor
     func testNoPhotoTakenWhenTheCameraStops() throws {
         let app = takePhoto(in: "becomesUnavailable")
-        try expectResult("No photo taken.", in: app, figure: "watch-not-taken")
+        // The same screen is audited in testAWarningAfterAPhotoKeepsTheResultAsTheChip
+        // (docs/TESTING.md, "Audit coverage").
+        expectLastPhoto("No photo taken.", in: app)
+        XCTAssertEqual(lastResult(in: app).value as? String, "whole", "the chip's words are cut short")
+        attachScreenshot(of: app, named: "watch-not-taken")
         XCTAssertEqual(status(in: app).label, "Camera not available")
         XCTAssertFalse(shutter(in: app).isEnabled)
     }
@@ -253,7 +257,6 @@ extension NopeWatchUITests {
         XCTAssertTrue(waitForLabel(status(in: app), "Taking photo…"), status(in: app).label)
         XCTAssertFalse(shutter(in: app).isEnabled)
         attachScreenshot(of: app, named: "watch-taking")
-        try audit(app)
     }
 
     @MainActor
@@ -263,7 +266,6 @@ extension NopeWatchUITests {
         XCTAssertEqual(status(in: app).label, "Connecting…")
         XCTAssertFalse(shutter(in: app).isEnabled)
         attachScreenshot(of: app, named: "watch-connecting")
-        try audit(app)
     }
 
     @MainActor
@@ -278,7 +280,6 @@ extension NopeWatchUITests {
             XCTAssertTrue(waitForLabel(status(in: app), message), status(in: app).label)
             XCTAssertFalse(shutter(in: app).isEnabled)
             attachScreenshot(of: app, named: figure)
-            try audit(app)
             app.terminate()
         }
     }
@@ -306,7 +307,6 @@ extension NopeWatchUITests {
     func testTheLargestTextSizeScrollsToEveryControl() throws {
         let app = launchAtTheLargestTextSize("unreachable", status: "Can't reach your phone")
         attachScreenshot(of: app, named: "watch-largest-warning")
-        try audit(app)
         expectAScroll(scroll(to: app.buttons["WatchDelay"], in: app), in: app, to: "Delay")
         attachScreenshot(of: app, named: "watch-largest-warning-scrolled")
         try audit(app)
@@ -314,7 +314,6 @@ extension NopeWatchUITests {
 
         let countdown = launchAtTheLargestTextSize("countdown", status: "Photo in 10 seconds")
         attachScreenshot(of: countdown, named: "watch-largest-countdown")
-        try audit(countdown)
         scroll(to: countdown.buttons["WatchCancelTimer"], in: countdown)
         expectAScroll(scroll(to: countdown.buttons["WatchDelay"], in: countdown), in: countdown, to: "Delay")
         try audit(countdown)

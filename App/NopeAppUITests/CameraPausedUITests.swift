@@ -25,7 +25,7 @@ extension NopeAppUITests {
     func testTheCameraPausesAndATouchResumesWithoutAPhoto() throws {
         let app = launch("slowSaving", extraArguments: Self.shortIdlePause)
         let message = cameraPausedMessage(app)
-        XCTAssertTrue(message.waitForExistence(timeout: 30), "the camera didn't pause")
+        XCTAssertTrue(message.appears(timeout: 30), "the camera didn't pause")
         XCTAssertEqual(message.label, Self.cameraPausedText)
         try audit(app)
         // A touch anywhere, here on the shutter's place, resumes and presses nothing.
@@ -33,7 +33,7 @@ extension NopeAppUITests {
         XCTAssertTrue(message.waitForNonExistence(timeout: 10), "the touch didn't resume the camera")
         XCTAssertFalse(lastPhoto(app, says: "Saved", timeout: 2), "the touch took a photo")
         // It pauses again after the same time without a touch.
-        XCTAssertTrue(message.waitForExistence(timeout: 30), "the camera didn't pause again")
+        XCTAssertTrue(message.appears(timeout: 30), "the camera didn't pause again")
     }
 
     @MainActor
@@ -41,7 +41,7 @@ extension NopeAppUITests {
         for arguments in [Self.largestTextSize, Self.nightModeOn, Self.rightToLeft] {
             let app = launch("slowSaving", extraArguments: Self.shortIdlePause + arguments)
             let message = cameraPausedMessage(app)
-            XCTAssertTrue(message.waitForExistence(timeout: 30), "the camera didn't pause with \(arguments)")
+            XCTAssertTrue(message.appears(timeout: 30), "the camera didn't pause with \(arguments)")
             XCTAssertTrue(message.isHittable)
             if arguments == Self.nightModeOn {
                 // The card, inside the button's 16-point padding (which shows the viewfinder) and
@@ -64,9 +64,9 @@ extension NopeAppUITests {
                 "-NopeSettings.assistantAccess", "YES", "-NopeSettings.assistantAsk", "never",
             ])
         let message = cameraPausedMessage(app)
-        XCTAssertTrue(message.waitForExistence(timeout: 14), "the camera didn't pause before the request")
+        XCTAssertTrue(message.appears(timeout: 14), "the camera didn't pause before the request")
         let answer = app.staticTexts["SimulatedShortcutResult"]
-        XCTAssertTrue(answer.waitForExistence(timeout: 40))
+        XCTAssertTrue(answer.appears(timeout: 40))
         XCTAssertTrue(answer.label.hasPrefix("Photo saved."), answer.label)
         XCTAssertTrue(lastPhoto(app, says: "Saved", timeout: 5))
     }
@@ -75,7 +75,7 @@ extension NopeAppUITests {
     func testNoPauseWhileAnAssistiveTechnologyRuns() throws {
         let app = launch("slowSaving", extraArguments: Self.shortIdlePause + Self.assistiveTechnologyOn)
         waitForTheShutter(app)
-        XCTAssertFalse(cameraPausedMessage(app).waitForExistence(timeout: 12), "the camera paused with VoiceOver on")
+        XCTAssertFalse(cameraPausedMessage(app).appears(timeout: 12), "the camera paused with VoiceOver on")
     }
 
     /// A burst, then its saves, run for longer than the period: the camera doesn't pause during
@@ -86,15 +86,15 @@ extension NopeAppUITests {
         let app = launch("burst", extraArguments: ["-NopeSimulatedIdlePauseSeconds", "15"])
         chooseDrive(app, "Burst")
         let start = app.buttons["Start Burst"]
-        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        XCTAssertTrue(start.appears(timeout: 10))
         start.tap()
         // 50 photos, each saved in half a second, one at a time: about 25 seconds.
         XCTAssertTrue(
-            element(app, containing: "Burst stopped at 50 photos").waitForExistence(timeout: 90),
+            element(app, containing: "Burst stopped at 50 photos").appears(timeout: 90),
             "the burst didn't run to its 50 photos")
         let message = cameraPausedMessage(app)
-        XCTAssertFalse(message.waitForExistence(timeout: 5), "the camera paused at once after the saves")
-        XCTAssertTrue(message.waitForExistence(timeout: 30), "the camera didn't pause after the period")
+        XCTAssertFalse(message.appears(timeout: 5), "the camera paused at once after the saves")
+        XCTAssertTrue(message.appears(timeout: 30), "the camera didn't pause after the period")
     }
 
     /// Compare stays open for longer than the period: the camera isn't paused under it, and the
@@ -103,22 +103,22 @@ extension NopeAppUITests {
     func testNoPauseWhileCompareIsOpen() throws {
         let app = launch("allow", extraArguments: ["-NopeSimulatedIdlePauseSeconds", "15"])
         let allow = app.buttons["Continue"]
-        if allow.waitForExistence(timeout: 10) { allow.tap() }
+        if allow.appears(timeout: 10) { allow.tap() }
         let shutter = app.buttons["Take Photo"]
-        XCTAssertTrue(shutter.waitForExistence(timeout: 20))
+        XCTAssertTrue(shutter.appears(timeout: 20))
         quickControl(app, "Compare")
         closeTray(app)
         shutter.tap()
         let comparison = app.descendants(matching: .any)["Comparison"]
-        XCTAssertTrue(app.descendants(matching: .any)["ComparisonPicture"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.descendants(matching: .any)["ComparisonPicture"].appears(timeout: 20))
         // Longer than the period, in Compare.
         Thread.sleep(forTimeInterval: 20)
         XCTAssertTrue(comparison.exists)
         app.navigationBars.buttons["Done"].firstMatch.tap()
         XCTAssertTrue(comparison.waitForNonExistence(timeout: 10))
         let message = cameraPausedMessage(app)
-        XCTAssertFalse(message.waitForExistence(timeout: 5), "the camera paused under Compare")
-        XCTAssertTrue(message.waitForExistence(timeout: 30), "the camera didn't pause after the period")
+        XCTAssertFalse(message.appears(timeout: 5), "the camera paused under Compare")
+        XCTAssertTrue(message.appears(timeout: 30), "the camera didn't pause after the period")
     }
 
     @MainActor
@@ -129,10 +129,10 @@ extension NopeAppUITests {
             extraArguments: ["-NopeSimulatedIdlePauseSeconds", "15", "-NopeSettings.showsManualControls", "YES"])
         manualMenu(app, "Pro Tools")
         let row = app.buttons["lightMeterRow"]
-        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        XCTAssertTrue(row.appears(timeout: 10))
         row.tap()
         let bar = app.navigationBars["Light Meter"]
-        XCTAssertTrue(bar.waitForExistence(timeout: 10))
+        XCTAssertTrue(bar.appears(timeout: 10))
         // Longer than the period, on the page.
         Thread.sleep(forTimeInterval: 20)
         XCTAssertTrue(bar.exists)
@@ -143,7 +143,7 @@ extension NopeAppUITests {
         done.tap()
         XCTAssertTrue(bar.waitForNonExistence(timeout: 10))
         // The idle time counts from the page's close.
-        XCTAssertFalse(cameraPausedMessage(app).waitForExistence(timeout: 5), "the camera paused at once")
-        XCTAssertTrue(cameraPausedMessage(app).waitForExistence(timeout: 30), "the camera didn't pause after the period")
+        XCTAssertFalse(cameraPausedMessage(app).appears(timeout: 5), "the camera paused at once")
+        XCTAssertTrue(cameraPausedMessage(app).appears(timeout: 30), "the camera didn't pause after the period")
     }
 }

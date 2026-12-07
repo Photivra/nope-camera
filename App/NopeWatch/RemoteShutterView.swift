@@ -136,9 +136,13 @@ struct RemoteShutterView: View {
     /// button can't be used and that has an instruction (a two-line warning with a two-line
     /// instruction), at the default text sizes, the column's gaps are 4 points and the button 44
     /// points tall, so the state fits above the bottom bar; if it still doesn't, the rest
-    /// scrolls.
+    /// scrolls. The phone out of reach during a burst takes it on every watch (the owner,
+    /// 2026-12-06): its three-line instruction made the column 162 points in 151 on 46 mm at
+    /// the xLarge text size.
     private var isCompact: Bool {
-        isSmallestWatch && !isAccessibilitySize && instruction != nil && !remote.isMainActionEnabled
+        let isBurstOutOfReach = remote.display == .phoneNotReachableDuringBurst
+        return (isSmallestWatch || isBurstOutOfReach) && !isAccessibilitySize && instruction != nil
+            && !remote.isMainActionEnabled
     }
 
     /// Whether the text size is an accessibility size, where the bottom bar's items become rows.

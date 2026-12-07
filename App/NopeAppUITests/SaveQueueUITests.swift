@@ -24,11 +24,11 @@ extension NopeAppUITests {
         waitForTheShutter(app)
         let shutter = app.buttons["Take Photo"]
         shutter.tap()
-        XCTAssertTrue(spot(app, "Last photo, saving").waitForExistence(timeout: 10))
+        XCTAssertTrue(spot(app, "Last photo, saving").appears(timeout: 10))
         XCTAssertTrue(waitUntilEnabled(shutter), "the next photo can be taken while the last one saves")
         shutter.tap()
         let counted = spot(app, "Saving 2 photos")
-        XCTAssertTrue(counted.waitForExistence(timeout: 10))
+        XCTAssertTrue(counted.appears(timeout: 10))
         return counted
     }
 
@@ -47,7 +47,7 @@ extension NopeAppUITests {
         try audit(app)
 
         // The first is saved; the second still saves.
-        XCTAssertTrue(spot(app, "Last photo, saving").waitForExistence(timeout: 20))
+        XCTAssertTrue(spot(app, "Last photo, saving").appears(timeout: 20))
         XCTAssertTrue(waitUntilEnabled(app.buttons["Take Photo"]), "room for another photo")
         XCTAssertTrue(lastPhoto(app, says: "Saved", timeout: 30))
         XCTAssertFalse(counted.exists)
@@ -63,14 +63,14 @@ extension NopeAppUITests {
         _ = takeTwoPhotos(app)
         let message = app.staticTexts[
             "2 of 2 photos were not saved: nope. isn't allowed to add photos. You can allow it in the Settings app."]
-        XCTAssertTrue(message.waitForExistence(timeout: 30))
+        XCTAssertTrue(message.appears(timeout: 30))
         let notSaved = spot(app, "Last photo, not saved")
-        XCTAssertTrue(notSaved.waitForExistence(timeout: 5))
+        XCTAssertTrue(notSaved.appears(timeout: 5))
         XCTAssertFalse(app.buttons["Last photo, not saved"].exists)
         XCTAssertEqual(savedTexts(app).count, 0)
         try audit(app)
         app.buttons["Dismiss"].tap()
-        XCTAssertTrue(app.buttons["openPhotos"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["openPhotos"].appears(timeout: 5))
         XCTAssertFalse(notSaved.exists)
     }
 

@@ -151,10 +151,10 @@ extension NopeAppUITests {
     @MainActor
     private func takeCoverPhoto(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let shutter = app.buttons["Take Photo"]
-        XCTAssertTrue(shutter.waitForExistence(timeout: 20), file: file, line: line)
+        XCTAssertTrue(shutter.appears(timeout: 20), file: file, line: line)
         shutter.tap()
         XCTAssertTrue(lastPhoto(app, says: "Saved", timeout: 15), file: file, line: line)
-        XCTAssertTrue(app.buttons["Last Photo"].waitForExistence(timeout: 10), file: file, line: line)
+        XCTAssertTrue(app.buttons["Last Photo"].appears(timeout: 10), file: file, line: line)
     }
 
     /// The camera with a photo in the Last Photo spot: covered, no tap reaches the shutter or the
@@ -180,7 +180,7 @@ extension NopeAppUITests {
         tapThrough(shutter)
         tapThrough(thumbnail)
         XCTAssertFalse(
-            app.descendants(matching: .any)["ViewerPhoto"].waitForExistence(timeout: 3), "a tap reached Last Photo under the cover")
+            app.descendants(matching: .any)["ViewerPhoto"].appears(timeout: 3), "a tap reached Last Photo under the cover")
         assertCovered(app, marks: mark)
 
         makeSceneActive { shutter.isHittable && showsPicture(app) }
@@ -191,7 +191,7 @@ extension NopeAppUITests {
         // saving or saved by now, and the viewer would count it.
         thumbnail.tap()
         let photo = app.descendants(matching: .any)["ViewerPhoto"]
-        XCTAssertTrue(photo.waitForExistence(timeout: 10))
+        XCTAssertTrue(photo.appears(timeout: 10))
         // One photo is labeled "Photo"; with two it would be "Photo 2 of 2".
         XCTAssertEqual(photo.label, "Photo", "a tap reached the shutter under the cover")
         let second = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != 'Photo'"), object: photo)
@@ -234,7 +234,7 @@ extension NopeAppUITests {
         takeCoverPhoto(app)
         openSettings(app)
         let bar = app.navigationBars["Settings"]
-        XCTAssertTrue(bar.waitForExistence(timeout: 5))
+        XCTAssertTrue(bar.appears(timeout: 5))
         settle()
         let settings = bar.frame.union(settingsListFrame(app)).insetBy(dx: -12, dy: -12)
         if isPad {
@@ -250,7 +250,7 @@ extension NopeAppUITests {
         XCTAssertTrue(bar.isHittable)
         makeSceneActive { isPad ? showsPicture(app, ignoring: [settings]) : bar.isHittable }
         app.buttons["Done"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         XCTAssertTrue(waitUntil(timeout: .seconds(5)) { showsPicture(app) }, "the picture didn't come back")
     }
 
@@ -263,7 +263,7 @@ extension NopeAppUITests {
             takeCoverPhoto(app)
             app.buttons["Last Photo"].tap()
             let photo = app.descendants(matching: .any)["ViewerPhoto"]
-            XCTAssertTrue(photo.waitForExistence(timeout: 10))
+            XCTAssertTrue(photo.appears(timeout: 10))
             settle()
             let mark = [Self.markSquare(centeredOn: windowCenter(app))]
             makeSceneInactive { showsCover(app, marks: mark) }
@@ -287,7 +287,7 @@ extension NopeAppUITests {
             let app = launch("manual", extraArguments: Self.coverArguments + arguments)
             openPhotoDetails(app)
             let details = app.descendants(matching: .any)["PhotoDetails"].firstMatch
-            XCTAssertTrue(details.waitForExistence(timeout: 5))
+            XCTAssertTrue(details.appears(timeout: 5))
             settle()
             let sheet = details.frame
             let marks = [
@@ -310,12 +310,12 @@ extension NopeAppUITests {
     func testPrivacyCoverHidesTheComparison() throws {
         for arguments in [[], Self.nightModeOn] {
             let app = launch("manual", extraArguments: Self.coverArguments + arguments)
-            XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
+            XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
             quickControl(app, "Compare")
             closeTray(app)
             app.buttons["Take Photo"].tap()
             let picture = app.descendants(matching: .any)["ComparisonPicture"]
-            XCTAssertTrue(picture.waitForExistence(timeout: 20))
+            XCTAssertTrue(picture.appears(timeout: 20))
             settle()
             let mark = [Self.markSquare(centeredOn: windowCenter(app))]
             makeSceneInactive { showsCover(app, marks: mark) }
@@ -350,12 +350,12 @@ extension NopeAppUITests {
     func testPrivacyCoverLeavesFirstRunUncovered() throws {
         let app = launch("allow", extraArguments: Self.coverArguments)
         let next = app.buttons["Continue"]
-        XCTAssertTrue(next.waitForExistence(timeout: 10))
+        XCTAssertTrue(next.appears(timeout: 10))
         notify_post(Self.sceneInactive)
         settle()
         XCTAssertTrue(next.isHittable, "first run is covered")
         next.tap()
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         // The camera is ready now, and the simulated inactive scene covers it.
         let mark = [Self.markSquare(centeredOn: windowCenter(app))]
         XCTAssertTrue(waitUntil(timeout: .seconds(10)) { showsCover(app, marks: mark) }, "the ready camera isn't covered")

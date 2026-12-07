@@ -25,7 +25,7 @@ extension NopeAppUITests {
     @MainActor
     private func waitForThePinchCamera(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let shutter = app.buttons["Take Photo"]
-        XCTAssertTrue(shutter.waitForExistence(timeout: 30), file: file, line: line)
+        XCTAssertTrue(shutter.appears(timeout: 30), file: file, line: line)
         let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: shutter)
         XCTAssertEqual(XCTWaiter().wait(for: [enabled], timeout: 30), .completed, "the camera didn't start", file: file, line: line)
     }
@@ -74,7 +74,7 @@ extension NopeAppUITests {
         for scale in scales {
             pinchOnViewfinder(app, scale: scale)
             XCTAssertFalse(
-                app.descendants(matching: .any)["lensPinchLabel"].waitForExistence(timeout: labelWait), "no label: \(message)",
+                app.descendants(matching: .any)["lensPinchLabel"].appears(timeout: labelWait), "no label: \(message)",
                 file: file, line: line)
             XCTAssertTrue(
                 (pinchViewfinder(app).value as? String)?.contains("Lens: \(name).") == true, "still \(name): \(message)",
@@ -98,7 +98,7 @@ extension NopeAppUITests {
         pinchOnViewfinder(app, scale: 1.5)
         XCTAssertTrue(lensBecomesSelected(app, "Telephoto"), "spread: the next longer lens")
         let label = app.descendants(matching: .any)["lensPinchLabel"]
-        XCTAssertTrue(label.waitForExistence(timeout: 5))
+        XCTAssertTrue(label.appears(timeout: 5))
         for text in ["5×", "Telephoto", "No RAW"] {
             XCTAssertTrue(label.label.contains(text), label.label)
         }
@@ -158,7 +158,7 @@ extension NopeAppUITests {
         waitForThePinchCamera(app)
         chooseDrive(app, "Timer: 10s")
         app.buttons["Take Photo"].tap()
-        XCTAssertTrue(app.buttons["Cancel Timer"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Cancel Timer"].appears(timeout: 5))
         // Half a second for the label, so Cancel Timer is tapped well inside the ten seconds; the
         // helper also checks that the pinch was no clean-view swipe.
         assertPinchChangesNothing(app, lensInUse: "Wide", "countdown", scales: [1.6], labelWait: 0.5)
@@ -167,22 +167,22 @@ extension NopeAppUITests {
 
         driveStripWord(app, "Burst").tap()
         let start = app.buttons["Start Burst"]
-        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        XCTAssertTrue(start.appears(timeout: 5))
         start.tap()
         let stop = app.buttons["Stop Burst"]
-        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        XCTAssertTrue(stop.appears(timeout: 5))
         assertPinchChangesNothing(app, lensInUse: "Wide", "burst", scales: [1.6])
         stop.tap()
         XCTAssertTrue(stop.waitForNonExistence(timeout: 10))
         // The frames taken save after the last photo; the drive strip is free again when the
         // ended card, with Start Burst, shows.
-        XCTAssertTrue(start.waitForExistence(timeout: 60))
+        XCTAssertTrue(start.appears(timeout: 60))
 
         chooseDrive(app, "Interval")
         app.buttons["Take Photo"].tap()
-        XCTAssertTrue(element(app, containing: "photos taken").waitForExistence(timeout: 20))
+        XCTAssertTrue(element(app, containing: "photos taken").appears(timeout: 20))
         let brighten = app.buttons["Brighten Screen"]
-        if brighten.waitForExistence(timeout: 10) {
+        if brighten.appears(timeout: 10) {
             brighten.tap()
             _ = brighten.waitForNonExistence(timeout: 3)
         }
@@ -209,7 +209,7 @@ extension NopeAppUITests {
         let withQ = launch("aids")
         waitForThePinchCamera(withQ)
         quickMenuButton(withQ).tap()
-        XCTAssertTrue(withQ.descendants(matching: .any)["quickMenu"].waitForExistence(timeout: 10))
+        XCTAssertTrue(withQ.descendants(matching: .any)["quickMenu"].appears(timeout: 10))
         // On iPhone Q covers the middle of the picture, so the fingers land on Q's own tiles;
         // whatever they do there, the lens doesn't change.
         for scale: CGFloat in [1.6, 0.7] {
@@ -224,7 +224,7 @@ extension NopeAppUITests {
         waitForThePinchCamera(app)
         turnIPadForAnInwardPinch(app)
         quickControl(app, "Exposure")
-        XCTAssertTrue(app.sliders["Exposure"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.sliders["Exposure"].appears(timeout: 10))
         assertPinchChangesNothing(app, lensInUse: "Wide", "exposure dial open")
         app.buttons["Close Exposure"].tap()
         pinchOnViewfinder(app, scale: 0.7)
@@ -275,10 +275,10 @@ extension NopeAppUITests {
         quickControl(app, "Magnify")
         quickMenuButton(app).tap()
         let pill = app.buttons["Magnify"]
-        XCTAssertTrue(pill.waitForExistence(timeout: 10))
+        XCTAssertTrue(pill.appears(timeout: 10))
         pinchOnViewfinder(app, scale: 0.7)
         XCTAssertTrue(lensBecomesSelected(app, "Ultra Wide"))
-        XCTAssertTrue(pill.waitForExistence(timeout: 5), "Magnify stays on")
+        XCTAssertTrue(pill.appears(timeout: 5), "Magnify stays on")
     }
 
     // MARK: - 7. Largest text size
@@ -328,7 +328,7 @@ extension NopeAppUITests {
         XCTAssertTrue(row(settingsElement(app, "settings.pinch"), shows: "Off"))
         for word in ["zoom", "pinch"] {
             searchSettings(app, for: word)
-            XCTAssertTrue(app.buttons["settings.search.settings.pinch"].waitForExistence(timeout: 5), word)
+            XCTAssertTrue(app.buttons["settings.search.settings.pinch"].appears(timeout: 5), word)
             let field = app.searchFields.firstMatch
             field.buttons.firstMatch.tap()
         }
@@ -350,7 +350,7 @@ extension NopeAppUITests {
         settingsElement(app, "settings.focusOnFaces")
         XCTAssertFalse(app.descendants(matching: .any)["settings.pinch"].exists)
         searchSettings(app, for: "pinch")
-        XCTAssertFalse(app.buttons["settings.search.settings.pinch"].waitForExistence(timeout: 2))
+        XCTAssertFalse(app.buttons["settings.search.settings.pinch"].appears(timeout: 2))
     }
 
     // MARK: - 9. Accessibility audits
@@ -365,7 +365,7 @@ extension NopeAppUITests {
             waitForThePinchCamera(app)
             pinchOnViewfinder(app, scale: 1.5)
             XCTAssertTrue(lensBecomesSelected(app, "Telephoto"))
-            XCTAssertTrue(app.descendants(matching: .any)["lensPinchLabel"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.descendants(matching: .any)["lensPinchLabel"].appears(timeout: 5))
             try audit(app, checksContrast: !isPad)
         }
     }
@@ -381,10 +381,10 @@ extension NopeAppUITests {
             // Search opens the list scrolled to the row, however tall the rows above it are.
             searchSettings(app, for: "pinch")
             let result = app.buttons["settings.search.settings.pinch"]
-            XCTAssertTrue(result.waitForExistence(timeout: 5))
+            XCTAssertTrue(result.appears(timeout: 5))
             result.tap()
             let row = app.descendants(matching: .any).matching(identifier: "settings.pinch").firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: 5))
+            XCTAssertTrue(row.appears(timeout: 5))
             try audit(app, afterScrolling: true, checksContrast: !isPad)
         }
     }

@@ -211,6 +211,7 @@ public struct CameraScreen<Viewfinder: View>: View {
                 settingsNavigation.open(id)
                 showsSettings = true
             })
+        .modifier(OpensSettingsAtLaunch(navigation: settingsNavigation, isShown: $showsSettings))  // UI tests: `-NopeSimulatedSettingsPage` (issue #157)
         // Open Assistant Access, from Shortcuts or the off answer, opens Settings at the page.
         .onChange(of: assistantSession?.opensSettingsPage, initial: true) { _, opens in
             guard opens == true, let assistantSession else { return }

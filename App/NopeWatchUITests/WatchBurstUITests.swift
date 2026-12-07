@@ -114,14 +114,19 @@ extension NopeWatchUITests {
         XCTAssertTrue(stopButton(in: app).waitForExistence(timeout: 10))
         XCTAssertEqual(stopButton(in: app).label, "Stop Burst")
         XCTAssertFalse(stopButton(in: app).isEnabled)
-        // On 40 mm, with the compact fit, this state is still 13 points taller than the space
-        // between the bars (137 in 124, measured 2026-11-30), so the rest scrolls (the owner,
-        // 2026-11-30). On the larger watches it fits.
-        if app.windows.firstMatch.frame.height > Self.smallestWatchHeight {
-            XCTAssertTrue(columnFits(in: app), "the link lost during a burst fits")
-        }
+        // The compact fit on every watch (the owner, 2026-12-06), so on 41 mm and up the state fits
+        // between the bars without scrolling, at the watch's own text size and at xLarge (it was
+        // 162 points in 151 on 46 mm at xLarge without it). Still scrolling, accepted by the owner
+        // on 2026-12-06 (docs/plans/notes-1.1/X.md): 40 mm, 137 points in 125 at the default size,
+        // and 46 mm at xxxLarge, 153 in 151.
+        let fitsHere = app.windows.firstMatch.frame.height > Self.smallestWatchHeight
+        if fitsHere { XCTAssertTrue(columnFits(in: app), "the link lost during a burst fits") }
         attachScreenshot(of: app, named: "watch-burst-out-of-reach")
         try audit(app)
+        app.terminate()
+        let sized = startBurst(in: "burstOutOfReach", extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXL"])
+        XCTAssertTrue(waitForLabel(status(in: sized), "Can't reach your phone"), status(in: sized).label)
+        if fitsHere { XCTAssertTrue(columnFits(in: sized), "the link lost during a burst fits at xLarge") }
     }
 
     @MainActor

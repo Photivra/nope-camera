@@ -62,20 +62,20 @@ extension NopeAppUITests {
     func testCloseUpAndFarFocusLeaveWhileFocusIsSetByHand() throws {
         for variant in Self.scopeVariants {
             let app = launch("aids", extraArguments: Self.scopeManualOn + variant.arguments)
-            XCTAssertTrue(app.buttons["Focus"].firstMatch.waitForExistence(timeout: 20), variant.name)
+            XCTAssertTrue(app.buttons["Focus"].firstMatch.appears(timeout: 20), variant.name)
             inQuickMenu(app) {
                 let closeUp = quickTile(app, "closeUp")
-                XCTAssertTrue(closeUp.waitForExistence(timeout: 5), variant.name)
+                XCTAssertTrue(closeUp.appears(timeout: 5), variant.name)
                 closeUp.tap()
                 XCTAssertEqual(closeUp.value as? String, "On", variant.name)
                 XCTAssertTrue(quickTile(app, "farFocus").exists, variant.name)
             }
-            XCTAssertTrue(scopePill(app, "Close-Up").waitForExistence(timeout: 5), variant.name)
+            XCTAssertTrue(scopePill(app, "Close-Up").appears(timeout: 5), variant.name)
 
             // Focus by hand: one step on the Focus dial.
             let focus = app.buttons["Focus"].firstMatch
             focus.tap()
-            XCTAssertTrue(app.buttons["Increase"].waitForExistence(timeout: 5), variant.name)
+            XCTAssertTrue(app.buttons["Increase"].appears(timeout: 5), variant.name)
             app.buttons["Increase"].tap()
             XCTAssertTrue((focus.value as? String)?.hasPrefix("Manual") ?? false, variant.name)
             focus.tap()
@@ -94,11 +94,11 @@ extension NopeAppUITests {
             // Focus on Auto again: the choice is back, unchanged.
             focus.tap()
             let auto = app.buttons["Auto"].firstMatch
-            XCTAssertTrue(auto.waitForExistence(timeout: 5), variant.name)
+            XCTAssertTrue(auto.appears(timeout: 5), variant.name)
             auto.tap()
             XCTAssertTrue((focus.value as? String)?.hasPrefix("Auto") ?? false, variant.name)
             focus.tap()
-            XCTAssertTrue(scopePill(app, "Close-Up").waitForExistence(timeout: 5), variant.name)
+            XCTAssertTrue(scopePill(app, "Close-Up").appears(timeout: 5), variant.name)
             inQuickMenu(app) {
                 XCTAssertEqual(quickTile(app, "closeUp").value as? String, "On", variant.name)
             }
@@ -111,16 +111,16 @@ extension NopeAppUITests {
     @MainActor
     func testCloseUpLeavesWhileFocusIsSetByHandAtTheLargestTextSize() throws {
         let app = launch("aids", extraArguments: Self.scopeManualOn + Self.largestTextSize)
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
         inQuickMenu(app) {
             let closeUp = quickTile(app, "closeUp")
-            XCTAssertTrue(closeUp.waitForExistence(timeout: 5))
+            XCTAssertTrue(closeUp.appears(timeout: 5))
             closeUp.tap()
             XCTAssertEqual(closeUp.value as? String, "On")
         }
-        XCTAssertTrue(scopePill(app, "Close-Up").waitForExistence(timeout: 5))
+        XCTAssertTrue(scopePill(app, "Close-Up").appears(timeout: 5))
 
-        XCTAssertTrue(app.steppers.firstMatch.waitForExistence(timeout: 20), "no manual controls list")
+        XCTAssertTrue(app.steppers.firstMatch.appears(timeout: 20), "no manual controls list")
         let stepper = app.steppers.matching(NSPredicate(format: "label CONTAINS %@", "Focus")).firstMatch
         let increment = stepper.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "Increment")).firstMatch
         let scrollView = app.scrollViews.firstMatch
@@ -141,7 +141,7 @@ extension NopeAppUITests {
         try auditScrollingScreen(app)
         try inQuickMenu(app) {
             XCTAssertFalse(quickTile(app, "closeUp").exists, "Q claims Close-Up")
-            XCTAssertTrue(quickTile(app, "magnifier").waitForExistence(timeout: 5))
+            XCTAssertTrue(quickTile(app, "magnifier").appears(timeout: 5))
             attachQuickScreenshot("Q list, focus by hand, largest text")
             try audit(app)
         }
@@ -156,7 +156,7 @@ extension NopeAppUITests {
         for variant in Self.scopeVariants {
             let app = launch("burst", extraArguments: Self.scopeFlashOn + variant.arguments)
             let pill = scopePill(app, "Flash On")
-            XCTAssertTrue(pill.waitForExistence(timeout: 20), variant.name)
+            XCTAssertTrue(pill.appears(timeout: 20), variant.name)
             inQuickMenu(app) {
                 XCTAssertEqual(quickTile(app, "flash").value as? String, "On", variant.name)
             }
@@ -164,7 +164,7 @@ extension NopeAppUITests {
             let burst = scopeDriveWord(app, "Burst")
             burst.tap()
             let selected = app.buttons.matching(NSPredicate(format: "label == %@ AND selected == YES", "Burst")).firstMatch
-            XCTAssertTrue(selected.waitForExistence(timeout: 5), variant.name)
+            XCTAssertTrue(selected.appears(timeout: 5), variant.name)
             XCTAssertTrue(scopeWaitUntilGone(pill), "\(variant.name): the pill claims the flash in Burst")
             attachQuickScreenshot("Burst, flash stored On, \(variant.name)")
             try audit(app)
@@ -176,7 +176,7 @@ extension NopeAppUITests {
             }
 
             scopeDriveWord(app, "Single").tap()
-            XCTAssertTrue(pill.waitForExistence(timeout: 5), variant.name)
+            XCTAssertTrue(pill.appears(timeout: 5), variant.name)
             inQuickMenu(app) {
                 XCTAssertEqual(quickTile(app, "flash").value as? String, "On", variant.name)
             }
@@ -190,9 +190,9 @@ extension NopeAppUITests {
     func testFlashLeavesInBurstAtTheLargestTextSize() throws {
         let app = launch("burst", extraArguments: Self.scopeFlashOn + Self.largestTextSize)
         let pill = scopePill(app, "Flash On")
-        XCTAssertTrue(pill.waitForExistence(timeout: 20))
+        XCTAssertTrue(pill.appears(timeout: 20))
         let burst = scopeDriveWord(app, "Burst")
-        XCTAssertTrue(burst.waitForExistence(timeout: 5))
+        XCTAssertTrue(burst.appears(timeout: 5))
         var swipes = 0
         while !burst.isHittable && swipes < 8 {
             app.swipeUp()
@@ -202,7 +202,7 @@ extension NopeAppUITests {
         XCTAssertTrue(scopeWaitUntilGone(pill), "the pill claims the flash in Burst")
         try auditScrollingScreen(app)
         try inQuickMenu(app) {
-            XCTAssertTrue(quickTile(app, "light").waitForExistence(timeout: 5))
+            XCTAssertTrue(quickTile(app, "light").appears(timeout: 5))
             XCTAssertFalse(quickTile(app, "flash").exists, "Q offers the flash in Burst")
             attachQuickScreenshot("Q list in Burst, largest text")
             try audit(app)

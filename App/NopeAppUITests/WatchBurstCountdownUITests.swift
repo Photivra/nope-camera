@@ -18,9 +18,9 @@ extension NopeAppUITests {
     /// Sends the watch's Start Burst once the camera is in Burst and waits for the countdown.
     @MainActor
     private func startWatchBurst(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(app.buttons["Start Burst"].waitForExistence(timeout: 20), "not in Burst", file: file, line: line)
+        XCTAssertTrue(app.buttons["Start Burst"].appears(timeout: 20), "not in Burst", file: file, line: line)
         notify_post(Self.simulatedWatchBurst)
-        XCTAssertTrue(app.buttons["Cancel Timer"].waitForExistence(timeout: 5), "no countdown", file: file, line: line)
+        XCTAssertTrue(app.buttons["Cancel Timer"].appears(timeout: 5), "no countdown", file: file, line: line)
     }
 
     @MainActor
@@ -29,14 +29,14 @@ extension NopeAppUITests {
         chooseDrive(app, "Burst")
         startWatchBurst(app)
         let countdown = burstCountdownText(app)
-        XCTAssertTrue(countdown.waitForExistence(timeout: 3))
+        XCTAssertTrue(countdown.appears(timeout: 3))
         // VoiceOver reads the card's words: "Burst in", then the seconds left.
         XCTAssertNotNil(countdown.label.range(of: "^Burst in [0-9]+s$", options: .regularExpression), countdown.label)
         XCTAssertFalse(element(app, containing: "Photo in").exists, "the card names a photo")
         // Cancel Timer ends it before any photo, and the card is Burst's again.
         app.buttons["Cancel Timer"].tap()
         XCTAssertTrue(countdown.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Start Burst"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Start Burst"].appears(timeout: 5))
         XCTAssertFalse(element(app, containing: "Photos taken").exists, "a burst started")
         // The audit runs in a second countdown; it can outlast the delay, so whatever runs after
         // it is stopped.

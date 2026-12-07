@@ -11,7 +11,7 @@ extension NopeAppUITests {
     /// exist until then.
     @MainActor
     private func openSettingsRow(_ app: XCUIApplication, _ text: String) {
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), text)
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10), text)
         open(app, row: text)
     }
 
@@ -19,7 +19,7 @@ extension NopeAppUITests {
     @MainActor
     private func pick(_ app: XCUIApplication, _ option: String, inPickerLabeled label: String) {
         let picker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
-        XCTAssertTrue(picker.waitForExistence(timeout: 10), label)
+        XCTAssertTrue(picker.appears(timeout: 10), label)
         var swipes = 0
         while !picker.isHittable && swipes < 8 {
             app.swipeUp()
@@ -27,7 +27,7 @@ extension NopeAppUITests {
         }
         picker.tap()
         let item = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", option)).firstMatch
-        XCTAssertTrue(item.waitForExistence(timeout: 10), option)
+        XCTAssertTrue(item.appears(timeout: 10), option)
         item.tap()
     }
 
@@ -38,16 +38,16 @@ extension NopeAppUITests {
         // A HEIF copy, so the copy size applies; RAW only is the default (issue #80).
         openSettingsRow(app, "Formats")
         let heif = app.buttons["HEIF"]
-        XCTAssertTrue(heif.waitForExistence(timeout: 5))
+        XCTAssertTrue(heif.appears(timeout: 5))
         heif.tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         openSettingsRow(app, "HEIF and JPEG Copies")
-        XCTAssertTrue(app.navigationBars["HEIF and JPEG Copies"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["HEIF and JPEG Copies"].appears(timeout: 5))
         XCTAssertTrue(settingsElement(app, "settings.copies.copySize").exists)
         chooseCopiesOption(app, "Half Size", inRow: "settings.copies.copySize")
         let restore = app.buttons["Restore Defaults"]
         scrollToTheEndOfTheSettingsPage(app)
-        XCTAssertTrue(restore.waitForExistence(timeout: 10))
+        XCTAssertTrue(restore.appears(timeout: 10))
         XCTAssertTrue(restore.isHittable)
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
     }
@@ -57,7 +57,7 @@ extension NopeAppUITests {
         let app = launch("denied")
         openSettings(app)
         let faces = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Focus on Faces")).firstMatch
-        XCTAssertTrue(element(app, containing: "Formats").waitForExistence(timeout: 10))
+        XCTAssertTrue(element(app, containing: "Formats").appears(timeout: 10))
         var swipes = 0
         while !(faces.exists && faces.isHittable) && swipes < 6 {
             app.swipeUp()
@@ -76,12 +76,12 @@ extension NopeAppUITests {
         let app = launch("noRAW")
         openSettings(app)
         openSettingsRow(app, "Photo Size")
-        XCTAssertTrue(app.navigationBars["Photo Size"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Photo Size"].appears(timeout: 10))
         XCTAssertTrue(element(app, containing: "These lenses have no RAW").exists)
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
         pick(app, "48 MP", inPickerLabeled: "Front")
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(element(app, containing: "Custom").waitForExistence(timeout: 10))
+        XCTAssertTrue(element(app, containing: "Custom").appears(timeout: 10))
     }
 
     @MainActor
@@ -89,7 +89,7 @@ extension NopeAppUITests {
         let app = launch("noRAW", extraArguments: Self.largestTextSize)
         openSettings(app)
         openSettingsRow(app, "Photo Size")
-        XCTAssertTrue(app.navigationBars["Photo Size"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Photo Size"].appears(timeout: 10))
         try audit(app, checksContrast: !isPad)
     }
 
@@ -97,7 +97,7 @@ extension NopeAppUITests {
     func testNoPhotoSizeRowWhenEveryLensHasRAW() throws {
         let app = launch("denied")
         openSettings(app)
-        XCTAssertTrue(element(app, containing: "Formats").waitForExistence(timeout: 10))
+        XCTAssertTrue(element(app, containing: "Formats").appears(timeout: 10))
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Photo Size")).firstMatch.exists)
     }
 
@@ -105,9 +105,9 @@ extension NopeAppUITests {
     func testFarFocusNeedsManualControlsAndShowsAPill() throws {
         let app = launch("aids")
         let quick = quickMenuButton(app)
-        XCTAssertTrue(quick.waitForExistence(timeout: 20))
+        XCTAssertTrue(quick.appears(timeout: 20))
         quick.tap()
-        XCTAssertTrue(app.buttons["Close-Up"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Close-Up"].appears(timeout: 10))
         XCTAssertFalse(app.buttons["Far Focus"].exists)
         quick.tap()
         app.terminate()
@@ -117,11 +117,11 @@ extension NopeAppUITests {
         quickMenuButton(manual).tap()
         XCTAssertTrue(manual.buttons["Hide Controls"].waitForNonExistence(timeout: 5))
         let pill = manual.buttons["Far Focus"]
-        XCTAssertTrue(pill.waitForExistence(timeout: 10))
+        XCTAssertTrue(pill.appears(timeout: 10))
         try audit(manual)
         pill.tap()
         let off = manual.buttons["Turn Off Far Focus"]
-        if off.waitForExistence(timeout: 5) { off.tap() }
-        XCTAssertFalse(manual.buttons["Far Focus"].waitForExistence(timeout: 3))
+        if off.appears(timeout: 5) { off.tap() }
+        XCTAssertFalse(manual.buttons["Far Focus"].appears(timeout: 3))
     }
 }
