@@ -182,11 +182,7 @@ extension NopeAppUITests {
         assertAppearance(app, isLight: false, "What's in This Photo")
         // Done returns to the Last Photo viewer, and Close to the camera.
         app.buttons["Done"].tap()
-        let close = app.buttons["Close"]
-        XCTAssertTrue(close.appears(timeout: 5))
-        // The sheet's dismissal first: a tap on the viewer during it found the sheet's leftovers.
-        settle()
-        close.tap()
+        closeTheViewer(app)
         XCTAssertTrue(app.buttons["Photo Format"].appears(timeout: 5))
 
         app.buttons["Photo Format"].tap()

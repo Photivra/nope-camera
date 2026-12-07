@@ -2607,6 +2607,19 @@ final class NopeAppUITests: XCTestCase {
 
     // MARK: - Last photo and its details (issues #36, #53)
 
+    /// Closes the Last Photo viewer with Close and waits until its photo is gone. The camera's
+    /// buttons are there under the closing viewer, and a tap on one while it closes found the
+    /// viewer as an interrupting alert (issue #157).
+    @MainActor
+    func closeTheViewer(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let close = app.buttons["Close"]
+        XCTAssertTrue(close.appears(timeout: 5), file: file, line: line)
+        close.tap()
+        XCTAssertTrue(
+            app.descendants(matching: .any)["ViewerPhoto"].waitForNonExistence(timeout: 10), "the viewer didn't close",
+            file: file, line: line)
+    }
+
     /// Takes a photo and opens its details from the Last Photo viewer (docs/design/BUILD-SPEC.md,
     /// 3.14): a tap on the thumbnail opens the viewer, whose Photo Details opens the sheet.
     @MainActor
@@ -2654,10 +2667,7 @@ final class NopeAppUITests: XCTestCase {
         try audit(app, afterScrolling: true, checksDynamicType: false)
         // Done returns to the viewer, and Close to the camera.
         app.buttons["Done"].tap()
-        let close = app.buttons["Close"]
-        XCTAssertTrue(close.appears(timeout: 5))
-        settle()  // the sheet's dismissal first, as in testCameraSheetsStayDarkInTheLightSetting
-        close.tap()
+        closeTheViewer(app)
         XCTAssertTrue(app.buttons["Last Photo"].appears(timeout: 5))
     }
 
