@@ -4,7 +4,7 @@ Status: proposed 2026-12-07 for release 1.2.0. Not built, and not in the screen 
 
 How this was made, and its limits:
 
-- Every open issue of milestone 1.2.0 was read with its comments on 2026-12-07: issues 202, 207, 208 and 217 to 228. Issues 229, 230 and 231 joined the milestone later the same day and are sections 2A, 2B and 2C; issue 232 followed and is section 5A. Issue 206 (milestone 1.3.0) was read because issue 202 belongs to it.
+- Every open issue of milestone 1.2.0 was read with its comments on 2026-12-07: issues 202, 207, 208 and 217 to 228. Issues 229, 230 and 231 joined the milestone later the same day and are sections 2A, 2B and 2C; issues 232 and 233 followed and are sections 5A and 5B. Issue 206 (milestone 1.3.0) was read because issue 202 belongs to it.
 - The code was read on `int-1.1.0` at `4051f9d8`, which holds 1.1.0 as far as it is built. File names and line numbers are from that commit. Two fixes are still to land there (a capture failure and a movement in Save Preset); neither changes a file's role in this design.
 - **Nothing was built, run or measured.** No Simulator picture was taken: the machine was running test suites. The "Before" figures are redrawn from the code and from the issues' descriptions. Sizes of text are estimated from the system's type sizes and are confirmed when each part is built.
 - Statements about what iOS, a file format or another app does are marked as assumptions, each with the research step that settles it (plan, section 4).
@@ -31,6 +31,7 @@ Rules every section follows:
 | 4 | 220 | Settings: one structure for every choice row | [settings-rows.html](release-1.2/settings-rows.html) |
 | 5 | 228 | About without the How to Use nope. row | [settings-rows.html](release-1.2/settings-rows.html) |
 | 5A | 232 | Shutter Sound: the On text names Silent Mode (added 2026-12-07) | none (words only) |
+| 5B | 233 | Shutter Sound: on by default for new installs (added 2026-12-07) | none (no new screen) |
 | 6 | 222, 217 | Last Photo viewer: one layout system | [viewer.html](release-1.2/viewer.html) |
 | 7 | 224 | Running cards for shooting modes | [mode-cards.html](release-1.2/mode-cards.html) |
 | 8 | 225 | Timer and Burst options on the card | [mode-cards.html](release-1.2/mode-cards.html) |
@@ -298,15 +299,45 @@ Added 2026-12-07, when the owner put issue 232 in the milestone. The wording is 
 
 - **The On text** becomes string 496: "On: iOS plays its shutter sound for each photo, except when your iPhone is in Silent Mode." On iPad it says "your iPad", as a device variant of the same catalog entry, which is how the app's other strings name the device. "Silent Mode" is capitalized as iOS writes it.
 - **Nothing else on the row changes:** the Off text, the switch, the row's place and the Accessibility page's row and value.
-- **Where iOS always plays the sound,** the row shows Always On with its own sentence and never shows the On text, so the exception does not appear there. Silent Mode does not mute the sound on those devices.
-- **The Honesty entry** The Shutter Sound says what the app asks iOS for and that iOS plays the sound in some countries and regions. It does not say the sound plays when the switch is on, so it stays as it is.
+- **Where iOS always plays the sound,** there is no row (section 5B), so the On text is never shown there. Silent Mode does not mute the sound on those devices.
+- **The Honesty entry** The Shutter Sound is reworded with issue 233 (section 5B, string 497) and names Silent Mode there.
 - **The manual's topic:** the On choice quotes string 496; "Good to know" gains "With Shutter Sound on, Silent Mode still mutes the sound, except where iOS always plays it."; "silent mode" joins the keywords, and the index gains "Silent Mode, and the shutter sound".
 
-**States.** Switch on (the new text); switch off and Always On (unchanged). The text is longer by about half a line; it wraps under the switch at every text size, as the Off text does.
+**States.** Switch on (the new text); switch off (unchanged). The text is longer by about half a line; it wraps under the switch at every text size, as the Off text does.
 
 **Accessibility.** VoiceOver reads the new sentence as the switch's explanation, as it reads the old one. No layout, target or contrast changes.
 
 **Out of scope.** Detecting Silent Mode, showing its state in the app, and any sound of the app's own.
+
+## 5B. Shutter Sound: on by default for new installs (issue 233)
+
+Added 2026-12-07, when the owner put issue 233 in the milestone (decided the same day). Decisions 119 and 120 are pending (plan, 9.5).
+
+**Need.** A person who installs a camera app expects it to sound as the built-in Camera app does: the shutter sound plays, and Silent Mode mutes it. A person who already uses the app, and has it silent, must not find it making a sound after an update.
+
+**What exists.** In 1.1.0 Shutter Sound is off for everyone (issue 128, decided 2026-11-21): a missing value reads as off, Factory Defaults sets off, and presets do not hold the setting.
+
+**Design.**
+
+- **New installs:** Shutter Sound is on. The switch, its place in Settings › Camera and its two explanations stay; the On text is string 496.
+- **Updates:** the switch stays as it was, Off included, also for a person who never touched it. An update never turns the sound on. (Updating from 1.0 directly is decision 120; the recommendation is the same rule.)
+- **Factory Defaults** turns Shutter Sound on, and its Undo puts back what it was.
+- **Presets** do not hold Shutter Sound, and applying one leaves it as it is, as in 1.1.0. No saved preset changes.
+- **Where iOS always plays the sound, the row is hidden** (the owner's addition to the issue, 2026-12-07). Settings › Camera has no Shutter Sound row, the Accessibility page has none, and Settings search does not list it: a row that cannot be changed is not a setting. This replaces 1.1.0's "Shutter Sound: Always On" row and its sentence. The Camera group keeps its other rows, so no empty group or gap is left.
+- **The Honesty entry there** is string 498: "The shutter sound belongs to iOS. On this iPhone, iOS always plays it for each photo, so Photivra Nope Camera has no Shutter Sound setting here." ("this iPad" on iPad.) It names no country or region. Search by "sound", "silent" or "mute" still finds the entry.
+- **Help there:** the topic's section on where iOS always plays the sound says that Settings has no Shutter Sound row on such a device and why. A Help link to the setting opens Settings › Camera.
+- **The Lock Screen camera** follows the same value, also when it opens before the app does.
+- **The Honesty entry** The Shutter Sound becomes string 497: "The shutter sound belongs to iOS. While Shutter Sound is on, iOS plays it for each photo unless Silent Mode is on. While it is off, Photivra Nope Camera asks for silence. In some countries and regions iOS always plays it."
+- **The manual's topic:** "It is on when you install the app. If you updated from an earlier version, it stays as it was, Off included." Factory Defaults "turns it on". The Presets topic's line says the same.
+- **No notice, card or prompt** tells a person about the default. What's New states it.
+
+**States.** Fresh install (on); update with off, with on, and with nothing chosen (off); after Factory Defaults (on); where iOS always plays the sound (no row; the Honesty entry with string 498).
+
+**Accessibility.** No information depends on hearing the sound: each photo is still confirmed on screen, by a haptic and by VoiceOver. The Accessibility page's Shutter Sound row shows the value as before, and is absent where iOS always plays the sound, so VoiceOver meets no row that does nothing. The "Hearing" rule of AGENTS.md is written for the off default; its new text is decision 119.
+
+**What this supersedes in the 1.1.0 documents** (on branch `plan-1.1.0`; they stay true for 1.1.0 and are marked when next edited): `release-1.1.md`, section 2 ("the setting is off by default"; the Lock Screen camera "with no snapshot: off, the default"; "Factory Defaults sets it to off"; the Always On row of 2.2 and the Accessibility row's Always On value of 2.4), and `docs/plans/1.1.0.md`, 3.3 and decision 82, for 1.2.0 and later.
+
+**Out of scope.** A sound of the app's own, a volume control, detecting Silent Mode, and storing Shutter Sound in presets.
 
 ## 6. Last Photo viewer (issues 222, 217)
 
@@ -672,3 +703,5 @@ Drafts for the Honesty review. "H" marks strings for `Honesty.xcstrings`. Durati
 | 494 | Manual row, VoiceOver hint | Opens Pro Tools. | Hint of the last tile of the manual controls row. | |
 | 495 | Pro Tools, footer | Every manual control is on Auto. | Under "Set All Controls to Auto" while it is disabled because there is nothing to set. | |
 | 496 | Settings › Camera, under Shutter Sound while it is on | On: iOS plays its shutter sound for each photo, except when your iPhone is in Silent Mode. | Explains the Shutter Sound switch while it is on. Replaces "On: iOS plays its shutter sound for each photo." The sound is iOS's own; the app plays none. Silent Mode is the iOS name. Device variant: `ipad` says "your iPad". Must not claim more than the English. Wording approved by the owner (issue 232). | H |
+| 497 | Honesty, under The Shutter Sound | The shutter sound belongs to iOS. While Shutter Sound is on, iOS plays it for each photo unless Silent Mode is on. While it is off, Photivra Nope Camera asks for silence. In some countries and regions iOS always plays it. | Replaces the 1.1.0 statement, which was written for the off default (issue 233). Photivra Nope Camera is the app's full name; keep it unchanged. Shutter Sound is the name of the app's switch; Silent Mode is the iOS name. Name no country or region. Must not claim more than the English: the app asks; iOS decides. | H |
+| 498 | Honesty, under The Shutter Sound, where iOS always plays the sound | The shutter sound belongs to iOS. On this iPhone, iOS always plays it for each photo, so Photivra Nope Camera has no Shutter Sound setting here. | Shown in place of string 497 on a device where iOS doesn't allow the shutter sound to be turned off; Settings has no Shutter Sound row there (issue 233). Device variant: `ipad` says "this iPad". Name no country or region. Must not claim more than the English. | H |
