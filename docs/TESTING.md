@@ -2613,19 +2613,21 @@ gh api repos/Photivra/nope-camera/statuses/<commit> -f state=failure \
 
 ### UI test shards
 
-By the listed times the UI suite takes about 684 minutes of test time on the iPhone Simulator
-and 722 on the iPad Simulator on the GitHub macOS runner (about twice as long as on a recent
+By the listed times the UI suite takes about 668 minutes of test time on the iPhone Simulator
+and 643 on the iPad Simulator on the GitHub macOS runner (about twice as long as on a recent
 Mac, so CI limits are sized from runner times, never from local ones). Every time is an
 estimate (`e`): twice the test's time in a local run of the whole suite (2026-12-06, after
 the cuts of issue #157, below), on a Mac that was running two other groups' tests at the
-same time, so the runner is expected to measure less. CI runs it in six iPhone shards and five
+same time, so the runner is expected to measure less. Five tests carry twice their time alone
+instead: four that stalled in that run on XCTest's idle waits while the Simulator keyboard
+did not answer, and the Help test that now also opens a topic at the largest text size. CI runs it in six iPhone shards and five
 iPad shards, each its own job:
 
 | Job | Tests (listed times) | With about 7 minutes of setup | Limit |
 |---|---|---|---|
-| `ui-tests 1/6` … `6/6` | 114 minutes each | 121 minutes | 150 minutes |
-| `ui-tests-ipad 1/5` … `5/5` | 144 minutes each | 151 minutes | 180 minutes |
-| `ui-tests 1/6 (iOS 26)` | 114 minutes | 131 minutes, with the runtime download | 160 minutes |
+| `ui-tests 1/6` … `6/6` | 111 minutes each | 118 minutes | 150 minutes |
+| `ui-tests-ipad 1/5` … `5/5` | 129 minutes each | 136 minutes | 180 minutes |
+| `ui-tests 1/6 (iOS 26)` | 111 minutes | 128 minutes, with the runtime download | 160 minutes |
 | `ui-tests-watch` | 2 minutes | 13 minutes, with its build | 45 minutes |
 | `ui-tests-watch (watchOS 26)` | 2 minutes | 23 minutes, with the runtime download | 70 minutes, with room for the runtime wait |
 
@@ -5028,7 +5030,8 @@ and `userInfo.data`, written although the app adopts no state restoration); and 
 the `.plist` files in `Library/Preferences` and the Lock Screen camera's settings copy
 (`Library/com.apple.SecureCapture/AppIntentContext.data`). A scene record counts as the system's
 only while it holds nothing but the scene's identifier, and the settings copy counts as settings
-only while it decodes to a settings snapshot with settings keys only; anything else is listed as
+only while it decodes to a settings snapshot with settings keys only, in its compressed form
+(exactly the keys `z`, `n` and `c`) or 1.0.0's (the one key `values`); anything else is listed as
 left behind. SwiftUI's `restorationBehavior(.disabled)`, which would stop the scene record, is
 unavailable on iOS (iOS 27.2 SDK; macOS and visionOS only). `-NopeSimulatedLeftover` leaves a file in each folder after the sweep, as a
 save or share the app was closed during would.

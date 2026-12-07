@@ -36,7 +36,7 @@ extension NopeAppUITests {
     ///   - style: The text style the app sets it in.
     ///   - category: The text size the app runs at.
     @MainActor
-    private func assertHoldsItsWholeText(
+    func assertHoldsItsWholeText(
         _ element: XCUIElement, _ text: String, style: UIFont.TextStyle, category: UIContentSizeCategory,
         in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
     ) {

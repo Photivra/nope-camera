@@ -48,11 +48,17 @@ extension NopeAppUITests {
     /// iPhone 18 Pro Simulator, iOS 27.2), all body and headline text of a list that the audits
     /// at the largest text size pass, where the same texts are drawn at that size and checked
     /// (``testHelpAtTheLargestTextSize()``, which uses `audit` with every check).
+    ///
+    /// `measured` names texts whose "Text clipped" finding is set aside because the test measures
+    /// them whole at the largest text size instead (`audit(_:measuredTexts:)`).
     @MainActor
     func auditHelp(
-        _ app: XCUIApplication, afterScrolling: Bool = false, checksContrast: Bool = true, line: UInt = #line
+        _ app: XCUIApplication, afterScrolling: Bool = false, checksContrast: Bool = true, measured: [String] = [],
+        line: UInt = #line
     ) throws {
-        try audit(app, afterScrolling: afterScrolling, checksDynamicType: false, checksContrast: checksContrast, line: line)
+        try audit(
+            app, afterScrolling: afterScrolling, checksDynamicType: false, checksContrast: checksContrast,
+            measuredTexts: measured, line: line)
     }
 
     /// Audits a page of Help (the A to Z, a topic's foot) with the checks asked for, setting aside
@@ -357,7 +363,11 @@ extension NopeAppUITests {
         let app = launchHelp("link:fast-shutter", title: "Fast Shutter")
         let all = helpElement(app, "help.allTopics")
         XCTAssertEqual(all.label, "All Help Topics")
-        try auditHelp(app, afterScrolling: true)
+        // The audit reported the page's Open … in Settings buttons as clipped in every run,
+        // measuring them at a larger text size than the rows were drawn at; their labels wrap
+        // (`ManualTopicView`, `fixedSize(horizontal: false, vertical: true)`), so they are
+        // measured whole at the largest text size below instead.
+        try auditHelp(app, afterScrolling: true, measured: Self.fastShutterSettingButtons.map(\.label))
         all.tap()
         XCTAssertTrue(app.navigationBars["Help"].appears(timeout: 5), "All Help Topics opens the home page")
         // Done is on the first page, as in Settings.
@@ -365,7 +375,22 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Fast Shutter"].appears(timeout: 5))
         app.buttons["Done"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Fast Shutter"].waitForNonExistence(timeout: 5), "Done closes Help")
+        app.terminate()
+
+        // At the largest text size each button holds its whole label, on as many lines as it takes.
+        let largest = launchHelp("link:fast-shutter", extraArguments: Self.largestTextSize, title: "Fast Shutter")
+        for (identifier, label) in Self.fastShutterSettingButtons {
+            let open = helpElement(largest, identifier)
+            XCTAssertEqual(open.label, label)
+            assertHoldsItsWholeText(open, label, style: .body, category: .accessibilityExtraExtraExtraLarge, in: largest)
+        }
     }
+
+    /// The Fast Shutter topic's buttons that open a setting: their identifiers and labels.
+    static let fastShutterSettingButtons = [
+        (identifier: "help.openSetting.settings.fastShutter", label: "Open Fast Shutter in Settings"),
+        (identifier: "help.openSetting.settings.showSteadyHint", label: "Open Show Steady Hint in Settings"),
+    ]
 
     @MainActor
     func testHelpInNightModeIsAllRed() throws {

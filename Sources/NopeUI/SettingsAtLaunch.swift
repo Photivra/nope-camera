@@ -15,8 +15,10 @@ public enum SettingsAtLaunch: Equatable, Sendable {
     /// - Parameters:
     ///   - page: `settings` for the list, or the identifier of the row that opens a page
     ///     (``SettingsPage``'s raw values, such as `settings.formats`).
-    ///   - row: The identifier of any row (a ``SettingsID`` raw value). It opens the row's page,
-    ///     scrolled to the row, whatever `page` says.
+    ///   - row: The identifier of any row (a ``SettingsID`` raw value), whatever `page` says. A row
+    ///     on a page opens that page, scrolled to the row; a row that opens a page of its own
+    ///     (such as `settings.fastShutter`) opens that page, as tapping it would, not the list it
+    ///     is on.
     /// - Returns: Where Settings opens.
     public static func named(page: String?, row: String?) -> SettingsAtLaunch? {
         if let row, let id = SettingsID(rawValue: row) { return .item(id) }

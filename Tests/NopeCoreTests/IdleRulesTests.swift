@@ -117,7 +117,11 @@ struct IdleRulesTests {
         await setup.advance(by: 1)
         await waitUntil { setup.model.sessionStatus == .pausedWhileIdle }
         #expect(setup.model.sessionStatus == .pausedWhileIdle)
+        // The status changes first; the stop and the live aids' rest follow it.
+        let backend = setup.backend
+        await waitForActor { await backend.stops == 1 }
         #expect(await setup.backend.stops == 1)
+        await waitUntil { setup.model.live.isResting }
         #expect(setup.model.live.isResting)
         await setup.end()
     }
@@ -234,10 +238,17 @@ struct IdleRulesTests {
         }
         await block(true)
         #expect(!setup.model.idlePauseBlockers.isEmpty)
+        await waitOrFail("the rules see the block") { setup.model.idleWasHeld }
         await setup.advance(by: 400)
         #expect(setup.model.sessionStatus == .running)
         await block(false)
-        await waitForSleeps(setup.clock)
+        // Until the rules have run without the block and taken its end as activity, not just
+        // until some sleep is pending: one already waiting (the viewfinder rate's) let the clock
+        // move on before the rules had seen the end.
+        let end = setup.clock.now
+        await waitOrFail("the rules see the block's end") {
+            !setup.model.idleWasHeld && setup.model.idlePause.lastActivity == end
+        }
         await setup.advance(by: 179)
         #expect(setup.model.sessionStatus == .running, "the idle time counts from the end of the block")
         await setup.advance(by: 1)

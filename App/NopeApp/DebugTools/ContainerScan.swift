@@ -126,7 +126,8 @@ enum ContainerScan {
     /// - `Library/com.apple.SecureCapture/AppIntentContext.data`: the settings copy handed to the
     ///   Lock Screen camera (`OpenCameraIntent`'s app context, issue #134), which
     ///   LockedCameraCapture keeps. Counted as settings only when it decodes to a settings
-    ///   snapshot and nothing else (``holdsOnlySettings(_:)``); otherwise it is left behind.
+    ///   snapshot and nothing else (``holdsOnlySettings(_:)``), in either of its forms; otherwise
+    ///   it is left behind.
     ///
     /// - Parameters:
     ///   - path: The path inside the container; an App Group path starts with ``appGroupPrefix``.
@@ -141,17 +142,21 @@ enum ContainerScan {
         return nil
     }
 
-    /// Whether the Lock Screen camera's app context holds a settings snapshot and nothing else:
-    /// JSON with the one key `values`, which decodes to ``NopeSettingsSnapshot``, whose values are
-    /// a dictionary of settings keys only (`SharedSettingsStore.isSettingsKey(_:)`).
+    /// Whether the Lock Screen camera's app context holds a settings snapshot and nothing else,
+    /// in one of the two forms ``LockScreenSettingsCopy`` reads: JSON with exactly the keys `z`,
+    /// `n` and `c` (the compressed values, their length and their checksum, since 1.1.0), or with
+    /// the one key `values` (1.0.0's ``NopeSettingsSnapshot``). Its values must be a dictionary
+    /// of settings keys only (`SharedSettingsStore.isSettingsKey(_:)`).
     ///
     /// - Parameter url: The file.
     /// - Returns: `true` when it holds settings only.
     static func holdsOnlySettings(_ url: URL) -> Bool {
         guard let data = try? Data(contentsOf: url),
-            let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any], Set(json.keys) == ["values"],
-            let snapshot = try? JSONDecoder().decode(NopeSettingsSnapshot.self, from: data),
-            let values = try? PropertyListSerialization.propertyList(from: snapshot.values, format: nil) as? [String: Any]
+            let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+            Set(json.keys) == ["z", "n", "c"] || Set(json.keys) == ["values"],
+            let copy = try? JSONDecoder().decode(LockScreenSettingsCopy.self, from: data),
+            let values = try? PropertyListSerialization.propertyList(from: copy.snapshot.values, format: nil)
+                as? [String: Any]
         else { return false }
         return values.keys.allSatisfy(SharedSettingsStore.isSettingsKey)
     }
