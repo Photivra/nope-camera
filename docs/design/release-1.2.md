@@ -99,7 +99,7 @@ Added 2026-12-07, when the owner put issue 229 in the milestone. Decisions 111 a
 
 ## 2B. Manual row: Pro Tools in one tap; All Auto inside Pro Tools (issue 230)
 
-Added 2026-12-07, when the owner put issue 230 in the milestone. Decisions 113 to 116 are pending with the owner (plan, 9.3); this section shows option (a) of each.
+Added 2026-12-07, when the owner put issue 230 in the milestone. Decisions 113 to 116 were answered (a) by the owner the same day (plan, 9.3): the name "Set All Controls to Auto", first in Pro Tools in its own group, the sliders symbol named "Pro Tools", and Pro Tools closes after the tap.
 
 **Need.** Pro Tools is opened often and should take one tap. Putting every control back on Auto is used less often, must not be hit by accident, and must say exactly what it does.
 
