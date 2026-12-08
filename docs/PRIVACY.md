@@ -185,8 +185,9 @@ for any user-facing claim comes from
   (`PrivacyCoverRule`, `PrivacyCover`): the cover is the app's black with the launch screen's
   mark, so the picture shows no photo or detail. Settings, the camera's sheets that show no photo
   (Q, Pro Tools, Appearance, Help) and the camera access pages aren't covered; the camera behind
-  them is. The system share sheet closes, and the share ends, when the app stops being the active
-  app, so the snapshot shows the cover and not the sheet. Capture is
+  them is. The system share sheet closes, and the share ends, when the app goes to the
+  background, so the snapshot shows the cover and not the sheet; a brief inactive moment (Control
+  Center, a system alert, a share extension's own prompt) leaves the share open. Capture is
   not affected: the camera keeps running under the cover.
 - **Entitlements:** the app and the controls extension each have one, the App Group
   (`com.apple.security.application-groups`, `group.<bundle identifier>`;

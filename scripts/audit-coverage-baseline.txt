@@ -790,7 +790,7 @@ Settings | searched for "gps" | largest | left to right | Night Mode | iPad | al
 Settings | searched for "gps" | largest | left to right | Night Mode | iPhone | all
 Settings | searched for "manual", camera pointer | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad)
 Settings | searched for "manual", camera pointer | default | left to right | light | iPhone | all but Dynamic Type (test choice)
-Settings | searched for "night", Lock Screen copy notice above the results | default | left to right | light | both | all but contrast, Dynamic Type (test choice)
+Settings | searched for "night", Lock Screen copy notice above the results | default | left to right | light | both | all but Dynamic Type (test choice)
 Settings | searched for "rename" | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad)
 Settings | searched for "rename" | default | left to right | light | iPhone | all but Dynamic Type (default size)
 Settings | searched for "stars" | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad)

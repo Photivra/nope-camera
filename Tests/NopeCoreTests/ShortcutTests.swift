@@ -608,10 +608,17 @@ struct ShortcutTests {
     /// A started manual-capable camera that has reported an exposure.
     func makeBracketModel(
         enabled: Bool = false, lenses: [Lens] = [ManualFixtures.wide],
-        sleep: @escaping @Sendable (Double) async throws -> Void = { _ in }
+        sleep: @escaping @Sendable (Double) async throws -> Void = { _ in }, clock: ManualClock? = nil
     ) async -> (CameraModel, ScriptedManualBackend) {
         let backend = ScriptedManualBackend(lenses: lenses)
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: sleep)
+        // With `clock`, the model's time moves only by its own sleeps, as a test of a request's
+        // whole wait needs (`ShortcutLimitTests`).
+        let model =
+            if let clock {
+                CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: { clock.sleep($0) }, now: { clock.now() })
+            } else {
+                CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: sleep)
+            }
         await model.send(.start)
         if enabled { await model.send(.manual(.setEnabled(true))) }
         await model.manual.record(ManualFixtures.reading)

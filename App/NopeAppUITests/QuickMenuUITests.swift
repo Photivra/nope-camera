@@ -218,6 +218,27 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["Reset Exposure"].exists || app.sliders.firstMatch.appears(timeout: 5))
     }
 
+    /// With Q open, one control is named "Settings" (Q's row), so Voice Control doesn't number
+    /// two: on iPad the column's gear button is named "App Settings" while the panel is open, and
+    /// "Settings" again once it closes. The gear shows no text, so nothing visible changes.
+    @MainActor
+    func testQuickMenuOpenNamesOneControlSettings() throws {
+        let app = launch("manual")
+        let settings = app.buttons.matching(NSPredicate(format: "label == 'Settings'"))
+        let gear = app.buttons["App Settings"]
+        let panel = openQuickMenu(app)
+        XCTAssertEqual(settings.count, 1, "one control named Settings with Q open")
+        XCTAssertTrue(app.buttons["quick.settings"].exists, "Q's Settings row")
+        XCTAssertEqual(app.buttons["quick.settings"].label, "Settings", "Q's row keeps the word it shows")
+        XCTAssertEqual(gear.exists, isPad, "the column's gear is named apart on iPad")
+        quickMenuButton(app).tap()
+        XCTAssertTrue(panel.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(gear.exists, "the gear is named Settings again once Q closes")
+        if isPad {
+            XCTAssertEqual(settings.count, 1, "the column's gear is named Settings")
+        }
+    }
+
     @MainActor
     func testQuickMenuWithManualControls() throws {
         let app = launch("manual", extraArguments: Self.quickManualOn)

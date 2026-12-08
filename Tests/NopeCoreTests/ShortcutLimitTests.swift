@@ -41,10 +41,16 @@ actor WaitLog {
         }
     }
 
-    /// Whether a wait is capped by the request's whole wait (``CameraModel/shortcutTotalWaitSeconds``,
-    /// 20 s), less what the request already spent: up to a 1 s countdown and the moment the test
-    /// took to get there. No other wait in these tests is longer than 15 s.
-    static let isCappedByTheWholeWait: @Sendable (Double) -> Bool = { $0 > 17 && $0 <= 20 }
+    /// The length of a wait capped by the request's whole wait (``CameraModel/shortcutTotalWaitSeconds``,
+    /// 20 s), less the time the model's clock passed first (a countdown's sleeps). The tests that use it run the model
+    /// on a ``ManualClock``, which moves only by the model's own sleeps, so the length is exact
+    /// however busy the Mac is.
+    ///
+    /// - Parameter countdownSeconds: The seconds the model's clock passed before the wait.
+    /// - Returns: The wait's length, in seconds.
+    static func cappedByTheWholeWait(after countdownSeconds: Double = 0) -> Double {
+        CameraModel.shortcutTotalWaitSeconds - countdownSeconds
+    }
 }
 
 /// A manual backend whose exposure bracket waits until the test lets it go, for a bracket that
@@ -163,7 +169,7 @@ struct ShortcutLimitTests {
 
     @Test func aBurstAndTheWatchsBracketWaitForEachOfTheirPhotos() async throws {
         let log = WaitLog()
-        let (model, backend) = await ShortcutTests().makeBracketModel(enabled: true)
+        let (model, backend) = await ShortcutTests().makeBracketModel(enabled: true, clock: ManualClock())
         let inbox = ShortcutInbox(sleep: WaitLog.sleep(log, ends: { _ in false }))
         let server = await serve(model, inbox)
         defer { server.cancel() }
@@ -178,7 +184,7 @@ struct ShortcutLimitTests {
         // burst's wait is capped by the request's whole wait of 20 s; the watch's isn't.
         #expect(CameraModel.shortcutPhotoWaitSeconds(photos: 3, exposureSeconds: model.longestPhotoExposureSeconds(bracketed: true)) == 28)
         let waits = await log.seconds
-        #expect(waits.filter(WaitLog.isCappedByTheWholeWait).count == 1, "\(waits)")
+        #expect(waits.filter { $0 == WaitLog.cappedByTheWholeWait() }.count == 1, "\(waits)")
         #expect(waits.contains(28), "the watch's photos wait their own limit: \(waits)")
     }
 
@@ -267,12 +273,15 @@ struct ShortcutLimitTests {
 
     @Test func aBracketNotTakenWithinItsLimitIsNotConfirmed() async {
         let backend = HeldBracketBackend(ScriptedManualBackend(lenses: [ManualFixtures.wide]))
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: { _ in })
+        let clock = ManualClock()
+        let model = CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: { clock.sleep($0) }, now: { clock.now() })
         await model.send(.start)
         await model.manual.record(ManualFixtures.reading)
         // Three frames of up to 1 s, each with its save allowance, and the margin: 28 s, capped
-        // by the whole wait.
-        let inbox = ShortcutInbox(sleep: WaitLog.sleep(WaitLog(), ends: WaitLog.isCappedByTheWholeWait))
+        // by the whole wait: 20 s in the first request, and 18 s in the second, whose 1 s
+        // countdown moved the model's clock 2 s by its sleeps before the wait.
+        let inbox = ShortcutInbox(
+            sleep: WaitLog.sleep(WaitLog(), ending: [WaitLog.cappedByTheWholeWait(), WaitLog.cappedByTheWholeWait(after: 2)]))
         let server = await serve(model, inbox)
         defer { server.cancel() }
         #expect(await inbox.submit(.takeBracket(BracketShortcut(frameCount: 3, step: 1))) == .photoNotConfirmed)
@@ -284,12 +293,12 @@ struct ShortcutLimitTests {
 
     @Test func aFocusBracketNotTakenWithinItsLimitIsNotConfirmed() async {
         let release = Ticker()
-        let (model, backend) = await CameraModelFocusBracketTests().makeModel(turnOn: false)
+        let (model, backend) = await CameraModelFocusBracketTests().makeModel(turnOn: false, clock: ManualClock())
         await backend.setOnCapture { (count: Int) async -> CaptureError? in
             if count == 1 { await release.sleep() }
             return nil
         }
-        let inbox = ShortcutInbox(sleep: WaitLog.sleep(WaitLog(), ends: WaitLog.isCappedByTheWholeWait))
+        let inbox = ShortcutInbox(sleep: WaitLog.sleep(WaitLog(), ending: [WaitLog.cappedByTheWholeWait()]))
         let request = BracketShortcut(type: .focus, focusFrameCount: 3, frameCount: 3, step: 1)
         #expect(await model.perform(.takeBracket(request), inbox: inbox, settings: nil, presets: nil) == .photoNotConfirmed)
         await tick(release)

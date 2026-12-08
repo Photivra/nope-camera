@@ -98,6 +98,67 @@ extension NopeAppUITests {
         try audit(night)
     }
 
+    // MARK: - Reading order
+
+    /// The order VoiceOver reads the app's elements in: the accessibility tree, depth first, as
+    /// one snapshot.
+    @MainActor
+    private func readingOrder(_ app: XCUIApplication) throws -> [XCUIElementSnapshot] {
+        var order: [XCUIElementSnapshot] = []
+        func walk(_ element: XCUIElementSnapshot) {
+            order.append(element)
+            element.children.forEach(walk)
+        }
+        walk(try app.snapshot())
+        return order
+    }
+
+    /// Asserts that VoiceOver reaches Take Photo before the photos button (Open Photos or Last
+    /// Photo), and in the shutter row before Q too.
+    @MainActor
+    private func assertTakePhotoIsReadFirst(
+        _ app: XCUIApplication, photos: String, _ name: String, file: StaticString = #filePath, line: UInt = #line
+    ) throws {
+        let order = try readingOrder(app)
+        let shutter = order.firstIndex { $0.elementType == .button && $0.label == "Take Photo" }
+        let photosButton = order.firstIndex { $0.identifier == photos || $0.label == photos }
+        guard let shutter, let photosButton else {
+            return XCTFail("\(name): Take Photo or \(photos) isn't on screen", file: file, line: line)
+        }
+        XCTAssertLessThan(shutter, photosButton, "\(name): Take Photo is read before \(photos)", file: file, line: line)
+        // In the shutter row (not the iPad's column, where Q is above the shutter) Q comes after.
+        let quick = order.firstIndex { $0.identifier == "quickMenuButton" || $0.label == "Quick Menu" }
+        if let quick, order[quick].frame.midY > order[shutter].frame.minY {
+            XCTAssertLessThan(shutter, quick, "\(name): Take Photo is read before Q", file: file, line: line)
+        }
+    }
+
+    /// The owner's decision of 2026-12-07: VoiceOver reads Take Photo before the photos button
+    /// beside it, though the row is drawn with the photos button first. Only the reading order
+    /// changes: at the default and the largest text size, after a photo, and in the Lock Screen
+    /// camera; on iPad the control column already reads the shutter first.
+    @MainActor
+    func testVoiceOverReadsTakePhotoBeforeThePhotosButton() throws {
+        var app = launch("slowSaving")
+        XCTAssertTrue(openPhotos(app).appears(timeout: 20))
+        waitForTheShutter(app)
+        try assertTakePhotoIsReadFirst(app, photos: "openPhotos", "before the first photo")
+        app.buttons["Take Photo"].tap()
+        XCTAssertTrue(lastPhoto(app, says: "Saved", timeout: 20))
+        try assertTakePhotoIsReadFirst(app, photos: "Last Photo", "after a photo")
+
+        app = launch("slowSaving", extraArguments: Self.largestTextSize)
+        XCTAssertTrue(openPhotos(app).appears(timeout: 20))
+        waitForTheShutter(app)
+        try assertTakePhotoIsReadFirst(app, photos: "openPhotos", "at the largest text size")
+
+        app = launch("slowSaving", extraArguments: ["-NopeSimulatedLockScreenCamera"])
+        waitForTheShutter(app)
+        app.buttons["Take Photo"].tap()
+        XCTAssertTrue(lastPhoto(app, says: "Saved", timeout: 20))
+        try assertTakePhotoIsReadFirst(app, photos: "Last Photo", "in the Lock Screen camera")
+    }
+
     // MARK: - 3. Close-up focus
 
     /// The close-up hint has About Close-Up Focus, which opens Settings on Honesty with Lenses
