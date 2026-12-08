@@ -43,6 +43,9 @@ MIRROR = ["Sources", "App", "Tests"]
 MIRROR_FILES = ["scripts/check-*.sh"]
 # The build reads every date in UTC, so the tests do too.
 TODAY = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+# The app version the repo is on, so the cases follow each release.
+APP_VERSION = re.search(r"^MARKETING_VERSION = (\S+)$", (ROOT / "Config/Base.xcconfig").read_text(), re.M).group(1)
+NEXT_VERSION = re.sub(r"\d+$", lambda m: str(int(m.group()) + 1), APP_VERSION)
 # The year the tests' builds are made in (UTC), for the footer's copyright years.
 BUILD_YEAR = int(TODAY[:4])
 # The test tree's first commit is dated before every "Last updated" in the repository, so the
@@ -148,36 +151,51 @@ def png(width, height):
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
 
 
+def replace_file(path, data):
+    """Writes a file of the test tree. A mirrored file is a link to the repository's own, so the
+    link is removed first and the repository's file is never written."""
+    path.unlink(missing_ok=True)
+    if isinstance(data, str):
+        path.write_text(data, encoding="utf-8")
+    else:
+        path.write_bytes(data)
+
+
 def add_picture(tree, shot="camera-format-status", site_images=True):
     """Records a captured picture (group MP's files) and, with site_images, its site images as
     site/tools/render-images.mjs --manual writes them."""
     capture = png(1206, 180)
     app_copy = b"heic stand-in"
     (tree / "manual/shots").mkdir(parents=True, exist_ok=True)
-    (tree / "manual/shots" / f"{shot}.png").write_bytes(capture)
+    replace_file(tree / "manual/shots" / f"{shot}.png", capture)
     images = tree / "Sources/NopeUI/Resources/Manual/images"
     images.mkdir(parents=True, exist_ok=True)
-    (images / f"{shot}.heic").write_bytes(app_copy)
+    replace_file(images / f"{shot}.heic", app_copy)
     # Added to the repository's own records, which list the pictures already captured.
     manifest_path = tree / "manual/shots/manifest.json"
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {"appVersion": "1.0.0", "shots": {}}
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {"appVersion": APP_VERSION, "shots": {}}
     manifest["shots"][shot] = {
         "png": hashlib.sha256(capture).hexdigest(), "heic": hashlib.sha256(app_copy).hexdigest(),
         "crop": {"x": 0, "y": 120, "width": 1206, "height": 180}}
-    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
-    if not site_images:
-        return
+    replace_file(manifest_path, json.dumps(manifest))
     folder = tree / "site/assets/help"
+    record_path = folder / "manifest.json"
+    if not site_images:
+        # The repository may already hold site images for this shot; drop their record.
+        if record_path.exists():
+            record = json.loads(record_path.read_text(encoding="utf-8"))
+            if record.get("shots", {}).pop(shot, None) is not None:
+                replace_file(record_path, json.dumps(record))
+        return
     folder.mkdir(parents=True, exist_ok=True)
     files = {}
     for width, kind, data in ((402, "webp", b"RIFF-402"), (804, "webp", b"RIFF-804"), (402, "png", png(402, 60)), (804, "png", png(804, 120))):
         name = f"{shot}-{width}.{kind}"
-        (folder / name).write_bytes(data)
+        replace_file(folder / name, data)
         files[name] = {"type": kind, "width": width, "sha256": hashlib.sha256(data).hexdigest()}
-    record_path = folder / "manifest.json"
     record = json.loads(record_path.read_text(encoding="utf-8")) if record_path.exists() else {"shots": {}}
     record["shots"][shot] = {"source": hashlib.sha256(capture).hexdigest(), "width": 402, "height": 60, "files": files}
-    record_path.write_text(json.dumps(record), encoding="utf-8")
+    replace_file(record_path, json.dumps(record))
 
 
 def edit(tree, path, old, new, count=1):
@@ -530,7 +548,7 @@ def build_cases(base):
     edit(tree, "docs/store/privacy-policy-draft.md", f"Last updated: {TODAY}", "Last updated: 2026-01-01")
     expect("stale last updated", build(tree, out, preview=False), False, "Last updated")
     edit(tree, "docs/store/privacy-policy-draft.md", "Last updated: 2026-01-01", f"Last updated: {TODAY}")
-    edit(tree, "docs/store/privacy-policy-draft.md", "App version: 1.0.0.", "App version: 9.9.9.")
+    edit(tree, "docs/store/privacy-policy-draft.md", f"App version: {APP_VERSION}.", "App version: 9.9.9.")
     expect("policy version", build(tree, out, preview=False), False, "isn't the app's")
 
     # Source rules, each in a fresh tree, built in preview.
@@ -746,13 +764,13 @@ def build_cases(base):
     expect("policy: future last updated", build(tree, out, preview=False), False, "after today")
     tree, out = fresh("policy-version-preview")
     tree_policy_done(tree)
-    edit(tree, "Config/Base.xcconfig", "MARKETING_VERSION = 1.0.0", "MARKETING_VERSION = 1.0.1")
-    edit(tree, "CHANGELOG.md", "## [Unreleased]\n", "## [Unreleased]\n\n## [1.0.1] - 2026-11-19\n")
-    expect("policy: app version, in preview once finished", build(tree, out), False, "isn't the app's (1.0.1)")
+    edit(tree, "Config/Base.xcconfig", f"MARKETING_VERSION = {APP_VERSION}", f"MARKETING_VERSION = {NEXT_VERSION}")
+    edit(tree, "CHANGELOG.md", "## [Unreleased]\n", f"## [Unreleased]\n\n## [{NEXT_VERSION}] - 2026-11-19\n")
+    expect("policy: app version, in preview once finished", build(tree, out), False, f"isn't the app's ({NEXT_VERSION})")
     tree, out = fresh("policy-markers-preview")
     tree_policy_markers(tree)
-    edit(tree, "Config/Base.xcconfig", "MARKETING_VERSION = 1.0.0", "MARKETING_VERSION = 1.0.1")
-    edit(tree, "CHANGELOG.md", "## [Unreleased]\n", "## [Unreleased]\n\n## [1.0.1] - 2026-11-19\n")
+    edit(tree, "Config/Base.xcconfig", f"MARKETING_VERSION = {APP_VERSION}", f"MARKETING_VERSION = {NEXT_VERSION}")
+    edit(tree, "CHANGELOG.md", "## [Unreleased]\n", f"## [Unreleased]\n\n## [{NEXT_VERSION}] - 2026-11-19\n")
     expect("policy: version and dates skipped in preview while markers remain", build(tree, out), True)
 
     tree, out = fresh("ipad-pass-only")
@@ -1028,7 +1046,7 @@ def tree_policy_done(tree):
     """Dates the finished policy today, so a publishing build reaches the later rules."""
     policy = tree / "docs/store/privacy-policy-draft.md"
     text, count = re.subn(r"^Effective date: .+?\. Last updated: .+?\. App version: .+?\.$",
-                          f"Effective date: {TODAY}. Last updated: {TODAY}. App version: 1.0.0.",
+                          f"Effective date: {TODAY}. Last updated: {TODAY}. App version: {APP_VERSION}.",
                           policy.read_text(), count=1, flags=re.M)
     if count != 1:
         sys.exit("test setup: the policy has no dates line")
