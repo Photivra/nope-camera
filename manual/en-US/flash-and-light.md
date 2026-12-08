@@ -4,8 +4,8 @@ title: Flash and Light
 summary: Use the flash for one photo, or the Light as a steady lamp that stays on while you shoot.
 kind: task
 keywords: flash, torch, flashlight, lamp, led, dark, brightness, fill light
-index: Flash = q.flash; Flash Off > #flash; Flash Auto > #flash; Flash On > #flash; Light = q.light; Torch (see); Flashlight (see); Brightness, of the Light > #light
-controls: q.flash, q.light
+index: Flash = camera.flash; Flash Off > #flash; Flash Auto > #flash; Flash On > #flash; Light = camera.light; Torch (see); Flashlight (see); Brightness, of the Light > #light; Flash, in Q > #flash = q.flash; Light, in Q > #light = q.light
+controls: q.flash, q.light, camera.flash, camera.light
 since: 1.0.0
 related: quick-menu, night-mode, warnings
 tests: LightModelTests, LightCaptureTests, LightAndNightModeUITests, SceneChangeTests

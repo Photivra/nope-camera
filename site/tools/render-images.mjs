@@ -79,9 +79,16 @@ async function renderManual() {
         const context = canvas.getContext("2d");
         context.imageSmoothingQuality = "high";
         context.drawImage(image, 0, 0, w, h);
-        for (const [type, quality] of [["image/webp", 0.9], ["image/png", undefined]]) {
-          files.push({ width: w, type, data: canvas.toDataURL(type, quality) });
+        // WebP fits the 45 KB a picture may be (scripts/site_checks.py, help_picture) by quality,
+        // never by width: 0.9 first, then 0.05 lower down to 0.5. A photo behind the controls
+        // (Q, the focus lock) needs it; flat screens stay at 0.9.
+        let quality = 0.9, webp = canvas.toDataURL("image/webp", quality);
+        while (webp.length * 3 / 4 > 45 * 1024 && quality > 0.5 + 1e-9) {
+          quality -= 0.05;
+          webp = canvas.toDataURL("image/webp", quality);
         }
+        files.push({ width: w, type: "image/webp", data: webp });
+        files.push({ width: w, type: "image/png", data: canvas.toDataURL("image/png") });
       }
       return { natural, height: Math.round(image.naturalHeight * natural / image.naturalWidth), files };
     }, `data:image/png;base64,${source.toString("base64")}`, factor);

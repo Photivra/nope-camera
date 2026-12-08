@@ -582,8 +582,8 @@ the parallel run on a busy Mac a wait with the helpers' own bounds took 21 to 24
 one with the small bounds 11 seconds, most of it waiting for the main actor. The other suites that use `waitUntil` or `FakeClock` (in `BracketDriveTests`, `CaptureStatusTests`,
 `IntervalTimeTests`, `LightModelTests`, `LiveActivityStaleTests`, `LiveActivityTests`,
 `ManualControlsModelTests`, `NopeClockTests`, `SaveQueueTests`, `ViewfinderOverlayTests`,
-`WatchBurstTests`, `WatchRetryTests` and `WatchTests`) get the same limit with their groups'
-changes.
+`WatchBurstTests`, `WatchRetryTests` and `WatchTests`) don't have that limit in 1.1.0: a hang in
+one of them still shows only as a stalled run, ended by the job's own time limit.
 
 ## File compatibility (issue #58)
 
@@ -929,8 +929,12 @@ other finding fails the test:
     sheet's edge cuts, as beside a popover and beside Bracket Settings; and "Text clipped" on the
     bar's inline title, whose whole text the topic's first row (`help.title`) holds and both
     devices check. A contrast finding on a topic row that reaches past the bottom of the topic's
-    list is set aside and logged: the sheet's edge cuts that row, and the audit measures it
-    against the dimmed screen below the edge; the same topic is audited whole on iPhone. A
+    list is set aside and logged only until that row is scrolled into view and audited again:
+    the sheet's edge cuts that row, and the audit measures it against the dimmed screen below
+    the edge. The row is found by its label and frame; a row set aside twice, or a topic still
+    cutting rows after six scrolls, fails. In Night Mode on iPad (`openHelpTopic(inNightMode:)`)
+    the contrast check is left out and the red title is measured from the screenshot at 4.5:1
+    or more, as `testWarningTopicInNightModeIsAllRed` does. A
     "Text clipped" finding on the title row, and every other finding on an element, contrast
     included, still fail;
   - on the Photo Format sheet after it was scrolled, every "Text clipped" finding: the audit
@@ -1068,6 +1072,22 @@ each test checks, with `performAccessibilityAudit()` in every state:
 | `-NopeSimulatedShutterSoundRequired` | A device where iOS always plays the shutter sound (`DeviceCapabilities.allowsSilentCapture` is `false` for the scenarios' shared lenses; `SimulatedShutterSound.swift`): `testShutterSoundIsAlwaysOnWhereTheSystemRequiresIt` checks that Shutter Sound shows Always On, not a switch, with its reason, and that the Accessibility page's row reads Always On. It simulates hardware and turns nothing on or off |
 | `-NopeSimulatedSilenceLog` | With `allow`, the top of the camera screen shows each simulated photo request's `CaptureRequest.silent` in order ("silent: yes, no"): `testTheShutterSoundSwitchChangesTheCapture` checks that a photo taken with Shutter Sound off asks for silence and one taken with it on does not |
 | `-NopeSimulatedNoPreview` | `slowSaving` and the save-failure scenarios return their photos without a preview (`SimulatedCameraPreview.swift`), as a camera does when the app asks for none: `testASinglePhotoWithoutAPreviewShowsTheNeutralTile` checks the neutral Saving tile for a single photo |
+| `-NopeSimulatedSigning` | Turns signing on in the emptied settings store (signing is off by default, issue #80; `SimulatedCameraLaunch.swift`). The UI tests of the signing messages and the Siri and Shortcuts tests that expect a signed photo pass it |
+| `-NopeSimulatedLocation denied` | With a camera scenario, location access starts "not asked" and is allowed when asked, with one fixed place at sea; `denied` declines it, for the Location switch's declined message (`SimulatedLocation.swift`) |
+| `-NopeSimulatedPinchLabelSeconds <seconds>` | How long the lens label stays after a pinch, so `LensPinchUITests` can read and audit it (`SimulatedPinch.swift`) |
+| `-NopeSimulatedSaveSeconds <seconds>` | Holds each simulated save open that long, so a photo that is still saving can be seen and audited (issue #129; `CaptureStatusUITests.swift`, `SaveQueueUITests.swift`) |
+| `-NopeSimulatedShare slow`, `fails` or `readBackFails` | The share copy (issue #132; `ShareCopyUITests.swift`): `slow` keeps "Making the copy…" on screen for 6 seconds, `fails` makes the copy fail, `readBackFails` makes it fail the read-back |
+| `-NopeSimulatedSceneInactive` | Draws the privacy cover as if the scene were not active between the test's two `notify_post` names (issue #136; `SimulatedSceneInactive.swift`; `PrivacyCoverUITests.swift`, `LightMeterUITests.swift`). The cover is the same view drawn by the same rule; the camera and the scene phase the rest of the app reads don't change |
+| `-NopeSimulatedHandOff <behavior>` | Runs the Lock Screen camera's settings hand-off in a UI test, with a simulated result: `succeeds`, `fails`, `failsOnce`, `tooLarge`, `differs`, `empty`, `damaged`, `noCopy`, `tooLargeNoCopy` or `slow` (issue #134; `SimulatedHandOff.swift`; `LockScreenCopyUITests.swift`). Nothing reaches the real Lock Screen camera |
+| `-NopeSimulatedMailOpen <answers>` | Send Feedback's link (issue #144; `SimulatedMailOpen.swift`; `FeedbackUITests.swift`): a comma-separated list of `fail` and `open`, one per tap, the last repeated. `fail` reports that the link didn't open; `open` reports that it opened and opens nothing |
+| `-NopeSimulatedPhotosOpen <answers>` | The same for opening Photos (`SimulatedPhotosOpen.swift`; `PhotoDetailsPhotosNotOpenedUITests.swift`): `fail` reports that Photos didn't open |
+| `-NopeSimulatedZoomDuringDrag <points>`, `-NopeSimulatedDragCancel <points>` | The Last Photo viewer's swipe down (`SimulatedViewerDrag.swift`; `PhotoViewerUITests.swift`): the photo zooms to its limit once the swipe has traveled that far, as a second finger's pinch does, or the swipe is turned off at that travel until the finger lifts, as when the system takes the touch |
+| `-NopeSimulatedIdlePauseSeconds <seconds>` | Shortens the 3 minutes before the camera pauses for being idle, so the UI tests can reach the pause (issue #179; `CameraPausedView.swift`; `CameraPausedUITests.swift`). Only the wait changes |
+| `-NopeSimulatedShortcutAfter <seconds>` | With `-NopeSimulatedShortcut`, sends the simulated requests that long after launch, so one can reach a camera paused for being idle (`SimulatedShortcut.swift`; `CameraPausedUITests.swift`) |
+| `-NopeSimulatedWatchBurst <seconds>` | Sends the watch's Start Burst with that delay (0, 3 or 10) each time the test posts its `notify_post` name, through a `WatchCommandServer` as the watch's message does (issue #181; `SimulatedWatchBurst.swift`; `WatchBurstCountdownUITests.swift`) |
+| `-NopeSimulatedColorPick <role>:<#RRGGBB>` | Adds a row to the Appearance sheet that stores that color for `background` or `foreground` as the color picker would, which a UI test can't drive (issue #138; `AppearanceSheet.swift`; `AppearanceSheetUITests.swift`) |
+| `-NopeSimulatedReduceTransparency YES` | Draws every edge fade as with Reduce Transparency, which has no launch argument (`EdgeFade.swift`; `CameraSpacingUITests.swift`). It simulates the setting and turns nothing on or off |
+| `-NopeSimulatedLuminanceReduced` | The watch app only: draws the screen as with the wrist down in Always On (`isLuminanceReduced`), which a UI test can't cause (issue #171; `NopeWatchApp.swift`; `WatchStatusUITests.swift`) |
 | `noRAW`, `signingFails`, `allow`, `firstSaveOnly` | The Last Photo viewer (`PhotoViewerUITests.swift`; docs/design/BUILD-SPEC.md, 3.14): a tap on Last Photo opens it on the newest photo with the status and caption facts in the photo's VoiceOver value; Close, Escape and a swipe down close it; swipes and the arrow keys page, oldest first; the three status variants; double tap and pinch zoom with the preview hint (the simulated read-back reports HEIF and JPEG at 4032 × 3024, larger than the 30 × 40 simulated preview); tap hides and shows the controls; Photo Details and Open in Photos; a photo from a running interval series gives New Photo; with `firstSaveOnly` (the first photo is saved, every later save fails) the Photo Not Saved chip, which closes the viewer to the banner; after the background the viewer is closed and shows "Preview Not Kept"; Space closes it and takes no photo; the largest text size, right to left, night mode (no pixel other than red or black), iPhone sideways, iPad in both orientations, and `-NopeSimulatedLockScreenCamera` (no Open in Photos and no previews, as in the Lock Screen camera, so each photo shows "No Preview" and never "has released this one") |
 | `blankPicture` | Every photo is blank: after the shutter, one automatic restart and retry, then "The camera isn't sending a picture.", the blank-picture capture message, shutter disabled |
 | `denied`, `noCamera` | The access-off screen with Open Settings, and the no-camera screen |
@@ -1801,7 +1821,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Help › The camera asks for access | opened from Camera Access Is Off's Learn more | default | left to right | light | iPad | all but Dynamic Type (test choice); text of the screen below cut by the sheet's edge set aside | `NopeAppUITests/testCameraAccessScreensLearnMore` |
 | Help › What a warning means | opened from the Storage Low warning's Learn more | default | left to right | dark | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testWarningExplanationLearnMore` |
 | Help › What a warning means | opened from the Storage Low warning's Learn more | default | left to right | dark | iPad | all but Dynamic Type (test choice); text of the screen below cut by the sheet's edge set aside | `NopeAppUITests/testWarningExplanationLearnMore` |
-| Help › What a warning means | opened from the Storage Low warning's Learn more | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (test choice) | `NopeAppUITests/testWarningTopicInNightModeIsAllRed` |
+| Help › What a warning means | opened from the Storage Low warning's Learn more | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (iPad; the red title is measured at 4.5:1 instead) | `NopeAppUITests/testWarningTopicInNightModeIsAllRed` |
 | Help › What's in This Photo | opened from the Every Tag page's Help button | default | left to right | dark | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testEveryTagHelpOpensItsTopic` |
 | Help › What's in This Photo | opened from the Every Tag page's Help button | default | left to right | dark | iPad | all but Dynamic Type (test choice); text of the screen below cut by the sheet's edge set aside | `NopeAppUITests/testEveryTagHelpOpensItsTopic` |
 | Help › When a lens says Processed | feature the device lacks (no camera access, no lenses) | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpTopicOfAFeatureTheDeviceLacks` |
@@ -2120,7 +2140,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings | searched for "gps" | largest | left to right | Night Mode | iPhone | all | `NopeAppUITests/testNightSearchAtLargestTextSize` |
 | Settings | searched for "manual", camera pointer | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testSettingsSearchPointsToCamera` |
 | Settings | searched for "manual", camera pointer | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testSettingsSearchPointsToCamera` |
-| Settings | searched for "night", Lock Screen copy notice above the results | default | left to right | light | both | all but contrast, Dynamic Type (test choice) | `NopeAppUITests/testLockScreenCopyNoticeStaysWhenSettingsIsOpenedAgainAndAboveSearch` |
+| Settings | searched for "night", Lock Screen copy notice above the results | default | left to right | light | both | all but Dynamic Type (test choice) | `NopeAppUITests/testLockScreenCopyNoticeStaysWhenSettingsIsOpenedAgainAndAboveSearch` |
 | Settings | searched for "rename" | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testSettingsSearchFindsWhenSharingAndNeutralFileNames` |
 | Settings | searched for "rename" | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsSearchFindsWhenSharingAndNeutralFileNames` |
 | Settings | searched for "Shutter Sound" (after "sound", "silent", "mute") | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testSettingsSearchFindsShutterSoundAndItsHonestyEntry` |
@@ -3741,6 +3761,61 @@ the results here):
     window's center; VoiceOver still reads "Starting the camera…"; the pinned row is drawn and
     nothing else is until the camera runs. In a taller window the words and the plate show.
 
+## Accessibility pass on the Simulator (1.1.0)
+
+The owner decided on 2026-12-07 that 1.1.0 ships the manual's VoiceOver and Voice Control
+topics after an accessibility pass on the Simulator (the `accessibility-pass` gate of
+`manual/gates.json`). The pass was run on 2026-12-07 on the `int-1.1.0` code of that day, on an
+iPhone 18 Pro and an iPad Air 11-inch (M4) Simulator, iOS 27.2. Accessibility Inspector's window
+could not be driven in that session, so the pass used the same audit engine through XCTest
+(`performAccessibilityAudit`, which runs the Inspector's audit) and read each screen's
+accessibility tree in the order XCTest reports it, with each element's label (the name VoiceOver
+reads and Voice Control answers to), value and identifier.
+
+What was checked, on both devices:
+
+- **The audits:** 24 UI tests that audit the main screens, each passed once on each device:
+  the camera at the largest text size and in Night Mode, the largest text size with its scrolling
+  layout, Q at the largest text size and in Night Mode, Settings at the default size, at the
+  largest size in the dark and the light setting and in Night Mode, Help at the largest size, in
+  the dark appearance, in Night Mode and its controls, and the Light Meter, Appearance, Presets,
+  Interval, Bracket, Last Photo viewer, What's in This Photo, guide, Honesty and Send Feedback
+  screens at the largest text size, and the button gallery
+  (`testCameraShellAtTheLargestTextSize`, `testCameraShellNightMode`, `testLargestTextSize`,
+  `testQuickMenuLargestText`, `testQuickMenuNightMode`, `testSettingsScreensPassAccessibilityAudits`,
+  `testSettingsAtTheLargestTextSize`, `testSettingsAtTheLargestTextSizeInTheLightSetting`,
+  `testNightModeSettingsScreensAtTheLargestTextSize`, `testHelpAtTheLargestTextSize`,
+  `testHelpInNightModeIsAllRed`, `testHelpInTheDarkAppearance`, `testHelpControlsPassAudits`,
+  `testLightMeterAtTheLargestTextSize`, `testAppearanceAtTheLargestTextSize`,
+  `testPresetsAtTheLargestTextSize`, `testViewerLargestText`, `testDetailsLargestText`,
+  `testGuideAtTheLargestTextSize`, `testHonestyEntriesAtTheLargestTextSizeRightToLeftAndInNightMode`,
+  `testFeedbackAtTheLargestTextSize`, `testIntervalSheetAtTheLargestTextSizeAndRightToLeft`,
+  `testBracketAtTheLargestTextSize`, `testButtonTypesPassAccessibilityAudits`).
+- **Reading order and names:** the camera, Q, Settings, Help's home page and a Help topic
+  (Presets), at the default text size in the dark appearance and at the largest accessibility
+  size in the light and dark appearance and in Night Mode. On the camera the order is the format
+  chip, the viewfinder (its value names the lens and the format), Manual Controls, the lenses,
+  Switch Camera, the modes, Take Photo, the Photos button and Q. Every enabled button, switch,
+  slider and field on these screens has a name; no two controls on a screen share a name, with
+  the one exception below.
+
+Findings:
+
+- iPad, with Q open: the camera's Settings button and Q's Settings row are both on the screen, so
+  Voice Control's "Tap Settings" shows numbers to choose between them. Both open Settings. Left
+  for 1.2 (`docs/plans/notes-1.1/FX2.md`).
+- On the camera, Take Photo comes before the Photos button to its left in the reading order. The
+  manual's VoiceOver topic says only that the controls are read from the top of the screen to the
+  bottom, which holds. Listed for the owner (`FX2.md`).
+- Nothing else: no audit finding beyond those each test already sets aside (see "Audit
+  coverage").
+
+Not covered by this pass: VoiceOver, Voice Control and Switch Control used by hand, which the
+Simulator doesn't run, and the Apple Watch. A pass by hand with VoiceOver on a physical iPhone is
+still recommended before release; it is optional for the owner. `store/accessibility-status.json`
+keeps `manualPass` at `null`: that field records a pass by hand on a device, and the site prints
+it as "By hand on an iPhone".
+
 ## What was tested on real hardware
 
 The real hardware for the 1.0.0 checks is an iPhone 16 Pro Max (iOS 27.2.1), an iPad Air
@@ -5138,6 +5213,19 @@ has no camera, so these checks need a real iPhone Duo:
   after unfolding.
 
 The full release audit is in AGENTS.md, "Before any release, a full security audit must pass".
+
+### Device checks 14, 16 and 17 of the 1.1.0 plan: results
+
+The maintainer's results of 2026-12-06, on the iPhone. Section 7 of the 1.1.0 plan
+(`docs/plans/1.1.0.md`, on the `plan-1.1.0` branch) lists each check in full. Only what is
+written here was checked; the store and site text claims no more (`docs/plans/notes-1.1/K.md`,
+"The gating rule used").
+
+| Check | Issue | Result |
+|---|---|---|
+| 14, the Lock Screen camera's settings notice | #134 | Passed on the iPhone |
+| 16, what the app leaves behind | #135 | The container scan (below) found nothing the app left. Not done by hand: Spotlight, Siri Suggestions, the clipboard after each share route, a log capture read for paths and identifiers, and Handoff with a second device (`docs/SECURITY_AUDIT.md`, check 11) |
+| 17, the privacy cover in the app switcher's snapshot | #136 | Passed on the iPhone. The iPad parts (Split View and Stage Manager) are not recorded |
 
 ### Container scan (issue #135)
 

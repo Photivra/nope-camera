@@ -26,18 +26,7 @@ struct ManualCoverageTests {
 
     /// What the committed manual doesn't cover yet, each with what is missing. Group MW names
     /// each in a topic and the A to Z, and removes it from this list (`docs/plans/notes-1.1/MA.md`).
-    static let awaitingTopics: Set<String> = [
-        // The new namespaces: no topic names them yet.
-        "camera.astro", "camera.burst", "camera.closeUp", "camera.compare", "camera.exposure", "camera.farFocus",
-        "camera.flash", "camera.grid", "camera.interval", "camera.level", "camera.light", "camera.magnify",
-        "camera.manualControls", "camera.selfTimer",
-        "drive.bracket", "drive.burst", "drive.interval", "drive.single", "drive.timer",
-        "intent.applyPreset", "intent.openAssistantAccess", "intent.setFaceDetection", "intent.setFastShutter",
-        "intent.setFocusRange", "intent.setNightMode", "intent.setPhotoSize", "intent.startInterval",
-        "intent.stopInterval", "intent.switchLens", "intent.takeBracket", "intent.takePhoto", "intent.turnOffLight",
-        "intent.turnOnLight",
-        "warning.battery", "warning.lightUnavailable", "warning.location", "warning.signing", "warning.storage",
-    ]
+    static let awaitingTopics: Set<String> = []
 
     /// The Help screens no topic claims yet in its `screens:` (the namespace is new with the
     /// reader). Group MW claims each, then removes it here.

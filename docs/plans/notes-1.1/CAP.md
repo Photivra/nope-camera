@@ -19,6 +19,7 @@ Release 1.0.0 (`v1.0.0`, `main`) doesn't have this check and isn't affected.
 
 ## Fix
 
+- Superseded by group FX1 (2026-12-07): `hasProcessedImage` and this function are removed; `CapturePolicy.isSingleUnprocessedFrame` no longer reads the sizes. A processed companion is refused by `expectedPhotoCount == 1`, and a processed or ProRAW photo by `isRAW` and `isBayerRAW` (see `notes-1.1/FX1.md`, item 3). The two items below describe the earlier change.
 - `CapturePolicy.hasProcessedImage(photoDimensions:rawPhotoDimensions:)` (new): the sizes show a processed image only when `photoDimensions` is set and differs from `rawPhotoDimensions`. A companion of the same size is still refused, because it is delivered as a photo of its own and `expectedPhotoCount` counts it (the check requires 1, or one per bracket frame). Every other condition of the rule from #179 is unchanged.
 - `SystemCaptureHardware` builds `DeliveredPhotoReport.hasProcessedImage` with it.
 - Test: `CaptureSpeedTests.aRAWOnlyPhotoWhosePhotoSizeIsTheRAWSizeHasNoProcessedImage`, with the device's values. The old rule marks these sizes as a processed image, so the report was refused before the fix.

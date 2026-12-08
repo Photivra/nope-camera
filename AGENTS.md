@@ -87,6 +87,8 @@ files track the user. The full design is in issue #1.
   - no web views, custom URL schemes, clipboard access or file import; an `https` link may
     open in the system browser only when the person taps it, and the app itself makes no network
     request;
+  - a `mailto:` link to the project's own address may open the mail app, only when the person
+    taps it (About, Send Feedback); the app sends nothing itself;
   - no code loaded at run time;
   - no private APIs;
   - no background modes;
@@ -282,13 +284,13 @@ with `es-419` overrides) is in the backlog (#87). The app stays ready for other 
   into any other language. Adding a language means adding it there, to the project's known
   regions, to every catalog and to the store listings in the same pull request.
 - **Translations may start as AI translations.** Mark every AI-translated string "needs review"
-  in its catalog, never "translated", until a fluent human has checked it.
+  in its catalog, never "translated", until a fluent speaker has checked it.
 - **Honesty wording is kept apart.** The Honesty screen, privacy settings, signature and
   processing claims go in their own catalog table, `Honesty.xcstrings`; store listings go in
   `store/metadata/<locale>/`.
   - These texts must not claim more in translation than the English does.
   - Before a release, every string in `Honesty.xcstrings` and every store listing file in every
-    language that ships must be reviewed by a fluent human.
+    language that ships must be reviewed by a fluent speaker.
   - Other interface strings may ship AI-translated and are reviewed when a reviewer is available.
 - **A pull request that adds or changes a user-facing string** adds it to the catalog with its
   translator comment and, for each translated language that ships, its translation (AI or
@@ -308,6 +310,15 @@ and need no build.
   - adds an entitlement not in `security/allowed-entitlements.txt`;
   - has a privacy manifest that declares tracking or tracking domains, or no privacy manifest
     once an Xcode project exists.
+  - gives a Siri or Shortcuts action a parameter other than a whole number, a number, a switch,
+    a listed entity (a preset) or one of the app's own enumerations;
+  - declares a user activity, or uses system search, Siri suggestions, Handoff or saved scene
+    state;
+  - uses the pasteboard outside one wrapper (none exists), or makes anything draggable;
+  - logs a value not marked private, or a path, file name or identifier;
+  - puts an interpolation, error text or variable in a crash or assertion message;
+  - shows system error text, or an error, path, file name or identifier, in interface text;
+  - builds a `mailto:` link anywhere but `Sources/NopeCore/FeedbackMessage.swift`.
 - `scripts/check-no-ai.sh` fails the pull request when app code imports or links an AI or
   machine-learning framework, or the repository holds a model file.
 - **Allowlists are reviewed decisions.** A pull request that edits a file in `security/`
@@ -355,7 +366,7 @@ privacy, signing or development code.
 
 ## Readable, documented code
 
-Code is written for the next person to read it, whether a human contributor or an agent.
+Code is written for the next one to read it, whether a person contributing or an agent.
 
 - **Clear before clever.**
   - Descriptive names that say what a thing is or does. No abbreviations beyond common

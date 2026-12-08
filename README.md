@@ -2,7 +2,7 @@
 
 A free, open-source camera app for iPhone and iPad, with Android planned. It captures a photo with as little processing as the device allows, can sign it with C2PA Content Credentials (off by default), and saves it to Photos. The app makes no network calls and has no analytics.
 
-**Status:** 1.0.0, the first App Store release (in review before release). The camera captures single-frame Bayer RAW (DNG) and saves it to Photos with only the metadata you allow, checked by reading each file back, and signed with Content Credentials only when signing is on (off by default). You can also save HEIF or JPEG, or save them in place of the RAW: the app develops each copy from the same single frame, with no frames merged, and with noise reduction, sharpening and local tone mapping turned off. Each copy has either one global tone curve (Standard, the default) or none (Flat). The design is in issue #1; the code layout is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and how to run the tests is in [`docs/TESTING.md`](docs/TESTING.md).
+**Status:** 1.1.0, the second App Store release (1.0.0 is on the App Store). The camera captures single-frame Bayer RAW (DNG) and saves it to Photos with only the metadata you allow, checked by reading each file back, and signed with Content Credentials only when signing is on (off by default). You can also save HEIF or JPEG, or save them in place of the RAW: the app develops each copy from the same single frame, with no frames merged, and with noise reduction, sharpening and local tone mapping turned off. Each copy has either one global tone curve (Standard, the default) or none (Flat). The design is in issue #1; the code layout is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and how to run the tests is in [`docs/TESTING.md`](docs/TESTING.md).
 
 ## Requirements
 
@@ -18,7 +18,7 @@ These are the devices that run iOS, iPadOS and watchOS 26, as Apple lists them. 
 
 ## Languages
 
-Version 1.0.0 is in English only. Spanish is in the backlog (#87). The interface is built for translation (every string is in a String Catalog, and layouts are tested with long text and right to left), and other languages are welcome in later releases.
+Version 1.1.0 is in English only. Spanish is in the backlog (#87). The interface is built for translation (every string is in a String Catalog, and layouts are tested with long text and right to left), and other languages are welcome in later releases.
 
 **Translators wanted.** Translations and native-speaker reviews are welcome for later releases, including Spanish (issue #87). See [Translations](CONTRIBUTING.md#translations) in CONTRIBUTING.md and the [help wanted issue](https://github.com/Photivra/nope-camera/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22+translations).
 

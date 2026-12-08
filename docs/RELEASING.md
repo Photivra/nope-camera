@@ -24,6 +24,11 @@ each publication of the website. None of these steps needs a coding agent.
   (`Sources/NopeUI/Resources/Manual/`) is missing. Fix each item it lists, in a pull request,
   before the release pull request's last push.
 - The tag is `vMAJOR.MINOR.PATCH`. Pushing it also republishes the website.
+- The App Store screenshots are captured from the release commit, after it is final and before
+  the version is submitted for review, so they show the screens that ship: on the Simulator, as
+  `docs/store/STORE-PAGE-PLAN.md` (sections 3 to 7) describes, into `store/screenshots/en-US/`
+  (its README), checked by `scripts/check-store.sh`. Screenshots taken from an earlier commit
+  aren't used for the release.
 - Steps 1 to 3 of "The app build" below (the bundle identifier, the App Store record and its ID,
   the build number) are done before the release pull request's last push, since steps 2 and 3
   change files that need a pull request.
@@ -71,6 +76,13 @@ the GitHub shards or a new proof. Details, and how to withdraw a proof, are in `
 The App Store build is made from the release commit: by the `testflight` workflow ("TestFlight
 from CI" below), or on your Mac with Xcode as described here, the fallback. No step needs a coding
 agent.
+
+**1.1.0 is built and uploaded from your Mac, with steps 4 to 6 below.** The `testflight` and
+`store page` workflows are added in 1.1.0 and aren't on `main` yet (`main` has `build.yml`,
+`pages.yml` and `repo-checks.yml`). GitHub runs a workflow by hand ("Run workflow") only when it
+is on the default branch, so neither can run before the 1.1.0 release pull request merges, and
+neither has had its first run (one-time setup, step 3, below). The workflows are first used after
+1.1.0.
 
 **Do steps 1 to 3 before the release pull request's last push.** Step 2 sets
 `AboutScreen.appStoreID` and step 3 can raise `CURRENT_PROJECT_VERSION`; each is a change to a
@@ -164,7 +176,8 @@ workflow sets the build number by itself, so with it step 3 is only a check that
 
 The `testflight` workflow (`.github/workflows/testflight.yml`, issue #160) archives any branch or
 tag and uploads it to App Store Connect for TestFlight, so a release build or a pre-release build
-needs no Mac. Xcode's Organizer (steps 4 to 6 above) stays the fallback.
+needs no Mac. Xcode's Organizer (steps 4 to 6 above) stays the fallback. It reaches `main` with
+1.1.0, and 1.1.0 itself is uploaded from the Mac ("The app build", above).
 
 **How it runs.** Actions, `testflight`, "Run workflow", from `main`, with the branch or tag to
 build (for example `v1.1.0`, `main` or `int-1.1.0`). Two jobs:
@@ -243,7 +256,9 @@ from the run).
 The `store page` workflow (`.github/workflows/store-page.yml`, issue #161) compares and publishes
 the store text in `store/metadata/en-US/` and the pictures in `store/screenshots/en-US/` with the
 same key, in the same `app-store` environment, so every run waits for your approval. It reads
-`main` only. The tool is `Tools/StorePage` (its README has the details).
+`main` only. The tool is `Tools/StorePage` (its README has the details). It reaches `main` with
+1.1.0, so for 1.1.0 the text of `store/metadata/en-US/` and the pictures of
+`store/screenshots/en-US/` are entered in App Store Connect by hand.
 
 - **Compare** (the default) prints, field by field, how the repository's text differs from the
   version in App Store Connect, and for each row of screenshots or previews which files differ
@@ -252,6 +267,17 @@ same key, in the same `app-store` environment, so every run waits for your appro
   copyright that differ, and replaces each screenshot or preview row that differs. It refuses a
   version that can't be edited, uploads and checks every new picture before it removes any, and
   leaves alone a row the repository has no folder for.
+- **The description's last line, by hand.** App Store Connect's description ends with one line
+  that isn't in `store/metadata/en-US/description.txt`, because the website shows that file word
+  for word and has no screenshots (`docs/store/README.md`, "Description, store only"). A publish,
+  or a paste of the file by hand, leaves it out, so after either, add it as the description's
+  last line and check it is there before submitting:
+
+  ```text
+  The camera screenshots show the app with a photo taken by the developer in place of the live camera picture.
+  ```
+
+  A compare then shows the description as different by that one line, which is expected.
 - **Reference** prints App Store Connect's placement groups and the pixel sizes each accepts.
 
 **Not yet proven.** No run has reached App Store Connect yet: compare, publish and reference are

@@ -4,7 +4,8 @@ title: Siri and Shortcuts
 summary: The actions Siri and the Shortcuts app can run in the app, and what they need first.
 kind: reference
 keywords: siri, shortcuts, automation, voice, hey siri, action, intent, take a photo with nope
-index: Siri; Shortcuts app; Actions, for Siri and Shortcuts; Take Photo, Siri action; Take Bracket, Siri action; Apply Preset, Siri action; Automation (see)
+index: Siri; Shortcuts app; Actions, for Siri and Shortcuts; Take Photo, Siri action > #actions = intent.takePhoto; Take Bracket, Siri action > #actions = intent.takeBracket; Apply Preset, Siri action > #actions = intent.applyPreset; Automation (see); Switch Lens, Siri action > #actions = intent.switchLens; Turn On the Light, Siri action > #actions = intent.turnOnLight; Turn Off the Light, Siri action > #actions = intent.turnOffLight; Start Interval Shooting, Siri action > #actions = intent.startInterval; Stop Interval Shooting, Siri action > #actions = intent.stopInterval; Set Night Mode, Siri action > #actions = intent.setNightMode; Set Focus Range, Siri action > #actions = intent.setFocusRange; Set Photo Size, Siri action > #actions = intent.setPhotoSize; Set Fast Shutter, Siri action > #actions = intent.setFastShutter; Set Focus on Faces, Siri action > #actions = intent.setFaceDetection; Open Assistant Access, Siri action > #actions = intent.openAssistantAccess
+controls: intent.takePhoto, intent.takeBracket, intent.switchLens, intent.turnOnLight, intent.turnOffLight, intent.startInterval, intent.stopInterval, intent.setNightMode, intent.setFocusRange, intent.setPhotoSize, intent.setFastShutter, intent.setFaceDetection, intent.applyPreset, intent.openAssistantAccess
 since: 1.0.0
 related: assistant-access, open-the-camera, presets
 tests: ShortcutTests, ShortcutUITests, TakePhotoIntentUITests, AssistantAccessTests, ShortcutLimitTests

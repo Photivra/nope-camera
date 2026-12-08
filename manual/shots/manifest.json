@@ -1,35 +1,79 @@
 {
   "shots": {
-    "watch-burst-start": {
-      "png": "6ab5fec5d675f10169f03ae204893fa300b1f596f548a0f3257e99fdfa194c55",
-      "heic": "08b52e4a75729bbd53126c7f45b00e6e2592dba49866f1deea1d607aebbcecea",
+    "camera-clean-view": {
+      "png": "a76fd083dbccee4a2b30ef3f90552042cc862fdec42e8e33b0eee9e0ca79cb06",
+      "heic": "b3fab1e8c33d15e9cce41db30566b6c811863c45e93f539c7111c366beca64e5",
       "crop": {
         "x": 0,
-        "y": 0,
-        "width": 416,
-        "height": 496
+        "y": 2073,
+        "width": 1206,
+        "height": 300
       },
       "quality": 70
     },
-    "watch-delay": {
-      "png": "63cb5c63997469bd4739813610371a35e5d8f949204881bc524db2e8c137db54",
-      "heic": "1babe718d6f7a659ca9c870a738f514d2b6e2ea5743d577e757874197dd5fba0",
+    "camera-focus-lock": {
+      "png": "e097e34758f475f5ccd9e2afcff7e038e26d0b663f7173e00d8f63240d2f06b8",
+      "heic": "abd7484d3719806cecb3e95cb7a575222768b3bdba6c13699a22e677d6b63643",
       "crop": {
         "x": 0,
-        "y": 0,
-        "width": 416,
-        "height": 496
+        "y": 816,
+        "width": 1206,
+        "height": 588
       },
       "quality": 70
     },
-    "watch-last-result": {
-      "png": "d0aa92e903dd2f17ad3a1da56a5e9878e31b9490ea8e920569dbfcc5c91db7aa",
-      "heic": "301d3eb08d50423790f6d3f5cabc6e6a9bf749c8203568b4ca13ea1b790a25d4",
+    "camera-format-status": {
+      "png": "a5a49cd98e81bce8e75449fd65c039b1d8a8260e0b729551bf944aaeb5c4bdb2",
+      "heic": "53159aa8fdcb89491791da7ece6dcaf6b8e7dc6b375e240802f39f4979534b9a",
       "crop": {
         "x": 0,
-        "y": 0,
-        "width": 416,
-        "height": 496
+        "y": 150,
+        "width": 1206,
+        "height": 204
+      },
+      "quality": 70
+    },
+    "camera-lens-row": {
+      "png": "21829307f7a3c9faabd7c92587db9d668c278a8748a6d59d75f21743f35437be",
+      "heic": "53cd4b812923a73989d4031940e1cbf6d10c198e17358a937e7611194887821b",
+      "crop": {
+        "x": 0,
+        "y": 1908,
+        "width": 1206,
+        "height": 204
+      },
+      "quality": 70
+    },
+    "camera-night-mode": {
+      "png": "12fd31787a7ed16aa3445e608b6f85ad791077f28ce1f73d8899b7503d1e8e28",
+      "heic": "b26361fbc2aa2e264d311a8b5ee9f9ee2b15710bffb53ce6211d0e69aa939ec0",
+      "crop": {
+        "x": 0,
+        "y": 1908,
+        "width": 1206,
+        "height": 621
+      },
+      "quality": 70
+    },
+    "camera-shutter-row": {
+      "png": "d707f9b52936d27d9316c966941ea94e344946ff3fe466f0267aed8c9be76a96",
+      "heic": "f38daf0c20732fc6e3563e5aec4b9fc9282de2d6e1810c4db4eecaf2e75a6639",
+      "crop": {
+        "x": 0,
+        "y": 2229,
+        "width": 1206,
+        "height": 300
+      },
+      "quality": 70
+    },
+    "quick-menu-panel": {
+      "png": "9ddc64e56cce65b282a4792345044ea590f668d3c4846746d99b5384b50253f1",
+      "heic": "8ab4c8c92c73fe1a618e10ec8fc81147f2e6bd09d934d5289b5efb9bb960d879",
+      "crop": {
+        "x": 0,
+        "y": 1122,
+        "width": 1206,
+        "height": 1128
       },
       "quality": 70
     },
@@ -43,29 +87,7 @@
         "height": 496
       },
       "quality": 70
-    },
-    "watch-status-unavailable": {
-      "png": "25be213ea11e45036b77bf6ec8646e81e511c2ad8abea239e2c5eaa0e9d1c714",
-      "heic": "5f65e10fe3177269254206754bf3678b035779b5366d3439b045553481441807",
-      "crop": {
-        "x": 0,
-        "y": 0,
-        "width": 416,
-        "height": 496
-      },
-      "quality": 70
-    },
-    "watch-status-unreachable": {
-      "png": "3dc9031c06f19b78a75a130294f2b28d490947314e34a031afb72b6aed3f5705",
-      "heic": "f2d960510d9ad2fe9f6f9e64be4e571103f33078dbf3ed71e6baba7763118056",
-      "crop": {
-        "x": 0,
-        "y": 0,
-        "width": 416,
-        "height": 496
-      },
-      "quality": 70
     }
   },
-  "appVersion": "1.0.0"
+  "appVersion": "1.1.0"
 }

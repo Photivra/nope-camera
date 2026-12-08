@@ -4,8 +4,9 @@ title: Bracketing
 summary: Take a series of photos at different exposures, or at different focus positions where the lens allows, with one press.
 kind: task
 keywords: bracket, bracketing, aeb, hdr, exposure bracket, focus bracket, focus stacking, stack, ev steps
-index: Bracket; Bracket Settings = sheet.bracket; Exposure bracket; Focus bracket > #focus; Focus stacking (see); HDR (see); Start Delay, of a bracket > #exposure; Return Focus When Done > #focus
+index: Bracket = drive.bracket; Bracket Settings = sheet.bracket; Exposure bracket; Focus bracket > #focus; Focus stacking (see); HDR (see); Start Delay, of a bracket > #exposure; Return Focus When Done > #focus
 screens: sheet.bracket
+controls: drive.bracket
 since: 1.0.0
 related: manual-exposure, self-timer, burst
 tests: BracketUITests, FocusBracketUITests, BracketDriveTests, BracketControlsTests, FocusBracketControlsTests

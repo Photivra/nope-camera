@@ -4,8 +4,9 @@ title: What a warning means
 summary: Each warning chip over the picture, and each message that pauses the camera, with what to do.
 kind: reference
 keywords: warning, chip, alert, amber, triangle, storage, battery, heat, hot, torch, paused
-index: Warning chips; Storage Low > #storage; Storage Full > #storage; Battery Low > #battery; Light Unavailable > #light; Location On, warning > #location; Not Signed, chip > #chips; Heat, camera paused > #paused; Paused camera, messages > #paused
+index: Warning chips; Storage Low > #storage = warning.storage; Storage Full > #storage; Battery Low > #battery = warning.battery; Light Unavailable > #light = warning.lightUnavailable; Location On, warning > #location = warning.location; Not Signed, chip > #chips = warning.signing; Heat, camera paused > #paused; Paused camera, messages > #paused
 screens: screen.warning
+controls: warning.signing, warning.storage, warning.battery, warning.lightUnavailable, warning.location
 since: 1.0.0
 claims: C7, C9
 related: photo-not-saved, not-signed, keep-screen-on, flash-and-light

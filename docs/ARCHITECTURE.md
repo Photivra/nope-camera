@@ -637,9 +637,12 @@ The person's settings live in one place that every target of the app can read: t
   `SharedSettingsStore` (`groupIdentifier(infoDictionary:)`, `defaults(groupIdentifier:)`,
   `migrate(from:domainName:to:)`, `changeSignalName(groupIdentifier:)`, `isSettingsKey(_:)`);
   `SettingsChangeSignaling` and `DarwinSettingsChangeSignal`; `SharedSettingsSync`;
-  `NopeSettings.reload()`, `makeSnapshot()` and `apply(_:)`; `NopeSettingsSnapshot`. The app-side
-  glue for every target is `App/Shared/SharedSettings.swift` (`SharedSettings.store()`,
-  `appStore()`, `changeSignal`, `publishToLockScreenCamera(_:)`) and `NopeControlKind`.
+  `NopeSettings.reload()`, `makeSnapshot()` and `apply(_:)`; `NopeSettingsSnapshot`; the Lock
+  Screen camera's copy (`LockScreenCopyStatus.swift`, issue #134): `LockScreenCopyHandOff`,
+  `LockScreenCopyOutcome`, `LockScreenCopyStatus`, `LockScreenSettingsCopy` and
+  `NopeSettings.applyLockScreenCopy(_:)`. The app-side glue for every target is
+  `App/Shared/SharedSettings.swift` (`SharedSettings.store()`, `appStore()`, `changeSignal`,
+  `publishToLockScreenCamera(_:)`, `SystemLockScreenCopyHandOff`) and `NopeControlKind`.
 - **Moving old settings.** The app's first launch with the App Group copies every
   `NopeSettings.` key from its standard `UserDefaults` once (`migrate`), keeping any value a
   control already wrote. Extensions never migrate: their own stores are empty.
@@ -655,17 +658,26 @@ The person's settings live in one place that every target of the app can read: t
   `SetNightModeControlIntent` (a `SetValueIntent`, hidden from Shortcuts), which then posts the
   signal and updates the Lock Screen camera's copy.
 - **The Lock Screen camera can't open the App Group** (Apple: a capture extension "can't read from
-  or write to the App Group's shared container"). The app writes a `NopeSettingsSnapshot` (a
-  property list of every `NopeSettings.` key, well under Apple's 4 KB `appContext` limit, checked
-  by a test) to `OpenCameraIntent.updateAppContext(_:)` at launch and after every change; the
-  extension shows black until it has read and applied it, so it never starts in the wrong mode.
-  Its changes last until it closes.
-- **Later targets.** A widget extension joins the same App Group (an entitlement and the Info.plist
-  key) and uses `SharedSettings.store()` and `changeSignal`. The Live Activity needs no settings of
-  its own: night mode travels in its content state. A Watch app can't
-  share an App Group with the iPhone (each device has its own containers): on the watch, the Watch
-  app and its own extensions can share a group the same way, and the iPhone would send a
-  `NopeSettingsSnapshot` across with WatchConnectivity.
+  or write to the App Group's shared container"). The app hands it a copy of the settings through
+  `OpenCameraIntent.updateAppContext(_:)` at launch and after every change, and again when the app
+  returns to the foreground (`LockScreenCopyStatus`, issue #134). The copy is a `NopeSettingsSnapshot` (every
+  `NopeSettings.` key) in a `LockScreenSettingsCopy`: its values compressed with zlib, with their
+  length and a checksum, so a damaged copy is refused; a test keeps the longest copy at most half
+  of Apple's 4 KB `appContext` limit, and a copy over the limit is never sent. Every hand-off is
+  read back and compared (`LockScreenCopyOutcome`), one at a time, the newest deciding. When the
+  read-back shows the change didn't arrive, Settings shows a notice with Try Again
+  (`LockScreenCopyNotice`); a hand-off that can't be read back shows nothing. The extension shows
+  black until it has applied its copy (`NopeSettings.applyLockScreenCopy(_:)`), so it never
+  starts in the wrong mode; with no copy, or one that can't be read, it uses the first-launch
+  settings (every optional detail removed, signing off), and no older value stays. Its own
+  changes last until it closes.
+- **Other targets.** A widget extension joins the same App Group (an entitlement and the
+  Info.plist key) and uses `SharedSettings.store()` and `changeSignal`. The Live Activity needs no
+  settings of its own: night mode travels in its content state. The Apple Watch app reads no
+  settings: it can't share an App Group with the iPhone (each device has its own containers), and
+  it exchanges only commands, the camera's status and results with the iPhone over
+  WatchConnectivity ("Apple Watch remote shutter"
+  below).
 
 ### Settings presets (issue #72)
 

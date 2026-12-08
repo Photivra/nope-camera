@@ -58,6 +58,6 @@
     {"md": "iPhone 11 or later, or iPhone SE (2nd generation) or later, with iOS 26 or later.", "claims": ["none"], "readme": ["iPhone 11 and later", "iPhone SE (2nd generation) and later", "iOS and iPadOS 26"]},
     {"md": "iPad models that run iPadOS 26 or later.", "claims": ["none"], "readme": ["**iPad:**", "iOS and iPadOS 26"]},
     {"md": "The Apple Watch app is a remote shutter. It takes no photos itself.", "claims": ["none"], "readme": ["The watch app is a remote shutter; it takes no photos itself."]},
-    {"md": "English only in version 1.0.0.", "claims": ["none"], "readme": ["Version 1.0.0 is in English only."]}
+    {"md": "English only in version 1.1.0.", "claims": ["none"], "readme": ["Version 1.1.0 is in English only."]}
   ]
 }

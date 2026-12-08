@@ -512,9 +512,17 @@ class Checks:
                 return len(gzip.compress(data, compresslevel=6, mtime=0))
             return len(data)
 
-        def asset(page, kinds):
-            files = []
+        def asset(page, kinds, skip_pictures=False):
+            # skip_pictures: a topic page's <picture> elements are counted by self.pictures (one
+            # format each), so their PNG fallback isn't counted again here.
+            files, in_picture = [], False
             for tag, attrs, _ in page.elements:
+                if tag == "picture":
+                    in_picture = True
+                if in_picture and tag == "img":
+                    in_picture = False
+                    if skip_pictures:
+                        continue
                 url = attrs.get("src") or (attrs.get("href") if tag == "link" else None)
                 if url and self.same_site(url) and any(url.endswith(k) for k in kinds):
                     target = self.resolve(url)
@@ -546,7 +554,8 @@ class Checks:
         for address, (file, page) in self.pages.items():
             if address == "/404.html":
                 continue
-            loaded = {file} | set(asset(page, [".css", ".woff2", ".png", ".svg", ".avif", ".webp", ".ico"]))
+            loaded = {file} | set(asset(page, [".css", ".woff2", ".png", ".svg", ".avif", ".webp", ".ico"],
+                                        skip_pictures=self.is_topic(address)))
             loaded |= set(fonts) | {f for f in icons if f.exists()}
             loaded = {f for f in loaded if "apple-touch-icon" not in f.name}
             total = sum(served(f) for f in loaded)

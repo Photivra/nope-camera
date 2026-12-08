@@ -34,19 +34,14 @@
     "decides": "Issue 171 (decision 56), group V",
     "covers": "the status layout in watch-remote and watch-status"
   },
-  "headphone-remote": {
-    "state": "pending",
-    "decides": "Device check 35, issue 81",
-    "covers": "the headphone remote in buttons"
-  },
   "watch-burst": {
     "state": "shipped",
     "decides": "Issue 181 (group V): the watch's Start Burst and Stop",
     "covers": "the topic watch-burst, and the Burst sentence in watch-remote"
   },
   "accessibility-pass": {
-    "state": "pending",
-    "decides": "The manual accessibility pass recorded in store/accessibility-status.json (claim C11)",
+    "state": "shipped",
+    "decides": "Owner decision 2026-12-07: ships after the Simulator accessibility pass recorded in docs/TESTING.md, \"Accessibility pass on the Simulator (1.1.0)\"; a VoiceOver pass by hand on an iPhone is still recommended",
     "covers": "the topics voiceover and voice-switch-keyboard"
   },
   "share-a-copy": {
