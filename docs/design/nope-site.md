@@ -70,7 +70,7 @@ Figures: `site-home` (dark), `site-home-light`, `site-home-phone`, `site-home-la
 | # | Section | Content | Source of the words |
 |---|---|---|---|
 | 1 | Header | The app icon's mark, "Photivra Nope Camera", and four links: Privacy, Support, Accessibility, Source code | |
-| 2 | Hero, on black in both themes | The wordmark lockup ("nope." with "Photivra Nope Camera" beneath, the page's one `h1`); the tagline; one scoped sentence; the App Store badge, or the "not yet" note; screenshot 1 | The lockup and tagline: AGENTS.md. The sentence: the first line of `description.txt` |
+| 2 | Hero, on black | The wordmark lockup ("nope." with "Photivra Nope Camera" beneath, the page's one `h1`); the tagline; one scoped sentence; the App Store badge, or the "not yet" note; screenshot 1 | The lockup and tagline: AGENTS.md. The sentence: the first line of `description.txt` |
 | 3 | What it does, and what it doesn't | Five groups of statements | `description.txt`, word for word (section 13) |
 | 4 | What it looks like | Four screenshots with captions, and one line saying where they were captured | The store's captures and caption strings |
 | 5 | This site keeps the same rules | No cookies, analytics or JavaScript; who hosts it and what the host receives; how to check | Draft below |
@@ -298,7 +298,7 @@ Draft copy, in the state of 2026-11-19 (no manual pass done):
 >
 > ## This site
 >
-> These pages are built to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA. They use no JavaScript and no motion, follow your light or dark setting and your text size, and can be read at 320 pixels wide and at 400% zoom without scrolling sideways. Every page is run through an automated accessibility check before it is published. That is a target and a check, not a statement of conformance: if a page doesn't work for you, report it in the same way.
+> These pages are built to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA. They use no JavaScript and no motion, use one dark theme with high contrast, follow your text size, and can be read at 320 pixels wide and at 400% zoom without scrolling sideways. Every page is run through an automated accessibility check before it is published. That is a target and a check, not a statement of conformance: if a page doesn't work for you, report it in the same way.
 
 How the page stays true:
 
@@ -319,25 +319,25 @@ Figure: `site-404`. "Page not found. There is no page at this address. The site 
 
 ### 8.1 The look
 
-The site looks like the app's first frame: the camera's black, the icon's mark, the teal period, white type. The hero is black in both themes, as the launch screen is black in every appearance ([LAUNCH-SCREEN.md](LAUNCH-SCREEN.md)); under it the page follows the reader's light or dark setting. There is no other color, no gradient, no illustration, no animation.
+The site looks like the app's first frame: the camera's black, the icon's mark, the teal period, white type. The site has one theme, dark, whatever the reader's setting (1.1.0); the hero is black, as the launch screen is black in every appearance ([LAUNCH-SCREEN.md](LAUNCH-SCREEN.md)); under it the page follows the reader's light or dark setting. There is no other color, no gradient, no illustration, no animation.
 
 ### 8.2 Tokens
 
 One set of names, defined once in the site's Tailwind theme (section 14.2) and used by every class.
 
-| Token | Dark | Light | Use | From |
-|---|---|---|---|---|
-| `ground` | `#000000` | `#FFFFFF` | Page background | `NopeColor.launchBackground` (dark) |
-| `surface` | `#1C1C1E` | `#F2F2F7` | Cards, the dates table | The design pages' card colors |
-| `ink` | `#F2F2F7` | `#1C1C1E` | Text, links, icons | The design pages' ink |
-| `muted` | `#AEAEB2` | `#5F5F64` | Secondary text | `NopeColor.labelSecondary` (dark) |
-| `rule` | `#3A3A3C` | `#D1D1D6` | Hairlines between sections (decoration only) | The design pages' rule |
-| `focus` | `#40C8E0` | `#1C1C1E` | Focus outline | `NopeColor.fact` value (dark) |
-| `mark` | `#EDEDEE` | `#EDEDEE` | The wordmark and the mark, always on black | `NopeColor.mark` |
-| `period` | `#40C8E0` | `#40C8E0` | The wordmark's period, always on black | `NopeColor.markPeriod` |
-| `band` | `#000000` | `#000000` | The hero's ground | `NopeColor.launchBackground` |
+| Token | Color | Use | From |
+|---|---|---|---|
+| `ground` | `#000000` | Page background | `NopeColor.launchBackground` (dark) |
+| `surface` | `#1C1C1E` | Cards, the dates table | The design pages' card colors |
+| `ink` | `#F2F2F7` | Text, links, icons | The design pages' ink |
+| `muted` | `#AEAEB2` | Secondary text | `NopeColor.labelSecondary` (dark) |
+| `rule` | `#3A3A3C` | Hairlines between sections (decoration only) | The design pages' rule |
+| `focus` | `#40C8E0` | Focus outline | `NopeColor.fact` value (dark) |
+| `mark` | `#EDEDEE` | The wordmark and the mark, always on black | `NopeColor.mark` |
+| `period` | `#40C8E0` | The wordmark's period, always on black | `NopeColor.markPeriod` |
+| `band` | `#000000` | The hero's ground | `NopeColor.launchBackground` |
 
-- **Teal has one use on the site: the period of the wordmark and the mark** (and the dark theme's focus outline). In the app teal marks verified facts; the site makes no such marks, so there are no teal check marks, links or headings.
+- **Teal has one use on the site: the period of the wordmark and the mark** (and the focus outline). In the app teal marks verified facts; the site makes no such marks, so there are no teal check marks, links or headings.
 - Amber and Night Mode red are not site colors. They appear only inside a screenshot that shows them, and they are not defined in the theme.
 - Links are the text color, underlined; they never depend on color.
 - The mark is drawn from the icon's three paths with the period as sRGB `#40C8E0`. [`launch-mark.svg`](launch-mark.svg) must not be copied as is: its period is `#6AC5DD`, a value that only suits Xcode's asset compiler.
@@ -394,26 +394,26 @@ The baseline is WCAG 2.2 AA, the same as the app's. The site states no accessibi
 - **Structure:** one `h1` on each page; headings in order with none skipped; `header`, `nav` (labeled "Site"), `main`, `footer` landmarks; the contents list on the privacy page is a labeled `nav`. Lists are lists, the dates are a description list.
 - **Skip link:** the first focusable element, "Skip to content", visible when focused.
 - **Keyboard:** everything is a link, in reading order. No keyboard traps are possible without scripts. The current page's link has `aria-current="page"` and a heavier underline.
-- **Visible focus:** a 3 px outline, offset 3 px, in the `focus` token, on `:focus-visible`; never removed. It has at least 3:1 against the ground in both themes (10.6:1 and 17.0:1).
+- **Visible focus:** a 3 px outline, offset 3 px, in the `focus` token, on `:focus-visible`; never removed. It has at least 3:1 against the ground (10.6:1).
 - **Contrast,** computed from the tokens:
 
-  | Pair | Dark | Light | Needs |
-  |---|---|---|---|
-  | `ink` on `ground` | 18.8:1 | 17.0:1 | 4.5:1 |
-  | `muted` on `ground` | 9.5:1 | 6.4:1 | 4.5:1 |
-  | `ink` on `surface` | 15.3:1 | 15.3:1 | 4.5:1 |
-  | `muted` on `surface` | 7.7:1 | 5.7:1 | 4.5:1 |
-  | `mark` on `band` | 18.0:1 | 18.0:1 | 3:1 |
-  | `period` on `band` | 10.6:1 | 10.6:1 | 3:1 |
+  | Pair | Ratio | Needs |
+  |---|---|---|
+  | `ink` on `ground` | 18.8:1 | 4.5:1 |
+  | `muted` on `ground` | 9.5:1 | 4.5:1 |
+  | `ink` on `surface` | 15.3:1 | 4.5:1 |
+  | `muted` on `surface` | 7.7:1 | 4.5:1 |
+  | `mark` on `band` | 18.0:1 | 3:1 |
+  | `period` on `band` | 10.6:1 | 3:1 |
 
   The `rule` hairlines are decoration and carry no information. The teal period never sits on white (2.0:1), which is one reason the hero stays black.
 - **Images:** every screenshot has alternative text tied to its caption's fact (section 4.4). The mark in the header is decorative (`aria-hidden`), next to the name in text. The wordmark's accessible name is "Photivra Nope Camera"; "nope." is hidden from assistive technology so the heading is read once.
 - **Text size and reflow:** sizes in `rem`; no fixed heights on text; no sideways scrolling at 320 px wide or at 200% and 400% zoom (figure `site-home-large-text`); text spacing may be overridden without loss.
 - **Motion:** none. No transitions, no smooth scrolling, no animated images. Any motion added later must sit behind `motion-safe:` and have a still equivalent.
-- **Themes:** `prefers-color-scheme` decides; `<meta name="color-scheme" content="dark light">`. Windows High Contrast (`forced-colors`) is honored: system colors replace the tokens, and the focus outline stays.
+- **Theme:** one, dark, whatever the reader's `prefers-color-scheme` (1.1.0); `<meta name="color-scheme" content="dark">`. Print still sets text dark on white. Windows High Contrast (`forced-colors`) is honored: system colors replace the tokens, and the focus outline stays.
 - **Language:** `lang="en-US"` on every page.
 - **Link text** says where the link goes ("Open an issue on GitHub", "privacy statement"); no "click here". Links that leave the site are plain links in the same tab.
-- **Checks:** the automated pass of section 14.3 on every page in both themes, and a manual pass before the first publication and after any layout change: VoiceOver in Safari on iPhone and on a Mac, keyboard only, 200% and 400% zoom, 320 px wide, both themes, and print preview. The result is recorded in `docs/TESTING.md`.
+- **Checks:** the automated pass of section 14.3 on every page, and a manual pass before the first publication and after any layout change: VoiceOver in Safari on iPhone and on a Mac, keyboard only, 200% and 400% zoom, 320 px wide, and print preview. The result is recorded in `docs/TESTING.md`.
 
 ## 10. Search and sharing
 
@@ -538,7 +538,7 @@ scripts/site_manual.py the help pages (release 1.1.0), from manual/ through scri
 Maintainer's decision, 2026-11-19: the site's CSS is Tailwind CSS, compiled at build time.
 
 - **The Tailwind CLI, an exact version, as a development dependency of a site-only package** (`site/package.json` with its lockfile). It runs in the build and writes one minified CSS file containing only the classes found in the templates and the generated HTML. **Never the CDN or Play script:** no runtime, no external request.
-- **The theme is the token table of section 8.2.** The colors are CSS variables that change with `prefers-color-scheme`, exposed to Tailwind as theme colors (`bg-ground`, `text-ink`, `text-muted`, `border-rule`, `bg-surface`, `outline-focus`, `fill-mark`, `fill-period`, `bg-band`), so pages rarely need a `dark:` class. Radii `small` (12 px) and `large` (24 px), the font family, and the type sizes of 8.3 are theme values; spacing is Tailwind's default scale, which already holds the app's steps.
+- **The theme is the token table of section 8.2.** The colors are CSS variables (one set, the dark theme's, since 1.1.0), exposed to Tailwind as theme colors (`bg-ground`, `text-ink`, `text-muted`, `border-rule`, `bg-surface`, `outline-focus`, `fill-mark`, `fill-period`, `bg-band`), so pages rarely need a `dark:` class. Radii `small` (12 px) and `large` (24 px), the font family, and the type sizes of 8.3 are theme values; spacing is Tailwind's default scale, which already holds the app's steps.
 - **One token source, where practical.** The app's tokens live in Swift (`DesignTokens.swift`, listed in [tokens.md](tokens.md)). The site's theme repeats six of those values. `check-site.sh` reads the values from `tokens.md` and fails if the site's `mark`, `period`, `band`, dark `ground`, dark `muted` or the two radii differ. Generating both from one file is possible later; for nine tokens a check is smaller than a generator.
 - **Variants kept:** `focus-visible:` for the outline, `motion-safe:` for any motion ever added, `print:` for the print layout, `forced-colors:` where a border must survive, and the one `md:` breakpoint.
 - **Preflight** (Tailwind's base reset) is kept; its bytes are inside the 10 KB budget. The output keeps Tailwind's license banner.
@@ -556,7 +556,7 @@ All run on the built `_site/`, on the runner, against a local server on `127.0.0
 | Links | A broken internal link or anchor; a missing file; `http:` anywhere. External links are checked for form only, not fetched | `check-site.sh` |
 | Search | A page without exactly one `h1`, a unique title, a description, a canonical address that is `https` with a trailing slash, `lang="en-US"`, the sitemap link; a sitemap that doesn't list exactly the public pages; `robots.txt` without the sitemap line; `404.html` in the sitemap or without `noindex`; JSON-LD that doesn't parse, or that holds a rating, a review, or an offer while the app isn't available | `check-site.sh` |
 | Truth | A `[bracket]` or "draft" (any case) in the policy page; the policy's version differing from the app's; a stale, future or malformed "Last updated" (UTC days, one day of tolerance); a text without claim ids or `"none"`; the listing naming accessibility features before an iPhone manual pass; device lines differing from the README; an accessibility sentence without its app string, or a status the status file doesn't hold; token values differing from `tokens.md`; the badge shown without `available`; a host name banned by AGENTS.md rule 6 | `check-site.sh` |
-| Accessibility | Any violation at WCAG 2.2 A or AA, on every page, in both themes and at 320 px | axe-core in a headless browser |
+| Accessibility | Any violation at WCAG 2.2 A or AA, on every page, at 1280 and 320 px, with a black page ground whatever the reader's setting | axe-core in a headless browser |
 | Size | Any budget of section 11 exceeded | `check-site.sh` |
 | Manual (release 1.1.0) | A help topic page whose text, title, summary, hash, structured data or Markdown copy is not its topic's; a help page without its landmarks, with a skipped or empty heading, a title over 90 characters or a description outside 70 to 160; a description shared by two pages; an image without width, height and alternative text; a topic linked from fewer than two other topics, or a help page more than two links from `/help/`; a stray folder or file under `help/`; `/help/index.json`, `/llms.txt` or `/llms-full.txt` not matching the built pages; and `scripts/check-manual.sh --site`, the hash of every page against the app's file | `check-site.sh` |
 | Home (release 1.1.0) | Outside `/help/`: a title over 60 characters, a description outside 70 to 160 or shared, a skipped heading level, a `section` not named by a heading, an image without alternative text, width and height, a picture without WebP and PNG sources and `sizes`, other than exactly one eager picture with `fetchpriority="high"`, more than one App Store badge; `og:title` or `og:description` differing from the page's; a social image that isn't 1200 × 630; on `/`, a statement that isn't a bullet of `description.txt`, a description group without its section, a tagline part without its sentence and claims, a figure caption that isn't a store caption, structured data with a `featureList`, a `softwareVersion` other than the app's or a screenshot not on the page; on every page, "No AI" without its scope ("in your RAW photos" or "the app adds"); the repository's `llms.txt` without the site's address; IPA outside `lang="en-fonipa"` (marketing design, 7.5) | `check-site.sh` |
@@ -610,7 +610,7 @@ Decided by the maintainer on 2026-11-19. Decisions 2 and 11 differ from the reco
 | 1 | Accept this design as the site for 1.0.0 | Accepted |
 | 2 | Pages: `/`, `/privacy/`, `/support/` and a not-found page; `/accessibility/` after the manual pass and the Nutrition Labels; `/press/` later | **Four pages now:** `/`, `/privacy/`, `/support/`, `/accessibility/` and a not-found page. `/press/` later. The accessibility page is built in 1.0.0 and states the manual pass's status as it is (section 7.1) |
 | 3 | No JavaScript at all, with the JSON-LD data block as the one allowed `<script>` element | Yes: no JavaScript; the JSON-LD data block is the one `<script>` element |
-| 4 | The hero is black in both themes, with the lockup, the tagline and the scoped sentence | Yes |
+| 4 | The hero is black, with the lockup, the tagline and the scoped sentence | Yes |
 | 5 | The tagline on the landing page | Yes, always directly above "as little processing as the camera allows" |
 | 6 | Landing page statements are taken word for word from `description.txt` | Yes |
 | 7 | Body font: self-hosted Inter, or the reader's system font | Inter, self-hosted |

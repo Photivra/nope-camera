@@ -1,6 +1,6 @@
 {
   "about": "Site-only sentences of the accessibility page (docs/design/nope-site.md, 7.1). \"claims\" as in home.json. The status table comes from store/accessibility-status.json. Each statement under appStatements must be a string of the app's Accessibility screen (source) or be backed by the quoted evidence in its source file; held lists the screen's statements kept off the page, with the reason, until the reason no longer holds. lastUpdated is checked against the last change to this file and to the status file.",
-  "lastUpdated": "2026-12-05",
+  "lastUpdated": "2026-12-08",
   "title": {"md": "Accessibility · Photivra Nope Camera", "claims": ["none"]},
   "description": {"md": "What Photivra Nope Camera has for VoiceOver, Voice Control, Switch Control, a keyboard and large text, what has been checked, and how to report a problem.", "claims": ["none"]},
   "text": {
@@ -19,7 +19,7 @@
     "reportEmail": {"md": "Write to [hello@photivra.com](mailto:hello@photivra.com). Your message and your email address are forwarded to us by Cloudflare Email Routing and stored by our email provider. We use them only to answer you, and delete messages after 1 year, or sooner if you ask.", "claims": ["none"]},
     "reportInclude": {"md": "It helps to say which assistive technology or setting you use, your device and its iOS or iPadOS version, and the screen where the problem is.", "claims": ["none"]},
     "siteHeading": {"md": "This site", "claims": ["none"]},
-    "site": {"md": "These pages are built to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA. They use no JavaScript and no motion, follow your light or dark setting and your text size, and can be read at 320 pixels wide and at 400% zoom without scrolling sideways. Every page is run through an automated accessibility check before it is published. That is a target and a check, not a statement of conformance: if a page doesn’t work for you, report it in the same way.", "claims": ["none"]}
+    "site": {"md": "These pages are built to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA. They use no JavaScript and no motion, use one dark theme with high contrast, follow your text size, and can be read at 320 pixels wide and at 400% zoom without scrolling sideways. Every page is run through an automated accessibility check before it is published. That is a target and a check, not a statement of conformance: if a page doesn’t work for you, report it in the same way.", "claims": ["none"]}
   },
   "appStatements": [
     {

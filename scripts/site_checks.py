@@ -444,7 +444,8 @@ class Checks:
 
         css = (ROOT / "site/styles/site.css").read_text()
         theme = re.search(r"@theme \{(.*?)\n\}", css, re.S).group(1)
-        dark = re.search(r"@media \(prefers-color-scheme: dark\) \{(.*?)\n\}", css, re.S).group(1)
+        if "prefers-color-scheme" in css:
+            self.fail("truth", "site/styles/site.css: the site has one theme, dark; no prefers-color-scheme rule (1.1.0)")
 
         def value(block, name):
             match = re.search(rf"--{name}:\s*([^;]+);", block)
@@ -454,8 +455,8 @@ class Checks:
             ("mark", value(theme, "color-mark"), token("mark")),
             ("period", value(theme, "color-period"), token("markPeriod")),
             ("band", value(theme, "color-band"), token("launchBackground")),
-            ("dark ground", value(dark, "color-ground"), token("launchBackground")),
-            ("dark muted", value(dark, "color-muted"), token("labelSecondary")),
+            ("ground", value(theme, "color-ground"), token("launchBackground")),
+            ("muted", value(theme, "color-muted"), token("labelSecondary")),
             ("radius small", (value(theme, "radius-small") or "").removesuffix("PX"), radius("small")),
             ("radius large", (value(theme, "radius-large") or "").removesuffix("PX"), radius("large")),
         ]

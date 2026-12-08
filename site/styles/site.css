@@ -6,16 +6,16 @@
 @source "../../scripts/build-site.py";
 @source "../../scripts/site_manual.py";
 
-/* Tokens (section 8.2). Light values here; dark values below. scripts/check-site.sh compares
-   mark, period, band, the dark ground and muted, and the two radii with docs/design/tokens.md. */
+/* Tokens (section 8.2). One theme, dark, whatever the reader's setting (1.1.0). scripts/check-site.sh
+   compares mark, period, band, ground, muted and the two radii with docs/design/tokens.md. */
 @theme {
   --color-*: initial;
-  --color-ground: #FFFFFF;
-  --color-surface: #F2F2F7;
-  --color-ink: #1C1C1E;
-  --color-muted: #5F5F64;
-  --color-rule: #D1D1D6;
-  --color-focus: #1C1C1E;
+  --color-ground: #000000;
+  --color-surface: #1C1C1E;
+  --color-ink: #F2F2F7;
+  --color-muted: #AEAEB2;
+  --color-rule: #3A3A3C;
+  --color-focus: #40C8E0;
   --color-mark: #EDEDEE;
   --color-period: #40C8E0;
   --color-band: #000000;
@@ -49,17 +49,6 @@
   --text-nav--line-height: 1.25;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-ground: #000000;
-    --color-surface: #1C1C1E;
-    --color-ink: #F2F2F7;
-    --color-muted: #AEAEB2;
-    --color-rule: #3A3A3C;
-    --color-focus: #40C8E0;
-  }
-}
-
 @font-face {
   font-family: "Inter";
   font-style: normal;
@@ -88,7 +77,7 @@
 
 @layer base {
   :root {
-    color-scheme: light dark;
+    color-scheme: dark;
   }
   html {
     -webkit-text-size-adjust: 100%;
@@ -106,14 +95,8 @@
   :focus-visible {
     @apply outline-3 outline-offset-3 outline-focus rounded-[0.25rem];
   }
-  /* The hero is black in both themes (section 8.1): inside it the dark values apply. */
+  /* The hero is black (section 8.1), as is the rest of the site. */
   .band {
-    --color-ground: #000000;
-    --color-surface: #1C1C1E;
-    --color-ink: #F2F2F7;
-    --color-muted: #AEAEB2;
-    --color-rule: #3A3A3C;
-    --color-focus: #40C8E0;
     @apply bg-band text-ink;
   }
   /* The wordmark is an image sized as text of the smaller of 8.5rem and 26% of the window

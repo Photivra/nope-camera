@@ -1,7 +1,8 @@
 // A real page load and the automated accessibility check (docs/design/nope-site.md, 14.3), in
 // headless Chrome against the built site on 127.0.0.1. Fails on: any request to another host, a
 // cookie, storage written, a console error or a CSP violation, sideways scrolling, and any axe-core
-// violation at WCAG 2.2 A or AA, for every page in the light and dark themes and at 320 px wide.
+// violation at WCAG 2.2 A or AA, for every page at 1280 and 320 px wide, and a page ground that isn't
+// black: the site has one theme, dark, so it is checked with the reader's setting at light (1.1.0).
 // The pages are every index.html of the build, so each help page is checked as it is added.
 //   node site/checks/browser-checks.mjs _site
 import { readFileSync } from "node:fs";
@@ -21,10 +22,8 @@ if (!executablePath) { console.error("browser checks: no Chrome found (set CHROM
 const browser = await puppeteer.launch({ executablePath, headless: true, args: ["--no-first-run"] });
 const failures = [];
 const views = [
-  { name: "light, 1280 px", scheme: "light", width: 1280, height: 900 },
-  { name: "dark, 1280 px", scheme: "dark", width: 1280, height: 900 },
-  { name: "light, 320 px", scheme: "light", width: 320, height: 640 },
-  { name: "dark, 320 px", scheme: "dark", width: 320, height: 640 },
+  { name: "1280 px, setting light", scheme: "light", width: 1280, height: 900 },
+  { name: "320 px, setting light", scheme: "light", width: 320, height: 640 },
 ];
 
 for (const address of pages) {
@@ -51,7 +50,9 @@ for (const address of pages) {
       local: localStorage.length, session: sessionStorage.length, cookie: document.cookie,
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       scripts: [...document.scripts].filter((s) => s.type !== "application/ld+json").length,
+      ground: getComputedStyle(document.body).backgroundColor,
     }));
+    if (state.ground !== "rgb(0, 0, 0)") failures.push(`${where}: the page ground is ${state.ground}, not the dark theme's black`);
     const cookies = await page.cookies();
     if (cookies.length || state.cookie) failures.push(`${where}: a cookie was set`);
     if (state.local || state.session) failures.push(`${where}: storage was written`);
