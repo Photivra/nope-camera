@@ -929,8 +929,12 @@ other finding fails the test:
     sheet's edge cuts, as beside a popover and beside Bracket Settings; and "Text clipped" on the
     bar's inline title, whose whole text the topic's first row (`help.title`) holds and both
     devices check. A contrast finding on a topic row that reaches past the bottom of the topic's
-    list is set aside and logged: the sheet's edge cuts that row, and the audit measures it
-    against the dimmed screen below the edge; the same topic is audited whole on iPhone. A
+    list is set aside and logged only until that row is scrolled into view and audited again:
+    the sheet's edge cuts that row, and the audit measures it against the dimmed screen below
+    the edge. The row is found by its label and frame; a row set aside twice, or a topic still
+    cutting rows after six scrolls, fails. In Night Mode on iPad (`openHelpTopic(inNightMode:)`)
+    the contrast check is left out and the red title is measured from the screenshot at 4.5:1
+    or more, as `testWarningTopicInNightModeIsAllRed` does. A
     "Text clipped" finding on the title row, and every other finding on an element, contrast
     included, still fail;
   - on the Photo Format sheet after it was scrolled, every "Text clipped" finding: the audit
@@ -1817,7 +1821,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Help › The camera asks for access | opened from Camera Access Is Off's Learn more | default | left to right | light | iPad | all but Dynamic Type (test choice); text of the screen below cut by the sheet's edge set aside | `NopeAppUITests/testCameraAccessScreensLearnMore` |
 | Help › What a warning means | opened from the Storage Low warning's Learn more | default | left to right | dark | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testWarningExplanationLearnMore` |
 | Help › What a warning means | opened from the Storage Low warning's Learn more | default | left to right | dark | iPad | all but Dynamic Type (test choice); text of the screen below cut by the sheet's edge set aside | `NopeAppUITests/testWarningExplanationLearnMore` |
-| Help › What a warning means | opened from the Storage Low warning's Learn more | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (test choice) | `NopeAppUITests/testWarningTopicInNightModeIsAllRed` |
+| Help › What a warning means | opened from the Storage Low warning's Learn more | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (iPad; the red title is measured at 4.5:1 instead) | `NopeAppUITests/testWarningTopicInNightModeIsAllRed` |
 | Help › What's in This Photo | opened from the Every Tag page's Help button | default | left to right | dark | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testEveryTagHelpOpensItsTopic` |
 | Help › What's in This Photo | opened from the Every Tag page's Help button | default | left to right | dark | iPad | all but Dynamic Type (test choice); text of the screen below cut by the sheet's edge set aside | `NopeAppUITests/testEveryTagHelpOpensItsTopic` |
 | Help › When a lens says Processed | feature the device lacks (no camera access, no lenses) | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpTopicOfAFeatureTheDeviceLacks` |
@@ -2136,7 +2140,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings | searched for "gps" | largest | left to right | Night Mode | iPhone | all | `NopeAppUITests/testNightSearchAtLargestTextSize` |
 | Settings | searched for "manual", camera pointer | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testSettingsSearchPointsToCamera` |
 | Settings | searched for "manual", camera pointer | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testSettingsSearchPointsToCamera` |
-| Settings | searched for "night", Lock Screen copy notice above the results | default | left to right | light | both | all but contrast, Dynamic Type (test choice) | `NopeAppUITests/testLockScreenCopyNoticeStaysWhenSettingsIsOpenedAgainAndAboveSearch` |
+| Settings | searched for "night", Lock Screen copy notice above the results | default | left to right | light | both | all but Dynamic Type (test choice) | `NopeAppUITests/testLockScreenCopyNoticeStaysWhenSettingsIsOpenedAgainAndAboveSearch` |
 | Settings | searched for "rename" | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testSettingsSearchFindsWhenSharingAndNeutralFileNames` |
 | Settings | searched for "rename" | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsSearchFindsWhenSharingAndNeutralFileNames` |
 | Settings | searched for "Shutter Sound" (after "sound", "silent", "mute") | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testSettingsSearchFindsShutterSoundAndItsHonestyEntry` |

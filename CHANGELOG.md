@@ -4,11 +4,13 @@ All notable changes to this project are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [semantic versioning](https://semver.org).
 
+## [Unreleased]
+
 ## [1.1.0] - 2026-12-07
 
 ### Added
 - Shutter Sound is a new setting in Settings › Camera, and it is off for everyone, including people who update: Photivra Nope Camera now asks iOS to take each photo silently, and iOS still plays the sound where it is required. Turn Shutter Sound on to hear iOS's shutter sound for each photo. Where iOS always plays the sound, the row shows Always On and says why; the Accessibility page has a row that opens it, and the Honesty screen has the entry The Shutter Sound. Presets don't store it, and Factory Defaults turns it off. Whether "off" is silent on a device is device check 1 (issue #128).
-- The picture is covered in the app switcher while the app is not active: the camera, the Last Photo viewer, Photo Details and Compare are covered in black with the launch mark until the app is active again. What the system's snapshot holds on a device is device check 17 (issue #136).
+- The picture is covered in the app switcher while the app is not active: the camera, the Last Photo viewer, Photo Details and Compare are covered in black with the launch mark until the app is active again. The system share sheet closes, and the share ends, when the app stops being active. What the system's snapshot holds on a device is device check 17 (issue #136).
 - The shutter is ready for the next photo while the last one saves: up to two photos can wait to be saved at sizes up to 12 MP, one above, and one after the system reports low memory. Photos are saved one at a time in the order taken, each says "Saved" only after its own save, and a failure of several is reported once ("2 of 3 photos were not saved: …"). Brackets, bursts, series, the self-timer, Siri, Shortcuts and the Apple Watch wait until every save is done. Tested with the simulated camera; memory with photos waiting is not measured on a device yet (device check 12; issue #129, step 3).
 - The level also shows when you point straight up: the two-axis level, with its tap on iPhone and the VoiceOver words "Pointing straight up, level". Not checked on a device yet (device check 21; issue #152).
 - Every RAW (DNG) file holds a small preview, when one can be made, so file browsers can show a thumbnail: a JPEG of at most 1024 pixels on the long side that the app makes from the file's own RAW data. The RAW data is unchanged, a signature covers the preview, and a file whose preview fails the read-back is saved without it. Photo Details shows "Preview for file browsers" under the RAW file. What Finder, Files and Photos do with it is device check 19, a release gate for the preview (issue #131).
@@ -45,7 +47,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The drive words are 8 points apart, a row that scrolls fades toward the words it hides, and a long manual value is never cut (issue #169).
 - Each Burst speed choice has its explanation as its VoiceOver hint. The hint is set but not verified with VoiceOver on a device (device check 25), where iOS 27 may read the explanation twice (issue #151).
 - The Welcome screen and the store description say photos can be cryptographically signed (issue #139).
-- Siri and Shortcuts say when a self-timer finished but the photo couldn't be taken, and stop waiting for a photo after a limit instead of without one. The limits are provisional, and not checked on a device yet (device check 24; issue #149).
+- Siri and Shortcuts say when a self-timer finished but the photo couldn't be taken, and stop waiting for a photo after a limit instead of without one: each wait has its own limit, and a request waits 20 seconds at most in all. A photo asked for from the Apple Watch has no 20-second limit in all; each of its waits keeps its own. The limits are provisional, and not checked on a device yet (device check 24; issue #149).
 - The Apple Watch app asks the phone again after 1, 2 and 4 seconds, then every 5 seconds, while it is active, and shows Connecting until then; only a phone the system reports out of reach shows "Can't reach your phone". The time to connect is not measured on a device yet (device check 29; issue #170).
 - The Apple Watch app shows one status at a time: a status line, one main button with its instruction, and a bar with Delay and the last result, which opens a sheet with the details. Not checked on a watch yet (device check 29; issue #171).
 - Fewer files are left behind: the app's temporary files are in two folders of its own, which the app and the Lock Screen camera empty at each launch (with any file 1.0.0 staged), and `scripts/check-security.sh` gains rules for intent parameters, search and Handoff, scene state, the pasteboard and drag sources, log values, crash messages, on-screen error text and mail links. What is left behind on a device is not checked yet (device check 16; issue #135).
@@ -67,6 +69,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 - The camera behind a sheet no longer moves when the keyboard opens in the sheet, for example for a preset's name or a search. It moved up, and its picture showed above the sheet.
+- A Help topic opened from a camera sheet's "?" or Learn More no longer says the device lacks a feature it has, for example Astro.
+- The Apple Watch's shutter is enabled again when the phone reports the camera unavailable without a result and then ready.
+- The not-saved mark on a photo without a preview uses the theme's warning colors, so it keeps its contrast in every theme.
+- In Night Mode, the selected Appearance theme's outline is red, and the check mark's text stops growing at the largest standard text size.
+- A setting named in a Help topic shown in a sheet where Settings can't be opened is plain text instead of a link.
+- Settings search finds About by version, build, commit, source code, open source, copyright and credits, and gives Astro's place as "On the camera, in Interval Shooting above the shutter".
 - A hardware button released after the app canceled its hold (for example after leaving the app) no longer takes a photo. Unit-tested; not checked with a hardware button on a device yet (device check 24; issue #154).
 - The Last Photo viewer: a swipe down to close now keeps the photo under the finger and closes on release once the finger has moved a third of the viewer's height. In 1.0.0 the swipe was measured in the moving pager, so the photo followed at about half the finger's speed and a swipe could fall short; this was seen on iPad (`PhotoViewer.swift`, `dismissDrag` now uses the global coordinate space).
 

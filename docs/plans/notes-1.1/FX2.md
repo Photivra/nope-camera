@@ -56,12 +56,22 @@ What's New list already leaves the line out.
 - `manual/gates.json`: `headphone-remote` removed (not in 1.1); `accessibility-pass` shipped
   after the Simulator pass in `docs/TESTING.md` (owner, 2026-12-07).
 
+## FX1's hand-offs, carried in
+
+From `notes-1.1/FX1.md` on `n110-FX1` (8c8a4c92): the CHANGELOG lists FX1's items 1 and 4 to 8
+as fixes, the share sheet closing in the privacy cover entry and the watch's wait without the
+20-second ceiling in the Siri limits entry; `docs/PRIVACY.md` says the share sheet closes;
+`docs/TESTING.md` has the audit rows' contrast changes and the Help topic rule (a cut row is
+set aside only until it is scrolled into view; the Night Mode title measured on iPad);
+`notes-1.1/CAP.md` and `notes-1.1/P.md` say what FX1 superseded. `AGENTS.md` already says
+"a fluent speaker" on this branch. These lines describe FX1's code, so they hold once both
+branches are merged.
+
 ## For FX1 or the integrator
 
-- "fluent human" is in 141 translator comments and doc comments under `Sources/` and `App/`
-  (for example `AboutScreen.swift`'s footers and `Sources/NopeUI/NopeUI.docc/NopeUI.md`, line
-  13), and so in `docs/api/NopeUI.md`. Change it to "fluent speaker" there and regenerate
-  `docs/api/` (`scripts/check-docs.sh`).
+- After the merge, regenerate `docs/api/` once more if `scripts/check-docs.sh` reports a
+  difference (FX1 regenerated it on its own branch).
+
 - `App/NopeAppUITests/ManualShotsUITests.swift` still has the 37 picture tests of the removed
   iPhone pictures, and `ManualShotsWatchUITests.swift` the 5 watch ones, with their lines in
   `scripts/ui-test-shards.txt`. They take pictures no topic uses: delete them, or keep them and
