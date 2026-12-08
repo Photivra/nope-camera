@@ -355,7 +355,9 @@ struct SaveQueueTests {
     }
 
     @Test func aFailureInTheMiddleIsReportedOnceForThePhotosWaiting() async {
-        let library = QueueLibrary(holding: [1], failing: [1])
+        // The second save is held too, so it can't finish (and the held failure be reported)
+        // before the checks of the held state below, however the tasks are scheduled.
+        let library = QueueLibrary(holding: [1, 2], failing: [1])
         let camera = await makeModel(library: library)
         let model = camera.model
         let first = await press(model, until: 1)
@@ -365,6 +367,7 @@ struct SaveQueueTests {
         await waitOrFail("the failure is held") { model.saveQueue.holdsFailure }
         #expect(!model.canPressShutter)
         #expect(model.captureStatus == .saving)
+        await library.release(2)
         await first.value
         await second.value
         #expect(model.captureStatus == .failed(.saveFailed))
