@@ -150,6 +150,9 @@ struct NopeApp: App {
             case .none where ProcessInfo.processInfo.arguments.contains("-NopeButtonGallery"):
                 // UI tests only: every custom button type and state (`-NopeButtonGallery`).
                 NopeButtonGallery(isNightMode: UserDefaults.standard.bool(forKey: "NopeButtonGallery.night"))
+            case .none where NoticeGallery.isRequested:
+                // UI tests only: every notice form (`-NopeNoticeGallery`, issue #221).
+                NoticeGallery()
             case .none:
                 cameraScreen
             }

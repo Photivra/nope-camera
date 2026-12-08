@@ -50,6 +50,30 @@ enum NopeSpace {
     static var all: [(name: String, value: CGFloat)] {
         [("xxs", xxs), ("xs", xs), ("s", s), ("m", m), ("l", l), ("xl", xl), ("xxl", xxl)]
     }
+
+    /// 4 points: between a Settings row's title line, its value when stacked, its explanation
+    /// and its notes (issue #220; docs/design/release-1.1-final.md, section 4).
+    static let rowLines: CGFloat = 4
+
+    /// 16 points: the least space between a Settings row's title and its value on one line
+    /// (issue #220; release-1.1-final.md, section 4).
+    static let rowTitleToValue: CGFloat = 16
+
+    /// 64 points: the space the iPad Settings panel leaves on each side of the window at the
+    /// accessibility text sizes (issue #220; release-1.1-final.md, section 4).
+    static let panelMargin: CGFloat = 64
+
+    /// 2 points: between the two lines of a lens item that reads "1×" over "No RAW", and of the
+    /// pinch label (issue #219; release-1.1-final.md, section 2). Off the 4-point grid on
+    /// purpose: a 36-point item holds a 15-point and a 13-point line with 3 points above and
+    /// below.
+    static let lensLines: CGFloat = 2
+
+    /// The spacings named for one use, each equal to or derived from the scale, that aren't rows
+    /// of the scale's table in docs/design/tokens.md: they are listed under the table there.
+    static var additional: [(name: String, value: CGFloat)] {
+        [("rowLines", rowLines), ("rowTitleToValue", rowTitleToValue), ("panelMargin", panelMargin), ("lensLines", lensLines)]
+    }
 }
 
 /// The corner radii, in points: two radii and the capsule (docs/design/tokens.md, "Radii").
@@ -67,6 +91,16 @@ enum NopeRadius {
     /// Every radius token with its name in docs/design/tokens.md, for the tests and the gallery.
     static var all: [(name: String, value: CGFloat)] {
         [("small", small), ("large", large)]
+    }
+
+    /// 10 points, continuous: the corners of a lens item with two lines, "1×" over "No RAW", so
+    /// the second line isn't inside a capsule's curve (issue #219; release-1.1-final.md, section 2).
+    static let lensItemTwoLine: CGFloat = 10
+
+    /// The radii named for one use that aren't rows of the table in docs/design/tokens.md: they
+    /// are listed under the table there.
+    static var additional: [(name: String, value: CGFloat)] {
+        [("lensItemTwoLine", lensItemTwoLine)]
     }
 }
 
@@ -183,12 +217,26 @@ enum NopeSize {
     static let focusOutline: CGFloat = 2
 
     /// 1.5 points: the amber outline of a warning chip and the failure banner
-    /// (docs/design/design-system.html). Not in tokens.md.
+    /// (docs/design/design-system.html), and the severity outline of every notice that has one
+    /// (``NoticeSeverity``; docs/design/NOTICES.md). Not in tokens.md.
     static let warningOutline: CGFloat = 1.5
 
+    /// 1.5 points: the outline of a guide drawn on the picture by a sheet, such as the Light
+    /// Meter's metered area (`LightMeterSheet`). It was named `quietOutline` while the quiet icon
+    /// button also used it (docs/design/release-1.1-final.md, the 2026-12-08 corrections to 2C).
+    static let guideOutline: CGFloat = 1.5
+
     /// 1.5 points: the ring of a quiet icon button, Show Controls in clean view
-    /// (``NopeControlProminence/quiet``; release-1.1.md, 1.2).
+    /// (``NopeControlProminence/quiet``; release-1.1.md, 1.2). Its last users move off it in
+    /// 1.1.0's final build: the eye button becomes filled (issue #231) and the Light Meter's
+    /// outline takes ``guideOutline``. It is deleted when both changes are merged; tokens.md
+    /// lists it under the table until then.
     static let quietOutline: CGFloat = 1.5
+
+    /// 480 points: the widest a notice's note line gets where it sits on the picture or a dark
+    /// screen, on its backing (``NoticeLine``; docs/design/release-1.1-final.md, 3.3, form 6).
+    /// The same width as ``pictureStackMaxWidth``. Not in tokens.md's table.
+    static let noticeLineMaxWidth: CGFloat = 480
 
     /// 16 points: how far a scrolling row's edge fade reaches into the row (``EdgeFadeRule``;
     /// release-1.1.md, 25.2).
@@ -206,7 +254,7 @@ enum NopeSize {
             ("statusRow", statusRow), ("lensRow", lensRow), ("driveRow", driveRow),
             ("shutterRowMin", shutterRowMin), ("column", column), ("scrollingPicture", scrollingPicture),
             ("panelMaxWidth", panelMaxWidth), ("focusSquare", focusSquare), ("startMark", startMark),
-            ("quietOutline", quietOutline), ("edgeFade", edgeFade),
+            ("guideOutline", guideOutline), ("edgeFade", edgeFade),
         ]
     }
 
@@ -218,6 +266,7 @@ enum NopeSize {
             ("capsuleLarge", capsuleLarge), ("lensItemMinWidth", lensItemMinWidth),
             ("scrollingRowButton", scrollingRowButton), ("pictureStackMaxWidth", pictureStackMaxWidth),
             ("outline", outline), ("warningOutline", warningOutline), ("focusOutline", focusOutline),
+            ("quietOutline", quietOutline), ("noticeLineMaxWidth", noticeLineMaxWidth),
         ]
     }
 }
@@ -244,6 +293,11 @@ enum NopeFont {
 
     /// Caption 2, bold (11 points): the A or M on a readout.
     static var readoutMode: Font { .caption2.weight(.bold) }
+
+    /// Caption, medium, monospaced digits (12 points): the values of the manual readouts, so
+    /// "1/111" and "1/888" are the same width and a tile can be measured with its setting's
+    /// widest value (issue #229; docs/design/release-1.1-final.md, 2A).
+    static var readoutValue: Font { .caption.weight(.medium).monospacedDigit() }
 
     /// Body, semibold, monospaced digits (17 points): dial values.
     static var dialValue: Font { .body.weight(.semibold).monospacedDigit() }
@@ -277,7 +331,7 @@ enum NopeFont {
     static var all: [(name: String, font: Font)] {
         [
             ("status", status), ("pill", pill), ("tileName", tileName), ("tileValue", tileValue),
-            ("readoutMode", readoutMode), ("dialValue", dialValue), ("lens", lens), ("q", q),
+            ("readoutMode", readoutMode), ("readoutValue", readoutValue), ("dialValue", dialValue), ("lens", lens), ("q", q),
             ("countdown", countdown),
         ]
     }
@@ -378,7 +432,8 @@ enum NopeColor {
 
     /// Themed. A 46% gray (`#767676`, 4.62:1 on black): the ring and the symbol of a quiet icon
     /// button, Show Controls in clean view (``NopeControlProminence/quiet``; release-1.1.md,
-    /// 1.2). It is the darkest common gray that keeps 4.5:1 on black, so a screenshot still
+    /// 1.2). Issue #231 replaces the quiet prominence with a filled one; this token is deleted
+    /// when that change is merged, and tokens.md lists it under the table until then. It is the darkest common gray that keeps 4.5:1 on black, so a screenshot still
     /// measures above the 3:1 a symbol needs (WCAG 2.2, 1.4.11) after anti-aliasing. In another
     /// theme, the theme's secondary text, which the palette holds at 4.5:1 or more on its
     /// background.
@@ -701,11 +756,8 @@ enum NopeColor {
 
     /// Black: the covers that hide photos while the app isn't in front (the viewer and Compare),
     /// the same in every theme, like the launch screen, so the app switcher shows what a start
-    /// shows. Their words are ``privacyCoverLabel``. Not in tokens.md.
+    /// shows. Not in tokens.md.
     static var privacyCover: Color { .black }
-
-    /// White: the words on ``privacyCover``. Not in tokens.md.
-    static var privacyCoverLabel: Color { .white }
 
     /// Black at 1% opacity: a nearly clear area that still takes taps, such as the series screen's
     /// tap area. Not a color that is seen. Not in tokens.md.
@@ -735,7 +787,7 @@ enum NopeColor {
             ("launchBackground", launchBackground), ("mark", mark), ("markPeriod", markPeriod),
             ("background", background), ("panel", panel), ("primaryActionFill", primaryActionFill),
             ("primaryActionLabel", primaryActionLabel), ("labelSecondaryLight", labelSecondaryLight),
-            ("quietControl", quietControl), ("disabledLabel", disabledLabel),
+            ("disabledLabel", disabledLabel),
             ("disabledLabelHighContrast", disabledLabelHighContrast), ("disabledFill", disabledFill),
         ]
     }
@@ -749,7 +801,7 @@ enum NopeColor {
             ("nightInkDark", nightInkDark), ("nightTrackUnderMultiply", nightTrackUnderMultiply),
             ("unmultiplied", unmultiplied), ("pictureGuide", pictureGuide), ("pictureGuideEdge", pictureGuideEdge),
             ("pictureEmpty", pictureEmpty), ("viewfinderPlaceholder", viewfinderPlaceholder),
-            ("privacyCover", privacyCover), ("privacyCoverLabel", privacyCoverLabel), ("hitArea", hitArea),
+            ("privacyCover", privacyCover), ("hitArea", hitArea), ("quietControl", quietControl),
             ("warningFill", warningFill), ("stopFill", stopFill), ("markInk", markInk),
             ("nightDisabledLabelUnderMultiply", nightDisabledLabelUnderMultiply),
             ("nightDisabledFillUnderMultiply", nightDisabledFillUnderMultiply),

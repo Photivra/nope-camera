@@ -47,15 +47,29 @@ enum CameraStyle {
 ///
 /// A place that drew `.foregroundStyle(CameraStyle.warning)` on a symbol draws `.warningMark()`
 /// instead: one line each.
+///
+/// **Three severities (issue #221; docs/design/release-1.1-final.md, 3.2; decision 92).** The
+/// same rules draw each ``NoticeSeverity``'s mark: a warning as above; a failure in
+/// ``NopeColor/destructive`` with Standard and on a square of ``NopeColor/stopFill`` in another
+/// theme; information in the text color in every theme, with no square, because nothing went
+/// wrong and the text color already holds its contrast on the theme's background. With Increase
+/// Contrast a square gets a 1-point outline in ``NopeColor/label``. In night mode all three are
+/// the night red and their shapes tell them apart. Notices draw their marks with ``NoticeMark``.
 struct WarningMark: ViewModifier {
     /// Whether the symbol is a warning; `false` draws it in `otherwise`.
     let isWarning: Bool
 
-    /// The symbol's style when it isn't a warning.
+    /// The symbol's style when it isn't a warning, and an information mark's style.
     let otherwise: AnyShapeStyle?
+
+    /// The severity whose mark this is: ``NoticeSeverity/warning`` for every warning symbol.
+    let severity: NoticeSeverity
 
     /// Whether the symbol is inside a shape filled as a warning.
     @Environment(\.isInWarningFill) private var isInWarningFill
+
+    /// Whether Increase Contrast is on, for the square's outline.
+    @Environment(\.colorSchemeContrast) private var contrast
 
     /// The corner of the square behind the symbol: 4 pt (13.11).
     static let squareCorner: CGFloat = 4
@@ -64,27 +78,36 @@ struct WarningMark: ViewModifier {
     ///
     /// - Parameters:
     ///   - isWarning: Whether the symbol is a warning.
-    ///   - otherwise: The symbol's style when it isn't one.
-    init(isWarning: Bool = true, otherwise: AnyShapeStyle? = nil) {
+    ///   - otherwise: The symbol's style when it isn't one, and an information mark's style.
+    ///     `nil` keeps the inherited foreground style.
+    ///   - severity: The severity whose mark this is. Defaults to a warning.
+    init(isWarning: Bool = true, otherwise: AnyShapeStyle? = nil, severity: NoticeSeverity = .warning) {
         self.isWarning = isWarning
         self.otherwise = otherwise
+        self.severity = severity
     }
 
-    /// The symbol in the warning's look for the theme drawn now.
+    /// The symbol in its severity's look for the theme drawn now.
     ///
     /// - Parameter content: The symbol.
     func body(content: Content) -> some View {
-        if !isWarning {
+        if !isWarning || severity.markFill == nil {
             content.foregroundStyle(otherwise ?? AnyShapeStyle(.foreground))
         } else if isInWarningFill {
             content.foregroundStyle(NopeColor.markInk)
         } else if NopeColor.isStandardTheme {
-            content.foregroundStyle(CameraStyle.warning)
+            content.foregroundStyle(CameraColor(severity.color))
         } else {
+            let square = RoundedRectangle(cornerRadius: Self.squareCorner)
             content
                 .foregroundStyle(NopeColor.markInk)
                 .padding(NopeSpace.xxs)
-                .background(NopeColor.warningFill, in: RoundedRectangle(cornerRadius: Self.squareCorner))
+                .background(severity.markFill ?? NopeColor.warningFill, in: square)
+                .overlay {
+                    if contrast == .increased {
+                        square.strokeBorder(NopeColor.label, lineWidth: NopeSize.outline)
+                    }
+                }
         }
     }
 }
