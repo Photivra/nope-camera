@@ -3754,6 +3754,17 @@ case besideLenses
 
 The Manual Controls button, beside the lenses.
 
+## `CameraPointer/Place/inIntervalShooting`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+case inIntervalShooting
+```
+
+Interval Shooting's sheet, opened from the drive strip above the shutter: Astro's
+switch, since Astro left the drive strip (issue #214).
+
 ## `CameraPointer/Place/inQ`
 
 internal, declared in `Sources/NopeUI/SettingsSearch.swift`
@@ -12578,7 +12589,7 @@ and what no app can remove.
 Every statement uses the wording of `docs/research/privacy-claims.md` and is backed by the
 source cited there (the claim number is in each string's translator comment). Apple setting
 names appear on this screen only, to help people find each setting. The screen states
-settings by name and doesn't open them. All wording is in `Honesty.xcstrings` and needs a fluent human review in every
+settings by name and doesn't open them. All wording is in `Honesty.xcstrings` and needs a fluent speaker review in every
 language before release. VoiceOver reads it top to bottom, one statement at a time.
 
 ## `HonestyScreen/body`
@@ -16851,19 +16862,23 @@ internal, declared in `Sources/NopeUI/ManualTopicView.swift`
 
 A sentence of a topic: its spans, with interface names in the semibold weight and links
 underlined in the text color. A link is in VoiceOver's Links rotor and is also a custom
-action named by its words.
+action named by its words. Where Settings can't be opened from here (a topic shown in a sheet
+of its own, ``HelpTopicReader``), a link to a setting is drawn as plain words, with no action,
+as it would lead nowhere.
 
-## `ManualSentence/attributed(_:)`
+## `ManualSentence/attributed(_:linksSettings:)`
 
 internal, declared in `Sources/NopeUI/ManualTopicView.swift`
 
 ```swift
-@MainActor static func attributed(_ spans: [Manual.Span]) -> AttributedString
+@MainActor static func attributed(_ spans: [Manual.Span], linksSettings: Bool = true) -> AttributedString
 ```
 
 The sentence as attributed text.
 
-- Parameter spans: The spans.
+- Parameters:
+  - spans: The spans.
+  - linksSettings: Whether a link to a setting is drawn as a link; plain words otherwise.
 - Returns: The text.
 
 ## `ManualSentence/body`
@@ -16890,6 +16905,22 @@ Creates the view.
   - spans: The sentence.
   - open: Follows a link.
   - spokenPrefix: What VoiceOver reads before the words, or `nil`.
+
+## `ManualSentence/link(of:linksSettings:)`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor static func link(of span: Manual.Span, linksSettings: Bool) -> ManualLink?
+```
+
+The link a span is drawn with: its link, except a setting's where Settings can't be
+opened.
+
+- Parameters:
+  - span: The span.
+  - linksSettings: Whether a setting can be opened from here.
+- Returns: The link, or `nil` for plain words.
 
 ## `ManualSentence/open`
 
@@ -33168,6 +33199,26 @@ struct Availability
 
 What this device and this camera screen offer, which decides which entries exist.
 
+## `SettingsSearch/Availability/device(_:presets:offersLiveActivity:offersKeepScreenOn:offersAssistantAccessPage:)`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor static func device(_ camera: CameraModel?, presets: SettingsPresets?, offersLiveActivity: Bool, offersKeepScreenOn: Bool = true, offersAssistantAccessPage: Bool = true) -> SettingsSearch.Availability
+```
+
+What this device offers, from the camera's capabilities, as Settings computes it: the
+availability Help is drawn with outside Settings (``ManualReader`` and the topics the
+camera's sheets open), so a topic says the device lacks its feature only when it does.
+
+- Parameters:
+  - camera: The camera, for this device's capabilities, or `nil`.
+  - presets: The saved presets, or `nil` where there are none (the Lock Screen camera).
+  - offersLiveActivity: Whether the Live Activity switch is offered.
+  - offersKeepScreenOn: Whether Keep Screen On is offered.
+  - offersAssistantAccessPage: Whether the Assistant Access page can be opened.
+- Returns: The availability, without the Help row.
+
 ## `SettingsSearch/Availability/has(_:)`
 
 internal, declared in `Sources/NopeUI/ManualHomeView.swift`
@@ -34914,7 +34965,9 @@ The sheet is the system's. The actions removed from it are decision 38 of docs/p
 (``excludedActivityTypes``): Copy, because the app has no clipboard action; Save Image, which
 would save a second copy to Photos; Assign to Contact; and Print. The sheet isn't red in Night
 Mode, like the system keyboard. When it closes, finished or canceled, ``ShareSheetAnchor/close``
-runs: the app doesn't know what the receiving app did (7.7).
+runs: the app doesn't know what the receiving app did (7.7). The share also ends, and the sheet
+goes, when the scene stops being active (``ShareButton``), so the privacy cover shows in the app
+switcher's snapshot instead of the sheet.
 
 Debug hook (docs/plans/1.1.0.md, 3.9): in a Debug build the sheet holds one hidden element,
 `share.sheet.record`, whose label lists the file names and the removed actions, so a UI test

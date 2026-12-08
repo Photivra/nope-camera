@@ -158,13 +158,45 @@ struct ShortcutLimitTests {
         // The watch's photo takes the bracket on in the app (BRACKETING.md, 6).
         await model.send(.manual(.setBracket(.standard)))
         #expect(
-            await inbox.submit(.takePhoto(PhotoShortcut(appliesBracketInApp: true))) == .savedSeveral(count: 3, allSigned: false))
+            await inbox.submit(.takePhoto(PhotoShortcut(appliesBracketInApp: true, waitsForTheResult: true)))
+                == .savedSeveral(count: 3, allSigned: false))
         #expect(await backend.brackets.count == 1)
-        // Three photos of up to 1 s each, with 5 s each to save, and the margin once: 28 s,
-        // capped by the request's whole wait of 20 s.
+        // Three photos of up to 1 s each, with 5 s each to save, and the margin once: 28 s. The
+        // burst's wait is capped by the request's whole wait of 20 s; the watch's isn't.
         #expect(CameraModel.shortcutPhotoWaitSeconds(photos: 3, exposureSeconds: model.longestPhotoExposureSeconds(bracketed: true)) == 28)
         let waits = await log.seconds
-        #expect(waits.filter(WaitLog.isCappedByTheWholeWait).count == 2, "\(waits)")
+        #expect(waits.filter(WaitLog.isCappedByTheWholeWait).count == 1, "\(waits)")
+        #expect(waits.contains(28), "the watch's photos wait their own limit: \(waits)")
+    }
+
+    /// Owner decision on the 1.1.0 review: the Apple Watch waits for the real result, so its
+    /// request has no whole-wait ceiling; Siri and Shortcuts keep theirs. Three photos wait 25 s
+    /// (5 s each to save and the 10 s margin): a Siri request's wait is capped by what is left
+    /// of 20 s, the watch's isn't, and the watch's request ends with the photos' result.
+    @Test func theWatchWaitsPastTheWholeWaitCeilingAndSiriDoesNot() async {
+        #expect(CameraModel.shortcutPhotoWaitSeconds(photos: 3, exposureSeconds: 0) == 25)
+        for waitsForTheResult in [false, true] {
+            let log = WaitLog()
+            let release = Ticker()
+            let (model, _) = await heldModel(release)
+            let inbox = ShortcutInbox(sleep: WaitLog.sleep(log, ends: { _ in false }))
+            let server = await serve(model, inbox)
+            let request = Task { await inbox.submit(.takePhoto(PhotoShortcut(count: 3, waitsForTheResult: waitsForTheResult))) }
+            #expect(await waitUntilAsync { await !log.seconds.isEmpty })
+            let wait = await log.seconds.last ?? 0
+            if waitsForTheResult {
+                #expect(wait == 25, "the watch's photos wait their own limit")
+            } else {
+                #expect(WaitLog.isCappedByTheWholeWait(wait), "Siri's wait is capped: \(wait)")
+            }
+            await tick(release)
+            #expect(await request.value == .savedSeveral(count: 3, allSigned: false))
+            server.cancel()
+        }
+        // The cap itself: no deadline leaves the limit as it is.
+        let model = await ShortcutTests().makeModel()
+        #expect(model.secondsLeft(of: 28, before: nil) == 28)
+        #expect(model.secondsLeft(of: 28, before: model.shortcutDeadline) <= 20)
     }
 
     // MARK: - A wait that runs out (string 150)

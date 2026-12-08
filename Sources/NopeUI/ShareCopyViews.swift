@@ -122,6 +122,12 @@ struct ShareButton<Content: View>: View {
     /// The share session.
     let session: ShareSession
 
+    /// The scene's state, to end the share when it stops being active.
+    @Environment(\.scenePhase) private var scenePhase
+
+    /// Whether the UI tests simulate a scene that isn't active.
+    @Environment(\.simulatesInactiveScene) private var simulatesInactiveScene
+
     /// Whether the photo shown can be shared now.
     let isAvailable: Bool
 
@@ -154,6 +160,14 @@ struct ShareButton<Content: View>: View {
             .background {
                 ShareSheetAnchor(urls: session.sheetURLs) { session.send(.sheetClosed) }
                     .accessibilityHidden(true)
+            }
+            // Privacy: the system's share sheet is presented above the app's own views, so the
+            // privacy cover can't be drawn over it, and the app switcher's snapshot would show
+            // the photo it shares (issue #136). When the scene stops being active the share ends
+            // as if the sheet had closed: the sheet goes at once, its files are removed, and the
+            // cover shows (owner decision on the 1.1.0 review).
+            .onChange(of: scenePhase != .active || simulatesInactiveScene) { _, isInactive in
+                if isInactive, session.sheetURLs != nil { session.send(.sheetClosed) }
             }
             .confirmationDialog(
                 ShareText.locationTitle(fileCount: locationFileCount ?? 1),

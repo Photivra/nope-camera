@@ -85,7 +85,8 @@ extension CameraModel {
     ///   - inbox: The inbox, for its waits and timeouts.
     /// - Returns: How it ended.
     private func takePhoto(_ photo: PhotoShortcut, inbox: ShortcutInbox) async -> ShortcutOutcome {
-        let deadline = shortcutDeadline
+        // The Apple Watch waits for the real result: no whole-wait ceiling (``PhotoShortcut/waitsForTheResult``).
+        let deadline = photo.waitsForTheResult ? nil : shortcutDeadline
         if let problem = await prepareCamera(lensKind: photo.lensKind, inbox: inbox) { return problem }
         guard canCapture, !isRunningSeries else { return .busy }
         // The answer is read from the capture status once the photo has its result, so no
@@ -169,7 +170,8 @@ extension CameraModel {
     /// - Parameters:
     ///   - shot: What the countdown's action recorded at zero.
     ///   - delaySeconds: The countdown's delay, in seconds.
-    ///   - deadline: When the request's whole wait ends (``shortcutTotalWaitSeconds``).
+    ///   - deadline: When the request's whole wait ends (``shortcutTotalWaitSeconds``), or `nil`
+    ///     for none (``PhotoShortcut/waitsForTheResult``).
     ///   - inbox: The inbox, for its waits.
     ///   - photoWaitSeconds: The longest wait for the photos once the countdown ended, in
     ///     seconds, read then.
@@ -178,7 +180,7 @@ extension CameraModel {
     /// - Returns: How it ended: canceled, the camera stopped, refused at zero, a wait that ran
     ///   out, or the photos' outcome.
     private func outcomeAfterCountdown(
-        of shot: ShortcutShot, delaySeconds: Int, deadline: ContinuousClock.Instant, inbox: ShortcutInbox,
+        of shot: ShortcutShot, delaySeconds: Int, deadline: ContinuousClock.Instant?, inbox: ShortcutInbox,
         photoWaitSeconds: () -> Double, planned: () -> Int = { 1 }
     ) async -> ShortcutOutcome {
         let countdownSeconds = secondsLeft(of: Double(delaySeconds) + Self.shortcutWaitMarginSeconds, before: deadline)
@@ -258,10 +260,12 @@ extension CameraModel {
     ///
     /// - Parameters:
     ///   - limit: The wait's own limit, in seconds.
-    ///   - deadline: When the request's whole wait ends.
-    /// - Returns: The shorter, in seconds, never less than 0.
-    func secondsLeft(of limit: Double, before deadline: ContinuousClock.Instant) -> Double {
-        Self.cappedWaitSeconds(limit, secondsLeft: (deadline - clock.now()) / .seconds(1))
+    ///   - deadline: When the request's whole wait ends, or `nil` for a request with no
+    ///     whole-wait ceiling (``PhotoShortcut/waitsForTheResult``).
+    /// - Returns: The shorter, in seconds, never less than 0; the limit itself without a deadline.
+    func secondsLeft(of limit: Double, before deadline: ContinuousClock.Instant?) -> Double {
+        guard let deadline else { return limit }
+        return Self.cappedWaitSeconds(limit, secondsLeft: (deadline - clock.now()) / .seconds(1))
     }
 
     /// A wait's own limit, capped by the seconds left of the request's whole wait.

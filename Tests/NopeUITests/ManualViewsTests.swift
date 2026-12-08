@@ -76,6 +76,19 @@ struct ManualViewsTests {
         #expect(text.runs.first?.inlinePresentationIntent == .stronglyEmphasized)
         #expect(text.runs.last?.link != nil)
         #expect(String(text.characters) == "Open Beta")
+        // Where Settings can't be opened (a topic in a sheet of its own), a setting's link is
+        // plain words; a topic's link stays.
+        let setting = Manual.Span(text: "Formats", setting: "settings.formats")
+        #expect(ManualSentence.attributed([setting]).runs.first?.link != nil)
+        let plain = ManualSentence.attributed([setting, topic], linksSettings: false)
+        #expect(plain.runs.count == 2)
+        #expect(plain.runs.first?.link == nil)
+        #expect(plain.runs.first?.underlineStyle == nil)
+        #expect(plain.runs.last?.link != nil)
+        #expect(ManualSentence.link(of: setting, linksSettings: false) == nil)
+        #expect(ManualSentence.link(of: setting, linksSettings: true) == .setting(.formats))
+        #expect(ManualSentence.link(of: topic, linksSettings: false) == .topic("beta", anchor: "more"))
+        #expect(ManualSentence.link(of: Manual.Span(text: "Plain"), linksSettings: true) == nil)
     }
 
     @Test func theAToZIsInSectionsByFirstLetter() throws {

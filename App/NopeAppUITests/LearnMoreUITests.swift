@@ -24,19 +24,24 @@ extension NopeAppUITests {
     ///   - audits: Whether to audit the topic.
     @MainActor
     func openHelpTopic(
-        _ app: XCUIApplication, from control: XCUIElement, title: String, audits: Bool = true, file: StaticString = #filePath,
-        line: UInt = #line
+        _ app: XCUIApplication, from control: XCUIElement, title: String, audits: Bool = true, lacksFeature: Bool? = nil,
+        inNightMode: Bool = false, file: StaticString = #filePath, line: UInt = #line
     ) throws {
         XCTAssertTrue(control.waitForExistence(timeout: 5), "the control is drawn", file: file, line: line)
         control.tap()
         XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5), "the topic opened", file: file, line: line)
+        if let lacksFeature {
+            // The topic is drawn with this device's capabilities, not Help's default ones.
+            let note = app.descendants(matching: .any).matching(identifier: "help.topic.lacksFeature").firstMatch
+            XCTAssertEqual(note.exists, lacksFeature, "the note that the device lacks the feature", file: file, line: line)
+        }
         let allTopics = app.descendants(matching: .any).matching(identifier: "help.allTopics").firstMatch
         XCTAssertTrue(allTopics.exists || app.collectionViews.firstMatch.exists, file: file, line: line)
         XCTAssertFalse(
             app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "help.openSetting.")).firstMatch
                 .exists, "no Open in Settings over a stack of sheets", file: file, line: line)
         if audits {
-            try auditHelpTopic(app, title: title, file: file, line: line)
+            try auditHelpTopic(app, title: title, inNightMode: inNightMode, file: file, line: line)
         }
         // The topic's Done: a sheet whose title is the topic's (Appearance) has a bar of the same
         // title below; the topic's sheet is the one drawn lowest on screen.
@@ -56,46 +61,151 @@ extension NopeAppUITests {
             }, "Done closes the topic", file: file, line: line)
     }
 
-    /// Audits a topic opened from a Help control. On iPad the topic is a sheet over the screen
-    /// below, and the audit reports that screen's text cut by the sheet's edge as "Potentially
-    /// inaccessible text" (or element) with no element, as it does beside a popover
-    /// (`isTextCutByAPopover`) and beside Bracket Settings (`auditBracketSettings`). The screen
-    /// below is behind a modal sheet, so its text is not meant to be reached. There only that
-    /// element-less finding, element-less contrast and "Text clipped" findings, and "Text clipped"
-    /// on the bar's title are skipped; every other finding on an element still fails, contrast included.
+    /// Audits a topic opened from a Help control, with the rules of `helpTopicAuditPass`. The
+    /// bar's inline title can be cut short, so the topic's first row (`help.title`) holds it
+    /// whole; that row is checked here.
     ///
-    /// The bar's inline title can be cut short, so the topic's first row (`help.title`) holds
-    /// it whole; that row is checked here, and on iPad a "Text clipped" finding on it still fails.
+    /// The list's lower edge (the sheet's edge on iPad, the window's on iPhone) can cut the
+    /// topic's last visible row, which the audit then measures against what lies past the edge. A
+    /// contrast finding on a row that reaches past the bottom of the topic's list is set aside,
+    /// the list is scrolled until that row ends above the edge, and the topic is audited again
+    /// there; a row set aside a second time fails.
     ///
-    /// On iPad the sheet's bottom edge can cut the topic's last visible row, which the audit then
-    /// measures against the dimmed screen below the edge. A contrast finding on a row that
-    /// reaches past the bottom of the topic's list is set aside and logged; the same topic is
-    /// audited whole on iPhone, where nothing cuts it.
+    /// In Night Mode on iPad the audit's contrast check reports findings on sheets with no visible
+    /// cause (docs/TESTING.md, "iPad"), so there contrast is left out and the red title is
+    /// measured from the screenshot instead: night red on black is 5.2:1, over the 4.5:1 for text. On iPhone the full audit (`audit`) skips rows cut by the window's edge, so a contrast-only audit finds them for the same scroll.
     @MainActor
-    func auditHelpTopic(_ app: XCUIApplication, title: String, file: StaticString = #filePath, line: UInt = #line) throws {
+    func auditHelpTopic(
+        _ app: XCUIApplication, title: String, inNightMode: Bool = false, file: StaticString = #filePath, line: UInt = #line
+    ) throws {
         let titleRow = app.descendants(matching: .any).matching(identifier: "help.title").firstMatch
         XCTAssertTrue(titleRow.exists, "the topic's first row holds its title", file: file, line: line)
         XCTAssertEqual(titleRow.label, title, "the first row holds the whole title", file: file, line: line)
-        guard isPad else {
+        if !isPad {
             try audit(app, checksDynamicType: false, measuredTexts: [title], file: file, line: line)
-            return
         }
         settle()
         // The topic's list: the sheet's area below its bar, where its rows can be seen.
         let list = app.collectionViews.containing(.any, identifier: "help.title").firstMatch
-        let shown = list.exists ? list.frame : nil
-        try app.performCompleteAccessibilityAudit(for: Self.auditTypes(contrast: true, dynamicType: false)) { issue in
-            if issue.auditType == .elementDetection, issue.element == nil { return true }
-            if issue.auditType == .contrast, let shown, let element = issue.currentElement, element.frame.maxY > shown.maxY {
-                NSLog("Contrast finding set aside: \"%@\" at %@, cut by the sheet's edge at %.1f", element.label, "\(element.frame)", shown.maxY)
-                return true
+        let shown = list.exists ? visibleSettingsFrame(list.frame, in: app) : nil
+        // On iPhone the first pass only looks for cut rows: everything else was judged above.
+        if isPad, inNightMode {
+            _ = try helpTopicAuditPass(
+                app, title: title, shown: nil, judgesAll: true, afterScrolling: false, checksContrast: false, file: file, line: line)
+            assertThemeContrast(app, titleRow, atLeast: 4.5, "the topic's title in Night Mode", file: file, line: line)
+            return
+        }
+        var pending = try helpTopicAuditPass(app, title: title, shown: shown, judgesAll: isPad, afterScrolling: false, file: file, line: line)
+        // Each scroll moves the rows, so the findings of the audit after it replace the pending
+        // ones. A topic is a few screens long: more scrolls than this means the rows don't move.
+        var scrolls = 0
+        while let cut = pending.first, let shown {
+            guard scrolls < 6 else {
+                return XCTFail("Contrast findings still set aside after \(scrolls) scrolls, on \"\(cut.label)\"", file: file, line: line)
             }
+            scrolls += 1
+            // Labels such as a list's "•" repeat, so the row is the one with the finding's frame.
+            let row = list.descendants(matching: .any).matching(NSPredicate(format: "label == %@", cut.label))
+                .allElementsBoundByIndex.first { $0.frame == cut.frame }
+            guard let row else {
+                return XCTFail("The row of the contrast finding on \"\(cut.label)\" wasn't found", file: file, line: line)
+            }
+            scrollHelpTopic(list, until: row, endsAbove: shown.maxY)
+            if row.exists, row.frame.maxY > shown.maxY {
+                return XCTFail("Contrast finding on \"\(cut.label)\" set aside twice: the row is still cut by the list's edge after scrolling", file: file, line: line)
+            }
+            pending = try helpTopicAuditPass(app, title: title, shown: shown, judgesAll: true, afterScrolling: true, file: file, line: line)
+        }
+    }
+
+    /// A row whose contrast finding was set aside because the list's lower edge cuts it.
+    private struct CutHelpRow {
+        /// The row's label.
+        let label: String
+        /// The row's frame when the finding was made.
+        let frame: CGRect
+    }
+
+    /// One audit of a Help topic: fails each finding the rules below don't skip, and returns the
+    /// rows whose contrast finding was set aside because the list's lower edge cuts
+    /// them. Issues are collected during the audit and judged after it, as in `audit`, because
+    /// querying the app from inside the audit's handler can make the audit time out.
+    ///
+    /// On iPad the topic is a sheet over the screen below, and the audit reports that screen's
+    /// text cut by the sheet's edge as "Potentially inaccessible text" (or element) with no
+    /// element, as it does beside a popover (`isTextCutByAPopover`) and beside Bracket Settings
+    /// (`auditBracketSettings`). The screen below is behind a modal sheet, so its text is not
+    /// meant to be reached. There only that element-less finding, element-less contrast and
+    /// "Text clipped" findings, and "Text clipped" on the bar's title are skipped; every other
+    /// finding on an element still fails, contrast included. The bar's inline title can be cut
+    /// short, so the topic's first row (`help.title`) holds it whole, and a "Text clipped"
+    /// finding on that row still fails.
+    ///
+    /// - Parameters:
+    ///   - app: The app.
+    ///   - title: The topic's title.
+    ///   - shown: The visible part of the topic's list, or `nil` when there is no list.
+    ///   - judgesAll: Whether findings other than the cut rows are judged here: on iPad, and on
+    ///     iPhone after a scroll (the iPhone's full audit judged the first view).
+    ///   - afterScrolling: Whether the list was scrolled for a cut row: rows that scrolled under
+    ///     the bar were audited in place before, and are measured against the bar now.
+    ///   - checksContrast: Whether the audit checks contrast (on iPad).
+    @MainActor
+    private func helpTopicAuditPass(
+        _ app: XCUIApplication, title: String, shown: CGRect?, judgesAll: Bool, afterScrolling: Bool,
+        checksContrast: Bool = true, file: StaticString, line: UInt
+    ) throws -> [CutHelpRow] {
+        // iPhone: contrast only, as its full audit already ran the other checks.
+        let types = isPad ? Self.auditTypes(contrast: checksContrast, dynamicType: false) : .contrast
+        var issues: [XCUIAccessibilityAuditIssue] = []
+        try app.performCompleteAccessibilityAudit(for: types) { issue in
+            issues.append(issue)
+            return true
+        }
+        var cut: [CutHelpRow] = []
+        for issue in issues {
+            let element = issue.currentElement
+            if issue.auditType == .contrast, let shown, let element {
+                let frame = element.frame
+                if frame.maxY > shown.maxY {
+                    NSLog("Contrast finding set aside: \"%@\" at %@, cut by the list's edge at %.1f", element.label, "\(frame)", shown.maxY)
+                    if !cut.contains(where: { $0.frame == frame }) { cut.append(CutHelpRow(label: element.label, frame: frame)) }
+                    continue
+                }
+                if afterScrolling && frame.minY < shown.minY { continue }
+            }
+            guard judgesAll else { continue }
+            if issue.auditType == .elementDetection, issue.element == nil, isPad { continue }
             // The dimmed screen below is measured where the sheet's edge cuts it, with no element
-            // (as in `auditBracketSettings`); contrast on every element still fails.
-            // Text clipped with no element is the same cut text, measured at the sheet's edge.
-            guard issue.element != nil else { return issue.auditType == .contrast || issue.auditType == .textClipped }
-            guard issue.auditType == .textClipped, let element = issue.currentElement else { return false }
-            return element.label == title && element.identifier != "help.title"
+            // (as in `auditBracketSettings`); contrast on every element still fails. Text
+            // clipped with no element is the same cut text, measured at the sheet's edge. On
+            // iPhone an element-less contrast finding comes from a row cut by the window's edge,
+            // as `audit` treats it.
+            if issue.element == nil, issue.auditType == .contrast || (isPad && issue.auditType == .textClipped) { continue }
+            if isPad, issue.auditType == .textClipped, let element, element.label == title, element.identifier != "help.title" { continue }
+            XCTFail(issue.failureDescription, file: file, line: line)
+        }
+        return cut
+    }
+
+    /// Scrolls a Help topic's list up, a little at a time with slow held drags inside the list,
+    /// until a row ends above the list's lower edge, for at most six drags.
+    ///
+    /// - Parameters:
+    ///   - list: The topic's list.
+    ///   - row: The row.
+    ///   - edge: The list's lower edge, in the window's coordinates.
+    @MainActor
+    private func scrollHelpTopic(_ list: XCUIElement, until row: XCUIElement, endsAbove edge: CGFloat) {
+        for _ in 0..<6 {
+            guard row.exists, row.frame.maxY > edge else { return }
+            let frame = list.frame
+            // Past the edge by this much, plus a margin; at most half the list per drag.
+            let distance = min(row.frame.maxY - edge + 24, frame.height / 2)
+            let origin = list.coordinate(withNormalizedOffset: .zero)
+            let start = origin.withOffset(CGVector(dx: frame.width / 2, dy: edge - frame.minY - 20))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -distance)), withVelocity: .slow, thenHoldForDuration: 0.3)
+            settle()
         }
     }
 
@@ -223,7 +333,14 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["What a warning means"].waitForExistence(timeout: 5))
         settle()
         XCTAssertEqual(nonRedPixels(app, outside: .zero), 0, "the topic isn't all red")
-        try audit(app, checksDynamicType: false, checksContrast: false)
+        // On iPad the audit's contrast check reports findings on sheets with no visible cause
+        // (docs/TESTING.md, "iPad"); there the red title is measured from the screenshot instead.
+        try audit(app, checksDynamicType: false, checksContrast: !isPad)
+        if isPad {
+            assertThemeContrast(
+                app, app.descendants(matching: .any).matching(identifier: "help.title").firstMatch, atLeast: 4.5,
+                "the topic's title in Night Mode")
+        }
     }
 
     @MainActor

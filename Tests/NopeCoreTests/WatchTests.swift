@@ -538,6 +538,27 @@ struct WatchTests {
         #expect(remote.display == .unavailable(.notRunning))
     }
 
+    /// A camera that becomes unavailable with no result ends the wait, so the shutter is
+    /// enabled again once the camera is ready, not left on Waiting.
+    @Test func anUnavailableCameraWithoutAResultEndsTheWait() async {
+        let link = FakePhoneLink(update: PhoneUpdate(status: .ready))
+        let remote = WatchRemote(link: link)
+        await remote.refresh()
+        await remote.takePhoto()
+        #expect(remote.isAwaitingResult)
+        remote.receive(WatchMessageCoding.encode(PhoneUpdate(status: .unavailable(.notRunning))))
+        #expect(!remote.isAwaitingResult)
+        #expect(remote.lastResult == nil)
+        #expect(remote.display == .unavailable(.notRunning))
+        remote.receive(WatchMessageCoding.encode(PhoneUpdate(status: .ready)))
+        #expect(remote.display == .ready)
+        #expect(remote.canTakePhoto)
+        // A status other than unavailable keeps the wait.
+        await remote.takePhoto()
+        remote.receive(WatchMessageCoding.encode(PhoneUpdate(status: .busy)))
+        #expect(remote.isAwaitingResult)
+    }
+
     @Test func cancelsOnlyARunningCountdown() async {
         let link = FakePhoneLink(update: PhoneUpdate(status: .ready))
         let remote = WatchRemote(link: link)

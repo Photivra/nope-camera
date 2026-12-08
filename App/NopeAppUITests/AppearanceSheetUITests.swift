@@ -150,6 +150,11 @@ extension NopeAppUITests {
         try audit(app, checksDynamicType: false)
         // A theme can still be chosen; it shows once Night Mode is off.
         chooseTheme(app, "orange")
+        // The selected outline, 3 pt wide and 3 pt outside the tile, shows in the night red: in
+        // Orange's dark text color it was black on the black page.
+        let tile = themeTile(app, "orange").frame
+        let outline = CGRect(x: tile.minX - 4.5, y: tile.minY + tile.height / 4, width: 1, height: tile.height / 2)
+        XCTAssertGreaterThanOrEqual(share(app, of: (red: 255, green: 0, blue: 0), in: outline), 0.8, "the selected outline is red")
         closeAppearance(app)
         openQuickMenu(app)
         XCTAssertEqual(quickTile(app, "appearance").value as? String, "Orange")

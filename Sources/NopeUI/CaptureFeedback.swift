@@ -788,6 +788,19 @@ struct PendingPhotoTile: View {
     /// least 4.5:1 on it (3.3).
     static let previewDimming: Double = 0.6
 
+    /// The not-saved triangle: amber on the dimmed photo, and on the neutral tile the warning's
+    /// look for the theme (``WarningMark``). Amber on the tile's own fill was 1.25 to 1.36:1 in
+    /// the Hot Pink, Orange and White themes, under the 3:1 a symbol needs; the theme's look puts
+    /// it on the warning fill there, and keeps amber with Standard and in Night Mode.
+    @ViewBuilder private var notSavedMark: some View {
+        let triangle = Image(systemName: "exclamationmark.triangle.fill")
+        if preview != nil {
+            triangle.foregroundStyle(CameraStyle.warning)
+        } else {
+            triangle.warningMark()
+        }
+    }
+
     /// The tile.
     var body: some View {
         ZStack {
@@ -811,9 +824,8 @@ struct PendingPhotoTile: View {
                 }
             }
             if isNotSaved {
-                Image(systemName: "exclamationmark.triangle.fill")
+                notSavedMark
                     .font(.title3.weight(.semibold))
-                    .foregroundStyle(CameraStyle.warning)
                     // The mark stays inside the spot, which can't grow (NopeSize.thumbnail).
                     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             } else {

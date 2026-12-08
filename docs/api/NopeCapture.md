@@ -1094,32 +1094,6 @@ The format of the file a plan produces: DNG for RAW, otherwise the processed for
 - Parameter plan: The photo plan.
 - Returns: The file's format, which chooses its metadata allowlist.
 
-## `CapturePolicy/hasProcessedImage(photoDimensions:rawPhotoDimensions:)`
-
-internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
-
-```swift
-static func hasProcessedImage(photoDimensions: PhotoDimensions, rawPhotoDimensions: PhotoDimensions) -> Bool
-```
-
-Whether a delivered photo's resolved sizes show a processed image made besides its RAW,
-for ``DeliveredPhotoReport/hasProcessedImage``.
-
-`AVCapturePhotoOutput.h` says `photoDimensions` resolves to 0 × 0 "If you request a RAW
-capture with no processed companion image". On a device it doesn't: an iPhone 16 Pro Max
-on iOS 27.2 resolves a RAW-only request (`processedFormat` nil) on every lens to the RAW's
-own size, 4032 × 3024, with `expectedPhotoCount` 1, so treating any size other than
-0 × 0 as a processed image refused every RAW photo (debug tag check, 2026-12-07). So the
-sizes count as a processed image only when `photoDimensions` is set and differs from
-`rawPhotoDimensions`. A companion of the same size is still refused: it is delivered as
-a photo of its own, which `expectedPhotoCount` counts ("if you've requested an auto
-exposure bracket of 3 with JPEG and RAW, the expectedPhotoCount is 6").
-
-- Parameters:
-  - photoDimensions: `resolvedSettings.photoDimensions`.
-  - rawPhotoDimensions: `resolvedSettings.rawPhotoDimensions`.
-- Returns: `true` when the sizes show a processed image.
-
 ## `CapturePolicy/isSingleUnprocessedFrame(_:plan:bracketFrameCount:)`
 
 internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
@@ -1136,11 +1110,20 @@ closed, as for an unexpected tag) and zero shutter lag is turned off for that ca
 (``ZeroShutterLagRefusals``).
 
 The photo must be a RAW photo whose buffer is a Bayer format (not Apple ProRAW), with no
-processed companion image (``hasProcessedImage(photoDimensions:rawPhotoDimensions:)``),
-no deferred proxy, no virtual-device fusion,
-no content-aware distortion correction and no fast capture prioritization; and the request
-must deliver exactly one photo (`expectedPhotoCount`), or one for each bracket frame with
-this photo's place in the bracket (`sequenceCount`, which is 0 outside a bracket).
+deferred proxy, no virtual-device fusion, no content-aware distortion correction and no
+fast capture prioritization; and the request must deliver exactly one photo
+(`expectedPhotoCount`), or one for each bracket frame with this photo's place in the
+bracket (`sequenceCount`, which is 0 outside a bracket).
+
+A processed companion image is refused by that count, not by the resolved sizes. A
+companion is always delivered as an `AVCapturePhoto` of its own, which `expectedPhotoCount`
+counts (`AVCaptureResolvedPhotoSettings`: "if you've requested an auto exposure bracket of
+3 with JPEG and RAW, the expectedPhotoCount is 6"), so a RAW-only request that delivers
+one photo has none; and `isRAW` with `isBayerRAW` refuse a processed or ProRAW photo
+itself. The sizes are not used: `AVCapturePhotoOutput.h` says `photoDimensions` resolves
+to 0 × 0 for a RAW capture with no processed companion, but an iPhone 16 Pro Max on iOS
+27.2 resolves it to the RAW's own size, and another device may resolve another size, so
+a rule on them could refuse every RAW photo on a device not yet measured.
 
 A plan for the processed fallback isn't checked here: zero shutter lag is never asked for
 on that path (``ProcessingSwitches/leastProcessing``), and its file is the phone's own by
@@ -1571,23 +1554,12 @@ var hasDeferredProxy: Bool
 
 Whether `resolvedSettings.deferredPhotoProxyDimensions` is other than 0 × 0.
 
-## `DeliveredPhotoReport/hasProcessedImage`
+## `DeliveredPhotoReport/init(isRAW:isBayerRAW:hasDeferredProxy:virtualDeviceFusion:contentAwareDistortionCorrection:fastCapturePrioritization:expectedPhotoCount:sequenceCount:)`
 
 internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
 
 ```swift
-var hasProcessedImage: Bool
-```
-
-Whether the resolved sizes show a processed image made besides the RAW
-(``CapturePolicy/hasProcessedImage(photoDimensions:rawPhotoDimensions:)``).
-
-## `DeliveredPhotoReport/init(isRAW:isBayerRAW:hasProcessedImage:hasDeferredProxy:virtualDeviceFusion:contentAwareDistortionCorrection:fastCapturePrioritization:expectedPhotoCount:sequenceCount:)`
-
-internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
-
-```swift
-init(isRAW: Bool = true, isBayerRAW: Bool = true, hasProcessedImage: Bool = false, hasDeferredProxy: Bool = false, virtualDeviceFusion: Bool = false, contentAwareDistortionCorrection: Bool = false, fastCapturePrioritization: Bool = false, expectedPhotoCount: Int = 1, sequenceCount: Int = 0)
+init(isRAW: Bool = true, isBayerRAW: Bool = true, hasDeferredProxy: Bool = false, virtualDeviceFusion: Bool = false, contentAwareDistortionCorrection: Bool = false, fastCapturePrioritization: Bool = false, expectedPhotoCount: Int = 1, sequenceCount: Int = 0)
 ```
 
 Creates a report. The defaults describe a single, unprocessed Bayer RAW photo.
@@ -1595,7 +1567,6 @@ Creates a report. The defaults describe a single, unprocessed Bayer RAW photo.
 - Parameters:
   - isRAW: Whether the photo is a RAW photo.
   - isBayerRAW: Whether its buffer is a Bayer RAW format.
-  - hasProcessedImage: Whether a processed image was made.
   - hasDeferredProxy: Whether a deferred proxy was made.
   - virtualDeviceFusion: Whether virtual-device fusion was used.
   - contentAwareDistortionCorrection: Whether content-aware distortion correction was used.

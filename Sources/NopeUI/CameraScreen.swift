@@ -94,6 +94,12 @@ public struct CameraScreen<Viewfinder: View>: View {
     /// Settings at that page (issue #82).
     @Environment(\.assistantSession) private var assistantSession
 
+    /// Whether Live Activities are offered, for Help's availability.
+    @Environment(\.offersLiveActivity) private var offersLiveActivity
+
+    /// Whether Keep Screen On is offered, for Help's availability.
+    @Environment(\.offersKeepScreenOn) private var offersKeepScreenOn
+
     /// The screen's content for the current state.
     public var body: some View {
         // Outside the ready camera, the Settings button sits above the content, not over it, so
@@ -219,6 +225,14 @@ public struct CameraScreen<Viewfinder: View>: View {
             // Settings opens at its list again next time.
             if !isPresenting { settingsNavigation.reset() }
         }
+        // The Help topics the camera's sheets open ("?" and Learn More) are drawn with this
+        // device's capabilities, as Settings computes them: the default availability offers no
+        // Astro, so Astro's own topic said the device lacked it. Settings sets its own below.
+        .environment(
+            \.manualAvailability,
+            SettingsSearch.Availability.device(
+                model, presets: presets, offersLiveActivity: offersLiveActivity,
+                offersKeepScreenOn: offersKeepScreenOn, offersAssistantAccessPage: assistantSession != nil))
         // Opens Settings at a page or row (the Photo Format sheet's All Photo Settings and Look).
         .environment(
             \.openSettingsAt,

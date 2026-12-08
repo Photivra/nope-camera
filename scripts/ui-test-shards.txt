@@ -495,6 +495,7 @@
 1 2 NopeAppUITests/testThemesAreMeasuredOnEveryScreenLastFour 32e 47e
 2 3 NopeAppUITests/testTheNextPhotoIsTakenWhileTheLastSaves 55e 57e
 1 5 NopeAppUITests/testTheNotSavedSpotInNightModeIsAllRed 28e 26e
+5 4 NopeAppUITests/testTheNotSavedMarkOnTheNeutralTileKeepsItsContrastInEachTheme 43e 44e
 2 2 NopeAppUITests/testTheRefusalCardClosesUntilTheNextRefusal 13e 14e
 4 3 NopeAppUITests/testTheSavingSpotAtTheLargestTextSize 47e 48e
 6 2 NopeAppUITests/testTheSavingSpotInNightModeIsAllRed 48e 52e
@@ -585,6 +586,7 @@
 6 2 NopeAppUITests/testHelpSearchIsGoneWhenNightModeChanges 37e 38e
 5 3 NopeAppUITests/testSettingsSearchFindsTheFeedbackRows 69e 71e
 4 1 NopeAppUITests/testTheShutterSoundSwitchChangesTheCapture 72e 80e
+4 2 NopeAppUITests/testTheShareSheetClosesWhenTheSceneIsNotActive 22e 23e
 4 2 NopeAppUITests/testShutterSoundIsAlwaysOnWhereTheSystemRequiresIt 63e 64e
 5 5 NopeAppUITests/testSignEachPhotoExplanationSaysCryptographic 53e 60e
 1 4 NopeAppUITests/testASinglePhotoWithoutAPreviewShowsTheNeutralTile 49e 47e

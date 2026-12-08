@@ -10,7 +10,7 @@ repository and the "Building an interface" article in `NopeCore`.
 
 Every string is in the module's `Localizable.xcstrings` (English only in version 1.0.0), except
 honesty claims (the RAW badge, the no-RAW fallback wording, the privacy and signing settings and
-the Honesty screen), which are in `Honesty.xcstrings` and need a fluent human review before
+the Honesty screen), which are in `Honesty.xcstrings` and need a fluent speaker's review before
 release.
 
 ``CameraScreen`` follows the 1.0.0 design, direction B (issue #74; `docs/design/BUILD-SPEC.md`):

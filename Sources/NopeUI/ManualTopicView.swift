@@ -441,10 +441,15 @@ struct ManualStep: View {
 
 /// A sentence of a topic: its spans, with interface names in the semibold weight and links
 /// underlined in the text color. A link is in VoiceOver's Links rotor and is also a custom
-/// action named by its words.
+/// action named by its words. Where Settings can't be opened from here (a topic shown in a sheet
+/// of its own, ``HelpTopicReader``), a link to a setting is drawn as plain words, with no action,
+/// as it would lead nowhere.
 struct ManualSentence: View {
     /// The sentence.
     let spans: [Manual.Span]
+
+    /// Opens Settings at a setting, or `nil` where Settings can't be opened from here.
+    @Environment(\.openSettingsAt) private var openSettingsAt
 
     /// Follows a link.
     let open: (ManualLink) -> Void
@@ -466,28 +471,44 @@ struct ManualSentence: View {
 
     /// The text.
     var body: some View {
-        Text(Self.attributed(spans))
+        let linksSettings = openSettingsAt != nil
+        Text(Self.attributed(spans, linksSettings: linksSettings))
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .modifier(ManualSpokenPrefix(prefix: spokenPrefix, words: Manual.Span.text(of: spans)))
             .accessibilityActions {
                 ForEach(Array(spans.enumerated()), id: \.offset) { _, span in
-                    if let link = ManualLink.of(span) {
+                    if let link = Self.link(of: span, linksSettings: linksSettings) {
                         Button(span.text) { open(link) }
                     }
                 }
             }
     }
 
+    /// The link a span is drawn with: its link, except a setting's where Settings can't be
+    /// opened.
+    ///
+    /// - Parameters:
+    ///   - span: The span.
+    ///   - linksSettings: Whether a setting can be opened from here.
+    /// - Returns: The link, or `nil` for plain words.
+    static func link(of span: Manual.Span, linksSettings: Bool) -> ManualLink? {
+        guard let link = ManualLink.of(span) else { return nil }
+        if case .setting = link, !linksSettings { return nil }
+        return link
+    }
+
     /// The sentence as attributed text.
     ///
-    /// - Parameter spans: The spans.
+    /// - Parameters:
+    ///   - spans: The spans.
+    ///   - linksSettings: Whether a link to a setting is drawn as a link; plain words otherwise.
     /// - Returns: The text.
-    static func attributed(_ spans: [Manual.Span]) -> AttributedString {
+    static func attributed(_ spans: [Manual.Span], linksSettings: Bool = true) -> AttributedString {
         spans.reduce(into: AttributedString()) { text, span in
             var part = AttributedString(span.text)
             if span.strong { part.inlinePresentationIntent = .stronglyEmphasized }
-            if let url = ManualLink.url(of: span) {
+            if Self.link(of: span, linksSettings: linksSettings) != nil, let url = ManualLink.url(of: span) {
                 part.link = url
                 part.underlineStyle = .single
             }

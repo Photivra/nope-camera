@@ -40,9 +40,12 @@ extension NopeAppUITests {
         app.buttons[name].firstMatch
     }
 
-    /// The six readouts and More sit on the picture's lower edge at equal widths: in one row on
-    /// an iPhone at least 402 points wide and in the iPad's column layout, and in two rows of four
-    /// cells on a narrower iPhone.
+    /// The six readouts and More sit on the picture's lower edge, as `ReadoutRowLayout` arranges
+    /// them (docs/design/release-1.1.md, 25.2): in one row whenever the readouts' narrowest forms
+    /// fit, which an iPhone at least 402 points wide and the iPad's column layout always are,
+    /// sharing the width equally except that a readout whose value needs more than its share
+    /// gets what it needs (the flexible row: ISO beside the others on a 375-point iPhone); and
+    /// only when even the narrowest forms don't fit, in two rows of four equal cells.
     @MainActor
     func testManualReadoutRow() throws {
         let app = launch("manual", extraArguments: Self.manualControlsOn)
@@ -50,13 +53,31 @@ extension NopeAppUITests {
         XCTAssertTrue(more.appears(timeout: 20))
         let frames = Self.readoutNames.map { readout(app, $0).frame }
         let picture = app.otherElements["Viewfinder"].frame
-        let isOneRow = isPad || app.windows.firstMatch.frame.width >= 402
+        let isOneRow = frames.allSatisfy { abs($0.minY - more.frame.minY) <= 1 }
+        if isPad || app.windows.firstMatch.frame.width >= 402 {
+            XCTAssertTrue(isOneRow, "one row on an iPhone at least 402 points wide and on iPad")
+        }
+        // One row: the equal share is the narrowest cell, and a cell is that wide or, flexible,
+        // wider. Two rows: every cell is as wide as the first.
+        let share = frames.map(\.width).min() ?? 0
         for (index, (name, frame)) in zip(Self.readoutNames, frames).enumerated() {
             let rowTop = isOneRow || index >= 4 ? more.frame.minY : frames[0].minY
             XCTAssertEqual(frame.minY, rowTop, accuracy: 1, "\(name) isn't in its row")
-            XCTAssertEqual(frame.width, frames[0].width, accuracy: 1, "\(name) isn't as wide as the others")
+            if isOneRow {
+                XCTAssertGreaterThanOrEqual(frame.width, share - 1, "\(name) is narrower than the equal share")
+            } else {
+                XCTAssertEqual(frame.width, frames[0].width, accuracy: 1, "\(name) isn't as wide as the others")
+            }
+            if index > 0, frames[index - 1].minY == frame.minY {
+                XCTAssertGreaterThanOrEqual(frame.minX, frames[index - 1].maxX - 1, "\(name) overlaps the readout before it")
+            }
             XCTAssertGreaterThanOrEqual(frame.height, 44, name)
             XCTAssertTrue(picture.contains(CGPoint(x: frame.midX, y: frame.midY)), "\(name) isn't on the picture")
+        }
+        if isOneRow {
+            // The cells wider than the share are the flexible row's: at most the readouts whose
+            // value is longer than the share holds, never all of them.
+            XCTAssertLessThan(frames.filter { $0.width > share + 1 }.count, frames.count, "no equal share")
         }
         XCTAssertGreaterThanOrEqual(more.frame.width, 44)
         XCTAssertGreaterThan(more.frame.minX, frames[isOneRow ? 4 : 5].maxX - 1)

@@ -6472,15 +6472,16 @@ frame then gets the full size.
 internal, declared in `Sources/NopeCore/CameraModel+Shortcuts.swift`
 
 ```swift
-@MainActor func secondsLeft(of limit: Double, before deadline: ContinuousClock.Instant) -> Double
+@MainActor func secondsLeft(of limit: Double, before deadline: ContinuousClock.Instant?) -> Double
 ```
 
 A wait's own limit, capped by what is left of the request's whole wait.
 
 - Parameters:
   - limit: The wait's own limit, in seconds.
-  - deadline: When the request's whole wait ends.
-- Returns: The shorter, in seconds, never less than 0.
+  - deadline: When the request's whole wait ends, or `nil` for a request with no
+    whole-wait ceiling (``PhotoShortcut/waitsForTheResult``).
+- Returns: The shorter, in seconds, never less than 0; the limit itself without a deadline.
 
 ## `CameraModel/selectedLens`
 
@@ -38528,12 +38529,12 @@ let delaySeconds: Int
 The delay before the photo, in seconds, from 0 (none) to ``maximumDelaySeconds``. A delay
 runs the self-timer, with its countdown on screen and announced.
 
-## `PhotoShortcut/init(delaySeconds:lensKind:count:appliesBracketInApp:)`
+## `PhotoShortcut/init(delaySeconds:lensKind:count:appliesBracketInApp:waitsForTheResult:)`
 
 public, declared in `Sources/NopeCore/ShortcutRequest.swift`
 
 ```swift
-init(delaySeconds: Int = 0, lensKind: Lens.Kind? = nil, count: Int = 1, appliesBracketInApp: Bool = false)
+init(delaySeconds: Int = 0, lensKind: Lens.Kind? = nil, count: Int = 1, appliesBracketInApp: Bool = false, waitsForTheResult: Bool = false)
 ```
 
 Creates a request.
@@ -38546,6 +38547,8 @@ Creates a request.
     ``DriveModel/maximumBurstFrames`` become ``DriveModel/maximumBurstFrames``.
   - appliesBracketInApp: Whether an exposure bracket on in the manual controls applies
     to a single photo (the Apple Watch), or not (Siri and Shortcuts, the default).
+  - waitsForTheResult: Whether the request waits without the whole-wait ceiling (the
+    Apple Watch), or not (Siri and Shortcuts, the default).
 
 ## `PhotoShortcut/init(timer:customDelaySeconds:lensKind:count:)`
 
@@ -38605,6 +38608,22 @@ The longest delay a request may ask for, in seconds. A product choice for issue 
 a platform limit. Longer requests are shortened to it. A delay over
 ``longestDelayAnsweredAfterPhoto`` is answered when the timer starts, because Siri and
 Shortcuts don't wait that long (issue #126).
+
+## `PhotoShortcut/waitsForTheResult`
+
+public, declared in `Sources/NopeCore/ShortcutRequest.swift`
+
+```swift
+let waitsForTheResult: Bool
+```
+
+Whether the request waits for its photos' real result, without the whole-wait ceiling
+of a Siri or Shortcuts request (``CameraModel/shortcutTotalWaitSeconds``): `true` for the
+Apple Watch's shutter, which no system timeout ends, so the watch shows what happened
+rather than "Can't confirm" for a photo that is still being taken (owner decision on the
+1.1.0 review); `false` for Siri and Shortcuts, which iOS ends after about 30 seconds. The
+wait for each photo keeps its own limit (``CameraModel/shortcutPhotoWaitSeconds(photos:exposureSeconds:)``),
+so a photo that never finishes still gets an answer.
 
 ## `PhotoSigning`
 

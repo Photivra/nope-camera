@@ -30,12 +30,33 @@ extension NopeAppUITests {
             == .completed
     }
 
-    /// The share of the picture from the top of the card (or the element above it) down to the
-    /// picture's lower edge: everything the bottom stack covers.
+    /// The width of the screen the design's coverage limits were set on (BUILD-SPEC.md, 3.5): a
+    /// 402 × 874 point iPhone.
+    private static let coverageReferenceWidth: CGFloat = 402
+
+    /// Checks how much of the picture a card covers, from its top (or the element above it) to
+    /// the picture's lower edge, everything the bottom stack covers,
+    /// as the layout's rule has it: the card and the readout row keep their heights in points,
+    /// so the share (a quarter, a sixth) holds on a screen at least as wide as the design's
+    /// 402-point iPhone, and a narrower iPhone, whose picture is smaller, is held to the same
+    /// height in points: that share of the 402-point screen's 4:3 picture, 536 points high.
+    ///
+    /// - Parameters:
+    ///   - app: The app.
+    ///   - top: The card's top edge, in points.
+    ///   - share: The most of the picture the design allows.
     @MainActor
-    private func coveredShare(_ app: XCUIApplication, from top: CGFloat) -> CGFloat {
+    private func assertCovers(
+        _ app: XCUIApplication, from top: CGFloat, atMost share: CGFloat, file: StaticString = #filePath, line: UInt = #line
+    ) {
         let picture = app.otherElements["Viewfinder"].frame
-        return max(picture.maxY - top, 0) / picture.height
+        let covered = max(picture.maxY - top, 0)
+        if app.windows.firstMatch.frame.width >= Self.coverageReferenceWidth {
+            XCTAssertLessThanOrEqual(covered / picture.height, share, "covered share", file: file, line: line)
+        } else {
+            let referenceHeight = Self.coverageReferenceWidth * 4 / 3
+            XCTAssertLessThanOrEqual(covered, share * referenceHeight + 1, "covered points on a narrower iPhone", file: file, line: line)
+        }
     }
 
     /// Brightens the screen if a series dimmed it, so the card can be used.
@@ -176,7 +197,7 @@ extension NopeAppUITests {
         let card = app.buttons["Astro Settings"]
         XCTAssertTrue(card.appears(timeout: 5))
         XCTAssertTrue((card.value as? String)?.hasPrefix("Astro frames: 20") == true, "\(card.value ?? "")")
-        XCTAssertLessThanOrEqual(coveredShare(app, from: card.frame.minY), 0.25)
+        assertCovers(app, from: card.frame.minY, atMost: 0.25)
         XCTAssertEqual(nonRedPixels(app, outside: app.otherElements["Viewfinder"].frame), 0, "white, blue or other colors remain")
         try audit(app)
 
@@ -208,7 +229,7 @@ extension NopeAppUITests {
         let running = element(app, containing: "Frame ")
         XCTAssertTrue(running.appears(timeout: 25))
         brightenIfDimmed(app)
-        XCTAssertLessThanOrEqual(coveredShare(app, from: modeCard(app).frame.minY), 1.0 / 6.0)
+        assertCovers(app, from: modeCard(app).frame.minY, atMost: 1.0 / 6.0)
         XCTAssertFalse(app.buttons["More Manual Controls"].exists, "the readouts step back during the run")
         XCTAssertEqual(nonRedPixels(app, outside: app.otherElements["Viewfinder"].frame), 0)
         try audit(app)

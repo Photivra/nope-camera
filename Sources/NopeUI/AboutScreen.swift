@@ -288,12 +288,12 @@ struct AboutScreen: View {
                     Text(
                         "Opens Mail with a message to hello@photivra.com. It starts with the app's version and your iOS version; you can edit or delete them. Photivra Nope Camera sends nothing itself.",
                         tableName: "Honesty", bundle: .module,
-                        comment: "Footer under Send Feedback on the About screen. On iPad the English says \"iPadOS\" in place of \"iOS\"; translate each variant. Keep the address, Mail, iOS, iPadOS and \"Photivra Nope Camera\" unchanged. Must not claim more than the English: the app itself sends nothing. Honesty wording: a fluent human must review every translation before release.")
+                        comment: "Footer under Send Feedback on the About screen. On iPad the English says \"iPadOS\" in place of \"iOS\"; translate each variant. Keep the address, Mail, iOS, iPadOS and \"Photivra Nope Camera\" unchanged. Must not claim more than the English: the app itself sends nothing. Honesty wording: a fluent speaker must review every translation before release.")
                 }
                 Text(
                     "If you write, your message and your email address are forwarded to us by Cloudflare Email Routing and stored by our email provider. We use them only to answer you. We delete messages after 1 year, and sooner if you ask.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Second paragraph of the footer under Send Feedback on the About screen: the support page's sentence, word for word, so one review covers both. Keep Cloudflare Email Routing unchanged. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.")
+                    comment: "Second paragraph of the footer under Send Feedback on the About screen: the support page's sentence, word for word, so one review covers both. Keep Cloudflare Email Routing unchanged. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.")
             }
         }
     }
@@ -315,7 +315,7 @@ struct AboutScreen: View {
             Text(
                 "Opens in your browser. Issues are public and need a free GitHub account. Don't include personal information, and attach a photo only if you're willing to make it public: a photo can carry its location and other details.",
                 tableName: "Honesty", bundle: .module,
-                comment: "Footer under Report a Problem on GitHub on the About screen: the support page's note. GitHub is a product name; keep it unchanged. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.")
+                comment: "Footer under Report a Problem on GitHub on the About screen: the support page's note. GitHub is a product name; keep it unchanged. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.")
         }
     }
 
@@ -525,7 +525,7 @@ struct AboutScreen: View {
     private func commitSpokenValue(short: String) -> Text {
         let spelled = Text(verbatim: short).speechSpellsOutCharacters()
         guard buildInfo.isModified else { return spelled }
-        return Text("\(spelled), with uncommitted changes", tableName: "Honesty", bundle: .module, comment: "Value of the Built from Commit row on the About screen when the build was made from a tree with changes that were not committed: the short commit code, such as \"1a2b3c4\", then these words. The link still opens the commit. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.")
+        return Text("\(spelled), with uncommitted changes", tableName: "Honesty", bundle: .module, comment: "Value of the Built from Commit row on the About screen when the build was made from a tree with changes that were not committed: the short commit code, such as \"1a2b3c4\", then these words. The link still opens the commit. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.")
     }
 
     /// String 302 for a short hash: "1a2b3c4, with uncommitted changes".
@@ -533,7 +533,7 @@ struct AboutScreen: View {
     /// - Parameter short: The short hash.
     /// - Returns: The string.
     static func commitWithChanges(_ short: String) -> LocalizedStringResource {
-        LocalizedStringResource("\(short), with uncommitted changes", table: "Honesty", bundle: SettingsText.bundle, comment: "Value of the Built from Commit row on the About screen when the build was made from a tree with changes that were not committed: the short commit code, such as \"1a2b3c4\", then these words. The link still opens the commit. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.")
+        LocalizedStringResource("\(short), with uncommitted changes", table: "Honesty", bundle: SettingsText.bundle, comment: "Value of the Built from Commit row on the About screen when the build was made from a tree with changes that were not committed: the short commit code, such as \"1a2b3c4\", then these words. The link still opens the commit. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.")
     }
 
     /// The first section's footer: what the commit is and what it is not (string 304), or, with
@@ -543,11 +543,11 @@ struct AboutScreen: View {
             Text(
                 "The source commit recorded when this build was made. It opens on GitHub in your browser. It is not proof that the app on your device matches that source.",
                 tableName: "Honesty", bundle: .module,
-                comment: "Footer of the first section of the About screen, under Built from Commit. GitHub is a product name; keep it unchanged. Must not claim more than the English: the commit is what the build recorded, not proof of what is installed. Honesty wording: a fluent human must review every translation before release.")
+                comment: "Footer of the first section of the About screen, under Built from Commit. GitHub is a product name; keep it unchanged. Must not claim more than the English: the commit is what the build recorded, not proof of what is installed. Honesty wording: a fluent speaker must review every translation before release.")
         } else {
             Text(
                 "This build did not record a source commit.", tableName: "Honesty", bundle: .module,
-                comment: "Footer of the first section of the About screen when the build recorded no source commit, as for a build made in Xcode. Honesty wording: a fluent human must review every translation before release.")
+                comment: "Footer of the first section of the About screen when the build recorded no source commit, as for a build made in Xcode. Honesty wording: a fluent speaker must review every translation before release.")
         }
     }
 
