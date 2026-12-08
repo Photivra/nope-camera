@@ -18,6 +18,11 @@ extension NopeAppUITests {
     private func auditButtonGallery(_ app: XCUIApplication, checksDynamicType: Bool = true) throws {
         XCTAssertTrue(app.buttons["Switch Camera"].appears(timeout: 15))
         XCTAssertTrue(app.buttons["Stop"].exists)
+        // The filled icon (Show Controls in clean view, issue #231) is a button that isn't
+        // selected, though it has the selected look.
+        let filled = app.buttons["Show Controls"]
+        XCTAssertTrue(filled.exists)
+        XCTAssertFalse(filled.isSelected)
         try audit(app, checksDynamicType: checksDynamicType, checksContrast: false)
         try auditContrastOfEnabledControls(app)
         let last = app.buttons["5×"]
