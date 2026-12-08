@@ -3757,6 +3757,61 @@ the results here):
     window's center; VoiceOver still reads "Starting the camera…"; the pinned row is drawn and
     nothing else is until the camera runs. In a taller window the words and the plate show.
 
+## Accessibility pass on the Simulator (1.1.0)
+
+The owner decided on 2026-12-07 that 1.1.0 ships the manual's VoiceOver and Voice Control
+topics after an accessibility pass on the Simulator (the `accessibility-pass` gate of
+`manual/gates.json`). The pass was run on 2026-12-07 on the `int-1.1.0` code of that day, on an
+iPhone 18 Pro and an iPad Air 11-inch (M4) Simulator, iOS 27.2. Accessibility Inspector's window
+could not be driven in that session, so the pass used the same audit engine through XCTest
+(`performAccessibilityAudit`, which runs the Inspector's audit) and read each screen's
+accessibility tree in the order XCTest reports it, with each element's label (the name VoiceOver
+reads and Voice Control answers to), value and identifier.
+
+What was checked, on both devices:
+
+- **The audits:** 24 UI tests that audit the main screens, each passed once on each device:
+  the camera at the largest text size and in Night Mode, the largest text size with its scrolling
+  layout, Q at the largest text size and in Night Mode, Settings at the default size, at the
+  largest size in the dark and the light setting and in Night Mode, Help at the largest size, in
+  the dark appearance, in Night Mode and its controls, and the Light Meter, Appearance, Presets,
+  Interval, Bracket, Last Photo viewer, What's in This Photo, guide, Honesty and Send Feedback
+  screens at the largest text size, and the button gallery
+  (`testCameraShellAtTheLargestTextSize`, `testCameraShellNightMode`, `testLargestTextSize`,
+  `testQuickMenuLargestText`, `testQuickMenuNightMode`, `testSettingsScreensPassAccessibilityAudits`,
+  `testSettingsAtTheLargestTextSize`, `testSettingsAtTheLargestTextSizeInTheLightSetting`,
+  `testNightModeSettingsScreensAtTheLargestTextSize`, `testHelpAtTheLargestTextSize`,
+  `testHelpInNightModeIsAllRed`, `testHelpInTheDarkAppearance`, `testHelpControlsPassAudits`,
+  `testLightMeterAtTheLargestTextSize`, `testAppearanceAtTheLargestTextSize`,
+  `testPresetsAtTheLargestTextSize`, `testViewerLargestText`, `testDetailsLargestText`,
+  `testGuideAtTheLargestTextSize`, `testHonestyEntriesAtTheLargestTextSizeRightToLeftAndInNightMode`,
+  `testFeedbackAtTheLargestTextSize`, `testIntervalSheetAtTheLargestTextSizeAndRightToLeft`,
+  `testBracketAtTheLargestTextSize`, `testButtonTypesPassAccessibilityAudits`).
+- **Reading order and names:** the camera, Q, Settings, Help's home page and a Help topic
+  (Presets), at the default text size in the dark appearance and at the largest accessibility
+  size in the light and dark appearance and in Night Mode. On the camera the order is the format
+  chip, the viewfinder (its value names the lens and the format), Manual Controls, the lenses,
+  Switch Camera, the modes, Take Photo, the Photos button and Q. Every enabled button, switch,
+  slider and field on these screens has a name; no two controls on a screen share a name, with
+  the one exception below.
+
+Findings:
+
+- iPad, with Q open: the camera's Settings button and Q's Settings row are both on the screen, so
+  Voice Control's "Tap Settings" shows numbers to choose between them. Both open Settings. Left
+  for 1.2 (`docs/plans/notes-1.1/FX2.md`).
+- On the camera, Take Photo comes before the Photos button to its left in the reading order. The
+  manual's VoiceOver topic says only that the controls are read from the top of the screen to the
+  bottom, which holds. Listed for the owner (`FX2.md`).
+- Nothing else: no audit finding beyond those each test already sets aside (see "Audit
+  coverage").
+
+Not covered by this pass: VoiceOver, Voice Control and Switch Control used by hand, which the
+Simulator doesn't run, and the Apple Watch. A pass by hand with VoiceOver on a physical iPhone is
+still recommended before release; it is optional for the owner. `store/accessibility-status.json`
+keeps `manualPass` at `null`: that field records a pass by hand on a device, and the site prints
+it as "By hand on an iPhone".
+
 ## What was tested on real hardware
 
 The real hardware for the 1.0.0 checks is an iPhone 16 Pro Max (iOS 27.2.1), an iPad Air
