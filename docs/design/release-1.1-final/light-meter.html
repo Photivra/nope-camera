@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Light Meter: tap to place the spot; no For Another Camera heading (issues 243, 244, 234)</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+.lp{height:190px;border-radius:12px;margin-bottom:6px;position:relative;background:linear-gradient(160deg,var(--pic),var(--pic2));overflow:hidden}
+.sq{position:absolute;width:23px;height:23px;border:1.5px solid #fff;box-shadow:0 0 1px 1px #000a}
+.sq.c{width:46px;height:46px}
+.cell{position:absolute;border:1px dashed #e24bd0;width:33.33%;height:33.33%;font-size:10px;color:#e24bd0;padding:2px 4px}
+.ev{font-size:34px;font-weight:600}
+.hd{font-size:13px;text-transform:uppercase;color:var(--ink2);margin:0 16px 6px}
+.use{border:1px solid var(--line);border-radius:14px;height:30px;padding:0 14px;display:inline-flex;align-items:center;font-size:15px;position:relative}
+.night{--page:#000;--ink:#e0241b;--ink2:#a01a14;--ink3:#7a140f;--row:#1a0403;--line:#5a0e0b;color:#e0241b}
+.night .lp{background:linear-gradient(160deg,#3a0806,#7a140f)}.night .sq{border-color:#e0241b}
+</style></head><body>
+<h1>Light Meter: tap to place the spot</h1>
+<p class="lead">Issues 243, 244 and the Light Meter part of 234. Decisions 130 to 132 are open; the figure shows option (a) of each. Sketches at true point sizes, shown at 70%. The "Before" figure is redrawn from <code>LightMeterSheet.swift</code>.</p>
+
+<h2>Spot</h2>
+<div class="figs">
+<figure><span class="tag">Before</span>
+<div class="sheet before"><div class="lp"><span class="sq" style="left:calc(50% - 11px);top:calc(50% - 11px)"></span></div>
+<div class="group"><div class="srow"><span class="ev mono">EV 8.9</span><div class="details">at ISO 100 · reflected light</div></div><div class="srow t-body">Hold</div></div>
+<div class="hd">For Another Camera</div>
+<div class="group"><div class="srow t-body"><div class="line1">Film or Sensor ISO<span class="value">400</span><span class="mark">⌃⌄</span></div></div><div class="srow t-body"><div class="line1">Calculate<span class="value">Shutter</span><span class="mark">⌃⌄</span></div></div><div class="srow t-body"><div class="line1">Aperture<span class="value">ƒ8</span><span class="mark">⌃⌄</span></div></div><div class="srow"><span class="t-title2 mono">1/125 s</span><div class="details">Nearest third of a stop. Exact: 1/118 s.</div></div></div></div>
+<figcaption>Spot reads a fixed small square in the middle. The picture takes no taps.</figcaption></figure>
+
+<figure><span class="tag new">1.1.0 final · Spot, after a tap</span>
+<div class="sheet"><div class="lp"><span class="sq" style="left:68%;top:22%"></span></div>
+<div class="t-foot sec" style="margin:0 16px 12px">Tap the picture to move the spot.</div>
+<div class="group"><div class="srow"><span class="ev mono">EV 11.2</span><div class="details">at ISO 100 · reflected light</div></div><div class="srow t-body">Hold</div></div>
+<div class="group"><div class="srow t-body"><div class="line1">Film or Sensor ISO<span class="value">400</span><span class="mark">⌃⌄</span></div></div><div class="srow t-body"><div class="line1">Calculate<span class="value">Shutter</span><span class="mark">⌃⌄</span></div></div><div class="srow t-body"><div class="line1">Aperture<span class="value">ƒ8</span><span class="mark">⌃⌄</span></div></div><div class="srow"><span class="t-title2 mono">1/640 s</span><div class="details">Nearest third of a stop. Exact: 1/588 s.</div></div></div></div>
+<figcaption>In Spot a tap moves the small square to the tapped point and the reading follows. One line under the picture says so, only in Spot. The square is kept wholly inside the picture. The "For Another Camera" heading is gone (issue 244); the group keeps the standard space above it, and its first row, "Film or Sensor ISO", says what it is for.</figcaption></figure>
+
+<figure><span class="tag new">Center and Whole Frame</span>
+<div class="sheet"><div class="lp"><span class="sq c" style="left:calc(50% - 23px);top:calc(50% - 23px)"></span></div>
+<div class="group"><div class="srow"><span class="ev mono">EV 9.4</span><div class="details">at ISO 100 · reflected light</div></div><div class="srow t-body">Hold</div></div></div>
+<figcaption>Center (drawn) and Whole Frame are as today: no line under the picture, and a tap does nothing.</figcaption></figure>
+</div>
+
+<h2>Held, VoiceOver and Night Mode</h2>
+<div class="figs">
+<figure><span class="tag new">Held</span>
+<div class="sheet"><div class="lp"><span class="sq" style="left:68%;top:22%"></span></div>
+<div class="group"><div class="srow"><span class="ev mono">EV 11.2</span> <span class="capsule" style="height:26px;font-size:13px">Held</span><div class="details">at ISO 100 · reflected light</div></div><div class="srow t-body">Resume</div></div></div>
+<figcaption>While a reading is held the picture takes no taps and the line under it is hidden: the square stays where the held reading was taken (decision 132).</figcaption></figure>
+
+<figure><span class="tag new">VoiceOver: nine places</span>
+<div class="sheet"><div class="lp">
+<span class="cell" style="left:0;top:0">Top left</span><span class="cell" style="left:33.33%;top:0">Top</span><span class="cell" style="left:66.66%;top:0">Top right</span>
+<span class="cell" style="left:0;top:33.33%">Left</span><span class="cell" style="left:33.33%;top:33.33%">Center</span><span class="cell" style="left:66.66%;top:33.33%">Right</span>
+<span class="cell" style="left:0;top:66.66%">Bottom left</span><span class="cell" style="left:33.33%;top:66.66%">Bottom</span><span class="cell" style="left:66.66%;top:66.66%">Bottom right</span>
+<span class="sq" style="left:calc(83.33% - 11px);top:calc(16.66% - 11px)"></span></div></div>
+<figcaption>In Spot the picture is one adjustable element, "Metering Spot", whose value is the place ("Top right"). Swiping up or down moves the square through the nine places in reading order; the reading is spoken when it settles. The dashed grid is not drawn in the app.</figcaption></figure>
+
+<figure><span class="tag new">Night Mode</span>
+<div class="sheet night"><div class="lp"><span class="sq" style="left:30%;top:60%"></span></div>
+<div class="t-foot" style="margin:0 16px 12px;color:var(--ink2)">Tap the picture to move the spot.</div></div>
+<figcaption>Red on black: the square and the line take the night ink with the rest of the page.</figcaption></figure>
+
+<figure><span class="tag new">Use: a 44-point target (issue 234)</span>
+<div class="sheet"><div class="group"><div class="srow t-body row"><span class="mono">1/640 s at ISO 100</span><span class="sp"></span><span class="use">Use<span class="dim" style="position:absolute;left:-4px;right:-4px;top:-7px;bottom:-7px"></span></span></div></div><span class="dimlabel">44 × 44 at least; drawn as today</span></div>
+<figcaption>For This Photo: Use looks the same, and its tap area grows to 44 points with padding and a content shape.</figcaption></figure>
+</div>
+</body></html>

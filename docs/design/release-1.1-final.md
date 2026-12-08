@@ -1,6 +1,12 @@
-# Designs for 1.2.0
+# Designs for 1.1.0, final build
 
-Status: proposed 2026-12-07 for release 1.2.0. Not built, and not in the screen counts of [README.md](README.md). **The owner answered decisions 90 to 103 on 2026-12-07** ([docs/plans/1.2.0.md](../plans/1.2.0.md), section 9), and this document is in step with the answers: issue 202 moved to milestone 1.3.0 (section 11), issue 208 moved to the backlog (section 13, kept for a later plan), and issue 207 is built without a research gate (section 12). Seven choices by the design lead that a person would see were put to the owner as decisions 104 to 110 and answered (a) the same day (plan, 9.1); this document shows those options. All wording is a draft until the Honesty review. The figures are HTML and SVG files in [release-1.2/](release-1.2/); they are sketches of layout, states and wording at true point sizes, not pixel-exact screens. The full screen set (`screens/`) is redrawn when each design is accepted and built.
+**Updated 2026-12-08: this is now part of release 1.1.0.** The owner moved every open 1.2.0 issue into 1.1.0 (issue 252); there is no separate 1.2.0 release. This file was `release-1.2.md` and its figures `release-1.2/`; they are renamed `release-1.1-final.md` and `release-1.1-final/` because `release-1.1.md` and `release-1.1/` already name the designs of the first part of 1.1.0 (branch `plan-1.1.0`). Sections 1 to 14 are as written on 2026-12-07 and still say "1.2.0" in places: read it as "the final build of 1.1.0". **Sections 15 to 28 were added on 2026-12-08** for the issues filed after the plan (issue 253): 234, 237 to 239, 241 to 245 and 247 to 250. They were written against `int-1.1.0` at `05b38c4a`. Their decisions, 121 to 145, are open (plan, 9.6); each section shows option (a). Issue 240 was closed as merged into issue 220 and is covered by section 4.
+
+**Two sections change Quick Controls (Q): 22 and 23.** A change to Q needs the owner's sign-off before it is built. They are marked, planned last and built on their own, so that nothing else waits for them. Every other section leaves Q's tiles and behavior as they are.
+
+**Corrections to earlier sections, from the review of 2026-12-08** (plan, section 13): in section 2B the tile and the sheet are named "Manual Tools", not "Pro Tools" (section 16); in section 2C `NopeSize.quietOutline` is not removed, because the Light Meter's outline uses it, and it is renamed `NopeSize.guideOutline`; in sections 5A and 5B "1.1" as an earlier version means the 1.1.0 test builds, since 1.1.0 was not released, and decision 143 asks again what an update from 1.0 gets; where a section says the "?" or Done of a sheet is unchanged, section 19 now applies.
+
+Status: proposed 2026-12-07 for release 1.2.0. Not built, and not in the screen counts of [README.md](README.md). **The owner answered decisions 90 to 103 on 2026-12-07** ([docs/plans/1.1.0-final.md](../plans/1.1.0-final.md), section 9), and this document is in step with the answers: issue 202 moved to milestone 1.3.0 (section 11), issue 208 moved to the backlog (section 13, kept for a later plan), and issue 207 is built without a research gate (section 12). Seven choices by the design lead that a person would see were put to the owner as decisions 104 to 110 and answered (a) the same day (plan, 9.1); this document shows those options. All wording is a draft until the Honesty review. The figures are HTML and SVG files in [release-1.1-final/](release-1.1-final/); they are sketches of layout, states and wording at true point sizes, not pixel-exact screens. The full screen set (`screens/`) is redrawn when each design is accepted and built.
 
 How this was made, and its limits:
 
@@ -13,7 +19,7 @@ How this was made, and its limits:
 Rules every section follows:
 
 - **Shared parts, and a few forms chosen by need.** A form is chosen by what the person needs at that moment, not to make every case look alike. Where two cases have the same need they use the same form; where the needs differ, the forms differ and share their parts (type styles, marks, spacing, button styles, reading order).
-- **Quick Controls (Q) is not changed.** No section adds, removes, reorders or edits a tile, and nothing new opens from Q.
+- **Quick Controls (Q) is not changed, except by sections 22 and 23,** which wait for the owner's sign-off. No other section adds, removes, reorders or edits a tile, and nothing else new opens from Q.
 - **No setting copies an iOS setting.**
 - **Night Mode** stays red on black for everything the app draws. A section says so where a new part needs more than the camera's night filter.
 - **Accessibility is part of each design:** contrast (4.5:1 text, 3:1 marks and controls, 3:1 disabled), no clipped or truncated text at any Dynamic Type size, 44-point targets, VoiceOver labels and order, Reduce Motion, Differentiate Without Color, right-to-left layout. Each section lists only what is particular to it.
@@ -22,25 +28,39 @@ Rules every section follows:
 
 | Section | Issue | What | Figure |
 | --- | --- | --- | --- |
-| 1 | 218 | App icon: the "n" centered in the frame | [icon-centering.svg](release-1.2/icon-centering.svg) |
-| 2 | 219 | Lens button: "1×" with "No RAW" | [lens-button.html](release-1.2/lens-button.html) |
-| 2A | 229 | Manual readout row: fixed tile widths (added 2026-12-07) | [readout-row.html](release-1.2/readout-row.html) |
-| 2B | 230 | Manual row: Pro Tools in one tap; All Auto inside Pro Tools (added 2026-12-07) | [pro-tools.html](release-1.2/pro-tools.html) |
-| 2C | 231 | Clean view: the eye button, filled (added 2026-12-07) | [eye-button.html](release-1.2/eye-button.html) |
-| 3 | 221 | Notices and error messages: shared parts, six forms | [notices.html](release-1.2/notices.html) |
-| 4 | 220 | Settings: one structure for every choice row | [settings-rows.html](release-1.2/settings-rows.html) |
-| 5 | 228 | About without the How to Use nope. row | [settings-rows.html](release-1.2/settings-rows.html) |
+| 1 | 218 | App icon: the "n" centered in the frame | [icon-centering.svg](release-1.1-final/icon-centering.svg) |
+| 2 | 219 | Lens button: "1×" with "No RAW" | [lens-button.html](release-1.1-final/lens-button.html) |
+| 2A | 229 | Manual readout row: fixed tile widths (added 2026-12-07) | [readout-row.html](release-1.1-final/readout-row.html) |
+| 2B | 230 | Manual row: Pro Tools in one tap; All Auto inside Pro Tools (added 2026-12-07) | [pro-tools.html](release-1.1-final/pro-tools.html) |
+| 2C | 231 | Clean view: the eye button, filled (added 2026-12-07) | [eye-button.html](release-1.1-final/eye-button.html) |
+| 3 | 221 | Notices and error messages: shared parts, six forms | [notices.html](release-1.1-final/notices.html) |
+| 4 | 220 | Settings: one structure for every choice row | [settings-rows.html](release-1.1-final/settings-rows.html) |
+| 5 | 228 | About without the How to Use nope. row | [settings-rows.html](release-1.1-final/settings-rows.html) |
 | 5A | 232 | Shutter Sound: the On text names Silent Mode (added 2026-12-07) | none (words only) |
 | 5B | 233 | Shutter Sound: on by default for new installs (added 2026-12-07) | none (no new screen) |
-| 6 | 222, 217 | Last Photo viewer: one layout system | [viewer.html](release-1.2/viewer.html) |
-| 7 | 224 | Running cards for shooting modes | [mode-cards.html](release-1.2/mode-cards.html) |
-| 8 | 225 | Timer and Burst options on the card | [mode-cards.html](release-1.2/mode-cards.html) |
-| 9 | 226 | Watch remote: one row structure | [watch-rows.html](release-1.2/watch-rows.html) |
+| 6 | 222, 217 | Last Photo viewer: one layout system | [viewer.html](release-1.1-final/viewer.html) |
+| 7 | 224 | Running cards for shooting modes | [mode-cards.html](release-1.1-final/mode-cards.html) |
+| 8 | 225 | Timer and Burst options on the card | [mode-cards.html](release-1.1-final/mode-cards.html) |
+| 9 | 226 | Watch remote: one row structure | [watch-rows.html](release-1.1-final/watch-rows.html) |
 | 10 | 227 | The full name in Siri answers, Shortcuts, the Live Activity and the control | none (words only) |
 | 11 | 202 | Reusable modules as a Swift package: moved to milestone 1.3.0 | none (no screen) |
-| 12 | 207 | Zebras and false color | [exposure-aids.html](release-1.2/exposure-aids.html) |
-| 13 | 208 | Clip-on and anamorphic lenses: moved to the backlog, not in 1.2.0 | [clip-on-lens.html](release-1.2/clip-on-lens.html) |
-| 14 | | Every draft string | |
+| 12 | 207 | Zebras and false color | [exposure-aids.html](release-1.1-final/exposure-aids.html) |
+| 13 | 208 | Clip-on and anamorphic lenses: moved to the backlog, not in 1.2.0 | [clip-on-lens.html](release-1.1-final/clip-on-lens.html) |
+| 15 | 237 | Quick Start, and a last slide that opens Help (added 2026-12-08) | [quick-start.html](release-1.1-final/quick-start.html) |
+| 16 | 238 | Pro Tools becomes Manual Tools (added 2026-12-08) | [help-button.html](release-1.1-final/help-button.html) |
+| 17 | 239 | Lens row and shooting modes: slide to select (added 2026-12-08) | [row-drag.html](release-1.1-final/row-drag.html) |
+| 18 | 241 | Quality menus: highest first (added 2026-12-08) | [quality-menus.html](release-1.1-final/quality-menus.html) |
+| 19 | 242 | The Help "?" button, and one top bar for sheets (added 2026-12-08) | [help-button.html](release-1.1-final/help-button.html) |
+| 20 | 243 | Light Meter: tap the picture to place the spot (added 2026-12-08) | [light-meter.html](release-1.1-final/light-meter.html) |
+| 21 | 244 | Light Meter: no For Another Camera heading (added 2026-12-08) | [light-meter.html](release-1.1-final/light-meter.html) |
+| 22 | 245 | Q: a Light Meter tile. **Needs the owner's sign-off for Q** (added 2026-12-08) | [quick-menu.html](release-1.1-final/quick-menu.html) |
+| 23 | 248 | Q: more space above Hide Controls and Settings. **Needs the owner's sign-off for Q** (added 2026-12-08) | [quick-menu.html](release-1.1-final/quick-menu.html) |
+| 24 | 247 | Manual Controls start with every control on Auto (added 2026-12-08) | none (no new screen) |
+| 25 | 250 | Backgrounds over the live picture (added 2026-12-08) | [overlay-backgrounds.html](release-1.1-final/overlay-backgrounds.html) |
+| 26 | 249 | One command to build and view the site (added 2026-12-08) | none (a command-line tool) |
+| 27 | 234 | Tap targets of 44 points (added 2026-12-08) | [light-meter.html](release-1.1-final/light-meter.html) |
+| 14 | | Every draft string of 2026-12-07 | |
+| 28 | | The draft strings added on 2026-12-08 (500 to 514) | |
 
 ## 1. App icon: the "n" centered in the frame (issue 218)
 
@@ -391,7 +411,7 @@ Gestures, paging, the swipe down to close, the privacy cover, keyboard keys and 
 
 **Need.** While a series runs a person glances for three things: how far along it is, what happens next and when, and how to stop it. Stopping must be easy to hit and hard to mistake.
 
-**What each mode must show** is in the table of [mode-cards.html](release-1.2/mode-cards.html), built from today's strings. The need differs by mode in two ways only: whether a total is known (a bar) and whether stopping loses nothing (Cancel) or ends a series (Stop). Focus bracket keeps its focus track in the bar's place, because it shows position as well as progress.
+**What each mode must show** is in the table of [mode-cards.html](release-1.1-final/mode-cards.html), built from today's strings. The need differs by mode in two ways only: whether a total is known (a bar) and whether stopping loses nothing (Cancel) or ends a series (Stop). Focus bracket keeps its focus track in the bar's place, because it shows position as well as progress.
 
 **Design: one anatomy** (`ModeCard`, `DriveControls.swift`).
 
@@ -705,3 +725,336 @@ Drafts for the Honesty review. "H" marks strings for `Honesty.xcstrings`. Durati
 | 496 | Settings › Camera, under Shutter Sound while it is on | On: iOS plays its shutter sound for each photo, except when your iPhone is in Silent Mode. | Explains the Shutter Sound switch while it is on. Replaces "On: iOS plays its shutter sound for each photo." The sound is iOS's own; the app plays none. Silent Mode is the iOS name. Device variant: `ipad` says "your iPad". Must not claim more than the English. Wording approved by the owner (issue 232). | H |
 | 497 | Honesty, under The Shutter Sound | The shutter sound belongs to iOS. While Shutter Sound is on, iOS plays it for each photo unless Silent Mode is on. While it is off, Photivra Nope Camera asks for silence. In some countries and regions iOS always plays it. | Replaces the 1.1.0 statement, which was written for the off default (issue 233). Photivra Nope Camera is the app's full name; keep it unchanged. Shutter Sound is the name of the app's switch; Silent Mode is the iOS name. Name no country or region. Must not claim more than the English: the app asks; iOS decides. | H |
 | 498 | Honesty, under The Shutter Sound, where iOS always plays the sound | The shutter sound belongs to iOS. On this iPhone, iOS always plays it for each photo, so Photivra Nope Camera has no Shutter Sound setting here. | Shown in place of string 497 on a device where iOS doesn't allow the shutter sound to be turned off; Settings has no Shutter Sound row there (issue 233). Device variant: `ipad` says "this iPad". Name no country or region. Must not claim more than the English. | H |
+
+## 15. Quick Start, and a last slide that opens Help (issue 237)
+
+Added 2026-12-08. Decisions 121 to 123 are open; this section shows option (a) of each. Figure: [quick-start.html](release-1.1-final/quick-start.html).
+
+**Need.** The guide is a short tour, and its name should say so. A person who finishes it should see one clear way to the full Help.
+
+**What exists** (`GuideView.swift` at `05b38c4a`). The guide has eight pages (`GuidePage`), titled "How to Use nope." (`GuideText.title`); the camera's first-run card reads "How to use nope." (`GuideText.cardTitle`). The last page, Q and Settings, carries a text link, More in Help, drawn only where Help is offered and its file can be read (`link(offersHelp:)`); it closes the guide and opens Settings at Help's home. The same title names the row in Settings › More, the row at the foot of Help's home (second line "The quick tour") and About's row, which section 5 removes.
+
+**Design.**
+
+- **The name is "Quick Start"** (string 500) in every place that shows the guide's name: the guide's title, the camera's card (the same two words; title case and sentence case are the same here), the row in Settings › More, the row at the foot of Help's home, Settings search, VoiceOver and Voice Control names, the manual and the store text. The name no longer holds "nope.", so no string of the guide's name needs the name rule's exception.
+- **"How to Use" stays findable.** Settings search keeps "how to use", "guide" and "tour" as keywords of the Quick Start row. The manual's index keeps "How to Use nope." as a "see" entry that points to Quick Start, beside "Guide, the short tour".
+- **A ninth page, More in Help** (`GuidePage.moreInHelp`):
+  - a small picture of Help's home (the search field and three rows), drawn like the other pages' figures (`GuideFigure`) and hidden from VoiceOver;
+  - the title "More in Help" (string 501) and the text "Help explains every control and setting. Search it, browse by task, or look up a word in the A to Z." (string 502);
+  - **one filled button, "Open Help"** (string 503), full width, at the foot of the page above the controls. It closes the guide and opens Help's home: from the camera through Settings, as the link does today; from Settings in place (decision 122);
+  - Done stays in its place and closes the guide; on this page it is drawn as an outline so that the page has one primary action (decision 121). Back and "9 of 9" are as on every page.
+- **Page 8 loses its link.** Its text is unchanged.
+- **Where Help is not offered or its file can't be read**, the ninth page is left out and the guide has eight pages, numbered "of 8", as the link is left out today. No page ever shows a button that does nothing.
+- **The second line of the row on Help's home** becomes "A short tour of the camera" (string 504), because "The quick tour" would repeat the new name (decision 123).
+- **The card on the camera** keeps Open and Dismiss. It is not shown again to a person who dismissed it or opened the guide before; nothing stored changes.
+
+**States.** Opened from the camera's card, from Settings › More and from Help's home; Help offered or not; iPhone upright and sideways (the guide's existing sideways layout); iPad form sheet; the largest text size (the page scrolls, the picture goes first when space is short, the button wraps and is never truncated, the controls stack as today); Night Mode (the button filled red with black words, Done a red outline); right-to-left.
+
+**Accessibility.** VoiceOver reads title, text, Open Help, Back, the page number, Done; the page-change announcement names the new page as the others do. Open Help has the hint "Closes the guide and opens Help." (string 505). Voice Control: "Tap Open Help". The filled button uses the existing filled capsule style, whose contrast is already measured in each theme and Night Mode; the outline Done uses the existing outline style at 3:1 or more. Targets are 44 points or more.
+
+**Pictures and documents.** The manual's `take-a-photo.md` (its `#guide` section and index line), `about-and-licenses.md` (the row is gone, section 5), `get-help.md`; the pictures of the guide; `docs/design/screens/guide-*` are redrawn when built; the store text where it names the guide.
+
+**Out of scope.** The first eight pages' words and pictures; when the card is offered; Help itself.
+
+## 16. Pro Tools becomes Manual Tools (issue 238)
+
+Added 2026-12-08. Decision 124 is open; this section shows option (a). Figure: [help-button.html](release-1.1-final/help-button.html) shows the sheet with its new title.
+
+**Design.**
+
+- **Every visible "Pro Tools" becomes "Manual Tools"** (string 506): the sheet's title; the name of the readout row's last tile for VoiceOver, Voice Control and the Large Content Viewer (section 2B planned "Pro Tools"; it is built as "Manual Tools" from the start, by the same group); the hint "Opens Manual Tools." (string 507, in place of 494); the full-width row of the scrolling layout; Help topics, their index and pictures; the guide where it names the sheet; the store text. Strings 492, 493 and 495 do not name the sheet and are unchanged.
+- **"Pro Tools" stays findable**: a keyword of the Help topic and a "see" entry in its index pointing to Manual Tools. Voice Control accepts "Pro Tools" and "More" as input labels of the tile for this release. Settings search has no entry, as today: the sheet is not in Settings.
+- **Names under the surface follow** (decision 124): the Help topic is `manual-tools` (its page on the site is `/help/manual-tools/`; Help has not been published under the old address, because 1.1.0 is not released), the help map's `sheet.manualTools`, the test identifiers (`manualRowManualTools`, and one prefix, `manualTools.`, for the sheet's rows, which also settles "Pro Tools accessibility identifiers" of issue 236), and the type and file (`ManualToolsSheet.swift`). Catalog comments that say "Pro Tools" are corrected.
+- **Two names stand close together**: Manual Controls (the switch that shows the readout row) and Manual Tools (the sheet of modes, metering, locks and aids). Help's two topics each begin by saying which is which.
+
+**Accessibility.** No change beyond the names. The audit coverage table's rows are renamed.
+
+**Out of scope.** What the sheet holds (sections 2B and 12 add to it).
+
+## 17. Lens row and shooting modes: slide to select (issue 239)
+
+Added 2026-12-08. Decisions 125 and 126 are open; this section shows option (a) of each. Figure: [row-drag.html](release-1.1-final/row-drag.html).
+
+**Need.** Changing lens or mode with the thumb already on the row, without lifting and aiming again. Tapping stays exactly as it is.
+
+**What exists.** `LensButtons` (`LensRow.swift`) is a row of buttons with the lens haptic on change; `DriveStrip` (`DriveStrip.swift`) shows the mode words in a row when they fit and in a sideways scroll view when they do not (`ViewThatFits`, `driveStripScroll`). While the lens can't be changed the other lenses are disabled ([lens-while-busy.md](lens-while-busy.md)); while the drive is busy the other words are.
+
+**Design: one rule for both rows.**
+
+- **Touch an item and slide along the row.** After the finger has moved 10 points along the row's direction, an outline (the selected shape, 2 points, label color, no fill) follows the finger to the item under it, with one selection tick each time it moves to another item (`sensoryFeedback(.selection)`). The item in use keeps its fill until the end.
+- **Nothing changes while sliding; the change happens on lift** (decision 125). Lifting on an item selects it: one lens change or one mode change, with the haptic and the VoiceOver announcement a tap gives. A lens change takes time, and a mode change brings a card; neither should run past under a moving finger.
+- **Cancel:** sliding more than 44 points away from the row, across its direction, removes the outline; lifting there changes nothing. Sliding back before lifting resumes.
+- **Lifting on the item already in use** changes nothing, and does not open that mode's options (a tap on the selected word still does, section 8).
+- **The mode row where the words do not all fit** (decision 126): a slide selects there too. While the finger is within 44 points of an end of the row and more words lie beyond it, the row moves under the finger at a steady rate to bring them in, and the outline follows. A slide no longer scrolls the row freely; a tap on a partly visible word still selects it and brings it into view, as today.
+- **The lens row** covers the lens items only. Manual Controls, Switch Camera and Q at the row's ends are not part of the slide, and a finger passing over them selects nothing. With the iPhone sideways and in the column on iPad the row is vertical and the slide runs along it.
+- **Busy:** while the lens can't be changed, or the drive is busy, a slide on that row does nothing: no outline and no tick. A slide that is under way when the row becomes busy is dropped. While a series runs the running card has taken the mode row's part (section 7) and nothing is added to it.
+- **The scrolling layout** (accessibility text sizes) has full-width rows that scroll; no slide is added there.
+- **The Lock Screen camera** uses the same rows and gets the same behavior. **Q's tiles** are not part of this.
+- **Edges of the screen:** the rows keep their 8-point inset, and the slide starts only on an item, so the system's edge gestures are not taken over. Where a row is drawn over the picture (the smallest iPhones, iPad), a slide that starts on an item belongs to the row and not to the picture's gestures (focus tap, clean view swipe).
+
+**Accessibility.** The slide is an extra; nothing depends on it. VoiceOver, Switch Control, Full Keyboard Access and Voice Control keep today's elements, names and actions, and a slide is not offered to them as a separate action. The outline is 3:1 or more against the row in every theme and in Night Mode (red), measured with the row's other marks. With Reduce Motion the outline moves without animation and the row's own movement under the finger is unchanged (it is direct manipulation). No information is carried by the tick alone: the outline shows the same thing.
+
+**States.** Three or more lenses; two lenses; one lens (no slide); a lens with "No RAW" (section 2; selectable as today); every mode shown or some hidden in Shooting Modes; row fits or scrolls; upright, sideways, iPad, Lock Screen camera; Night Mode; right-to-left (the modes' order mirrors, the slide follows the finger).
+
+**Out of scope.** The pinch between lenses; the order of lenses and modes; a slide on Q.
+
+## 18. Quality menus: highest first (issue 241)
+
+Added 2026-12-08. Decision 127 is open; this section shows option (a). Figure: [quality-menus.html](release-1.1-final/quality-menus.html).
+
+**The inventory**, from the code at `05b38c4a`. Every menu, picker or quick control that offers levels of quality or size:
+
+| Where | Choices today, in order | Change |
+| --- | --- | --- |
+| HEIF and JPEG Copies › HEIF Bit Depth | 8-bit, 10-bit | 10-bit, 8-bit |
+| HEIF and JPEG Copies › HEIF Compression, JPEG Compression | System Default, Maximum Quality, High Quality, Medium Quality | Maximum Quality, High Quality, Medium Quality; then System Default, set apart (decision 127) |
+| HEIF and JPEG Copies › Color Space | Display P3, sRGB | none |
+| HEIF and JPEG Copies › Copy Size | Full Size, Half Size, Quarter Size | none |
+| Settings › Photo Size, per lens | smallest to largest | largest to smallest |
+| Formats | RAW, HEIF, JPEG (switches) | none |
+| Formats › Paired with RAW | HEIF, JPEG | none (a choice of format, not of level) |
+
+No quick control in Q, the camera or Manual Tools offers a level of quality or size: HEIF and JPEG Look, Fast Shutter, Burst's speed and the Zebra Level of section 12 are choices of kind, and keep their orders. The Siri and Shortcuts parameters for these settings keep their orders and values.
+
+**Design.**
+
+- **Only the order shown changes.** The stored values, the defaults (HEIF Compression: System Default; JPEG Compression: Maximum Quality; HEIF Bit Depth: 10-bit; Photo Size: the smallest), and the enumerations in `NopeCore` are unchanged. The order is a list in the view, or a `displayOrder` beside the enumeration, not a reordering of its cases. `Lens.photoSizeChoices` stays smallest first, because `PhotoSizeSettingsView` and the shortcut read its first item as the default.
+- **System Default** (decision 127) is last, after a divider (a second section of the menu or choice group). The app passes no quality for it, the encoder chooses, and Apple does not publish what it chooses, so the app can't place it on the scale without claiming something it has not measured. Its name is unchanged. It remains HEIF's default.
+- Where section 4 turns these rows into choice rows, the same order is used in the menu and in the page.
+
+**Accessibility.** VoiceOver reads the choices in the new order; the divider is a section break. Nothing else changes.
+
+**Tests.** UI tests that pick a choice by position pick it by name. A unit test pins each display order and that it holds every case exactly once.
+
+## 19. The Help "?" button, and one top bar for sheets (issue 242)
+
+Added 2026-12-08. Decisions 128 and 129 are open; this section shows option (a) of each. Figure: [help-button.html](release-1.1-final/help-button.html).
+
+**What exists** (`HelpLink.swift`). The "?" is a system bar item (`HelpToolbarItem`, `.primaryAction`) holding `HelpButton`, the symbol `questionmark.circle` in the tint (the night ink in Night Mode, where the glass behind it is left out). It is on every Settings page with a topic and on nine sheets and pages. Done is in the top bar as the system check mark (`DoneButton`) on Format Details, Photo Details, Presets, Appearance, Compare, Help and Settings, and is a row at the foot of the list on Pro Tools, Bracket, and Interval and Astro, with the comment that the accessibility audit can't measure a glass bar button's contrast. Light Meter is a pushed page: back and "?".
+
+**The report is not reproduced here.** The low contrast and the "?" sitting above the title's line were seen on the owner's phone in the dark appearance. The group first reproduces both in the Simulator and records what causes them (the tint on dark glass; the bar's layout in a sheet with a form) before changing anything.
+
+**Design.**
+
+- **The mark** (decision 129): the plain `questionmark`, not `questionmark.circle`, because the glass is already a circle; in the label color of the screen it is on (`NopeColor.label` on the camera's dark sheets; the theme's text color on Settings pages; the night ink in Night Mode), not in the tint; at the weight and size the system gives the back mark, so that back and "?" are a pair.
+- **Contrast:** the mark has 3:1 or more against the pixels directly around it, in light, dark, each provided theme and Night Mode, with and without Increase Contrast. Custom colors are the person's choice and are not checked, as elsewhere.
+- **Position:** the mark's vertical center is the title's vertical center, within 1 point, on every page and sheet.
+- **Done** (decision 128): on every sheet, Done is the check mark in the top bar, on the trailing side after the "?"; the Done rows at the foot of Manual Tools, Bracket, and Interval and Astro are removed. Close and Escape behave as today. A pushed page shows back on the leading side and "?", then the sheet's Done, on the trailing side.
+- **Targets:** "?", Done, back and close are each 44 by 44 points or more. This also fixes Appearance's Done, which is 36 by 36 today (issue 234).
+- **Every top-corner button is checked together:** back, close (the guide's and the viewer's), "?" and Done, on every screen that has one.
+
+**How it is measured.** The accessibility audit can't read a glass bar button, so a new UI test measures instead: it takes the screen, reads the mark's color and the color around it inside the button's frame, and works out the ratio, as `AppearanceMeasuredUITests` does for the themes. It runs on one Settings page, one camera sheet and one pushed page, in light, dark, two provided themes and Night Mode, on iPhone and iPad; and it compares each mark's frame with the title's. A low-contrast "?" then fails a test.
+
+**Accessibility.** Names are unchanged: "Help: " and the topic's title, hint "Opens Help at this topic.", Voice Control "Help"; "Done". VoiceOver order in a sheet's bar: title, Help, Done. The Large Content Viewer covers both.
+
+**Out of scope.** Where Help opens, the Learn More links, which pages have a "?".
+
+## 20. Light Meter: tap the picture to place the spot (issue 243)
+
+Added 2026-12-08. Decisions 130 to 132 are open; this section shows option (a) of each. Figure: [light-meter.html](release-1.1-final/light-meter.html).
+
+**What exists.** The metering choices are Center, Spot and Whole Frame (`MeteringMode`). Spot asks the camera for the smallest exposure region the lens allows, centered (`MeteringRegion.region(for:minimumWidth:minimumHeight:)`). A tap on the camera's picture already sets a point that autofocus and auto exposure follow (`DeviceControls.PointOfInterest`, with separate `focuses` and `exposes`); where auto exposure follows it, it replaces the metering region, with the default-size region, and it is cleared when the scene changes unless locked. The Light Meter's picture (`LightMeterSheet.picture`) outlines the metered area (`MeteredAreaOutline`), takes no taps and is hidden from VoiceOver.
+
+**Design** (decision 130, following the owner's note on issue 253).
+
+- **One point, not a second one.** In Spot, the point a person taps is metered with the small square: on the camera's picture and on the Light Meter's picture alike. In Center, a tap on the camera's picture keeps the default-size area, as today. No separate "spot position" is added to the settings.
+- **A tap on the Light Meter's picture, in Spot,** moves the square to the tapped point; the reading, For This Photo and the worked-out values follow as they follow any change of the reading. The tap moves exposure metering only: focus is not moved from the Light Meter (`focuses: false`).
+- **Under the picture, in Spot only,** one line: "Tap the picture to move the spot." (string 508).
+- **In Center and Whole Frame** a tap on the Light Meter's picture does nothing, and the line is not shown.
+- **How long it stays** (decision 131): until the next tap; while the Light Meter is open it is not cleared when the scene changes, so a person can place the spot and then point the phone. It goes back to the middle when Metering changes, when the lens changes, and when the Light Meter closes.
+- **Hold** (decision 132): while a reading is held, the picture takes no taps and the line is hidden; the square stays where the held reading was taken. Resume, then tap.
+- **Edges:** the square's center is limited so that the whole square is inside the picture, and the region sent to the camera is limited the same way, so the drawing and the measurement agree. The drawn square shows where, not how large, as today.
+- **Where it is offered:** where the lens offers Spot (an exposure region) and an exposure point. Elsewhere Spot is not in the list, as today.
+- **A shutter or ISO set by hand:** the camera still meters, and the meter's offset is read at the spot, so For This Photo works from the tapped point. With an exposure lock on, the reading is the locked one and the picture takes no taps, as with Hold.
+
+**Accessibility.**
+
+- In Spot the picture becomes one adjustable element, "Metering Spot" (string 509), whose value is the place: one of nine, "Top left", "Top", "Top right", "Left", "Center", "Right", "Bottom left", "Bottom", "Bottom right" (strings 510). Swiping up or down moves the square through the nine places in reading order. A point placed by touch is spoken as the nearest of the nine. The picture's content stays undescribed, as the viewfinder's is.
+- After a move, VoiceOver speaks the reading once it has settled ("EV 11.2"), at low priority, not on a timer.
+- Voice Control: the element is named "Metering Spot"; "increment" and "decrement" move it, and the system's grid taps any point.
+- Switch Control and Full Keyboard Access reach it as an adjustable element (arrow keys move it).
+- The square is white with a dark edge on any scene, as today; in Night Mode it takes the night ink. The line under the picture is footnote text at secondary contrast (4.5:1 or more), at every text size, never truncated.
+- In Center and Whole Frame the picture stays hidden from assistive technologies, as today.
+
+**States.** Center, Spot, Whole Frame; Spot at the middle, after a tap, at an edge and at a corner; held; exposure locked; the camera not running (the page's existing message; no picture); iPhone upright and sideways; iPad; Night Mode; the largest text size; right-to-left (the picture is laid out left to right in every language, as today; the nine names are positions in the picture, not reading directions).
+
+**Help.** `light-meter.md`: the Spot paragraph, a step "tap the picture", a note on Hold, and the picture. Index: "Spot, moving it".
+
+**Out of scope.** The metering choices; the size of the spot; a spot on the camera screen that outlasts a scene change.
+
+## 21. Light Meter: no For Another Camera heading (issue 244)
+
+Added 2026-12-08. No decision. Figure: [light-meter.html](release-1.1-final/light-meter.html).
+
+**Design.** The heading text is removed from the Light Meter (`anotherCameraSection`). The group's rows are unchanged and in the same order: Film or Sensor ISO, Calculate, the value chosen by hand (Aperture or Shutter), the worked-out value, and the line "Nearest third of a stop. Exact: …".
+
+- **Order and spacing.** The group keeps its place, after the reading (and after For This Photo when that is shown), with the standard space between groups. Its first row, "Film or Sensor ISO", says what the group is for.
+- **VoiceOver.** The rows are read as today. The heading is no longer a stop for the Headings rotor; For This Photo and What This Measures remain headings. No hidden heading is added: what VoiceOver reads matches what is drawn. The worked-out value's label does not depend on the heading; the group checks that it reads as a full phrase ("Shutter, 1/125 second") and adds the control's name to its label if it reads as a bare number today.
+- **Voice Control.** Names are the visible row titles, unchanged.
+- **Catalog.** The heading's string is removed; translator comments that say "Light Meter page, For Another Camera:" are reworded to "the group for another camera".
+- **Help.** `light-meter.md`'s section keeps its anchor (`#another`) and takes a plain title of its own, "Work out settings for another camera", which no longer quotes a heading in the app.
+
+**Tests and pictures.** `LightMeterUITests` finds the group by its rows' identifiers (`lightMeterISO`, `lightMeterCalculate`, `lightMeterResult`), not by the heading; the page's picture is retaken.
+
+## 22. Q: a Light Meter tile (issue 245) · needs the owner's sign-off before build
+
+Added 2026-12-08. **This changes Quick Controls (Q). A change to Q needs the owner's sign-off before it is built; nothing in this section is built until then, and the rest of the release does not wait for it** (plan, 5.6). Decisions 133 and 134 are open; this section shows option (a) of each. Figure: [quick-menu.html](release-1.1-final/quick-menu.html).
+
+**What exists.** Q's tiles are a fixed list (`QuickControls.builders`), each shown only where it applies; Appearance is last. The Light Meter opens only from the Light Meter row of Manual Tools, which opens from the Manual readout row, so it can't be reached while Manual Controls are off. The camera's reading is kept only while Manual Controls are on (`ManualControlsModel.reading`).
+
+**Design.**
+
+- **One fixed tile, "Light Meter"** (the existing string), a button: it closes Q and opens the Light Meter as a sheet over the camera, the same page Manual Tools pushes. Q's rules are unchanged: tiles are fixed, a tile opens a control or a sheet and edits nothing in place, and Q opens from its button.
+- **Place** (decision 134): after Night Mode and before Compare, with the tiles that open their own screens. Appearance stays last.
+- **Symbol:** a gauge with a needle (`gauge.with.needle`; the group confirms the name in SF Symbols before use). Not a metering-pattern symbol, which would be read as the Metering setting.
+- **Value:** none under its name, as Appearance has none (`showsValueInTile` false); a live number in Q would be a new always-changing readout. VoiceOver reads "Light Meter", a button, with the hint "Opens the Light Meter." (string 511).
+- **When it is shown** (decision 133): on every lens that reports exposure readings, with Manual Controls on or off. For that, the camera's reading is kept while the Light Meter is open in full auto as well. In full auto the page shows the picture, the reading, Hold, the values for another camera and What This Measures; Metering is not shown there (full auto meters at the center) and neither is For This Photo.
+- **Where it is not shown:** in the Lock Screen camera if the page can't be presented there (the group confirms; the Appearance tile's rule is the model), and on a camera that reports no readings.
+- **The sheet from Q** has its own top bar: the title, "?" and Done (section 19). Closing it returns to the camera with Q closed, as Appearance does.
+- **Count:** the fullest menu is 15 tiles in full auto and 14 with Manual Controls on, so it stays at most five rows of three.
+
+**Accessibility.** The tile is a 44-point-or-taller button with the tiles' measured contrast. At the largest text sizes it is a row of Q's list in the same place. Voice Control: "Tap Light Meter". The tile heights stay equal (`QuickMenuUITests`, issue 167), measured with the new tile present.
+
+**Help.** `quick-menu.md` (the tile list and its picture) and `light-meter.md` ("Open it": from Q, or from Manual Tools).
+
+**Out of scope.** Any other change to Q; editing, reordering or pinning tiles.
+
+## 23. Q: more space above Hide Controls and Settings (issue 248) · needs the owner's sign-off before build
+
+Added 2026-12-08. **This changes Quick Controls (Q) and waits for the owner's sign-off, with section 22.** Decision 135 is open; this section shows option (a). Figure: [quick-menu.html](release-1.1-final/quick-menu.html).
+
+**What exists.** `QuickPanel.content` stacks the tiles and the foot with `NopeSpace.xs` (8 points), the same gap the tiles have between them.
+
+**Design.**
+
+- **16 points** (`NopeSpace.m`, an existing token) between the last row of tiles and the foot; the tiles keep 8 between them. Nothing else moves.
+- **The list layout** (the largest text sizes): Hide Controls and Settings become a group of their own under the tiles' group, with the same 16 points between the groups.
+- **Fit:** the panel is 8 points taller. It must still be shown without scrolling wherever it is today: iPhone at 375 points wide, upright and sideways, and iPad, at the default text size, with the fullest set of tiles including section 22's. If one of those would start to scroll, the group stops and says so; it does not shrink tiles to make room.
+- **Night Mode** and the themes: spacing only; no color changes.
+
+**Accessibility.** The reading order is unchanged (tiles, then Hide Controls, then Settings). The audits run at the default and largest sizes.
+
+**Tests and pictures.** `QuickPanelTests` pins the two gaps to their tokens; `QuickMenuUITests` measures the gap and that the panel does not scroll in the layouts above; Q's Help picture is retaken.
+
+## 24. Manual Controls start with every control on Auto (issue 247)
+
+Added 2026-12-08. Decision 137 is open; this section shows option (a).
+
+**What exists** (`ManualControlsModel.setEnabled`, `ManualSettings`). Turning Manual Controls off sets every manual value back to automatic. So turning them on already starts with ISO, shutter, aperture, focus and white balance on Auto, Metering at Center and both locks off, and Exposure Mode reads P (Program): the mode is worked out from whether ISO and shutter are set. Manual values are not stored between launches, and presets do not hold them. **One value is carried in:** exposure compensation set in full auto with Q's Exposure tile is written to the same field, so Manual Controls can open with Exposure at, say, +1.0.
+
+**Design.**
+
+- **Turning Manual Controls on always starts from all Auto** (decision 137): exposure compensation goes back to 0 with the rest, as it already does when Manual Controls are turned off. Exposure Mode shows P. The readouts show every control on A.
+- **Which controls:** every manual control. Exposure: compensation, ISO, shutter, and aperture where it can be set. Focus and white balance follow the same rule, as they do today.
+- **Each time,** not only the first: there is nothing stored to come back to, and one rule is easier to hold in mind.
+- **Presets** do not hold manual values, so applying one changes none; **Factory Defaults** turns Manual Controls off, as today. **Night Mode** is a screen color and has no part in it. **Astro** sets its own values after Manual Controls are on, as today. Video is not in the app.
+- **People who update:** nothing is stored, so nothing is migrated and nobody's saved setting changes.
+- **Announcement:** the Manual Controls button's existing announcement is unchanged. Where compensation was not 0, the readout row shows 0.0 on A at once; no extra message is added.
+
+**Tests.** Unit: turning on from full auto with compensation at +1 gives `ManualSettings.automatic` and Program, and the camera is asked for a compensation of 0; turning on, setting values, turning off and on again gives all Auto; applying a preset and Factory Defaults leave the rule intact. UI: with the simulated camera, set Exposure in Q, turn Manual Controls on, and every readout shows A and Manual Tools shows P; on iPhone and iPad.
+
+**Help.** `manual-controls.md` says that Manual Controls always start with every control on Auto, and that an Exposure value set in full auto goes back to 0.
+
+## 25. Backgrounds over the live picture (issue 250)
+
+Added 2026-12-08. Decisions 138 to 140 are open; this section shows option (a) of each. Figure: [overlay-backgrounds.html](release-1.1-final/overlay-backgrounds.html).
+
+**What exists.** One token already draws nearly every background over the picture: `NopeMaterial.backing`, the system's ultra-thin material under `NopeColor.panel` (black with Standard) at 90% (`backingDimming`), solid with Reduce Transparency or Increase Contrast. `tokens.md` says 86%; the code's comment says a 75% backing failed the iPad accessibility audit in 0.3.0 and 90% passed. So the backgrounds are a little transparent today: a tenth of the picture shows through. Three other materials exist: `solid` (the failure banner and pause messages), `tile` (a 30% gray over the backing) and `rowOverlay` (the background at 72%, or 95% in a theme other than Standard, where the lens row and mode row overlay the picture on the smallest iPhones).
+
+**The inventory.** Everything the camera screen draws, from the uses of `nopeBackground` and the screen's layout at `05b38c4a`. The group confirms each row in code before it starts and adds any it finds.
+
+| Part | Over the picture? | Background today | With this section |
+| --- | --- | --- | --- |
+| Manual readout row and its tiles; the scale under it | Yes | `backing`; the meter scale `solid` | The shared token; the scale too |
+| Dials and their menus (`ControlDial`) | Yes | `backing`, tiles inside | The shared token |
+| Mode cards, idle and running (Timer, Burst, Bracket, Focus Bracket, Interval, Astro) | Yes | `backing` | The shared token |
+| Mode row and lens row | Under the picture on most iPhones; over it on the smallest iPhones and on iPad | The row's own color; `rowOverlay` where over the picture | Over the picture: the shared token's share; under it: unchanged |
+| Q's panel and its tiles | Yes | `backing`, `tile` | The shared token (a change of color only, not of Q's tiles or behavior) |
+| Histogram, live readout (`LiveAidsPanel`) | Yes | `backing` | The shared token |
+| False color legend, zebra line (section 12) | Yes | new | The shared token |
+| Hints: close-up, steady, the pinch label, Assistant Access' card | Yes | `backing` | The shared token |
+| Status line, format chip, status on iPad | Over the picture on iPad and in the column; in the top row on iPhone | `backing` where over the picture | The shared token where over the picture |
+| Notices in the note and hint forms (section 3) | Yes | `backing` | The shared token |
+| Failure banner; "camera paused" and other pause messages | Yes | `solid` | Stay solid (decision 139) |
+| Start mark at launch | Covers the picture | `solid` | Unchanged; not an overlay |
+| Focus square, grid, level, peaking, zebras | Yes | No background | Unchanged |
+| Shutter, Last Photo, Q's button, eye button | In the shutter row or column, not on the picture; over it on iPad's column | Their button styles | Unchanged: they are buttons with their own fills, not backgrounds |
+| Manual controls list (accessibility text sizes) | Under the picture | `solid` | Unchanged |
+| Sheets, the viewer, Compare, Settings | Cover the picture | — | Not overlays; unchanged |
+
+**Design.**
+
+- **One token.** `backingDimming` is the one number; every row marked "the shared token" reads it. No view sets an opacity of its own. `rowOverlayOpacity` becomes the same number where a row is over the picture.
+- **How transparent** (decision 138). The value is chosen by measurement, not by eye. A calculation from the token's definition (the figure's table; pure white behind, the material's own effect left out) says that with today's text colors there is almost no room: disabled text on the backing falls under 3:1 at about 87% black. The design therefore proposes **80%, with two text colors changed where they are drawn over the picture**: disabled text takes the lighter gray that Increase Contrast already uses (`#878787`; calculated 3.5:1 over white at 80%), and secondary text on a tile takes the tile name's gray (`stripIdle`, `#D4D4D4`; calculated 5.6:1). If the measurements do not hold at 80%, the value is raised in steps of 2 until every pairing passes; the result may be that today's 90% stays.
+- **The measurement.** Two test scenes from the simulated camera, a uniform bright white and a uniform near-black; for each overlay, the screen is read and the contrast of each kind of text and symbol against the pixels behind it is worked out through the transparency: 4.5:1 for text, 3:1 for large text, symbols and disabled text. Light themes are measured too: with a light panel the worst case is the dark scene.
+- **A theme that can't hold the value** keeps a higher one: the token is per theme, as `rowOverlayOpacity` already is. Custom colors use Standard's value and are not checked, as elsewhere.
+- **Reduce Transparency or Increase Contrast:** solid, as today.
+- **Night Mode** (decision 140): solid black with red, for every overlay. This is a change: today Night Mode draws the same translucent backing, tinted by its filter.
+- **The failure banner and the pause messages** stay solid (decision 139): they are the messages that must be read over any scene, and the failure mark's color needs 3:1 of its own.
+- **`tokens.md`** is corrected to the value that ships (it says 86% while the code has 90%).
+
+**Accessibility.** This section is a contrast change, so its tests are its accessibility work: the measured ratios above in Standard, each provided theme, light and dark appearance where a theme has both, at the default and largest text sizes, on iPhone and iPad, with Reduce Transparency, with Increase Contrast and in Night Mode. Nothing is conveyed by the transparency.
+
+**Pictures.** Every Help picture and store screenshot that shows a control over the picture is retaken after the value is final.
+
+**Out of scope.** The shapes, sizes and places of the overlays; the blur's strength; sheets.
+
+## 26. One command to build and view the site (issue 249)
+
+Added 2026-12-08. No decision. No figure: a command-line tool.
+
+**Design.** `scripts/preview-site.sh`, run from the repository's root on the maintainer's Mac:
+
+- installs the pinned site tools (`npm ci --ignore-scripts` in `site/`) when `site/node_modules` is missing or older than `site/package-lock.json`;
+- builds with `scripts/build-site.py --preview` into `_site/` (ignored by git);
+- serves that folder on `127.0.0.1` only, port 8043, or the next free port up to 8052, and opens the default browser at the address it prints;
+- rebuilds when Return is pressed in the terminal, and says so; Ctrl-C stops the server and leaves no process behind;
+- `--release` builds as a publishing run does (no `--preview`), so draft markers stop it exactly as they would stop a tag's build; `--no-open`; `--port N`.
+
+**What shows it is not the live site.** The default build carries the mark that `--preview` already writes ("Not for publishing"), and the script adds a line at the top of each page, "Local preview. Not the live site.", through a build option that only this script passes. With `--release` the pages are byte for byte what a tag would publish, so they carry no mark; the terminal says so in its first line, and the address is `127.0.0.1`.
+
+**It never publishes.** The script has no deploy step, calls no `gh` or `git` command that writes, and its server binds to the loopback address only. It is a tool on the maintainer's Mac and is no part of the app, which still makes no network call.
+
+**Accessibility of the banner:** plain text in the page's own colors at 4.5:1 or more, in the page's reading order first.
+
+**Documents.** `docs/RELEASING.md`, "The website": a "Look at the site before publishing" step; one line in `README.md`.
+
+**Tests** (`scripts/test-check-site.sh`): the script builds; the server answers on `127.0.0.1` and not on the machine's other addresses; the home page and one Help topic load with status 200; the default build has the banner and the `--release` build has none; Ctrl-C (a signal in the test) leaves no listener on the port.
+
+## 27. Tap targets of 44 points (issue 234)
+
+Added 2026-12-08. No decision. The Light Meter's part is drawn in [light-meter.html](release-1.1-final/light-meter.html).
+
+Five controls are smaller than 44 by 44 points (`ManualShotsUITests.underMinimumTargets` and the issue). Each grows its tap area with padding and a content shape (the existing minimum-target modifier in `DesignTokens.swift`), and looks the same.
+
+| Control | Today | Fixed in |
+| --- | --- | --- |
+| Appearance's Done | 36 × 36 | Section 19: every bar button is 44 × 44 (group HB) |
+| Compare's divider slider | 31 high | Group TT |
+| Manual Tools' Exposure Mode row | 34 high | Group TT (a row at least 44 high, as the form's other rows) |
+| A saved preset's row | 20 high | Group TT (the row, not only its text, is the target) |
+| Light Meter, For This Photo: Use | under 44 | Group TT |
+
+**Tests.** Nothing measures these today: the pictures that named them were removed. A new UI test opens each control and asserts a frame of at least 44 by 44 points, on iPhone and iPad; the list of exceptions is then deleted, with its expected-failure code.
+
+## 28. Draft strings added on 2026-12-08
+
+Drafts for the Honesty review, numbered from 500. String 499 is unused.
+
+| # | Where | Text | Translator comment | H |
+| --- | --- | --- | --- | --- |
+| 500 | The guide's title; its rows in Settings › More and on Help's home; the camera's card | Quick Start | Name of the short guide to the camera. Replaces "How to Use nope." and the card's "How to use nope.". | |
+| 501 | Guide, last page, title | More in Help | Title of the guide's last page, which leads to the app's Help. Help is the name of the app's manual. | |
+| 502 | Guide, last page, text | Help explains every control and setting. Search it, browse by task, or look up a word in the A to Z. | Under "More in Help". "A to Z" is the name of Help's index. Must not promise more than Help holds. | |
+| 503 | Guide, last page, button | Open Help | The one filled button on the guide's last page: closes the guide and opens Help's home page. | |
+| 504 | Help's home, second line of the Quick Start row | A short tour of the camera | Replaces "The quick tour", which would repeat the row's new name. | |
+| 505 | Guide, VoiceOver hint | Closes the guide and opens Help. | Hint of the Open Help button. | |
+| 506 | Sheet title; name of the Manual row's last tile | Manual Tools | The sheet with the exposure mode, metering, the Light Meter, locks and live aids. Replaces "Pro Tools". Not the same as "Manual Controls", the switch that shows the readouts. | |
+| 507 | Manual row, VoiceOver hint | Opens Manual Tools. | Hint of the last tile of the manual controls row. Replaces string 494. | |
+| 508 | Light Meter, under the picture, in Spot | Tap the picture to move the spot. | Shown only while Metering is Spot. "The spot" is the small square the camera meters. | |
+| 509 | Light Meter, VoiceOver | Metering Spot | Name of the Light Meter's picture as an adjustable element, in Spot. | |
+| 510 | Light Meter, VoiceOver values | Top left · Top · Top right · Left · Center · Right · Bottom left · Bottom · Bottom right | Nine strings: where the metering spot is in the picture. Positions in the picture, not reading directions; do not mirror them for right-to-left languages. | |
+| 511 | Q, Light Meter tile, VoiceOver hint | Opens the Light Meter. | Hint of the Light Meter tile in the Quick Menu. Built only after the owner's sign-off for Q. | |
+| 512 | Site preview banner (site, not the app) | Local preview. Not the live site. | Line at the top of each page of a local preview build. English only; the site is English. | |
+| 513 | Watch remote, after the retries stop (decision 144) | Can't reach your iPhone. | Shown on the watch when the phone has not answered. Device name as iOS writes it. Must not say why. | |
+| 514 | Watch remote, button | Try Again | Asks the phone for its status again. | |

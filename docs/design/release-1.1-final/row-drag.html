@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Lens row and shooting modes: slide to select (issue 239)</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+.band{width:402px;zoom:.7;background:#000;padding:10px 8px;border:1px solid var(--line);border-radius:14px;position:relative}
+.lens{display:flex;justify-content:center;gap:4px;background:#1c1c1e;border-radius:22px;padding:4px;width:max-content;margin:0 auto}
+.li{min-width:40px;height:36px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;padding:0 8px;color:#d4d4d4}
+.li.sel{background:var(--ink);color:#000}.li.hi{outline:2px solid var(--ink);outline-offset:-2px;color:var(--ink)}.li.off{color:#6b6b6b}
+.modes{display:flex;gap:4px;overflow:hidden;white-space:nowrap}
+.mw{height:32px;border-radius:16px;padding:0 12px;display:flex;align-items:center;font-size:15px;font-weight:600;color:#d4d4d4;flex:none}
+.mw.sel{background:var(--ink);color:#000}.mw.hi{outline:2px solid var(--ink);outline-offset:-2px;color:var(--ink)}.mw.off{color:#6b6b6b}
+.finger{position:absolute;width:30px;height:30px;border-radius:15px;background:#e24bd055;border:1.5px solid #e24bd0}
+.arrow{position:absolute;color:#e24bd0;font-size:12px}
+.edge{position:absolute;top:0;bottom:0;width:44px;border:1px dashed #e24bd0}
+</style></head><body>
+<h1>Lens row and shooting modes: slide to select</h1>
+<p class="lead">Issue 239. Decisions 125 and 126 are open; the figure shows option (a) of each. Sketches at true point sizes, shown at 70%. Pink marks (the finger, arrows, edge zones) are notes and are not drawn in the app. Tapping works as it does today; sliding is an extra.</p>
+<div class="figs">
+<figure><span class="tag new">Lens row · sliding</span>
+<div class="band"><div class="lens"><span class="li sel">1×</span><span class="li hi">5×</span><span class="li">0.6×</span></div>
+<span class="finger" style="left:192px;top:36px"></span><span class="arrow" style="left:150px;top:60px">slide →</span></div>
+<figcaption>Touch a lens and slide: an outline follows the finger from lens to lens, with one selection tick each time it moves. The lens in use keeps its fill. The camera does not change lens yet.</figcaption></figure>
+
+<figure><span class="tag new">Lens row · on lift</span>
+<div class="band"><div class="lens"><span class="li">1×</span><span class="li sel">5×</span><span class="li">0.6×</span></div></div>
+<figcaption>Lifting the finger selects the outlined lens: one lens change, with the lens haptic and the announcement a tap gives. Sliding more than 44 points away from the row and lifting there cancels; the outline goes and nothing changes.</figcaption></figure>
+
+<figure><span class="tag new">Shooting modes · all fit</span>
+<div class="band"><div class="modes" style="justify-content:center"><span class="mw sel">Single</span><span class="mw">Timer</span><span class="mw hi">Burst</span><span class="mw">Bracket</span></div>
+<span class="finger" style="left:212px;top:32px"></span></div>
+<figcaption>The same rule: the outline follows the finger, and the mode changes on lift. Its card appears then, not while sliding.</figcaption></figure>
+
+<figure><span class="tag new">Shooting modes · more than fit</span>
+<div class="band"><div class="modes"><span class="mw">Timer</span><span class="mw sel">Burst</span><span class="mw">Bracket</span><span class="mw hi">Interval</span><span class="mw">Astro</span></div>
+<span class="edge" style="left:0"></span><span class="edge" style="right:0"></span><span class="finger" style="left:352px;top:32px"></span><span class="arrow" style="left:250px;top:58px">row moves ←</span></div>
+<figcaption>Where the modes do not all fit (Astro at the edge on a large iPhone), sliding still selects. While the finger is within 44 points of an end of the row and more modes lie beyond it, the row moves under the finger to bring them in (decision 126). The row no longer scrolls by itself under a slide.</figcaption></figure>
+
+<figure><span class="tag new">Busy</span>
+<div class="band"><div class="lens"><span class="li sel">1×</span><span class="li off">5×</span><span class="li off">0.6×</span></div><div style="height:10px"></div><div class="modes" style="justify-content:center"><span class="mw off">Single</span><span class="mw off">Timer</span><span class="mw sel">Burst</span><span class="mw off">Bracket</span></div></div>
+<figcaption>While the lens or the mode can't be changed (a photo saving, a countdown, a running series), a slide does nothing: no outline and no tick, as a tap does nothing today.</figcaption></figure>
+</div>
+</body></html>

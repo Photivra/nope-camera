@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Quick Start, and its last slide (issue 237)</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+.g{width:402px;background:var(--page);border-radius:28px;display:flex;flex-direction:column;zoom:.7;overflow:hidden}
+.g.tall{height:760px}.g .top{display:flex;align-items:center;padding:14px 16px 6px}.g .top b{flex:1;text-align:center;font-size:17px;font-weight:600;margin-left:44px}
+.x{width:44px;height:44px;border-radius:22px;background:var(--fill);display:flex;align-items:center;justify-content:center;font-size:16px}
+.g .body{flex:1;padding:8px 24px 16px;display:flex;flex-direction:column;gap:14px}
+.fig{height:230px;border-radius:16px;background:#000;border:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:8px}
+.fig .s{height:30px;border-radius:10px;background:var(--row);color:var(--ink3);font-size:13px;display:flex;align-items:center;padding:0 10px}
+.fig .r{height:34px;border-radius:8px;background:var(--row);font-size:13px;display:flex;align-items:center;padding:0 10px;justify-content:space-between}
+.g h3{font-size:22px;font-weight:700;margin:0}.g p{font-size:17px;margin:0;color:var(--ink)}
+.prim{height:50px;border-radius:25px;background:var(--ink);color:#000;font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.ctl{display:flex;align-items:center;padding:10px 24px 18px;gap:8px}.ctl .n{flex:none;color:var(--ink2);font-size:15px}.ctl span.e{flex:1;display:flex}
+.out{height:44px;padding:0 20px;border-radius:22px;border:1.5px solid var(--ink);font-size:17px;font-weight:600;display:inline-flex;align-items:center}
+.fil{height:44px;padding:0 20px;border-radius:22px;background:var(--ink);color:#000;font-size:17px;font-weight:600;display:inline-flex;align-items:center}
+.txt{height:44px;font-size:17px;display:inline-flex;align-items:center}
+.night{--page:#000;--ink:#e0241b;--ink2:#a01a14;--ink3:#7a140f;--row:#1a0403;--fill:#2a0605;--line:#5a0e0b}
+.big h3{font-size:34px}.big p{font-size:28px}.big .prim{height:auto;padding:14px;font-size:26px;border-radius:30px}.big .ctl{flex-direction:column}.big .out,.big .txt{font-size:26px;height:auto;padding:10px 24px}.big .n{font-size:22px}
+.cardrow{width:370px;zoom:.7;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 16px}
+</style></head><body>
+<h1>Quick Start, and its last slide</h1>
+<p class="lead">Issue 237. The guide's name changes from "How to Use nope." to "Quick Start" in every place that shows it, and the guide gains a last slide whose one button opens Help. Decisions 121 to 123 are open; the figure shows option (a) of each. Sketches of layout and wording at true point sizes, shown at 70%; the "Before" figure is redrawn from the code.</p>
+
+<h2>The last slide</h2>
+<div class="figs">
+<figure><span class="tag">Before · page 8 of 8</span>
+<div class="g tall before"><div class="top"><b>How to Use nope.</b><span class="x">✕</span></div>
+<div class="body"><div class="fig"><div class="r" style="width:60%">Q</div><div class="r">Appearance</div></div>
+<h3>Q and Settings</h3><p>Tap Q to open the Quick Menu. Its last tile, Appearance, changes the app's colors. Everything else is in Settings.</p><p class="link">More in Help</p></div>
+<div class="ctl"><span class="e"><span class="txt">Back</span></span><span class="n">8 of 8</span><span class="e" style="justify-content:flex-end"><span class="fil">Done</span></span></div></div>
+<figcaption>The way to Help is a text link under the last page's text, on a page about something else.</figcaption></figure>
+
+<figure><span class="tag new">1.1.0 final · page 9 of 9</span>
+<div class="g tall"><div class="top"><b>Quick Start</b><span class="x">✕</span></div>
+<div class="body"><div class="fig"><div class="s">Search</div><div class="r">Take photos <span class="ter">›</span></div><div class="r">Choose what each photo keeps <span class="ter">›</span></div><div class="r">A to Z <span class="ter">›</span></div></div>
+<h3>More in Help</h3><p>Help explains every control and setting. Search it, browse by task, or look up a word in the A to Z.</p><div class="sp" style="flex:1"></div><div class="prim">Open Help</div></div>
+<div class="ctl"><span class="e"><span class="txt">Back</span></span><span class="n">9 of 9</span><span class="e" style="justify-content:flex-end"><span class="out">Done</span></span></div></div>
+<figcaption>A slide of its own: a small picture of Help's home, a title, one sentence pair, and one filled button, Open Help, at the foot of the page above the controls. Done is drawn as an outline on this slide only, so the slide has one primary action. Open Help closes the guide and opens Help's home. Page 8 loses its link.</figcaption></figure>
+
+<figure><span class="tag new">1.1.0 final · Night Mode</span>
+<div class="g tall night"><div class="top"><b>Quick Start</b><span class="x">✕</span></div>
+<div class="body"><div class="fig"><div class="s">Search</div><div class="r">Take photos <span class="ter">›</span></div><div class="r">Choose what each photo keeps <span class="ter">›</span></div><div class="r">A to Z <span class="ter">›</span></div></div>
+<h3>More in Help</h3><p>Help explains every control and setting. Search it, browse by task, or look up a word in the A to Z.</p><div class="sp" style="flex:1"></div><div class="prim">Open Help</div></div>
+<div class="ctl"><span class="e"><span class="txt">Back</span></span><span class="n">9 of 9</span><span class="e" style="justify-content:flex-end"><span class="out">Done</span></span></div></div>
+<figcaption>Red on black, as every guide page: the button filled red with black words, Done a red outline.</figcaption></figure>
+
+<figure><span class="tag new">1.1.0 final · largest text size</span>
+<div class="g big"><div class="top"><b>Quick Start</b><span class="x">✕</span></div>
+<div class="body"><h3>More in Help</h3><p>Help explains every control and setting. Search it, browse by task, or look up a word in the A to Z.</p><div class="prim">Open Help</div></div>
+<div class="ctl"><span class="n">9 of 9</span><span class="out">Done</span><span class="txt">Back</span></div></div>
+<figcaption>The page scrolls; the picture goes first when space is short, as on the other pages. Open Help wraps to two lines if it must and is never truncated. The controls stack as they do today.</figcaption></figure>
+</div>
+
+<h2>The name</h2>
+<div class="figs">
+<figure><span class="tag new">Settings › More</span>
+<div class="sheet"><div class="group t-body"><div class="srow"><div class="line1">Quick Start<span class="mark" style="margin-left:auto">›</span></div></div><div class="srow"><div class="line1">Help<span class="mark" style="margin-left:auto">›</span></div></div><div class="srow"><div class="line1">Accessibility<span class="mark" style="margin-left:auto">›</span></div></div></div></div>
+<figcaption>The row keeps its place, first in More. Search for "how to use" still finds it.</figcaption></figure>
+<figure><span class="tag new">Help's home, the row at its foot</span>
+<div class="sheet"><div class="group t-body"><div class="srow"><div class="line1">Quick Start<span class="mark" style="margin-left:auto">›</span></div><div class="details">A short tour of the camera</div></div></div></div>
+<figcaption>The second line changes from "The quick tour", which would repeat the new name (decision 123).</figcaption></figure>
+<figure><span class="tag new">The card on the camera</span>
+<div class="backing cardrow"><span class="t-status" style="flex:1">Quick Start</span><span class="capsule sel">Open</span><span class="x">✕</span></div>
+<figcaption>The first-run card: the new name, Open and Dismiss as today. It is not shown again to people who dismissed it or opened the guide.</figcaption></figure>
+</div>
+</body></html>

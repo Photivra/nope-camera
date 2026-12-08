@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Q: a Light Meter tile, and space above the foot (issues 245, 248)</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+.q{width:372px;zoom:.7;background:var(--backing);border-radius:24px;padding:16px;border:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{min-height:56px;border-radius:12px;background:#3a3b40;padding:8px 8px 8px 12px;font-size:13px;font-weight:600;display:flex;flex-direction:column;justify-content:center}
+.tile i{font-style:normal;font-weight:400;color:var(--ink2);font-size:12px}
+.tile.new{outline:2px solid var(--fact)}
+.foot{display:flex;gap:8px}.foot span{flex:1;height:44px;border-radius:22px;background:#3a3b40;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600}
+.gap8{height:8px}.gap16{height:16px;position:relative}.gap16:after{content:"16";position:absolute;left:50%;top:1px;font-size:11px;color:#e24bd0}
+.gap8l{position:relative}.gap8l:after{content:"8";position:absolute;left:50%;top:-2px;font-size:11px;color:#e24bd0}
+.hold{border:2px dashed var(--warn);border-radius:8px;padding:10px 14px;max-width:900px;color:var(--ink);margin:8px 0 20px}
+</style></head><body>
+<h1>Q: a Light Meter tile, and space above the foot</h1>
+<div class="hold"><b>Needs the owner's sign-off before it is built.</b> Both issues change Quick Controls (Q), and a change to Q needs owner sign-off before build. Group QM builds them last, on its own branch, and the rest of the release does not wait for it (plan, 5.6; decision 136).</div>
+<p class="lead">Issues 245 and 248. Decisions 133 to 135 are open; the figure shows option (a) of each. Sketches at true point sizes, shown at 70%; tiles are drawn for full auto on a phone with every feature. Q's rules are unchanged: the tiles are fixed, a tile opens a control or a sheet, and Q opens from its button.</p>
+<div class="figs">
+<figure><span class="tag">Before · 14 tiles</span>
+<div class="q before"><div class="grid">
+<div class="tile">Flash<i>Off</i></div><div class="tile">Light<i>Off</i></div><div class="tile">Exposure<i>0.0</i></div>
+<div class="tile">Close-Up<i>Auto</i></div><div class="tile">Fast Shutter<i>Standard</i></div><div class="tile">Magnify<i>Off</i></div>
+<div class="tile">Focus Peaking<i>Off</i></div><div class="tile">Grid<i>Thirds</i></div><div class="tile">Level<i>On</i></div>
+<div class="tile">Readout<i>Off</i></div><div class="tile">Night Mode<i>Off</i></div><div class="tile">Compare<i></i></div>
+<div class="tile">Presets<i>None Saved</i></div><div class="tile">Appearance</div></div>
+<div class="gap8 gap8l"></div><div class="foot"><span>Hide Controls</span><span>Settings</span></div></div>
+<figcaption>Hide Controls and Settings sit 8 points under the tiles, the same gap the tiles have between them, so they read as more tiles.</figcaption></figure>
+
+<figure><span class="tag new">1.1.0 final · 15 tiles</span>
+<div class="q"><div class="grid">
+<div class="tile">Flash<i>Off</i></div><div class="tile">Light<i>Off</i></div><div class="tile">Exposure<i>0.0</i></div>
+<div class="tile">Close-Up<i>Auto</i></div><div class="tile">Fast Shutter<i>Standard</i></div><div class="tile">Magnify<i>Off</i></div>
+<div class="tile">Focus Peaking<i>Off</i></div><div class="tile">Grid<i>Thirds</i></div><div class="tile">Level<i>On</i></div>
+<div class="tile">Readout<i>Off</i></div><div class="tile">Night Mode<i>Off</i></div><div class="tile new">Light Meter</div>
+<div class="tile">Compare<i></i></div><div class="tile">Presets<i>None Saved</i></div><div class="tile">Appearance</div></div>
+<div class="gap16"></div><div class="foot"><span>Hide Controls</span><span>Settings</span></div></div>
+<figcaption>Light Meter is with the tiles that open their own screens, before Compare; Appearance stays last (decision 134). It shows no value, as Appearance shows none. The fullest menu is still five rows of three: 15 tiles in full auto, 14 with Manual Controls on. The foot sits 16 points under the tiles (<code>NopeSpace.m</code>, twice the tile gap), so it reads as its own group (decision 135). The panel is 8 points taller.</figcaption></figure>
+
+<figure><span class="tag new">The list, at the largest text sizes</span>
+<div class="sheet"><div class="group t-body"><div class="srow">Night Mode <span class="sec" style="float:right">Off</span></div><div class="srow">Light Meter <span class="ter" style="float:right">›</span></div><div class="srow">Compare <span class="ter" style="float:right">›</span></div><div class="srow">Presets <span class="sec" style="float:right">None Saved</span></div><div class="srow">Appearance <span class="ter" style="float:right">›</span></div></div>
+<div style="height:8px"></div><div class="group t-body"><div class="srow">Hide Controls</div><div class="srow">Settings</div></div></div>
+<figcaption>In the list layout the tile is a row in the same place, and Hide Controls and Settings are a group of their own under the tiles' group, with the same 16 points between the two.</figcaption></figure>
+</div>
+</body></html>

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Help "?" button and the sheets' top bar; Manual Tools (issues 242, 238)</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+.bar{display:flex;align-items:center;height:44px;margin-bottom:14px;position:relative}
+.bar b{position:absolute;left:0;right:0;text-align:center;font-size:17px;font-weight:600;pointer-events:none}
+.g{width:44px;height:44px;border-radius:22px;background:#2c2d31;border:1px solid #3c3d42;display:inline-flex;align-items:center;justify-content:center;font-size:19px;font-weight:600;flex:none}
+.g.dim{color:#3d4a55}.g.up{position:relative;top:-9px}
+.pair{display:flex;gap:8px;margin-left:auto}
+.lightp{--page:#f2f2f7;--ink:#000;--ink2:#6d6d72;--ink3:#8a8a8e;--row:#fff}.lightp .g{background:#fff;border-color:#d8d8dc;color:#000}
+.nightp{--page:#000;--ink:#e0241b;--ink2:#a01a14;--ink3:#7a140f;--row:#1a0403}.nightp .g{background:none;border-color:transparent;color:#e0241b}
+.pinkp{--page:#ff3ea5;--ink:#000;--ink2:#3a0a24;--ink3:#5a1038;--row:#ff6bb9}.pinkp .g{background:#ff6bb9;border-color:#d9308a;color:#000}
+.sheet{color:var(--ink)}
+</style></head><body>
+<h1>The Help "?" button and the sheets' top bar; Manual Tools</h1>
+<p class="lead">Issues 242 and 238. Decisions 128 and 129 are open; the figure shows option (a) of each. Sketches at true point sizes, shown at 70%. The "Before" figures are redrawn from the issue's description and the code (<code>HelpLink.swift</code>); nothing was run. The glass circle is the system's; its exact color is measured when built.</p>
+
+<h2>A sheet: Manual Tools (Pro Tools, renamed)</h2>
+<div class="figs">
+<figure><span class="tag">Before</span>
+<div class="sheet before"><div class="bar"><b>Pro Tools</b><span class="pair"><span class="g dim up">?</span></span></div>
+<div class="group"><div class="srow t-body"><div class="line1">Exposure Mode<span class="value">P</span><span class="mark">⌃⌄</span></div></div><div class="srow t-body"><div class="line1">Metering<span class="value">Center</span><span class="mark">⌃⌄</span></div></div><div class="srow t-body"><div class="line1">Light Meter<span class="mark" style="margin-left:auto">›</span></div></div></div>
+<div class="t-foot sec" style="margin:0 16px 14px">Locks · Live Aids …</div>
+<div class="group"><div class="srow t-body" style="color:var(--fact)">Done</div></div></div>
+<figcaption>As reported: a dark "?" on dark glass, sitting above the title's line; Done is a row at the foot of the list while "?" is at the top.</figcaption></figure>
+
+<figure><span class="tag new">1.1.0 final</span>
+<div class="sheet"><div class="bar"><b>Manual Tools</b><span class="pair"><span class="g">?</span><span class="g">✓</span></span></div>
+<div class="group"><div class="srow t-body" style="color:var(--fact)">Set All Controls to Auto</div></div>
+<div class="group"><div class="srow t-body"><div class="line1">Exposure Mode<span class="value">P</span><span class="mark">⌃⌄</span></div></div><div class="srow t-body"><div class="line1">Metering<span class="value">Center</span><span class="mark">⌃⌄</span></div></div><div class="srow t-body"><div class="line1">Light Meter<span class="mark" style="margin-left:auto">›</span></div></div></div>
+<div class="t-foot sec" style="margin:0 16px">Locks · Live Aids …</div></div>
+<figcaption>The "?" is the plain question mark in the label color, at the weight of the back mark, centered on the title's line. Done (the system check mark, named "Done") sits beside it, so the two are one set of controls in one place on every sheet (decision 128). The title is "Manual Tools" (issue 238). Both targets are 44 points.</figcaption></figure>
+</div>
+
+<h2>A pushed page: Light Meter</h2>
+<div class="figs">
+<figure><span class="tag">Before</span>
+<div class="sheet before"><div class="bar"><span class="g">‹</span><b>Light Meter</b><span class="pair"><span class="g dim">?</span></span></div><div class="t-foot sec" style="margin:0 16px">…</div></div>
+<figcaption>The back mark is white on its circle; the "?" beside the other corner is nearly invisible on the same kind of circle.</figcaption></figure>
+<figure><span class="tag new">1.1.0 final</span>
+<div class="sheet"><div class="bar"><span class="g">‹</span><b>Light Meter</b><span class="pair"><span class="g">?</span><span class="g">✓</span></span></div><div class="t-foot sec" style="margin:0 16px">…</div></div>
+<figcaption>Back and "?" are a pair: the same color, weight and circle, on one line with the title.</figcaption></figure>
+</div>
+
+<h2>Appearances</h2>
+<div class="figs">
+<figure><span class="tag new">Light</span><div class="sheet lightp"><div class="bar"><span class="g">‹</span><b>Formats</b><span class="pair"><span class="g">?</span></span></div></div>
+<figcaption>A Settings page in the light appearance: black on the light circle.</figcaption></figure>
+<figure><span class="tag new">A theme (Hot Pink)</span><div class="sheet pinkp"><div class="bar"><span class="g">‹</span><b>Formats</b><span class="pair"><span class="g">?</span></span></div></div>
+<figcaption>In a theme the mark takes the theme's text color, as the title does. Measured at 3:1 or more against the pixels around it, in every provided theme.</figcaption></figure>
+<figure><span class="tag new">Night Mode</span><div class="sheet nightp"><div class="bar"><span class="g">‹</span><b>Formats</b><span class="pair"><span class="g">?</span></span></div></div>
+<figcaption>Red on black, with no glass behind the marks, as today.</figcaption></figure>
+</div>
+</body></html>

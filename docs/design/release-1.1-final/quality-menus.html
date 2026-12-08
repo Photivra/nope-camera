@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Quality menus: highest first (issue 241)</title>
+<link rel="stylesheet" href="mock.css">
+<style>.menu{zoom:.7;width:250px;background:#3a3b40;border-radius:14px;box-shadow:0 8px 30px #000a;font-size:17px}.menu div{padding:11px 16px;border-bottom:1px solid #555;display:flex}.menu div:last-child{border:0}.menu div.sep{border-top:8px solid #2a2b2f}.menu b{font-weight:400;margin-left:auto}</style></head><body>
+<h1>Quality menus: highest first</h1>
+<p class="lead">Issue 241. Decision 127 is open; the figure shows option (a). Sketches at true point sizes, shown at 70%. The order of the choices changes; no choice, name, default or stored value changes.</p>
+<div class="figs">
+<figure><span class="tag">Before · HEIF Bit Depth</span><div class="menu before"><div>8-bit</div><div>10-bit<b>✓</b></div></div><figcaption>Lowest first.</figcaption></figure>
+<figure><span class="tag new">1.1.0 final · HEIF Bit Depth</span><div class="menu"><div>10-bit<b>✓</b></div><div>8-bit</div></div><figcaption>Highest first.</figcaption></figure>
+<figure><span class="tag">Before · HEIF Compression</span><div class="menu before"><div>System Default<b>✓</b></div><div>Maximum Quality</div><div>High Quality</div><div>Medium Quality</div></div><figcaption>System Default is first, though the app does not know where its quality falls.</figcaption></figure>
+<figure><span class="tag new">1.1.0 final · HEIF and JPEG Compression</span><div class="menu"><div>Maximum Quality</div><div>High Quality</div><div>Medium Quality</div><div class="sep">System Default<b>✓</b></div></div><figcaption>The three known levels from highest to lowest; then, set apart, System Default, whose level the encoder chooses and Apple does not publish (decision 127).</figcaption></figure>
+<figure><span class="tag new">1.1.0 final · Photo Size, a lens without RAW</span><div class="menu"><div>48 MP</div><div>12 MP<b>✓</b></div></div><figcaption>Largest first. The default stays the smallest size, as today.</figcaption></figure>
+<figure><span class="tag">Unchanged</span><div class="menu"><div>Display P3<b>✓</b></div><div>sRGB</div></div><div style="height:8px"></div><div class="menu"><div>Full Size<b>✓</b></div><div>Half Size</div><div>Quarter Size</div></div><figcaption>Color Space and Copy Size already list the highest first.</figcaption></figure>
+</div></body></html>
