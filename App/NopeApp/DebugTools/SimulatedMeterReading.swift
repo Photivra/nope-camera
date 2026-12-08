@@ -42,9 +42,10 @@ enum SimulatedMeterReading {
     /// How far the reading moves, in EV, when Spot meters at each of the nine places
     /// (``MeteringSpotPlace``), so a UI test can tell the places apart (issue #243): a stop per
     /// column and three tenths of a stop per row away from the middle, so every place differs and
-    /// the middle, and every metering mode but Spot, reads as before.
+    /// the middle reads as before. A tapped point auto exposure meters at moves the reading the
+    /// same way, so a tap that wrongly moved the metering outside Spot shows.
     ///
-    /// - Parameter spot: Where Spot meters, in the camera's coordinates (the simulated preview
+    /// - Parameter spot: Where the meter reads, in the camera's coordinates (the simulated preview
     ///   doesn't convert them), or `nil` for the middle.
     /// - Returns: The change of the offset, in EV.
     static func shift(at spot: FramePoint?) -> Double {
@@ -120,7 +121,8 @@ final class SpotMeteringBackend: ManualCaptureBackend, LightCaptureBackend, Live
     /// The time between two readings, in seconds.
     let interval: Double
 
-    /// Where Spot meters now, from the last controls applied, in the camera's coordinates.
+    /// Where the meter reads now, from the last controls applied, in the camera's coordinates:
+    /// the Spot point, or a tapped point auto exposure meters at.
     private let spot = Mutex<FramePoint?>(nil)
 
     /// The readings stream.
@@ -175,11 +177,14 @@ final class SpotMeteringBackend: ManualCaptureBackend, LightCaptureBackend, Live
         try await simulated.capturePhoto(request)
     }
 
-    /// Records where Spot meters.
+    /// Records where the meter reads: where Spot meters, or else a tapped point that auto
+    /// exposure meters at, so a tap that moved the metering outside Spot would move the reading
+    /// too and a UI test would see it.
     ///
     /// - Parameter controls: The controls.
     func applyControls(_ controls: DeviceControls) async throws(CaptureError) {
-        spot.withLock { $0 = controls.meteringSpot }
+        let exposed = controls.pointOfInterest.flatMap { $0.exposes ? $0.point : nil }
+        spot.withLock { $0 = controls.meteringSpot ?? exposed }
     }
 
     /// Sends ``readings`` one every ``interval`` seconds, each moved by the spot's shift at the

@@ -532,7 +532,13 @@ extension NopeAppUITests {
     /// shape (3:4 on a page taller than wide, otherwise 4:3; `CameraLayout.pictureAspectRatio`).
     @MainActor
     private func tapPicture(_ app: XCUIApplication, _ picture: XCUIElement, x: CGFloat, y: CGFloat) {
-        let row = picture.frame
+        tapPicture(app, row: picture.frame, x: x, y: y)
+    }
+
+    /// Taps the picture whose list row has a frame, at a point, 0 to 1 across and down (see
+    /// ``tapPicture(_:_:x:y:)``): for Center and Whole Frame, where the picture is no element.
+    @MainActor
+    private func tapPicture(_ app: XCUIApplication, row: CGRect, x: CGFloat, y: CGFloat) {
         let aspect: CGFloat = app.frame.height > app.frame.width ? 3.0 / 4 : 4.0 / 3
         let width = min(row.width, row.height * aspect)
         let height = width / aspect
@@ -545,7 +551,8 @@ extension NopeAppUITests {
     /// In Spot the line shows under the picture and the picture is "Metering Spot" at Center; a
     /// tap at the top left moves the spot there and the reading follows (EV 7.1 or 5.1); a tap at
     /// the bottom right moves it again. In Center and Whole Frame the line goes, the picture is
-    /// hidden from VoiceOver again, and the reading is the middle's.
+    /// hidden from VoiceOver again, and a tap at the picture's top left leaves the reading the
+    /// middle's (the simulated reading would follow a tapped point that auto exposure meters at).
     @MainActor
     func testATapInSpotMovesTheSpotAndTheReading() throws {
         let app = launch("lightMeter", extraArguments: Self.meterManualOn)
@@ -567,18 +574,17 @@ extension NopeAppUITests {
         try pageAudit(app)
         tapPicture(app, picture, x: 0.95, y: 0.95)
         XCTAssertTrue(waitUntil(timeout: .seconds(5)) { picture.value as? String == "Bottom right" }, "\(picture.value ?? "nil")")
+        let pictureRow = picture.frame
         XCTAssertNotNil(waitForLabel(meterReading(app), containing: ["EV 9.7", "EV 7.7"]), "the reading didn't follow the spot")
         for mode in ["Center", "Whole Frame"] {
             chooseMetering(app, mode)
             XCTAssertTrue(waitUntil(timeout: .seconds(5)) { !hint.exists }, "\(mode): the line stays")
             XCTAssertFalse(spot(app).exists, "\(mode): the picture is an element")
-            // A tap does nothing: the reading is the middle's, in turn.
-            let bar = app.navigationBars["Light Meter"]
-            let below = meterReading(app).frame.minY
-            app.coordinate(withNormalizedOffset: .zero)
-                .withOffset(CGVector(dx: 20, dy: (bar.frame.maxY + below) / 2)).tap()
-            XCTAssertNotNil(waitForLabel(meterReading(app), containing: [Self.readingOver]), mode)
-            XCTAssertNotNil(waitForLabel(meterReading(app), containing: [Self.readingUnder]), mode)
+            // A tap on the picture, where it was in Spot, does nothing: the reading is the
+            // middle's, in turn.
+            tapPicture(app, row: pictureRow, x: 0.05, y: 0.05)
+            XCTAssertNotNil(waitForLabel(meterReading(app), containing: [Self.readingOver]), "\(mode): after a tap the reading isn't the middle's")
+            XCTAssertNotNil(waitForLabel(meterReading(app), containing: [Self.readingUnder]), "\(mode): after a tap the reading isn't the middle's")
             XCTAssertNil(
                 waitForLabel(meterReading(app), containing: ["EV 7.1", "EV 5.1", "EV 9.7", "EV 7.7"], timeout: .seconds(3)),
                 "\(mode): a tap moved the metering")
@@ -683,7 +689,10 @@ extension NopeAppUITests {
         manualMenu(app, "Pro Tools")
         let mode = app.descendants(matching: .any)["exposure-mode"]
         XCTAssertTrue(mode.appears(timeout: 10))
-        XCTAssertTrue(mode.label.contains("P") || (mode.value as? String)?.hasPrefix("P") == true, "\(mode.label) \(mode.value ?? "nil")")
+        // The picker's choice is Program (P), as its value or at the end of its label.
+        let shown = [mode.label, mode.value as? String ?? ""]
+        XCTAssertTrue(
+            shown.contains { $0 == "Program" || $0 == "P" || $0.hasSuffix(", Program") }, "\(mode.label) \(mode.value ?? "nil")")
     }
 }
 

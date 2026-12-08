@@ -137,9 +137,10 @@ struct ManualControlsModelTests {
         #expect(model.manual.settings == .automatic)
     }
 
-    @Test func factoryDefaultsAndPresetsKeepTheRule() async {
-        // Factory Defaults turns Manual Controls off; a preset holds no manual value, so applying
-        // one sends no manual intent. Either way the next turn on starts on Auto.
+    @Test func turningOffThenOnAgainStartsOnAuto() async {
+        // Turning Manual Controls off (as Factory Defaults does) and an Exposure value set in full
+        // auto meanwhile leave nothing behind: the next turn on starts on Auto. A preset holds no
+        // manual value, so applying one sends no manual intent.
         let (model, backend) = await makeModel()
         await send(model, .setValue(.exposureCompensation, 2), .setValue(.iso, 800))
         await send(model, .setEnabled(false))

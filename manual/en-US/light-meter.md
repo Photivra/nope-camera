@@ -11,7 +11,7 @@ related: pro-tools, manual-exposure, manual-controls
 tests: LightMeterTests, LightMeterUITests
 ---
 
-The Light Meter shows the exposure value the camera's own meter reads,
+The Light Meter shows the exposure value the camera's meter reads,
 {ui:at ISO 100 · reflected light}.
 
 ## Open it {#open}
@@ -20,31 +20,31 @@ The Light Meter shows the exposure value the camera's own meter reads,
 2. Read the value under the picture, which outlines the metered area.
 3. Tap **{ui:Hold}** to keep the reading, and **{ui:Resume}** to read live again.
 
-At the end of the camera's range it shows **{ui:Too dark to meter}** or
+Past the camera's range it shows **{ui:Too dark to meter}** or
 **{ui:Too bright to meter}**.
 
 ## Meter a spot {#spot}
 
 1. Set **{ui:Metering}** to **{ui:Spot}**.
-2. Tap the picture where you want to meter. Focus doesn't move.
+2. Tap the picture where you want to meter. Focus stays.
 
 The spot stays until you change **{ui:Metering}** or the lens, or close the page. A held reading
-takes no taps. In Spot, a tap on the camera's picture meters that point too.
+takes no taps. A tap on the camera's picture moves it too.
 
 ## For This Photo {#this}
 
-With the shutter or ISO set by hand, each line changes one value so the meter reads 0. Tap
-**{ui:Use}** to set it.
+With a manual shutter or ISO, each line changes one value so the meter reads 0;
+**{ui:Use}** sets it.
 
-## Work out settings for another camera {#another}
+## Settings for another camera {#another}
 
-Choose the **{ui:Film or Sensor ISO}** and whether to **{ui:Calculate}** the shutter or the
-aperture. The result is rounded to the nearest third of a stop, above the exact value.
+Choose the **{ui:Film or Sensor ISO}** and whether to **{ui:Calculate}** the shutter or
+aperture. The result, rounded to a third of a stop, sits above the exact value. Choices last
+until the app closes.
 
 ## The meter scale {#scale}
 
-With the shutter or ISO set by hand, a scale under the readouts shows the stops between the
-exposure and the meter.
+A scale under the readouts shows how many stops a manual exposure is from the meter.
 
 ## Good to know {#notes}
 
