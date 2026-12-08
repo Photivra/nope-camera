@@ -8,16 +8,25 @@ import SwiftUI
 /// It shows the live picture with the metered area outlined (the camera screen's own
 /// viewfinder, ``LivePicture``), and the scene's exposure value from the camera's own exposure
 /// reading (`ManualControlsModel.meterReading`), with Hold; the Metering setting itself; For
-/// This Photo, the manual values that would bring the meter to 0, each with Use; For Another
-/// Camera, a shutter or an aperture worked out for an ISO; and What This Measures, its limits in
-/// plain words. It reads the model's reading and makes no hardware call of its own; it adds no
-/// processing, saves nothing and writes nothing to a photo.
+/// This Photo, the manual values that would bring the meter to 0, each with Use; the group for
+/// another camera, a shutter or an aperture worked out for an ISO, with no heading of its own
+/// (issue #244; `docs/design/release-1.1-final.md`, section 21): its first row, Film or Sensor
+/// ISO, says what it is for; and What This Measures, its limits in plain words. It reads the
+/// model's reading and makes no hardware call of its own; it adds no processing, saves nothing
+/// and writes nothing to a photo.
+///
+/// In Spot a tap on the picture moves the metering spot there (issue #243; design 20,
+/// decisions 130 to 132), with one line under the picture that says so; for assistive
+/// technologies the picture is then the adjustable element "Metering Spot", whose value is one of
+/// nine places (`MeteringSpotPlace`). While a reading is held, or exposure is locked, the
+/// picture takes no taps and the line is hidden.
 ///
 /// | State | What it shows |
 /// | --- | --- |
-/// | Full auto (no manual shutter or ISO) | The reading, Metering, For Another Camera, What This Measures |
-/// | A manual shutter or ISO | The same, with For This Photo above For Another Camera |
-/// | Held | The reading and every value from it stay; "Held" beside it; the button reads Resume; the picture keeps running |
+/// | Full auto (no manual shutter or ISO) | The reading, Metering, the group for another camera, What This Measures |
+/// | A manual shutter or ISO | The same, with For This Photo above the group for another camera |
+/// | Spot | The line "Tap the picture to move the spot." under the picture; a tap moves the square and the reading follows |
+/// | Held | The reading and every value from it stay; "Held" beside it; the button reads Resume; the picture keeps running, takes no taps, and its square stays where the reading was taken |
 /// | Out of range | "Too dark to meter" or "Too bright to meter" with the warning symbol, and no number; neither section |
 /// | The camera is not running | The camera's own message (``SessionStatusView``), no reading, neither section |
 ///
@@ -30,11 +39,18 @@ struct LightMeterSheet: View {
     /// The camera model.
     let model: CameraModel
 
-    /// The choices of For Another Camera, kept for the session.
+    /// The choices of the group for another camera, kept for the session.
     @Bindable var calculator: LightMeterCalculator
 
     /// The reading kept by Hold, or `nil` while the page follows the camera.
     @State private var held: MeterReading?
+
+    /// Where the camera metered when the reading was held, drawn while it is held.
+    @State private var heldArea: MeteredArea?
+
+    /// Whether the next reading is spoken, after the spot moved (design 20: once it has settled,
+    /// at low priority, not on a timer).
+    @State private var announcesNextReading = false
 
     /// Whether night mode is on, for the privacy cover's mark.
     @Environment(\.isNightMode) private var isNightMode
@@ -50,7 +66,7 @@ struct LightMeterSheet: View {
     ///
     /// - Parameters:
     ///   - model: The camera model.
-    ///   - calculator: The choices of For Another Camera. Defaults to the session's.
+    ///   - calculator: The choices of the group for another camera. Defaults to the session's.
     init(model: CameraModel, calculator: LightMeterCalculator = .session) {
         self.model = model
         self.calculator = calculator
@@ -116,6 +132,12 @@ struct LightMeterSheet: View {
         } else if let shown {
             Section {
                 picture
+                if canMoveSpot {
+                    LightMeterText.spotHint
+                        .font(.footnote)
+                        .foregroundStyle(SecondaryText())
+                        .accessibilityIdentifier("lightMeterSpotHint")
+                }
                 switch shown.range {
                 case .within:
                     exposureValueRow(shown)
@@ -129,22 +151,121 @@ struct LightMeterSheet: View {
 
     /// The live picture with the metered area outlined (36.3). It keeps running while the
     /// reading is held. The whole frame is shown, upright, in the camera screen's shape, at most
-    /// a third of the page high; night mode's red reaches it with the rest of the page. Hidden
-    /// from assistive technologies, as the camera's viewfinder is.
+    /// a third of the page high; night mode's red reaches it with the rest of the page.
+    ///
+    /// In Spot a tap moves the spot to the tapped point (``canMoveSpot``), and the picture is one
+    /// adjustable element, "Metering Spot", whose value is the nearest of the nine places;
+    /// increment and decrement move the spot through them in reading order. In Center and Whole
+    /// Frame it takes no taps and is hidden from assistive technologies, as the camera's
+    /// viewfinder is. Its content stays undescribed either way.
     @ViewBuilder private var picture: some View {
         if let livePicture, let source = model.previewSource {
             livePicture.make(source)
-                .overlay { MeteredAreaOutline(area: manual.meteredArea) }
+                .overlay { MeteredAreaOutline(area: drawnArea) }
                 .aspectRatio(CameraLayout.pictureAspectRatio(in: pageSize), contentMode: .fit)
                 .clipped()
+                .contentShape(.rect)
+                .onTapGesture(coordinateSpace: .local) { location in
+                    moveSpot(toTapAt: location)
+                }
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { pictureSize = $0 }
+                .accessibilityIgnoresInvertColors()
+                // The list reports the element with its row's frame; only the picture takes taps.
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(LightMeterText.spotName)
+                .accessibilityValue(LightMeterText.place(spotPlace))
+                .accessibilityAdjustableAction { direction in
+                    switch direction {
+                    case .increment: moveSpot(to: spotPlace.stepped(by: 1))
+                    case .decrement: moveSpot(to: spotPlace.stepped(by: -1))
+                    @unknown default: break
+                    }
+                }
+                // Named only while it is an element: in Center and Whole Frame it is hidden.
+                .accessibilityIdentifier(isSpot ? "lightMeterSpot" : "")
+                .accessibilityHidden(!isSpot)
+                .onChange(of: manual.meterReading) { _, reading in
+                    announceSettledReading(reading)
+                }
                 .frame(maxWidth: .infinity, maxHeight: max(pageSize.height / 3, 1))
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(NopeColor.viewfinderPlaceholder)
                 // The picture is laid out left to right in every language, as on the camera.
                 .environment(\.layoutDirection, .leftToRight)
-                .accessibilityIgnoresInvertColors()
-                .accessibilityHidden(true)
         }
+    }
+
+    /// The picture's size, for the tapped point.
+    @State private var pictureSize = CGSize.zero
+
+    /// The metered area drawn: where the held reading was taken while one is held, otherwise
+    /// where the camera meters now.
+    private var drawnArea: MeteredArea? {
+        held == nil ? manual.meteredArea : heldArea
+    }
+
+    /// Whether Metering is Spot, so the picture shows the spot as an adjustable element.
+    private var isSpot: Bool {
+        if case .region(_, true) = drawnArea { return true }
+        return false
+    }
+
+    /// Whether a tap on the picture moves the spot now: in Spot, with exposure not locked
+    /// (`ManualControlsModel.canMoveMeteringSpot`), and no reading held (decision 132).
+    private var canMoveSpot: Bool {
+        held == nil && manual.canMoveMeteringSpot && model.previewSource != nil && livePicture != nil
+    }
+
+    /// The place of the spot drawn, as VoiceOver speaks it: the nearest of the nine.
+    private var spotPlace: MeteringSpotPlace {
+        guard case .region(let point, true) = drawnArea else { return .center }
+        return MeteringSpotPlace.nearest(to: point)
+    }
+
+    /// Moves the spot to a tapped location of the picture.
+    ///
+    /// - Parameter location: The location, in points from the picture's top-left corner.
+    private func moveSpot(toTapAt location: CGPoint) {
+        guard
+            let point = FramePoint.normalized(
+                locationX: location.x, locationY: location.y, width: pictureSize.width, height: pictureSize.height)
+        else { return }
+        moveSpot(to: point)
+    }
+
+    /// Moves the spot to one of the nine places.
+    ///
+    /// - Parameter place: The place.
+    private func moveSpot(to place: MeteringSpotPlace) {
+        moveSpot(to: place.point)
+    }
+
+    /// Asks the camera to meter at a point, when the spot can move, and speaks the reading that
+    /// follows.
+    ///
+    /// - Parameter point: The point in the picture.
+    private func moveSpot(to point: FramePoint) {
+        guard canMoveSpot else { return }
+        announcesNextReading = true
+        Task { await model.send(.auto(.moveMeteringSpot(to: point))) }
+    }
+
+    /// Speaks the first reading after the spot moved, at low priority: "EV 11.2", or the
+    /// out-of-range words.
+    ///
+    /// - Parameter reading: The new reading.
+    private func announceSettledReading(_ reading: MeterReading?) {
+        guard announcesNextReading, held == nil, let reading else { return }
+        announcesNextReading = false
+        let words: String
+        switch reading.range {
+        case .within: words = reading.exposureValue.map(MeterText.exposureValue) ?? ""
+        case .tooDark: words = LightMeterText.tooDarkWords
+        case .tooBright: words = LightMeterText.tooBrightWords
+        }
+        var announcement = AttributedString(words)
+        announcement.accessibilitySpeechAnnouncementPriority = .low
+        AccessibilityNotification.Announcement(announcement).post()
     }
 
     /// "EV 8.9", "at ISO 100 · reflected light", and "Held" while held.
@@ -202,7 +323,13 @@ struct LightMeterSheet: View {
     /// kept.
     private var holdButton: some View {
         Button {
-            held = held == nil ? manual.meterReading : nil
+            if held == nil {
+                held = manual.meterReading
+                heldArea = manual.meteredArea
+            } else {
+                held = nil
+                heldArea = nil
+            }
         } label: {
             if held == nil {
                 Text("Hold", bundle: .module, comment: "Light Meter page: button that keeps the current reading on the page.")
@@ -226,6 +353,7 @@ struct LightMeterSheet: View {
         } label: {
             Text("Metering", bundle: .module, comment: "Picker for how auto exposure measures the scene.")
         }
+        .accessibilityIdentifier("lightMeterMetering")
     }
 
     // MARK: - For This Photo
@@ -280,9 +408,11 @@ struct LightMeterSheet: View {
         }
     }
 
-    // MARK: - For Another Camera
+    // MARK: - For another camera
 
-    /// Film or Sensor ISO, Calculate, the value given and the value worked out.
+    /// Film or Sensor ISO, Calculate, the value given and the value worked out. No heading
+    /// (issue #244): the first row says what the group is for, and the standard space between
+    /// groups sets it apart. The Headings rotor stops at For This Photo and What This Measures.
     ///
     /// - Parameter exposureValue: The scene's exposure value, in EV at ISO 100.
     private func anotherCameraSection(_ exposureValue: Double) -> some View {
@@ -292,14 +422,14 @@ struct LightMeterSheet: View {
                     Text(verbatim: ControlText.value(iso, of: .iso)).tag(iso)
                 }
             } label: {
-                Text("Film or Sensor ISO", bundle: .module, comment: "Light Meter page, For Another Camera: picker for the ISO of the film or the other camera's sensor.")
+                Text("Film or Sensor ISO", bundle: .module, comment: "Light Meter page, the group for another camera: picker for the ISO of the film or the other camera's sensor.")
             }
             .accessibilityIdentifier("lightMeterISO")
             Picker(selection: $calculator.choices.calculates) {
                 Text(verbatim: ControlText.name(.shutter)).tag(LightMeterCalculator.Calculated.shutter)
                 Text(verbatim: ControlText.name(.aperture)).tag(LightMeterCalculator.Calculated.aperture)
             } label: {
-                Text("Calculate", bundle: .module, comment: "Light Meter page, For Another Camera: the choice of which value is worked out, Shutter or Aperture.")
+                Text("Calculate", bundle: .module, comment: "Light Meter page, the group for another camera: the choice of which value is worked out, Shutter or Aperture.")
             }
             .pickerStyle(.segmented)
             .accessibilityIdentifier("lightMeterCalculate")
@@ -311,8 +441,6 @@ struct LightMeterSheet: View {
                 shutterMenu
                 result(calculator.result(for: exposureValue), of: .aperture)
             }
-        } header: {
-            Text("For Another Camera", bundle: .module, comment: "Light Meter page: heading over the settings worked out for another camera or a film camera from this reading.")
         }
     }
 
@@ -355,7 +483,7 @@ struct LightMeterSheet: View {
             Text(verbatim: result.nearestThird.map { MeterText.value($0, of: control) } ?? exact)
                 .font(.title.weight(.semibold).monospacedDigit())
             if result.nearestThird != nil {
-                Text("Nearest third of a stop. Exact: \(exact).", bundle: .module, comment: "Light Meter page, For Another Camera: under the worked-out value, which is rounded to the nearest third of a stop; then the exact value, such as 1/29.9 s or f/5.53.")
+                Text("Nearest third of a stop. Exact: \(exact).", bundle: .module, comment: "Light Meter page, the group for another camera: under the worked-out value, which is rounded to the nearest third of a stop; then the exact value, such as 1/29.9 s or f/5.53.")
                     .font(.footnote)
                     .foregroundStyle(SecondaryText())
             }
@@ -386,12 +514,68 @@ enum LightMeterText {
 
     /// "Too dark to meter" (string 182). Honesty wording.
     static var tooDark: Text {
-        Text("Too dark to meter", tableName: "Honesty", bundle: .module, comment: "Light Meter page, in place of the exposure value: the camera is at its brightest exposure and the scene is darker still, so there is no reading. Draft wording for the Honesty review (issue #184).")
+        Text(verbatim: tooDarkWords)
+    }
+
+    /// "Too dark to meter" as words, also spoken after the spot moves into a scene too dark.
+    static var tooDarkWords: String {
+        String(localized: "Too dark to meter", table: "Honesty", bundle: .module, comment: "Light Meter page, in place of the exposure value: the camera is at its brightest exposure and the scene is darker still, so there is no reading. Draft wording for the Honesty review (issue #184).")
     }
 
     /// "Too bright to meter" (string 182). Honesty wording.
     static var tooBright: Text {
-        Text("Too bright to meter", tableName: "Honesty", bundle: .module, comment: "Light Meter page, in place of the exposure value: the camera is at its darkest exposure and the scene is brighter still, so there is no reading. Draft wording for the Honesty review (issue #184).")
+        Text(verbatim: tooBrightWords)
+    }
+
+    /// "Too bright to meter" as words, also spoken after the spot moves into a scene too bright.
+    static var tooBrightWords: String {
+        String(localized: "Too bright to meter", table: "Honesty", bundle: .module, comment: "Light Meter page, in place of the exposure value: the camera is at its darkest exposure and the scene is brighter still, so there is no reading. Draft wording for the Honesty review (issue #184).")
+    }
+
+    /// "Tap the picture to move the spot." (string 508), under the picture while the spot can
+    /// move.
+    static var spotHint: Text {
+        Text("Tap the picture to move the spot.", bundle: .module, comment: "Light Meter page, under the picture, shown only while Metering is Spot. \"The spot\" is the small square the camera meters.")
+    }
+
+    /// "Metering Spot" (string 509): the picture's name as an adjustable element, in Spot.
+    static var spotName: Text {
+        Text("Metering Spot", bundle: .module, comment: "Light Meter page, VoiceOver: name of the Light Meter's picture as an adjustable element, in Spot. Swipe up or down to move the spot.")
+    }
+
+    /// Where the spot is (strings 510): one of nine positions in the picture, not reading
+    /// directions, so they are not mirrored right to left. Keyed apart from the metering mode
+    /// "Center", which is another meaning of the same word.
+    ///
+    /// - Parameter place: The place.
+    static func place(_ place: MeteringSpotPlace) -> Text {
+        Text(verbatim: placeWords(place))
+    }
+
+    /// The place's words.
+    ///
+    /// - Parameter place: The place.
+    static func placeWords(_ place: MeteringSpotPlace) -> String {
+        switch place {
+        case .topLeft:
+            String(localized: "Metering spot place: top left", defaultValue: "Top left", bundle: .module, comment: "Light Meter page, VoiceOver value: the metering spot is in the top-left part of the picture. A position in the picture, not a reading direction; do not mirror it for right-to-left languages.")
+        case .top:
+            String(localized: "Metering spot place: top", defaultValue: "Top", bundle: .module, comment: "Light Meter page, VoiceOver value: the metering spot is in the top middle part of the picture. A position in the picture, not a reading direction.")
+        case .topRight:
+            String(localized: "Metering spot place: top right", defaultValue: "Top right", bundle: .module, comment: "Light Meter page, VoiceOver value: the metering spot is in the top-right part of the picture. A position in the picture, not a reading direction; do not mirror it for right-to-left languages.")
+        case .left:
+            String(localized: "Metering spot place: left", defaultValue: "Left", bundle: .module, comment: "Light Meter page, VoiceOver value: the metering spot is in the middle of the picture's left side. A position in the picture, not a reading direction; do not mirror it for right-to-left languages.")
+        case .center:
+            String(localized: "Metering spot place: center", defaultValue: "Center", bundle: .module, comment: "Light Meter page, VoiceOver value: the metering spot is in the middle of the picture. A position in the picture.")
+        case .right:
+            String(localized: "Metering spot place: right", defaultValue: "Right", bundle: .module, comment: "Light Meter page, VoiceOver value: the metering spot is in the middle of the picture's right side. A position in the picture, not a reading direction; do not mirror it for right-to-left languages.")
+        case .bottomLeft:
+            String(localized: "Metering spot place: bottom left", defaultValue: "Bottom left", bundle: .module, comment: "Light Meter page, VoiceOver value: the metering spot is in the bottom-left part of the picture. A position in the picture, not a reading direction; do not mirror it for right-to-left languages.")
+        case .bottom:
+            String(localized: "Metering spot place: bottom", defaultValue: "Bottom", bundle: .module, comment: "Light Meter page, VoiceOver value: the metering spot is in the bottom middle part of the picture. A position in the picture, not a reading direction.")
+        case .bottomRight:
+            String(localized: "Metering spot place: bottom right", defaultValue: "Bottom right", bundle: .module, comment: "Light Meter page, VoiceOver value: the metering spot is in the bottom-right part of the picture. A position in the picture, not a reading direction; do not mirror it for right-to-left languages.")
+        }
     }
 
     /// Why there is no number out of range (string 182). Honesty wording.
@@ -477,6 +661,20 @@ struct MeteredAreaOutline: View {
     /// The square's side as a share of the picture's shorter side.
     static func side(isSmallest: Bool) -> CGFloat { isSmallest ? 0.12 : 0.24 }
 
+    /// Where the square's center is drawn: the point, moved so that the whole square is inside
+    /// the picture.
+    ///
+    /// - Parameters:
+    ///   - point: Where the camera meters, 0 to 1 across and down.
+    ///   - side: The square's side, in points.
+    ///   - size: The picture's size, in points.
+    /// - Returns: The center, in points.
+    static func limited(_ point: FramePoint, side: CGFloat, in size: CGSize) -> CGPoint {
+        guard size.width > 0, size.height > 0 else { return .zero }
+        let fitted = point.limited(toFitWidth: side / size.width, height: side / size.height)
+        return CGPoint(x: fitted.x * size.width, y: fitted.y * size.height)
+    }
+
     /// The outline, white with a dark edge so it shows on any scene.
     var body: some View {
         GeometryReader { proxy in
@@ -488,10 +686,13 @@ struct MeteredAreaOutline: View {
                     .padding(NopeSpace.xs)
             case .region(let point, let isSmallest):
                 let side = min(size.width, size.height) * Self.side(isSmallest: isSmallest)
+                // The whole square stays inside the picture at an edge or a corner (design 20,
+                // "Edges"); the camera's region is limited the same way.
+                let center = Self.limited(point, side: side, in: size)
                 Rectangle()
                     .stroke(NopeColor.pictureGuide, lineWidth: NopeSize.quietOutline)
                     .frame(width: side, height: side)
-                    .position(x: point.x * size.width, y: point.y * size.height)
+                    .position(x: center.x, y: center.y)
             case nil:
                 EmptyView()
             }

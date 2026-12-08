@@ -41,4 +41,28 @@ public struct FramePoint: Equatable, Sendable {
         guard width > 0, height > 0 else { return nil }
         return FramePoint(x: locationX / width, y: locationY / height)
     }
+
+    /// The point moved, where needed, so that a region of a size centered on it lies wholly
+    /// inside the picture: the metering spot at an edge or a corner (issue #243; design 20,
+    /// "Edges"), so that what is drawn and what the camera measures stay in the picture.
+    ///
+    /// - Parameters:
+    ///   - width: The region's width, as a share of the picture's width (0 to 1).
+    ///   - height: The region's height, as a share of the picture's height (0 to 1).
+    /// - Returns: The nearest point at which the region fits; the middle along a side the region
+    ///   fills or overfills.
+    public func limited(toFitWidth width: Double, height: Double) -> FramePoint {
+        FramePoint(x: Self.limited(x, toFit: width), y: Self.limited(y, toFit: height))
+    }
+
+    /// One coordinate moved so that a span of a length centered on it lies inside 0 through 1.
+    ///
+    /// - Parameters:
+    ///   - coordinate: The coordinate, 0 to 1.
+    ///   - length: The span's length, 0 to 1.
+    /// - Returns: The limited coordinate; 0.5 when the span is 1 or longer.
+    private static func limited(_ coordinate: Double, toFit length: Double) -> Double {
+        let half = length.limited(to: 0...1) / 2
+        return coordinate.limited(to: half...(1 - half))
+    }
 }

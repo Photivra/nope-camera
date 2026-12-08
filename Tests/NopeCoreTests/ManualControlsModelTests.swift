@@ -105,6 +105,58 @@ struct ManualControlsModelTests {
         #expect(await backend.applied.count == count)
     }
 
+    // MARK: - Manual Controls start on Auto (issue #247)
+
+    @Test func turningOnFromFullAutoStartsWithEveryControlOnAuto() async {
+        let (model, backend) = await makeModel(enabled: false)
+        // Exposure set in full auto, with Q's Exposure tile.
+        await model.send(.auto(.setExposureCompensation(1)))
+        #expect(model.manual.settings.exposureCompensation == 1)
+        #expect(await backend.applied.last?.exposure == .automatic(compensation: 1))
+        await send(model, .setEnabled(true))
+        #expect(model.manual.settings == .automatic)
+        #expect(model.manual.settings.exposureMode == .program)
+        #expect(model.manual.value(of: .exposureCompensation) == 0)
+        // The camera is asked for a compensation of 0.
+        #expect(await backend.applied.last?.exposure == .automatic(compensation: 0))
+    }
+
+    @Test func turningOnAgainAfterSettingValuesStartsOnAuto() async {
+        let (model, _) = await makeModel()
+        await send(
+            model, .setValue(.iso, 400), .setValue(.shutter, 1.0 / 250), .setValue(.focus, 0.3),
+            .setWhiteBalancePreset(.cloudy), .setMetering(.spot), .setFocusLock(true))
+        #expect(model.manual.settings != .automatic)
+        await send(model, .setEnabled(false), .setEnabled(true))
+        #expect(model.manual.settings == .automatic)
+        #expect(model.manual.settings.exposureMode == .program)
+        // Exposure set in full auto in between goes back to 0 too, every time.
+        await send(model, .setEnabled(false))
+        await model.send(.auto(.setExposureCompensation(-0.7)))
+        await send(model, .setEnabled(true))
+        #expect(model.manual.settings == .automatic)
+    }
+
+    @Test func factoryDefaultsAndPresetsKeepTheRule() async {
+        // Factory Defaults turns Manual Controls off; a preset holds no manual value, so applying
+        // one sends no manual intent. Either way the next turn on starts on Auto.
+        let (model, backend) = await makeModel()
+        await send(model, .setValue(.exposureCompensation, 2), .setValue(.iso, 800))
+        await send(model, .setEnabled(false))
+        #expect(model.manual.settings == .automatic)
+        await model.send(.auto(.setExposureCompensation(1)))
+        await send(model, .setEnabled(true))
+        #expect(model.manual.settings == .automatic)
+        #expect(await backend.applied.last?.exposure == .automatic(compensation: 0))
+    }
+
+    @Test func turningOnWithNothingCarriedInSendsNothingNew() async {
+        let (model, backend) = await makeModel(enabled: false)
+        let count = await backend.applied.count
+        await send(model, .setEnabled(true))
+        #expect(await backend.applied.count == count)
+    }
+
     @Test func readingsShowInAutoSlotsAndAreIgnoredWhileOff() async {
         let (model, backend) = await makeModel(enabled: false)
         await deliver(Fixtures.reading, to: model, from: backend)

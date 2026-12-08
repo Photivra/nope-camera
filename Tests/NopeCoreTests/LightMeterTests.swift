@@ -473,4 +473,287 @@ struct LightMeterTests {
         await model.send(.manual(.setValue(.iso, 400)))
         #expect(model.manual.meteredArea == .wholeFrame)
     }
+
+    // MARK: - The spot (issue #243)
+
+    /// A started camera on the aids' wide lens with manual controls on and Metering at Spot, and
+    /// the Light Meter open unless `open` is false.
+    func spotModel(
+        lenses: [Lens] = [AutoFixtures.wide, AutoFixtures.ultraWide], open: Bool = true,
+        previewSource: (any CameraPreviewSource)? = nil
+    ) async -> (CameraModel, ScriptedManualBackend) {
+        let backend = ScriptedManualBackend(lenses: lenses, previewSource: previewSource)
+        let model = CameraModel(backend: backend, saver: CameraModelTests.saver())
+        await model.send(.start)
+        await model.send(.manual(.setEnabled(true)))
+        await model.send(.manual(.setMetering(.spot)))
+        if open { await model.send(.setLightMeterOpen(true)) }
+        return (model, backend)
+    }
+
+    @Test("A region's center is limited so the region stays in the frame, at the middle, each edge and each corner")
+    func regionsStayInTheFrame() {
+        let middle = FramePoint(x: 0.4, y: 0.6)
+        #expect(middle.limited(toFitWidth: 0.2, height: 0.1) == middle)
+        // Each edge.
+        #expect(FramePoint(x: 0, y: 0.5).limited(toFitWidth: 0.2, height: 0.1) == FramePoint(x: 0.1, y: 0.5))
+        #expect(FramePoint(x: 1, y: 0.5).limited(toFitWidth: 0.2, height: 0.1) == FramePoint(x: 0.9, y: 0.5))
+        #expect(FramePoint(x: 0.5, y: 0).limited(toFitWidth: 0.2, height: 0.1) == FramePoint(x: 0.5, y: 0.05))
+        #expect(FramePoint(x: 0.5, y: 1).limited(toFitWidth: 0.2, height: 0.1) == FramePoint(x: 0.5, y: 0.95))
+        // Each corner.
+        #expect(FramePoint(x: 0, y: 0).limited(toFitWidth: 0.2, height: 0.1) == FramePoint(x: 0.1, y: 0.05))
+        #expect(FramePoint(x: 1, y: 0).limited(toFitWidth: 0.2, height: 0.1) == FramePoint(x: 0.9, y: 0.05))
+        #expect(FramePoint(x: 0, y: 1).limited(toFitWidth: 0.2, height: 0.1) == FramePoint(x: 0.1, y: 0.95))
+        #expect(FramePoint(x: 1, y: 1).limited(toFitWidth: 0.2, height: 0.1) == FramePoint(x: 0.9, y: 0.95))
+        // A region that fills a side, or more, or has no size.
+        #expect(FramePoint(x: 0.2, y: 0.9).limited(toFitWidth: 1, height: 3) == .center)
+        #expect(FramePoint(x: 0.2, y: 0.9).limited(toFitWidth: 0, height: -1) == FramePoint(x: 0.2, y: 0.9))
+    }
+
+    @Test("The nine places are the middles of the thirds, in reading order")
+    func ninePlaces() {
+        #expect(MeteringSpotPlace.allCases.count == 9)
+        #expect(MeteringSpotPlace.topLeft.point == FramePoint(x: 1.0 / 6, y: 1.0 / 6))
+        #expect(MeteringSpotPlace.top.point == FramePoint(x: 0.5, y: 1.0 / 6))
+        #expect(MeteringSpotPlace.topRight.point == FramePoint(x: 5.0 / 6, y: 1.0 / 6))
+        #expect(MeteringSpotPlace.left.point == FramePoint(x: 1.0 / 6, y: 0.5))
+        #expect(MeteringSpotPlace.center.point == .center)
+        #expect(MeteringSpotPlace.right.point == FramePoint(x: 5.0 / 6, y: 0.5))
+        #expect(MeteringSpotPlace.bottomLeft.point == FramePoint(x: 1.0 / 6, y: 5.0 / 6))
+        #expect(MeteringSpotPlace.bottom.point == FramePoint(x: 0.5, y: 5.0 / 6))
+        #expect(MeteringSpotPlace.bottomRight.point == FramePoint(x: 5.0 / 6, y: 5.0 / 6))
+        // Each place's point is nearest to itself.
+        for place in MeteringSpotPlace.allCases {
+            #expect(MeteringSpotPlace.nearest(to: place.point) == place)
+        }
+    }
+
+    @Test("A point is spoken as the place of the third it falls in, edges and lines included")
+    func nearestPlace() {
+        #expect(MeteringSpotPlace.nearest(to: FramePoint(x: 0, y: 0)) == .topLeft)
+        #expect(MeteringSpotPlace.nearest(to: FramePoint(x: 1, y: 1)) == .bottomRight)
+        #expect(MeteringSpotPlace.nearest(to: FramePoint(x: 1, y: 0)) == .topRight)
+        #expect(MeteringSpotPlace.nearest(to: FramePoint(x: 0, y: 1)) == .bottomLeft)
+        #expect(MeteringSpotPlace.nearest(to: FramePoint(x: 0.3, y: 0.5)) == .left)
+        #expect(MeteringSpotPlace.nearest(to: FramePoint(x: 0.7, y: 0.5)) == .right)
+        #expect(MeteringSpotPlace.nearest(to: FramePoint(x: 0.5, y: 0.2)) == .top)
+        #expect(MeteringSpotPlace.nearest(to: FramePoint(x: 0.5, y: 0.8)) == .bottom)
+        // On the line between two thirds, the later one.
+        #expect(MeteringSpotPlace.nearest(to: FramePoint(x: 2.0 / 3, y: 0.5)) == .right)
+    }
+
+    @Test("Increment and decrement move through the places in reading order and stop at the ends")
+    func steppingThePlaces() {
+        #expect(MeteringSpotPlace.center.stepped(by: 1) == .right)
+        #expect(MeteringSpotPlace.center.stepped(by: -1) == .left)
+        #expect(MeteringSpotPlace.topRight.stepped(by: 1) == .left)
+        #expect(MeteringSpotPlace.left.stepped(by: -1) == .topRight)
+        #expect(MeteringSpotPlace.bottomRight.stepped(by: 1) == .bottomRight)
+        #expect(MeteringSpotPlace.topLeft.stepped(by: -1) == .topLeft)
+        #expect(MeteringSpotPlace.topLeft.stepped(by: 20) == .bottomRight)
+    }
+
+    @Test("In Spot the spot is metered at the tapped point; in Center and Whole Frame it isn't")
+    func spotControls() {
+        let lens = AutoFixtures.wide
+        let point = FramePoint(x: 0.2, y: 0.8)
+        let tapped = AssistSettings(focusTarget: FocusTarget(viewfinderPoint: point, devicePoint: point, isLocked: false))
+        var spot = ManualSettings.automatic
+        spot.metering = .spot
+        #expect(DeviceControls(settings: spot, lens: lens, assist: tapped).meteringSpot == point)
+        #expect(DeviceControls(settings: spot, lens: lens).meteringSpot == nil)
+        #expect(DeviceControls(settings: .automatic, lens: lens, assist: tapped).meteringSpot == nil)
+        var whole = ManualSettings.automatic
+        whole.metering = .wholeFrame
+        #expect(DeviceControls(settings: whole, lens: lens, assist: tapped).meteringSpot == nil)
+        // A custom exposure still meters at the spot: the camera reads its offset there.
+        var manual = spot
+        manual.iso = 400
+        manual.shutter = 1.0 / 250
+        let custom = DeviceControls(settings: manual, lens: lens, assist: tapped)
+        #expect(custom.meteringSpot == point)
+        #expect(custom.pointOfInterest?.exposes == false)
+        // Kept while exposure is locked, so the square stays where the locked reading was taken.
+        var locked = spot
+        locked.exposureLocked = true
+        #expect(DeviceControls(settings: locked, lens: lens, assist: tapped).meteringSpot == point)
+        // A lens without an exposure point has no spot to move.
+        let pointless = Lens(
+            id: "pointless", kind: .wide, bayerRAWFormat: "bgg4", isoRange: 50...6400, exposureDurationRange: 0.0001...1,
+            manualControls: ManualCapabilities(
+                supportsManualExposure: true, supportsShutterPriority: true, supportsISOPriority: true,
+                supportsAperturePriority: false, exposureCompensationRange: -8...8, supportsExposureLock: true,
+                supportsAutoFocus: true, supportsFocusLock: true, supportsManualFocus: true, supportsManualWhiteBalance: true,
+                meteringModes: [.center, .spot, .wholeFrame], supportsFocusPoint: true))
+        #expect(DeviceControls(settings: spot, lens: pointless, assist: tapped).meteringSpot == nil)
+        // A spot placed on the Light Meter doesn't aim autofocus.
+        let meterOnly = AssistSettings(
+            focusTarget: FocusTarget(viewfinderPoint: point, devicePoint: point, isLocked: false, movesFocus: false))
+        let fromMeter = DeviceControls(settings: spot, lens: lens, assist: meterOnly)
+        #expect(fromMeter.pointOfInterest == DeviceControls.PointOfInterest(point: point, focuses: false, exposes: true, locks: false))
+        #expect(fromMeter.meteringSpot == point)
+        // Built from parts, the spot counts only in Spot.
+        let parts = DeviceControls(
+            exposure: .automatic(compensation: 0), focus: .automatic, whiteBalance: .automatic, metering: .center,
+            meteringSpot: point)
+        #expect(parts.meteringSpot == nil)
+        let spotParts = DeviceControls(
+            exposure: .automatic(compensation: 0), focus: .automatic, whiteBalance: .automatic, metering: .spot,
+            meteringSpot: point)
+        #expect(spotParts.meteringSpot == point)
+    }
+
+    @Test("A tap on the Light Meter in Spot moves the spot, exposure only, and the drawn square follows")
+    func aTapMovesTheSpot() async throws {
+        let preview = FixedPreviewSource(result: FramePoint(x: 0.7, y: 0.1))
+        let (model, backend) = await spotModel(previewSource: preview)
+        #expect(model.manual.canMoveMeteringSpot)
+        #expect(model.manual.meteredArea == .region(at: .center, isSmallest: true))
+        #expect(model.manual.meteringSpotPoint == nil)
+        let point = FramePoint(x: 0.1, y: 0.9)
+        await model.send(.auto(.moveMeteringSpot(to: point)))
+        let target = try #require(model.manual.focusTarget)
+        #expect(target.viewfinderPoint == point)
+        #expect(target.devicePoint == FramePoint(x: 0.7, y: 0.1))
+        #expect(!target.movesFocus)
+        #expect(!target.isLocked)
+        let applied = try #require(await backend.applied.last)
+        #expect(applied.meteringSpot == FramePoint(x: 0.7, y: 0.1))
+        #expect(applied.pointOfInterest?.focuses == false)
+        #expect(applied.pointOfInterest?.exposes == true)
+        #expect(model.manual.meteredArea == .region(at: point, isSmallest: true))
+        #expect(model.manual.meteringSpotPoint == point)
+        // Before a viewfinder is shown there is no point to convert: nothing moves.
+        preview.result = nil
+        await model.send(.auto(.moveMeteringSpot(to: .center)))
+        #expect(model.manual.focusTarget?.viewfinderPoint == point)
+    }
+
+    @Test("Without a preview source the point is used as it is")
+    func aTapWithoutAPreview() async {
+        let (model, backend) = await spotModel()
+        let point = FramePoint(x: 0.25, y: 0.25)
+        await model.send(.auto(.moveMeteringSpot(to: point)))
+        #expect(await backend.applied.last?.meteringSpot == point)
+    }
+
+    @Test("The spot doesn't move outside Spot, while exposure is locked, with manual controls off, or without a point")
+    func whenTheSpotCantMove() async {
+        let point = FramePoint(x: 0.1, y: 0.1)
+        // Center and Whole Frame.
+        for mode in [MeteringMode.center, .wholeFrame] {
+            let (model, _) = await spotModel()
+            await model.send(.manual(.setMetering(mode)))
+            #expect(!model.manual.canMoveMeteringSpot)
+            await model.send(.auto(.moveMeteringSpot(to: point)))
+            #expect(model.manual.focusTarget == nil)
+        }
+        // AE-L.
+        let (locked, _) = await spotModel()
+        await locked.send(.manual(.setExposureLock(true)))
+        #expect(!locked.manual.canMoveMeteringSpot)
+        await locked.send(.auto(.moveMeteringSpot(to: point)))
+        #expect(locked.manual.focusTarget == nil)
+        // AE/AF lock at a point: the reading is the locked one.
+        let (pointLocked, _) = await spotModel()
+        await pointLocked.send(.auto(.lockFocusAndExposure(at: .center)))
+        #expect(!pointLocked.manual.canMoveMeteringSpot)
+        await pointLocked.send(.auto(.moveMeteringSpot(to: point)))
+        #expect(pointLocked.manual.focusTarget?.viewfinderPoint == .center)
+        // Manual controls off: Metering is Center again.
+        let (off, _) = await spotModel()
+        await off.send(.manual(.setEnabled(false)))
+        #expect(!off.manual.canMoveMeteringSpot)
+        // A lens without Spot, and one with Spot but no exposure point.
+        let (fixed, _) = await spotModel(lenses: [AutoFixtures.fixedFocus])
+        #expect(!fixed.manual.canMoveMeteringSpot)
+        let (basic, _) = await spotModel(lenses: [ManualFixtures.wide])
+        #expect(!basic.manual.canMoveMeteringSpot)
+        #expect(basic.manual.meteringSpotPoint == nil)
+        // Before the lens is known.
+        let early = CameraModel(backend: ScriptedManualBackend(lenses: [AutoFixtures.wide]), saver: CameraModelTests.saver())
+        #expect(early.manual.meteringSpotPoint == nil)
+        #expect(!early.manual.canMoveMeteringSpot)
+    }
+
+    @Test("While the Light Meter is open a change of scene keeps the spot; closing it returns the spot to the middle")
+    func theSpotStaysWhileTheLightMeterIsOpen() async {
+        let (model, backend) = await spotModel()
+        let point = FramePoint(x: 0.8, y: 0.2)
+        await model.send(.auto(.moveMeteringSpot(to: point)))
+        await model.manual.subjectAreaDidChange()
+        #expect(model.manual.focusTarget?.viewfinderPoint == point)
+        let count = await backend.applied.count
+        await model.send(.setLightMeterOpen(false))
+        #expect(!model.isLightMeterOpen)
+        #expect(model.manual.focusTarget == nil)
+        #expect(model.manual.meteredArea == .region(at: .center, isSmallest: true))
+        #expect(await backend.applied.count == count + 1)
+        #expect(await backend.applied.last?.meteringSpot == nil)
+        // Closed with no spot placed: nothing to send.
+        await model.send(.setLightMeterOpen(true))
+        await model.send(.setLightMeterOpen(false))
+        #expect(await backend.applied.count == count + 1)
+    }
+
+    @Test("A point tapped on the camera stays when the Light Meter closes, and follows the scene again")
+    func aCameraTapIsLeftAlone() async {
+        let (model, _) = await spotModel(open: false)
+        let point = FramePoint(x: 0.3, y: 0.3)
+        await model.send(.auto(.focusAndExpose(at: point)))
+        // In Spot, the camera's tap is the spot too, with focus.
+        #expect(model.manual.meteredArea == .region(at: point, isSmallest: true))
+        await model.send(.setLightMeterOpen(true))
+        await model.manual.subjectAreaDidChange()
+        #expect(model.manual.focusTarget?.viewfinderPoint == point)
+        await model.send(.setLightMeterOpen(false))
+        #expect(model.manual.focusTarget?.viewfinderPoint == point)
+        #expect(!model.manual.dropMeteringSpot())
+        await model.manual.subjectAreaDidChange()
+        #expect(model.manual.focusTarget == nil)
+    }
+
+    @Test("Changing Metering, changing the lens, All Auto and turning manual controls off return the spot to the middle")
+    func resetRules() async {
+        let point = FramePoint(x: 0.9, y: 0.9)
+        let (metering, _) = await spotModel()
+        await metering.send(.auto(.moveMeteringSpot(to: point)))
+        await metering.send(.manual(.setMetering(.center)))
+        #expect(metering.manual.focusTarget == nil)
+        #expect(metering.manual.meteredArea == .region(at: .center, isSmallest: false))
+        // Setting the same Metering again changes nothing.
+        let (same, _) = await spotModel()
+        await same.send(.auto(.moveMeteringSpot(to: point)))
+        await same.send(.manual(.setMetering(.spot)))
+        #expect(same.manual.focusTarget?.viewfinderPoint == point)
+        // Another setting keeps it.
+        await same.send(.manual(.setValue(.iso, 400)))
+        #expect(same.manual.focusTarget?.viewfinderPoint == point)
+        let (lens, _) = await spotModel()
+        await lens.send(.auto(.moveMeteringSpot(to: point)))
+        await lens.send(.selectLens(AutoFixtures.ultraWide.id))
+        #expect(lens.manual.focusTarget == nil)
+        let (allAuto, _) = await spotModel()
+        await allAuto.send(.auto(.moveMeteringSpot(to: point)))
+        await allAuto.send(.manual(.allAuto))
+        #expect(allAuto.manual.focusTarget == nil)
+        let (off, backend) = await spotModel()
+        await off.send(.auto(.moveMeteringSpot(to: point)))
+        await off.send(.manual(.setEnabled(false)))
+        #expect(off.manual.focusTarget == nil)
+        #expect(await backend.applied.last?.pointOfInterest == nil)
+    }
+
+    @Test("In Center a tapped point still replaces the region at its default size")
+    func centerIsAsBefore() async {
+        let (model, backend) = await spotModel(open: false)
+        await model.send(.manual(.setMetering(.center)))
+        let point = FramePoint(x: 0.3, y: 0.6)
+        await model.send(.auto(.focusAndExpose(at: point)))
+        #expect(model.manual.meteredArea == .region(at: point, isSmallest: false))
+        let applied = await backend.applied.last
+        #expect(applied?.meteringSpot == nil)
+        #expect(applied?.pointOfInterest == DeviceControls.PointOfInterest(point: point, focuses: true, exposes: true, locks: false))
+    }
 }
+
