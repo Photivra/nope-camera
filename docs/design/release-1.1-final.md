@@ -60,7 +60,8 @@ Rules every section follows:
 | 26 | 249 | One command to build and view the site (added 2026-12-08) | none (a command-line tool) |
 | 27 | 234 | Tap targets of 44 points (added 2026-12-08) | [light-meter.html](release-1.1-final/light-meter.html) |
 | 14 | | Every draft string of 2026-12-07 | |
-| 28 | | The draft strings added on 2026-12-08 (500 to 514) | |
+| 29 | none | Apple Watch: the result when part of a bracket was saved (a bug found in the build; added 2026-12-08) | none (one row, in the row of section 9) |
+| 28 | | The draft strings added on 2026-12-08 (500 to 516) | |
 
 ## 1. App icon: the "n" centered in the frame (issue 218)
 
@@ -1043,6 +1044,27 @@ Five controls are smaller than 44 by 44 points (`ManualShotsUITests.underMinimum
 
 **Tests.** Nothing measures these today: the pictures that named them were removed. A new UI test opens each control and asserts a frame of at least 44 by 44 points, on iPhone and iPad; the list of exceptions is then deleted, with its expected-failure code.
 
+## 29. Apple Watch: when part of a bracket was saved (a bug found in the build)
+
+Added 2026-12-08. No decision; the wording goes to the Honesty review. It comes before section 28 so that the strings stay last.
+
+**The bug.** When the phone saves some photos of a bracket and then fails, it reports "saved some" with both numbers (`ShortcutOutcome.savedSome`). The watch's result has no such case and shows "not saved" (`WatchResult.init(_:)`), which is untrue for the photos that are in the library. Siri already says "3 of 5 photos saved." for the same outcome.
+
+**Design.**
+
+- **A result of its own**, with the two numbers, in the watch's result row (section 9's row; nothing about the row changes).
+- **Line 1:** "%1$lld of %2$lld photos saved." (string 515): the photos saved, of the photos planned. Plural variants in the catalog; numbers from the system's formatter.
+- **Line 2:** "Your iPhone shows why the others weren't." (string 516).
+- **Mark:** the warning mark, as "not saved" has, never the success mark: something went wrong, and the line says exactly how much was saved.
+- **Signing:** no line. The phone's outcome for a part-saved series carries no signing fact, so the watch claims none; the phone shows each photo's state.
+- **Haptic:** the one "not saved" gives. Nothing is conveyed by the haptic alone.
+- **Age and the last-result sheet:** as every result (`ResultAge`, `LastResultSheet`).
+- **A watch app that does not know the result** shows its existing "not understood" result, which claims nothing either way.
+
+**Accessibility.** VoiceOver reads the mark's word, then both lines, as one element, as other results are read. The row wraps at the largest text size and is never truncated (section 9's tests cover the row with this text too). The warning mark differs from the success mark by shape, not only by color.
+
+**Honesty.** Both strings are "H". The first states two counted facts. The second points to the phone and does not say why. Neither says "bracket", so the same words serve a burst or a focus bracket should the phone ever report one to the watch.
+
 ## 28. Draft strings added on 2026-12-08
 
 Drafts for the Honesty review, numbered from 500. String 499 is unused.
@@ -1064,3 +1086,5 @@ Drafts for the Honesty review, numbered from 500. String 499 is unused.
 | 512 | not used | | The site preview has no banner (the owner, 2026-12-08). | |
 | 513 | Watch remote, after the retries stop (decision 144 (a), decided) | Can't reach your iPhone. | Shown on the watch when the phone has not answered. Device name as iOS writes it. Must not say why. | |
 | 514 | Watch remote, button | Try Again | Asks the phone for its status again. | |
+| 515 | Watch remote, result | %1$lld of %2$lld photos saved. | Result on the watch when a bracket saved some of its photos and then failed: the photos saved, of the photos planned. Plural variants in the catalog. Never implies the others were lost. Must not claim more than the English. | H |
+| 516 | Watch remote, result, second line | Your iPhone shows why the others weren't. | Under string 515. iPhone is Apple's name. Must not say why. | H |
