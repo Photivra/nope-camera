@@ -22,6 +22,12 @@ extension EnvironmentValues {
     /// its popover, then calls this. `nil` outside the ready camera.
     @Entry var cameraHelpTopicHost: PresentHelpTopicAction?
 
+    /// Closes the camera sheet a page is pushed in, so that page's Done closes the whole sheet
+    /// (docs/design/release-1.1-final.md, 19): set by a sheet's root through
+    /// ``SwiftUICore/View/sheetHelpButton(_:)``, `nil` elsewhere. A sheet presented from inside
+    /// another starts again with `nil` (``HelpTopicHost``, ``HelpOpener``).
+    @Entry var closeSheet: DismissAction?
+
     /// Pushes Help's home page, with a search or none, onto the Settings stack: set by Settings
     /// for the Help row, the list's "?", About's Help row and "Search Help for". `nil` outside
     /// Settings, where those aren't drawn.
@@ -113,7 +119,7 @@ extension View {
     /// over the sheet; Done returns to the sheet below, unchanged (5.2). Put it on the root of the
     /// sheet's navigation stack, or on a page pushed in it.
     ///
-    /// - Parameter screen: The sheet's identifier in the help map, such as `sheet.proTools`.
+    /// - Parameter screen: The sheet's identifier in the help map, such as `sheet.manualTools`.
     func sheetHelpButton(_ screen: String) -> some View {
         modifier(SheetHelpButton(screen: screen))
     }
@@ -223,6 +229,7 @@ struct HelpTopicHost: ViewModifier {
             .onChange(of: coversCamera) { _, isCovered in presentsSheet(isCovered) }
             .sheet(item: $shown) { request in
                 HelpTopicReader(manual: request.manual, topic: request.topic, screen: request.screen)
+                    .environment(\.closeSheet, nil)
                     .nightModeStyle(isNightMode)
                     .persistentSystemOverlays(isNightMode ? .hidden : .automatic)
                     .presentationBackground(NopeColor.pageStyle)
@@ -396,6 +403,7 @@ private struct HelpOpener<Control: View>: View {
             }
             .sheet(isPresented: $showsTopic) {
                 HelpTopicReader(manual: manual, topic: topic, screen: screen)
+                    .environment(\.closeSheet, nil)
                     .nightModeStyle(isNightMode)
                     .persistentSystemOverlays(isNightMode ? .hidden : .automatic)
                     .presentationBackground(NopeColor.pageStyle)
@@ -435,19 +443,13 @@ struct HelpButton: View {
     var body: some View {
         HelpOpener(screen: screen) { topic, open in
             Button(action: open) {
-                Label {
-                    Text(ManualText.help)
-                } icon: {
-                    Image(systemName: "questionmark.circle")
-                }
-                .labelStyle(.iconOnly)
+                HelpMark(isNightMode: isNightMode)
             }
             .accessibilityLabel(Text(HelpText.helpWithTopic(topic.title)))
             .accessibilityHint(Text(HelpText.opensTopic))
             .accessibilityInputLabels([Text(ManualText.help)])
             .accessibilityShowsLargeContentViewer()
             .accessibilityIdentifier("help.button.\(screen)")
-            .tint(isNightMode ? NopeColor.nightInk : nil)
         }
     }
 }
@@ -498,7 +500,13 @@ struct LearnMoreLink: View {
 }
 
 /// A sheet's "?" in its bar, with the sheet's host for the topic
-/// (``SwiftUICore/View/sheetHelpButton(_:)``).
+/// (``SwiftUICore/View/sheetHelpButton(_:)``), and on a page pushed inside the sheet the sheet's
+/// Done after it (docs/design/release-1.1-final.md, 19; decision 128).
+///
+/// The root of the sheet has its own Done, and passes the action that closes the sheet to the
+/// pages pushed from it (``SwiftUICore/EnvironmentValues/closeSheet``). A page that finds that
+/// action is a pushed page, whose own dismiss would only go back, so it draws Done with the
+/// sheet's action.
 private struct SheetHelpButton: ViewModifier {
     /// The sheet's identifier in the help map.
     let screen: String
@@ -506,12 +514,20 @@ private struct SheetHelpButton: ViewModifier {
     /// Whether Night Mode is on, for the bar item's background.
     @Environment(\.isNightMode) private var isNightMode
 
-    /// The content with the "?" and the host.
+    /// Closes the sheet, set by the sheet's root; `nil` on the root itself.
+    @Environment(\.closeSheet) private var closeSheet
+
+    /// Closes the sheet when this is its root (pops the page when it is pushed).
+    @Environment(\.dismiss) private var dismiss
+
+    /// The content with the "?", Done on a pushed page, and the host.
     ///
     /// - Parameter content: The sheet's root or pushed page.
     func body(content: Content) -> some View {
         content
-            .toolbar { HelpToolbarItem(screen: screen, isNightMode: isNightMode) }
+            // Inside the content only: the pages pushed from it have it.
+            .environment(\.closeSheet, closeSheet ?? dismiss)
+            .toolbar { HelpToolbarItem(screen: screen, isNightMode: isNightMode, closeSheet: closeSheet) }
             .helpTopicHost()
     }
 }
@@ -519,6 +535,11 @@ private struct SheetHelpButton: ViewModifier {
 /// The "?" as a bar item on the trailing side, before Done. In Night Mode the system's glass
 /// behind it is left out: the system draws it gray, outside the views Night Mode's red reaches
 /// (Done is drawn in the tint, red).
+///
+/// On a page pushed inside a camera sheet (given the sheet's
+/// ``SwiftUICore/EnvironmentValues/closeSheet``) it is followed by the sheet's Done, which
+/// closes the whole sheet: a pushed page shows back, then "?" and Done
+/// (docs/design/release-1.1-final.md, 19; decision 128).
 struct HelpToolbarItem: ToolbarContent {
     /// The page's or sheet's identifier in the help map, or `nil` for the Settings list's "?",
     /// which opens Help's home page.
@@ -527,14 +548,21 @@ struct HelpToolbarItem: ToolbarContent {
     /// Whether Night Mode is on.
     let isNightMode: Bool
 
+    /// Closes the camera sheet this page is pushed in, or `nil` on a sheet's root and outside
+    /// camera sheets.
+    let closeSheet: DismissAction?
+
     /// Creates the item.
     ///
     /// - Parameters:
     ///   - screen: The page's or sheet's identifier, or `nil` for the Settings list.
     ///   - isNightMode: Whether Night Mode is on.
-    init(screen: String?, isNightMode: Bool) {
+    ///   - closeSheet: Closes the camera sheet the page is pushed in, which adds the sheet's
+    ///     Done after the "?"; `nil` for none.
+    init(screen: String?, isNightMode: Bool, closeSheet: DismissAction? = nil) {
         self.screen = screen
         self.isNightMode = isNightMode
+        self.closeSheet = closeSheet
     }
 
     /// The item.
@@ -547,6 +575,11 @@ struct HelpToolbarItem: ToolbarContent {
             }
         }
         .sharedBackgroundVisibility(isNightMode ? .hidden : .automatic)
+        if let closeSheet {
+            ToolbarItem(placement: .confirmationAction) {
+                DoneButton { closeSheet() }
+            }
+        }
     }
 }
 
@@ -572,19 +605,46 @@ struct HelpHomeButton: View {
             Button {
                 openHelpHome()
             } label: {
-                Label {
-                    Text(ManualText.help)
-                } icon: {
-                    Image(systemName: "questionmark.circle")
-                }
-                .labelStyle(.iconOnly)
+                HelpMark(isNightMode: isNightMode)
             }
             .accessibilityHint(Text(HelpText.opensTopic))
             .accessibilityInputLabels([Text(ManualText.help)])
             .accessibilityShowsLargeContentViewer()
             .accessibilityIdentifier("help.button.settings")
-            .tint(isNightMode ? NopeColor.nightInk : nil)
         }
+    }
+}
+
+/// The mark of a "?" (docs/design/release-1.1-final.md, 19; decision 129): the plain
+/// `questionmark`, as the system's glass behind a bar item is already a circle, in the text
+/// color of the screen it is on, as the back mark is drawn, not in the tint. With Standard that
+/// is the system's primary color, white on the camera's dark sheets; in another theme the
+/// theme's text color; in Night Mode the night ink, which Night Mode's filter turns red. Its
+/// frame is at least 44 by 44 points (issue #234).
+///
+/// The tint drew it dark on the dark glass of the camera's sheets and of Settings in the dark
+/// setting, measured at 1.85:1 or less (`BarButtonUITests`; docs/plans/notes-1.1/HB.md).
+struct HelpMark: View {
+    /// Whether Night Mode is on.
+    let isNightMode: Bool
+
+    /// Creates the mark.
+    ///
+    /// - Parameter isNightMode: Whether Night Mode is on.
+    init(isNightMode: Bool) {
+        self.isNightMode = isNightMode
+    }
+
+    /// The mark, with its name for the Large Content Viewer.
+    var body: some View {
+        Label {
+            Text(ManualText.help)
+        } icon: {
+            Image(systemName: "questionmark")
+        }
+        .labelStyle(.iconOnly)
+        .foregroundStyle(isNightMode ? AnyShapeStyle(NopeColor.nightInk) : NopeColor.primaryStyle)
+        .nopeHitTarget()
     }
 }
 

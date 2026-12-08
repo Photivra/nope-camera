@@ -4,15 +4,15 @@ title: Report a problem or ask a question
 summary: Write to the project from About with Send Feedback, or report a problem on GitHub, and what each one sends.
 kind: task
 keywords: feedback, email, mail, contact, bug, issue, report, support, help, question, github, problem
-index: Help = settings.help; Send Feedback > #mail = settings.about.sendFeedback; Report a Problem on GitHub > #github = settings.about.reportProblem; Feedback, on the About screen > #mail; Contact (see); Support (see); Bug report (see)
+index: Help = settings.help; Help button; Question mark, at the top of a page or sheet; Send Feedback > #mail = settings.about.sendFeedback; Report a Problem on GitHub > #github = settings.about.reportProblem; Feedback, on the About screen > #mail; Contact (see); Support (see); Bug report (see)
 settings: settings.about.sendFeedback, settings.about.reportProblem, settings.help
 since: 1.1.0
 claims: C4
 related: about-and-licenses, devices, no-connections
-tests: FeedbackUITests, FeedbackMessageTests, FeedbackDraftTests
+tests: FeedbackUITests, FeedbackMessageTests, FeedbackDraftTests, HelpLinksUITests, BarButtonUITests
 ---
 
-For how a feature works, open [Help](settings:settings.help) in Settings first. The app makes no network connections, so it can't send a report by itself. You write, from
+For how a feature works, open [Help](settings:settings.help) in Settings first, or tap the question mark at the top of a page or sheet. The app makes no network connections, so it can't send a report by itself. You write, from
 your own mail app or browser.
 
 ## Write to the project {#mail}

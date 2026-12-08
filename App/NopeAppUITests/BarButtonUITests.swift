@@ -1,0 +1,240 @@
+import XCTest
+
+/// UI tests for the buttons of the top bar (issue #242 and Appearance's Done of issue #234;
+/// docs/design/release-1.1-final.md, 19 and 27): back, "?" and Done, measured from the screen.
+///
+/// The accessibility audit can't read a glass bar button's colors, so each button is cut from a
+/// screenshot: its mark has 3:1 or more against the most common color inside its frame (the
+/// glass, or the page in Night Mode, where the glass is left out), and its mark's vertical
+/// center is the title's, within a point. Every button of the bar is at least 44 by 44 points.
+///
+/// One launch for each appearance: light, dark, two provided themes and Night Mode. Each visits
+/// a Settings page (a page pushed in Settings), the Settings list, a camera sheet (Appearance,
+/// whose Done was 36 by 36), the Pro Tools sheet and a page pushed in it (Light Meter). Increase
+/// Contrast can't be turned on from a UI test; it only darkens what these measure.
+extension NopeAppUITests {
+    /// The least contrast of a bar button's mark against what is around it: WCAG 2.2's 3:1 for
+    /// the parts of a control (1.4.11).
+    static let barMarkMinimumContrast = 3.0
+
+    /// How far a mark's vertical center may be from the title's, in points (design 19).
+    static let barMarkCenterTolerance: CGFloat = 1
+
+    /// The smallest side of a bar button's target, in points.
+    static let barButtonMinimumSide: CGFloat = 44
+
+    /// The appearances measured: a name, the system's setting and the launch arguments.
+    static let barAppearances: [(name: String, appearance: XCUIDevice.Appearance, arguments: [String])] = [
+        ("light", .light, []),
+        ("dark", .dark, []),
+        ("Hot Pink", .light, theme("hotPink")),
+        ("White", .dark, theme("white")),
+        ("Night Mode", .light, nightModeOn),
+    ]
+
+    /// A bar button's mark, from a screenshot of the button's frame: its measured contrast
+    /// (``MeasuredContrast``) and the vertical center, in points, of the rows that hold pixels
+    /// clearly unlike the frame's most common color.
+    ///
+    /// - Returns: `nil` when the frame can't be read or holds a single color.
+    @MainActor
+    func barMark(_ app: XCUIApplication, _ button: XCUIElement) -> (contrast: Double, center: CGFloat)? {
+        let frame = button.frame
+        guard let pixels = themePixels(app, in: frame), let contrast = MeasuredContrast.ratio(ofRGBA: pixels.bytes) else {
+            return nil
+        }
+        var counts: [UInt32: Int] = [:]
+        for index in 0..<(pixels.width * pixels.height) {
+            let offset = index * 4
+            counts[UInt32(pixels.bytes[offset]) << 16 | UInt32(pixels.bytes[offset + 1]) << 8 | UInt32(pixels.bytes[offset + 2]), default: 0] += 1
+        }
+        guard let background = counts.max(by: { $0.value < $1.value })?.key else { return nil }
+        let backgroundLuminance = MeasuredContrast.relativeLuminance(
+            red: UInt8(background >> 16 & 0xFF), green: UInt8(background >> 8 & 0xFF), blue: UInt8(background & 0xFF))
+        // A pixel of the mark: at least half the measured contrast, so the glass's own soft edge
+        // and shading don't count.
+        let threshold = max(1.5, (contrast + 1) / 2)
+        var rows: [Int] = []
+        for row in 0..<pixels.height {
+            var marked = 0
+            for column in 0..<pixels.width {
+                let offset = (row * pixels.width + column) * 4
+                let luminance = MeasuredContrast.relativeLuminance(
+                    red: pixels.bytes[offset], green: pixels.bytes[offset + 1], blue: pixels.bytes[offset + 2])
+                if MeasuredContrast.ratio(luminance, backgroundLuminance) >= threshold { marked += 1 }
+            }
+            if marked >= 2 { rows.append(row) }
+        }
+        guard let first = rows.first, let last = rows.last else { return nil }
+        let scale = CGFloat(pixels.height) / frame.height
+        return (contrast, frame.minY + CGFloat(first + last + 1) / 2 / scale)
+    }
+
+    /// How far a pixel's red, green or blue must differ from the bar's to count as the glass or
+    /// its outline: the light glass is within a few levels of a light page inside, and its
+    /// outline is about 30 levels darker.
+    static let glassEdgeDifference = 8
+
+    /// The size of the system's glass behind a bar button, from a screenshot: across and down
+    /// through the button's center, the farthest pixel within 26 points that differs from the
+    /// bar's color (a corner of a square 60 points wide, which no glass reaches). It looks no
+    /// farther, so the next item's glass, 12 points away, isn't counted.
+    ///
+    /// - Returns: `nil` when the screen can't be read.
+    @MainActor
+    func glassSize(_ app: XCUIApplication, _ button: XCUIElement) -> CGSize? {
+        let element = button.frame
+        let around = CGRect(x: element.midX - 30, y: element.midY - 30, width: 60, height: 60)
+        guard let pixels = themePixels(app, in: around) else { return nil }
+        let width = pixels.width, height = pixels.height
+        let scale = CGFloat(width) / around.width
+        func color(_ x: Int, _ y: Int) -> [Int] {
+            let offset = (y * width + x) * 4
+            return [Int(pixels.bytes[offset]), Int(pixels.bytes[offset + 1]), Int(pixels.bytes[offset + 2])]
+        }
+        let corner = Int(2 * scale)
+        let bar = color(corner, corner)
+        func differs(_ x: Int, _ y: Int) -> Bool {
+            zip(color(x, y), bar).contains { abs($0.0 - $0.1) > Self.glassEdgeDifference }
+        }
+        let centerX = width / 2, centerY = height / 2, limit = Int(26 * scale)
+        func reach(dx: Int, dy: Int) -> Int {
+            var farthest = 0
+            for step in 0...limit where differs(centerX + dx * step, centerY + dy * step) { farthest = step }
+            return farthest + 1
+        }
+        return CGSize(
+            width: CGFloat(reach(dx: -1, dy: 0) + reach(dx: 1, dy: 0)) / scale,
+            height: CGFloat(reach(dx: 0, dy: -1) + reach(dx: 0, dy: 1)) / scale)
+    }
+
+    /// Marks a finding that waits for group RT's two lines of decision 128 (docs/plans/notes-1.1/HB.md):
+    /// Pro Tools' Done moved from the foot of its form to the bar, and the Light Meter pushed in it
+    /// given the sheet's Done (``SwiftUICore/EnvironmentValues/closeSheet``).
+    static let awaitingRT = "Awaiting RT: "
+
+    /// Measures every button of a navigation bar: its target, its mark's contrast and its mark's
+    /// vertical center against the title's.
+    ///
+    /// - Parameters:
+    ///   - title: The bar's title.
+    ///   - expected: The names of buttons the bar must have, by label or identifier.
+    ///   - where: The appearance, for the messages.
+    /// - Returns: What fails, one line each.
+    @MainActor
+    func measureBar(
+        _ app: XCUIApplication, title: String, expected: [String], awaiting: [String] = [], in place: String
+    ) -> [String] {
+        let bar = app.navigationBars[title]
+        guard bar.appears(timeout: 10) else { return ["\(place): no bar titled \(title)"] }
+        settle()
+        var problems: [String] = []
+        for name in expected where !bar.buttons[name].exists {
+            problems.append("\(place), \(title): no \(name) in the bar")
+        }
+        for name in awaiting where !bar.buttons[name].exists {
+            problems.append("\(Self.awaitingRT)\(place), \(title): no \(name) in the bar")
+        }
+        let titleText = bar.staticTexts[title]
+        guard titleText.exists else { return problems + ["\(place), \(title): the title isn't text in the bar"] }
+        let titleCenter = titleText.frame.midY
+        attachQuickScreenshot("Bar of \(title), \(place)")
+        for button in bar.buttons.allElementsBoundByIndex where button.exists && !button.frame.isEmpty {
+            let name = button.identifier.isEmpty ? button.label : button.identifier
+            let frame = button.frame
+            // On the system's glass the element is the 36-point content and the target is the
+            // glass around it: measure the glass where the element is smaller.
+            let isSmall = frame.width < Self.barButtonMinimumSide - 0.5 || frame.height < Self.barButtonMinimumSide - 0.5
+            let target = isSmall ? glassSize(app, button) ?? frame.size : frame.size
+            NSLog("Bar button %@ on %@, %@: element %.1f × %.1f, target %.1f × %.1f", name, title, place, frame.width, frame.height, target.width, target.height)
+            if target.width < Self.barButtonMinimumSide - 1 || target.height < Self.barButtonMinimumSide - 1 {
+                problems.append("\(place), \(title): \(name) is \(target.width) × \(target.height), under 44 points")
+            }
+            guard let mark = barMark(app, button) else {
+                problems.append("\(place), \(title): \(name)'s mark couldn't be measured")
+                continue
+            }
+            NSLog("Bar mark %@ on %@, %@: %.2f:1, center %.1f against the title's %.1f", name, title, place, mark.contrast, mark.center, titleCenter)
+            if mark.contrast < Self.barMarkMinimumContrast {
+                problems.append(String(format: "%@, %@: %@ measures %.2f:1, under 3:1", place, title, name, mark.contrast))
+            }
+            if abs(mark.center - titleCenter) > Self.barMarkCenterTolerance {
+                problems.append(String(format: "%@, %@: %@'s center is %.1f points from the title's", place, title, name, mark.center - titleCenter))
+            }
+        }
+        return problems
+    }
+
+    /// One appearance: a Settings page and the list, Appearance, Pro Tools and Light Meter.
+    ///
+    /// - Returns: What fails, one line each.
+    @MainActor
+    func measureBars(_ name: String, appearance: XCUIDevice.Appearance, arguments: [String]) -> [String] {
+        useAppearance(appearance)
+        let app = launchOnSettingsPage(
+            "manual", page: "settings.formats", title: "Formats",
+            extraArguments: arguments + Self.manualControlsOnForShots)
+        var problems = measureBar(app, title: "Formats", expected: ["help.button.settings.formats"], in: name)
+        app.navigationBars["Formats"].buttons.element(boundBy: 0).tap()
+        problems += measureBar(app, title: "Settings", expected: ["help.button.settings", "Done"], in: name)
+        app.navigationBars["Settings"].buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
+        // A camera sheet: Appearance, from Q.
+        openAppearance(app)
+        problems += measureBar(app, title: "Appearance", expected: ["help.button.sheet.appearance", "appearance.done"], in: name)
+        // Appearance's Done (issue #234) answers a tap 20 points below its center: outside the
+        // 36-point element, inside its 44-point target.
+        let appearanceDone = app.buttons["appearance.done"].frame
+        app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: appearanceDone.midX, dy: appearanceDone.midY + 20)).tap()
+        if !app.navigationBars["Appearance"].waitForNonExistence(timeout: 5) {
+            problems.append("\(name): Appearance's Done didn't answer a tap 20 points below its center")
+            closeAppearance(app)
+        }
+        // Pro Tools, then Light Meter pushed in it: back, "?" and the sheet's Done.
+        manualMenu(app, "Pro Tools")
+        problems += measureBar(app, title: "Pro Tools", expected: ["help.button.sheet.proTools"], awaiting: ["Done"], in: name)
+        let meter = app.buttons["lightMeterRow"]
+        scrollUntilHittable(app, meter)
+        meter.tap()
+        problems += measureBar(
+            app, title: "Light Meter", expected: ["help.button.sheet.lightMeter"], awaiting: ["Done"], in: name)
+        // The Light Meter's Done closes the whole sheet, not only the page.
+        let done = app.navigationBars["Light Meter"].buttons["Done"]
+        if done.exists {
+            done.tap()
+            if !app.navigationBars["Light Meter"].waitForNonExistence(timeout: 5) || app.navigationBars["Pro Tools"].exists {
+                problems.append("\(name): Done on Light Meter didn't close the sheet")
+            }
+        } else {
+            problems.append("\(Self.awaitingRT)\(name): no Done on Light Meter to close the sheet")
+        }
+        app.terminate()
+        return problems
+    }
+
+    /// Measures the bars in each appearance, and fails with every finding at once.
+    ///
+    /// The findings that wait for group RT are an expected failure until its lines are merged;
+    /// strict, so the expectation fails once they are, and is then removed with ``awaitingRT``.
+    @MainActor
+    func measureBars(_ appearances: ArraySlice<(name: String, appearance: XCUIDevice.Appearance, arguments: [String])>) {
+        let all = appearances.flatMap { measureBars($0.name, appearance: $0.appearance, arguments: $0.arguments) }
+        let awaiting = all.filter { $0.hasPrefix(Self.awaitingRT) }
+        let problems = all.filter { !$0.hasPrefix(Self.awaitingRT) }
+        XCTAssertEqual(problems, [], problems.joined(separator: "\n"))
+        XCTExpectFailure("Pro Tools' Done in the bar and the Light Meter's Done wait for group RT (decision 128)") {
+            XCTAssertEqual(awaiting, [], awaiting.joined(separator: "\n"))
+        }
+    }
+
+    @MainActor
+    func testBarButtonsLightAndDark() throws {
+        measureBars(Self.barAppearances.prefix(2))
+    }
+
+    @MainActor
+    func testBarButtonsThemesAndNightMode() throws {
+        measureBars(Self.barAppearances.suffix(3))
+    }
+}
