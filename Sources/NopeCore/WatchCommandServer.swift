@@ -201,8 +201,9 @@ public final class WatchCommandServer {
             undeliveredResult = nil
             undeliveredUnsignedReason = nil
             // The watch's shutter takes what the phone's drive strip says, so an exposure bracket on
-            // in the manual controls applies (docs/design/BRACKETING.md, section 6).
-            let photo = PhotoShortcut(delaySeconds: delay.seconds, appliesBracketInApp: true)
+            // in the manual controls applies (docs/design/BRACKETING.md, section 6). It waits for
+            // the photo's real result, without Siri's whole-wait ceiling.
+            let photo = PhotoShortcut(delaySeconds: delay.seconds, appliesBracketInApp: true, waitsForTheResult: true)
             Task {
                 let result = WatchResult(await inbox.submit(.takePhoto(photo)))
                 // Read from the capture status the request ended with. Should another photo

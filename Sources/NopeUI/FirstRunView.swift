@@ -44,7 +44,7 @@ struct FirstRunView: View {
                             Text(
                                 "You can cryptographically sign each photo, so anyone can check that the file hasn't changed since it was signed. Signing is off until you turn it on.",
                                 tableName: "Honesty", bundle: .module,
-                                comment: "First-run statement 2 of 3: signing is the person's choice and off by default. \"Cryptographically\" is said here, at the first mention of signing on the screen. Must not claim more than the English: the signature shows whether the file changed after it was signed, not who took the photo. Honesty wording: a fluent human must review every translation before release."))
+                                comment: "First-run statement 2 of 3: signing is the person's choice and off by default. \"Cryptographically\" is said here, at the first mention of signing on the screen. Must not claim more than the English: the signature shows whether the file changed after it was signed, not who took the photo. Honesty wording: a fluent speaker must review every translation before release."))
                         statement(
                             Text(
                                 "Photivra Nope Camera never connects to the internet and collects nothing about you.", tableName: "Honesty", bundle: .module,

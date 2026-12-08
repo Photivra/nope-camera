@@ -132,6 +132,9 @@ struct ThemeTile: View {
     /// Whether Increase Contrast is on, for the 2 pt outline.
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Whether Night Mode is on, for the selected outline.
+    @Environment(\.isNightMode) private var isNightMode
+
     /// Creates a tile.
     ///
     /// - Parameters:
@@ -187,7 +190,7 @@ struct ThemeTile: View {
             .overlay {
                 if isSelected {
                     RoundedRectangle(cornerRadius: NopeRadius.small + ThemeTileMetrics.selectedOutline * 1.5)
-                        .strokeBorder(NopeColor.swatch(nameColor), lineWidth: ThemeTileMetrics.selectedOutline)
+                        .strokeBorder(selectedOutlineColor, lineWidth: ThemeTileMetrics.selectedOutline)
                         .padding(-ThemeTileMetrics.selectedOutline * 2)
                 }
             }
@@ -198,6 +201,14 @@ struct ThemeTile: View {
         .accessibilityLabel(Text(AppearanceText.name(of: identifier)))
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
         .accessibilityIdentifier("appearance.theme.\(identifier.rawValue)")
+    }
+
+    /// The selected outline's color: the name's color, or in Night Mode the night ink. The
+    /// outline is drawn outside the tile, on the page, and Night Mode's red multiply turns a
+    /// dark name color (White's black, for example) into black on its black page, so the
+    /// current theme had no visible outline there; the night ink shows as the full night red.
+    private var selectedOutlineColor: Color {
+        isNightMode ? NopeColor.nightInk : NopeColor.swatch(nameColor)
     }
 
     /// The disc at the trailing side: the text color, holding the check mark on the current
@@ -217,6 +228,9 @@ struct ThemeTile: View {
                     Image(systemName: "checkmark")
                         .font(.caption.weight(.bold))
                         .foregroundStyle(NopeColor.swatch(isCustom ? fill.readableInk : theme.background))
+                        // The mark stays inside the disc, which can't grow (``ThemeTileMetrics/disc``);
+                        // the tile's name and its selected trait carry the choice at larger sizes.
+                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 }
             }
             .frame(width: ThemeTileMetrics.disc, height: ThemeTileMetrics.disc)

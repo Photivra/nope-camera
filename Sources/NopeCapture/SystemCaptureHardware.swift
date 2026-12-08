@@ -1365,11 +1365,6 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unch
         } ?? false
         return DeliveredPhotoReport(
             isRAW: photo.isRawPhoto, isBayerRAW: isBayer,
-            hasProcessedImage: CapturePolicy.hasProcessedImage(
-                photoDimensions: PhotoDimensions(
-                    width: Int(resolved.photoDimensions.width), height: Int(resolved.photoDimensions.height)),
-                rawPhotoDimensions: PhotoDimensions(
-                    width: Int(resolved.rawPhotoDimensions.width), height: Int(resolved.rawPhotoDimensions.height))),
             hasDeferredProxy: resolved.deferredPhotoProxyDimensions.width > 0
                 || resolved.deferredPhotoProxyDimensions.height > 0,
             virtualDeviceFusion: resolved.isVirtualDeviceFusionEnabled,

@@ -589,7 +589,8 @@ struct WatchBurstTests {
             (.countingDown(secondsLeft: 3), .countingDown(secondsLeft: 3), .cancelTimer, true),
             (.busy, .waiting, .takePhoto, false),
             (.unavailable(.notRunning), .unavailable(.notRunning), .takePhoto, false),
-            (.ready, .waiting, .takePhoto, false),
+            // Unavailable with no result ended the wait, so a ready camera takes a photo again.
+            (.ready, .ready, .takePhoto, true),
         ]
         for (status, display, action, isEnabled) in states {
             remote.receive(WatchMessageCoding.encode(PhoneUpdate(status: status)))

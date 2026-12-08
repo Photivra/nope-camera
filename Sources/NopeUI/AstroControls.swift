@@ -20,7 +20,7 @@ enum AstroText {
         Text(
             "Photivra Nope Camera takes single frames one after another and saves each one as its own photo, in the formats you chose. It never stacks or merges them: stack them in other software.",
             tableName: "Honesty", bundle: .module,
-            comment: "Explains the night sky (astro) helper. Must not claim more than the English: each frame is a single exposure saved on its own, in the formats the person chose (RAW, HEIF or JPEG), and frames are never combined. Do not say the frames are RAW or unprocessed. Honesty wording: a fluent human must review every translation before release.")
+            comment: "Explains the night sky (astro) helper. Must not claim more than the English: each frame is a single exposure saved on its own, in the formats the person chose (RAW, HEIF or JPEG), and frames are never combined. Do not say the frames are RAW or unprocessed. Honesty wording: a fluent speaker must review every translation before release.")
     }
 
     /// What VoiceOver hears when Astro comes on. From the drive strip it also turns on the

@@ -83,40 +83,36 @@ struct ZeroShutterLagRuleTests {
         #expect(CapturePolicy.isSingleUnprocessedFrame(DeliveredPhotoReport(), plan: Self.rawPlan, bracketFrameCount: nil))
     }
 
-    /// Rule 3, the processed image: an iPhone 16 Pro Max resolves a RAW-only request's
-    /// `photoDimensions` to the RAW's own size, not 0 × 0 as `AVCapturePhotoOutput.h` says (debug
-    /// tag check, 2026-12-07). That is no processed image; a different size, or a companion of
-    /// the same size counted by `expectedPhotoCount`, still is.
-    @Test func aRAWOnlyPhotoWhosePhotoSizeIsTheRAWSizeHasNoProcessedImage() {
-        let raw = PhotoDimensions(width: 4032, height: 3024)
-        #expect(!CapturePolicy.hasProcessedImage(photoDimensions: raw, rawPhotoDimensions: raw))
-        #expect(
-            !CapturePolicy.hasProcessedImage(
-                photoDimensions: PhotoDimensions(width: 0, height: 0), rawPhotoDimensions: raw))
-        #expect(
-            CapturePolicy.hasProcessedImage(
-                photoDimensions: PhotoDimensions(width: 1920, height: 1440), rawPhotoDimensions: raw))
-        #expect(
-            CapturePolicy.hasProcessedImage(
-                photoDimensions: PhotoDimensions(width: 4032, height: 0), rawPhotoDimensions: raw))
-        #expect(
-            CapturePolicy.hasProcessedImage(
-                photoDimensions: raw, rawPhotoDimensions: PhotoDimensions(width: 0, height: 0)))
-        // The device's report, as the hardware builds it: accepted.
-        let report = DeliveredPhotoReport(
-            hasProcessedImage: CapturePolicy.hasProcessedImage(photoDimensions: raw, rawPhotoDimensions: raw))
-        #expect(CapturePolicy.isSingleUnprocessedFrame(report, plan: Self.rawPlan, bracketFrameCount: nil))
-        // A same-size companion is a second photo, refused by the count.
-        #expect(
-            !CapturePolicy.isSingleUnprocessedFrame(
-                DeliveredPhotoReport(expectedPhotoCount: 2), plan: Self.rawPlan, bracketFrameCount: nil))
+    /// Rule 3, the processed image: no rule reads the resolved sizes. An iPhone 16 Pro Max
+    /// resolves a RAW-only request's `photoDimensions` to the RAW's own size, not 0 × 0 as
+    /// `AVCapturePhotoOutput.h` says (debug tag check, 2026-12-07), and the report built from
+    /// such a device is accepted. A processed companion is a photo of its own, so the request's
+    /// `expectedPhotoCount` is 2 and every photo of it is refused, the RAW and the companion; a
+    /// processed or ProRAW photo itself is refused by `isRAW` and `isBayerRAW`.
+    @Test func aProcessedCompanionIsRefusedByTheCountAndProRAWByItsFormat() {
+        // The values the iPhone 16 Pro Max reported for every RAW photo on every lens.
+        let device = DeliveredPhotoReport(
+            isRAW: true, isBayerRAW: true, hasDeferredProxy: false, virtualDeviceFusion: false,
+            contentAwareDistortionCorrection: false, fastCapturePrioritization: false, expectedPhotoCount: 1,
+            sequenceCount: 0)
+        #expect(CapturePolicy.isSingleUnprocessedFrame(device, plan: Self.rawPlan, bracketFrameCount: nil))
+        // RAW plus a processed companion: two photos for the request. The RAW is refused by the
+        // count, and so is the companion, which isn't a RAW photo either.
+        let rawWithCompanion = DeliveredPhotoReport(expectedPhotoCount: 2)
+        let companion = DeliveredPhotoReport(isRAW: false, isBayerRAW: false, expectedPhotoCount: 2)
+        #expect(!CapturePolicy.isSingleUnprocessedFrame(rawWithCompanion, plan: Self.rawPlan, bracketFrameCount: nil))
+        #expect(!CapturePolicy.isSingleUnprocessedFrame(companion, plan: Self.rawPlan, bracketFrameCount: nil))
+        // A processed photo delivered alone, and Apple ProRAW (a RAW photo whose buffer isn't Bayer).
+        let processed = DeliveredPhotoReport(isRAW: false, isBayerRAW: false)
+        let proRAW = DeliveredPhotoReport(isRAW: true, isBayerRAW: false)
+        #expect(!CapturePolicy.isSingleUnprocessedFrame(processed, plan: Self.rawPlan, bracketFrameCount: nil))
+        #expect(!CapturePolicy.isSingleUnprocessedFrame(proRAW, plan: Self.rawPlan, bracketFrameCount: nil))
     }
 
     /// Rule 3: anything else from a RAW plan is refused, one condition at a time.
     @Test(arguments: [
         DeliveredPhotoReport(isRAW: false),
         DeliveredPhotoReport(isBayerRAW: false),
-        DeliveredPhotoReport(hasProcessedImage: true),
         DeliveredPhotoReport(hasDeferredProxy: true),
         DeliveredPhotoReport(virtualDeviceFusion: true),
         DeliveredPhotoReport(contentAwareDistortionCorrection: true),
@@ -153,7 +149,7 @@ struct ZeroShutterLagRuleTests {
     @Test func theFallbackIsNotChecked() {
         #expect(
             CapturePolicy.isSingleUnprocessedFrame(
-                DeliveredPhotoReport(isRAW: false, isBayerRAW: false, hasProcessedImage: true), plan: Self.fallbackPlan,
+                DeliveredPhotoReport(isRAW: false, isBayerRAW: false), plan: Self.fallbackPlan,
                 bracketFrameCount: nil))
     }
 

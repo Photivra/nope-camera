@@ -308,11 +308,20 @@ enum CapturePolicy {
     /// (``ZeroShutterLagRefusals``).
     ///
     /// The photo must be a RAW photo whose buffer is a Bayer format (not Apple ProRAW), with no
-    /// processed companion image (``hasProcessedImage(photoDimensions:rawPhotoDimensions:)``),
-    /// no deferred proxy, no virtual-device fusion,
-    /// no content-aware distortion correction and no fast capture prioritization; and the request
-    /// must deliver exactly one photo (`expectedPhotoCount`), or one for each bracket frame with
-    /// this photo's place in the bracket (`sequenceCount`, which is 0 outside a bracket).
+    /// deferred proxy, no virtual-device fusion, no content-aware distortion correction and no
+    /// fast capture prioritization; and the request must deliver exactly one photo
+    /// (`expectedPhotoCount`), or one for each bracket frame with this photo's place in the
+    /// bracket (`sequenceCount`, which is 0 outside a bracket).
+    ///
+    /// A processed companion image is refused by that count, not by the resolved sizes. A
+    /// companion is always delivered as an `AVCapturePhoto` of its own, which `expectedPhotoCount`
+    /// counts (`AVCaptureResolvedPhotoSettings`: "if you've requested an auto exposure bracket of
+    /// 3 with JPEG and RAW, the expectedPhotoCount is 6"), so a RAW-only request that delivers
+    /// one photo has none; and `isRAW` with `isBayerRAW` refuse a processed or ProRAW photo
+    /// itself. The sizes are not used: `AVCapturePhotoOutput.h` says `photoDimensions` resolves
+    /// to 0 × 0 for a RAW capture with no processed companion, but an iPhone 16 Pro Max on iOS
+    /// 27.2 resolves it to the RAW's own size, and another device may resolve another size, so
+    /// a rule on them could refuse every RAW photo on a device not yet measured.
     ///
     /// A plan for the processed fallback isn't checked here: zero shutter lag is never asked for
     /// on that path (``ProcessingSwitches/leastProcessing``), and its file is the phone's own by
@@ -330,31 +339,9 @@ enum CapturePolicy {
         guard plan.rawPixelFormat != nil else { return true }
         let expectedCount = bracketFrameCount ?? 1
         let placeInBracket = bracketFrameCount.map { (1...max($0, 1)).contains(photo.sequenceCount) } ?? (photo.sequenceCount == 0)
-        return photo.isRAW && photo.isBayerRAW && !photo.hasProcessedImage && !photo.hasDeferredProxy
+        return photo.isRAW && photo.isBayerRAW && !photo.hasDeferredProxy
             && !photo.virtualDeviceFusion && !photo.contentAwareDistortionCorrection
             && !photo.fastCapturePrioritization && photo.expectedPhotoCount == expectedCount && placeInBracket
-    }
-
-    /// Whether a delivered photo's resolved sizes show a processed image made besides its RAW,
-    /// for ``DeliveredPhotoReport/hasProcessedImage``.
-    ///
-    /// `AVCapturePhotoOutput.h` says `photoDimensions` resolves to 0 × 0 "If you request a RAW
-    /// capture with no processed companion image". On a device it doesn't: an iPhone 16 Pro Max
-    /// on iOS 27.2 resolves a RAW-only request (`processedFormat` nil) on every lens to the RAW's
-    /// own size, 4032 × 3024, with `expectedPhotoCount` 1, so treating any size other than
-    /// 0 × 0 as a processed image refused every RAW photo (debug tag check, 2026-12-07). So the
-    /// sizes count as a processed image only when `photoDimensions` is set and differs from
-    /// `rawPhotoDimensions`. A companion of the same size is still refused: it is delivered as
-    /// a photo of its own, which `expectedPhotoCount` counts ("if you've requested an auto
-    /// exposure bracket of 3 with JPEG and RAW, the expectedPhotoCount is 6").
-    ///
-    /// - Parameters:
-    ///   - photoDimensions: `resolvedSettings.photoDimensions`.
-    ///   - rawPhotoDimensions: `resolvedSettings.rawPhotoDimensions`.
-    /// - Returns: `true` when the sizes show a processed image.
-    static func hasProcessedImage(photoDimensions: PhotoDimensions, rawPhotoDimensions: PhotoDimensions) -> Bool {
-        let isSet = photoDimensions.width > 0 || photoDimensions.height > 0
-        return isSet && photoDimensions != rawPhotoDimensions
     }
 
     /// A photo plan with the request's flash mode. The session is configured and prepared with
@@ -445,9 +432,6 @@ struct DeliveredPhotoReport: Equatable, Sendable {
     /// Whether the photo's pixel buffer is a Bayer RAW format
     /// (`AVCapturePhotoOutput.isBayerRAWPixelFormat(_:)`), not Apple ProRAW.
     var isBayerRAW: Bool
-    /// Whether the resolved sizes show a processed image made besides the RAW
-    /// (``CapturePolicy/hasProcessedImage(photoDimensions:rawPhotoDimensions:)``).
-    var hasProcessedImage: Bool
     /// Whether `resolvedSettings.deferredPhotoProxyDimensions` is other than 0 × 0.
     var hasDeferredProxy: Bool
     /// `resolvedSettings.isVirtualDeviceFusionEnabled`.
@@ -466,7 +450,6 @@ struct DeliveredPhotoReport: Equatable, Sendable {
     /// - Parameters:
     ///   - isRAW: Whether the photo is a RAW photo.
     ///   - isBayerRAW: Whether its buffer is a Bayer RAW format.
-    ///   - hasProcessedImage: Whether a processed image was made.
     ///   - hasDeferredProxy: Whether a deferred proxy was made.
     ///   - virtualDeviceFusion: Whether virtual-device fusion was used.
     ///   - contentAwareDistortionCorrection: Whether content-aware distortion correction was used.
@@ -474,13 +457,12 @@ struct DeliveredPhotoReport: Equatable, Sendable {
     ///   - expectedPhotoCount: The number of photos the request delivers.
     ///   - sequenceCount: The photo's place in a bracket, or 0.
     init(
-        isRAW: Bool = true, isBayerRAW: Bool = true, hasProcessedImage: Bool = false, hasDeferredProxy: Bool = false,
+        isRAW: Bool = true, isBayerRAW: Bool = true, hasDeferredProxy: Bool = false,
         virtualDeviceFusion: Bool = false, contentAwareDistortionCorrection: Bool = false,
         fastCapturePrioritization: Bool = false, expectedPhotoCount: Int = 1, sequenceCount: Int = 0
     ) {
         self.isRAW = isRAW
         self.isBayerRAW = isBayerRAW
-        self.hasProcessedImage = hasProcessedImage
         self.hasDeferredProxy = hasDeferredProxy
         self.virtualDeviceFusion = virtualDeviceFusion
         self.contentAwareDistortionCorrection = contentAwareDistortionCorrection

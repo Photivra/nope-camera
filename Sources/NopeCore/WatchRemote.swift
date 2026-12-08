@@ -394,7 +394,15 @@ public final class WatchRemote {
         }
         isOtherVersion = false
         status = update.status
-        if let result = update.result { finish(with: result, unsignedReason: update.unsignedReason) }
+        if let result = update.result {
+            finish(with: result, unsignedReason: update.unsignedReason)
+        } else if case .unavailable = update.status {
+            // The camera became unavailable with no result for the photo asked for (the phone's
+            // app left the camera, for example): nothing is coming, so the wait ends here, and
+            // the shutter is enabled once the camera is ready again instead of staying on
+            // Waiting. A result that still arrives later is shown as any result is.
+            isAwaitingResult = false
+        }
         // A burst of the watch's whose result was lost (it came while the watch was out of
         // reach and the phone's app restarted): once the phone shows no burst and nothing is
         // awaited, it is no longer the watch's burst.

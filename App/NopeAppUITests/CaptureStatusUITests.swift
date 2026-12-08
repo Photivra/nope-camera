@@ -140,6 +140,27 @@ extension NopeAppUITests {
         XCTAssertFalse(notSaved.exists)
     }
 
+    /// The mark on the neutral tile in the themes where amber on the tile's fill measured 1.25 to
+    /// 1.36:1: the theme's warning look (black on the warning fill) keeps the symbol at least
+    /// 3:1, measured in the middle of the tile, where the mark is drawn.
+    @MainActor
+    func testTheNotSavedMarkOnTheNeutralTileKeepsItsContrastInEachTheme() throws {
+        for theme in ["hotPink", "orange", "white"] {
+            let app = launch("metadataRejected", extraArguments: Self.theme(theme))
+            waitForTheShutter(app)
+            app.buttons["Take Photo"].tap()
+            let notSaved = spot(app, "Last photo, not saved")
+            XCTAssertTrue(notSaved.appears(timeout: 15), theme)
+            settle()
+            let frame = notSaved.frame
+            let middle = CGRect(x: frame.midX - 6, y: frame.midY - 6, width: 12, height: 12)
+            let measured = themePixels(app, in: middle).flatMap { MeasuredContrast.ratio(ofRGBA: $0.bytes) }
+            NSLog("Not-saved mark in %@: %.2f:1", theme, measured ?? 0)
+            XCTAssertGreaterThanOrEqual(measured ?? 0, 3, "the not-saved mark in \(theme)")
+            app.terminate()
+        }
+    }
+
     /// Night Mode: the not-saved spot, its preview and mark, and the message are red on black.
     @MainActor
     func testTheNotSavedSpotInNightModeIsAllRed() throws {

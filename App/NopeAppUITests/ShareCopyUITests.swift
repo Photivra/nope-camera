@@ -463,6 +463,22 @@ extension NopeAppUITests {
         waitForTheShareToClose(app)
     }
 
+    /// The system's share sheet is drawn above the privacy cover, so the share ends when the
+    /// scene stops being active: the sheet goes and the cover shows (owner decision on the 1.1.0
+    /// review). The scene state is simulated, as in `testPrivacyCoverHidesTheShareStep`.
+    @MainActor
+    func testTheShareSheetClosesWhenTheSceneIsNotActive() throws {
+        let app = launch("manual", extraArguments: Self.shareNothingKept + ["-NopeSimulatedSceneInactive"])
+        takeAPhotoAndOpenTheViewer(app)
+        tapShare(app)
+        let record = shareSheetRecord(app)
+        notify_post("com.photivra.nope.debug.simulatedSceneInactive")
+        XCTAssertTrue(waitUntil(timeout: .seconds(10)) { !record.exists }, "the share sheet stayed over the cover")
+        notify_post("com.photivra.nope.debug.simulatedSceneActive")
+        XCTAssertTrue(app.buttons["viewer.share"].appears(timeout: 10), "back in the viewer")
+        XCTAssertFalse(record.exists, "the share ended; the sheet doesn't come back")
+    }
+
     // MARK: - Unavailable, and the Lock Screen camera
 
     @MainActor

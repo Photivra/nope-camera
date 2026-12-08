@@ -116,6 +116,15 @@ public struct PhotoShortcut: Equatable, Sendable {
     /// for a bracket.
     public let appliesBracketInApp: Bool
 
+    /// Whether the request waits for its photos' real result, without the whole-wait ceiling
+    /// of a Siri or Shortcuts request (``CameraModel/shortcutTotalWaitSeconds``): `true` for the
+    /// Apple Watch's shutter, which no system timeout ends, so the watch shows what happened
+    /// rather than "Can't confirm" for a photo that is still being taken (owner decision on the
+    /// 1.1.0 review); `false` for Siri and Shortcuts, which iOS ends after about 30 seconds. The
+    /// wait for each photo keeps its own limit (``CameraModel/shortcutPhotoWaitSeconds(photos:exposureSeconds:)``),
+    /// so a photo that never finishes still gets an answer.
+    public let waitsForTheResult: Bool
+
     /// Creates a request.
     ///
     /// - Parameters:
@@ -126,11 +135,17 @@ public struct PhotoShortcut: Equatable, Sendable {
     ///     ``DriveModel/maximumBurstFrames`` become ``DriveModel/maximumBurstFrames``.
     ///   - appliesBracketInApp: Whether an exposure bracket on in the manual controls applies
     ///     to a single photo (the Apple Watch), or not (Siri and Shortcuts, the default).
-    public init(delaySeconds: Int = 0, lensKind: Lens.Kind? = nil, count: Int = 1, appliesBracketInApp: Bool = false) {
+    ///   - waitsForTheResult: Whether the request waits without the whole-wait ceiling (the
+    ///     Apple Watch), or not (Siri and Shortcuts, the default).
+    public init(
+        delaySeconds: Int = 0, lensKind: Lens.Kind? = nil, count: Int = 1, appliesBracketInApp: Bool = false,
+        waitsForTheResult: Bool = false
+    ) {
         self.delaySeconds = min(max(delaySeconds, 0), Self.maximumDelaySeconds)
         self.lensKind = lensKind
         self.count = min(max(count, 1), DriveModel.maximumBurstFrames)
         self.appliesBracketInApp = appliesBracketInApp
+        self.waitsForTheResult = waitsForTheResult
     }
 
     /// Creates a request from a preset delay and an optional custom one, as the "Take Photo"

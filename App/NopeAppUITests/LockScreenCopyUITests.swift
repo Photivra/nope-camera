@@ -153,6 +153,10 @@ extension NopeAppUITests {
         XCTAssertEqual(button.label, "Trying…")
         XCTAssertFalse(button.isEnabled, "disabled while its retry runs")
         XCTAssertTrue(lockScreenCopyNotice(app).exists, "the notice stays while the retry runs")
+        // No contrast check: "Trying…" lasts three seconds (`SimulatedHandOff.slowSeconds`), and
+        // the contrast check, the audit's slowest part, outlasts it, so the notice would change
+        // under the audit. The notice and its button are contrast-checked in
+        // `testLockScreenCopyNoticeForEachCause`.
         try audit(app, checksDynamicType: false, checksContrast: false)
         XCTAssertTrue(lockScreenCopyNotice(app).waitForNonExistence(timeout: 10), "the slow hand-off is confirmed")
     }
@@ -189,7 +193,7 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["settings.search.settings.nightMode"].appears(timeout: 5))
         assertLockScreenCopyNotice(app, says: Self.lockScreenCopyNotReceived)
         XCTAssertLessThan(lockScreenCopyNotice(app).frame.maxY, app.buttons["settings.search.settings.nightMode"].frame.minY + 1)
-        try audit(app, checksDynamicType: false, checksContrast: false)
+        try audit(app, checksDynamicType: false)
     }
 
     @MainActor

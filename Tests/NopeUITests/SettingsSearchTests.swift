@@ -148,6 +148,25 @@ struct SettingsSearchTests {
         #expect(SettingsSearch.settings(matching: "", availability: .init()).isEmpty)
     }
 
+    /// Astro is a switch in Interval Shooting since it left the drive strip (issue #214), and the
+    /// result says so.
+    @Test func astroPointsToIntervalShooting() {
+        let astro = SettingsSearch.pointers(matching: "astro")
+        #expect(astro.map(\.id) == ["astro"])
+        #expect(astro.first?.place == .inIntervalShooting)
+        #expect(String(localized: CameraPointer.Place.inIntervalShooting.text) == "On the camera, in Interval Shooting above the shutter")
+        #expect(SettingsSearch.pointers(matching: "burst").first?.place == .aboveShutter)
+        #expect(ManualIndexView.cameraPlace(of: "camera.astro") == .inIntervalShooting)
+    }
+
+    /// About is found by the words on its page: the version, the build and the source commit.
+    @Test func aboutIsFoundByItsKeywords() {
+        #expect(SettingsText.keywords(of: .about) != nil)
+        for word in ["version", "build", "commit", "copyright"] {
+            #expect(SettingsSearch.settings(matching: word, availability: .init()).contains(.about), "\(word)")
+        }
+    }
+
     @Test func everyWordNarrowsAndAnyWordWidens() {
         // Every word: one result.
         #expect(SettingsSearch.settings(matching: "focus on faces", availability: .init()) == [.focusOnFaces])

@@ -824,6 +824,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: How to Use nope.", defaultValue: "help, guide, how, instructions, tutorial, start", bundle: bundle, comment: "Settings search keywords for the How to Use nope. row, which opens the app's how-to-use guide, separated by commas. Not shown on screen: list the words people in your language would type to find help on using the app.")
         case .help:
             LocalizedStringResource("Search keywords: Help", defaultValue: "manual, user guide, instructions, how to, help, questions", bundle: bundle, comment: "Settings search keywords for the Help row, which opens the app's user manual, separated by commas. Not shown on screen: list the words people in your language would type to find the manual.")
+        case .about:
+            LocalizedStringResource("Search keywords: About", defaultValue: "version, build, commit, source code, open source, copyright, credits", bundle: bundle, comment: "Settings search keywords for the About page, separated by commas. Not shown on screen: the page shows the app's version and build, the source commit it was built from, the license, notices and credits, and ways to send feedback.")
         case .rateOrReview:
             LocalizedStringResource("Search keywords: Rate or Review", defaultValue: "rate, review, rating, App Store", bundle: bundle, comment: "Settings search keywords for the Rate or Review link on the About screen, separated by commas. Not shown on screen. App Store is Apple's name: use its name in the language's iOS.")
         case .sendFeedback:
@@ -885,6 +887,9 @@ struct CameraPointer: Identifiable, Equatable {
         case besideLenses
         /// The drive strip, above the shutter.
         case aboveShutter
+        /// Interval Shooting's sheet, opened from the drive strip above the shutter: Astro's
+        /// switch, since Astro left the drive strip (issue #214).
+        case inIntervalShooting
         /// A tile of Q.
         case inQ
 
@@ -894,7 +899,9 @@ struct CameraPointer: Identifiable, Equatable {
             case .besideLenses:
                 LocalizedStringResource("On the camera, beside the lenses", bundle: SettingsText.bundle, comment: "Settings search: where a camera control is. The Manual Controls button sits beside the lens buttons.")
             case .aboveShutter:
-                LocalizedStringResource("On the camera, above the shutter", bundle: SettingsText.bundle, comment: "Settings search: where a camera control is. The drive modes (Timer, Burst, Interval, Astro) are in a row above the shutter.")
+                LocalizedStringResource("On the camera, above the shutter", bundle: SettingsText.bundle, comment: "Settings search: where a camera control is. The drive modes (Timer, Burst, Interval) are in a row above the shutter.")
+            case .inIntervalShooting:
+                LocalizedStringResource("On the camera, in Interval Shooting above the shutter", bundle: SettingsText.bundle, comment: "Settings search: where a camera control is. Astro is a switch at the head of Interval Shooting, the sheet the Interval word in the row above the shutter opens.")
             case .inQ:
                 LocalizedStringResource("In Q", bundle: SettingsText.bundle, comment: "Settings search: the control is a tile of the Q panel on the camera, opened with the Q button. Keep the letter Q.")
             }
@@ -964,7 +971,7 @@ struct CameraPointer: Identifiable, Equatable {
                 id: "astro",
                 title: LocalizedStringResource("Astro", bundle: bundle, comment: "Quick control, pill and its Voice Control name on the camera: the helper for night sky photos, which takes a series of single frames for stacking in other software."),
                 keywords: LocalizedStringResource("Search keywords: Astro", defaultValue: "stars, night sky, stacking", bundle: bundle, comment: "Settings search keywords for the camera's Astro mode, separated by commas. Not shown on screen."),
-                place: .aboveShutter),
+                place: .inIntervalShooting),
             CameraPointer(
                 id: "flash",
                 title: LocalizedStringResource("Flash", bundle: bundle, comment: "Camera menu and its Voice Control name: when the flash fires (Off, Auto, On)."),

@@ -303,20 +303,21 @@ extension NopeAppUITests {
         let astro = launch("manual")
         waitForTheShutter(astro)
         turnOnAstro(astro, closesSheet: false)
-        try openSheetHelp(astro, sheet: "Interval Shooting", screen: "sheet.astro", topic: "Astro")
+        // The device offers Astro, so its topic doesn't say this iPhone lacks the feature.
+        try openSheetHelp(astro, sheet: "Interval Shooting", screen: "sheet.astro", topic: "Astro", lacksFeature: false, inNightMode: true)
     }
 
     /// Opens a sheet's "?", checks the topic's sheet, and closes it with Done, back on the sheet.
     @MainActor
     private func openSheetHelp(
         _ app: XCUIApplication, sheet: String, screen: String, topic: String, audits: Bool = true,
-        file: StaticString = #filePath, line: UInt = #line
+        lacksFeature: Bool? = nil, inNightMode: Bool = false, file: StaticString = #filePath, line: UInt = #line
     ) throws {
         let help = helpControl(app, "button", screen)
         XCTAssertTrue(help.appears(timeout: 5), "no \"?\" on \(sheet)", file: file, line: line)
         XCTAssertEqual(help.label, "Help: \(topic)", file: file, line: line)
         XCTAssertTrue(app.navigationBars[sheet].buttons["help.button.\(screen)"].exists, "in the bar", file: file, line: line)
-        try openHelpTopic(app, from: help, title: topic, audits: audits, file: file, line: line)
+        try openHelpTopic(app, from: help, title: topic, audits: audits, lacksFeature: lacksFeature, inNightMode: inNightMode, file: file, line: line)
         XCTAssertTrue(app.navigationBars[sheet].appears(timeout: 5), "Done didn't return to \(sheet)", file: file, line: line)
     }
 

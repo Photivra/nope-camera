@@ -30,6 +30,39 @@ extension EnvironmentValues {
     @Entry public var manualImages = ManualImageProvider.bundled
 }
 
+extension SettingsSearch.Availability {
+    /// What this device offers, from the camera's capabilities, as Settings computes it: the
+    /// availability Help is drawn with outside Settings (``ManualReader`` and the topics the
+    /// camera's sheets open), so a topic says the device lacks its feature only when it does.
+    ///
+    /// - Parameters:
+    ///   - camera: The camera, for this device's capabilities, or `nil`.
+    ///   - presets: The saved presets, or `nil` where there are none (the Lock Screen camera).
+    ///   - offersLiveActivity: Whether the Live Activity switch is offered.
+    ///   - offersKeepScreenOn: Whether Keep Screen On is offered.
+    ///   - offersAssistantAccessPage: Whether the Assistant Access page can be opened.
+    /// - Returns: The availability, without the Help row.
+    @MainActor
+    static func device(
+        _ camera: CameraModel?, presets: SettingsPresets?, offersLiveActivity: Bool,
+        offersKeepScreenOn: Bool = true, offersAssistantAccessPage: Bool = true
+    ) -> Self {
+        let lenses = camera?.capabilities?.lenses ?? []
+        let supportsBayerRAW = camera?.capabilities?.supportsBayerRAW ?? true
+        return Self(
+            hasPresets: presets != nil,
+            offersPhotoSize: !PhotoSizeSettingsView.lensesWithChoices(lenses).isEmpty,
+            hasFrontCamera: camera?.capabilities?.hasFrontCamera ?? true,
+            offersLocation: camera?.location != nil,
+            offersProcessedMarker: !supportsBayerRAW || lenses.contains { !$0.supportsBayerRAW },
+            offersLiveActivity: offersLiveActivity,
+            offersAstro: camera?.deviceOffersAstro ?? false,
+            offersKeepScreenOn: offersKeepScreenOn,
+            offersPinch: LensPinch.isOffered(on: lenses),
+            offersAssistantAccessPage: offersAssistantAccessPage)
+    }
+}
+
 /// Finds a picture of the manual by its file name, for ``ManualFigure``.
 ///
 /// The app's pictures are in the module's `Manual/images/` folder, written by group MP's capture
@@ -480,17 +513,7 @@ public struct ManualReader: View {
 
     /// What this device offers, as Settings computes it.
     private var availability: SettingsSearch.Availability {
-        let lenses = camera?.capabilities?.lenses ?? []
-        let supportsBayerRAW = camera?.capabilities?.supportsBayerRAW ?? true
-        return SettingsSearch.Availability(
-            hasPresets: presets != nil,
-            offersPhotoSize: !PhotoSizeSettingsView.lensesWithChoices(lenses).isEmpty,
-            hasFrontCamera: camera?.capabilities?.hasFrontCamera ?? true,
-            offersLocation: camera?.location != nil,
-            offersProcessedMarker: !supportsBayerRAW || lenses.contains { !$0.supportsBayerRAW },
-            offersLiveActivity: offersLiveActivity,
-            offersAstro: camera?.deviceOffersAstro ?? false,
-            offersPinch: LensPinch.isOffered(on: lenses))
+        SettingsSearch.Availability.device(camera, presets: presets, offersLiveActivity: offersLiveActivity)
     }
 
     /// Help, in its navigation stack.

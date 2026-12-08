@@ -5,6 +5,10 @@
       "comment" : "In the photo details: the RAW file's size, and how much of it is the preview for file browsers, such as 24.6 MB, of which preview 0.2 MB. Both placeholders are sizes in the system's file size format. Draft wording for the Honesty review (issue #131).",
       "extractionState" : "manual"
     },
+    "%@, with uncommitted changes" : {
+      "comment" : "Value of the Built from Commit row on the About screen when the build was made from a tree with changes that were not committed: the short commit code, such as \"1a2b3c4\", then these words. The link still opens the commit. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
+      "extractionState" : "manual"
+    },
     "%lld of %lld photos taken, %lld missed" : {
       "comment" : "Interval card on the camera while a series runs, when photos were missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The first two numbers are the photos taken of the series' photos; the third is the photos missed. Must not claim more than the English.",
       "extractionState" : "manual"
@@ -60,7 +64,7 @@
       "extractionState" : "manual"
     },
     "A photo can't be opened or shown correctly without these. They describe the camera's sensor and color, not you." : {
-      "comment" : "Explains why the locked details are always saved. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release. Don't say these details can't identify a device or link photos: whether any value differs between two devices of the same model hasn't been checked. Draft for the Honesty review.",
+      "comment" : "Explains why the locked details are always saved. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Don't say these details can't identify a device or link photos: whether any value differs between two devices of the same model hasn't been checked. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "%lld optional details in the files" : {
@@ -176,7 +180,7 @@
       "extractionState" : "manual"
     },
     "All Optional Removed" : {
-      "comment" : "Settings row value: the master switch is on and no optional details are saved. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Settings row value: the master switch is on and no optional details are saved. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Always kept" : {
@@ -184,19 +188,19 @@
       "extractionState" : "manual"
     },
     "Always Saved" : {
-      "comment" : "Section header above the details every photo keeps. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Section header above the details every photo keeps. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Analysis in Photos" : {
-      "comment" : "Honesty heading: the Photos app analyzes photos. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Honesty heading: the Photos app analyzes photos. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "App Name and Version" : {
-      "comment" : "Metadata item: records that the app made the file. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Metadata item: records that the app made the file. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Apple encrypts and re-signs App Store apps, so there's no standard way to confirm a download was built from our public source." : {
-      "comment" : "Claim 15 in docs/research/privacy-claims.md. App Store is Apple's name. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Claim 15 in docs/research/privacy-claims.md. App Store is Apple's name. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Apple Watch Sends Only Commands" : {
@@ -212,15 +216,15 @@
       "extractionState" : "manual"
     },
     "Black and White Levels" : {
-      "comment" : "Locked metadata item. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Locked metadata item. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Camera Make and Model" : {
-      "comment" : "Metadata item: which device took the photo. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Metadata item: which device took the photo. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Check It Yourself" : {
-      "comment" : "Honesty heading: how to verify that the app makes no connections. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Honesty heading: how to verify that the app makes no connections. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Claim generator: %@ %@" : {
@@ -236,15 +240,15 @@
       "extractionState" : "manual"
     },
     "Color Data and White Balance" : {
-      "comment" : "Locked metadata item: color matrices and the as-shot white balance. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Locked metadata item: color matrices and the as-shot white balance. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Color Filter Pattern" : {
-      "comment" : "Locked metadata item: the sensor's red, green and blue pixel pattern. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Locked metadata item: the sensor's red, green and blue pixel pattern. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Color Profile (HEIF and JPEG)" : {
-      "comment" : "Locked metadata item. HEIF and JPEG are file format names. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Locked metadata item. HEIF and JPEG are file format names. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Content Credentials" : {
@@ -256,19 +260,19 @@
       "extractionState" : "manual"
     },
     "Custom" : {
-      "comment" : "Settings row value: the person chose the optional details one by one. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Settings row value: the person chose the optional details one by one. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Custom, Location On" : {
-      "comment" : "Value of the Details in Each Photo row in Settings: the person chose the optional details one by one, and Location is on, so photos include where they were taken. A whole value; use the translations of Custom and Location On. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Value of the Details in Each Photo row in Settings: the person chose the optional details one by one, and Location is on, so photos include where they were taken. A whole value; use the translations of Custom and Location On. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Date and Time Taken" : {
-      "comment" : "Metadata item. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Metadata item. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Details in Each Photo" : {
-      "comment" : "Settings row and page title: which optional details (location, date, camera model and others) each photo includes. Replaces Choose Details and the Remove All Optional Details row. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Settings row and page title: which optional details (location, date, camera model and others) each photo includes. Replaces Choose Details and the Remove All Optional Details row. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Details in each photo: Location" : {
@@ -299,15 +303,15 @@
       "extractionState" : "manual"
     },
     "Distortion correction: this lens doesn't let apps turn it off or report whether it's used, so its photos may be corrected for lens distortion." : {
-      "comment" : "Processing note and photo details: the lens offers no switch for the camera's geometric distortion correction, which reshapes the picture. Keep \"may\": it isn't known whether the correction is applied. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Processing note and photo details: the lens offers no switch for the camera's geometric distortion correction, which reshapes the picture. Keep \"may\": it isn't known whether the correction is applied. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Distortion correction: this lens lets apps turn it off, and Photivra Nope Camera does." : {
-      "comment" : "Processing note and photo details: the lens lets the app turn off the camera's geometric distortion correction, which reshapes the picture. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Processing note and photo details: the lens lets the app turn off the camera's geometric distortion correction, which reshapes the picture. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "DNG Version" : {
-      "comment" : "Locked metadata item. DNG is a file format name. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Locked metadata item. DNG is a file format name. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Each frame is a separate single-frame photo. Nothing is merged." : {
@@ -357,7 +361,7 @@
       "extractionState" : "manual"
     },
     "Enhanced Visual Search" : {
-      "comment" : "Honesty heading. Apple's setting name: use the name iOS shows in this language. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Honesty heading. Apple's setting name: use the name iOS shows in this language. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Even steps on this lens’s own focus scale, from 0 (its closest focus) to 1 (far). iPhone doesn’t report focus as a distance, so Photivra Nope Camera shows none." : {
@@ -391,7 +395,7 @@
       }
     },
     "Every camera sensor leaves a faint, unique noise pattern. With enough of your photos, forensic tools can match them to the same camera. No app can fully remove it." : {
-      "comment" : "Claim 9 in docs/research/privacy-claims.md (peer-reviewed). Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Claim 9 in docs/research/privacy-claims.md (peer-reviewed). Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Every detail in the file, and its signature." : {
@@ -403,11 +407,11 @@
       "extractionState" : "manual"
     },
     "Exact Model for RAW Editors" : {
-      "comment" : "Metadata item: the exact device model, used by RAW editing apps to pick a color profile. RAW is a file format name. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Metadata item: the exact device model, used by RAW editing apps to pick a color profile. RAW is a file format name. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Exposure Settings" : {
-      "comment" : "Metadata item: shutter speed, ISO, aperture and focal length. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Metadata item: shutter speed, ISO, aperture and focal length. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Exposure Settings is off, so the files don't hold the exposure. These are the values the camera reported for this photo. Photivra Nope Camera keeps them only until it closes." : {
@@ -431,7 +435,7 @@
       "extractionState" : "manual"
     },
     "Fixed values the file standard asks for, such as version numbers and the color space. Nothing in them identifies you or your phone." : {
-      "comment" : "Explains the Standard File Tags switch. No default note. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent human must review every translation before release. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.",
+      "comment" : "Explains the Standard File Tags switch. No default note. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -481,27 +485,27 @@
       "extractionState" : "manual"
     },
     "Hold the time since the device restarted and IDs for each photo, which can link your photos. Off: nothing visible changes." : {
-      "comment" : "What maker notes contain, and what turning them off costs. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "What maker notes contain, and what turning them off costs. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Honesty" : {
-      "comment" : "Settings row and screen title: what the app does and doesn't do, and what it can't control. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Settings row and screen title: what the app does and doesn't do, and what it can't control. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "iCloud Photos" : {
-      "comment" : "Honesty heading. Apple's feature name: use the name iOS shows in this language. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Honesty heading. Apple's feature name: use the name iOS shows in this language. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "If you opt in, Apple may share aggregated, non-identifying crash and usage statistics with developers. They never include your photos. It's in Settings › Privacy & Security › Analytics & Improvements." : {
-      "comment" : "Claim 12 and note 12 in docs/research/privacy-claims.md. Use the setting names iOS shows in this language. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Claim 12 and note 12 in docs/research/privacy-claims.md. Use the setting names iOS shows in this language. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Image Size and Layout" : {
-      "comment" : "Locked metadata item: image size, bit depth, compression and data layout. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Locked metadata item: image size, bit depth, compression and data layout. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "In Night Mode, shows the live picture in red too. Only the screen changes; photos keep their colors." : {
-      "comment" : "Explains the Red Viewfinder switch, which is always shown and takes effect in night mode. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Explains the Red Viewfinder switch, which is always shown and takes effect in night mode. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "In Photos" : {
@@ -529,19 +533,19 @@
       "extractionState" : "manual"
     },
     "iOS Connections" : {
-      "comment" : "Honesty heading: iOS itself goes online. iOS is a product name. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Honesty heading: iOS itself goes online. iOS is a product name. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "iOS itself, for example iCloud Photos, makes its own connections." : {
-      "comment" : "Claim 1 in docs/research/privacy-claims.md. iOS and iCloud Photos are Apple's names. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Claim 1 in docs/research/privacy-claims.md. iOS and iCloud Photos are Apple's names. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "iOS may detect faces in the viewfinder to decide where to focus. Focus on Faces in Photivra Nope Camera's settings decides only whether the app's autofocus and auto exposure follow them. The app doesn't read or save which faces it found. With Exposure Settings on in Details in Each Photo, the files can record the area the camera focused on." : {
-      "comment" : "Honesty statement under Faces and Autofocus. Claim 18 in docs/research/privacy-claims.md (AVCaptureDevice face-driven autofocus and auto exposure); issue #80. Focus on Faces is the name of the app's own switch; use its translation. Must not say that the switch turns face detection off. Exposure Settings and Details in Each Photo are the app's own names; use their translations. The last sentence is the EXIF SubjectArea tag (docs/PRIVACY.md); final review of 1.0.0, S22. Must not claim more than the English. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Honesty statement under Faces and Autofocus. Claim 18 in docs/research/privacy-claims.md (AVCaptureDevice face-driven autofocus and auto exposure); issue #80. Focus on Faces is the name of the app's own switch; use its translation. Must not say that the switch turns face detection off. Exposure Settings and Details in Each Photo are the app's own names; use their translations. The last sentence is the EXIF SubjectArea tag (docs/PRIVACY.md); final review of 1.0.0, S22. Must not claim more than the English. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "iOS Version" : {
-      "comment" : "Metadata item: the operating system version. iOS is a product name; keep it unchanged. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Metadata item: the operating system version. iOS is a product name; keep it unchanged. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "JPEG with some device processing" : {
@@ -553,7 +557,7 @@
       "extractionState" : "manual"
     },
     "Keep Screen On" : {
-      "comment" : "Honesty heading: what the Keep Screen On switch does to the screen, the battery and locking. Keep Screen On is the name of the app's own switch; use its translation. Draft wording for the Honesty review (issue #97). Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Honesty heading: what the Keep Screen On switch does to the screen, the battery and locking. Keep Screen On is the name of the app's own switch; use its translation. Draft wording for the Honesty review (issue #97). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Keep Screen On stops the screen from locking by itself while the camera is showing, so the camera keeps running and uses more battery. The screen dims after the time chosen in Dim After without a touch, 2 minutes unless you change it. With Never it doesn't dim, which uses more battery and can warm the phone; it still dims after 30 seconds in Low Power Mode and when the phone is hot. After 30 minutes without a touch or a photo, the phone's Auto-Lock applies again. While the screen is on, the phone is unlocked. The side button always locks it." : {
@@ -603,15 +607,15 @@
       "extractionState" : "manual"
     },
     "Lens Correction Instructions" : {
-      "comment" : "Metadata item: instructions editors can use to correct lens distortion. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Metadata item: instructions editors can use to correct lens distortion. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Lens Make and Model" : {
-      "comment" : "Metadata item: which lens took the photo. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Metadata item: which lens took the photo. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Lenses Without RAW" : {
-      "comment" : "Honesty heading: on a lens that can't save RAW, the phone processes the photo. RAW is a file format name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Honesty heading: on a lens that can't save RAW, the phone processes the photo. RAW is a file format name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Live aids are measured on the preview, a few times a second, only while they show. Nothing is saved." : {
@@ -619,7 +623,7 @@
       "extractionState" : "manual"
     },
     "Location" : {
-      "comment" : "Metadata item: where the photo was taken. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Metadata item: where the photo was taken. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Location access is off for nope., so photos can't include a location. To add one, allow location access in Settings." : {
@@ -635,7 +639,7 @@
       "extractionState" : "manual"
     },
     "Location is off unless you turn it on under Details in Each Photo in Photivra Nope Camera's settings. Then the app uses your location only while the camera is open, and each photo gets its latitude and longitude, and its altitude when iOS reports one. A photo taken before iOS has a position, or from the Lock Screen, gets none. No direction, speed or GPS time is written, and the app never sends your location anywhere." : {
-      "comment" : "Issue #43; docs/PRIVACY.md, \"Location\". Honesty statement under Location Only If You Turn It On. Details in Each Photo is the name of the app's own settings page; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent human must review every translation before release. \"the app never sends\": iOS itself may contact Apple to find the position (see Finding Your Location). Draft for the Honesty review.",
+      "comment" : "Issue #43; docs/PRIVACY.md, \"Location\". Honesty statement under Location Only If You Turn It On. Details in Each Photo is the name of the app's own settings page; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release. \"the app never sends\": iOS itself may contact Apple to find the position (see Finding Your Location). Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "Location is on, but location access is off, so photos are saved without a location." : {
@@ -655,11 +659,11 @@
       "extractionState" : "manual"
     },
     "Locked" : {
-      "comment" : "VoiceOver: this detail is always saved and can't be turned off. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "VoiceOver: this detail is always saved and can't be turned off. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Maker Notes" : {
-      "comment" : "Metadata item: the camera maker's private notes in the file. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Metadata item: the camera maker's private notes in the file. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Making the copy…" : {
@@ -667,7 +671,7 @@
       "extractionState" : "manual"
     },
     "Manual Controls are on, so this choice is not used now." : {
-      "comment" : "First row of the Fast Shutter page in Settings while the app's Manual Controls are on: the choice is kept, but not used until Manual Controls are off. Manual Controls is the name of the app's button; use its translation. Must not claim more than the English. Draft wording for the Honesty review (docs/design/SETTING-SCOPE.md). Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "First row of the Fast Shutter page in Settings while the app's Manual Controls are on: the choice is kept, but not used until Manual Controls are off. Manual Controls is the name of the app's button; use its translation. Must not claim more than the English. Draft wording for the Honesty review (docs/design/SETTING-SCOPE.md). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Manifest SHA-256" : {
@@ -713,7 +717,7 @@
       }
     },
     "New photos include where they were taken: latitude, longitude and altitude. You can turn Location off under Details in Each Photo in Settings." : {
-      "comment" : "Explanation of the Location On chip on the camera: new photos include their location. Details in Each Photo is the name of the app's own settings page; use its translation. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Explanation of the Location On chip on the camera: new photos include their location. Details in Each Photo is the name of the app's own settings page; use its translation. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "No contrast curve. Photivra Nope Camera turns off noise reduction, sharpening and local tone mapping." : {
@@ -721,11 +725,11 @@
       "extractionState" : "manual"
     },
     "No contrast curve: closest to the sensor, so it looks flat and low in contrast." : {
-      "comment" : "Explains the Flat look. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Explains the Flat look. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "No Data Collected" : {
-      "comment" : "Honesty heading: the app collects no data. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Honesty heading: the app collects no data. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "No location in the files" : {
@@ -733,7 +737,7 @@
       "extractionState" : "manual"
     },
     "No Network" : {
-      "comment" : "Honesty heading: the app never goes online. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Honesty heading: the app never goes online. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "No optional details in the files" : {
@@ -753,11 +757,11 @@
       "extractionState" : "manual"
     },
     "Photivra Nope Camera contains no analytics, crash-reporting or advertising code, and collects no data." : {
-      "comment" : "Claims 3 and 5 in docs/research/privacy-claims.md (Data Not Collected; privacy manifest). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Claims 3 and 5 in docs/research/privacy-claims.md (Data Not Collected; privacy manifest). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera contains no networking code and makes no network connections." : {
-      "comment" : "Claim 1 in docs/research/privacy-claims.md. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Claim 1 in docs/research/privacy-claims.md. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera couldn't make a preview of this photo. The photo is saved in Photos." : {
@@ -773,7 +777,7 @@
       "extractionState" : "manual"
     },
     "Photivra Nope Camera never connects to the internet and collects nothing about you." : {
-      "comment" : "First-run statement 3 of 3. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release. \"Collects\" matches the Honesty heading No Data Collected: the app keeps settings and presets on the device, but sends nothing. Draft for the Honesty review.",
+      "comment" : "First-run statement 3 of 3. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. \"Collects\" matches the Honesty heading No Data Collected: the app keeps settings and presets on the device, but sends nothing. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera never connects to the internet, and you choose which details each photo keeps." : {
@@ -797,7 +801,7 @@
       "extractionState" : "manual"
     },
     "Photivra Nope Camera takes single frames one after another and saves each one as its own photo, in the formats you chose. It never stacks or merges them: stack them in other software." : {
-      "comment" : "Explains the night sky (astro) helper. Must not claim more than the English: each frame is a single exposure saved on its own, in the formats the person chose (RAW, HEIF or JPEG), and frames are never combined. Do not say the frames are RAW or unprocessed. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Explains the night sky (astro) helper. Must not claim more than the English: each frame is a single exposure saved on its own, in the formats the person chose (RAW, HEIF or JPEG), and frames are never combined. Do not say the frames are RAW or unprocessed. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera's Content Credentials signature." : {
@@ -849,7 +853,7 @@
       "extractionState" : "manual"
     },
     "Not Signed" : {
-      "comment" : "Warning chip on the camera: photos are saved without a Content Credentials signature. Honesty wording: never imply photos are signed. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Warning chip on the camera: photos are saved without a Content Credentials signature. Honesty wording: never imply photos are signed. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Not stored" : {
@@ -857,11 +861,11 @@
       "extractionState" : "manual"
     },
     "Nothing more to this lens's file. HEIF and JPEG copies that Photivra Nope Camera develops from a RAW get the Flat look: no contrast curve. For them, the app turns off noise reduction, sharpening and local tone mapping." : {
-      "comment" : "Processing note of a lens that can't save RAW, while the HEIF and JPEG look is Flat: the app adds no processing to this lens's file, and what it does to copies developed from a RAW. HEIF, JPEG and RAW are file format names; Flat is the name of the look in Settings, use its translation. Must not claim more than the English. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Processing note of a lens that can't save RAW, while the HEIF and JPEG look is Flat: the app adds no processing to this lens's file, and what it does to copies developed from a RAW. HEIF, JPEG and RAW are file format names; Flat is the name of the look in Settings, use its translation. Must not claim more than the English. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Nothing more to this lens's file. HEIF and JPEG copies that Photivra Nope Camera develops from a RAW get the Standard look: one overall tone curve. For them, the app turns off noise reduction, sharpening and local tone mapping." : {
-      "comment" : "Processing note of a lens that can't save RAW, while the HEIF and JPEG look is Standard: the app adds no processing to this lens's file, and what it does to copies developed from a RAW. HEIF, JPEG and RAW are file format names; Standard is the name of the look in Settings, use its translation. Must not claim more than the English. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Processing note of a lens that can't save RAW, while the HEIF and JPEG look is Standard: the app adds no processing to this lens's file, and what it does to copies developed from a RAW. HEIF, JPEG and RAW are file format names; Standard is the name of the look in Settings, use its translation. Must not claim more than the English. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Off in Settings" : {
@@ -873,39 +877,39 @@
       "extractionState" : "manual"
     },
     "Off: the file doesn't name the app that made it." : {
-      "comment" : "What turning off the app name costs. Honesty wording: a fluent human must review every translation before release. Says what the file holds; Photos keeps its own record of which app added a photo. Draft for the Honesty review.",
+      "comment" : "What turning off the app name costs. Honesty wording: a fluent speaker must review every translation before release. Says what the file holds; Photos keeps its own record of which app added a photo. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "Off: the file doesn't name the device." : {
-      "comment" : "What turning off the camera model costs. Honesty wording: a fluent human must review every translation before release. Says what the file holds, not what software can infer from it. Draft for the Honesty review.",
+      "comment" : "What turning off the camera model costs. Honesty wording: a fluent speaker must review every translation before release. Says what the file holds, not what software can infer from it. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "Off: the file doesn't name the lens." : {
-      "comment" : "What turning off the lens model costs. Honesty wording: a fluent human must review every translation before release. Says what the file holds, not what software can infer from it. Draft for the Honesty review.",
+      "comment" : "What turning off the lens model costs. Honesty wording: a fluent speaker must review every translation before release. Says what the file holds, not what software can infer from it. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "Off: editors can't automatically correct this lens's distortion and vignetting. The RAW's pixels are never corrected either way." : {
-      "comment" : "What turning off lens correction instructions costs. Honesty wording: a fluent human must review every translation before release. Scoped to the RAW: on a lens without RAW the device may correct its processed file. Draft for the Honesty review.",
+      "comment" : "What turning off lens correction instructions costs. Honesty wording: a fluent speaker must review every translation before release. Scoped to the RAW: on a lens without RAW the device may correct its processed file. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "Off: nothing is lost. Only written if you enter them." : {
-      "comment" : "What turning off the name and copyright costs. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "What turning off the name and copyright costs. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Off: nothing visible changes." : {
-      "comment" : "What turning off a metadata item costs: nothing the person can see. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "What turning off a metadata item costs: nothing the person can see. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Off: Photos sorts it by the date it was saved instead." : {
-      "comment" : "What turning off the date costs. Photos is the system photo library app. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "What turning off the date costs. Photos is the system photo library app. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Off: some RAW editors can't choose their color profile for this camera and use the file's own color data instead. The DNG standard requires this item, so Photivra Nope Camera writes a generic value instead." : {
-      "comment" : "What turning off the exact model costs. RAW and DNG are file format names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "What turning off the exact model costs. RAW and DNG are file format names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Off: the photo's local time can't be converted to other time zones." : {
-      "comment" : "What turning off the time zone costs. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "What turning off the time zone costs. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "On a lens that can't save RAW, the phone processes the photo before Photivra Nope Camera receives it, and the app can't turn that processing off. The camera marks these lenses Processed, unless you turn off Show Processed Marker in the app's settings, and the photo's details always say so." : {
@@ -976,7 +980,7 @@
       "extractionState" : "manual"
     },
     "On: each photo keeps only what it needs to open. Off: choose each item below." : {
-      "comment" : "Explains the master switch. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Explains the master switch. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "On: iOS plays its shutter sound for each photo." : {
@@ -984,7 +988,7 @@
       "extractionState" : "manual"
     },
     "One overall tone curve, so the photo looks normal." : {
-      "comment" : "Explains the Standard look: a single global tone curve, nothing local. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Explains the Standard look: a single global tone curve, nothing local. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "One overall tone curve. Photivra Nope Camera turns off noise reduction, sharpening and local tone mapping." : {
@@ -1038,11 +1042,11 @@
       }
     },
     "Orientation" : {
-      "comment" : "Locked metadata item: which way up the photo is. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Locked metadata item: which way up the photo is. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Other Details" : {
-      "comment" : "Section header on the Details in Each Photo page, above the eleven optional details other than Location. Replaces the In Each Photo header. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Section header on the Details in Each Photo page, above the eleven optional details other than Location. Replaces the In Each Photo header. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Paused: %lld of %lld photos taken, %lld missed" : {
@@ -1096,11 +1100,11 @@
       }
     },
     "Photo Format" : {
-      "comment" : "VoiceOver and Voice Control name of the chip at the top of the camera that says what the next photo will be. Tapping it explains the format and lists the formats. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "VoiceOver and Voice Control name of the chip at the top of the camera that says what the next photo will be. Tapping it explains the format and lists the formats. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Photo Format sheet: choices are for the other lenses" : {
-      "comment" : "Footer on the Photo Format sheet of a lens that can't save RAW: that lens always saves its one processed file, and the format choices apply to the lenses that save RAW. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Footer on the Photo Format sheet of a lens that can't save RAW: that lens always saves its one processed file, and the format choices apply to the lenses that save RAW. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1131,15 +1135,15 @@
       }
     },
     "Photos may privately compare landmark regions with Apple's servers (Enhanced Visual Search). You can turn it off in Settings › Apps › Photos." : {
-      "comment" : "Claim 10 in docs/research/privacy-claims.md. Keep \"may\": it is not verified whether it is on by default. Use the names iOS shows in this language. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Claim 10 in docs/research/privacy-claims.md. Keep \"may\": it is not verified whether it is on by default. Use the names iOS shows in this language. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Photos uses on-device analysis to recognize people and pets and to classify scenes. Names you give people sync through iCloud." : {
-      "comment" : "Claim 13 in docs/research/privacy-claims.md, Apple's own wording. Photos and iCloud are Apple's names. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Claim 13 in docs/research/privacy-claims.md, Apple's own wording. Photos and iCloud are Apple's names. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Photos with as little processing as this phone allows." : {
-      "comment" : "First-run statement 1 of 3. Must not claim more than the English: as little processing as the phone allows, never zero. Honesty wording: a fluent human must review every translation before release. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.",
+      "comment" : "First-run statement 1 of 3. Must not claim more than the English: as little processing as the phone allows, never zero. Honesty wording: a fluent speaker must review every translation before release. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1169,7 +1173,7 @@
       }
     },
     "Photivra Nope Camera doesn't sync or send presets. Your device backups include them, like other app settings." : {
-      "comment" : "Privacy note under the settings presets: presets are never synced or sent, but device backups (iCloud Backup or a computer) include them with the other settings (docs/PRIVACY.md, \"Settings presets\"). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release. Draft for the Honesty review.",
+      "comment" : "Privacy note under the settings presets: presets are never synced or sent, but device backups (iCloud Backup or a computer) include them with the other settings (docs/PRIVACY.md, \"Settings presets\"). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "Preview for file browsers" : {
@@ -1189,7 +1193,7 @@
       "extractionState" : "manual"
     },
     "Processed" : {
-      "comment" : "Format status on the camera, with an amber triangle, before a photo on a lens that can't save RAW: the phone processes that lens's photos. The same word starts \"Processed: no RAW on this lens\"; use the same translation. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Format status on the camera, with an amber triangle, before a photo on a lens that can't save RAW: the phone processes that lens's photos. The same word starts \"Processed: no RAW on this lens\"; use the same translation. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Processed by the phone's camera: this lens can't save RAW" : {
@@ -1253,7 +1257,7 @@
       }
     },
     "Processed marker: spoken value" : {
-      "comment" : "VoiceOver value of the Processed marker on the camera, read before the format, for example \"Processed: no RAW on this lens, HEIF\". RAW is a file format name. Not the title-case chip text \"Processed: No RAW on This Lens\", which has its own key. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "VoiceOver value of the Processed marker on the camera, read before the format, for example \"Processed: no RAW on this lens, HEIF\". RAW is a file format name. Not the title-case chip text \"Processed: No RAW on This Lens\", which has its own key. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1277,11 +1281,11 @@
       "extractionState" : "manual"
     },
     "Red on black, to keep your eyes used to the dark. Night Mode doesn't change the screen's brightness." : {
-      "comment" : "Explains the Night Mode switch. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English: Keep Screen On and interval shooting may dim the screen, Night Mode doesn't. Draft wording for the Honesty review (issue #97). Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Explains the Night Mode switch. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English: Keep Screen On and interval shooting may dim the screen, Night Mode doesn't. Draft wording for the Honesty review (issue #97). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Remove All Optional Details" : {
-      "comment" : "Master switch: when on, photos keep only the details they need to open. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Master switch: when on, photos keep only the details they need to open. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Removed" : {
@@ -1289,7 +1293,7 @@
       "extractionState" : "manual"
     },
     "Required by the DNG standard. Editors refuse the file without it." : {
-      "comment" : "Why the DNG version is always saved. DNG is a file format name. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Why the DNG version is always saved. DNG is a file format name. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Runs for at least %@. Needs up to %@ of storage." : {
@@ -1321,7 +1325,7 @@
       "extractionState" : "manual"
     },
     "Saves front camera photos mirrored, as the viewfinder shows them." : {
-      "comment" : "Explains the Mirror Front Camera switch. No default note. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Explains the Mirror Front Camera switch. No default note. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Share" : {
@@ -1329,7 +1333,7 @@
       "extractionState" : "manual"
     },
     "Share with App Developers" : {
-      "comment" : "Honesty heading. Apple's setting name: use the name iOS shows in this language. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Honesty heading. Apple's setting name: use the name iOS shows in this language. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Share Without Optional Details" : {
@@ -1337,7 +1341,7 @@
       "extractionState" : "manual"
     },
     "Sharing from Photos" : {
-      "comment" : "Honesty heading: what is sent when a photo is shared from the Photos app. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Honesty heading: what is sent when a photo is shared from the Photos app. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Shown here as iOS displays RAW files." : {
@@ -1353,19 +1357,19 @@
       "extractionState" : "manual"
     },
     "Shows a series' progress on the Lock Screen and in the Dynamic Island when you leave Photivra Nope Camera. Counts only; the app sends nothing." : {
-      "comment" : "Explains the Live Activity switch. Privacy wording: the Live Activity shows only counts and nothing is sent. Lock Screen and Dynamic Island are names of iOS features: use their names in the language's iOS. No default note. Must not claim more than the English. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent human must review every translation before release. \"the app sends nothing\": iOS itself may show the Live Activity on other devices (see Live Activities on Other Devices). Draft for the Honesty review.",
+      "comment" : "Explains the Live Activity switch. Privacy wording: the Live Activity shows only counts and nothing is sent. Lock Screen and Dynamic Island are names of iOS features: use their names in the language's iOS. No default note. Must not claim more than the English. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release. \"the app sends nothing\": iOS itself may show the Live Activity on other devices (see Live Activities on Other Devices). Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "Shows Processed on the camera when a lens can't save RAW." : {
-      "comment" : "Explains the Show Processed Marker switch. \"Processed\" is the marker's word; use the same translation. RAW is a file format name. No default note. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Explains the Show Processed Marker switch. \"Processed\" is the marker's word; use the same translation. RAW is a file format name. No default note. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Shutter speed, ISO, aperture and focal length. Off: you can't see later how the photo was taken." : {
-      "comment" : "What the exposure settings are, and what turning them off costs. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "What the exposure settings are, and what turning them off costs. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Sign Each Photo" : {
-      "comment" : "Switch that adds a Content Credentials signature to each photo. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Switch that adds a Content Credentials signature to each photo. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Sign Each Photo is off in Settings, so these files have no signature." : {
@@ -1377,7 +1381,7 @@
       "extractionState" : "manual"
     },
     "Signed" : {
-      "comment" : "Status in the Last Photo viewer, with a seal: every file of the photo shown has a Content Credentials signature. A short form of \"Saved and signed.\". Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Status in the Last Photo viewer, with a seal: every file of the photo shown has a Content Credentials signature. A short form of \"Saved and signed.\". Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Signing is off in Settings" : {
@@ -1385,7 +1389,7 @@
       "extractionState" : "manual"
     },
     "Signing Is Your Choice" : {
-      "comment" : "Honesty heading: photos are signed with Content Credentials only when the person turns signing on. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Honesty heading: photos are signed with Content Credentials only when the person turns signing on. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Signing was on, but Photivra Nope Camera couldn't create the signature for this photo. The files were saved without one. The camera shows Not Signed after a photo that could not be signed, until the next photo is signed or signing is turned off." : {
@@ -1425,7 +1429,7 @@
       "extractionState" : "manual"
     },
     "Sub-Second Time" : {
-      "comment" : "Metadata item: fractions of a second in the time taken. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Metadata item: fractions of a second in the time taken. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Summary row: Not signed" : {
@@ -1477,7 +1481,7 @@
       }
     },
     "Tells editors which pixels are red, green and blue. Without it, the RAW has no color." : {
-      "comment" : "Why the color filter pattern is always saved. RAW is a file format name. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Why the color filter pattern is always saved. RAW is a file format name. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "The app or place you send it to keeps its own copy. The photo in Photos is not changed." : {
@@ -1497,7 +1501,7 @@
       "extractionState" : "manual"
     },
     "The HEIF and JPEG look in Settings changes only the copies Photivra Nope Camera develops from the RAW. The RAW itself is never changed by it." : {
-      "comment" : "Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "The Lock Screen camera can't receive these settings: together they are too large for iOS to pass on. It is still using your earlier settings." : {
@@ -1533,7 +1537,7 @@
       "extractionState" : "manual"
     },
     "The phone's camera processes this file before Photivra Nope Camera receives it. The app can't turn that processing off." : {
-      "comment" : "Processing note of a lens that can't save RAW. Must not name any processing step: it says only that the phone processes the file and that the app can't turn it off. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent human must review every translation before release. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.",
+      "comment" : "Processing note of a lens that can't save RAW. Must not name any processing step: it says only that the phone processes the file and that the app can't turn it off. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1567,7 +1571,7 @@
       "extractionState" : "manual"
     },
     "The RAW Is Never Changed" : {
-      "comment" : "Honesty heading: the HEIF and JPEG look setting doesn't alter the RAW. RAW is a file format name. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Honesty heading: the HEIF and JPEG look setting doesn't alter the RAW. RAW is a file format name. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "The RAW sensor data as the camera delivered it. Photivra Nope Camera didn't develop it." : {
@@ -1575,7 +1579,7 @@
       "extractionState" : "manual"
     },
     "The Sensor's Noise Pattern" : {
-      "comment" : "Honesty heading: the camera sensor's unique noise fingerprint. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Honesty heading: the camera sensor's unique noise fingerprint. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "The Shutter Sound" : {
@@ -1598,6 +1602,10 @@
       "comment" : "Second line of the summary row Not signed in the photo details: a signed file failed the app's read-back check, so the unsigned file, which passed, was saved instead. Shown as a warning. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
+    "The source commit recorded when this build was made. It opens on GitHub in your browser. It is not proof that the app on your device matches that source." : {
+      "comment" : "Footer of the first section of the About screen, under Built from Commit. GitHub is a product name; keep it unchanged. Must not claim more than the English: the commit is what the build recorded, not proof of what is installed. Honesty wording: a fluent speaker must review every translation before release.",
+      "extractionState" : "manual"
+    },
     "Themes change the app's colors only. Your photos are not changed. Night Mode keeps its own colors. Presets save the theme." : {
       "comment" : "Footer of the Appearance sheet. Night Mode is the switch that turns the screens red; Presets are the saved settings. Must not claim more than the English.",
       "extractionState" : "manual"
@@ -1607,15 +1615,19 @@
       "extractionState" : "manual"
     },
     "This Build and the Source" : {
-      "comment" : "Honesty heading: whether the installed app matches the public source code. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Honesty heading: whether the installed app matches the public source code. Honesty wording: a fluent speaker must review every translation before release.",
+      "extractionState" : "manual"
+    },
+    "This build did not record a source commit." : {
+      "comment" : "Footer of the first section of the About screen when the build recorded no source commit, as for a build made in Xcode. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "This changes only the HEIF and JPEG copies. The RAW is never changed." : {
-      "comment" : "Footer under the look picker. RAW, HEIF and JPEG are file format names. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Footer under the look picker. RAW, HEIF and JPEG are file format names. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "This device's cameras don't provide unprocessed RAW." : {
-      "comment" : "Explains why the RAW format can't be chosen on this device. RAW is a file format name. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Explains why the RAW format can't be chosen on this device. RAW is a file format name. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "This file includes its location." : {
@@ -1635,7 +1647,7 @@
       "extractionState" : "manual"
     },
     "Time Zone" : {
-      "comment" : "Metadata item. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Metadata item. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "To change what the next photos hold, open Details in Each Photo in Settings. The files of this photo stay as they are." : {
@@ -1647,7 +1659,7 @@
       "extractionState" : "manual"
     },
     "Turn on App Privacy Report (Settings › Privacy & Security). It lists every domain an app contacts during the last 7 days, starting from when you turn it on. Photivra Nope Camera should list none." : {
-      "comment" : "Claim 1 in docs/research/privacy-claims.md. App Privacy Report and the Settings path are Apple's names: use the names iOS shows in this language. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Claim 1 in docs/research/privacy-claims.md. App Privacy Report and the Settings path are Apple's names: use the names iOS shows in this language. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Used only on the rear cameras. Not used in Astro, while photos are being taken, or at the largest text sizes." : {
@@ -1655,11 +1667,11 @@
       "extractionState" : "manual"
     },
     "Used only while Manual Controls are off." : {
-      "comment" : "Note under the Fast Shutter row in Settings: the choice is used only while the app's Manual Controls are off. Manual Controls is the name of the app's button; use its translation. Must not claim more than the English. Draft wording for the Honesty review (docs/design/SETTING-SCOPE.md). Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Note under the Fast Shutter row in Settings: the choice is used only while the app's Manual Controls are off. Manual Controls is the name of the app's button; use its translation. Must not claim more than the English. Draft wording for the Honesty review (docs/design/SETTING-SCOPE.md). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Used only while Manual Controls are off. The camera keeps the shutter at least as fast as your choice while there is enough light, and uses a higher ISO to do it. In low light the shutter can be slower. Standard aims for a speed you can hold by hand." : {
-      "comment" : "First paragraph of the Fast Shutter page in Settings. Manual Controls is the name of the app's button; use its translation. Standard is the name of the first choice. ISO is a standard name. Must not claim more than the English: the app sets a limit for the camera's auto exposure, which is lifted when there isn't enough light. Draft wording for the Honesty review (docs/design/SETTING-SCOPE.md). Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "First paragraph of the Fast Shutter page in Settings. Manual Controls is the name of the app's button; use its translation. Standard is the name of the first choice. ISO is a standard name. Must not claim more than the English: the app sets a limit for the camera's auto exposure, which is lifted when there isn't enough light. Draft wording for the Honesty review (docs/design/SETTING-SCOPE.md). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Viewer status: Not signed" : {
@@ -1679,19 +1691,19 @@
       "extractionState" : "manual"
     },
     "What iOS May Still Do" : {
-      "comment" : "Honesty section header: things iOS does that the app can't change. iOS is a product name. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Honesty section header: things iOS does that the app can't change. iOS is a product name. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "What No App Can Remove" : {
-      "comment" : "Honesty section header: limits no camera app can get around. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Honesty section header: limits no camera app can get around. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "What the App Does" : {
-      "comment" : "Heading in the processing note of a lens that can't save RAW: what the app itself does to the file. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Heading in the processing note of a lens that can't save RAW: what the app itself does to the file. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "What the App Never Does" : {
-      "comment" : "Honesty section header. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Honesty section header. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "What Stays in the File" : {
@@ -1699,7 +1711,7 @@
       "extractionState" : "manual"
     },
     "What the Phone Does on This Lens" : {
-      "comment" : "Heading in the processing note of a lens that can't save RAW: what the phone's camera does to the file. Honesty wording: a fluent human must review every translation before release. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.",
+      "comment" : "Heading in the processing note of a lens that can't save RAW: what the phone's camera does to the file. Honesty wording: a fluent speaker must review every translation before release. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1733,7 +1745,7 @@
       "extractionState" : "manual"
     },
     "When you share from Photos, location is included unless you turn it off under Options. Other details, such as the date and device model, may still be sent." : {
-      "comment" : "Claim 14 in docs/research/privacy-claims.md. Options is Apple's button name in the share sheet: use the name iOS shows in this language. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Claim 14 in docs/research/privacy-claims.md. Options is Apple's button name in the share sheet: use the name iOS shows in this language. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Where iOS offers it, the camera keeps its most recent frames in memory, so a photo can be the frame from the moment you pressed. That frame was captured a moment before the press was registered. Each photo is still one frame from the sensor, never merged. Photivra Nope Camera turns this off wherever iOS would merge or process frames." : {
@@ -1775,35 +1787,35 @@
       }
     },
     "With Manual Controls on, this choice is not used. A shutter you set is used as set. A shutter on Auto is chosen by the camera." : {
-      "comment" : "Second paragraph of the Fast Shutter page in Settings. Manual Controls is the name of the app's button; use its translation. \"Auto\" is the word on a manual readout; use its translation. Must not claim more than the English. Draft wording for the Honesty review (docs/design/SETTING-SCOPE.md). Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Second paragraph of the Fast Shutter page in Settings. Manual Controls is the name of the app's button; use its translation. \"Auto\" is the word on a manual readout; use its translation. Must not claim more than the English. Draft wording for the Honesty review (docs/design/SETTING-SCOPE.md). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "With standard protection, Apple holds the keys to iCloud Photos. With Advanced Data Protection, only your devices do. Some photo metadata and Shared Albums stay under standard protection." : {
-      "comment" : "Claim 11 in docs/research/privacy-claims.md. Advanced Data Protection and Shared Albums are Apple's names: use the names iOS shows in this language. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Claim 11 in docs/research/privacy-claims.md. Advanced Data Protection and Shared Albums are Apple's names: use the names iOS shows in this language. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Without it, colors look washed out or oversaturated." : {
-      "comment" : "Why the color profile is always saved. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Why the color profile is always saved. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Without it, the file can't be read at all." : {
-      "comment" : "Why the image size and layout are always saved. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Why the image size and layout are always saved. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Without it, the photo shows sideways or upside down." : {
-      "comment" : "Why the orientation is always saved. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Why the orientation is always saved. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Without them, colors are wrong." : {
-      "comment" : "Why the color data and white balance are always saved. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Why the color data and white balance are always saved. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Without them, shadows and highlights come out wrong." : {
-      "comment" : "Why the black and white levels are always saved. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Why the black and white levels are always saved. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Your Name and Copyright" : {
-      "comment" : "Metadata item. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Metadata item. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Your photo was saved. The second photo, with the phone's processing, couldn't be taken, so there is nothing to compare. You can try again." : {
@@ -2271,7 +2283,7 @@
       }
     },
     "You can cryptographically sign each photo, so anyone can check that the file hasn't changed since it was signed. Signing is off until you turn it on." : {
-      "comment" : "First-run statement 2 of 3: signing is the person's choice and off by default. \"Cryptographically\" is said here, at the first mention of signing on the screen. Must not claim more than the English: the signature shows whether the file changed after it was signed, not who took the photo. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "First-run statement 2 of 3: signing is the person's choice and off by default. \"Cryptographically\" is said here, at the first mention of signing on the screen. Must not claim more than the English: the signature shows whether the file changed after it was signed, not who took the photo. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Help is part of the app. It works without a connection. It describes version %@." : {
@@ -2279,7 +2291,7 @@
       "extractionState" : "manual"
     },
     "Opens Mail with a message to hello@photivra.com. It starts with the app's version and your iOS version; you can edit or delete them. Photivra Nope Camera sends nothing itself." : {
-      "comment" : "Footer under Send Feedback on the About screen. On iPad the English says \"iPadOS\" in place of \"iOS\"; translate each variant. Keep the address, Mail, iOS, iPadOS and \"Photivra Nope Camera\" unchanged. Must not claim more than the English: the app itself sends nothing. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Footer under Send Feedback on the About screen. On iPad the English says \"iPadOS\" in place of \"iOS\"; translate each variant. Keep the address, Mail, iOS, iPadOS and \"Photivra Nope Camera\" unchanged. Must not claim more than the English: the app itself sends nothing. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2309,11 +2321,11 @@
       }
     },
     "If you write, your message and your email address are forwarded to us by Cloudflare Email Routing and stored by our email provider. We use them only to answer you. We delete messages after 1 year, and sooner if you ask." : {
-      "comment" : "Second paragraph of the footer under Send Feedback on the About screen: the support page's sentence, word for word, so one review covers both. Keep Cloudflare Email Routing unchanged. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Second paragraph of the footer under Send Feedback on the About screen: the support page's sentence, word for word, so one review covers both. Keep Cloudflare Email Routing unchanged. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Opens in your browser. Issues are public and need a free GitHub account. Don't include personal information, and attach a photo only if you're willing to make it public: a photo can carry its location and other details." : {
-      "comment" : "Footer under Report a Problem on GitHub on the About screen: the support page's note. GitHub is a product name; keep it unchanged. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.",
+      "comment" : "Footer under Report a Problem on GitHub on the About screen: the support page's note. GitHub is a product name; keep it unchanged. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Adds a cryptographic signature to each photo. It lets anyone check that the photo hasn't changed since it was signed. The signature names Photivra Nope Camera and its version as the maker. It is not proof: anyone could make a file that says the same." : {

@@ -6,7 +6,7 @@ import SwiftUI
 /// Every statement uses the wording of `docs/research/privacy-claims.md` and is backed by the
 /// source cited there (the claim number is in each string's translator comment). Apple setting
 /// names appear on this screen only, to help people find each setting. The screen states
-/// settings by name and doesn't open them. All wording is in `Honesty.xcstrings` and needs a fluent human review in every
+/// settings by name and doesn't open them. All wording is in `Honesty.xcstrings` and needs a fluent speaker review in every
 /// language before release. VoiceOver reads it top to bottom, one statement at a time.
 struct HonestyScreen: View {
     /// The label the lens row shows for the ultra wide lens that can autofocus, such as "0.5×",

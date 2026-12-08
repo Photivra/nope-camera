@@ -518,7 +518,7 @@ enum PhotoViewerText {
 
     /// "Signed".
     static var signed: Text {
-        Text("Signed", tableName: "Honesty", bundle: .module, comment: "Status in the Last Photo viewer, with a seal: every file of the photo shown has a Content Credentials signature. A short form of \"Saved and signed.\". Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.")
+        Text("Signed", tableName: "Honesty", bundle: .module, comment: "Status in the Last Photo viewer, with a seal: every file of the photo shown has a Content Credentials signature. A short form of \"Saved and signed.\". Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.")
     }
 
     /// "Not signed".
@@ -603,7 +603,7 @@ enum PhotoViewerText {
     static var processed: String {
         String(
             localized: "Processed", table: "Honesty", bundle: .module,
-            comment: "Format status on the camera, with an amber triangle, before a photo on a lens that can't save RAW: the phone processes that lens's photos. The same word starts \"Processed: no RAW on this lens\"; use the same translation. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.")
+            comment: "Format status on the camera, with an amber triangle, before a photo on a lens that can't save RAW: the phone processes that lens's photos. The same word starts \"Processed: no RAW on this lens\"; use the same translation. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.")
     }
 
     /// "Processed: no RAW on this lens", as the format status says it to VoiceOver.
@@ -611,7 +611,7 @@ enum PhotoViewerText {
         String(
             localized: "Processed marker: spoken value", defaultValue: "Processed: no RAW on this lens", table: "Honesty",
             bundle: .module,
-            comment: "VoiceOver value of the Processed marker on the camera, read before the format, for example \"Processed: no RAW on this lens, HEIF\". RAW is a file format name. Not the title-case chip text \"Processed: No RAW on This Lens\", which has its own key. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.")
+            comment: "VoiceOver value of the Processed marker on the camera, read before the format, for example \"Processed: no RAW on this lens, HEIF\". RAW is a file format name. Not the title-case chip text \"Processed: No RAW on This Lens\", which has its own key. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.")
     }
 
     /// "Zoomed in."

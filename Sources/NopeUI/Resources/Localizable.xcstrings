@@ -1,12 +1,24 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ (build %@)" : {
+      "comment" : "Value of the Version row on the About screen: the app's version, then its build number, such as \"1.1.0 (build 7)\". The first value is the version, the second the build number.",
+      "extractionState" : "manual"
+    },
     "%@ a second" : {
       "comment" : "Burst card on the camera: the rate measured from the photos of this burst, in photos a second, such as 2.6. The value is a number with one decimal place, formatted by the system. It is a measurement, not a promise.",
       "extractionState" : "manual"
     },
     "%@ · after %@" : {
       "comment" : "Bracket card on the camera, second line, with a start delay: the frames' exposure offsets, such as \"−1, 0, +1 EV\", then the delay, such as \"3 seconds\", formatted by the system.",
+      "extractionState" : "manual"
+    },
+    "%@, battery %lld percent" : {
+      "comment" : "Night Mode indicator, VoiceOver: the time, then the battery level in percent. Replaces the status bar, which Night Mode hides.",
+      "extractionState" : "manual"
+    },
+    "%@, battery %lld percent, charging" : {
+      "comment" : "Night Mode indicator, VoiceOver: the time, the battery level in percent, and that the device is plugged in. Replaces the status bar, which Night Mode hides.",
       "extractionState" : "manual"
     },
     "%@, not %@" : {
@@ -253,6 +265,10 @@
       "comment" : "Choice of the bracket's Order: the brightest frame first, then darker ones.",
       "extractionState" : "manual"
     },
+    "Built from Commit" : {
+      "comment" : "Row on the About screen under Version: the source commit, in the project's Git repository, that this build was made from. Its value is a short code of letters and digits.",
+      "extractionState" : "manual"
+    },
     "Burst in %@" : {
       "comment" : "Card on the camera while the self-timer counts down before a burst started from the Apple Watch: the burst starts after this many seconds and takes photos until it is stopped. The value is a short number of seconds, such as 10s, formatted by the system.",
       "extractionState" : "manual"
@@ -485,6 +501,14 @@
       "comment" : "First line of the Appearance sheet's footer while Night Mode (the red screens) is on: a theme can be chosen, and it shows once Night Mode is off.",
       "extractionState" : "manual"
     },
+    "Not recorded" : {
+      "comment" : "Value of the Built from Commit row on the About screen when the build recorded no source commit, as for a build made in Xcode.",
+      "extractionState" : "manual"
+    },
+    "On the camera, in Interval Shooting above the shutter" : {
+      "comment" : "Settings search: where a camera control is. Astro is a switch at the head of Interval Shooting, the sheet the Interval word in the row above the shutter opens.",
+      "extractionState" : "manual"
+    },
     "Opens Appearance." : {
       "comment" : "VoiceOver hint of the Appearance tile in the Quick Menu. Appearance is the tile's and the sheet's name.",
       "extractionState" : "manual"
@@ -560,6 +584,18 @@
     "Search Help for “%@”" : {
       "comment" : "Settings search: the last row of the Help section, which opens Help, the app's user manual, searching for the same text. The placeholder is the search text.",
       "extractionState" : "manual"
+    },
+    "Search keywords: About" : {
+      "comment" : "Settings search keywords for the About page, separated by commas. Not shown on screen: the page shows the app's version and build, the source commit it was built from, the license, notices and credits, and ways to send feedback.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "version, build, commit, source code, open source, copyright, credits"
+          }
+        }
+      }
     },
     "Search keywords: Help" : {
       "comment" : "Settings search keywords for the Help row, which opens the app's user manual, separated by commas. Not shown on screen: list the words people in your language would type to find the manual.",
@@ -2903,7 +2939,7 @@
       "extractionState" : "manual"
     },
     "On the camera, above the shutter" : {
-      "comment" : "Settings search: where a camera control is, for the drive modes (self-timer, burst, interval shooting, Astro) on the strip above the shutter. A whole phrase, shown under the control's name.",
+      "comment" : "Settings search: where a camera control is. The drive modes (Timer, Burst, Interval) are in a row above the shutter.",
       "extractionState" : "manual"
     },
     "On the camera, beside the lenses" : {

@@ -86,9 +86,17 @@ extension NopeAppUITests {
             var found: [String] = []
             try app.performAccessibilityAudit(for: types) { issue in
                 // Only the section index's hit area and its letters' contrast (owner, 2026-11-30).
+                // The element is read once, through `currentElement`: a row laid out again during
+                // the audit is gone, and reading it would fail the test (docs/TESTING.md,
+                // "Findings on an element that is gone"). A finding on it is kept for the next audit.
+                guard issue.element != nil else { return true }
+                guard let element = issue.currentElement else {
+                    found.append(issue.failureDescription)
+                    return true
+                }
                 let isSectionIndexFinding =
-                    issue.element?.label == "Section index" && (issue.auditType == .hitRegion || issue.auditType == .contrast)
-                guard let element = issue.element, !isSectionIndexFinding, window.contains(element.frame),
+                    element.label == "Section index" && (issue.auditType == .hitRegion || issue.auditType == .contrast)
+                guard !isSectionIndexFinding, window.contains(element.frame),
                     !self.isApprovedAuditException(issue),
                     !(issue.auditType == .textClipped && measured.contains(element.identifier))
                 else { return true }
@@ -400,7 +408,15 @@ extension NopeAppUITests {
         XCTAssertTrue(nightSearchField(app).appears(timeout: 10), "Night Mode has the red field")
         XCTAssertEqual(nightSearchField(app).label, "Search Help")
         XCTAssertEqual(nonRedPixels(app, outside: .zero), 0, "the home page isn't all red")
+        // On iPad the audit's contrast check reports findings on sheets with no visible cause
+        // (docs/TESTING.md, "iPad"), so there the red text is measured from the screenshot instead:
+        // night red on black is 5.2:1 (docs/design/device-feedback-1.0.md), over the 4.5:1 for text.
         try auditHelp(app, checksContrast: !isPad)
+        if isPad {
+            // The pictures file lists its topic on the home page, not the bundled file's groups.
+            assertThemeContrast(app, app.buttons["help.topic.pictures"].firstMatch, atLeast: 4.5, "a topic row in Night Mode")
+            assertThemeContrast(app, app.buttons["help.aToZ"].firstMatch, atLeast: 4.5, "the A to Z row in Night Mode")
+        }
         app.buttons["help.topic.pictures"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Pictures in Help"].appears(timeout: 5))
         settle()
@@ -422,11 +438,19 @@ extension NopeAppUITests {
         let app = launchHelp("a-z", extraArguments: Self.nightModeOn, title: "A to Z")
         settle()
         XCTAssertEqual(nonRedPixels(app, outside: .zero), 0, "the A to Z isn't all red")
+        // On iPad contrast is measured from the screenshot, as in `testHelpInNightModeIsAllRed`.
         try auditSettingAside(app, checksDynamicType: false, checksContrast: !isPad)
+        if isPad {
+            assertThemeContrast(app, app.collectionViews.firstMatch.buttons.firstMatch, atLeast: 4.5, "an A to Z entry in Night Mode")
+        }
         let topic = launchHelp("shoot-raw", extraArguments: Self.nightModeOn, title: "Shoot RAW")
         settle()
         XCTAssertEqual(nonRedPixelsBesideBack(topic), 0, "the topic isn't all red")
         try auditHelp(topic, checksContrast: !isPad)
+        if isPad {
+            assertThemeContrast(topic, helpElement(topic, "help.title"), atLeast: 4.5, "the topic's title in Night Mode")
+            assertThemeContrast(topic, helpElement(topic, "help.step.1"), atLeast: 4.5, "the topic's first step in Night Mode")
+        }
     }
 
     @MainActor

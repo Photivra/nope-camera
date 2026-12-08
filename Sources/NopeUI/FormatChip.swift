@@ -145,7 +145,7 @@ struct FormatChip: View {
         case .processedMarker:
             Text(
                 "Processed", tableName: "Honesty", bundle: .module,
-                comment: "Format status on the camera, with an amber triangle, before a photo on a lens that can't save RAW: the phone processes that lens's photos. The same word starts \"Processed: no RAW on this lens\"; use the same translation. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.")
+                comment: "Format status on the camera, with an amber triangle, before a photo on a lens that can't save RAW: the phone processes that lens's photos. The same word starts \"Processed: no RAW on this lens\"; use the same translation. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.")
         case .processedName:
             Text(verbatim: Self.names(of: Self.files(for: format, savedFormats: savedFormats)))
         }
@@ -186,7 +186,7 @@ struct FormatChip: View {
         let processed = String(
             localized: "Processed marker: spoken value", defaultValue: "Processed: no RAW on this lens", table: "Honesty",
             bundle: .module,
-            comment: "VoiceOver value of the Processed marker on the camera, read before the format, for example \"Processed: no RAW on this lens, HEIF\". RAW is a file format name. Not the title-case chip text \"Processed: No RAW on This Lens\", which has its own key. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.")
+            comment: "VoiceOver value of the Processed marker on the camera, read before the format, for example \"Processed: no RAW on this lens, HEIF\". RAW is a file format name. Not the title-case chip text \"Processed: No RAW on This Lens\", which has its own key. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.")
         return "\(processed), \(files)"
     }
 
@@ -397,7 +397,7 @@ struct FormatDetailsSheet: View {
                     localized: "Photo Format sheet: choices are for the other lenses",
                     defaultValue: "This lens saves one processed file. The formats you choose in Settings are for the other lenses.",
                     table: "Honesty", bundle: .module,
-                    comment: "Footer on the Photo Format sheet of a lens that can't save RAW: that lens always saves its one processed file, and the format choices apply to the lenses that save RAW. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release."))
+                    comment: "Footer on the Photo Format sheet of a lens that can't save RAW: that lens always saves its one processed file, and the format choices apply to the lenses that save RAW. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release."))
             }
             Section {
                 ExplainedToggle(

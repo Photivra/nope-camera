@@ -8,7 +8,9 @@ import SwiftUI
 /// (``excludedActivityTypes``): Copy, because the app has no clipboard action; Save Image, which
 /// would save a second copy to Photos; Assign to Contact; and Print. The sheet isn't red in Night
 /// Mode, like the system keyboard. When it closes, finished or canceled, ``ShareSheetAnchor/close``
-/// runs: the app doesn't know what the receiving app did (7.7).
+/// runs: the app doesn't know what the receiving app did (7.7). The share also ends, and the sheet
+/// goes, when the scene stops being active (``ShareButton``), so the privacy cover shows in the app
+/// switcher's snapshot instead of the sheet.
 ///
 /// Debug hook (docs/plans/1.1.0.md, 3.9): in a Debug build the sheet holds one hidden element,
 /// `share.sheet.record`, whose label lists the file names and the removed actions, so a UI test
