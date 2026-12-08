@@ -699,7 +699,7 @@ struct CameraReadyView: View {
         VStack(spacing: CameraLayout.columnShutterGap(columnHeight: size.height)) {
             VStack(spacing: NopeSpace.xs) {
                 if showsControls {
-                    SettingsButton(action: openSettings)
+                    SettingsButton(isNamedApart: isQuickMenuOpen, action: openSettings)
                         .excludedFromCleanViewSwipe(in: swipeEdges)
                     ScrollView {
                         VStack(spacing: NopeSpace.xs) {
@@ -865,6 +865,9 @@ struct CameraReadyView: View {
     /// the middle, Q on the trailing side, each side the same width so the shutter is centered
     /// and the two are the same distance from it.
     ///
+    /// VoiceOver reads Take Photo first, then the last photo and Q (the owner, 2026-12-07), as
+    /// the control column already does; only the reading order changes, not the layout.
+    ///
     /// - Parameter quickSize: Q's diameter.
     private func shutterRow(quickSize: CGFloat) -> some View {
         HStack(spacing: 0) {
@@ -874,6 +877,7 @@ struct CameraReadyView: View {
             }
             .frame(maxWidth: .infinity)
             shutter
+                .accessibilitySortPriority(1)
             ZStack {
                 Color.clear.frame(width: 1, height: 1)
                 if showsControls {
@@ -882,6 +886,8 @@ struct CameraReadyView: View {
             }
             .frame(maxWidth: .infinity)
         }
+        // The row is one container, so the shutter's priority orders it within the row only.
+        .accessibilityElement(children: .contain)
     }
 
     /// Q: opens and closes the quick menu.
@@ -1696,14 +1702,26 @@ struct StackedMiddle<Picture: View, Dial: View, Bands: View>: View {
 /// is ready. In the stacked and scrolling layouts Settings opens from Q instead. Its name,
 /// "Settings", is what VoiceOver reads and what Voice Control users say; the Large Content Viewer
 /// shows it at accessibility text sizes.
+///
+/// While Q's panel is open beside it (the column layout on iPad), Q's Settings row is also named
+/// "Settings", and Voice Control would number the two. The button then has the name "App
+/// Settings": it shows no text, so no visible word changes, and the row keeps the word it shows.
+/// ("Open Settings" is the name of the buttons that open the system Settings app.)
 struct SettingsButton: View {
+    /// Whether the button is named "App Settings", apart from Q's Settings row.
+    let isNamedApart: Bool
+
     /// Opens Settings.
     let action: () -> Void
 
     /// Creates the button.
     ///
-    /// - Parameter action: Opens Settings.
-    init(action: @escaping () -> Void) {
+    /// - Parameters:
+    ///   - isNamedApart: Whether Q's Settings row is shown beside it, so the button is named
+    ///     "App Settings".
+    ///   - action: Opens Settings.
+    init(isNamedApart: Bool = false, action: @escaping () -> Void) {
+        self.isNamedApart = isNamedApart
         self.action = action
     }
 
@@ -1719,6 +1737,10 @@ struct SettingsButton: View {
             .font(.title3)
         }
         .buttonStyle(NopeIconButtonStyle())
+        .accessibilityLabel(
+            isNamedApart
+                ? Text("App Settings", bundle: .module, comment: "VoiceOver and Voice Control name of the camera's gear button while the quick menu's Settings row is shown beside it, so the two have different names. The button opens the app's own settings screen, not the system Settings app.")
+                : Text("Settings", bundle: .module, comment: "Title of the settings screen, and the camera button that opens it."))
     }
 }
 

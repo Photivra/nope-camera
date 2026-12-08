@@ -97,6 +97,10 @@
       "comment" : "Link on page 2 of the how-to-use guide: closes the guide and opens the Honesty page in Settings, which explains what the app does and doesn't process.",
       "extractionState" : "manual"
     },
+    "App Settings" : {
+      "comment" : "VoiceOver and Voice Control name of the camera's gear button while the quick menu's Settings row is shown beside it, so the two have different names. The button opens the app's own settings screen, not the system Settings app.",
+      "extractionState" : "manual"
+    },
     "App Store" : {
       "comment" : "Section header on the About screen above the Rate or Review row. App Store is Apple's name; use its name in the language's iOS.",
       "extractionState" : "manual"

@@ -1088,6 +1088,8 @@ each test checks, with `performAccessibilityAudit()` in every state:
 | `-NopeSimulatedColorPick <role>:<#RRGGBB>` | Adds a row to the Appearance sheet that stores that color for `background` or `foreground` as the color picker would, which a UI test can't drive (issue #138; `AppearanceSheet.swift`; `AppearanceSheetUITests.swift`) |
 | `-NopeSimulatedReduceTransparency YES` | Draws every edge fade as with Reduce Transparency, which has no launch argument (`EdgeFade.swift`; `CameraSpacingUITests.swift`). It simulates the setting and turns nothing on or off |
 | `-NopeSimulatedLuminanceReduced` | The watch app only: draws the screen as with the wrist down in Always On (`isLuminanceReduced`), which a UI test can't cause (issue #171; `NopeWatchApp.swift`; `WatchStatusUITests.swift`) |
+| `-NopeButtonGallery` | Debug builds only: shows every custom button type in each of its states on the camera's black, in place of the camera, for review and the accessibility audits; `-NopeButtonGallery.night YES` draws it in Night Mode. Its words are fixed English samples (`NopeButtonGallery` in `NopeButtonStyles.swift`; `DisabledContrastUITests.swift`, `CleanViewContrastUITests.swift`) |
+| `-NopeLiveActivityGallery` | Debug builds only: shows each Live Activity state in its Lock Screen layout and its compact Dynamic Island parts, then each state that can go out of date again as the system draws it once stale, in the app's own window, since XCTest can't reach the Lock Screen or the Dynamic Island (issues #64 and #150); `-NopeLiveActivityGallery.night YES` draws it in Night Mode (`LiveActivityGallery.swift`; `SystemSurfacesUITests.swift`) |
 | `noRAW`, `signingFails`, `allow`, `firstSaveOnly` | The Last Photo viewer (`PhotoViewerUITests.swift`; docs/design/BUILD-SPEC.md, 3.14): a tap on Last Photo opens it on the newest photo with the status and caption facts in the photo's VoiceOver value; Close, Escape and a swipe down close it; swipes and the arrow keys page, oldest first; the three status variants; double tap and pinch zoom with the preview hint (the simulated read-back reports HEIF and JPEG at 4032 × 3024, larger than the 30 × 40 simulated preview); tap hides and shows the controls; Photo Details and Open in Photos; a photo from a running interval series gives New Photo; with `firstSaveOnly` (the first photo is saved, every later save fails) the Photo Not Saved chip, which closes the viewer to the banner; after the background the viewer is closed and shows "Preview Not Kept"; Space closes it and takes no photo; the largest text size, right to left, night mode (no pixel other than red or black), iPhone sideways, iPad in both orientations, and `-NopeSimulatedLockScreenCamera` (no Open in Photos and no previews, as in the Lock Screen camera, so each photo shows "No Preview" and never "has released this one") |
 | `blankPicture` | Every photo is blank: after the shutter, one automatic restart and retry, then "The camera isn't sending a picture.", the blank-picture capture message, shutter disabled |
 | `denied`, `noCamera` | The access-off screen with Open Settings, and the no-camera screen |
@@ -2764,8 +2766,9 @@ instead: four that stalled in that run on XCTest's idle waits while the Simulato
 did not answer, and the Help test that now also opens a topic at the largest text size. Twelve tests
 merged after the rebalance (the Astro card's end line, the Live Activity's missed photos and the
 Learn More links) carry twice their time in a local run of those tests alone, each added to the
-shard with the least time on each device. The 44 manual picture tests (`ManualShotsUITests`) carry
-the estimates of their group, each added the same way. CI runs it in six iPhone shards and five
+shard with the least time on each device. The manual picture tests (`ManualShotsUITests`, 7 since
+the 37 pictures no topic used were removed in 1.1.0) carry the estimates of their group, each added
+the same way. CI runs it in six iPhone shards and five
 iPad shards, each its own job:
 
 | Job | Tests (listed times) | With about 7 minutes of setup | Limit |

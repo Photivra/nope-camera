@@ -31496,6 +31496,11 @@ is ready. In the stacked and scrolling layouts Settings opens from Q instead. It
 "Settings", is what VoiceOver reads and what Voice Control users say; the Large Content Viewer
 shows it at accessibility text sizes.
 
+While Q's panel is open beside it (the column layout on iPad), Q's Settings row is also named
+"Settings", and Voice Control would number the two. The button then has the name "App
+Settings": it shows no text, so no visible word changes, and the row keeps the word it shows.
+("Open Settings" is the name of the buttons that open the system Settings app.)
+
 ## `SettingsButton/action`
 
 internal, declared in `Sources/NopeUI/CameraReadyView.swift`
@@ -31516,17 +31521,30 @@ internal, declared in `Sources/NopeUI/CameraReadyView.swift`
 
 The button.
 
-## `SettingsButton/init(action:)`
+## `SettingsButton/init(isNamedApart:action:)`
 
 internal, declared in `Sources/NopeUI/CameraReadyView.swift`
 
 ```swift
-@MainActor init(action: @escaping () -> Void)
+@MainActor init(isNamedApart: Bool = false, action: @escaping () -> Void)
 ```
 
 Creates the button.
 
-- Parameter action: Opens Settings.
+- Parameters:
+  - isNamedApart: Whether Q's Settings row is shown beside it, so the button is named
+    "App Settings".
+  - action: Opens Settings.
+
+## `SettingsButton/isNamedApart`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor let isNamedApart: Bool
+```
+
+Whether the button is named "App Settings", apart from Q's Settings row.
 
 ## `SettingsCard`
 
@@ -34966,8 +34984,8 @@ The sheet is the system's. The actions removed from it are decision 38 of docs/p
 would save a second copy to Photos; Assign to Contact; and Print. The sheet isn't red in Night
 Mode, like the system keyboard. When it closes, finished or canceled, ``ShareSheetAnchor/close``
 runs: the app doesn't know what the receiving app did (7.7). The share also ends, and the sheet
-goes, when the scene stops being active (``ShareButton``), so the privacy cover shows in the app
-switcher's snapshot instead of the sheet.
+goes, when the app goes to the background (``ShareButton``), so the privacy cover shows in the
+app switcher's snapshot instead of the sheet; a brief inactive state leaves it open.
 
 Debug hook (docs/plans/1.1.0.md, 3.9): in a Debug build the sheet holds one hidden element,
 `share.sheet.record`, whose label lists the file names and the removed actions, so a UI test

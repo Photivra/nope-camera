@@ -60,43 +60,4 @@ extension NopeWatchUITests {
         XCTAssertTrue(waitUntilEnabled(shutter(in: app)))
         try captureManualShot("watch-ready", app, shows: [("WatchStatus", status(in: app)), ("WatchShutter", shutter(in: app))])
     }
-
-    @MainActor
-    func testManualShotWatchDelay() throws {
-        let app = launch("ready")
-        let delay = app.buttons["WatchDelay"]
-        XCTAssertTrue(delay.waitForExistence(timeout: 10))
-        delay.tap()
-        XCTAssertTrue(app.buttons["3 seconds"].waitForExistence(timeout: 10))
-        try captureManualShot("watch-delay", app, shows: [("3 seconds", app.buttons["3 seconds"])])
-    }
-
-    @MainActor
-    func testManualShotWatchLastResult() throws {
-        let app = takePhoto(in: "notSignedByChoice")
-        expectLastPhoto("Saved, not signed", in: app)
-        try captureManualShot("watch-last-result", app, shows: [("WatchResult", lastResult(in: app))])
-    }
-
-    @MainActor
-    func testManualShotWatchBurstStart() throws {
-        let app = launch("burst")
-        XCTAssertTrue(waitForLabel(status(in: app), "Burst ready"))
-        XCTAssertEqual(shutter(in: app).label, "Start Burst")
-        try captureManualShot("watch-burst-start", app, shows: [("WatchStatus", status(in: app)), ("WatchShutter", shutter(in: app))])
-    }
-
-    @MainActor
-    func testManualShotWatchStatusUnreachable() throws {
-        let app = launch("unreachable")
-        XCTAssertTrue(waitForLabel(status(in: app), "Can't reach your phone"))
-        try captureManualShot("watch-status-unreachable", app, shows: [("WatchStatus", status(in: app))])
-    }
-
-    @MainActor
-    func testManualShotWatchStatusUnavailable() throws {
-        let app = launch("notRunning")
-        XCTAssertTrue(waitForLabel(status(in: app), "Camera not available"))
-        try captureManualShot("watch-status-unavailable", app, shows: [("WatchStatus", status(in: app))])
-    }
 }

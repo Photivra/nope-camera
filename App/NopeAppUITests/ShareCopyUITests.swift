@@ -463,20 +463,40 @@ extension NopeAppUITests {
         waitForTheShareToClose(app)
     }
 
-    /// The system's share sheet is drawn above the privacy cover, so the share ends when the
-    /// scene stops being active: the sheet goes and the cover shows (owner decision on the 1.1.0
-    /// review). The scene state is simulated, as in `testPrivacyCoverHidesTheShareStep`.
+    /// The system's share sheet is drawn above the privacy cover, so the share ends when the app
+    /// goes to the background: the sheet goes, and it doesn't come back on the return (owner
+    /// decision, 2026-12-07, "Background only").
     @MainActor
-    func testTheShareSheetClosesWhenTheSceneIsNotActive() throws {
+    func testTheShareSheetClosesWhenTheAppGoesToTheBackground() throws {
+        let app = launch("manual", extraArguments: Self.shareNothingKept)
+        takeAPhotoAndOpenTheViewer(app)
+        tapShare(app)
+        let record = shareSheetRecord(app)
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.wait(for: .runningBackgroundSuspended, timeout: 5))
+        app.activate()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+        settle()
+        XCTAssertFalse(record.exists, "the share ended in the background; the sheet doesn't come back")
+    }
+
+    /// A brief inactive state, such as Control Center, a system alert or a share extension's own
+    /// prompt, doesn't end the share: the sheet stays while the privacy cover is drawn and after
+    /// it goes (owner decision, 2026-12-07, "Background only"). The scene state is simulated, as
+    /// in `testPrivacyCoverHidesTheShareStep`.
+    @MainActor
+    func testABriefInactiveSceneDoesNotEndTheShare() throws {
         let app = launch("manual", extraArguments: Self.shareNothingKept + ["-NopeSimulatedSceneInactive"])
         takeAPhotoAndOpenTheViewer(app)
         tapShare(app)
         let record = shareSheetRecord(app)
         notify_post("com.photivra.nope.debug.simulatedSceneInactive")
-        XCTAssertTrue(waitUntil(timeout: .seconds(10)) { !record.exists }, "the share sheet stayed over the cover")
+        settle()
+        XCTAssertTrue(record.exists, "the share sheet stays while the scene is inactive")
         notify_post("com.photivra.nope.debug.simulatedSceneActive")
-        XCTAssertTrue(app.buttons["viewer.share"].appears(timeout: 10), "back in the viewer")
-        XCTAssertFalse(record.exists, "the share ended; the sheet doesn't come back")
+        settle()
+        XCTAssertTrue(record.exists, "the share sheet is still there once the scene is active again")
+        closeShareSheet(app)
     }
 
     // MARK: - Unavailable, and the Lock Screen camera

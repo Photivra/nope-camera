@@ -130,10 +130,17 @@ struct CameraModelFocusBracketTests {
         lenses: [Lens] = [ManualFixtures.wide, ManualFixtures.bare], frames: Int = 3,
         reader: FakeStatusReader = FakeStatusReader(bytes: nil), saver: PhotoSaver? = CameraModelTests.saver(),
         previewSource: (any CameraPreviewSource)? = nil, sleep: @escaping @Sendable (Double) async throws -> Void = { _ in },
-        turnOn: Bool = true
+        turnOn: Bool = true, clock: ManualClock? = nil
     ) async -> (CameraModel, FocusBackend) {
         let backend = FocusBackend(ScriptedManualBackend(lenses: lenses, previewSource: previewSource))
-        let model = CameraModel(backend: backend, saver: saver, sleep: sleep, deviceStatusReader: reader)
+        // With `clock`, the model's time moves only by its own sleeps (`ShortcutLimitTests`).
+        let model =
+            if let clock {
+                CameraModel(
+                    backend: backend, saver: saver, sleep: { clock.sleep($0) }, now: { clock.now() }, deviceStatusReader: reader)
+            } else {
+                CameraModel(backend: backend, saver: saver, sleep: sleep, deviceStatusReader: reader)
+            }
         model.pauseAfterErrorSleep = {}
         await model.send(.start)
         await model.send(.bracket(.setFocus(FocusBracketSettings(nearest: 0.2, farthest: 0.6, frameCount: frames))))
