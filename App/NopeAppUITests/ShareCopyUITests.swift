@@ -480,6 +480,31 @@ extension NopeAppUITests {
         XCTAssertFalse(record.exists, "the share ended in the background; the sheet doesn't come back")
     }
 
+    /// A share at the choice, before the system's sheet is up, also ends when the app goes to
+    /// the background, so its files aren't kept in memory (issue #236; AGENTS.md, "Photos never
+    /// linger"): on the return there is no share step and nothing was shared. The viewer itself
+    /// also closes when the app leaves the foreground (decision V7), which ends any share as it
+    /// disappears; this test holds the end-to-end result either way, and `ShareCopyTests` holds
+    /// the rule for each step.
+    @MainActor
+    func testAShareAtTheChoiceEndsWhenTheAppGoesToTheBackground() throws {
+        let app = launch("manual", extraArguments: Self.shareNothingKept + Self.whenSharing("askEachTime"))
+        takeAPhotoAndOpenTheViewer(app)
+        tapShare(app)
+        let asSaved = shareElement(app, "share.step.asSaved")
+        XCTAssertTrue(asSaved.appears(timeout: 5), "the share step wasn't shown")
+        asSaved.tap()
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { asSaved.isSelected })
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.wait(for: .runningBackgroundSuspended, timeout: 5))
+        app.activate()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+        settle()
+        XCTAssertFalse(app.navigationBars["Share a Copy"].exists, "the share ended in the background; the step doesn't come back")
+        XCTAssertFalse(shareElement(app, "share.step.asSaved").exists)
+        XCTAssertFalse(shareElement(app, "share.sheet.record").exists, "nothing was shared")
+    }
+
     /// A brief inactive state, such as Control Center, a system alert or a share extension's own
     /// prompt, doesn't end the share: the sheet stays while the privacy cover is drawn and after
     /// it goes (owner decision, 2026-12-07, "Background only"). The scene state is simulated, as

@@ -499,11 +499,18 @@ extension CameraModel {
                 }
             }
         }
-        // A request still in flight is finished, and its photo saved.
-        if let next, case .success(let photo) = await next.task.value {
-            taken += 1
-            tracker.recordTaken()
-            run.save(photo, captureDuration: now() - next.start, takenAt: next.takenAt, model: self)
+        // A request still in flight is finished, and its photo saved. When it fails, the run
+        // reports the failure as it reports a failed frame before it, keeping the first one: a
+        // photo that was asked for and not taken is never passed over in silence (issue #236).
+        if let next {
+            switch await next.task.value {
+            case .success(let photo):
+                taken += 1
+                tracker.recordTaken()
+                run.save(photo, captureDuration: now() - next.start, takenAt: next.takenAt, model: self)
+            case .failure(let error):
+                run.failure = run.failure ?? error
+            }
         }
         if !run.waiting.isEmpty {
             // No more photos are taken; a new burst waits until the last one is saved.

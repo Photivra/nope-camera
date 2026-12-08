@@ -147,8 +147,13 @@ extension CameraModel {
 
     /// Whether the next interval photo has to wait: the series should pause, a photo is being
     /// taken or saved, or the compare view is open.
+    ///
+    /// "Being saved" includes the photos waiting in the save queue (``isTakingPhoto``), not only
+    /// ``captureStatus``: a volume button or the Camera Control can start the series while
+    /// earlier shutter photos still save, and ``canCapture`` refuses a photo until the queue is
+    /// empty, so a series that didn't wait for it ended at once with no photo (issue #236).
     private var intervalPhotoMustWait: Bool {
-        seriesShouldPause || captureStatus == .capturing || captureStatus == .saving || comparison.isPresented
+        seriesShouldPause || isTakingPhoto || comparison.isPresented
     }
 
     /// Waits until the next interval photo can be taken, with the series marked as paused while
