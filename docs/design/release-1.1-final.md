@@ -1,10 +1,10 @@
 # Designs for 1.1.0, final build
 
-**Updated 2026-12-08: this is now part of release 1.1.0.** The owner moved every open 1.2.0 issue into 1.1.0 (issue 252); there is no separate 1.2.0 release. This file was `release-1.2.md` and its figures `release-1.2/`; they are renamed `release-1.1-final.md` and `release-1.1-final/` because `release-1.1.md` and `release-1.1/` already name the designs of the first part of 1.1.0 (branch `plan-1.1.0`). Sections 1 to 14 are as written on 2026-12-07 and still say "1.2.0" in places: read it as "the final build of 1.1.0". **Sections 15 to 28 were added on 2026-12-08** for the issues filed after the plan (issue 253): 234, 237 to 239, 241 to 245 and 247 to 250. They were written against `int-1.1.0` at `05b38c4a`. Their decisions, 121 to 145, are open (plan, 9.6); each section shows option (a). Issue 240 was closed as merged into issue 220 and is covered by section 4.
+**Updated 2026-12-08: this is now part of release 1.1.0.** The owner moved every open 1.2.0 issue into 1.1.0 (issue 252); there is no separate 1.2.0 release. This file was `release-1.2.md` and its figures `release-1.2/`; they are renamed `release-1.1-final.md` and `release-1.1-final/` because `release-1.1.md` and `release-1.1/` already name the designs of the first part of 1.1.0 (branch `plan-1.1.0`). Sections 1 to 14 are as written on 2026-12-07 and still say "1.2.0" in places: read it as "the final build of 1.1.0". **Sections 15 to 28 were added on 2026-12-08** for the issues filed after the plan (issue 253): 234, 237 to 239, 241 to 245 and 247 to 250. They were written against `int-1.1.0` at `05b38c4a`. **Their decisions, 121 to 145, were answered by the owner on 2026-12-08** (plan, 9.6): (a) for each, except 136, where the owner decided that issues 245 and 248 are built and ship in 1.1.0. The sections show option (a), so they stand as drawn. **The owner approved every screen design and figure as drafted the same day.** Issue 240 was closed as merged into issue 220 and is covered by section 4.
 
-**Two sections change Quick Controls (Q): 22 and 23.** A change to Q needs the owner's sign-off before it is built. They are marked, planned last and built on their own, so that nothing else waits for them. Every other section leaves Q's tiles and behavior as they are.
+**Two sections change Quick Controls (Q): 22 and 23.** The owner decided on 2026-12-08 that both are built and ship in 1.1.0 (decision 136). Every other section leaves Q's tiles and behavior as they are.
 
-**Corrections to earlier sections, from the review of 2026-12-08** (plan, section 13): in section 2B the tile and the sheet are named "Manual Tools", not "Pro Tools" (section 16); in section 2C `NopeSize.quietOutline` is not removed, because the Light Meter's outline uses it, and it is renamed `NopeSize.guideOutline`; in sections 5A and 5B "1.1" as an earlier version means the 1.1.0 test builds, since 1.1.0 was not released, and decision 143 asks again what an update from 1.0 gets; where a section says the "?" or Done of a sheet is unchanged, section 19 now applies.
+**Corrections to earlier sections, from the review of 2026-12-08** (plan, section 13): in section 2B the tile and the sheet are named "Manual Tools", not "Pro Tools" (section 16); in section 2C `NopeSize.quietOutline` is not removed, because the Light Meter's outline uses it, and it is renamed `NopeSize.guideOutline`; in sections 5A and 5B "1.1" as an earlier version means the 1.1.0 test builds, since 1.1.0 was not released, and decision 143 (a) replaces decision 120: Shutter Sound is on for everyone on first launch, and a stored choice is kept (the note at the start of section 5B); where a section says the "?" or Done of a sheet is unchanged, section 19 now applies.
 
 Status: proposed 2026-12-07 for release 1.2.0. Not built, and not in the screen counts of [README.md](README.md). **The owner answered decisions 90 to 103 on 2026-12-07** ([docs/plans/1.1.0-final.md](../plans/1.1.0-final.md), section 9), and this document is in step with the answers: issue 202 moved to milestone 1.3.0 (section 11), issue 208 moved to the backlog (section 13, kept for a later plan), and issue 207 is built without a research gate (section 12). Seven choices by the design lead that a person would see were put to the owner as decisions 104 to 110 and answered (a) the same day (plan, 9.1); this document shows those options. All wording is a draft until the Honesty review. The figures are HTML and SVG files in [release-1.1-final/](release-1.1-final/); they are sketches of layout, states and wording at true point sizes, not pixel-exact screens. The full screen set (`screens/`) is redrawn when each design is accepted and built.
 
@@ -19,7 +19,7 @@ How this was made, and its limits:
 Rules every section follows:
 
 - **Shared parts, and a few forms chosen by need.** A form is chosen by what the person needs at that moment, not to make every case look alike. Where two cases have the same need they use the same form; where the needs differ, the forms differ and share their parts (type styles, marks, spacing, button styles, reading order).
-- **Quick Controls (Q) is not changed, except by sections 22 and 23,** which wait for the owner's sign-off. No other section adds, removes, reorders or edits a tile, and nothing else new opens from Q.
+- **Quick Controls (Q) is not changed, except by sections 22 and 23,** which the owner decided to include in 1.1.0 (decision 136). No other section adds, removes, reorders or edits a tile, and nothing else new opens from Q.
 - **No setting copies an iOS setting.**
 - **Night Mode** stays red on black for everything the app draws. A section says so where a new part needs more than the camera's night filter.
 - **Accessibility is part of each design:** contrast (4.5:1 text, 3:1 marks and controls, 3:1 disabled), no clipped or truncated text at any Dynamic Type size, 44-point targets, VoiceOver labels and order, Reduce Motion, Differentiate Without Color, right-to-left layout. Each section lists only what is particular to it.
@@ -53,8 +53,8 @@ Rules every section follows:
 | 19 | 242 | The Help "?" button, and one top bar for sheets (added 2026-12-08) | [help-button.html](release-1.1-final/help-button.html) |
 | 20 | 243 | Light Meter: tap the picture to place the spot (added 2026-12-08) | [light-meter.html](release-1.1-final/light-meter.html) |
 | 21 | 244 | Light Meter: no For Another Camera heading (added 2026-12-08) | [light-meter.html](release-1.1-final/light-meter.html) |
-| 22 | 245 | Q: a Light Meter tile. **Needs the owner's sign-off for Q** (added 2026-12-08) | [quick-menu.html](release-1.1-final/quick-menu.html) |
-| 23 | 248 | Q: more space above Hide Controls and Settings. **Needs the owner's sign-off for Q** (added 2026-12-08) | [quick-menu.html](release-1.1-final/quick-menu.html) |
+| 22 | 245 | Q: a Light Meter tile (added 2026-12-08; in 1.1.0 by decision 136) | [quick-menu.html](release-1.1-final/quick-menu.html) |
+| 23 | 248 | Q: more space above Hide Controls and Settings (added 2026-12-08; in 1.1.0 by decision 136) | [quick-menu.html](release-1.1-final/quick-menu.html) |
 | 24 | 247 | Manual Controls start with every control on Auto (added 2026-12-08) | none (no new screen) |
 | 25 | 250 | Backgrounds over the live picture (added 2026-12-08) | [overlay-backgrounds.html](release-1.1-final/overlay-backgrounds.html) |
 | 26 | 249 | One command to build and view the site (added 2026-12-08) | none (a command-line tool) |
@@ -330,6 +330,14 @@ Added 2026-12-07, when the owner put issue 232 in the milestone. The wording is 
 **Out of scope.** Detecting Silent Mode, showing its state in the app, and any sound of the app's own.
 
 ## 5B. Shutter Sound: on by default for new installs (issue 233)
+
+**Changed 2026-12-08 by decision 143 (a), which replaces decision 120. Where this section differs from this note, the note holds.** 1.1.0 was never released, so no one has a version in which Shutter Sound was off by default. Shutter Sound is therefore **on for everyone on the first launch of 1.1.0**, a new install or an update from 1.0, and a stored choice is kept. In 1.0 iOS played the sound, so nothing a person hears changes with the update.
+
+- **Updates:** on, unless the person has stored a choice. Nothing tells an update from a new install, and nothing is settled or written at launch: a missing value reads as on.
+- **States:** a fresh install (on); an update from 1.0 (on); a store with off stored (off) or on stored (on); after Factory Defaults (on); where iOS always plays the sound (no row).
+- **The manual's topic** says "It is on unless you turn it off.", with no sentence about updates. What's New says the same.
+- **Test builds of 1.1.0** that never stored a choice go from off to on.
+- "Need", below, spoke of a person who "already uses the app, and has it silent": no released version could be set silent, so that case is only a stored Off, which is kept.
 
 Added 2026-12-07, when the owner put issue 233 in the milestone (decided the same day). Decisions 119 and 120 were answered (a) by the owner the same day (plan, 9.5).
 
@@ -728,7 +736,7 @@ Drafts for the Honesty review. "H" marks strings for `Honesty.xcstrings`. Durati
 
 ## 15. Quick Start, and a last slide that opens Help (issue 237)
 
-Added 2026-12-08. Decisions 121 to 123 are open; this section shows option (a) of each. Figure: [quick-start.html](release-1.1-final/quick-start.html).
+Added 2026-12-08. Decisions 121 to 123 were answered (a) by the owner on 2026-12-08; this section shows those options. Figure: [quick-start.html](release-1.1-final/quick-start.html).
 
 **Need.** The guide is a short tour, and its name should say so. A person who finishes it should see one clear way to the full Help.
 
@@ -758,7 +766,7 @@ Added 2026-12-08. Decisions 121 to 123 are open; this section shows option (a) o
 
 ## 16. Pro Tools becomes Manual Tools (issue 238)
 
-Added 2026-12-08. Decision 124 is open; this section shows option (a). Figure: [help-button.html](release-1.1-final/help-button.html) shows the sheet with its new title.
+Added 2026-12-08. Decision 124 was answered (a) by the owner on 2026-12-08; this section shows that option. Figure: [help-button.html](release-1.1-final/help-button.html) shows the sheet with its new title.
 
 **Design.**
 
@@ -773,7 +781,7 @@ Added 2026-12-08. Decision 124 is open; this section shows option (a). Figure: [
 
 ## 17. Lens row and shooting modes: slide to select (issue 239)
 
-Added 2026-12-08. Decisions 125 and 126 are open; this section shows option (a) of each. Figure: [row-drag.html](release-1.1-final/row-drag.html).
+Added 2026-12-08. Decisions 125 and 126 were answered (a) by the owner on 2026-12-08; this section shows those options. Figure: [row-drag.html](release-1.1-final/row-drag.html).
 
 **Need.** Changing lens or mode with the thumb already on the row, without lifting and aiming again. Tapping stays exactly as it is.
 
@@ -800,7 +808,7 @@ Added 2026-12-08. Decisions 125 and 126 are open; this section shows option (a) 
 
 ## 18. Quality menus: highest first (issue 241)
 
-Added 2026-12-08. Decision 127 is open; this section shows option (a). Figure: [quality-menus.html](release-1.1-final/quality-menus.html).
+Added 2026-12-08. Decision 127 was answered (a) by the owner on 2026-12-08; this section shows that option. Figure: [quality-menus.html](release-1.1-final/quality-menus.html).
 
 **The inventory**, from the code at `05b38c4a`. Every menu, picker or quick control that offers levels of quality or size:
 
@@ -828,7 +836,7 @@ No quick control in Q, the camera or Manual Tools offers a level of quality or s
 
 ## 19. The Help "?" button, and one top bar for sheets (issue 242)
 
-Added 2026-12-08. Decisions 128 and 129 are open; this section shows option (a) of each. Figure: [help-button.html](release-1.1-final/help-button.html).
+Added 2026-12-08. Decisions 128 and 129 were answered (a) by the owner on 2026-12-08; this section shows those options. Figure: [help-button.html](release-1.1-final/help-button.html).
 
 **What exists** (`HelpLink.swift`). The "?" is a system bar item (`HelpToolbarItem`, `.primaryAction`) holding `HelpButton`, the symbol `questionmark.circle` in the tint (the night ink in Night Mode, where the glass behind it is left out). It is on every Settings page with a topic and on nine sheets and pages. Done is in the top bar as the system check mark (`DoneButton`) on Format Details, Photo Details, Presets, Appearance, Compare, Help and Settings, and is a row at the foot of the list on Pro Tools, Bracket, and Interval and Astro, with the comment that the accessibility audit can't measure a glass bar button's contrast. Light Meter is a pushed page: back and "?".
 
@@ -851,7 +859,7 @@ Added 2026-12-08. Decisions 128 and 129 are open; this section shows option (a) 
 
 ## 20. Light Meter: tap the picture to place the spot (issue 243)
 
-Added 2026-12-08. Decisions 130 to 132 are open; this section shows option (a) of each. Figure: [light-meter.html](release-1.1-final/light-meter.html).
+Added 2026-12-08. Decisions 130 to 132 were answered (a) by the owner on 2026-12-08; this section shows those options. Figure: [light-meter.html](release-1.1-final/light-meter.html).
 
 **What exists.** The metering choices are Center, Spot and Whole Frame (`MeteringMode`). Spot asks the camera for the smallest exposure region the lens allows, centered (`MeteringRegion.region(for:minimumWidth:minimumHeight:)`). A tap on the camera's picture already sets a point that autofocus and auto exposure follow (`DeviceControls.PointOfInterest`, with separate `focuses` and `exposes`); where auto exposure follows it, it replaces the metering region, with the default-size region, and it is cleared when the scene changes unless locked. The Light Meter's picture (`LightMeterSheet.picture`) outlines the metered area (`MeteredAreaOutline`), takes no taps and is hidden from VoiceOver.
 
@@ -896,9 +904,9 @@ Added 2026-12-08. No decision. Figure: [light-meter.html](release-1.1-final/ligh
 
 **Tests and pictures.** `LightMeterUITests` finds the group by its rows' identifiers (`lightMeterISO`, `lightMeterCalculate`, `lightMeterResult`), not by the heading; the page's picture is retaken.
 
-## 22. Q: a Light Meter tile (issue 245) · needs the owner's sign-off before build
+## 22. Q: a Light Meter tile (issue 245)
 
-Added 2026-12-08. **This changes Quick Controls (Q). A change to Q needs the owner's sign-off before it is built; nothing in this section is built until then, and the rest of the release does not wait for it** (plan, 5.6). Decisions 133 and 134 are open; this section shows option (a) of each. Figure: [quick-menu.html](release-1.1-final/quick-menu.html).
+Added 2026-12-08. **This changes Quick Controls (Q). The owner decided on 2026-12-08 that it is built and ships in 1.1.0** (decision 136; plan, 5.6). Decisions 133 and 134 were answered (a) the same day; this section shows those options. Figure: [quick-menu.html](release-1.1-final/quick-menu.html).
 
 **What exists.** Q's tiles are a fixed list (`QuickControls.builders`), each shown only where it applies; Appearance is last. The Light Meter opens only from the Light Meter row of Manual Tools, which opens from the Manual readout row, so it can't be reached while Manual Controls are off. The camera's reading is kept only while Manual Controls are on (`ManualControlsModel.reading`).
 
@@ -919,9 +927,9 @@ Added 2026-12-08. **This changes Quick Controls (Q). A change to Q needs the own
 
 **Out of scope.** Any other change to Q; editing, reordering or pinning tiles.
 
-## 23. Q: more space above Hide Controls and Settings (issue 248) · needs the owner's sign-off before build
+## 23. Q: more space above Hide Controls and Settings (issue 248)
 
-Added 2026-12-08. **This changes Quick Controls (Q) and waits for the owner's sign-off, with section 22.** Decision 135 is open; this section shows option (a). Figure: [quick-menu.html](release-1.1-final/quick-menu.html).
+Added 2026-12-08. **This changes Quick Controls (Q) and ships in 1.1.0 with section 22, by the owner's decision of 2026-12-08** (decision 136). Decision 135 was answered (a) the same day; this section shows that option. Figure: [quick-menu.html](release-1.1-final/quick-menu.html).
 
 **What exists.** `QuickPanel.content` stacks the tiles and the foot with `NopeSpace.xs` (8 points), the same gap the tiles have between them.
 
@@ -938,7 +946,7 @@ Added 2026-12-08. **This changes Quick Controls (Q) and waits for the owner's si
 
 ## 24. Manual Controls start with every control on Auto (issue 247)
 
-Added 2026-12-08. Decision 137 is open; this section shows option (a).
+Added 2026-12-08. Decision 137 was answered (a) by the owner on 2026-12-08; this section shows that option.
 
 **What exists** (`ManualControlsModel.setEnabled`, `ManualSettings`). Turning Manual Controls off sets every manual value back to automatic. So turning them on already starts with ISO, shutter, aperture, focus and white balance on Auto, Metering at Center and both locks off, and Exposure Mode reads P (Program): the mode is worked out from whether ISO and shutter are set. Manual values are not stored between launches, and presets do not hold them. **One value is carried in:** exposure compensation set in full auto with Q's Exposure tile is written to the same field, so Manual Controls can open with Exposure at, say, +1.0.
 
@@ -957,7 +965,7 @@ Added 2026-12-08. Decision 137 is open; this section shows option (a).
 
 ## 25. Backgrounds over the live picture (issue 250)
 
-Added 2026-12-08. Decisions 138 to 140 are open; this section shows option (a) of each. Figure: [overlay-backgrounds.html](release-1.1-final/overlay-backgrounds.html).
+Added 2026-12-08. Decisions 138 to 140 were answered (a) by the owner on 2026-12-08; this section shows those options. Figure: [overlay-backgrounds.html](release-1.1-final/overlay-backgrounds.html).
 
 **What exists.** One token already draws nearly every background over the picture: `NopeMaterial.backing`, the system's ultra-thin material under `NopeColor.panel` (black with Standard) at 90% (`backingDimming`), solid with Reduce Transparency or Increase Contrast. `tokens.md` says 86%; the code's comment says a 75% backing failed the iPad accessibility audit in 0.3.0 and 90% passed. So the backgrounds are a little transparent today: a tenth of the picture shows through. Three other materials exist: `solid` (the failure banner and pause messages), `tile` (a 30% gray over the backing) and `rowOverlay` (the background at 72%, or 95% in a theme other than Standard, where the lens row and mode row overlay the picture on the smallest iPhones).
 
@@ -985,7 +993,7 @@ Added 2026-12-08. Decisions 138 to 140 are open; this section shows option (a) o
 **Design.**
 
 - **One token.** `backingDimming` is the one number; every row marked "the shared token" reads it. No view sets an opacity of its own. `rowOverlayOpacity` becomes the same number where a row is over the picture.
-- **How transparent** (decision 138). The value is chosen by measurement, not by eye. A calculation from the token's definition (the figure's table; pure white behind, the material's own effect left out) says that with today's text colors there is almost no room: disabled text on the backing falls under 3:1 at about 87% black. The design therefore proposes **80%, with two text colors changed where they are drawn over the picture**: disabled text takes the lighter gray that Increase Contrast already uses (`#878787`; calculated 3.5:1 over white at 80%), and secondary text on a tile takes the tile name's gray (`stripIdle`, `#D4D4D4`; calculated 5.6:1). If the measurements do not hold at 80%, the value is raised in steps of 2 until every pairing passes; the result may be that today's 90% stays.
+- **How transparent** (decision 138 (a), decided). The value is chosen by measurement, not by eye. A calculation from the token's definition (the figure's table; pure white behind, the material's own effect left out) says that with today's text colors there is almost no room: disabled text on the backing falls under 3:1 at about 87% black. The design therefore proposes **80%, with two text colors changed where they are drawn over the picture**: disabled text takes the lighter gray that Increase Contrast already uses (`#878787`; calculated 3.5:1 over white at 80%), and secondary text on a tile takes the tile name's gray (`stripIdle`, `#D4D4D4`; calculated 5.6:1). If the measurements do not hold at 80%, the value is raised in steps of 2 until every pairing passes, as the decision says; the result may be that today's 90% stays.
 - **The measurement.** Two test scenes from the simulated camera, a uniform bright white and a uniform near-black; for each overlay, the screen is read and the contrast of each kind of text and symbol against the pixels behind it is worked out through the transparency: 4.5:1 for text, 3:1 for large text, symbols and disabled text. Light themes are measured too: with a light panel the worst case is the dark scene.
 - **A theme that can't hold the value** keeps a higher one: the token is per theme, as `rowOverlayOpacity` already is. Custom colors use Standard's value and are not checked, as elsewhere.
 - **Reduce Transparency or Increase Contrast:** solid, as today.
@@ -1001,7 +1009,7 @@ Added 2026-12-08. Decisions 138 to 140 are open; this section shows option (a) o
 
 ## 26. One command to build and view the site (issue 249)
 
-Added 2026-12-08. No decision. No figure: a command-line tool.
+Added 2026-12-08. No decision. No figure: a command-line tool. **The owner said on 2026-12-08 that the preview needs no banner on the page; none is added.**
 
 **Design.** `scripts/preview-site.sh`, run from the repository's root on the maintainer's Mac:
 
@@ -1011,15 +1019,13 @@ Added 2026-12-08. No decision. No figure: a command-line tool.
 - rebuilds when Return is pressed in the terminal, and says so; Ctrl-C stops the server and leaves no process behind;
 - `--release` builds as a publishing run does (no `--preview`), so draft markers stop it exactly as they would stop a tag's build; `--no-open`; `--port N`.
 
-**What shows it is not the live site.** The default build carries the mark that `--preview` already writes ("Not for publishing"), and the script adds a line at the top of each page, "Local preview. Not the live site.", through a build option that only this script passes. With `--release` the pages are byte for byte what a tag would publish, so they carry no mark; the terminal says so in its first line, and the address is `127.0.0.1`.
+**What shows it is not the live site.** Nothing is added to the pages (the owner, 2026-12-08), so what is seen is what the build writes. The terminal's first line says that this is a local preview and which kind (`--preview`, which already writes its "Not for publishing" mark into the output folder, or `--release`), and the address is `127.0.0.1`. No reason was found that a banner must be there: the script can't publish, and a banner would make the `--release` pages differ from what a tag publishes.
 
 **It never publishes.** The script has no deploy step, calls no `gh` or `git` command that writes, and its server binds to the loopback address only. It is a tool on the maintainer's Mac and is no part of the app, which still makes no network call.
 
-**Accessibility of the banner:** plain text in the page's own colors at 4.5:1 or more, in the page's reading order first.
-
 **Documents.** `docs/RELEASING.md`, "The website": a "Look at the site before publishing" step; one line in `README.md`.
 
-**Tests** (`scripts/test-check-site.sh`): the script builds; the server answers on `127.0.0.1` and not on the machine's other addresses; the home page and one Help topic load with status 200; the default build has the banner and the `--release` build has none; Ctrl-C (a signal in the test) leaves no listener on the port.
+**Tests** (`scripts/test-check-site.sh`): the script builds; the server answers on `127.0.0.1` and not on the machine's other addresses; the home page and one Help topic load with status 200; the served pages are byte for byte the files of the build; Ctrl-C (a signal in the test) leaves no listener on the port.
 
 ## 27. Tap targets of 44 points (issue 234)
 
@@ -1054,7 +1060,7 @@ Drafts for the Honesty review, numbered from 500. String 499 is unused.
 | 508 | Light Meter, under the picture, in Spot | Tap the picture to move the spot. | Shown only while Metering is Spot. "The spot" is the small square the camera meters. | |
 | 509 | Light Meter, VoiceOver | Metering Spot | Name of the Light Meter's picture as an adjustable element, in Spot. | |
 | 510 | Light Meter, VoiceOver values | Top left · Top · Top right · Left · Center · Right · Bottom left · Bottom · Bottom right | Nine strings: where the metering spot is in the picture. Positions in the picture, not reading directions; do not mirror them for right-to-left languages. | |
-| 511 | Q, Light Meter tile, VoiceOver hint | Opens the Light Meter. | Hint of the Light Meter tile in the Quick Menu. Built only after the owner's sign-off for Q. | |
-| 512 | Site preview banner (site, not the app) | Local preview. Not the live site. | Line at the top of each page of a local preview build. English only; the site is English. | |
-| 513 | Watch remote, after the retries stop (decision 144) | Can't reach your iPhone. | Shown on the watch when the phone has not answered. Device name as iOS writes it. Must not say why. | |
+| 511 | Q, Light Meter tile, VoiceOver hint | Opens the Light Meter. | Hint of the Light Meter tile in the Quick Menu. | |
+| 512 | not used | | The site preview has no banner (the owner, 2026-12-08). | |
+| 513 | Watch remote, after the retries stop (decision 144 (a), decided) | Can't reach your iPhone. | Shown on the watch when the phone has not answered. Device name as iOS writes it. Must not say why. | |
 | 514 | Watch remote, button | Try Again | Asks the phone for its status again. | |
