@@ -141,7 +141,7 @@ final class ShortcutUITests: XCTestCase {
         let message = result(app)
         XCTAssertTrue(message.appears(timeout: 30))
         XCTAssertEqual(message.label, "Photos saved and signed.")
-        XCTAssertFalse(app.buttons["More Manual Controls"].exists)
+        XCTAssertFalse(app.buttons["manualRowManualTools"].exists)
     }
 
     /// Take Bracket's Order: the frames are taken in the order asked for, as the photos' details

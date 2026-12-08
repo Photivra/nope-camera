@@ -628,19 +628,19 @@ Presets | opened from Q | largest | left to right | light | iPad | all but contr
 Presets | opened from Q | largest | left to right | light | iPhone | all
 Presets | opened from Q, preset saved and applied | largest | left to right | light | iPad | all but contrast (iPad)
 Presets | opened from Q, preset saved and applied | largest | left to right | light | iPhone | all
-Pro Tools | default | default | left to right | dark | both | all but Dynamic Type (test choice: rows pushed out of the window); issues outside the window skipped
-Pro Tools | scrolled to Live Aids | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll)
-Pro Tools › Light Meter | camera in use by another app, no reading | default | left to right | dark | both | all but Dynamic Type (default size)
-Pro Tools › Light Meter | live reading, full auto | default | left to right | dark | both | all but Dynamic Type (default size)
-Pro Tools › Light Meter | live reading, manual ISO | default | left to right | Night Mode | both | all but Dynamic Type (default size)
-Pro Tools › Light Meter | live reading, manual ISO | largest | left to right | dark | both | all
-Pro Tools › Light Meter | manual shutter, For This Photo with Use | default | left to right | dark | both | all but Dynamic Type (default size)
-Pro Tools › Light Meter | reading held | default | left to right | dark | both | all but Dynamic Type (default size)
-Pro Tools › Light Meter | reading held, Calculate Aperture, result outside the range | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
-Pro Tools › Light Meter | scrolled to What This Measures | largest | left to right | dark | both | all but contrast (after a scroll)
-Pro Tools › Light Meter | scrolled to the end (Readings are approximate) | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
-Pro Tools › Light Meter | scrolled to the end (Readings are approximate) | largest | left to right | dark | both | all but contrast (after a scroll)
-Pro Tools › Light Meter | too dark to meter | default | left to right | dark | both | all but Dynamic Type (default size)
+Manual Tools | default | default | left to right | dark | both | all but Dynamic Type (test choice: rows pushed out of the window); issues outside the window skipped
+Manual Tools | scrolled to Live Aids | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Manual Tools › Light Meter | camera in use by another app, no reading | default | left to right | dark | both | all but Dynamic Type (default size)
+Manual Tools › Light Meter | live reading, full auto | default | left to right | dark | both | all but Dynamic Type (default size)
+Manual Tools › Light Meter | live reading, manual ISO | default | left to right | Night Mode | both | all but Dynamic Type (default size)
+Manual Tools › Light Meter | live reading, manual ISO | largest | left to right | dark | both | all
+Manual Tools › Light Meter | manual shutter, For This Photo with Use | default | left to right | dark | both | all but Dynamic Type (default size)
+Manual Tools › Light Meter | reading held | default | left to right | dark | both | all but Dynamic Type (default size)
+Manual Tools › Light Meter | reading held, Calculate Aperture, result outside the range | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
+Manual Tools › Light Meter | scrolled to What This Measures | largest | left to right | dark | both | all but contrast (after a scroll)
+Manual Tools › Light Meter | scrolled to the end (Readings are approximate) | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
+Manual Tools › Light Meter | scrolled to the end (Readings are approximate) | largest | left to right | dark | both | all but contrast (after a scroll)
+Manual Tools › Light Meter | too dark to meter | default | left to right | dark | both | all but Dynamic Type (default size)
 Q | Burst selected, flash stored on | default | left to right | Night Mode | both | all
 Q | Burst selected, flash stored on | default | left to right | dark | both | all
 Q | Burst selected, flash stored on | default | right to left | dark | both | all

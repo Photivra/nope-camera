@@ -107,7 +107,7 @@ extension NopeAppUITests {
         XCTAssertTrue(element(app, containing: "Astro frames: 20").appears(timeout: 10))
         XCTAssertEqual(nonRedPixels(app, outside: app.otherElements["Viewfinder"].frame), 0, "white, blue or other colors remain")
         // Manual controls come on, with the helper's focus, shutter and ISO.
-        XCTAssertTrue(app.buttons["More Manual Controls"].appears(timeout: 10))
+        XCTAssertTrue(app.buttons["manualRowManualTools"].appears(timeout: 10))
         try audit(app)
 
         let viewfinderFrame = app.otherElements["Viewfinder"].frame
@@ -158,7 +158,7 @@ extension NopeAppUITests {
         // (AstroNightModeUITests covers the other cases).
         driveStripWord(app, "Single").tap()
         XCTAssertTrue(element(app, containing: "Astro frames").waitForNonExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["More Manual Controls"].exists, "manual controls go back off")
+        XCTAssertFalse(app.buttons["manualRowManualTools"].exists, "manual controls go back off")
         XCTAssertGreaterThan(nonRedPixels(app, outside: app.otherElements["Viewfinder"].frame), 0, "night mode goes back off")
     }
 
@@ -329,7 +329,7 @@ extension NopeAppUITests {
         turnOnAstro(large)
         XCTAssertTrue(element(large, containing: "Astro frames").appears(timeout: 10))
         try auditScrollingScreen(large)
-        // The sheet's rows grow with the text (its audit skips Dynamic Type, as Pro Tools' does:
+        // The sheet's rows grow with the text (its audit skips Dynamic Type, as Manual Tools' does:
         // the audit reports Form rows it pushes out of the window while enlarging the text).
         let settingsButton = large.buttons["Astro Settings"]
         var scrolls = 0

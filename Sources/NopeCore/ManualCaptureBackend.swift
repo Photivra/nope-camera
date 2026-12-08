@@ -111,7 +111,7 @@ public enum ManualControlIntent: Equatable, Sendable {
     /// Lock or unlock autofocus (AF-L).
     case setFocusLock(Bool)
 
-    /// Return every control to automatic in one step ("All Auto").
+    /// Return every control to automatic in one step ("Set All Controls to Auto", the first row of Manual Tools).
     case allAuto
 
     /// Turn exposure bracketing on with settings, or off with `nil`.

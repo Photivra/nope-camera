@@ -2,7 +2,7 @@ import XCTest
 
 /// UI tests for the viewfinder overlays (issues #40, #47, #51 and #52) against the simulated
 /// backend: the grid and level from Q, the quick menu, the histogram and live readout with
-/// the manual controls, their switches in Settings and Pro Tools, and accessibility audits of
+/// the manual controls, their switches in Settings and Manual Tools, and accessibility audits of
 /// each state at the default and largest text sizes and right-to-left.
 final class OverlayUITests: XCTestCase {
     override func setUp() {
@@ -259,7 +259,7 @@ final class OverlayUITests: XCTestCase {
     }
 
     @MainActor
-    func testOverlaySettingsAndProTools() throws {
+    func testOverlaySettingsAndManualTools() throws {
         let app = launch("manual", ["-NopeSettings.showsManualControls", "YES", "-NopeSettings.overlays.showsLiveReadout", "YES"])
         // Short drags inside the popover, not full swipes: on iPad a swipe flung the lazy list
         // past the row, which the list then removed, so the row was never found (docs/TESTING.md,
@@ -292,12 +292,12 @@ final class OverlayUITests: XCTestCase {
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Turn Spiral'")).firstMatch.exists)
         try audit(app, checksDynamicType: false, checksContrast: UIDevice.current.userInterfaceIdiom != .pad)
 
-        // Pro Tools has the live aid switches too.
+        // Manual Tools has the live aid switches too.
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.buttons["Done"].firstMatch.tap()
-        app.buttons["More Manual Controls"].tap()
-        app.buttons["Pro Tools"].tap()
-        // The form loads rows as they scroll in; the live aids are its last section but Done.
+        app.buttons["manualRowManualTools"].tap()
+        XCTAssertTrue(app.navigationBars["Manual Tools"].waitForExistence(timeout: 10))
+        // The form loads rows as they scroll in; the live aids are its last section.
         for name in ["Focus Peaking", "Histogram", "Live Camera Readout", "Keep Readout in Clean View"] {
             let toggle = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
             var proSwipes = 0

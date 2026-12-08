@@ -2,6 +2,8 @@
 
 Design version: 1.0.0, direction B · Reach. Proposed 2026-11-18. The menu and exposure bracketing are for release 1.0.0; focus bracketing, first planned for release 1.1.0, is built in release 1.0.0 as well (owner decision, 2026-11-18, issue #90), as designed here. This document becomes part of the plan when the decisions in section 10 are made; until then [BUILD-SPEC.md](BUILD-SPEC.md) sections 3.4 and 3.5 stand. The drawings are in [bracketing.html](bracketing.html); each figure named below is `screens/<name>.html` with a PNG beside it. Tokens are in [tokens.md](tokens.md).
 
+**Renamed in 1.1.0:** Pro Tools is now Manual Tools, and `ProToolsSheet.swift` is `ManualToolsSheet.swift` ([release-1.1-final.md](release-1.1-final.md), section 16). This record keeps the old name where it describes 1.0.0.
+
 Contents: 1. Summary · 2. What the iPhone supports · 3. Where bracketing lives · 4. Exposure bracketing · 5. Focus bracketing · 6. Interaction and accessibility · 7. Build specification, 1.0.0: menu redesign with exposure bracketing · 8. Build specification, 1.0.0: focus bracketing · 9. Device checks · 10. Decisions for the owner · 11. When this is accepted
 
 ## 1. Summary

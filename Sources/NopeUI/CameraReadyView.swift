@@ -81,7 +81,7 @@ struct CameraReadyView: View {
 
     /// Whether a sheet, popover or full-screen cover opened here is over the camera.
     private var presentsOwnSheet: Bool {
-        showsProTools || showsFormats || showsPhotoDetails || showsIntervalSettings
+        showsManualTools || showsFormats || showsPhotoDetails || showsIntervalSettings
             || showsBracketSettings || showsPresets || showsAppearance || showsGuide || model.comparison.isPresented
             || model.isViewerOpen
     }
@@ -112,8 +112,8 @@ struct CameraReadyView: View {
     /// The manual control whose dial is open, or `nil`.
     @State private var openControl: ManualControl?
 
-    /// Whether Pro Tools is shown.
-    @State private var showsProTools = false
+    /// Whether Manual Tools is shown.
+    @State private var showsManualTools = false
 
     /// Whether the format sheet is shown.
     @State private var showsFormats = false
@@ -342,9 +342,9 @@ struct CameraReadyView: View {
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY + $0.safeAreaInsets.bottom } action: { swipeEdges.bottomEdge = $0 }
         // The lens controls follow the model's one rule for a lens change (issue #96).
         .tracksLensBusy(model.lensChangeBlocker)
-        // While Pro Tools or the Last Photo viewer covers the screen, the camera controls under
+        // While Manual Tools or the Last Photo viewer covers the screen, the camera controls under
         // it are hidden from assistive technologies, so VoiceOver reads only what covers them.
-        .accessibilityHidden(showsProTools || model.isViewerOpen)
+        .accessibilityHidden(showsManualTools || model.isViewerOpen)
         // Behind every control: a touch that starts on a control is the control's, and one that
         // starts in the empty space between them can toggle clean view (issue #166). After the
         // line above: placed inside it, the layer was reported by the complete accessibility
@@ -352,8 +352,8 @@ struct CameraReadyView: View {
         // overlay the picture (a 4.7-inch iPhone) they are on the picture, not in the empty area
         // outside it (release-1.1.md, 30.1), and their backing keeps its touches as in 1.0.0.
         .background { cleanViewSwipeArea }
-        .fullScreenCover(isPresented: $showsProTools) {
-            ProToolsSheet(model: model, settings: settings)
+        .fullScreenCover(isPresented: $showsManualTools) {
+            ManualToolsSheet(model: model, settings: settings)
                 .nightModeStyle(isNightMode)
         }
         .comparisonCover(model, isNightMode: isNightMode)
@@ -651,7 +651,7 @@ struct CameraReadyView: View {
                 driveStrip(.rows)
                 if model.manual.isEnabled {
                     ManualControlsList(model: model)
-                    ManualOptionsMenu(model: model, openControl: $openControl, showsProTools: $showsProTools)
+                    ManualToolsButton(openControl: $openControl, showsManualTools: $showsManualTools, showsName: true)
                 }
             }
         }
@@ -1121,7 +1121,7 @@ struct CameraReadyView: View {
             guideCard
             if showsControls, model.manual.isEnabled, !hidesReadouts {
                 // Each readout is a tile with its own backing (docs/design/screens/camera-manual).
-                ManualReadoutRow(model: model, openControl: $openControl, showsProTools: $showsProTools)
+                ManualReadoutRow(model: model, openControl: $openControl, showsManualTools: $showsManualTools)
             }
         }
         .padding(rotation.isSideways ? 0 : NopeSpace.xs)

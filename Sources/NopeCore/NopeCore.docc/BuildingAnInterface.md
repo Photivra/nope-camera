@@ -77,7 +77,7 @@ is `true`, read ``CameraModel/manual``:
 - draw sliders over ``ManualControlsModel/scale(for:)``, and make each control a VoiceOver
   adjustable element that sends ``ManualControlIntent/step(_:by:)``;
 - offer ``ManualControlsModel/exposureModes`` and send ``ManualControlIntent/setExposureMode(_:)``;
-- offer "All Auto" (``ManualControlIntent/allAuto``) whenever ``ManualSettings/isAutomatic`` is
+- offer "Set All Controls to Auto" (``ManualControlIntent/allAuto``) whenever ``ManualSettings/isAutomatic`` is
   `false`.
 
 Run ``ManualControlsModel/observeReadings()`` in another `.task`, so the values the camera is

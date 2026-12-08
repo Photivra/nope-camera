@@ -264,7 +264,7 @@ extension NopeAppUITests {
         openAppearance(app)
         // On iPad the dimmed Appearance popover shows beside the topic's sheet, and the audit
         // measures the contrast of its dimmed footer; the topic is audited on iPhone here, and on
-        // iPad over Pro Tools below.
+        // iPad over Manual Tools below.
         try openSheetHelp(app, sheet: "Appearance", screen: "sheet.appearance", topic: "Appearance", audits: !isPad)
         app.buttons["appearance.done"].tap()
         XCTAssertTrue(app.navigationBars["Appearance"].waitForNonExistence(timeout: 5))
@@ -272,11 +272,11 @@ extension NopeAppUITests {
 
         let manual = launch("manual", extraArguments: Self.manualControlsOnForShots)
         waitForTheShutter(manual)
-        manualMenu(manual, "Pro Tools")
-        XCTAssertTrue(manual.navigationBars["Pro Tools"].appears(timeout: 10))
-        try openSheetHelp(manual, sheet: "Pro Tools", screen: "sheet.proTools", topic: "Pro Tools")
-        // Light Meter, pushed in Pro Tools, has its own "?".
-        let meter = manual.buttons["lightMeterRow"]
+        openManualTools(manual)
+        XCTAssertTrue(manual.navigationBars["Manual Tools"].appears(timeout: 10))
+        try openSheetHelp(manual, sheet: "Manual Tools", screen: "sheet.manualTools", topic: "Manual Tools")
+        // Light Meter, pushed in Manual Tools, has its own "?".
+        let meter = manual.buttons["manualTools.lightMeter"]
         scrollUntilHittable(manual, meter)
         meter.tap()
         XCTAssertTrue(manual.navigationBars["Light Meter"].appears(timeout: 10))

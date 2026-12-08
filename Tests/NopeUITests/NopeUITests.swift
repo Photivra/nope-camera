@@ -184,7 +184,7 @@ struct CameraLayoutTests {
         let landscape = CGSize(width: 874, height: 402)
         #expect(CameraLayout.arrangement(for: landscape, isAccessibilitySize: false, isRegularSize: false) == .column)
         // At accessibility sizes every window scrolls: the column has no room for the enlarged
-        // manual controls list, so it offered only All Auto and Pro Tools.
+        // manual controls list, so it offered only the Manual Tools button.
         #expect(CameraLayout.arrangement(for: landscape, isAccessibilitySize: true, isRegularSize: false) == .scrolling)
         let iPadLandscape = CGSize(width: 1180, height: 820)
         #expect(CameraLayout.arrangement(for: iPadLandscape, isAccessibilitySize: false, isRegularSize: true) == .column)

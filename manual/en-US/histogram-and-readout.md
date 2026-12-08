@@ -8,7 +8,7 @@ index: Histogram = settings.overlays.histogram; Highlights clipped > #histogram;
 settings: settings.overlays.histogram, settings.overlays.liveReadout, settings.overlays.keepReadout
 controls: q.liveReadout
 since: 1.0.0
-related: viewfinder-overlays, manual-controls, pro-tools
+related: viewfinder-overlays, manual-controls, manual-tools
 tests: OverlayUITests, OverlayTextTests, LiveViewTests
 ---
 
@@ -22,7 +22,7 @@ It reads **{ui:Preview}** under the graph, and **{ui:Highlights clipped}** or
 **{ui:Shadows clipped}** when part of the preview is pure white or pure black.
 
 - In [Viewfinder Overlays](settings:settings.overlays.histogram).
-- In **{ui:Pro Tools}**, under **{ui:Live Aids}**.
+- In **{ui:Manual Tools}**, under **{ui:Live Aids}**.
 
 The histogram shows only while [Manual Controls](topic:manual-controls) are on and the
 controls aren't hidden.
@@ -36,7 +36,7 @@ names the lens and the format of the next photo.
   **{ui:Keep Readout in Clean View}**.
 - In [Viewfinder Overlays](settings:settings.overlays.liveReadout). While it is on,
   [Keep Readout in Clean View](settings:settings.overlays.keepReadout) shows below it.
-- In **{ui:Pro Tools}**, under **{ui:Live Aids}**.
+- In **{ui:Manual Tools}**, under **{ui:Live Aids}**.
 
 {ui:Keeps the readout on screen when the other controls are hidden.} Without it, the
 readout hides with the controls.

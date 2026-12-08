@@ -63,7 +63,7 @@ write("Sources/NopeUI/QuickControls.swift", 'static func grid() -> QuickControlI
 write("Sources/NopeUI/OverlaySettingsView.swift", 'return QuickControlItem(\n    id: "level", title: Text("Level"))\nreturn StatePill(id: "pill", label: Text("Pill"))\n')
 write("Sources/NopeUI/FormatChip.swift", "struct FormatDetailsSheet: View {}\n")
 write("Sources/NopeUI/LensRow.swift", 'Text(verbatim: "Q")\n')
-write("Sources/NopeUI/ProToolsSheet.swift", '.accessibilityIdentifier("proTools.metering")\n')
+write("Sources/NopeUI/ManualToolsSheet.swift", '.accessibilityIdentifier("manualTools.metering")\n')
 write("Tests/NopeUITests/ManualCoverageTests.swift", 'static let awaitingTopics: Set<String> = [\n    // None.\n]\nstatic let awaitingScreens: Set<String> = []\n')
 write("Sources/NopeUI/DriveStrip.swift", "enum DriveWord: CaseIterable {\n    case single\n    case burst\n}\n")
 write("Sources/NopeUI/CameraWarnings.swift", "static let builders: [Builder] = [\n    signing,\n    storage,\n]\n")
@@ -277,8 +277,18 @@ expect fail "an unknown camera control" "unknown identifier 'camera.zoom'" "sub 
 expect fail "a camera control that is not a pointer of CameraPointer.all" "unknown identifier 'camera.other'" "sub $alpha 'controls: q.grid' 'controls: camera.other'"
 expect fail "an intent that is not an AppIntent" "unknown identifier 'intent.stopSeries'" "sub $alpha 'controls: q.grid' 'controls: intent.stopSeries'"
 expect fail "a warning chip that is not a builder" "unknown identifier 'warning.heat'" "sub $alpha 'controls: q.grid' 'controls: warning.heat'"
-expect pass "a Pro Tools row" "" "sub $alpha 'controls: q.grid' 'controls: q.grid, proTools.metering' && rebuild"
-expect fail "an unknown Pro Tools row" "unknown identifier 'proTools.locks'" "sub $alpha 'controls: q.grid' 'controls: proTools.locks'"
+expect pass "a Manual Tools row" "" "sub $alpha 'controls: q.grid' 'controls: q.grid, manualTools.metering' && rebuild"
+expect fail "an unknown Manual Tools row" "unknown identifier 'manualTools.locks'" "sub $alpha 'controls: q.grid' 'controls: manualTools.locks'"
+expect fail "a row of the sheet's former name" "is in no namespace" "sub $alpha 'controls: q.grid' 'controls: proTools.metering'"
+
+# Former names (docs/design/release-1.1-final.md, section 16): "Pro Tools" is now "Manual Tools".
+expect fail "a former name in a topic" "'Pro Tools' is now 'Manual Tools'" "sub $beta 'The default.' 'The default, in Pro Tools.'"
+expect fail "a former name in a topic's title" "'Pro Tools' is now 'Manual Tools'" "sub $beta 'title: Beta reference' 'title: Pro Tools reference'"
+expect pass "a former name as a keyword and a (see) entry" "" "sub $beta 'index: Beta' \$'keywords: pro tools\\nindex: Beta; Pro Tools (see)' && rebuild"
+expect fail "a former name as an A to Z entry that isn't (see)" "only as a (see) entry" "sub $beta 'index: Beta' 'index: Beta; Pro Tools'"
+expect fail "code that shows a former name" "shows 'Pro Tools'" "echo 'Text(\"Pro Tools\", bundle: .module)' >Sources/NopeUI/Fixture.swift"
+expect fail "code that shows a former name as a default value" "shows 'Pro Tools'" "echo 'String(localized: \"key\", defaultValue: \"Open Pro Tools\")' >App/NopeApp/Fixture.swift"
+expect pass "a marked input label, a translator's comment and a test may name it" "" "printf '// manual-check: former name\\nText(String(localized: \"key\", defaultValue: \"Pro Tools\"))\\nText(\"Done\", comment: \"Closes Pro Tools.\")\\n' >Sources/NopeUI/Fixture.swift && echo 'Text(\"Pro Tools\")' >App/NopeAppUITests/OldUITests.swift"
 expect pass "a name the code draws, {code:Q}" "" "sub $beta 'The default.' 'The default, in {code:Q}.' && rebuild && grep -q 'in Q\.' Sources/NopeUI/Resources/Manual/en.lproj/manual.json"
 expect fail "an unknown code name" "is not a name of CODE_NAMES" "sub $beta 'The default.' 'The default, in {code:Zoom}.'"
 expect fail "a code name the code no longer draws" "no longer draws" "sub $beta 'The default.' 'The default, in {code:Q}.' && echo 'Text(\"Quick\")' >Sources/NopeUI/LensRow.swift"

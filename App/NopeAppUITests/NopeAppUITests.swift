@@ -238,27 +238,42 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5), file: file, line: line)
     }
 
-    /// Presses Pro Tools' Done row at the end of its form, scrolling down to it.
+    /// Closes Manual Tools with Done, the check mark in its top bar (decision 128).
     @MainActor
-    private func closeProTools(_ app: XCUIApplication) {
-        let done = app.buttons["Done"]
-        var swipes = 0
-        while !(done.exists && done.isHittable) && swipes < 8 {
-            app.swipeUp()
-            swipes += 1
-        }
+    func closeManualTools(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let bar = app.navigationBars["Manual Tools"]
+        let done = bar.buttons["Done"]
+        XCTAssertTrue(done.appears(timeout: 5), "no Done in Manual Tools' top bar", file: file, line: line)
         done.tap()
+        XCTAssertTrue(bar.waitForNonExistence(timeout: 10), "Manual Tools didn't close", file: file, line: line)
     }
 
-    /// Opens the manual controls' last button and chooses an item: "All Auto" or "Pro Tools".
+    /// The manual readout row's last button, which opens Manual Tools, found by its identifier
+    /// (docs/design/release-1.1-final.md, sections 2B and 16).
     @MainActor
-    func manualMenu(_ app: XCUIApplication, _ name: String) {
-        let menu = app.buttons["More Manual Controls"]
-        XCTAssertTrue(menu.appears(timeout: 20))
-        menu.tap()
-        let item = app.buttons[name]
-        XCTAssertTrue(item.appears(timeout: 10))
-        item.tap()
+    func manualToolsButton(_ app: XCUIApplication) -> XCUIElement {
+        app.buttons["manualRowManualTools"].firstMatch
+    }
+
+    /// Opens Manual Tools with one tap on the readout row's last button, scrolling to it in the
+    /// list of the largest text sizes.
+    @MainActor
+    func openManualTools(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let button = manualToolsButton(app)
+        XCTAssertTrue(button.appears(timeout: 20), "no Manual Tools button", file: file, line: line)
+        if !button.isHittable { scrollUntilHittable(app, button) }
+        button.tap()
+        XCTAssertTrue(app.navigationBars["Manual Tools"].appears(timeout: 10), "Manual Tools didn't open", file: file, line: line)
+    }
+
+    /// Opens Manual Tools and taps Set All Controls to Auto, which closes it.
+    @MainActor
+    func setAllControlsToAuto(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        openManualTools(app, file: file, line: line)
+        let button = app.buttons["manualTools.setAllAuto"]
+        XCTAssertTrue(button.appears(timeout: 5), file: file, line: line)
+        button.tap()
+        XCTAssertTrue(app.navigationBars["Manual Tools"].waitForNonExistence(timeout: 10), "Manual Tools stayed open", file: file, line: line)
     }
 
     /// Launches the app with a simulated camera scenario (`SimulatedCameraLaunch.Scenario`).
@@ -1317,7 +1332,7 @@ final class NopeAppUITests: XCTestCase {
     func testManualControlsAreHiddenByDefault() throws {
         let app = launch("manual")
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
-        XCTAssertFalse(app.buttons["More Manual Controls"].exists)
+        XCTAssertFalse(app.buttons["manualRowManualTools"].exists)
         XCTAssertFalse(app.buttons["Shutter"].exists)
         XCTAssertEqual(app.buttons["ManualControlsButton"].value as? String, "Off")
         try audit(app)
@@ -1349,7 +1364,7 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertTrue(hasValue(iso, startingWith: "Manual"))
         try audit(app)
 
-        manualMenu(app, "All Auto")
+        setAllControlsToAuto(app)
         XCTAssertTrue(hasValue(iso, startingWith: "Auto"))
         XCTAssertTrue(app.buttons["Wide"].exists)
         try audit(app)
@@ -1372,7 +1387,7 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertTrue(element(app, containing: "works only while ISO or the shutter is on Auto").appears(timeout: 20))
         try audit(app)
 
-        manualMenu(app, "All Auto")
+        setAllControlsToAuto(app)
         app.buttons["Ultra Wide"].tap()
         let aperture = app.buttons["Aperture"]
         XCTAssertTrue(aperture.appears(timeout: 20))
@@ -1387,10 +1402,10 @@ final class NopeAppUITests: XCTestCase {
     /// screenshot), so issues on an element outside the window, and contrast issues the audit
     /// can't attach to any element, are skipped.
     ///
-    /// - Parameter skipDynamicType: Also skips Dynamic Type reports. Pro Tools needs it: the audit
-    ///   reports a different `Form` row of the interval section on each run, which it pushes out
-    ///   of the window while enlarging the text; `testProToolsGrowsWithTheLargestTextSize`
-    ///   measures that those rows do grow.
+    /// - Parameter skipDynamicType: Also skips Dynamic Type reports. Manual Tools needs it: the
+    ///   audit reports a different `Form` row on each run, which it pushes out of the window
+    ///   while enlarging the text; `testManualToolsGrowsWithTheLargestTextSize` measures that
+    ///   those rows do grow.
     @MainActor
     func auditVisibleElements(_ app: XCUIApplication, skipDynamicType: Bool = false) throws {
         let window = app.windows.firstMatch.frame
@@ -1405,13 +1420,13 @@ final class NopeAppUITests: XCTestCase {
         }
     }
 
-    /// Audits Pro Tools (see ``auditVisibleElements(_:skipDynamicType:)``).
+    /// Audits Manual Tools (see ``auditVisibleElements(_:skipDynamicType:)``).
     @MainActor
-    private func auditProTools(_ app: XCUIApplication) throws {
+    func auditManualTools(_ app: XCUIApplication) throws {
         try auditVisibleElements(app, skipDynamicType: true)
     }
 
-    /// The height of a Pro Tools row's text, scrolling down to it if needed.
+    /// The height of a Manual Tools row's text, scrolling down to it if needed.
     @MainActor
     private func rowTextHeight(_ app: XCUIApplication, _ label: String) -> CGFloat {
         let text = app.staticTexts[label]
@@ -1425,20 +1440,20 @@ final class NopeAppUITests: XCTestCase {
         return text.frame.height
     }
 
-    /// Pro Tools has no bracketing control: the drive strip's Bracket is its one home
+    /// Manual Tools has no bracketing control: the drive strip's Bracket is its one home
     /// (docs/design/BRACKETING.md, decision 1). With manual controls on, Bracket on the strip
     /// takes the bracket, each frame saved and signed.
     @MainActor
-    func testProToolsHasNoBracketing() throws {
+    func testManualToolsHasNoBracketing() throws {
         let app = launch("manual", extraArguments: Self.signingOn + Self.manualOn)
-        manualMenu(app, "Pro Tools")
+        openManualTools(app)
         XCTAssertTrue(app.staticTexts["Metering"].appears(timeout: 20))
         XCTAssertFalse(app.switches["Bracketing"].exists)
         XCTAssertFalse(app.staticTexts["Each frame is a separate single-frame photo. Nothing is merged."].exists)
         let form = app.collectionViews.firstMatch
         XCTAssertFalse(form.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "Bracket")).firstMatch.exists)
-        try auditProTools(app)
-        closeProTools(app)
+        try auditManualTools(app)
+        closeManualTools(app)
 
         let bracket = app.buttons.matching(NSPredicate(format: "label == %@", "Bracket")).firstMatch
         XCTAssertTrue(bracket.appears(timeout: 10))
@@ -1451,7 +1466,7 @@ final class NopeAppUITests: XCTestCase {
 
     @MainActor
     func testIntervalShootingShowsProgressAndStops() throws {
-        // With manual controls on, from the drive strip: Pro Tools no longer starts a series
+        // With manual controls on, from the drive strip: Manual Tools no longer starts a series
         // (BUILD-SPEC.md, 3.4); the shutter does once Interval is chosen.
         let app = launch("manual", extraArguments: Self.signingOn + Self.manualOn)
         chooseDrive(app, "Interval")
@@ -1553,11 +1568,11 @@ final class NopeAppUITests: XCTestCase {
     }
 
     @MainActor
-    func testProToolsGrowsWithTheLargestTextSize() throws {
-        // The Interval section left Pro Tools (BUILD-SPEC.md, 3.4); its other rows are measured.
+    func testManualToolsGrowsWithTheLargestTextSize() throws {
+        // The Interval section left Manual Tools (BUILD-SPEC.md, 3.4); its other rows are measured.
         let labels = ["Metering", "Exposure Mode"]
         let regular = launch("manual", extraArguments: Self.manualOn)
-        manualMenu(regular, "Pro Tools")
+        openManualTools(regular)
         XCTAssertTrue(regular.staticTexts["Metering"].appears(timeout: 20))
         let regularHeights = labels.map { rowTextHeight(regular, $0) }
         regular.terminate()
@@ -1567,16 +1582,16 @@ final class NopeAppUITests: XCTestCase {
             extraArguments: Self.manualOn + [
                 "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
             ])
-        XCTAssertTrue(large.buttons["More Manual Controls"].appears(timeout: 20))
+        XCTAssertTrue(large.buttons["manualRowManualTools"].appears(timeout: 20))
         // At this text size the button starts at the bottom edge, where a tap lands on the Home
         // indicator; scroll it up first.
         large.swipeUp()
-        manualMenu(large, "Pro Tools")
+        openManualTools(large)
         XCTAssertTrue(large.staticTexts["Metering"].appears(timeout: 20))
         for (label, regularHeight) in zip(labels, regularHeights) {
             XCTAssertGreaterThan(rowTextHeight(large, label), regularHeight * 2, label)
         }
-        // Pro Tools is audited in testProToolsHasNoBracketing; an audit here, after the scrolling,
+        // Manual Tools is audited in testManualToolsHasNoBracketing; an audit here, after the scrolling,
         // ran past the audit's time limit on the CI Simulator.
     }
 
@@ -1711,12 +1726,12 @@ final class NopeAppUITests: XCTestCase {
         let app = launch("manual", extraArguments: Self.manualOn)
         let manualButton = app.buttons["ManualControlsButton"]
         XCTAssertTrue(manualButton.appears(timeout: 20))
-        // Lock exposure in Pro Tools: a lock pill appears, and pressing it unlocks.
-        manualMenu(app, "Pro Tools")
+        // Lock exposure in Manual Tools: a lock pill appears, and pressing it unlocks.
+        openManualTools(app)
         let lock = app.switches["Exposure Lock (AE-L)"]
         XCTAssertTrue(lock.appears(timeout: 20))
         lock.switches.firstMatch.tap()
-        closeProTools(app)
+        closeManualTools(app)
         let lockPill = app.buttons["Exposure and Focus Lock"]
         XCTAssertTrue(lockPill.appears(timeout: 20))
         try audit(app)
@@ -1858,7 +1873,7 @@ final class NopeAppUITests: XCTestCase {
 
     /// At the largest text size every manual control can be set in landscape too: on iPad (and
     /// the unfolded iPhone Duo) a wide window used the column, which had room only for All Auto
-    /// and Pro Tools. Every window scrolls at these sizes, with the enlarged controls list.
+    /// and Manual Tools. Every window scrolls at these sizes, with the enlarged controls list.
     @MainActor
     func testEveryManualControlIsSettableInLandscapeAtTheLargestTextSize() throws {
         let app = launch("manual", extraArguments: Self.manualOn + Self.largestTextSize)
@@ -2676,7 +2691,7 @@ final class NopeAppUITests: XCTestCase {
     @MainActor
     func testBracketDetailsChooseEachFrame() throws {
         let app = launch("manual", extraArguments: Self.signingOn + Self.manualOn)
-        // Bracket on the drive strip (docs/design/BRACKETING.md); Pro Tools no longer has it.
+        // Bracket on the drive strip (docs/design/BRACKETING.md); Manual Tools no longer has it.
         let bracket = app.buttons.matching(NSPredicate(format: "label == %@", "Bracket")).firstMatch
         XCTAssertTrue(bracket.appears(timeout: 20))
         bracket.tap()

@@ -21,7 +21,7 @@ public enum ShortcutRequest: Equatable, Sendable {
     /// Turn the light (the torch) on or off, as the Light switch in the quick-controls tray does.
     case setLight(isOn: Bool)
 
-    /// Start an interval series, as Start in Pro Tools does.
+    /// Start an interval series, as Start in the Interval sheet does.
     case startInterval(IntervalShortcut)
 
     /// Stop the running interval series, as its Stop button does.

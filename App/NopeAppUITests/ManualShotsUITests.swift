@@ -127,7 +127,7 @@ extension NopeAppUITests {
     static let underMinimumTargets: [String: String] = [
         "appearance.done": "Appearance's Done, 36 × 36 (AppearanceSheet.swift)",
         "Divider": "the comparison's divider slider, 31 high (ComparisonScreen.swift)",
-        "exposure-mode": "Pro Tools' Exposure Mode row, 34 high (ProToolsSheet.swift)",
+        "manualTools.exposureMode": "Manual Tools' Exposure Mode row, 34 high (ManualToolsSheet.swift)",
         "Selfie": "a saved preset's row, 20 high (PresetsScreen.swift, PresetRow)",
     ]
 

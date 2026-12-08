@@ -35,7 +35,7 @@ scene changes.
 1. Turn on [Manual Controls](topic:manual-controls).
 2. Move to a readout, such as ISO, and swipe up or down to change its value. Double-tap
    to open its dial.
-3. To return every control to automatic, choose the action **{ui:All Auto}**.
+3. To return every control to automatic, choose the action **{ui:Set All Controls to Auto}**.
 
 ## Good to know {#notes}
 

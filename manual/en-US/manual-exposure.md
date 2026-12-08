@@ -6,7 +6,7 @@ kind: reference
 keywords: iso, shutter speed, exposure time, ev, exposure compensation, aperture, f-stop, brighter, darker, meter
 index: Exposure Compensation; EV (see); ISO; Shutter, in Manual Controls; Shutter speed (see); Aperture; Meter, on a manual dial > #notes
 since: 1.0.0
-related: manual-controls, pro-tools, fast-shutter, light-meter
+related: manual-controls, manual-tools, fast-shutter, light-meter
 tests: ManualControlsUITests/testManualDialForEachControl, ManualControlsUITests/testManualFixedApertureDial, ManualValueTests, ManualControlSupportTests
 ---
 
@@ -36,4 +36,4 @@ the shutter end exactly at the lens's limits.
   **{ui:This lens has a fixed aperture.}**
 - A readout this lens can't set shows **{ui:n/a}**, and its dial says
   **{ui:Not available on this lens.}**
-- To lock the camera's exposure instead, see [Pro Tools](topic:pro-tools).
+- To lock the camera's exposure instead, see [Manual Tools](topic:manual-tools).

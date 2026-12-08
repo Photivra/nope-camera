@@ -184,7 +184,7 @@ for any user-facing claim comes from
   and the Light Meter sheet) is covered while the app isn't the active app
   (`PrivacyCoverRule`, `PrivacyCover`): the cover is the app's black with the launch screen's
   mark, so the picture shows no photo or detail. Settings, the camera's sheets that show no photo
-  (Q, Pro Tools, Appearance, Help) and the camera access pages aren't covered; the camera behind
+  (Q, Manual Tools, Appearance, Help) and the camera access pages aren't covered; the camera behind
   them is. The system share sheet closes, and the share ends, when the app goes to the
   background, so the snapshot shows the cover and not the sheet; a brief inactive moment (Control
   Center, a system alert, a share extension's own prompt) leaves the share open. Capture is

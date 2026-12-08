@@ -27,7 +27,7 @@ public struct Manual: Decodable, Equatable, Sendable {
     /// The A to Z, sorted as the build sorts it (ignoring case and diacritics).
     public let index: [IndexEntry]
 
-    /// Each screen identifier (`settings.formats`, `sheet.proTools`, `screen.comparison`) and the
+    /// Each screen identifier (`settings.formats`, `sheet.manualTools`, `screen.comparison`) and the
     /// topic its "?" or Learn More opens. A screen whose topic is not in the file is not here.
     public let helpMap: [String: ManualTopicID]
 

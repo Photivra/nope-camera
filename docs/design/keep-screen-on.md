@@ -57,7 +57,7 @@ The idle timer is off only while all of these hold. When any stops holding, the 
 | Battery Low is not showing | Section 6 |
 | Less than 30 minutes since the last touch or photo | Section 5 |
 
-Q open, clean view, Magnify, the dials and Pro Tools are all the camera screen; the setting is used.
+Q open, clean view, Magnify, the dials and Manual Tools are all the camera screen; the setting is used.
 
 What counts as "a touch or photo" (activity), for dimming and for the limit:
 

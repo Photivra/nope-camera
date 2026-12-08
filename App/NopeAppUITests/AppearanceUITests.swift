@@ -170,7 +170,7 @@ extension NopeAppUITests {
     }
 
     /// In the light setting, the camera's own sheets stay dark: What's in This Photo, the format
-    /// details, the interval settings and Pro Tools.
+    /// details, the interval settings and Manual Tools.
     @MainActor
     func testCameraSheetsStayDarkInTheLightSetting() throws {
         useAppearance(.light)
@@ -198,9 +198,9 @@ extension NopeAppUITests {
         closeIntervalOptions(app)
 
         let manual = launch("manual", extraArguments: ["-NopeSettings.showsManualControls", "YES"])
-        manualMenu(manual, "Pro Tools")
+        openManualTools(manual)
         XCTAssertTrue(manual.staticTexts["Metering"].appears(timeout: 20))
-        assertAppearance(manual, isLight: false, "Pro Tools")
+        assertAppearance(manual, isLight: false, "Manual Tools")
     }
 
     /// Every Settings screen passes the accessibility audit, contrast included, in the light

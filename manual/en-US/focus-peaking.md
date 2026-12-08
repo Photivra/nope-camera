@@ -18,7 +18,7 @@ tests: ViewfinderOverlayTests, OverlayUITests, LiveViewTests
 
 - In Q: tap **Q**, then **{ui:Focus Peaking}**.
 - In [Viewfinder Overlays](settings:settings.overlays.focusPeaking).
-- In **{ui:Pro Tools}**, under **{ui:Live Aids}**. See [Pro Tools](topic:pro-tools).
+- In **{ui:Manual Tools}**, under **{ui:Live Aids}**. See [Manual Tools](topic:manual-tools).
 
 ## Choices {#choices}
 

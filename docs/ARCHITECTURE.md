@@ -245,8 +245,8 @@ when the camera opens and when the option changes.
 - **Interval shooting** calls the same capture path as the shutter; it works in full auto (each
   photo a full-auto photo) and with manual controls on (each photo with the manual settings), and
   turning manual controls off doesn't stop a series. It starts from the Interval drive mode's
-  shutter (`DriveMode.interval`), Start in the Interval sheet or Pro Tools (the same
-  `IntervalSection` in `NopeUI`), or Siri; the shutter stops a running series in any mode. Its
+  shutter (`DriveMode.interval`), Start in the Interval sheet (`IntervalSection` in
+  `NopeUI`), or Siri; the shutter stops a running series in any mode. Its
   timer exists only while a series runs, and the camera screen stops it when it disappears.
   `ManualControlsModel` holds the series and counts only photos taken and saved;
   `CameraModel.takeIntervalPhoto()` takes each one. While the app is out of the foreground or the
@@ -515,8 +515,8 @@ false), `TurnOnLightIntent` and `TurnOffLightIntent`
 (`.setLight(isOn:)`, Q's `LightIntent.setTorch(_:)`), and `StartIntervalIntent` and
 `StopIntervalIntent` (`.startInterval(_:)` with an optional interval, count and duration in
 minutes; a duration makes the series stop after that time, `IntervalShortcut`; and
-`.stopInterval`, the `ManualControlIntent` values the Interval drive mode sends; Pro Tools no longer starts a
-series in 1.0.0).
+`.stopInterval`, the `ManualControlIntent` values the Interval drive mode sends; Manual Tools, called Pro Tools
+in 1.0.0, no longer starts a series).
 `TakeBracketIntent` is a separate action from Take Photo, because a bracket and a burst are
 different captures with different limits: it asks for 3, 5 or 7 frames, a step of 1/3, 2/3,
 1 or 2 stops and an order (Darkest First by default; `BracketShortcut` moves any value to the
@@ -785,7 +785,7 @@ angle as the Exif orientation and doesn't rotate pixels (`AVCaptureSession.h`,
 Guides and live aids drawn over the picture (issues #40, #47, #51 and #52), each off by default
 and each its own switch in `NopeSettings.overlays` (`OverlayOptions`; Settings, "Viewfinder
 Overlays"; Grid, Level, Focus Peaking and the readout are also tiles in Q, and the live aids in
-Pro Tools).
+Manual Tools).
 Nothing they show is written to a photo, stored or logged, and nothing takes touches.
 
 - **Grid** (`GridStyle`): rule of thirds, 4 × 4 or a centered square (the golden ratio and
@@ -854,8 +854,8 @@ chooses the arrangement from the space and the text size:
   reduced window the camera shows the multitasking pause.
 - **Accessibility text sizes (scrolling), in every window:** the iPhone bands in a scroll view
   with a shorter picture (landscape in a wide window) and the enlarged manual controls list. The
-  column isn't used at these sizes: it has no room for that list, and offered only All Auto and
-  Pro Tools. `CameraScreen` draws the viewfinder outside the scroll view, so the scroll view
+  column isn't used at these sizes: it has no room for that list, and offered only the Manual
+  Tools button. `CameraScreen` draws the viewfinder outside the scroll view, so the scroll view
   reports its frame with the picture's (`ViewfinderAnchors.clip`) and the viewfinder is masked
   to it (`ViewfinderAnchors.visibleFrame(of:in:)`): it never runs into the pinned shutter row or
   past the top when the picture scrolls.
@@ -1116,7 +1116,7 @@ Simulator (docs/TESTING.md). Release builds always use `AVFoundationCaptureBacke
 ## Appearance
 
 The camera screen and its own sheets (the format details, What's in This Photo, Compare, the
-astro and interval settings, Pro Tools) are always dark: a camera is used in every light, and a
+astro and interval settings, Manual Tools) are always dark: a camera is used in every light, and a
 dark frame doesn't change how a scene looks. Settings and its pages, Presets (from Settings or
 Q), Honesty, About and Licenses, first run and the camera access screens
 follow the system's light or dark setting, as a sheet on iPhone and a popover on iPad (owner

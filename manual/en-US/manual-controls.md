@@ -3,12 +3,12 @@ id: manual-controls
 title: Turn on Manual Controls
 summary: Set ISO, shutter, focus and white balance yourself, one control at a time, and hand any of them back to the camera.
 kind: task
-keywords: manual, manual mode, pro mode, m mode, readouts, dial, auto, all auto, exposure, iso, shutter
-index: Manual Controls = camera.manualControls; Manual mode (see); Pro mode (see); All Auto; Readouts, Manual Controls > #readouts; Dial, of a manual control > #dial; More Manual Controls > #readouts
+keywords: manual, manual mode, pro mode, m mode, readouts, dial, auto, all auto, set all controls to auto, manual tools, exposure, iso, shutter
+index: Manual Controls = camera.manualControls; Manual mode (see); Pro mode (see); All Auto (see); Readouts, Manual Controls > #readouts; Dial, of a manual control > #dial; Auto, every control back to > #auto
 controls: camera.manualControls
 since: 1.0.0
-related: manual-exposure, manual-focus-wb, pro-tools
-tests: ManualControlsUITests, ManualControlsModelTests, ManualControlsTests
+related: manual-exposure, manual-focus-wb, manual-tools
+tests: ManualControlsUITests, ReadoutWidthUITests, ManualControlsModelTests, ManualControlsTests, ReadoutWidthTests
 ---
 
 Manual Controls are {fact:manualControls.default} until you turn them on.
@@ -25,8 +25,8 @@ Manual Controls are {fact:manualControls.default} until you turn them on.
 
 The readouts are, in order, exposure compensation, ISO, shutter, aperture, focus and white
 balance. Each shows **A** while the camera sets it, and **M** once you set it. A readout that
-this lens can't set shows **{ui:n/a}**. The last button, **{ui:More Manual Controls}**, holds
-**{ui:All Auto}** and **{ui:Pro Tools}**.
+this lens can't set shows **{ui:n/a}**. The last button, **{ui:Manual Tools}**, opens
+[Manual Tools](topic:manual-tools). Their widths hold as values change.
 
 ## Set a value {#dial}
 
@@ -37,10 +37,11 @@ this lens can't set shows **{ui:n/a}**. The last button, **{ui:More Manual Contr
 
 ## Go back to auto {#auto}
 
-- To put every control on Auto and keep Manual Controls on, tap **{ui:More Manual Controls}**,
-  then **{ui:All Auto}**. This also turns off the locks and sets metering back to its default.
-- To turn Manual Controls off, tap **{ui:Manual Controls}** again. Every control goes back to
-  automatic.
+- To put every control on Auto and keep Manual Controls on, open
+  [Manual Tools](topic:manual-tools#auto) and tap **{ui:Set All Controls to Auto}**.
+- To turn Manual Controls off, tap **{ui:Manual Controls}** again.
+- They always start with every control on Auto, even an Exposure value set in
+  full auto, which goes back to 0.
 
 ## Good to know {#notes}
 

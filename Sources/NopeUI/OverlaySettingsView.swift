@@ -143,7 +143,7 @@ struct OverlaySettingsView: View {
     }
 }
 
-/// The focus peaking, histogram and live camera readout switches, in Settings and in Pro Tools.
+/// The focus peaking, histogram and live camera readout switches, in Settings and in Manual Tools.
 struct LiveAidToggles: View {
     /// The settings to show and change.
     let settings: NopeSettings
@@ -214,7 +214,7 @@ extension QuickControls {
     }
 
     /// Live camera readout: a menu of Off, On, and On that stays in clean view (issue #52), the
-    /// same choices as the switches in Settings and Pro Tools.
+    /// same choices as the switches in Settings and Manual Tools.
     ///
     /// - Parameter context: The model and settings.
     static func liveReadout(_ context: CameraControlContext) -> QuickControlItem? {
@@ -240,7 +240,7 @@ extension QuickControls {
                 }))
     }
 
-    /// Focus Peaking: a switch for the same value as Settings › Viewfinder Overlays and Pro Tools
+    /// Focus Peaking: a switch for the same value as Settings › Viewfinder Overlays and Manual Tools
     /// (`docs/design/BUILD-SPEC.md`, 3.6; decision 7.7), so it is two taps away in full auto
     /// too. Shown in full auto and with manual controls on, wherever the live aids can run.
     ///

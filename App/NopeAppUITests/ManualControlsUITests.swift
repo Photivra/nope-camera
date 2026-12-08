@@ -1,10 +1,12 @@
 import XCTest
 
 /// UI tests for the manual controls of the 1.0.0 design (docs/design/BUILD-SPEC.md, 3.4): the
-/// readout row on the picture's lower edge, each control's dial, More, Pro Tools without its
-/// Interval section, and the row hidden while a series runs, with accessibility audits at the
-/// default size, the largest text size, right to left, in night mode and sideways. The `manual`
-/// scenario's wide lens has a variable aperture; its ultra wide has a fixed one.
+/// readout row on the picture's lower edge, each control's dial, the Manual Tools button and
+/// sheet (docs/design/release-1.1-final.md, sections 2B and 16) with Set All Controls to Auto and
+/// without an Interval section, and the row hidden while a series runs, with accessibility audits
+/// at the default size, the largest text size, right to left, in night mode and sideways. The
+/// `manual` scenario's wide lens has a variable aperture; its ultra wide has a fixed one. The
+/// row's widths are tested in `ReadoutWidthUITests`.
 extension NopeAppUITests {
     /// Manual controls on at launch.
     private static let manualControlsOn = ["-NopeSettings.showsManualControls", "YES"]
@@ -40,7 +42,7 @@ extension NopeAppUITests {
         app.buttons[name].firstMatch
     }
 
-    /// The six readouts and More sit on the picture's lower edge, as `ReadoutRowLayout` arranges
+    /// The six readouts and the Manual Tools button sit on the picture's lower edge, as `ReadoutRowLayout` arranges
     /// them (docs/design/release-1.1.md, 25.2): in one row whenever the readouts' narrowest forms
     /// fit, which an iPhone at least 402 points wide and the iPad's column layout always are,
     /// sharing the width equally except that a readout whose value needs more than its share
@@ -49,8 +51,9 @@ extension NopeAppUITests {
     @MainActor
     func testManualReadoutRow() throws {
         let app = launch("manual", extraArguments: Self.manualControlsOn)
-        let more = app.buttons["More Manual Controls"]
+        let more = manualToolsButton(app)
         XCTAssertTrue(more.appears(timeout: 20))
+        XCTAssertEqual(more.label, "Manual Tools")
         let frames = Self.readoutNames.map { readout(app, $0).frame }
         let picture = app.otherElements["Viewfinder"].frame
         let isOneRow = frames.allSatisfy { abs($0.minY - more.frame.minY) <= 1 }
@@ -150,34 +153,107 @@ extension NopeAppUITests {
         try audit(app)
     }
 
-    /// More holds All Auto and Pro Tools; All Auto returns every control to Auto and closes the
-    /// open dial.
+    /// Audits Manual Tools while Set All Controls to Auto may be disabled: the full audit
+    /// (``audit(_:afterScrolling:checksDynamicType:checksContrast:measuredTexts:file:line:)``),
+    /// which sets a disabled control's contrast finding aside at 3:1 or more, measured
+    /// (docs/TESTING.md, "Contrast findings set aside"), without Dynamic Type, as
+    /// ``auditManualTools(_:)`` skips it for the form's rows.
     @MainActor
-    func testManualMoreMenu() throws {
+    private func auditManualToolsWithItsDisabledRow(_ app: XCUIApplication) throws {
+        try audit(app, checksDynamicType: false)
+    }
+
+    /// One tap on the row's last button opens Manual Tools, on iPhone and iPad, and closes an
+    /// open dial; no menu is left in the row (design 2B). Set All Controls to Auto is the sheet's
+    /// first row, above Exposure Mode, and Done is in the top bar.
+    @MainActor
+    func testManualToolsOpensInOneTap() throws {
         let app = launch("manual", extraArguments: Self.manualControlsOn)
         let iso = readout(app, "ISO")
         XCTAssertTrue(iso.appears(timeout: 20))
         iso.tap()
-        app.buttons["Increase"].tap()
-        app.buttons["More Manual Controls"].tap()
-        XCTAssertTrue(app.buttons["Pro Tools"].appears(timeout: 5))
-        keepScreenshot("manual-more")
-        app.buttons["All Auto"].tap()
-        XCTAssertTrue(manualWaitForDisappearance(app.buttons["Increase"]))
-        XCTAssertTrue((iso.value as? String)?.hasPrefix("Auto") ?? false)
+        XCTAssertTrue(app.buttons["Increase"].appears(timeout: 5))
+        let button = manualToolsButton(app)
+        XCTAssertEqual(button.label, "Manual Tools")
+        button.tap()
+        let bar = app.navigationBars["Manual Tools"]
+        XCTAssertTrue(bar.appears(timeout: 10), "one tap didn't open Manual Tools")
+        XCTAssertFalse(app.buttons["Pro Tools"].exists, "a menu is left in the row")
+        XCTAssertTrue(bar.buttons["Done"].exists, "Done isn't in the top bar")
+        let setAllAuto = app.buttons["manualTools.setAllAuto"]
+        XCTAssertTrue(setAllAuto.appears(timeout: 5))
+        XCTAssertEqual(setAllAuto.label, "Set All Controls to Auto")
+        let exposureMode = app.descendants(matching: .any)["manualTools.exposureMode"].firstMatch
+        XCTAssertTrue(exposureMode.exists)
+        XCTAssertLessThan(setAllAuto.frame.maxY, exposureMode.frame.minY, "Set All Controls to Auto isn't first")
+        keepScreenshot("manual-tools-set-all-auto")
+        try auditManualToolsWithItsDisabledRow(app)
+        closeManualTools(app)
+        XCTAssertFalse(app.buttons["Increase"].exists, "the dial stayed open")
     }
 
-    /// Pro Tools keeps exposure mode, metering, the locks and the live aids, and has nothing that
-    /// starts or sets up an interval series (docs/design/SETTINGS-PLAN.md, decision 8) or a
-    /// bracket (docs/design/BRACKETING.md, decision 1; `testProToolsHasNoBracketing`).
+    /// Set All Controls to Auto returns every control to Auto and turns a lock off, then Manual
+    /// Tools closes, so the readouts show A (decision 116). While every control is on Auto it is
+    /// disabled, with its shorter footer.
     @MainActor
-    func testProToolsHasNoIntervalSection() throws {
+    func testSetAllControlsToAuto() throws {
         let app = launch("manual", extraArguments: Self.manualControlsOn)
-        manualMenu(app, "Pro Tools")
+        XCTAssertTrue(readout(app, "ISO").appears(timeout: 20))
+        // Nothing to set yet: disabled, with the shorter footer.
+        openManualTools(app)
+        let setAllAuto = app.buttons["manualTools.setAllAuto"]
+        XCTAssertTrue(setAllAuto.appears(timeout: 5))
+        XCTAssertFalse(setAllAuto.isEnabled, "enabled with every control on Auto")
+        XCTAssertTrue(element(app, containing: "Every manual control is on Auto.").exists)
+        try auditManualToolsWithItsDisabledRow(app)
+        // A lock on, then a manual ISO.
+        let focusLock = app.switches["manualTools.focusLock"]
+        XCTAssertTrue(focusLock.exists)
+        focusLock.switches.firstMatch.tap()
+        XCTAssertEqual(focusLock.value as? String, "1")
+        closeManualTools(app)
+        let iso = readout(app, "ISO")
+        iso.tap()
+        app.buttons["Increase"].tap()
+        XCTAssertTrue((iso.value as? String)?.hasPrefix("Manual") ?? false)
+        iso.tap()
+        openManualTools(app)
+        XCTAssertTrue(setAllAuto.isEnabled)
+        XCTAssertTrue(element(app, containing: "both locks turn off").exists, "no footer naming what it does")
+        setAllAuto.tap()
+        XCTAssertTrue(app.navigationBars["Manual Tools"].waitForNonExistence(timeout: 10), "Manual Tools stayed open")
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { (iso.value as? String)?.hasPrefix("Auto") ?? false }, "ISO isn't on Auto")
+        openManualTools(app)
+        XCTAssertEqual(app.switches["manualTools.focusLock"].value as? String, "0", "the lock stayed on")
+        XCTAssertFalse(app.buttons["manualTools.setAllAuto"].isEnabled)
+        closeManualTools(app)
+    }
+
+    /// Manual Tools at the largest text size and in Night Mode, with its first group.
+    @MainActor
+    func testManualToolsLargestTextSizeAndNightMode() throws {
+        let large = launch("manual", extraArguments: Self.manualControlsOn + Self.largestTextSize)
+        openManualTools(large)
+        XCTAssertTrue(large.buttons["manualTools.setAllAuto"].appears(timeout: 5))
+        try auditManualToolsWithItsDisabledRow(large)
+        let night = launch("manual", extraArguments: Self.manualControlsOn + Self.manualNightMode)
+        openManualTools(night)
+        XCTAssertTrue(night.buttons["manualTools.setAllAuto"].appears(timeout: 5))
+        keepScreenshot("manual-tools-night")
+        try auditManualToolsWithItsDisabledRow(night)
+    }
+
+    /// Manual Tools keeps exposure mode, metering, the locks and the live aids, and has nothing that
+    /// starts or sets up an interval series (docs/design/SETTINGS-PLAN.md, decision 8) or a
+    /// bracket (docs/design/BRACKETING.md, decision 1; `testManualToolsHasNoBracketing`).
+    @MainActor
+    func testManualToolsHasNoIntervalSection() throws {
+        let app = launch("manual", extraArguments: Self.manualControlsOn)
+        openManualTools(app)
         XCTAssertTrue(element(app, containing: "Exposure Mode").appears(timeout: 20))
         XCTAssertFalse(app.switches["Bracketing"].exists)
         XCTAssertTrue(element(app, containing: "Metering").exists)
-        keepScreenshot("manual-pro-tools")
+        keepScreenshot("manual-tools")
         // A live aid's switch reads its name, then its explanation.
         let peaking = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Focus Peaking")).firstMatch
         var swipes = 0
@@ -210,7 +286,7 @@ extension NopeAppUITests {
         XCTAssertTrue(element(app, containing: "photos taken").appears(timeout: 20))
         XCTAssertFalse(iso.exists, "the readouts stay while the series runs")
         XCTAssertFalse(app.buttons["Increase"].exists, "the dial stays while the series runs")
-        XCTAssertFalse(app.buttons["More Manual Controls"].exists)
+        XCTAssertFalse(app.buttons["manualRowManualTools"].exists)
         keepScreenshot("manual-series-running")
         // The screen dims during the series; the first tap brightens it.
         let brighten = app.buttons["Brighten Screen"]
@@ -249,12 +325,14 @@ extension NopeAppUITests {
     }
 
     /// At the largest text size the list replaces the row, with a switch and a stepper per
-    /// control.
+    /// control, and a full-width Manual Tools row with its name in the tile's place.
     @MainActor
     func testManualReadoutListAtTheLargestTextSize() throws {
         let app = launch("manual", extraArguments: Self.manualControlsOn + Self.largestTextSize)
-        let more = app.buttons["More Manual Controls"]
+        let more = manualToolsButton(app)
         XCTAssertTrue(more.appears(timeout: 20))
+        XCTAssertTrue(more.staticTexts["Manual Tools"].exists || more.label == "Manual Tools")
+        XCTAssertGreaterThan(more.frame.width, app.windows.firstMatch.frame.width / 2, "the row isn't full width")
         XCTAssertTrue(app.steppers.firstMatch.exists || app.buttons["ISO"].exists)
         XCTAssertTrue(element(app, containing: "White Balance").exists)
         keepScreenshot("manual-largest")

@@ -148,7 +148,7 @@ public struct ManualSettings: Equatable, Sendable {
     }
 
     /// Whether everything is automatic: no manual control, the default metering and no lock.
-    /// When it's `false`, an interface offers "All Auto".
+    /// When it's `false`, an interface offers "Set All Controls to Auto".
     public var isAutomatic: Bool {
         self == .automatic
     }
