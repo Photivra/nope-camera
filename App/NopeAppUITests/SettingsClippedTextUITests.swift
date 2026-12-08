@@ -1,0 +1,245 @@
+import UIKit
+import XCTest
+
+/// Clipped text on every Settings page (issue #220, section 5): the Settings list, each page it
+/// opens and the how-to-use guide, audited on iPhone and iPad at the default and the largest text
+/// size, and on iPhone also sideways. The shard runs the iPhone tests on the narrowest iPhone, 375
+/// points wide, which the issue's audit did not cover.
+///
+/// The audits leave out the Dynamic Type check: this sweep is about clipped text, and each page's
+/// own tests audit Dynamic Type at the largest size. (At the largest size the audit reported the
+/// Assistant Access page's switch title as "Dynamic Type font sizes are partially unsupported",
+/// a page whose own test makes the same choice; recorded for group BF, plan 3.31.)
+///
+/// Each test visits every page in one launch (plan, section 6): a launch per device, size and
+/// orientation. At the largest size it also checks that no title or button is narrower than its
+/// longest word (findings 3.3 and 3.5): "Accessibility" broken as "Accessibili-" / "ty", and the
+/// guide's Next reading one letter a line.
+extension NopeAppUITests {
+    /// The pages the Settings list opens, by the row that opens each and the page's title. Photo
+    /// Size is shown in the `noRAW` scenario, whose lenses have no RAW.
+    static let clippedTextPages: [(row: String, title: String)] = [
+        ("settings.presets", "Presets"), ("settings.formats", "Formats"), ("settings.copies", "HEIF and JPEG Copies"),
+        ("settings.photoSize", "Photo Size"), ("settings.details", "Details in Each Photo"),
+        ("settings.whenSharing", "When Sharing"), ("settings.assistantAccess", "Assistant Access"),
+        ("settings.fastShutter", "Fast Shutter"), ("settings.shootingModes", "Shooting Modes"),
+        ("settings.overlays", "Viewfinder Overlays"), ("settings.accessibility", "Accessibility"),
+        ("settings.honesty", "Honesty"), ("settings.about", "About and Licenses"),
+    ]
+
+    /// Texts the audit reports as "Text clipped" with the iPhone sideways although they are whole,
+    /// by page title, which the sideways sweep measures instead (the pattern of issue #141). The
+    /// Accessibility page's keyboard sentence: the audit reported it clipped on the iPhone 18 Pro
+    /// Simulator (iOS 27.2) at the default size, sideways, in three audit rounds, while the screen
+    /// recording at the same moment showed it whole on one line. Recorded for group BF, which
+    /// owns the bugs found in files outside this group (plan, 3.31).
+    static let measuredSidewaysTexts: [String: [String]] = [
+        "Accessibility": ["With a hardware keyboard, the Space bar takes a photo."]
+    ]
+
+    /// Texts the audit reports as "Text clipped" at the largest size although they are whole, by
+    /// page title, measured instead. The Assistant Access switch's title: reported on iPhone and
+    /// iPad (iOS 27.2 Simulators) in every audit round, while the screen recording at the same
+    /// moment showed it whole above its switch. The switch is not this group's (plan, 5.3: NA);
+    /// recorded for group BF.
+    static let measuredLargestTexts: [String: [String]] = [
+        "Assistant Access": ["Assistant Access"]
+    ]
+
+    /// The rows of the Settings list whose title is one word and that show no value: at the
+    /// largest size each title must stay on one line, whole (finding 3.3).
+    static let oneWordRows = ["settings.accessibility", "settings.honesty"]
+
+    /// Audits the open page at its top and, if it scrolls, at its foot, and at the largest size
+    /// checks the width of every title and button against its longest word.
+    ///
+    /// - Parameters:
+    ///   - measuredTexts: Texts whose "Text clipped" findings are skipped because this test measures
+    ///     them instead: each one on screen is checked to hold its whole text in the body style
+    ///     (``measuredSidewaysTexts``).
+    @MainActor
+    func auditSettingsPage(
+        _ app: XCUIApplication, largest: Bool, measuredTexts: [String] = [], file: StaticString = #filePath, line: UInt = #line
+    ) throws {
+        let category: UIContentSizeCategory = largest ? .accessibilityExtraExtraExtraLarge : .large
+        assertMeasuredTextsWhole(app, measuredTexts, category: category, file: file, line: line)
+        try audit(app, checksDynamicType: false, checksContrast: !isPad, measuredTexts: measuredTexts, file: file, line: line)
+        if largest { assertNoWordWiderThanItsElement(app, file: file, line: line) }
+        let before = app.windows.firstMatch.screenshot().pngRepresentation
+        for _ in 0..<12 { app.swipeUp(velocity: .fast) }
+        settle()
+        guard app.windows.firstMatch.screenshot().pngRepresentation != before else { return }
+        assertMeasuredTextsWhole(app, measuredTexts, category: category, file: file, line: line)
+        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: false, measuredTexts: measuredTexts, file: file, line: line)
+        if largest { assertNoWordWiderThanItsElement(app, file: file, line: line) }
+    }
+
+    /// Checks the texts whose "Text clipped" findings a sweep skips: the system search field's
+    /// placeholder is inside the field, on screen (the system draws it at a size it caps); any
+    /// other text holds its whole text in the body style at the text size of the sweep.
+    @MainActor
+    func assertMeasuredTextsWhole(
+        _ app: XCUIApplication, _ texts: [String], category: UIContentSizeCategory, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let window = app.windows.firstMatch.frame
+        for text in texts {
+            if Self.systemSearchTexts.contains(text) {
+                let field = app.searchFields.firstMatch
+                guard field.exists else { continue }
+                XCTAssertTrue(window.contains(field.frame), "the search field is on screen: \(field.frame)", file: file, line: line)
+                XCTAssertTrue(field.placeholderValue == text || field.label == text, field.debugDescription, file: file, line: line)
+                continue
+            }
+            // In the page's rows, not the navigation bar's title of the same words.
+            let element = app.cells.descendants(matching: .any).matching(NSPredicate(format: "label == %@", text)).firstMatch
+            guard element.exists else { continue }
+            assertHoldsItsWholeText(element, text, style: .body, category: category, in: app, file: file, line: line)
+        }
+    }
+
+    /// The system search field's placeholder. At the largest size with the iPhone sideways the
+    /// audit reported it as "Text clipped" in every audit round, while the screen recording at the
+    /// same moment showed "Search" whole inside the field (iPhone 18 Pro Simulator, iOS 27.2). The
+    /// field and its placeholder are drawn by iOS (`searchable`), which caps their size.
+    static let systemSearchTexts = ["Search"]
+
+    /// The width of a word in the footnote style at the largest accessibility text size, in
+    /// points: the smallest style of a row's text (explanations and notes), so a word in any row
+    /// text is at least this wide when whole. A title in the body style is wider still, so a title
+    /// broken mid-word is narrower than this too whenever the break was forced (finding 3.3's
+    /// "Accessibility" is also checked line by line, ``assertOneWordTitleIsWhole(_:_:file:line:)``).
+    static func largestRowTextWidth(of word: String) -> CGFloat {
+        let traits = UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraExtraLarge)
+        let font = UIFont.preferredFont(forTextStyle: .footnote, compatibleWith: traits)
+        return (word as NSString).size(withAttributes: [.font: font]).width
+    }
+
+    /// The longest word of a label, without the punctuation around it.
+    static func longestWord(of label: String) -> String {
+        label.split(whereSeparator: \.isWhitespace)
+            .map { $0.trimmingCharacters(in: .punctuationCharacters.union(.symbols)) }
+            .max { largestRowTextWidth(of: $0) < largestRowTextWidth(of: $1) } ?? ""
+    }
+
+    /// Checks that no button or text on screen, outside the navigation bar, is narrower than its
+    /// longest word at the largest size, less 2 points for the font's own side bearings. A word
+    /// can only be narrower than its element when the element breaks it.
+    @MainActor
+    func assertNoWordWiderThanItsElement(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let window = app.windows.firstMatch.frame
+        let bar = app.navigationBars.firstMatch.frame
+        // Only the page's rows: the camera stays in the tree behind Settings, and its round
+        // shutter is named "Take Photo" with no text drawn.
+        let rows = app.cells
+        for element in rows.buttons.allElementsBoundByIndex + rows.staticTexts.allElementsBoundByIndex {
+            guard element.exists else { continue }
+            let frame = element.frame
+            guard window.contains(frame), !frame.isEmpty, !bar.intersects(frame) else { continue }
+            let word = Self.longestWord(of: element.label)
+            guard word.count > 1, word.rangeOfCharacter(from: .letters) != nil else { continue }
+            XCTAssertGreaterThanOrEqual(
+                frame.width + 2, Self.largestRowTextWidth(of: word),
+                "\"\(element.label)\" (\(element.identifier)) is narrower than \"\(word)\"", file: file, line: line)
+        }
+    }
+
+    /// Checks that a one-word title without a value stays on one line, whole: one line of ink in
+    /// the row's leading half, whatever line the mark is on.
+    @MainActor
+    func assertOneWordTitleIsWhole(_ app: XCUIApplication, _ identifier: String, file: StaticString = #filePath, line: UInt = #line) {
+        let row = settingsElement(app, identifier)
+        guard let measured = lineLeadingEdges(row) else {
+            XCTFail("no lines in \(identifier)", file: file, line: line)
+            return
+        }
+        XCTAssertEqual(measured.edges.count, 1, "\(identifier): the title is one line, not broken", file: file, line: line)
+    }
+
+    /// Visits every page and the guide in one launch, auditing each.
+    ///
+    /// - Parameters:
+    ///   - largest: Whether the text is at the largest size.
+    ///   - sideways: Whether the iPhone is turned sideways once Settings is open.
+    @MainActor
+    func sweepSettingsForClippedText(largest: Bool, sideways: Bool = false, file: StaticString = #filePath, line: UInt = #line) throws {
+        // Settings opens at launch: at the largest size the camera's Settings button is inside
+        // its scrolling panel, and this test is about Settings, not the way to it.
+        let app = launchOnSettingsPage(
+            "noRAW", page: "settings", title: "Settings", extraArguments: largest ? Self.largestTextSize : [], file: file, line: line)
+        if sideways {
+            XCUIDevice.shared.orientation = .landscapeLeft
+            settle()
+        }
+        defer { XCUIDevice.shared.orientation = .portrait }
+        try auditSettingsPage(app, largest: largest, measuredTexts: sideways && largest ? Self.systemSearchTexts : [], file: file, line: line)
+        // Upright only: sideways, an element's screenshot comes back unrotated, so its lines of
+        // ink can't be counted as rows.
+        if largest && !sideways {
+            for identifier in Self.oneWordRows { assertOneWordTitleIsWhole(app, identifier, file: file, line: line) }
+        }
+        for page in Self.clippedTextPages {
+            let row = settingsElement(app, page.row)
+            XCTAssertTrue(row.exists, "\(page.row) is in Settings", file: file, line: line)
+            row.tap()
+            XCTAssertTrue(app.navigationBars[page.title].appears(timeout: 10), "\(page.title) opened", file: file, line: line)
+            try auditSettingsPage(
+                app, largest: largest,
+                measuredTexts: (sideways ? Self.measuredSidewaysTexts[page.title] ?? [] : [])
+                    + (largest ? Self.measuredLargestTexts[page.title] ?? [] : []),
+                file: file, line: line)
+            app.navigationBars[page.title].buttons.element(boundBy: 0).tap()
+            XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10), "back to Settings from \(page.title)", file: file, line: line)
+        }
+        // The guide, page 1: Next on one line beside or under the page number (finding 3.5).
+        settingsElement(app, "settings.howToUse").tap()
+        let next = app.buttons["guide.next"]
+        XCTAssertTrue(next.appears(timeout: 10), file: file, line: line)
+        try audit(app, checksDynamicType: false, checksContrast: !isPad, file: file, line: line)
+        if largest {
+            XCTAssertGreaterThan(next.frame.width, next.frame.height, "Next is on one line: \(next.frame)", file: file, line: line)
+        }
+        app.buttons["guide.close"].tap()
+    }
+
+    @MainActor
+    func testSettingsPagesHaveNoClippedTextAtTheDefaultSize() throws {
+        try sweepSettingsForClippedText(largest: false)
+    }
+
+    @MainActor
+    func testSettingsPagesHaveNoClippedTextAtTheLargestSize() throws {
+        try sweepSettingsForClippedText(largest: true)
+    }
+
+    @MainActor
+    func testSettingsPagesHaveNoClippedTextSidewaysAtTheDefaultSize() throws {
+        try XCTSkipIf(isPad, "the iPad turns its whole window; covered upright on iPad")
+        try sweepSettingsForClippedText(largest: false, sideways: true)
+    }
+
+    @MainActor
+    func testSettingsPagesHaveNoClippedTextSidewaysAtTheLargestSize() throws {
+        try XCTSkipIf(isPad, "the iPad turns its whole window; covered upright on iPad")
+        try sweepSettingsForClippedText(largest: true, sideways: true)
+    }
+
+    /// Sideways at the largest size, the search field scrolls away with the list (finding 3.6):
+    /// once the list is scrolled, the field is no longer on screen.
+    @MainActor
+    func testSettingsSearchFieldScrollsAwaySidewaysAtTheLargestSize() throws {
+        try XCTSkipIf(isPad, "only an iPhone has a compact height")
+        let app = launchOnSettingsPage("denied", page: "settings", title: "Settings", extraArguments: Self.largestTextSize)
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        settle()
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.exists, "the search field is shown at the list's top")
+        // Down the list to its last group, the way the other Settings tests reach a row.
+        XCTAssertTrue(settingsElement(app, "settings.about").exists)
+        settle()
+        let window = app.windows.firstMatch.frame
+        XCTAssertFalse(
+            field.exists && field.isHittable && window.contains(field.frame),
+            "the search field scrolled away: \(field.debugDescription)")
+    }
+}

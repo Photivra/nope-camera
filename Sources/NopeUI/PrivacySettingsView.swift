@@ -238,14 +238,18 @@ struct PrivacySettingsView: View {
         }
     }
 
-    /// The settings row's value: "All Optional Removed", "Custom, Location On" or "Custom", so
-    /// the list answers whether a location is written without opening the page.
+    /// The settings row's value: "Required Only", "Custom, Location On" or "Custom", so the list
+    /// answers whether a location is written without opening the page. "Required Only" (string
+    /// 420, decision 108) replaced "All Optional Removed" so that the title and the value fit on
+    /// one line of a 402-point iPhone at the default size (issue #220, finding 3.4).
     ///
     /// - Parameter metadata: The metadata settings.
     /// - Returns: The summary text.
     static func summary(of metadata: MetadataSettings) -> Text {
         if metadata.removesAllOptionalDetails {
-            Text("All Optional Removed", tableName: "Honesty", bundle: .module, comment: "Settings row value: the master switch is on and no optional details are saved.")
+            Text(
+                "Required Only", tableName: "Honesty", bundle: .module,
+                comment: "Row value: the master switch is on and no optional details are saved. Replaces \"All Optional Removed\"; must not say more than it. Draft for the Honesty review (string 420).")
         } else if metadata.isOn(.location) {
             Text("Custom, Location On", tableName: "Honesty", bundle: .module, comment: "Value of the Details in Each Photo row in Settings: the details are chosen one by one, and Location is one of them. One whole value, not Custom joined to another phrase.")
         } else {

@@ -53,8 +53,11 @@ struct AssistantAccessSettingsView: View {
                 .settingsRow(.assistantAccessSwitch)
             }
             Section {
-                Picker(selection: Binding(get: { settings.assistantAsk }, set: { settings.setAssistantAsk($0) })) {
-                    ForEach(AssistantAskLevel.allCases, id: \.self) { level in
+                SettingsChoiceGroup(
+                    title: Text(SettingsText.askFirst),
+                    selection: Binding(get: { settings.assistantAsk }, set: { settings.setAssistantAsk($0) }),
+                    choices: AssistantAskLevel.allCases
+                ) { level in
                         VStack(alignment: .leading, spacing: NopeSpace.xxs) {
                             Text(AssistantAccessText.name(of: level))
                             Text(AssistantAccessText.sentence(of: level))
@@ -65,13 +68,7 @@ struct AssistantAccessSettingsView: View {
                         .accessibilityElement(children: .combine)
                         .accessibilityInputLabels([Text(AssistantAccessText.name(of: level))])
                         .accessibilityIdentifier("settings.assistantAccess.ask.\(level.rawValue)")
-                        .tag(level)
-                    }
-                } label: {
-                    Text(SettingsText.askFirst)
                 }
-                .pickerStyle(.inline)
-                .labelsHidden()
                 .settingsContainerRow(.assistantAsk)
             } header: {
                 Text(SettingsText.askFirst)

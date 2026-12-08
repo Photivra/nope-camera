@@ -106,18 +106,20 @@ struct IntervalSection: View {
     }
 
     /// Start Delay (issue #213; strings 307 and 309): Off, 3 or 10 seconds, on a page of its own
-    /// as Astro's start delay, with its explanation under the name.
+    /// as Astro's start delay, with its explanation under the name: a choice row (issue #220).
     private var startDelayPicker: some View {
-        Picker(selection: Binding(get: { settings.startDelay }, set: { send(.setInterval(settings.with(startDelay: $0))) })) {
-            IntervalOptionsText.noStartDelay.tag(SelfTimerDelay?.none)
-            ForEach(SelfTimerDelay.allCases, id: \.self) { delay in
-                Text(verbatim: DriveText.spokenSeconds(delay.seconds)).tag(SelfTimerDelay?.some(delay))
+        SettingsChoiceRow(
+            title: IntervalOptionsText.startDelay,
+            selection: Binding(get: { settings.startDelay }, set: { send(.setInterval(settings.with(startDelay: $0))) }),
+            choices: [[SelfTimerDelay?.none] + SelfTimerDelay.allCases.map { SelfTimerDelay?.some($0) }],
+            details: [IntervalOptionsText.startDelayExplanation], page: .pushedByRow(notes: [])
+        ) { delay in
+            if let delay {
+                Text(verbatim: DriveText.spokenSeconds(delay.seconds))
+            } else {
+                IntervalOptionsText.noStartDelay
             }
-        } label: {
-            SettingLabel(title: IntervalOptionsText.startDelay, explanation: IntervalOptionsText.startDelayExplanation)
-                .nopeRowLabel()
         }
-        .pickerStyle(.navigationLink)
         .accessibilityIdentifier("IntervalStartDelay")
     }
 

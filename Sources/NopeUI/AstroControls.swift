@@ -114,22 +114,20 @@ struct AstroSections: View {
     /// The frame count and the start delay.
     private var framesSection: some View {
         Section {
-            Picker(selection: Binding(get: { model.astro.frameCount }, set: { send(.setFrameCount($0)) })) {
-                ForEach(AstroModel.frameCounts, id: \.self) { count in
-                    Text(verbatim: count.formatted()).tag(count)
-                }
-            } label: {
-                Text("Frames", bundle: .module, comment: "Picker for how many photos one bracket takes.")
+            SettingsChoiceRow(
+                title: Text("Frames", bundle: .module, comment: "Picker for how many photos one bracket takes."),
+                selection: Binding(get: { model.astro.frameCount }, set: { send(.setFrameCount($0)) }),
+                choices: [AstroModel.frameCounts], page: .pushedByRow(notes: [])
+            ) { count in
+                Text(verbatim: count.formatted())
             }
-            .pickerStyle(.navigationLink)
-            Picker(selection: Binding(get: { model.astro.startDelay }, set: { send(.setStartDelay($0)) })) {
-                ForEach(SelfTimerDelay.allCases, id: \.self) { delay in
-                    Text(verbatim: DriveText.spokenSeconds(delay.seconds)).tag(delay)
-                }
-            } label: {
-                Text("Start Delay", bundle: .module, comment: "Picker in the night sky helper's settings: how long the self-timer waits before the first frame, so touching the phone doesn't shake it.")
+            SettingsChoiceRow(
+                title: Text("Start Delay", bundle: .module, comment: "Picker in the night sky helper's settings: how long the self-timer waits before the first frame, so touching the phone doesn't shake it."),
+                selection: Binding(get: { model.astro.startDelay }, set: { send(.setStartDelay($0)) }),
+                choices: [SelfTimerDelay.allCases], page: .pushedByRow(notes: [])
+            ) { delay in
+                Text(verbatim: DriveText.spokenSeconds(delay.seconds))
             }
-            .pickerStyle(.navigationLink)
         } footer: {
             // Where Start is while Astro is off (string 324): Astro's frames start from the
             // shutter.

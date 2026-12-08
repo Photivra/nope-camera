@@ -21,6 +21,9 @@ struct FormatsSettingsView: View {
     /// Sections shown below the formats, or `nil`.
     let footer: AnyView?
 
+    /// Whether the Paired with RAW page is shown.
+    @State private var showsPairing = false
+
     /// Creates the formats list.
     ///
     /// - Parameters:
@@ -74,25 +77,47 @@ struct FormatsSettingsView: View {
             }
         }
         .navigationTitle(Text("Formats", bundle: .module, comment: "Settings row and screen title: the file formats each photo is saved in."))
+        .settingsChoicePage(
+            isPresented: $showsPairing, title: Self.pairingTitle, selection: pairing, choices: [RAWPairing.allCases],
+            name: Self.name(of:), notes: [Self.pairingExplanation])
     }
 
-    /// Which copy Photos keeps with the RAW when RAW, HEIF and JPEG are all saved (issue #50).
+    /// Which copy Photos keeps with the RAW when RAW, HEIF and JPEG are all saved (issue #50): a
+    /// choice row that pushes its page (issue #220). A page, not a menu: an open menu is drawn by
+    /// the system outside the app's views, where Night Mode's red filter can't reach it, and the
+    /// menu picker failed the Night Mode color tests.
     private var pairingPicker: some View {
-        Picker(selection: Binding(get: { settings.rawPairing }, set: { settings.setRAWPairing($0) })) {
-            ForEach(RAWPairing.allCases, id: \.self) { pairing in
-                Text(verbatim: Self.name(of: pairing.format)).tag(pairing)
-            }
-        } label: {
-            SettingLabel(
-                title: Text("Paired with RAW", bundle: .module, comment: "Picker: which processed copy (HEIF or JPEG) Photos keeps together with the RAW. RAW is a file format name."),
-                explanation: Text(
-                    "Photos keeps one copy with the RAW as a single photo. The other copy is saved as a separate photo.",
-                    bundle: .module,
-                    comment: "Explains why there are two items in Photos when RAW, HEIF and JPEG are all saved. Photos is the system photo library app. RAW is a file format name."))
-        }
-        // A pushed list: a menu picker failed the night mode color tests (the system draws an
-        // open menu outside the app's views). HEIF and JPEG Copies uses menus, as the design asks.
-        .pickerStyle(.navigationLink)
+        SettingsChoiceRow(
+            title: Self.pairingTitle, selection: pairing, choices: [RAWPairing.allCases], details: [Self.pairingExplanation],
+            page: .pushedByForm(isPresented: $showsPairing), name: Self.name(of:)
+        )
+        .settingsRow(.pairedWithRAW)
+    }
+
+    /// The pairing in use.
+    private var pairing: Binding<RAWPairing> {
+        Binding(get: { settings.rawPairing }, set: { settings.setRAWPairing($0) })
+    }
+
+    /// "Paired with RAW".
+    static let pairingTitle = LocalizedStringResource(
+        "Paired with RAW", bundle: SettingsText.bundle,
+        comment: "Picker: which processed copy (HEIF or JPEG) Photos keeps together with the RAW. RAW is a file format name.")
+
+    /// Why there are two items in Photos when RAW, HEIF and JPEG are all saved.
+    static var pairingExplanation: Text {
+        Text(
+            "Photos keeps one copy with the RAW as a single photo. The other copy is saved as a separate photo.",
+            bundle: .module,
+            comment: "Explains why there are two items in Photos when RAW, HEIF and JPEG are all saved. Photos is the system photo library app. RAW is a file format name.")
+    }
+
+    /// A pairing's name: "HEIF" or "JPEG", the same in every language.
+    ///
+    /// - Parameter pairing: The pairing.
+    /// - Returns: The format's name.
+    static func name(of pairing: RAWPairing) -> Text {
+        Text(verbatim: name(of: pairing.format))
     }
 
     /// One format's row: its name, a checkmark when selected, and why it's unavailable.

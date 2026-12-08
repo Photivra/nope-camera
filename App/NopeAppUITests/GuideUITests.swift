@@ -244,7 +244,7 @@ extension NopeAppUITests {
     }
 
     @MainActor
-    func testGuideOpensFromSettingsAndAbout() throws {
+    func testGuideOpensFromSettingsAndNotFromAbout() throws {
         let app = launch("denied")
         openSettingsScreen(app)
         let row = settingsElement(app, "settings.howToUse")
@@ -264,21 +264,18 @@ extension NopeAppUITests {
         app.buttons["guide.close"].tap()
         XCTAssertTrue(guideIsClosed(app))
         XCTAssertTrue(app.navigationBars["Settings"].exists, "closing the guide closed Settings")
+        // About has no How to Use nope. row (issue #228): the guide opens from Settings › More and
+        // from Help.
         open(app, row: "About and Licenses")
         XCTAssertTrue(app.navigationBars["About and Licenses"].appears(timeout: 5))
-        let about = settingsElement(app, "settings.about.howToUse")
-        XCTAssertEqual(about.label, "How to Use nope.")
+        XCTAssertTrue(settingsElement(app, "settings.about.version").exists)
+        XCTAssertFalse(app.descendants(matching: .any)["settings.about.howToUse"].exists)
+        XCTAssertFalse(app.buttons["How to Use nope."].exists)
         // Dynamic Type is audited on About at the largest size
-        // (AboutBuildUITests.testBuiltFromCommitAtTheLargestTextSize). At the default size the
-        // iPad audit reported the text after the How to Use row as "partially unsupported" in
-        // three audits in a row once the copyright line was added under that row: the footer
-        // when the line is one labeled element, the line itself when it is a plain text.
+        // (AboutBuildUITests.testBuiltFromCommitAtTheLargestTextSize); at the default size the
+        // iPad audit reported the text after the first section's rows as "partially unsupported"
+        // (docs/plans/notes-1.1/K.md).
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
-        about.tap()
-        XCTAssertTrue(guideTitle(app, is: Self.guideTitles[0]), "About's row didn't open the guide at page 1")
-        app.buttons["guide.close"].tap()
-        XCTAssertTrue(guideIsClosed(app))
-        XCTAssertTrue(app.navigationBars["About and Licenses"].exists)
     }
 
     @MainActor

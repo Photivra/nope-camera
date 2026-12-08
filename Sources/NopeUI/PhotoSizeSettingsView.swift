@@ -1,8 +1,9 @@
 import NopeCore
 import SwiftUI
 
-/// The photo size of each lens that offers more than one (issue #57): a pushed-list picker per
-/// lens, with the sizes the lens reports and a plain explanation.
+/// The photo size of each lens that offers more than one (issue #57): a choice row per lens that
+/// pushes the sizes the lens reports, largest first (issues #220 and #241), and a plain
+/// explanation.
 ///
 /// Advanced option: Settings shows its row only when a lens offers a choice
 /// (`Lens.photoSizeChoices`), which is a lens without Bayer RAW; a Bayer RAW lens always takes
@@ -14,6 +15,9 @@ struct PhotoSizeSettingsView: View {
 
     /// The lenses that offer a choice, in the order the camera lists them.
     let lenses: [Lens]
+
+    /// The lens whose sizes are shown, or `nil`.
+    @State private var openLensID: Lens.ID?
 
     /// Creates the screen.
     ///
@@ -30,20 +34,14 @@ struct PhotoSizeSettingsView: View {
         NopeForm {
             ForEach(lenses) { lens in
                 Section {
-                    Picker(
-                        selection: Binding(
-                            get: { settings.photoSize(for: lens) ?? lens.photoSizeChoices[0] },
-                            set: { settings.setPhotoSize($0, for: lens) })
-                    ) {
-                        ForEach(lens.photoSizeChoices, id: \.self) { size in
-                            Self.title(of: size).tag(size)
-                        }
-                    } label: {
-                        Text(verbatim: LensName.string(for: lens.kind))
-                    }
-                    // A pushed list, as Paired with RAW in Formats: a menu's value was reported
-                    // clipped at large text sizes.
-                    .pickerStyle(.navigationLink)
+                    // A page, as Paired with RAW: a menu's value was reported clipped at large
+                    // text sizes.
+                    SettingsChoiceRow(
+                        title: Text(verbatim: LensName.string(for: lens.kind)), selection: size(of: lens),
+                        choices: [Self.displayOrder(of: lens)],
+                        page: .pushedByForm(isPresented: isOpen(lens)), name: Self.title(of:)
+                    )
+                    .accessibilityIdentifier("settings.photoSize.\(lens.id)")
                 }
             }
             // A row rather than a section footer, which the accessibility audit reported as not
@@ -57,6 +55,40 @@ struct PhotoSizeSettingsView: View {
             }
         }
         .navigationTitle(Self.rowTitle)
+        .navigationDestination(item: $openLensID) { id in
+            if let lens = lenses.first(where: { $0.id == id }) {
+                SettingsChoicePage(
+                    title: Text(verbatim: LensName.string(for: lens.kind)), selection: size(of: lens),
+                    choices: [Self.displayOrder(of: lens)], name: Self.title(of:), notes: [])
+            }
+        }
+    }
+
+    /// A lens's size in use: its choice, or its default, the first of `Lens.photoSizeChoices`
+    /// (smallest first). The default is read there, never from the order shown.
+    ///
+    /// - Parameter lens: The lens.
+    private func size(of lens: Lens) -> Binding<PhotoDimensions> {
+        Binding(
+            get: { settings.photoSize(for: lens) ?? lens.photoSizeChoices[0] },
+            set: { settings.setPhotoSize($0, for: lens) })
+    }
+
+    /// Whether a lens's sizes are shown.
+    ///
+    /// - Parameter lens: The lens.
+    private func isOpen(_ lens: Lens) -> Binding<Bool> {
+        Binding(get: { openLensID == lens.id }, set: { openLensID = $0 ? lens.id : nil })
+    }
+
+    /// A lens's sizes in the order the page shows them: largest first (issue #241). Only the
+    /// order shown changes: `Lens.photoSizeChoices` stays smallest first, because this view and
+    /// the shortcut read its first item as the default, and the default stays the smallest size.
+    ///
+    /// - Parameter lens: The lens.
+    /// - Returns: Its sizes, the most pixels first.
+    static func displayOrder(of lens: Lens) -> [PhotoDimensions] {
+        lens.photoSizeChoices.sorted { $0.pixelCount > $1.pixelCount }
     }
 
     /// The row and screen title, "Photo Size".

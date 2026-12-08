@@ -615,40 +615,43 @@ struct FocusBracketSections: View {
             Text("Focus Range", bundle: .module, comment: "Section header in Bracket Settings: the nearest and farthest focus of a focus bracket.")
         }
         Section {
-            Picker(selection: Binding(get: { settings.frameCount }, set: { send(.bracket(.setFocus(settings.with(frameCount: $0)))) })) {
-                ForEach(FocusBracketSettings.frameCounts, id: \.self) { count in
-                    Text(verbatim: count.formatted()).tag(count)
-                }
-            } label: {
-                Text("Frames", bundle: .module, comment: "Picker for how many photos one bracket takes.")
+            SettingsChoiceRow(
+                title: Text("Frames", bundle: .module, comment: "Picker for how many photos one bracket takes."),
+                selection: Binding(get: { settings.frameCount }, set: { send(.bracket(.setFocus(settings.with(frameCount: $0)))) }),
+                choices: [FocusBracketSettings.frameCounts], page: .pushedByRow(notes: [])
+            ) { count in
+                Text(verbatim: count.formatted())
             }
-            .pickerStyle(.navigationLink)
             LabeledContent {
                 Text(verbatim: FocusBracketText.position(settings.step))
             } label: {
                 Text("Focus Step", bundle: .module, comment: "Row in Bracket Settings: the difference between neighboring frames of a focus bracket, on the lens's own scale from 0 to 1.")
             }
-            Picker(selection: Binding(get: { settings.order }, set: { send(.bracket(.setFocus(settings.with(order: $0)))) })) {
-                Text("Nearest First", bundle: .module, comment: "Choice of the focus bracket's Order: the nearest focus first.").tag(FocusBracketOrder.nearestFirst)
-                Text("Farthest First", bundle: .module, comment: "Choice of the focus bracket's Order: the farthest focus first.").tag(FocusBracketOrder.farthestFirst)
-            } label: {
-                Text("Order", bundle: .module, comment: "Picker in Bracket Settings, and a setting of the Take Bracket action: the order in which the frames are taken.")
+            SettingsChoiceRow(
+                title: Text("Order", bundle: .module, comment: "Picker in Bracket Settings, and a setting of the Take Bracket action: the order in which the frames are taken."),
+                selection: Binding(get: { settings.order }, set: { send(.bracket(.setFocus(settings.with(order: $0)))) }),
+                choices: [[FocusBracketOrder.nearestFirst, .farthestFirst]], page: .pushedByRow(notes: [])
+            ) { order in
+                switch order {
+                case .nearestFirst: Text("Nearest First", bundle: .module, comment: "Choice of the focus bracket's Order: the nearest focus first.")
+                case .farthestFirst: Text("Farthest First", bundle: .module, comment: "Choice of the focus bracket's Order: the farthest focus first.")
+                }
             }
-            .pickerStyle(.navigationLink)
         } footer: {
             Text("Even steps on this lens’s own focus scale, from 0 (its closest focus) to 1 (far). iPhone doesn’t report focus as a distance, so Photivra Nope Camera shows none.", tableName: "Honesty", bundle: .module, comment: "Footer under Focus Step in Bracket Settings. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: no distance is shown or known.")
         }
         Section {
-            Picker(selection: Binding(get: { model.bracketing.focusStartDelay }, set: { send(.bracket(.setFocusStartDelay($0))) })) {
-                Text(String(localized: "Start Delay: Off", defaultValue: "Off", bundle: .module, comment: "Choice of Start Delay in Bracket Settings: the bracket is taken at once."))
-                    .tag(SelfTimerDelay?.none)
-                ForEach(SelfTimerDelay.allCases, id: \.self) { delay in
-                    Text(verbatim: DriveText.spokenSeconds(delay.seconds)).tag(SelfTimerDelay?.some(delay))
+            SettingsChoiceRow(
+                title: Text("Start Delay", bundle: .module, comment: "Picker in the night sky helper's settings: how long the self-timer waits before the first frame, so touching the phone doesn't shake it."),
+                selection: Binding(get: { model.bracketing.focusStartDelay }, set: { send(.bracket(.setFocusStartDelay($0))) }),
+                choices: [[SelfTimerDelay?.none] + SelfTimerDelay.allCases.map { SelfTimerDelay?.some($0) }], page: .pushedByRow(notes: [])
+            ) { delay in
+                if let delay {
+                    Text(verbatim: DriveText.spokenSeconds(delay.seconds))
+                } else {
+                    Text(String(localized: "Start Delay: Off", defaultValue: "Off", bundle: .module, comment: "Choice of Start Delay in Bracket Settings: the bracket is taken at once."))
                 }
-            } label: {
-                Text("Start Delay", bundle: .module, comment: "Picker in the night sky helper's settings: how long the self-timer waits before the first frame, so touching the phone doesn't shake it.")
             }
-            .pickerStyle(.navigationLink)
             Toggle(isOn: Binding(get: { settings.returnsFocus }, set: { send(.bracket(.setFocus(settings.with(returnsFocus: $0)))) })) {
                 Text("Return Focus When Done", bundle: .module, comment: "Switch in Bracket Settings: after a focus bracket, focus goes back to automatic or to the position set by hand before.")
             }

@@ -193,11 +193,19 @@ enum PinchText {
     ///
     /// - Parameter action: The value.
     static func name(_ action: PinchAction) -> Text {
+        Text(verbatim: string(action))
+    }
+
+    /// A value's name as plain text, as the system menu takes it (``name(_:)``).
+    ///
+    /// - Parameter action: The value.
+    /// - Returns: "Switch Lenses" or "Off", localized.
+    static func string(_ action: PinchAction) -> String {
         switch action {
         case .switchLenses:
-            Text("Switch Lenses", bundle: .module, comment: "Value of the Pinch setting: a pinch on the camera picture moves to the next longer or wider rear lens. Not a zoom.")
+            String(localized: "Switch Lenses", bundle: .module, comment: "Value of the Pinch setting: a pinch on the camera picture moves to the next longer or wider rear lens. Not a zoom.")
         case .off:
-            Text(String(localized: "Pinch: Off", defaultValue: "Off", bundle: .module, comment: "Value of the Pinch setting: a pinch on the camera picture does nothing."))
+            String(localized: "Pinch: Off", defaultValue: "Off", bundle: .module, comment: "Value of the Pinch setting: a pinch on the camera picture does nothing.")
         }
     }
 
@@ -220,7 +228,7 @@ enum PinchText {
 
 /// The Pinch row of Settings › Camera: a menu on its row with Switch Lenses and Off, its
 /// explanation and its scope note under its name (docs/design/pinch-lens.md, 7.1), laid out by
-/// the one rule of Settings rows (``SettingsMenuRow``, issue #173). Shown only on a device with
+/// the one rule of Settings rows (``SettingsChoiceRow``, issues #173 and #220). Shown only on a device with
 /// two or more rear lenses.
 struct PinchSettingRow: View {
     /// The settings.
@@ -235,9 +243,9 @@ struct PinchSettingRow: View {
 
     /// The menu with its label.
     var body: some View {
-        SettingsMenuRow(
-            title: Text(SettingsText.pinch), selection: Binding(get: { settings.pinch }, set: { settings.setPinch($0) }),
-            choices: PinchAction.allCases, details: [PinchText.explanation, PinchText.scopeNote], id: .pinch,
-            name: PinchText.name)
+        SettingsChoiceRow(
+            title: SettingsText.pinch, selection: Binding(get: { settings.pinch }, set: { settings.setPinch($0) }),
+            choices: [PinchAction.allCases], details: [PinchText.explanation, PinchText.scopeNote], menuName: PinchText.string)
+        .settingsContainerRow(.pinch)
     }
 }

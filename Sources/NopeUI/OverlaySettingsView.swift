@@ -65,16 +65,23 @@ struct OverlaySettingsView: View {
     /// The grid style, as an inline list that grows with the text size.
     private var gridStyleSection: some View {
         Section {
-            Picker(selection: Binding(get: { options.gridStyle }, set: { settings.setGridStyle($0) })) {
-                ForEach(GridStyle.allCases, id: \.self) { style in
-                    Self.name(of: style).tag(style)
-                }
-            } label: {
-                Text("Grid Style", bundle: .module, comment: "Picker for which guide lines the grid draws.")
+            // Only the choices, under the section's heading (issue #220, finding 3.1).
+            SettingsChoiceGroup(
+                title: Self.gridStyleTitle,
+                selection: Binding(get: { options.gridStyle }, set: { settings.setGridStyle($0) }),
+                choices: GridStyle.allCases
+            ) { style in
+                Self.name(of: style)
             }
-            .pickerStyle(.inline)
+        } header: {
+            Self.gridStyleTitle
         }
         .settingsRow(.overlaysGridStyle)
+    }
+
+    /// "Grid Style": the choices' heading, and their name for VoiceOver.
+    private static var gridStyleTitle: Text {
+        Text("Grid Style", bundle: .module, comment: "Picker for which guide lines the grid draws.")
     }
 
     /// The row and screen title, "Viewfinder Overlays".

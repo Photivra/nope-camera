@@ -56,16 +56,15 @@ struct WhenSharingSettingsView: View {
     var body: some View {
         NopeForm {
             Section {
-                Picker(selection: Binding(get: { settings.whenSharing }, set: { settings.setWhenSharing($0) })) {
-                    ForEach(WhenSharing.allCases, id: \.self) { choice in
-                        WhenSharingText.name(choice)
-                            .accessibilityIdentifier("settings.whenSharing.\(choice.rawValue)")
-                            .tag(choice)
-                    }
-                } label: {
-                    Text(SettingsText.whenSharing)
+                // Only the choices: the page's title names them (issue #220, finding 3.1).
+                SettingsChoiceGroup(
+                    title: Text(SettingsText.whenSharing),
+                    selection: Binding(get: { settings.whenSharing }, set: { settings.setWhenSharing($0) }),
+                    choices: WhenSharing.allCases
+                ) { choice in
+                    WhenSharingText.name(choice)
+                        .accessibilityIdentifier("settings.whenSharing.\(choice.rawValue)")
                 }
-                .pickerStyle(.inline)
             }
             Section {
                 WhenSharingText.footer

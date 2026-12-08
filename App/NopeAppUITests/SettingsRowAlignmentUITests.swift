@@ -85,12 +85,18 @@ extension NopeAppUITests {
 
         /// The first run of ink rows in a range of columns: the title's first line when the
         /// columns are the row's leading part.
-        func firstLine(in columns: Range<Int>) -> ClosedRange<Int>? {
+        ///
+        /// - Parameters:
+        ///   - columns: The columns.
+        ///   - gap: The most rows without ink inside one run: an "i"'s dot stands a little above
+        ///     its letter, and with no gap allowed a first line that starts with dots ("ssion" in
+        ///     the leading part of a right-to-left row) was read as the dots alone.
+        func firstLine(in columns: Range<Int>, gap: Int = 0) -> ClosedRange<Int>? {
             let rows = inkRows(in: columns)
             guard let first = rows.first else { return nil }
             var last = first
             for row in rows.dropFirst() {
-                guard row <= last + 1 else { break }
+                guard row <= last + 1 + gap else { break }
                 last = row
             }
             return first...last
@@ -123,7 +129,10 @@ extension NopeAppUITests {
         let quarter = max(1, ink.width / 4)
         let leading = mirrored ? (ink.width - quarter)..<ink.width : 0..<quarter
         // The mark is the last thing at the trailing edge, about 6 points wide.
-        guard let title = ink.firstLine(in: leading), let right = ink.rightmostInk, let left = ink.leftmostInk else {
+        // A dot's gap above its letter is about 1 point at the default size and 3 at the largest;
+        // the gap between lines is wider.
+        let dotGap = Int(3 * scale)
+        guard let title = ink.firstLine(in: leading, gap: dotGap), let right = ink.rightmostInk, let left = ink.leftmostInk else {
             XCTFail("no ink in \(row.identifier)", file: file, line: line)
             return nil
         }
@@ -148,7 +157,8 @@ extension NopeAppUITests {
     @MainActor
     func assertSettingsRowsAligned(
         _ app: XCUIApplication, rows: [String] = NopeAppUITests.alignedSettingsRows, mirrored: Bool = false,
-        file: StaticString = #filePath, line: UInt = #line
+        reference: String = "settings.fastShutter", marksOnFirstLine: Bool = true, file: StaticString = #filePath,
+        line: UInt = #line
     ) {
         var trailingEdges: [String: CGFloat] = [:]
         for identifier in rows {
@@ -157,7 +167,7 @@ extension NopeAppUITests {
             guard let measured = measureRow(row, mirrored: mirrored, file: file, line: line) else { continue }
             let center = (measured.mark.lowerBound + measured.mark.upperBound) / 2
             XCTAssertTrue(
-                measured.title.contains(center),
+                !marksOnFirstLine || measured.title.contains(center),
                 "\(identifier): the mark (rows \(measured.mark)) is centered on the title's first line (rows \(measured.title))",
                 file: file, line: line)
             XCTAssertLessThan(
@@ -171,7 +181,7 @@ extension NopeAppUITests {
         // bearing, wider than the chevron's, so ink within 4 points counts as one edge; a frame
         // that stops short of the row's edge (6 points on iPad before the menu row filled it)
         // fails.
-        guard let reference = trailingEdges["settings.fastShutter"] else { return }
+        guard let reference = trailingEdges[reference] else { return }
         for (identifier, edge) in trailingEdges {
             XCTAssertEqual(edge, reference, accuracy: 4, "\(identifier) ends at the chevrons' edge", file: file, line: line)
         }
@@ -218,5 +228,184 @@ extension NopeAppUITests {
         let overlays = settingsElement(app, "settings.overlays")
         XCTAssertTrue(row(overlays, shows: "Viewfinder Overlays"), overlays.debugDescription)
         try audit(app, afterScrolling: true, checksContrast: !isPad)
+    }
+
+    // Issue #220, section 5: the HEIF and JPEG Copies, Formats and Photo Size pages.
+
+    /// The five Files rows of HEIF and JPEG Copies, each a menu.
+    static let copiesFilesRows = [
+        "settings.copies.heifCompression", "settings.copies.heifBitDepth", "settings.copies.jpegCompression",
+        "settings.copies.colorSpace", "settings.copies.copySize",
+    ]
+
+    /// The leading edge of each line of ink in a row's leading part, in pixels: where each line of
+    /// the title and, when stacked, of the value starts.
+    ///
+    /// - Parameters:
+    ///   - row: The row.
+    ///   - mirrored: Whether the layout is right to left; the edges are then the lines' right ends.
+    /// - Returns: One edge per line, top to bottom, and the pixels per point.
+    @MainActor
+    func lineLeadingEdges(_ row: XCUIElement, mirrored: Bool = false, within visible: CGRect? = nil) -> (edges: [Int], scale: CGFloat)? {
+        guard let image = row.screenshot().image.cgImage, let ink = RowInk(image) else { return nil }
+        let scale = CGFloat(ink.width) / max(row.frame.width, 1)
+        let half = ink.width / 2
+        let columns = mirrored ? half..<ink.width : 0..<half
+        // Only the part of the row that is on screen: a row taller than the iPad popover's list,
+        // or cut by its foot, takes in what is drawn outside the popover.
+        var rows = 0..<ink.height
+        if let visible {
+            let shown = visible.intersection(row.frame)
+            let top = max(0, min(ink.height, Int((shown.minY - row.frame.minY) * scale)))
+            let bottom = max(top, min(ink.height, Int((shown.maxY - row.frame.minY) * scale)))
+            rows = top..<bottom
+        }
+        var runs: [(edge: Int, height: Int)] = []
+        var lineStart: Int?
+        var current: Int?
+        for y in rows {
+            let inkColumns = columns.filter { ink.isInk(x: $0, y: y, acrossOnly: true) }
+            if let edge = mirrored ? inkColumns.max() : inkColumns.min() {
+                if lineStart == nil { lineStart = y }
+                current = current.map { mirrored ? max($0, edge) : min($0, edge) } ?? edge
+            } else if let start = lineStart, let found = current {
+                runs.append((found, y - start))
+                lineStart = nil
+                current = nil
+            }
+        }
+        if let start = lineStart, let found = current { runs.append((found, rows.upperBound - start)) }
+        // A run much shorter than a line is a descender left on its own ("p" of "keeps" on iPad
+        // at the largest size, alone in the leading half), not a line of text.
+        let tallest = runs.map(\.height).max() ?? 0
+        let edges = runs.filter { $0.height * 5 >= tallest * 2 }.map(\.edge)
+        return (edges, scale)
+    }
+
+    /// Checks that no line of a row is indented from its title: a value stacked under the title
+    /// starts at the title's leading edge (issue #220, section 4). A line may start up to 4
+    /// points in, for a letter's own side bearing: "J" starts about 2.7 points in from "M" at the
+    /// largest size. The indent the issue reported was about 12 points.
+    @MainActor
+    func assertNoLineIndented(_ app: XCUIApplication, _ identifier: String, mirrored: Bool = false, file: StaticString = #filePath, line: UInt = #line) {
+        let row = settingsElement(app, identifier)
+        // Wholly inside the list first: a row the iPad popover cuts off at its foot takes in, in
+        // its screenshot, what is drawn under the popover.
+        // The list under the navigation bar, cut to the popover on iPad, whose list runs on
+        // under its rounded foot.
+        let list = settingsList(app) ?? app.collectionViews.firstMatch
+        let popover = app.popovers.firstMatch
+        func visible() -> CGRect {
+            let barBottom = app.navigationBars.firstMatch.frame.maxY
+            var frame = popover.exists ? list.frame.intersection(popover.frame) : list.frame
+            if barBottom > frame.minY { frame = CGRect(x: frame.minX, y: barBottom, width: frame.width, height: max(0, frame.maxY - barBottom)) }
+            return frame
+        }
+        // Until the row's top is on screen with room under it; a row taller than the list can't
+        // be wholly shown, and only its part on screen is measured.
+        func topShown() -> Bool {
+            let area = visible()
+            return row.frame.minY >= area.minY && row.frame.minY <= area.maxY - min(160, area.height / 2)
+        }
+        for _ in 0..<8 where list.exists && !visible().contains(row.frame) && !topShown() {
+            // Up when the row runs past the list's foot, down when past its top.
+            let up = row.frame.minY > visible().minY
+            let area = visible()
+            let origin = app.coordinate(withNormalizedOffset: .zero)
+            func point(_ fraction: CGFloat) -> XCUICoordinate {
+                origin.withOffset(CGVector(dx: area.midX, dy: area.minY + area.height * fraction))
+            }
+            point(up ? 0.7 : 0.3).press(forDuration: 0.05, thenDragTo: point(up ? 0.4 : 0.6))
+            settle()
+        }
+        guard let measured = lineLeadingEdges(row, mirrored: mirrored, within: list.exists ? visible() : nil),
+            let first = measured.edges.first
+        else {
+            XCTFail("no lines in \(identifier)", file: file, line: line)
+            return
+        }
+        for edge in measured.edges.dropFirst() {
+            let indent = CGFloat(mirrored ? first - edge : edge - first) / measured.scale
+            XCTAssertLessThanOrEqual(indent, 4, "\(identifier): a line starts \(indent) points in from the title", file: file, line: line)
+        }
+    }
+
+    /// HEIF and JPEG Copies: every Files row's mark on its title's first line, at one trailing
+    /// edge, at the default size; at the largest size the values stack under their titles at the
+    /// same leading edge, with no indent.
+    @MainActor
+    func testCopiesRowsAlignTheirMarks() throws {
+        let app = launchOnSettingsPage("denied", page: "settings.copies", title: "HEIF and JPEG Copies")
+        assertSettingsRowsAligned(app, rows: Self.copiesFilesRows, reference: "settings.copies.heifCompression")
+        app.terminate()
+        let largest = launchOnSettingsPage(
+            "denied", page: "settings.copies", title: "HEIF and JPEG Copies", extraArguments: Self.largestTextSize)
+        // At the largest size on an iPhone "Compression" doesn't fit beside the mark, so the
+        // title takes the row's width and the mark moves to the value's line (design section 4):
+        // every mark still ends at one trailing edge.
+        assertSettingsRowsAligned(
+            largest, rows: Self.copiesFilesRows, reference: "settings.copies.heifCompression", marksOnFirstLine: false)
+        for identifier in Self.copiesFilesRows {
+            assertNoLineIndented(largest, identifier)
+        }
+    }
+
+    /// Right to left, the Copies rows mirror.
+    @MainActor
+    func testCopiesRowsAlignRightToLeft() throws {
+        let app = launchOnSettingsPage("denied", page: "settings.copies", title: "HEIF and JPEG Copies", extraArguments: Self.rightToLeft)
+        assertSettingsRowsAligned(app, rows: Self.copiesFilesRows, mirrored: true, reference: "settings.copies.heifCompression")
+    }
+
+    /// Formats: Paired with RAW, a row that pushes its page, has its chevron on the title's first
+    /// line, not centered on the row as the system's pushed picker had it; its page lists HEIF and
+    /// JPEG with a checkmark, and choosing one goes back to the row with the new value.
+    @MainActor
+    func testPairedWithRAWRowAlignsAndOpensItsPage() throws {
+        let app = launchOnSettingsPage("denied", page: "settings.formats", title: "Formats")
+        // RAW only by default (issue #80): HEIF and JPEG too, so the row is offered.
+        app.buttons["HEIF"].tap()
+        app.buttons["JPEG"].tap()
+        let identifier = "settings.formats.pairedWithRAW"
+        XCTAssertTrue(app.descendants(matching: .any)[identifier].appears(timeout: 5))
+        assertSettingsRowsAligned(app, rows: [identifier], reference: identifier)
+        let row = settingsElement(app, identifier)
+        XCTAssertTrue(row.label.hasPrefix("Paired with RAW"), row.label)
+        // The value is read as the row's value, as the system's pushed picker had it.
+        XCTAssertEqual(row.value as? String, "HEIF")
+        row.tap()
+        XCTAssertTrue(app.navigationBars["Paired with RAW"].appears(timeout: 5))
+        // Only the choices: no first row that repeats the title (issue #220, finding 3.1).
+        XCTAssertFalse(app.cells.staticTexts["Paired with RAW"].exists)
+        try audit(app, checksDynamicType: false, checksContrast: !isPad)
+        app.buttons["JPEG"].tap()
+        XCTAssertTrue(app.navigationBars["Formats"].appears(timeout: 5), "choosing went back to Formats")
+        XCTAssertEqual(settingsElement(app, identifier).value as? String, "JPEG")
+    }
+
+    /// Photo Size: one row per lens without RAW, each with its chevron on the title's first line
+    /// at one trailing edge; its page lists the largest size first (issue #241).
+    @MainActor
+    func testPhotoSizeRowsAlignAndListTheLargestFirst() throws {
+        let app = launch("noRAW")
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
+        openSettingsScreen(app)
+        settingsElement(app, "settings.photoSize").tap()
+        XCTAssertTrue(app.navigationBars["Photo Size"].appears(timeout: 10))
+        let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "settings.photoSize."))
+            .allElementsBoundByIndex.map(\.identifier)
+        XCTAssertFalse(rows.isEmpty, "a row per lens")
+        assertSettingsRowsAligned(app, rows: rows, reference: rows[0])
+        let first = settingsElement(app, rows[0])
+        first.tap()
+        XCTAssertTrue(app.navigationBars.element(boundBy: 0).appears(timeout: 5))
+        let sizes = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", " MP (")).allElementsBoundByIndex.compactMap {
+            Int($0.label.split(separator: " ").first ?? "")
+        }
+        XCTAssertGreaterThan(sizes.count, 1, "the lens offers sizes")
+        XCTAssertEqual(sizes, sizes.sorted(by: >), "the largest size first: \(sizes)")
+        // The default is unchanged: the smallest size, the last item, has the checkmark.
+        let smallest = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(sizes.last ?? 0) MP")).firstMatch
+        XCTAssertTrue(smallest.isSelected, smallest.debugDescription)
     }
 }
