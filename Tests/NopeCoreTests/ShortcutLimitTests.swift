@@ -89,15 +89,28 @@ struct ShortcutLimitTests {
     static let onePhotoWithoutRange = CameraModel.photoSaveAllowanceSeconds + CameraModel.shortcutWaitMarginSeconds
 
     /// A started model whose first photo waits until `release` ticks.
+    ///
+    /// - Parameters:
+    ///   - release: Lets the first photo go.
+    ///   - capabilities: The device's capabilities.
+    ///   - sleep: The model's sleep.
+    ///   - clock: A clock that moves only by the model's sleeps, so the time left of a request's
+    ///     whole wait doesn't depend on how busy the Mac is; `nil` for the system's.
     func heldModel(
         _ release: Ticker, capabilities: DeviceCapabilities = CameraModelTests.oneLens,
-        sleep: @escaping @Sendable (Double) async throws -> Void = { _ in }
+        sleep: @escaping @Sendable (Double) async throws -> Void = { _ in }, clock: ManualClock? = nil
     ) async -> (CameraModel, HookedBackend) {
         let hooked = HookedBackend(ScriptedBackend(capabilities: capabilities))
         await hooked.setOnCapture { count in
             if count == 1 { await release.sleep() }
         }
-        let model = CameraModel(backend: hooked, saver: CameraModelTests.saver(), sleep: sleep)
+        let model =
+            if let clock {
+                CameraModel(
+                    backend: hooked, saver: CameraModelTests.saver(), sleep: { clock.sleep($0) }, now: { clock.now() })
+            } else {
+                CameraModel(backend: hooked, saver: CameraModelTests.saver(), sleep: sleep)
+            }
         await model.send(.start)
         return (model, hooked)
     }
@@ -178,25 +191,31 @@ struct ShortcutLimitTests {
         for waitsForTheResult in [false, true] {
             let log = WaitLog()
             let release = Ticker()
-            let (model, _) = await heldModel(release)
+            // The model's clock moves only by its own sleeps, so no time passes between the
+            // request's start and its wait however busy the Mac is: Siri's wait is the whole 20 s.
+            let clock = ManualClock()
+            let (model, _) = await heldModel(release, clock: clock)
             let inbox = ShortcutInbox(sleep: WaitLog.sleep(log, ends: { _ in false }))
             let server = await serve(model, inbox)
             let request = Task { await inbox.submit(.takePhoto(PhotoShortcut(count: 3, waitsForTheResult: waitsForTheResult))) }
             #expect(await waitUntilAsync { await !log.seconds.isEmpty })
             let wait = await log.seconds.last ?? 0
+            #expect(clock.recordedSleeps.isEmpty, "the model didn't sleep before the wait: \(clock.recordedSleeps)")
             if waitsForTheResult {
                 #expect(wait == 25, "the watch's photos wait their own limit")
             } else {
-                #expect(WaitLog.isCappedByTheWholeWait(wait), "Siri's wait is capped: \(wait)")
+                #expect(wait == CameraModel.shortcutTotalWaitSeconds, "Siri's wait is capped by the whole wait")
             }
             await tick(release)
             #expect(await request.value == .savedSeveral(count: 3, allSigned: false))
             server.cancel()
         }
-        // The cap itself: no deadline leaves the limit as it is.
-        let model = await ShortcutTests().makeModel()
+        // The cap itself, on a clock that doesn't move: no deadline leaves the limit as it is.
+        let clock = ManualClock()
+        let model = CameraModel(
+            backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), sleep: { clock.sleep($0) }, now: { clock.now() })
         #expect(model.secondsLeft(of: 28, before: nil) == 28)
-        #expect(model.secondsLeft(of: 28, before: model.shortcutDeadline) <= 20)
+        #expect(model.secondsLeft(of: 28, before: model.shortcutDeadline) == CameraModel.shortcutTotalWaitSeconds)
     }
 
     // MARK: - A wait that runs out (string 150)
