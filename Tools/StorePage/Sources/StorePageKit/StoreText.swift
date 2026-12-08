@@ -137,7 +137,8 @@ public struct StoreText: Sendable, Equatable {
 /// The lines only in one of two texts, in order: what a compare prints for a long field.
 public enum LineDifference {
     /// The lines of `old` that `new` lacks (prefixed "- ") and the lines of `new` that `old`
-    /// lacks (prefixed "+ "), from a longest common subsequence of the lines.
+    /// lacks (prefixed "+ "), from a longest common subsequence of the lines. Where a line is
+    /// replaced, its removal is listed before the addition.
     public static func lines(old: String, new: String) -> [String] {
         let a = old.components(separatedBy: "\n")
         let b = new.components(separatedBy: "\n")
@@ -154,12 +155,12 @@ public enum LineDifference {
             if i < a.count && j < b.count && a[i] == b[j] {
                 i += 1
                 j += 1
-            } else if j < b.count && (i == a.count || table[i][j + 1] >= table[i + 1][j]) {
-                result.append("+ " + b[j])
-                j += 1
-            } else {
+            } else if i < a.count && (j == b.count || table[i + 1][j] >= table[i][j + 1]) {
                 result.append("- " + a[i])
                 i += 1
+            } else {
+                result.append("+ " + b[j])
+                j += 1
             }
         }
         return result

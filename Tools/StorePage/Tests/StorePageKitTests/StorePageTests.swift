@@ -137,6 +137,9 @@ import Testing
     @Test func lineDifferencesListOnlyChangedLines() {
         #expect(LineDifference.lines(old: "a\nb\nc", new: "a\nx\nc\nd") == ["- b", "+ x", "+ d"])
         #expect(LineDifference.lines(old: "same", new: "same") == [])
+        #expect(LineDifference.lines(old: "a\nc", new: "a\nb\nc") == ["+ b"])
+        #expect(LineDifference.lines(old: "a\nb\nc", new: "a\nc") == ["- b"])
+        #expect(LineDifference.lines(old: "a\nb", new: "x\ny") == ["- a", "- b", "+ x", "+ y"])
     }
 }
 
