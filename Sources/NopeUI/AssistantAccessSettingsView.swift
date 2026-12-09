@@ -259,7 +259,7 @@ struct AssistantNoticeHint: View {
     var body: some View {
         // The words are the spoken ones, "Siri or Shortcuts." and the sentence: the hint has no
         // title (form 3), so who ran the action leads the one sentence.
-        NoticeHint(systemImage: Self.systemImage, sentence: AssistantAccessText.spokenHint(sentence), dismiss: close)
+        NoticeHint(systemImage: Self.systemImage, sentence: AssistantAccessText.hintText(sentence), dismiss: close)
             .accessibilityIdentifier("assistant.notice")
     }
 }
@@ -395,9 +395,6 @@ enum AssistantAccessText {
     /// The This Session footer (text 13).
     static let sessionFooter = LocalizedStringResource("Kept in memory only. Cleared when Photivra Nope Camera closes.", table: "Honesty", bundle: bundle, comment: "Under the This Session list on the app's Assistant Access page. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review. Must not claim more than the English.")
 
-    /// The camera hint's caption (text 20).
-    static let hintCaption = LocalizedStringResource("Siri or Shortcuts", table: "Honesty", bundle: bundle, comment: "Caption of the hint on the app's camera after Siri, Shortcuts or another assistant ran an action. the app can't tell which one asked. Siri and Shortcuts are Apple's names.")
-
     /// The tip (text 22).
     static var tip: String {
         String(localized: "You’ve confirmed 5 assistant requests. You can change how Photivra Nope Camera asks.", table: "Honesty", bundle: .module, comment: "Tip on the app's camera, shown once after the person confirmed five Siri or Shortcuts requests. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review.")
@@ -411,12 +408,13 @@ enum AssistantAccessText {
         String(localized: "Assistant Access is off. Photivra Nope Camera refused \(count) requests since it opened.", table: "Honesty", bundle: .module, comment: "Card on the app's camera after Siri, Shortcuts or another assistant asked for an action while Assistant Access was off. The number is how many requests were refused. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review.")
     }
 
-    /// What VoiceOver says for the hint.
+    /// The camera hint's text (text 20), shown and spoken: who ran the action, then what
+    /// happened.
     ///
     /// - Parameter sentence: The sentence the assistant got.
     /// - Returns: "Siri or Shortcuts." and the sentence.
-    static func spokenHint(_ sentence: String) -> String {
-        String(localized: "Siri or Shortcuts. \(sentence)", table: "Honesty", bundle: .module, comment: "What VoiceOver says for the hint on the app's camera after an assistant ran an action. The placeholder is the sentence the assistant got, such as \"Now using the telephoto camera.\".")
+    static func hintText(_ sentence: String) -> String {
+        String(localized: "Siri or Shortcuts. \(sentence)", table: "Honesty", bundle: .module, comment: "The hint on the app's camera after Siri, Shortcuts or another assistant ran an action, shown on screen and read by VoiceOver. The app can't tell which one asked. Siri and Shortcuts are Apple's names. The placeholder is the sentence the assistant got, such as \"Now using the telephoto camera.\".")
     }
 
     /// One line of the This Session list: the action's name and what happened.

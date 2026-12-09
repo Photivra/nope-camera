@@ -108,7 +108,7 @@ struct CameraNoticeTests {
     /// The assistant's hint leads with who ran the action, in the words VoiceOver already used.
     @Test func theAssistantHintSaysWhoRanTheAction() {
         let hint = AssistantNoticeHint(sentence: "Now using the ultra wide camera.", close: {})
-        #expect(AssistantAccessText.spokenHint(hint.sentence) == "Siri or Shortcuts. Now using the ultra wide camera.")
+        #expect(AssistantAccessText.hintText(hint.sentence) == "Siri or Shortcuts. Now using the ultra wide camera.")
         #expect(UIImage(systemName: AssistantNoticeHint.systemImage) != nil, "the symbol exists")
     }
 
