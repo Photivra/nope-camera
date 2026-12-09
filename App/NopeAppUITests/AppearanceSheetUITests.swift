@@ -213,6 +213,8 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Presets"].appears(timeout: 5))
         tapListButton(app, "Bright")
         XCTAssertTrue(element(app, containing: "“Bright” applied.").appears(timeout: 5))
+        // The open Presets sheet, drawn under Blue, takes White's rows at once.
+        assertSettingsRow(app, app.buttons["Bright"], is: Self.whiteRow, "Presets after Bright")
         app.buttons["Done"].tap()
         openQuickMenu(app)
         XCTAssertEqual(quickTile(app, "appearance").value as? String, "White")

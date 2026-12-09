@@ -52,148 +52,65 @@ struct NopeList<Content: View>: View {
     }
 }
 
-/// Puts ``NopeColor/nightRowUnderMultiply`` behind each row in night mode; outside it, the
-/// theme's row color (``NopeColor/row``) and separator (``NopeColor/separator``), which with
-/// Standard are `nil` and leave the system's row background and separator. Applied to the sections and rows of ``NopeForm`` and ``NopeList``.
+/// Puts a color behind every row of ``NopeForm`` and ``NopeList``, always: in night mode
+/// ``NopeColor/nightRowUnderMultiply``; outside it the theme's row color (``NopeColor/row``);
+/// with Standard the system's own grouped row color, ``NopeColor/systemGroupedRow``. The
+/// separators are the system's, which are translucent, so they follow the row and the light or
+/// dark appearance by themselves.
+///
+/// The background is never `nil`. Measured with a throwaway app, one `List` in a sheet, on the
+/// iOS 27.2 and iOS 26.5 Simulators: a row background present from the row's first appearance is
+/// live and follows every change, but a row that had none (`nil`, the system's) and is then
+/// given one keeps a frozen copy of it, and every later color is dropped until the background
+/// goes back to `nil`. That was White chosen over Green in the Appearance sheet opened under
+/// Standard: the rows stayed Green's `#313C1F` under White's dark gray names, about 1.3:1. A
+/// list opened under Green took White, until it had passed through Standard once. The frozen
+/// copy couldn't be revived by a background view reading the theme itself, a Combine object, a
+/// `TimelineView`, view state, or a change of six other row settings. A separator tint
+/// (`listRowSeparatorTint`) is only applied when the background goes between `nil` and present,
+/// so none is set. Drawing a color for Standard too needs no timing and no state, and no row is
+/// rebuilt, so a sheet keeps its scrolling, VoiceOver's focus and an open color picker, and a
+/// custom color dragged in the picker is followed at every step with no flash.
 ///
 /// In a sheet the system draws grouped rows in its elevated dark gray, `#2C2C2E`, which night
 /// mode's multiply by red (``NightModeStyle``) turns into `#2C0000`. The night red is only
 /// 4.74:1 on that, close to WCAG 2.2's 4.5:1 for text (1.4.3), and the iOS 26.5 accessibility
 /// audit reported it as "Contrast nearly passed". On `#1C0000` the night red is 5.0:1.
 ///
-/// With Standard in the dark appearance, where ``SwiftUICore/EnvironmentValues/drawsOpaqueSystemRows``
-/// is on (Settings over the camera, a popover on iPad), the rows are the system's own grouped
-/// row color drawn opaque (``NopeColor/systemGroupedRow``), as in the iPhone's sheet: the iPad popover
-/// otherwise draws its rows as a lighter translucent gray, on which a disabled row's name falls
-/// under 3:1 (issue #142).
-///
-/// When only the drawn theme changes while the rows are on screen, such as a theme chosen in the
-/// open Appearance sheet, the rows are drawn for one update with the system's colors, then with
-/// the new theme's. Measured on the iOS 27.2 Simulator without that pass: a change of the drawn
-/// theme alone left the rows and separator in the previous theme's colors (White chosen over
-/// Green: Green's olive rows under White's dark gray names, about 1.3:1), although this
-/// modifier's body ran again with the new colors; a change that came with Night Mode turned on or
-/// off was applied (the rows went from Green's `#313C1F` to `#1C0000` and back). Also tried and
-/// measured: passing the theme's row colors to the rows through the environment, set on the form
-/// or list from the drawn theme; the body ran with White's `#E6E6E6`, but the rows stayed Green.
-/// The pass is not run with a change of Night Mode, the appearance or the opaque rows, which the
-/// list already applies. The rows aren't rebuilt, so a sheet keeps its scrolling and VoiceOver's
-/// focus.
+/// With Standard the rows are opaque, also in an iPad popover, which otherwise draws its rows as
+/// a lighter translucent gray, on which a disabled row's name falls under 3:1 (issue #142).
 struct NightModeRowBackground: ViewModifier {
-    /// A row's background and separator colors; `nil` leaves the system's.
-    struct RowColors: Equatable {
-        /// The color behind the row.
-        var background: Color?
-
-        /// The separator's tint.
-        var separator: Color?
-    }
-
     /// Whether night mode is on.
     @Environment(\.isNightMode) private var isNightMode
-
-    /// Whether the system's rows are drawn opaque in the dark appearance.
-    @Environment(\.drawsOpaqueSystemRows) private var drawsOpaqueSystemRows
-
-    /// The light or dark appearance.
-    @Environment(\.colorScheme) private var colorScheme
-
-    /// Whether the rows are drawn for one update with the system's colors, after a change of the
-    /// drawn theme alone, so the list takes the new ones.
-    @State private var redrawing = false
 
     /// Creates the modifier.
     init() {}
 
-    /// The color behind a row, or `nil` for the system's own row background.
+    /// The color behind a row, never `nil` (see ``NightModeRowBackground``).
     ///
     /// - Parameters:
     ///   - isNightMode: Whether night mode is on.
     ///   - themeRow: The theme's row color, `nil` with Standard (``NopeColor/row``).
-    ///   - drawsOpaqueSystemRows: Whether the system's rows are drawn opaque in the dark appearance.
-    ///   - isDark: Whether the dark appearance is drawn.
     /// - Returns: The night row in night mode; otherwise the theme's row; otherwise
-    ///   ``NopeColor/systemGroupedRow`` where asked for in the dark appearance; otherwise `nil`.
-    static func rowBackground(isNightMode: Bool, themeRow: Color?, drawsOpaqueSystemRows: Bool, isDark: Bool) -> Color? {
+    ///   ``NopeColor/systemGroupedRow``.
+    static func rowBackground(isNightMode: Bool, themeRow: Color?) -> Color {
         if isNightMode { return NopeColor.nightRowUnderMultiply }
-        if let themeRow { return themeRow }
-        return drawsOpaqueSystemRows && isDark ? NopeColor.systemGroupedRow : nil
+        return themeRow ?? NopeColor.systemGroupedRow
     }
 
-    /// The colors of a row.
-    ///
-    /// - Parameters:
-    ///   - isNightMode: Whether night mode is on.
-    ///   - themeRow: The theme's row color, `nil` with Standard (``NopeColor/row``).
-    ///   - themeSeparator: The theme's separator, `nil` with Standard (``NopeColor/separator``).
-    ///   - drawsOpaqueSystemRows: Whether the system's rows are drawn opaque in the dark appearance.
-    ///   - isDark: Whether the dark appearance is drawn.
-    /// - Returns: The background of ``rowBackground(isNightMode:themeRow:drawsOpaqueSystemRows:isDark:)``
-    ///   and the theme's separator outside night mode.
-    static func rowColors(
-        isNightMode: Bool, themeRow: Color?, themeSeparator: Color?, drawsOpaqueSystemRows: Bool, isDark: Bool
-    ) -> RowColors {
-        RowColors(
-            background: rowBackground(
-                isNightMode: isNightMode, themeRow: themeRow, drawsOpaqueSystemRows: drawsOpaqueSystemRows, isDark: isDark),
-            separator: isNightMode ? nil : themeSeparator)
-    }
-
-    /// What a row is drawn from: its colors and the settings, other than the theme, they follow.
-    struct RowDrawing: Equatable {
-        /// The row's colors.
-        var colors: RowColors
-
-        /// Whether night mode is on.
-        var isNightMode: Bool
-
-        /// Whether the system's rows are drawn opaque in the dark appearance.
-        var drawsOpaqueSystemRows: Bool
-
-        /// The light or dark appearance.
-        var colorScheme: ColorScheme
-    }
-
-    /// Whether the rows are drawn for one update with the system's colors: when their colors
-    /// changed with nothing else, that is a change of the drawn theme alone, which the list
-    /// doesn't apply by itself.
-    ///
-    /// - Parameters:
-    ///   - old: What the rows were drawn from.
-    ///   - new: What they are drawn from now.
-    /// - Returns: `true` when only the colors changed.
-    static func needsRedraw(from old: RowDrawing, to new: RowDrawing) -> Bool {
-        old.colors != new.colors && old.isNightMode == new.isNightMode
-            && old.drawsOpaqueSystemRows == new.drawsOpaqueSystemRows && old.colorScheme == new.colorScheme
-    }
-
-    /// The rows, with the night row background in night mode and the theme's otherwise.
+    /// The rows, with their background always set.
     ///
     /// - Parameter content: The sections and rows.
     func body(content: Content) -> some View {
-        let colors = Self.rowColors(
-            isNightMode: isNightMode, themeRow: NopeColor.row, themeSeparator: NopeColor.separator,
-            drawsOpaqueSystemRows: drawsOpaqueSystemRows, isDark: colorScheme == .dark)
-        let shown = redrawing ? RowColors() : colors
-        let drawing = RowDrawing(
-            colors: colors, isNightMode: isNightMode, drawsOpaqueSystemRows: drawsOpaqueSystemRows, colorScheme: colorScheme)
-        content
-            .listRowBackground(shown.background)
-            .listRowSeparatorTint(shown.separator)
-            .onChange(of: drawing) { old, new in
-                guard Self.needsRedraw(from: old, to: new) else { return }
-                // One update with the system's colors, then the new ones on the next turn of
-                // the main actor, in a separate update the list applies.
-                redrawing = true
-                Task { @MainActor in redrawing = false }
-            }
+        content.listRowBackground(Self.rowBackground(isNightMode: isNightMode, themeRow: NopeColor.row))
     }
 }
 
 extension EnvironmentValues {
-    /// Whether ``NopeForm`` and ``NopeList`` draw the system's rows opaque in the dark appearance
-    /// with Standard (``NightModeRowBackground``). `false` by default; Settings over the camera
-    /// turns it on, so its iPad popover has the rows of the iPhone's sheet (issue #142).
+    /// Whether a screen asks for opaque system rows in the dark appearance with Standard. `false`
+    /// by default; Settings over the camera turns it on (issue #142). ``NightModeRowBackground``
+    /// now draws every row opaque, ``NopeColor/systemGroupedRow`` with Standard, so it no longer
+    /// reads this; it stays as the mark of the screen that needs opaque rows.
     @Entry var drawsOpaqueSystemRows = false
 }
 

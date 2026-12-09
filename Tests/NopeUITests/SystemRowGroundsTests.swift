@@ -43,79 +43,41 @@ struct SystemRowGroundsTests {
         }
     }
 
-    /// The rows of ``NopeForm`` and ``NopeList``: the night row in night mode, the theme's row in
-    /// a theme, the system's own row color drawn opaque where a screen asks for it in the dark
-    /// appearance (Settings over the camera), and otherwise the system's row background.
+    /// The rows of ``NopeForm`` and ``NopeList`` always have a background, never `nil`: the night
+    /// row in night mode, the theme's row in a theme, and the system's grouped row color with
+    /// Standard, in the light and dark appearance. A row given a background after having none
+    /// keeps a frozen copy of it (``NightModeRowBackground``).
     @Test func theRowBackground() {
         let themeRow = NopeColor.swatch(NopeTheme.green.palette.row)
-        #expect(
-            NightModeRowBackground.rowBackground(isNightMode: true, themeRow: themeRow, drawsOpaqueSystemRows: true, isDark: true)
-                == NopeColor.nightRowUnderMultiply)
-        #expect(
-            NightModeRowBackground.rowBackground(isNightMode: false, themeRow: themeRow, drawsOpaqueSystemRows: true, isDark: true)
-                == themeRow)
-        #expect(
-            NightModeRowBackground.rowBackground(isNightMode: false, themeRow: nil, drawsOpaqueSystemRows: true, isDark: true)
-                == NopeColor.systemGroupedRow)
-        #expect(
-            NightModeRowBackground.rowBackground(isNightMode: false, themeRow: nil, drawsOpaqueSystemRows: true, isDark: false)
-                == nil)
-        #expect(
-            NightModeRowBackground.rowBackground(isNightMode: false, themeRow: nil, drawsOpaqueSystemRows: false, isDark: true)
-                == nil)
+        #expect(NightModeRowBackground.rowBackground(isNightMode: true, themeRow: themeRow) == NopeColor.nightRowUnderMultiply)
+        #expect(NightModeRowBackground.rowBackground(isNightMode: true, themeRow: nil) == NopeColor.nightRowUnderMultiply)
+        #expect(NightModeRowBackground.rowBackground(isNightMode: false, themeRow: themeRow) == themeRow)
+        #expect(NightModeRowBackground.rowBackground(isNightMode: false, themeRow: nil) == NopeColor.systemGroupedRow)
+        // The system's grouped row resolves for the appearance: white in the light one, the dark
+        // gray in the dark one.
+        for isDark in [false, true] {
+            let row = Self.resolved(
+                UIColor(NightModeRowBackground.rowBackground(isNightMode: false, themeRow: nil)), isDark: isDark,
+                increaseContrast: false, level: .elevated)
+            #expect(row == NopeRGB(hex: isDark ? 0x2C2C2E : 0xFFFFFF))
+        }
         #expect(!EnvironmentValues().drawsOpaqueSystemRows)
     }
 
-    /// A row's colors, which the rows are drawn again on (``NightModeRowBackground``): each
-    /// theme's own row and separator, so a theme chosen with the rows on screen is a change, and
-    /// Standard's and night mode's.
+    /// Every provided theme's row differs from every other's, so a theme chosen with the rows on
+    /// screen changes their background.
     @Test func theRowColorsChangeWithTheTheme() {
-        func colors(_ theme: NopeTheme?, isNightMode: Bool = false) -> NightModeRowBackground.RowColors {
-            NightModeRowBackground.rowColors(
-                isNightMode: isNightMode, themeRow: theme.map { NopeColor.swatch($0.palette.row) },
-                themeSeparator: theme.map { NopeColor.swatch($0.palette.separator) }, drawsOpaqueSystemRows: false,
-                isDark: true)
+        func row(_ theme: NopeTheme) -> Color {
+            NightModeRowBackground.rowBackground(isNightMode: false, themeRow: NopeColor.swatch(theme.palette.row))
         }
-        let green = colors(.green), white = colors(.white)
-        #expect(green.background == NopeColor.swatch(NopeTheme.green.palette.row))
-        #expect(green.separator == NopeColor.swatch(NopeTheme.green.palette.separator))
-        #expect(white.background == NopeColor.swatch(NopeTheme.white.palette.row))
-        #expect(white.separator == NopeColor.swatch(NopeTheme.white.palette.separator))
-        #expect(green != white)
-        // Standard keeps the system's row and separator; night mode its night row and the
-        // system's separator.
-        #expect(colors(nil) == NightModeRowBackground.RowColors())
-        #expect(colors(.green, isNightMode: true) == NightModeRowBackground.RowColors(background: NopeColor.nightRowUnderMultiply))
-        // Every provided theme's rows differ from every other's.
+        #expect(row(.green) == NopeColor.swatch(NopeTheme.green.palette.row))
+        #expect(row(.white) == NopeColor.swatch(NopeTheme.white.palette.row))
         let provided = NopeTheme.Identifier.allCases.compactMap(NopeTheme.provided).filter { !$0.isStandard }
         for (index, theme) in provided.enumerated() {
             for other in provided.dropFirst(index + 1) {
-                #expect(colors(theme) != colors(other), "\(theme.identifier) and \(other.identifier)")
+                #expect(row(theme) != row(other), "\(theme.identifier) and \(other.identifier)")
             }
         }
-    }
-
-    /// The rows are drawn for one update with the system's colors only when their colors change
-    /// with nothing else, a change of the drawn theme alone (``NightModeRowBackground``): not with
-    /// a change of Night Mode, the appearance or the opaque rows, which the list applies itself.
-    @Test func theRowsAreRedrawnOnlyForAThemeChangeAlone() {
-        typealias Drawing = NightModeRowBackground.RowDrawing
-        let green = NightModeRowBackground.RowColors(
-            background: NopeColor.swatch(NopeTheme.green.palette.row), separator: NopeColor.swatch(NopeTheme.green.palette.separator))
-        let white = NightModeRowBackground.RowColors(
-            background: NopeColor.swatch(NopeTheme.white.palette.row), separator: NopeColor.swatch(NopeTheme.white.palette.separator))
-        let night = NightModeRowBackground.RowColors(background: NopeColor.nightRowUnderMultiply)
-        let underGreen = Drawing(colors: green, isNightMode: false, drawsOpaqueSystemRows: false, colorScheme: .dark)
-        func redraws(_ new: Drawing) -> Bool { NightModeRowBackground.needsRedraw(from: underGreen, to: new) }
-        // A theme chosen, Standard included.
-        #expect(redraws(Drawing(colors: white, isNightMode: false, drawsOpaqueSystemRows: false, colorScheme: .dark)))
-        #expect(redraws(Drawing(colors: .init(), isNightMode: false, drawsOpaqueSystemRows: false, colorScheme: .dark)))
-        // Nothing changed.
-        #expect(!redraws(underGreen))
-        // Night Mode, the appearance or the opaque rows changed with the colors.
-        #expect(!redraws(Drawing(colors: night, isNightMode: true, drawsOpaqueSystemRows: false, colorScheme: .dark)))
-        #expect(!redraws(Drawing(colors: white, isNightMode: false, drawsOpaqueSystemRows: false, colorScheme: .light)))
-        #expect(!redraws(Drawing(colors: white, isNightMode: false, drawsOpaqueSystemRows: true, colorScheme: .dark)))
     }
 
     /// The opaque row and the page under Settings are the system's grouped colors: in a sheet or
