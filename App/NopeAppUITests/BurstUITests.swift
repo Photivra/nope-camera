@@ -2,7 +2,7 @@ import XCTest
 
 /// UI tests for Burst as continuous shooting (docs/design/BURST.md; docs/design/burst.html): a
 /// tap takes one photo, holding the shutter takes photos until it is let go, Start Burst runs a
-/// burst without holding, the speed menu, the cards while held, saving and after, and the
+/// burst without holding, the Burst sheet, the cards while held, saving and after, and the
 /// shutter's VoiceOver value, hint and action. Each state is audited, also at the largest text
 /// size, right to left, in night mode, sideways and on iPad. The `burst` scenario's camera takes
 /// 0.4 s for each photo and its saves 0.5 s, so a tap ends before a second photo.
@@ -127,7 +127,12 @@ extension NopeAppUITests {
         XCTAssertTrue(stop.appears(timeout: 5))
         XCTAssertTrue(burstWaitForValue(shutter, containing: "Taking a burst. Press to stop."))
         XCTAssertTrue(element(app, containing: "a second").appears(timeout: 10), "the measured rate from the third photo")
-        XCTAssertFalse(app.buttons["Interval"].isEnabled, "the other words are disabled")
+        if isPad {
+            // Over the picture the switch is set aside while the burst runs (decision 107 (a)).
+            XCTAssertFalse(app.descendants(matching: .any)["driveStrip"].exists, "the switch is set aside")
+        } else {
+            XCTAssertFalse(app.buttons["Interval"].isEnabled, "the other words are disabled")
+        }
         stop.tap()
         XCTAssertTrue(stop.waitForNonExistence(timeout: 10))
         XCTAssertTrue(burstSummary(app).appears(timeout: 15))
@@ -146,35 +151,35 @@ extension NopeAppUITests {
         XCTAssertTrue(stop.waitForNonExistence(timeout: 60), "the burst didn't end at 50 photos")
     }
 
-    /// The selected Burst word opens the speed menu; Slow changes the card's title, the strip's
-    /// value and the shutter's value.
+    /// The selected Burst word opens the Burst sheet, as the card does (issue #225; decision 95
+    /// (a): no pop-up menu): Speed, with Fast and Slow and their explanations; choosing Slow keeps
+    /// the sheet open; after Done the card's title, the word's value and the shutter's value say
+    /// Slow. The choice through the card is in `ModeOptionsUITests`.
     @MainActor
-    func testBurstSpeedMenu() throws {
+    func testBurstSpeedSheetFromTheSelectedWord() throws {
         let app = launchBurst()
         let shutter = app.buttons["Take Photo"]
         XCTAssertTrue(burstWaitForValue(shutter, containing: "Burst, fast."))
         let word = burstStripWord(app, "Burst")
         XCTAssertEqual(word.value as? String, "Fast")
         word.tap()
-        let slow = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Slow")).firstMatch
-        XCTAssertTrue(slow.appears(timeout: 5))
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Fast")).firstMatch.exists)
-        // iOS 27 shows each speed's explanation under its name. In the iOS 26.5 Simulator no
-        // element of the menu holds it (issue #151; not checked on an iOS 26 device,
-        // docs/TESTING.md); each choice has it as its accessibility hint on every version, which
-        // XCUITest doesn't expose, so the hint is a device check.
-        if ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: 27, minorVersion: 0, patchVersion: 0)) {
-            XCTAssertTrue(element(app, containing: "As fast as the camera is ready").exists)
-            XCTAssertTrue(element(app, containing: "Up to 2 photos a second").exists)
-        }
-        try audit(app)
-        // The audit can close the menu.
-        if !slow.exists { burstStripWord(app, "Burst").tap() }
-        XCTAssertTrue(slow.appears(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Burst"].appears(timeout: 5), "the Burst sheet opens")
+        // In the sheet's list: the card behind it also begins with the speed's name.
+        let slow = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Slow")).firstMatch
+        XCTAssertTrue(slow.exists)
+        XCTAssertTrue(app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Fast")).firstMatch.exists)
+        XCTAssertTrue(element(app, containing: "As fast as the camera is ready").exists)
+        XCTAssertTrue(element(app, containing: "Up to 2 photos a second").exists)
+        XCTAssertTrue(element(app, containing: "Speed").exists, "the group's header")
+        try auditOptionsSheet(app, texts: Self.burstTexts)
         slow.tap()
+        XCTAssertTrue(modeOptionWaitForSelection(slow, true))
+        XCTAssertTrue(app.navigationBars["Burst"].exists, "choosing doesn't close the sheet")
+        app.navigationBars.buttons["Done"].tap()
         XCTAssertTrue(element(app, containing: "Slow burst: up to 2 a second").appears(timeout: 5))
         XCTAssertTrue(burstWaitForValue(shutter, containing: "Burst, slow."))
         XCTAssertTrue(burstWaitForValue(burstStripWord(app, "Burst"), containing: "Slow"))
+        XCTAssertFalse(app.descendants(matching: .any)["Burst Speed"].exists, "no menu remains")
         try audit(app)
     }
 

@@ -319,6 +319,12 @@ struct FocusBracketCard: View {
         self.openSettings = openSettings
     }
 
+    /// Whether the card is the idle one, with Nearest and Farthest.
+    private var isIdle: Bool {
+        if case .focusIdle = state { return true }
+        return false
+    }
+
     /// Whether the track is drawn.
     private var showsTrack: Bool {
         !dynamicTypeSize.isAccessibilitySize
@@ -331,9 +337,13 @@ struct FocusBracketCard: View {
         VStack(alignment: .leading, spacing: NopeSpace.xxs) {
             content
         }
-        .padding(.leading, NopeSpace.m)
-        .padding(.trailing, NopeSpace.xs)
-        .padding(.vertical, NopeSpace.xs)
+        // The mode card's 16 points on every side (docs/design/release-1.1-final.md, section 7),
+        // except above and below the idle card, which keeps 8 so that it covers no more than 30%
+        // of the picture (BRACKETING.md, section 8, criterion 10): with 16 it measured 31.3% on
+        // the iPhone 18 Pro Simulator.
+        .padding(.horizontal, NopeSpace.m)
+        .padding(.vertical, isIdle ? NopeSpace.xs : NopeSpace.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .modifier(ModeCardBackground())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("ModeCard")
@@ -421,15 +431,10 @@ struct FocusBracketCard: View {
         .accessibilityInputLabels([FocusBracketText.title(end)])
     }
 
-    /// Stop Bracket.
+    /// Stop, named Stop Bracket: the one Stop of every running card (docs/design/release-1.1-final.md,
+    /// section 7).
     private var stopButton: some View {
-        Button {
-            send(.bracket(.stop))
-        } label: {
-            FocusBracketText.stop
-                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-        }
-        .buttonStyle(NopeCapsuleStyle(role: .destructive, isCompact: true, idleFill: .tile))
+        ModeCardStopButton(name: FocusBracketText.stop) { send(.bracket(.stop)) }
     }
 
     /// A title, a detail and an accessory, side by side, or stacked at accessibility sizes.

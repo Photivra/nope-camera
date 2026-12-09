@@ -173,13 +173,11 @@ struct AstroSections: View {
             } label: {
                 Text("Storage, at Most", bundle: .module, comment: "Row in the night sky helper's settings: the most storage all frames can take, an upper estimate.")
             }
+            // The storage limit is a note line with the warning mark (issue #221, form 6).
             if !estimate.fits {
-                Label {
-                    Text("Not every frame fits in the free storage. The frames stop when storage is full.", bundle: .module, comment: "Warning in the night sky helper's settings when the frames chosen may not all fit in the free storage.")
-                } icon: {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                }
-                .foregroundStyle(CameraStyle.secondaryText)
+                NoticeLine(
+                    severity: .warning,
+                    sentence: String(localized: "Not every frame fits in the free storage. The frames stop when storage is full.", bundle: .module, comment: "Warning in the night sky helper's settings when the frames chosen may not all fit in the free storage."))
             }
         } footer: {
             Text(

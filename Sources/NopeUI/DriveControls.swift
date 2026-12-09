@@ -180,7 +180,12 @@ struct AstroRun: Equatable {
 /// It is plain data worked out from the camera's state (``resolve(mode:countdownRemaining:isCountdownToBurst:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:endedAstro:showsControls:)``),
 /// so which card shows is tested without drawing.
 enum ModeCardState: Equatable {
-    /// The self-timer counts down: "Photo in 3s" and Cancel Timer.
+    /// Timer is chosen and nothing runs: "Photo after 3 seconds" over "Press the shutter to
+    /// start.". The whole card is the button Timer Settings, which opens the Self-Timer sheet
+    /// (issue #225; docs/design/release-1.1-final.md, section 8).
+    case timerIdle(SelfTimerDelay)
+
+    /// The self-timer counts down: "Photo in 3s" and Cancel, named Cancel Timer.
     case timerCountdown(remaining: Int)
 
     /// The self-timer counts down before a burst the Apple Watch started: "Burst in 10s" and
@@ -240,14 +245,15 @@ enum ModeCardState: Equatable {
         case .timerCountdown, .burstCountdown, .astroCountdown, .burstRunning, .burstSaving, .intervalCountdown,
             .intervalRunning, .astroRunning:
             true
-        case .burstIdle, .burstEnded, .intervalIdle, .astroReady: false
+        case .timerIdle, .burstIdle, .burstEnded, .intervalIdle, .astroReady: false
         case .bracket(let bracket): bracket.isRunning
         }
     }
 
     /// The card for the camera's state, or `nil` for none. A running series or countdown comes
     /// first; an idle card shows only while the controls are shown (not in clean view). In
-    /// burst mode: running, saving, ended (until the next action), idle.
+    /// burst mode: running, saving, ended (until the next action), idle. Single has no card: it
+    /// has nothing to say or set (issue #225).
     ///
     /// - Parameters:
     ///   - mode: The drive mode.
@@ -295,7 +301,8 @@ enum ModeCardState: Equatable {
         switch mode {
         case .interval: return .intervalIdle(intervalSettings, ended: endedInterval)
         case .burst: return endedBurst.map { .burstEnded($0) } ?? .burstIdle(burstSpeed)
-        case .single, .timer: return nil
+        case .timer(let delay): return .timerIdle(delay)
+        case .single: return nil
         }
     }
 
@@ -847,34 +854,73 @@ enum ModeCardText {
         return result.rate.map { joined(duration, burstRate($0)) } ?? duration
     }
 
-    /// "Cancel Timer".
+    /// "Cancel Timer": the VoiceOver and Voice Control name of Cancel while the self-timer counts
+    /// down.
     static var cancelTimer: Text {
         Text("Cancel Timer", bundle: .module, comment: "Button that stops the self-timer without taking a photo.")
     }
 
-    /// "Stop Burst".
+    /// "Cancel", the visible word of the button on a countdown's card that has taken no photo
+    /// (docs/design/release-1.1-final.md, section 7).
+    static var cancel: Text {
+        Text(String(localized: "Mode card: Cancel", defaultValue: "Cancel", bundle: .module, comment: "Button on a shooting mode's card while the self-timer counts down before a photo or a burst: stops the countdown; no photo is taken. Its VoiceOver name is Cancel Timer."))
+    }
+
+    /// "Stop" (string 440): the visible word of the one button on every running card. VoiceOver
+    /// and Voice Control use each mode's own name (decision 96 (a)), with this word as an input
+    /// label.
+    static var stop: Text {
+        // Keyed: "Stop" alone is already the interval sheet's Stop, with its own comment.
+        Text(String(localized: "Mode card: Stop", defaultValue: "Stop", bundle: .module, comment: "The one button on a running shooting-mode card. Ends the series; photos already taken are kept."))
+    }
+
+    /// "Stop Burst": the VoiceOver and Voice Control name of Stop while a burst runs.
     static var stopBurst: Text {
         Text("Stop Burst", bundle: .module, comment: "Button that stops a running burst. Every photo already taken is saved.")
     }
 
-    /// "Stop", for an interval series.
+    /// "Stop Interval" (string 449): the VoiceOver and Voice Control name of Stop while an
+    /// interval series runs.
     static var stopInterval: Text {
-        Text("Stop", bundle: .module, comment: "Button that stops interval shooting.")
+        Text("Stop Interval", bundle: .module, comment: "VoiceOver and Voice Control name of Stop while an interval series runs.")
     }
 
-    /// "Stop Frames".
+    /// "Stop Frames": the VoiceOver and Voice Control name of Stop while Astro's frames run.
     static var stopFrames: Text {
         Text("Stop Frames", bundle: .module, comment: "Button that stops the night sky helper's frames. Every frame already taken is saved.")
+    }
+
+    /// The Timer card's title, "Photo after 3 seconds" (string 441).
+    ///
+    /// - Parameter delay: The self-timer's delay.
+    static func photoAfter(_ delay: SelfTimerDelay) -> String {
+        String(
+            localized: "Photo after \(DriveText.spokenSeconds(delay.seconds))", bundle: .module,
+            comment: "What the shutter will do with Timer selected; the placeholder is a duration such as \"3 seconds\", formatted by the system.")
+    }
+
+    /// "Press the shutter to start." (string 442), under the Timer card's title.
+    static var timerIdleDetail: String {
+        String(localized: "Press the shutter to start.", bundle: .module, comment: "Under \"Photo after 3 seconds\" on the Timer card.")
+    }
+
+    /// "Timer Settings" (string 443), the Timer card's VoiceOver and Voice Control name.
+    static var timerSettings: Text {
+        Text("Timer Settings", bundle: .module, comment: "Name of the Timer card's button, which opens the Self-Timer sheet.")
     }
 }
 
 /// The selected drive mode's card on the picture's lower edge (docs/design/BUILD-SPEC.md, 3.5;
-/// docs/design/drive.html): idle, it names what the shutter will do; running, it shows progress
-/// and a button that stops it. One card at a time, from ``ModeCardState``.
+/// docs/design/release-1.1-final.md, sections 7 and 8): idle, it names what the shutter will do
+/// and opens the mode's options; running, it shows progress and one Stop. One card at a time,
+/// from ``ModeCardState``.
 ///
-/// - Interval and Astro, idle: the whole card is one button that opens their settings.
-/// - Running: the count, a progress bar where the end is known, and Stop. It stays in clean view
-///   until the run ends, so stopping never depends on a gesture; the shutter stops it too.
+/// - Timer, Interval and Astro, idle: the whole card is one button that opens their settings.
+///   Burst's idle card opens the Burst sheet where the lens offers more than one speed, and keeps
+///   Start Burst as its own button. Single has no card.
+/// - Running: the count, a progress bar where the end is known, and Stop (``ModeCardStopButton``),
+///   or Cancel for a countdown that has taken no photo. It stays in clean view until the run
+///   ends, so stopping never depends on a gesture; the shutter stops it too.
 /// - A burst that stopped by itself says why until the next action: another photo, a new mode,
 ///   lens or Astro.
 struct ModeCards: View {
@@ -890,6 +936,13 @@ struct ModeCards: View {
 
     /// Opens Bracket Settings.
     let openBracketSettings: () -> Void
+
+    /// Opens the Self-Timer sheet (``SelfTimerSheet``), from the Timer card.
+    let openTimerOptions: () -> Void
+
+    /// Opens the Burst sheet (``BurstSheet``), from the Burst card where the lens offers more
+    /// than one speed.
+    let openBurstOptions: () -> Void
 
     /// A burst whose summary or end message the card shows until the next action.
     @State private var endedBurst: BurstResult?
@@ -915,14 +968,19 @@ struct ModeCards: View {
     ///   - showsControls: Whether the controls are shown.
     ///   - openIntervalSettings: Opens Interval Settings.
     ///   - openBracketSettings: Opens Bracket Settings.
+    ///   - openTimerOptions: Opens the Self-Timer sheet.
+    ///   - openBurstOptions: Opens the Burst sheet.
     init(
         model: CameraModel, showsControls: Bool, openIntervalSettings: @escaping () -> Void,
-        openBracketSettings: @escaping () -> Void = {}
+        openBracketSettings: @escaping () -> Void = {}, openTimerOptions: @escaping () -> Void = {},
+        openBurstOptions: @escaping () -> Void = {}
     ) {
         self.model = model
         self.showsControls = showsControls
         self.openIntervalSettings = openIntervalSettings
         self.openBracketSettings = openBracketSettings
+        self.openTimerOptions = openTimerOptions
+        self.openBurstOptions = openBurstOptions
     }
 
     /// The card for now.
@@ -1003,24 +1061,29 @@ struct ModeCards: View {
     /// - Parameter state: The state.
     @ViewBuilder private func card(for state: ModeCardState) -> some View {
         switch state {
+        case .timerIdle(let delay):
+            SettingsCard(
+                title: ModeCardText.photoAfter(delay), detail: ModeCardText.timerIdleDetail, name: ModeCardText.timerSettings,
+                action: openTimerOptions)
         case .timerCountdown(let remaining):
             ModeCard(title: ModeCardText.photoIn(remaining)) {
-                stopButton(ModeCardText.cancelTimer, isDestructive: false) { send(.drive(.cancelTimer)) }
+                ModeCardCancelButton(title: ModeCardText.cancel, name: ModeCardText.cancelTimer) { send(.drive(.cancelTimer)) }
             }
         case .burstCountdown(let remaining):
             // The watch's Start Burst with a delay: the self-timer counts down, then the burst
-            // starts. Cancel Timer ends it before any photo, as on the watch.
+            // starts. Cancel ends it before any photo, as on the watch.
             ModeCard(title: Text(verbatim: ModeCardText.burstIn(remaining))) {
-                stopButton(ModeCardText.cancelTimer, isDestructive: false) { send(.drive(.cancelTimer)) }
+                ModeCardCancelButton(title: ModeCardText.cancel, name: ModeCardText.cancelTimer) { send(.drive(.cancelTimer)) }
             }
         case .astroCountdown(let remaining):
             ModeCard(title: ModeCardText.firstFrame(in: remaining)) {
-                stopButton(ModeCardText.stopFrames) { send(.drive(.cancelTimer)) }
+                ModeCardStopButton(name: ModeCardText.stopFrames) { send(.drive(.cancelTimer)) }
             }
         case .burstIdle(let speed):
-            ModeCard(title: ModeCardText.burstIdleTitle(speed), detail: ModeCardText.burstIdleDetail) {
-                stopButton(ModeCardText.startBurst, isDestructive: false) { send(.drive(.startBurst)) }
-            }
+            // The rest of the card opens the Burst sheet only where there is a speed to choose.
+            BurstIdleCard(
+                speed: speed, openOptions: model.burstSpeeds.count > 1 ? openBurstOptions : nil,
+                startBurst: { send(.drive(.startBurst)) })
         case .burstRunning(let progress):
             // One element for VoiceOver, updated politely: the count, then the rate.
             ModeCard(
@@ -1029,7 +1092,7 @@ struct ModeCards: View {
             ) {
                 // A held burst ends when the shutter comes up; the others need a button.
                 if progress.start != .held {
-                    stopButton(ModeCardText.stopBurst) { send(.drive(.stopBurst)) }
+                    ModeCardStopButton(name: ModeCardText.stopBurst) { send(.drive(.stopBurst)) }
                 }
             }
         case .burstSaving(let saved, let taken):
@@ -1046,7 +1109,7 @@ struct ModeCards: View {
                 detail: ModeCardText.burstEndedDetail(result, endedByLostLink: watchBurstGuard?.endedByLostLink(result) == true)
                     .map { Text(verbatim: $0) }
             ) {
-                stopButton(ModeCardText.startBurst, isDestructive: false) { send(.drive(.startBurst)) }
+                StartBurstButton { send(.drive(.startBurst)) }
             }
         case .intervalIdle(let settings, let ended):
             SettingsCard(
@@ -1055,11 +1118,11 @@ struct ModeCards: View {
                 name: ModeCardText.intervalSettings, action: openIntervalSettings)
         case .intervalCountdown(let remaining):
             ModeCard(title: ModeCardText.photoIn(remaining)) {
-                stopButton(ModeCardText.stopInterval) { send(.manual(.stopInterval)) }
+                ModeCardStopButton(name: ModeCardText.stopInterval) { send(.manual(.stopInterval)) }
             }
         case .intervalRunning(let progress) where progress.isTimed:
             IntervalTimeCard(progress: progress, nextPhoto: NextPhotoTiming(progress), clock: model.clock) {
-                stopButton(ModeCardText.stopInterval) { send(.manual(.stopInterval)) }
+                ModeCardStopButton(name: ModeCardText.stopInterval) { send(.manual(.stopInterval)) }
             }
         case .intervalRunning(let progress):
             ModeCard(
@@ -1067,7 +1130,7 @@ struct ModeCards: View {
                 detail: progress.isPaused ? nil : NextPhotoTiming(progress).map { NextPhotoDetail(timing: $0, clock: model.clock) },
                 fractionDone: progress.fractionDone(at: model.clock.now())
             ) {
-                stopButton(ModeCardText.stopInterval) { send(.manual(.stopInterval)) }
+                ModeCardStopButton(name: ModeCardText.stopInterval) { send(.manual(.stopInterval)) }
             }
         case .astroReady(let frameCount, let startDelay, let estimate, let ended):
             SettingsCard(
@@ -1080,26 +1143,11 @@ struct ModeCards: View {
                 detail: run.isPaused ? nil : run.exposureSecondsLeft.map { ModeCardText.exposureLeft($0) },
                 fractionDone: run.fractionDone
             ) {
-                stopButton(ModeCardText.stopFrames) { send(.astro(.stop)) }
+                ModeCardStopButton(name: ModeCardText.stopFrames) { send(.astro(.stop)) }
             }
         case .bracket(let bracket):
             BracketCard(state: bracket, openSettings: openBracketSettings, send: send) { send(.drive(.cancelTimer)) }
         }
-    }
-
-    /// A small capsule that stops what runs: red for Stop, plain for Cancel Timer.
-    ///
-    /// - Parameters:
-    ///   - title: The button's name.
-    ///   - isDestructive: Whether it stops a run (red) rather than cancelling a timer.
-    ///   - action: Stops it.
-    private func stopButton(_ title: Text, isDestructive: Bool = true, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            title
-                .lineLimit(1)
-                .fixedSize()
-        }
-        .buttonStyle(NopeCapsuleStyle(role: isDestructive ? .destructive : nil, isCompact: true, idleFill: .tile))
     }
 
     /// Sends an intent to the camera.
@@ -1235,9 +1283,26 @@ struct NextPhotoDetail: View {
     }
 }
 
-/// One mode card: the title and an optional detail line, an accessory (usually a Stop capsule)
-/// trailing, and a progress bar under them when the end is known. `NopeRadius.large`, on
-/// `NopeMaterial.backing`, outlined in night mode and with Increase Contrast.
+/// The measures of a mode card's anatomy that have no design token yet
+/// (docs/design/release-1.1-final.md, section 7).
+enum ModeCardMetrics {
+    /// The progress bar's thickness, in points: 4 (design 7, "Progress"). The design names it
+    /// `NopeSize.modeCardBar`; it moves to the tokens with the next change to
+    /// `DesignTokens.swift`.
+    static let barHeight: CGFloat = 4
+
+    /// The least width of Stop and Cancel, in points: two 44-point targets, 88 (design 7,
+    /// "Stop"), so the one button is the same size in every mode.
+    static let actionMinWidth: CGFloat = 2 * NopeSize.minTarget
+}
+
+/// One mode card (docs/design/release-1.1-final.md, section 7): 16 points of padding on every
+/// side; a text column of the title over an optional detail; an accessory (Stop, Cancel or Start
+/// Burst) trailing, centered on the text column; and a 4-point progress bar the width of the
+/// content, 12 points under it, where the end is known. At accessibility text sizes the text
+/// takes the full width, the bar is under it, and the accessory is a full-width button under the
+/// bar. `NopeRadius.large`, on `NopeMaterial.backing`, outlined in night mode and with Increase
+/// Contrast.
 struct ModeCard<Detail: View, Accessory: View>: View {
     /// What the mode does or how far it is.
     let title: Text
@@ -1250,6 +1315,9 @@ struct ModeCard<Detail: View, Accessory: View>: View {
 
     /// The trailing control.
     let accessory: Accessory
+
+    /// The text size: at accessibility sizes the accessory goes under the text.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Creates a card.
     ///
@@ -1267,27 +1335,346 @@ struct ModeCard<Detail: View, Accessory: View>: View {
 
     /// The card.
     var body: some View {
-        VStack(alignment: .leading, spacing: NopeSpace.xs) {
-            HStack(spacing: NopeSpace.s) {
-                ModeCardLines(title: title, detail: detail)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+        VStack(alignment: .leading, spacing: NopeSpace.s) {
+            if dynamicTypeSize.isAccessibilitySize {
+                lines
+                bar
                 accessory
-            }
-            if let fractionDone {
-                ProgressView(value: min(max(fractionDone, 0), 1))
-                    .progressViewStyle(.linear)
-                    .tint(NopeColor.label)
-                    // The title says the same in words.
-                    .accessibilityHidden(true)
+            } else {
+                HStack(spacing: NopeSpace.s) {
+                    lines
+                    accessory
+                }
+                bar
             }
         }
-        .padding(.leading, NopeSpace.m)
-        .padding(.trailing, NopeSpace.xs)
-        .padding(.vertical, NopeSpace.xs)
-        .frame(minHeight: NopeSize.capsule + 2 * NopeSpace.xs)
+        .padding(NopeSpace.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .modifier(ModeCardBackground())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("ModeCard")
+    }
+
+    /// The text column. Its words change as the mode runs: VoiceOver reads it again on focus
+    /// rather than on a timer (design 7, "Accessibility").
+    private var lines: some View {
+        ModeCardLines(title: title, detail: detail)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.updatesFrequently)
+    }
+
+    /// The bar, where the end is known.
+    @ViewBuilder private var bar: some View {
+        if let fractionDone {
+            ModeCardBar(fractionDone: fractionDone)
+        }
+    }
+}
+
+/// A running card's progress bar (design 7, "Progress"): 4 points thick, the width of the card's
+/// content, the done part in the label color over a track in the secondary label color. It is
+/// drawn rather than a `ProgressView`, whose thickness is the system's and can't be set to the
+/// design's 4 points. Hidden from VoiceOver: the card's title says the same in words.
+struct ModeCardBar: View {
+    /// How much is done, from 0 to 1; values outside are clamped.
+    let fractionDone: Double
+
+    /// Creates the bar.
+    ///
+    /// - Parameter fractionDone: How much is done, from 0 to 1.
+    init(fractionDone: Double) {
+        self.fractionDone = fractionDone
+    }
+
+    /// The bar.
+    var body: some View {
+        GeometryReader { proxy in
+            // A stack, so the done part starts on the leading edge in either text direction.
+            HStack(spacing: 0) {
+                Capsule()
+                    .fill(NopeColor.label)
+                    .frame(width: proxy.size.width * min(max(fractionDone, 0), 1))
+                Spacer(minLength: 0)
+            }
+            .background(Capsule().fill(CameraColor(NopeColor.labelSecondary).opacity(0.4)))
+        }
+        .frame(height: ModeCardMetrics.barHeight)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The one Stop of every running card (design 7, "Stop"; decision 96 (a)): 44 points high and at
+/// least 88 wide, the stop fill with the dark mark ink and the stop square, and the word "Stop"
+/// (string 440). VoiceOver and Voice Control use the mode's own name ("Stop Burst", "Stop
+/// Frames", "Stop Bracket", "Stop Interval"), and Voice Control also answers to "Stop". In night
+/// mode it is the filled red control with the stop square: shape, not color, marks it.
+struct ModeCardStopButton: View {
+    /// The mode's own name for the button, for VoiceOver and Voice Control.
+    let name: Text
+
+    /// Stops the run.
+    let action: () -> Void
+
+    /// Creates the button.
+    ///
+    /// - Parameters:
+    ///   - name: The mode's own name for it, such as "Stop Burst".
+    ///   - action: Stops the run.
+    init(name: Text, action: @escaping () -> Void) {
+        self.name = name
+        self.action = action
+    }
+
+    /// The button.
+    var body: some View {
+        Button(action: action) {
+            Label {
+                ModeCardText.stop
+            } icon: {
+                Image(systemName: "stop.fill")
+            }
+            .labelStyle(.titleAndIcon)
+        }
+        .buttonStyle(ModeCardActionStyle(kind: .stop))
+        .accessibilityLabel(name)
+        .accessibilityInputLabels([name, ModeCardText.stop])
+        // One identifier for every mode's Stop, so a test finds the card's one button whatever
+        // the mode's name for it is.
+        .accessibilityIdentifier("Stop")
+    }
+}
+
+/// Cancel on a countdown's card that has taken no photo (design 7, "Cancel"): Stop's place and
+/// size, the neutral capsule, and the word "Cancel".
+struct ModeCardCancelButton: View {
+    /// The visible word.
+    let title: Text
+
+    /// The name for VoiceOver and Voice Control, or `nil` to use the visible word.
+    let name: Text?
+
+    /// Stops the countdown.
+    let action: () -> Void
+
+    /// Creates the button.
+    ///
+    /// - Parameters:
+    ///   - title: The visible word.
+    ///   - name: The name for VoiceOver and Voice Control, such as "Cancel Timer", or `nil`.
+    ///   - action: Stops the countdown.
+    init(title: Text, name: Text? = nil, action: @escaping () -> Void) {
+        self.title = title
+        self.name = name
+        self.action = action
+    }
+
+    /// The button.
+    var body: some View {
+        Button(action: action) {
+            title
+        }
+        .buttonStyle(ModeCardActionStyle(kind: .cancel))
+        .accessibilityLabel(name ?? title)
+        .accessibilityInputLabels(name.map { [$0, title] } ?? [title])
+    }
+}
+
+/// Start Burst, on Burst's idle and ended cards: a compact capsule, full width under the text at
+/// accessibility text sizes.
+struct StartBurstButton: View {
+    /// Starts a burst.
+    let action: () -> Void
+
+    /// The text size.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Creates the button.
+    ///
+    /// - Parameter action: Starts a burst.
+    init(action: @escaping () -> Void) {
+        self.action = action
+    }
+
+    /// The button.
+    var body: some View {
+        Button(action: action) {
+            ModeCardText.startBurst
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
+                .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : nil)
+        }
+        .buttonStyle(NopeCapsuleStyle(isCompact: true, idleFill: .tile))
+    }
+}
+
+/// Burst's idle card (issue #225; design 8, "Burst"): the speed and what the shutter does, and
+/// Start Burst as its own button. Where the lens offers more than one speed, the rest of the card
+/// is the target that opens the Burst sheet, with the forward mark; with one speed there is no
+/// mark and nothing to open.
+struct BurstIdleCard: View {
+    /// The speed a burst uses now.
+    let speed: BurstSpeed
+
+    /// Opens the Burst sheet, or `nil` where the lens offers one speed.
+    let openOptions: (() -> Void)?
+
+    /// Starts a burst.
+    let startBurst: () -> Void
+
+    /// The text size: at accessibility sizes Start Burst goes under the text.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Creates the card.
+    ///
+    /// - Parameters:
+    ///   - speed: The speed a burst uses now.
+    ///   - openOptions: Opens the Burst sheet, or `nil` for none.
+    ///   - startBurst: Starts a burst.
+    init(speed: BurstSpeed, openOptions: (() -> Void)?, startBurst: @escaping () -> Void) {
+        self.speed = speed
+        self.openOptions = openOptions
+        self.startBurst = startBurst
+    }
+
+    /// The card.
+    var body: some View {
+        if let openOptions {
+            VStack(alignment: .leading, spacing: NopeSpace.s) {
+                if dynamicTypeSize.isAccessibilitySize {
+                    optionsButton(openOptions, showsMark: true)
+                    StartBurstButton(action: startBurst)
+                } else {
+                    HStack(spacing: NopeSpace.s) {
+                        optionsButton(openOptions, showsMark: false)
+                        StartBurstButton(action: startBurst)
+                        // The mark is part of the target, not a second control.
+                        Button(action: openOptions) {
+                            ModeCardForwardMark()
+                        }
+                        .buttonStyle(ModeCardButtonStyle())
+                        .accessibilityHidden(true)
+                    }
+                }
+            }
+            .padding(NopeSpace.m)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .modifier(ModeCardBackground())
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("ModeCard")
+        } else {
+            ModeCard(title: ModeCardText.burstIdleTitle(speed), detail: ModeCardText.burstIdleDetail) {
+                StartBurstButton(action: startBurst)
+            }
+        }
+    }
+
+    /// The text column as the button that opens the Burst sheet; at accessibility sizes with the
+    /// forward mark on its first line.
+    ///
+    /// - Parameters:
+    ///   - action: Opens the Burst sheet.
+    ///   - showsMark: Whether the mark is drawn inside it.
+    private func optionsButton(_ action: @escaping () -> Void, showsMark: Bool) -> some View {
+        Button(action: action) {
+            HStack(alignment: .firstTextBaseline, spacing: NopeSpace.s) {
+                ModeCardLines(title: ModeCardText.burstIdleTitle(speed), detail: ModeCardText.burstIdleDetail)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if showsMark { ModeCardForwardMark() }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(ModeCardButtonStyle())
+        // The card's words are the button's name; the hint says what it opens, as on the
+        // selected word (design 8).
+        .accessibilityHint(DriveWord.opensSettingsHint)
+    }
+}
+
+/// The forward mark of an idle card that opens options: where Stop is on a running card
+/// (design 7, "Idle").
+struct ModeCardForwardMark: View {
+    /// Creates the mark. It holds no state.
+    init() {}
+
+    /// The mark, hidden from VoiceOver: the card's button says what it opens.
+    var body: some View {
+        Image(systemName: "chevron.forward")
+            .font(NopeFont.status)
+            .foregroundStyle(CameraColor(NopeColor.labelSecondary))
+            .frame(minWidth: NopeSize.minTarget)
+            .accessibilityHidden(true)
+    }
+}
+
+/// How Stop and Cancel are drawn on a mode card (design 7): a capsule 44 points high and at least
+/// 88 wide, in ``NopeFont/status``; full width and ``NopeSize/scrollingRowButton`` (64) high at
+/// accessibility text sizes, as the scrolling layout's row buttons.
+struct ModeCardActionStyle: ButtonStyle {
+    /// Which button.
+    enum Kind: Equatable, Sendable {
+        /// Stop: the stop fill with the dark mark ink; the night red with black in night mode.
+        case stop
+
+        /// Cancel: the neutral capsule of a card's buttons.
+        case cancel
+    }
+
+    /// Which button.
+    let kind: Kind
+
+    /// Whether night mode is on.
+    @Environment(\.isNightMode) private var isNightMode
+
+    /// Whether Increase Contrast is on.
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    /// The text size.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Creates the style.
+    ///
+    /// - Parameter kind: Which button.
+    init(kind: Kind) {
+        self.kind = kind
+    }
+
+    /// The appearance of the button in a state (``NopeControlAppearance``).
+    ///
+    /// - Parameters:
+    ///   - kind: Which button.
+    ///   - isNightMode: Whether night mode is on.
+    ///   - increaseContrast: Whether Increase Contrast is on.
+    /// - Returns: Stop's filled mark (night red in night mode), or the neutral capsule.
+    static func appearance(of kind: Kind, isNightMode: Bool, increaseContrast: Bool) -> NopeControlAppearance {
+        switch kind {
+        case .stop:
+            isNightMode ? .filled(isNightMode: true) : .stopFilled
+        case .cancel:
+            NopeControlAppearance.resolve(
+                isSelected: false, idleFill: .tile, isNightMode: isNightMode, increaseContrast: increaseContrast)
+        }
+    }
+
+    /// The styled button.
+    ///
+    /// - Parameter configuration: The button's label and press state.
+    func makeBody(configuration: Configuration) -> some View {
+        let appearance = Self.appearance(of: kind, isNightMode: isNightMode, increaseContrast: contrast == .increased)
+        let isLarge = dynamicTypeSize.isAccessibilitySize
+        configuration.label
+            .font(NopeFont.status)
+            .foregroundStyle(appearance.label)
+            .lineLimit(isLarge ? nil : 1)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, NopeSpace.m)
+            .frame(
+                minWidth: ModeCardMetrics.actionMinWidth, maxWidth: isLarge ? .infinity : nil,
+                minHeight: isLarge ? NopeSize.scrollingRowButton : NopeSize.minTarget)
+            .fixedSize(horizontal: !isLarge, vertical: true)
+            .modifier(NopeControlBackground(appearance: appearance, shape: Capsule()))
+            .contentShape(.hoverEffect, .capsule)
+            .hoverEffect(.highlight)
+            .modifier(NopePressEffect(isPressed: configuration.isPressed))
     }
 }
 
@@ -1338,9 +1725,11 @@ struct ModeCardLines<Detail: View>: View {
     }
 }
 
-/// An idle card that is one button: Interval Settings or Astro Settings. It shows what the
-/// shutter will do and a chevron; VoiceOver reads the button's name, then the card's text as its
-/// value.
+/// An idle card that is one button: Timer Settings, Interval Settings, Astro Settings or Bracket
+/// Settings. It shows what the shutter will do, with the mode card's padding and text column, and
+/// the forward mark where a running card has Stop (design 7, "Idle"); at accessibility text sizes
+/// the lines wrap and the mark stays on the first line (design 8). VoiceOver reads the button's
+/// name, then the card's text as its value.
 struct SettingsCard: View {
     /// What the shutter will do.
     let title: String
@@ -1353,6 +1742,9 @@ struct SettingsCard: View {
 
     /// Opens the settings.
     let action: () -> Void
+
+    /// The text size.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Creates the card.
     ///
@@ -1371,17 +1763,12 @@ struct SettingsCard: View {
     /// The card.
     var body: some View {
         Button(action: action) {
-            HStack(spacing: NopeSpace.s) {
+            HStack(alignment: dynamicTypeSize.isAccessibilitySize ? .firstTextBaseline : .center, spacing: NopeSpace.s) {
                 ModeCardLines(title: Text(verbatim: title), detail: detail.map { Text(verbatim: $0) })
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.forward")
-                    .font(NopeFont.status)
-                    .foregroundStyle(CameraColor(NopeColor.labelSecondary))
-                    .frame(minWidth: NopeSize.minTarget, minHeight: NopeSize.minTarget)
+                ModeCardForwardMark()
             }
-            .padding(.leading, NopeSpace.m)
-            .padding(.trailing, NopeSpace.xs)
-            .padding(.vertical, NopeSpace.xxs)
+            .padding(NopeSpace.m)
             .modifier(ModeCardBackground())
             .contentShape(.rect(cornerRadius: NopeRadius.large))
         }

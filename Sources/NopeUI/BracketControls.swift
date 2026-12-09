@@ -348,12 +348,7 @@ struct BracketCard: View {
                 name: BracketText.settings, action: openSettings)
         case .countdown(let remaining, let bracket):
             ModeCard(title: BracketText.bracketIn(remaining), detail: Text(verbatim: BracketText.framesAndOffsets(bracket))) {
-                Button(action: cancel) {
-                    BracketText.cancel
-                        .lineLimit(1)
-                        .fixedSize()
-                }
-                .buttonStyle(NopeCapsuleStyle(isCompact: true, idleFill: .tile))
+                ModeCardCancelButton(title: BracketText.cancel, action: cancel)
             }
         case .taking(let total):
             ModeCard(title: Text(verbatim: BracketText.taking(total))) { EmptyView() }
@@ -366,12 +361,7 @@ struct BracketCard: View {
             ModeCard(title: BracketText.saved(count), detail: Text(verbatim: BracketText.offsets(offsets))) { EmptyView() }
         case .focusCountdown(let remaining, let settings):
             ModeCard(title: BracketText.bracketIn(remaining), detail: Text(verbatim: FocusBracketText.countdownDetail(settings))) {
-                Button(action: cancel) {
-                    BracketText.cancel
-                        .lineLimit(1)
-                        .fixedSize()
-                }
-                .buttonStyle(NopeCapsuleStyle(isCompact: true, idleFill: .tile))
+                ModeCardCancelButton(title: BracketText.cancel, action: cancel)
             }
         case .focusIdle, .focusRange, .focusRunning, .focusPaused, .focusEnded:
             FocusBracketCard(state: state, send: send, openSettings: openSettings)
@@ -477,18 +467,15 @@ struct BracketSheet: View {
                 } else {
                     exposureSections
                 }
-                // Done is a row of the form, not a bar button, as in Pro Tools: the audit can't
-                // measure the contrast of the glass bar button.
-                Section {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Text("Done", bundle: .module, comment: "Button that closes a sheet, such as Settings or Manual Tools.")
-                    }
-                }
             }
             .navigationTitle(BracketText.settings)
             .navigationBarTitleDisplayMode(.inline)
+            // Done is in the top bar after the "?", as on every sheet (decision 128 (a)).
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    DoneButton { dismiss() }
+                }
+            }
             .sheetHelpButton("sheet.bracket")
         }
     }
@@ -748,18 +735,12 @@ struct BracketFrameRow: View {
                 .foregroundStyle(CameraStyle.secondaryText)
             VStack(alignment: .leading, spacing: NopeSpace.xxs) {
                 Text(verbatim: offsetText)
+                // The frame's limit is a note line with the warning mark (issue #221, form 6).
                 if let limitText {
-                    Text(verbatim: limitText)
-                        .font(.footnote)
-                        .foregroundStyle(CameraStyle.secondaryText)
+                    NoticeLine(severity: .warning, sentence: limitText)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if frame.isLimited {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .warningMark()
-                    .accessibilityHidden(true)
-            }
             Text(verbatim: exposureText)
                 .monospacedDigit()
                 .foregroundStyle(CameraStyle.secondaryText)
@@ -775,7 +756,7 @@ struct BracketFrameRow: View {
             localized: "Frame \(frame.number), \(offsetText), \(ControlText.shutter(frame.frame.exposureDuration)), ISO \(ControlText.value(frame.frame.iso, of: .iso))",
             bundle: .module,
             comment: "VoiceOver label of a frame in Bracket Settings: the frame's number, its exposure offset such as \"-1 EV\", its shutter speed such as \"1/250\", and its ISO.")
-        return [sentence, limitText].compactMap(\.self).joined(separator: ". ")
+        return [sentence, limitText.map(NoticeSeverity.warning.spokenLabel)].compactMap(\.self).joined(separator: ". ")
     }
 }
 

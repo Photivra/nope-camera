@@ -1,10 +1,11 @@
 import XCTest
 
 /// UI tests for the drive modes' cards on the picture's lower edge (docs/design/BUILD-SPEC.md,
-/// 3.5; docs/design/drive.html): Timer and Burst running, Interval idle and running, Astro ready,
-/// counting down and running, with an accessibility audit in each state, at the largest text
-/// size, right to left and in night mode. They run on iPhone (stacked layout) and iPad (column
-/// layout).
+/// 3.5; docs/design/release-1.1-final.md, sections 7 and 8): Timer idle and counting down, Burst
+/// running, Interval idle and running, Astro ready, counting down and running, with an
+/// accessibility audit in each state, at the largest text size, right to left and in night mode.
+/// They run on iPhone (stacked layout) and iPad (column layout). The cards' measured anatomy is
+/// in `ModeCardLayoutUITests.swift`, the Self-Timer and Burst sheets in `ModeOptionsUITests.swift`.
 extension NopeAppUITests {
     /// The drive strip's word of that name: the lowest button with the label.
     @MainActor
@@ -83,13 +84,9 @@ extension NopeAppUITests {
         card.tap()
         XCTAssertTrue(app.navigationBars.firstMatch.appears(timeout: 5))
         XCTAssertTrue(app.buttons["Start"].exists)
-        // Done is the form's last row, below the options (issue #213).
-        let done = app.buttons["Done"]
-        var swipes = 0
-        while !(done.exists && done.isHittable) && swipes < 8 {
-            app.swipeUp()
-            swipes += 1
-        }
+        // Done is in the top bar, after the "?" (decision 128 (a)): no row at the foot.
+        let done = app.navigationBars.buttons["Done"]
+        XCTAssertTrue(done.isHittable, "Done is in the bar without scrolling")
         done.tap()
         XCTAssertTrue(card.appears(timeout: 5))
         // Clean view hides the idle card.
@@ -120,8 +117,13 @@ extension NopeAppUITests {
         XCTAssertTrue(brighten.waitForNonExistence(timeout: 5))
         XCTAssertTrue(element(app, containing: "Next photo in").appears(timeout: 15))
         XCTAssertTrue(element(app, containing: "of 10 photos taken").exists)
-        // The other words are disabled while the series runs.
-        XCTAssertFalse(driveCardsWord(app, "Single").isEnabled)
+        // The other words are disabled while the series runs; over the picture (iPad) the switch
+        // is set aside instead (decision 107 (a)).
+        if isPad {
+            XCTAssertFalse(app.descendants(matching: .any)["driveStrip"].exists, "the switch is set aside")
+        } else {
+            XCTAssertFalse(driveCardsWord(app, "Single").isEnabled)
+        }
         try audit(app)
         let stop = app.buttons["Stop"]
         XCTAssertTrue(stop.exists)
@@ -130,28 +132,33 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["Interval Settings"].appears(timeout: 5))
     }
 
-    /// Timer: no card while idle (the shutter shows the delay); counting down, "Photo in" and
-    /// Cancel Timer.
+    /// Timer: the idle card says what the shutter will do and is the button Timer Settings
+    /// (issue #225); counting down, "Photo in" and Cancel, named Cancel Timer; cancelled, the idle
+    /// card is back.
     @MainActor
     func testTimerCardCountsDown() throws {
         let app = launch("noRAW")
         let timerWord = driveCardsWord(app, "Timer")
         XCTAssertTrue(timerWord.appears(timeout: 20))
         timerWord.tap()
-        let timer = driveCardsWord(app, "Timer")
-        XCTAssertTrue(timer.appears(timeout: 5))
-        XCTAssertFalse(modeCard(app).exists, "Timer has no idle card")
-        timer.tap()
+        let card = app.buttons["Timer Settings"]
+        XCTAssertTrue(card.appears(timeout: 5), "Timer has an idle card")
+        XCTAssertTrue(waitForCardValue(card, "Photo after 3 seconds, Press the shutter to start."))
+        try audit(app)
+        card.tap()
         let ten = app.buttons["10 seconds"]
         XCTAssertTrue(ten.appears(timeout: 5))
         ten.tap()
+        app.navigationBars.buttons["Done"].tap()
+        XCTAssertTrue(waitForCardValue(card, "Photo after 10 seconds, Press the shutter to start."))
         app.buttons["Take Photo"].tap()
         let cancel = app.buttons["Cancel Timer"]
         XCTAssertTrue(cancel.appears(timeout: 5))
         XCTAssertTrue(element(app, containing: "Photo in").exists)
+        XCTAssertFalse(card.exists, "the countdown takes the idle card's place")
         cancel.tap()
         XCTAssertTrue(cancel.waitForNonExistence(timeout: 3))
-        XCTAssertFalse(modeCard(app).exists)
+        XCTAssertTrue(card.appears(timeout: 5))
         // The audit runs in a second countdown that nothing after it depends on, which then
         // ends with its photo: an audit can outlast ten seconds.
         app.buttons["Take Photo"].tap()
@@ -187,9 +194,22 @@ extension NopeAppUITests {
         XCTAssertTrue(stop.waitForNonExistence(timeout: 60), "the burst didn't end at 50 photos")
     }
 
+    /// The most of the picture Astro's ready card and the readouts may cover. BUILD-SPEC.md, 3.5
+    /// set a quarter for the card of 1.0.0, with 8 points of padding above and below its text;
+    /// the card of docs/design/release-1.1-final.md, section 7 has 16 on every side, 16 points
+    /// more in all, about 3% of the 536-point picture of the 402-point iPhone. Measured on the
+    /// iPhone 18 Pro Simulator: 0.279.
+    private static let astroReadyCoverage: CGFloat = 0.3
+
+    /// The most of the picture Astro's running card may cover: a sixth with 1.0.0's card
+    /// (BUILD-SPEC.md, 3.5), plus the 16 points of the new anatomy's padding and its 12-point
+    /// gap above the bar (design 7), about 5% of the 536-point picture.
+    private static let astroRunningCoverage: CGFloat = 0.22
+
     /// Astro: the ready card is the button Astro Settings and, with the readouts, covers no
-    /// more than a quarter of the picture; the start delay counts down on the card; the running
-    /// card covers no more than a sixth; nothing is white in night mode.
+    /// more than ``astroReadyCoverage`` of the picture; the start delay counts down on the card;
+    /// the running card covers no more than ``astroRunningCoverage``; nothing is white in night
+    /// mode.
     @MainActor
     func testAstroCardsCoverage() throws {
         let app = launch("astro", extraArguments: Self.nightModeOn)
@@ -197,7 +217,7 @@ extension NopeAppUITests {
         let card = app.buttons["Astro Settings"]
         XCTAssertTrue(card.appears(timeout: 5))
         XCTAssertTrue((card.value as? String)?.hasPrefix("Astro frames: 20") == true, "\(card.value ?? "")")
-        assertCovers(app, from: card.frame.minY, atMost: 0.25)
+        assertCovers(app, from: card.frame.minY, atMost: Self.astroReadyCoverage)
         XCTAssertEqual(nonRedPixels(app, outside: app.otherElements["Viewfinder"].frame), 0, "white, blue or other colors remain")
         try audit(app)
 
@@ -214,13 +234,7 @@ extension NopeAppUITests {
             option.tap()
             XCTAssertTrue(row.appears(timeout: 5))
         }
-        let done = app.buttons["Done"]
-        var swipes = 0
-        while !(done.exists && done.isHittable) && swipes < 8 {
-            app.swipeUp()
-            swipes += 1
-        }
-        done.tap()
+        app.navigationBars.buttons["Done"].tap()
         XCTAssertTrue(card.appears(timeout: 5))
 
         app.buttons["Take Photo"].tap()
@@ -229,7 +243,7 @@ extension NopeAppUITests {
         let running = element(app, containing: "Frame ")
         XCTAssertTrue(running.appears(timeout: 25))
         brightenIfDimmed(app)
-        assertCovers(app, from: modeCard(app).frame.minY, atMost: 1.0 / 6.0)
+        assertCovers(app, from: modeCard(app).frame.minY, atMost: Self.astroRunningCoverage)
         XCTAssertFalse(app.buttons["manualRowManualTools"].exists, "the readouts step back during the run")
         XCTAssertEqual(nonRedPixels(app, outside: app.otherElements["Viewfinder"].frame), 0)
         try audit(app)
@@ -246,12 +260,16 @@ extension NopeAppUITests {
         interval.tap()
         XCTAssertTrue(app.buttons["Interval Settings"].appears(timeout: 5))
         try auditScrollingScreen(app)
-        // Ten seconds, so the countdown is still running after the audit.
+        // Ten seconds, so the countdown is still running after the audit; chosen in the
+        // Self-Timer sheet the selected word opens.
         app.buttons["Timer"].tap()
+        XCTAssertTrue(app.buttons["Timer Settings"].appears(timeout: 5))
+        try auditScrollingScreen(app)
         app.buttons["Timer"].tap()
         let ten = app.buttons["10 seconds"]
         XCTAssertTrue(ten.appears(timeout: 5))
         ten.tap()
+        app.navigationBars.buttons["Done"].tap()
         app.buttons["Take Photo"].tap()
         XCTAssertTrue(app.buttons["Cancel Timer"].appears(timeout: 5))
         try auditScrollingScreen(app)

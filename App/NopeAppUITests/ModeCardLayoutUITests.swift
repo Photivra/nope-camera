@@ -1,0 +1,243 @@
+import XCTest
+
+/// UI tests for the running cards' one anatomy (issue #224; docs/design/release-1.1-final.md,
+/// section 7; decisions 96 (a) and 107 (a)): 16 points of padding, Stop at least 44 by 88 points
+/// and the same in every mode, centered on the text column, the bar 12 points under the text;
+/// the card with the mode switch's leading and trailing edges, 12 points above it; on iPad the
+/// switch set aside while a series runs; Stop full width at the largest text size; and Stop
+/// stops each mode. Running cards are slow (a series must run), so each launch serves every
+/// assertion and audit of its mode.
+extension NopeAppUITests {
+    /// The design's padding inside a card, in points (`NopeSpace.m`).
+    private static let cardPadding: CGFloat = 16
+
+    /// The design's space between the text and the bar, plus the bar, in points (12 + 4).
+    private static let barBlock: CGFloat = 16
+
+    /// The least size of Stop, in points (design 7).
+    private static let stopLeastSize = CGSize(width: 88, height: 44)
+
+    /// How far a measured edge may be from the design's, in points: frames are rounded to the
+    /// pixel, and a text element's frame can be a point inside its line.
+    private static let edgeTolerance: CGFloat = 1.5
+
+    /// The mode card on screen.
+    @MainActor
+    private func layoutCard(_ app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "ModeCard").firstMatch
+    }
+
+    /// The card's one Stop, whatever the mode's name for it.
+    @MainActor
+    private func layoutStop(_ app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(identifier: "Stop").firstMatch
+    }
+
+    /// Brightens the screen if a series dimmed it, so the card can be used and measured.
+    @MainActor
+    private func layoutBrighten(_ app: XCUIApplication) {
+        let brighten = app.buttons["Brighten Screen"]
+        if brighten.appears(timeout: 3) {
+            brighten.tap()
+            _ = brighten.waitForNonExistence(timeout: 3)
+        }
+    }
+
+    /// Checks a running card's anatomy and returns its Stop's size: the padding on the leading
+    /// and trailing sides, Stop's least size and its center on the text column's, and the space
+    /// under the text (16 points, or 32 with the bar).
+    ///
+    /// - Parameters:
+    ///   - app: The app.
+    ///   - text: The card's text column.
+    ///   - hasBar: Whether the mode shows a bar.
+    ///   - mode: The mode, for the messages.
+    /// - Returns: Stop's size.
+    @MainActor
+    private func assertRunningAnatomy(
+        _ app: XCUIApplication, text: XCUIElement, hasBar: Bool, mode: String, file: StaticString = #filePath, line: UInt = #line
+    ) -> CGSize {
+        let card = layoutCard(app).frame
+        let stop = layoutStop(app).frame
+        let words = text.frame
+        let tolerance = Self.edgeTolerance
+        XCTAssertGreaterThanOrEqual(stop.width, Self.stopLeastSize.width, "\(mode): Stop's width", file: file, line: line)
+        XCTAssertGreaterThanOrEqual(stop.height, Self.stopLeastSize.height, "\(mode): Stop's height", file: file, line: line)
+        XCTAssertEqual(words.minX - card.minX, Self.cardPadding, accuracy: tolerance, "\(mode): leading padding", file: file, line: line)
+        XCTAssertEqual(card.maxX - stop.maxX, Self.cardPadding, accuracy: tolerance, "\(mode): trailing padding", file: file, line: line)
+        XCTAssertEqual(stop.midY, words.midY, accuracy: tolerance, "\(mode): Stop is centered on the text", file: file, line: line)
+        let rowBottom = max(words.maxY, stop.maxY)
+        let under = Self.cardPadding + (hasBar ? Self.barBlock : 0)
+        XCTAssertEqual(card.maxY - rowBottom, under, accuracy: tolerance + 1, "\(mode): the space under the text", file: file, line: line)
+        return stop.size
+    }
+
+    /// Stop is the same size in every mode, the cards share one anatomy, and Stop stops each
+    /// mode: an interval series, a burst started with Start Burst, and Astro's frames.
+    @MainActor
+    func testStopIsTheSameAndStopsEveryMode() throws {
+        var sizes: [String: CGSize] = [:]
+
+        // Interval.
+        var app = launch("noRAW")
+        driveStripWord(app, "Interval").tap()
+        XCTAssertTrue(app.buttons["Interval Settings"].appears(timeout: 5))
+        app.buttons["Take Photo"].tap()
+        let intervalText = element(app, containing: "photos taken")
+        XCTAssertTrue(intervalText.appears(timeout: 20))
+        layoutBrighten(app)
+        XCTAssertTrue(element(app, containing: "Next photo in").appears(timeout: 15))
+        let intervalStop = layoutStop(app)
+        XCTAssertEqual(intervalStop.label, "Stop Interval", "VoiceOver keeps the mode's name (string 449)")
+        sizes["Interval"] = assertRunningAnatomy(app, text: intervalText, hasBar: true, mode: "Interval")
+        try audit(app)
+        layoutBrighten(app)
+        intervalStop.tap()
+        XCTAssertTrue(app.buttons["Interval Settings"].appears(timeout: 5), "Stop stopped the series")
+        app.terminate()
+
+        // Burst, started from the card so Stop is shown.
+        app = launch("burst")
+        driveStripWord(app, "Burst").tap()
+        let start = app.buttons["Start Burst"]
+        XCTAssertTrue(start.appears(timeout: 5))
+        start.tap()
+        let burstStop = layoutStop(app)
+        XCTAssertTrue(burstStop.appears(timeout: 5))
+        XCTAssertEqual(burstStop.label, "Stop Burst")
+        sizes["Burst"] = assertRunningAnatomy(app, text: element(app, containing: "Photos taken"), hasBar: false, mode: "Burst")
+        burstStop.tap()
+        XCTAssertTrue(burstStop.waitForNonExistence(timeout: 10), "Stop stopped the burst")
+        app.terminate()
+
+        // Astro: its frames run after the 10-second start delay, then show the bar.
+        app = launch("astro")
+        turnOnAstro(app)
+        let astroCard = app.buttons["Astro Settings"]
+        XCTAssertTrue(astroCard.appears(timeout: 5))
+        app.buttons["Take Photo"].tap()
+        let astroStop = layoutStop(app)
+        XCTAssertTrue(astroStop.appears(timeout: 5))
+        XCTAssertEqual(astroStop.label, "Stop Frames")
+        let frame = element(app, containing: "Frame ")
+        XCTAssertTrue(frame.appears(timeout: 25))
+        layoutBrighten(app)
+        sizes["Astro"] = assertRunningAnatomy(app, text: frame, hasBar: true, mode: "Astro")
+        try audit(app)
+        layoutBrighten(app)
+        astroStop.tap()
+        XCTAssertTrue(astroCard.appears(timeout: 10), "Stop stopped the frames")
+
+        let reference = try XCTUnwrap(sizes["Interval"])
+        for (mode, size) in sizes {
+            XCTAssertEqual(size.width, reference.width, accuracy: 1, "\(mode): Stop's width is Interval's")
+            XCTAssertEqual(size.height, reference.height, accuracy: 1, "\(mode): Stop's height is Interval's")
+        }
+    }
+
+    /// The card has the mode switch's edges: on iPhone the picture's width less 8 points each
+    /// side; on iPad the strip's edges, 12 points above it, in portrait and landscape. While a
+    /// series runs on iPad the strip is set aside and the running card sits 8 points above the
+    /// picture's lower edge; it returns when the series ends. On iPhone the strip stays, its other
+    /// words disabled.
+    @MainActor
+    func testModeCardSharesTheSwitchsEdges() throws {
+        let app = launch("noRAW")
+        driveStripWord(app, "Interval").tap()
+        let idle = app.buttons["Interval Settings"]
+        XCTAssertTrue(idle.appears(timeout: 5))
+        let tolerance = Self.edgeTolerance
+        let orientations: [UIDeviceOrientation] = isPad ? [.portrait, .landscapeLeft] : [.portrait]
+        defer { XCUIDevice.shared.orientation = .portrait }
+        for orientation in orientations {
+            XCUIDevice.shared.orientation = orientation
+            settle()
+            let context = "\(orientation == .portrait ? "portrait" : "landscape")"
+            let card = idle.frame
+            let picture = app.otherElements["Viewfinder"].frame
+            if isPad {
+                let strip = app.descendants(matching: .any)["driveStrip"].frame
+                XCTAssertEqual(card.minX, strip.minX, accuracy: tolerance, "\(context): leading edges")
+                XCTAssertEqual(card.maxX, strip.maxX, accuracy: tolerance, "\(context): trailing edges")
+                XCTAssertEqual(strip.minY - card.maxY, 12, accuracy: tolerance, "\(context): 12 points between card and switch")
+                XCTAssertLessThanOrEqual(card.width, 480 + tolerance, "\(context): at most 480 points wide")
+            } else {
+                XCTAssertEqual(card.minX - picture.minX, 8, accuracy: tolerance, "the picture's width less 8 points: leading")
+                XCTAssertEqual(picture.maxX - card.maxX, 8, accuracy: tolerance, "the picture's width less 8 points: trailing")
+            }
+        }
+
+        XCUIDevice.shared.orientation = .portrait
+        settle()
+        app.buttons["Take Photo"].tap()
+        XCTAssertTrue(element(app, containing: "photos taken").appears(timeout: 20))
+        layoutBrighten(app)
+        let strip = app.descendants(matching: .any)["driveStrip"]
+        if isPad {
+            XCTAssertTrue(strip.waitForNonExistence(timeout: 5), "the switch is set aside while the series runs")
+            let picture = app.otherElements["Viewfinder"].frame
+            XCTAssertEqual(picture.maxY - layoutCard(app).frame.maxY, 8, accuracy: tolerance, "the card takes the switch's place")
+        } else {
+            XCTAssertTrue(strip.exists, "on iPhone the switch stays in its row")
+            XCTAssertFalse(driveStripWord(app, "Single").isEnabled, "dimmed: its other words are disabled")
+        }
+        try audit(app)
+        layoutBrighten(app)
+        layoutStop(app).tap()
+        XCTAssertTrue(idle.appears(timeout: 5))
+        XCTAssertTrue(strip.appears(timeout: 5), "the switch returns when the series ends")
+    }
+
+    /// At the largest text size the text takes the card's width, and Stop is a full-width
+    /// button, 64 points high, under it; the scrolling screen passes the audit.
+    @MainActor
+    func testRunningCardAtTheLargestTextSize() throws {
+        let app = launch("noRAW", extraArguments: Self.largestTextSize)
+        let interval = app.buttons["Interval"]
+        XCTAssertTrue(interval.appears(timeout: 20))
+        interval.tap()
+        XCTAssertTrue(app.buttons["Interval Settings"].appears(timeout: 5))
+        app.buttons["Take Photo"].tap()
+        let text = element(app, containing: "photos taken")
+        XCTAssertTrue(text.appears(timeout: 20))
+        layoutBrighten(app)
+        let stop = layoutStop(app)
+        XCTAssertTrue(stop.appears(timeout: 5))
+        let card = layoutCard(app).frame
+        XCTAssertEqual(stop.frame.width, card.width - 2 * Self.cardPadding, accuracy: Self.edgeTolerance, "Stop is full width")
+        XCTAssertGreaterThanOrEqual(stop.frame.height, 64, "the scrolling layout's row button")
+        XCTAssertGreaterThan(stop.frame.minY, text.frame.maxY, "Stop is under the text")
+        try auditScrollingScreen(app)
+        layoutBrighten(app)
+        tapIfStillThere(stop)
+    }
+
+    /// Sideways on an iPhone the running card turns upright with the bottom stack, and Stop can
+    /// be used.
+    @MainActor
+    func testRunningCardSideways() throws {
+        guard !isPad else { throw XCTSkip("An iPad window rotates for real; testModeCardSharesTheSwitchsEdges covers landscape.") }
+        let app = launch("noRAW")
+        driveStripWord(app, "Interval").tap()
+        XCTAssertTrue(app.buttons["Interval Settings"].appears(timeout: 5))
+        try turnSideways(app, mode: "Interval")
+        defer { XCUIDevice.shared.orientation = .portrait }
+        app.buttons["Take Photo"].tap()
+        XCTAssertTrue(element(app, containing: "photos taken").appears(timeout: 20))
+        layoutBrighten(app)
+        let stop = layoutStop(app)
+        XCTAssertTrue(stop.appears(timeout: 5))
+        XCTAssertTrue(stop.isHittable)
+        XCTAssertGreaterThanOrEqual(min(stop.frame.width, stop.frame.height), 44)
+        // Text drawn a quarter turn is measured unturned by the audit; those findings are
+        // skipped, as in testDriveCardsSideways.
+        try app.performCompleteAccessibilityAudit { issue in
+            guard issue.element != nil else { return issue.auditType == .textClipped || issue.auditType == .contrast }
+            guard let element = issue.currentElement else { return false }
+            return issue.auditType == .contrast && element.frame.height > element.frame.width
+        }
+        layoutBrighten(app)
+        stop.tap()
+        XCTAssertTrue(app.buttons["Interval Settings"].appears(timeout: 5))
+    }
+}
