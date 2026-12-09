@@ -10,8 +10,8 @@
 #
 # Usage: scripts/build-icon.sh [--root <dir>] [--check]
 #   --root <dir>  read <dir>/docs/design/icon.html and write under <dir> (default: this repository)
-#   --check       write nothing; build into a temporary folder and exit 1 when a file under the
-#                 root is not what the source builds (scripts/test-build-icon.sh runs this)
+#   --check       write nothing; build in memory and exit 1 when a file under the root is not
+#                 what the source builds (scripts/test-build-icon.sh runs this)
 #
 # The shapes are read from icon.html's definitions #corners (four L-shaped strokes of M, H and V),
 # #n (a stem "Mx y1Vy0" and an arch "Mx yA r r 0 0 1 x2 yVy1") and #period (a circle), and from the
@@ -36,7 +36,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 python3 -I - "$root" "$check" <<'PY'
-import math, os, re, struct, sys, tempfile, zlib
+import math, os, re, struct, sys, zlib
 
 root, check = sys.argv[1], sys.argv[2] == "1"
 SCALE = 8  # the 128-unit grid of icon.html to the 1024-unit canvas of the layers
@@ -171,7 +171,6 @@ def layer(note, fill, d):
             f'<path fill="{fill}" d="{d}"/>\n'
             "</svg>\n")
 
-n_note = (f"n d=\"{n_d.strip()}\"")
 layers = {
     "frame.svg": layer("Photivra Nope Camera app icon, frame layer: the four corners of a landscape frame "
                        f"(#corners, {fmt(half * 2)}-unit square-cap strokes on the 128-unit grid) scaled by "
