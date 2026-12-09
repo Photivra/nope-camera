@@ -347,6 +347,11 @@ extension NopeAppUITests {
             XCTAssertTrue(app.buttons["assistant.refusalCard.settings"].exists)
             XCTAssertTrue(card.buttons["Dismiss"].exists)
             if arguments == Self.largestTextSize {
+                // Settings and Dismiss inside the window: a lone action wraps (issue #221).
+                assertInsideWindowWidth(app, [
+                    ("Settings", app.buttons["assistant.refusalCard.settings"]),
+                    ("Dismiss", card.buttons["Dismiss"]),
+                ])
                 try auditScrollingScreen(app)
             } else {
                 try audit(app, checksDynamicType: false, checksContrast: false)

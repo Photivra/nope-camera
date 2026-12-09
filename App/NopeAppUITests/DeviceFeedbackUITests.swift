@@ -183,13 +183,18 @@ extension NopeAppUITests {
         try audit(app, afterScrolling: true)
     }
 
-    /// The hint at the largest text size: the buttons wrap under one another.
+    /// The hint at the largest text size: Switch to Ultra Wide wraps within the hint, and the
+    /// hint's buttons lie inside the window, so the column doesn't widen (issue #221).
     @MainActor
     func testTheCloseUpHintAtTheLargestTextSize() throws {
         let app = launch("tooClose", extraArguments: Self.largestTextSize)
         let about = app.buttons["About Close-Up Focus"]
         XCTAssertTrue(about.appears(timeout: 20))
-        XCTAssertTrue(app.buttons["Switch to Ultra Wide"].exists)
+        assertInsideWindowWidth(app, [
+            ("Switch to Ultra Wide", app.buttons["Switch to Ultra Wide"]),
+            ("Dismiss", app.buttons["Dismiss"].firstMatch),
+            ("About Close-Up Focus", about),
+        ])
         try auditScrollingScreen(app, checksContrast: !isPad)
     }
 

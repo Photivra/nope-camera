@@ -336,6 +336,27 @@ final class NopeAppUITests: XCTestCase {
         return app.descendants(matching: .any).matching(predicate).firstMatch
     }
 
+    /// Asserts that each element lies within the window's width: nothing is cut at either edge,
+    /// as a notice's lone action with a long label was at the largest text size before it wrapped
+    /// (issue #221).
+    ///
+    /// - Parameters:
+    ///   - app: The app.
+    ///   - elements: The elements, each named for the failure message.
+    @MainActor
+    func assertInsideWindowWidth(
+        _ app: XCUIApplication, _ elements: [(name: String, element: XCUIElement)],
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let window = app.windows.firstMatch.frame
+        for (name, element) in elements {
+            XCTAssertTrue(element.exists, "\(name) is missing", file: file, line: line)
+            let frame = element.frame
+            XCTAssertGreaterThanOrEqual(frame.minX, window.minX - 0.5, "\(name) is cut at the leading edge: \(frame)", file: file, line: line)
+            XCTAssertLessThanOrEqual(frame.maxX, window.maxX + 0.5, "\(name) is cut at the trailing edge: \(frame)", file: file, line: line)
+        }
+    }
+
     /// Runs the accessibility audit at the largest text sizes, where the screen scrolls.
     ///
     /// The screen is first scrolled back to the top. Tapping the shutter scrolls it, and with the
@@ -542,6 +563,23 @@ final class NopeAppUITests: XCTestCase {
                 saying: "Photivra Nope Camera isn't allowed to add photos. You can allow it in the Settings app.")
                 .appears(timeout: 5))
         try audit(app)
+    }
+
+    /// The banner's Open Settings at the largest text size wraps inside the window, and the
+    /// banner's Dismiss is not pushed past the edge (issue #221).
+    @MainActor
+    func testPhotosAccessDeniedAtTheLargestTextSize() throws {
+        let app = launch("photosDenied", extraArguments: Self.largestTextSize)
+        let shutter = app.buttons["Take Photo"]
+        XCTAssertTrue(shutter.appears(timeout: 10))
+        shutter.tap()
+        let banner = failureBanner(app, "Photo Not Saved")
+        XCTAssertTrue(banner.appears(timeout: 5))
+        assertInsideWindowWidth(app, [
+            ("Open Settings", app.buttons["failureBanner.openSettings"]),
+            ("Dismiss", app.buttons["Dismiss"].firstMatch),
+        ])
+        try auditScrollingScreen(app, checksContrast: !isPad)
     }
 
     @MainActor
