@@ -768,6 +768,7 @@ final class NopeAppUITests: XCTestCase {
                 // (docs/TESTING.md).
                 || (!checksContrast && issue.auditType == .dynamicType && issue.element == nil)
                 || Self.isOpenIPadFinding(issue)
+                || Self.isCompareBarTextFinding(issue, in: app)
                 || self.isApprovedAuditException(issue)
                 || Self.isMeasuredDynamicTypeFinding(issue)
                 || Self.isTextCutByAPopover(issue, in: app)
@@ -1034,6 +1035,25 @@ final class NopeAppUITests: XCTestCase {
                 && (element.identifier == "settings.assistantAccess.switch" || element.label.contains("Lets Siri, Shortcuts"))
         }
         return false
+    }
+
+    /// Whether an issue is "Dynamic Type font sizes are partially unsupported" on Details in the
+    /// Compare bar, the bar's one text button. A navigation bar's text doesn't grow with Dynamic
+    /// Type as body text does; the button shows its name in the Large Content Viewer
+    /// (AGENTS.md: "The Large Content Viewer covers controls that can't grow"). The audit reports
+    /// it with the plain button style at the default and the largest text size (iPhone 18 Pro and
+    /// iPad Air 11-inch (M4) Simulators, iOS 27.2), and with the default style at the default
+    /// size on the iPhone. It still grows within the bar's limit: 53.7 points wide at the default
+    /// size and 64.7 at the largest on the iPhone, which
+    /// `testCompareViewAtTheLargestTextSizeAndRightToLeft` measures (docs/TESTING.md). Only this
+    /// finding, on that button in that bar, is skipped.
+    @MainActor
+    private static func isCompareBarTextFinding(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {
+        guard issue.auditType == .dynamicType, let element = issue.currentElement, element.label == "Details" else {
+            return false
+        }
+        let details = app.navigationBars["Compare"].buttons["Details"]
+        return details.exists && details.frame == element.frame
     }
 
     /// Whether an issue is the open iPad finding on the lens buttons' "No RAW" caption: the audit

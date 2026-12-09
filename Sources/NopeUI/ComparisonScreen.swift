@@ -46,26 +46,32 @@ struct ComparisonScreen: View {
                     .toolbar {
                         ToolbarItem(placement: .topBarLeading) {
                             NavigationLink {
-                                ComparisonDetailsList(result: result)
-                                    .navigationTitle(ComparisonText.details)
-                                    .navigationBarTitleDisplayMode(.inline)
-                                    .toolbar {
-                                        ToolbarItem(placement: .confirmationAction) {
-                                            DoneButton(action: close)
-                                        }
-                                    }
+                                ComparisonDetailsPage(result: result, close: close)
                             } label: {
-                                // Icon only, as the Done button: toolbar text doesn't grow with
-                                // Dynamic Type; the Large Content Viewer shows the name.
-                                Label {
-                                    ComparisonText.details
-                                } icon: {
-                                    Image(systemName: "list.bullet.rectangle")
-                                }
-                                .labelStyle(.iconOnly)
-                                .accessibilityShowsLargeContentViewer()
+                                // The word, as the design draws it (docs/design/screens/
+                                // sheet-compare.png) and the manual names it ("Tap Details"), in
+                                // the screen's text color, not the tint: the tint, with Standard,
+                                // drew the icon that was here at 1.39:1 on the dark glass
+                                // (`testCompareBarButtonsAreReadable`; the "?" in HB.md). Bar text
+                                // doesn't grow with Dynamic Type; the Large Content Viewer shows it.
+                                ComparisonText.details
+                                    .foregroundStyle(isNightMode ? AnyShapeStyle(NopeColor.nightInk) : NopeColor.primaryStyle)
+                                    .fixedSize()
+                                    // As wide as the word, which is wider than 44 points, and
+                                    // 44 points high: in Night Mode, without the glass, the
+                                    // word's own frame is the target.
+                                    .frame(minHeight: NopeSize.minTarget)
+                                    .contentShape(.rect)
+                                    .accessibilityShowsLargeContentViewer()
                             }
+                            // Plain: the bar item is then the label's own frame, 44 points high
+                            // (measured); with the default style it was 36 points, which
+                            // without the glass in Night Mode left a target under 44 points.
+                            .buttonStyle(.plain)
                         }
+                        // In Night Mode without the system's glass, as the "?" (HelpToolbarItem):
+                        // the system draws it gray, outside the views Night Mode's red reaches.
+                        .sharedBackgroundVisibility(isNightMode ? .hidden : .automatic)
                     }
             }
         case .failed:

@@ -1040,6 +1040,17 @@ other finding fails the test:
   so the finding is taken to be a false one. Only that finding, on that text, in that test
   is skipped; the measuring test keeps checking that it grows, and a screenshot at the largest
   size is attached to its result;
+- a finding from the 1.1.0 final build, set aside after it was measured
+  (`isCompareBarTextFinding` in `NopeAppUITests.swift`): "Dynamic Type font sizes are partially
+  unsupported" on Details in the Compare bar, the word that replaced a dim icon (issue #242). A
+  navigation bar's text grows only within the bar's limit, and the button shows its name in the
+  Large Content Viewer, as AGENTS.md asks of controls that can't grow. The audit reported it with
+  the plain button style at the default and the largest text size on the iPhone 18 Pro and iPad
+  Air 11-inch (M4) Simulators, and with the default style at the default size on the iPhone
+  (iOS 27.2). `testCompareViewAtTheLargestTextSizeAndRightToLeft` measures that it grows: 53.7
+  points wide at the default size and 64.7 at the largest on the iPhone (54 and 65 on the iPad),
+  44 high. Only that finding, on that button in the Compare bar, is skipped; the word's contrast
+  and target are measured in `testCompareBarButtonsAreReadable`;
 - a third finding from the 1.0.0 integration is fixed, not set aside:
   `testFirstStartAtTheLargestTextSizeAndRightToLeft` reported a contrast finding on the
   "Ultra Wide" lens row, which the first start's plate covered at the largest text size on iPad.
