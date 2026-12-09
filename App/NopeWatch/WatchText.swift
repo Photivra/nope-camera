@@ -249,7 +249,7 @@ enum WatchText {
         case .savedBurst(let summary):
             summary.allSigned ? photosSavedAndSigned : photosSavedNotAllSigned
         case .savedSome(let saved, let total):
-            String(localized: "\(saved) of \(total) photos saved.", comment: "Watch result (string 515): a bracket saved some of its photos and then failed. The first number is the photos saved, the second the photos planned. Plural variants. Never implies the others were lost. Must not claim more than the English.")
+            String(localized: "\(saved) of \(total) photos saved.", comment: "Watch result (string 515): a bracket, burst or focus bracket saved some of its photos and then failed. The first number is the photos saved, the second the photos planned; the plural follows the photos planned. Never implies the others were lost. Must not claim more than the English.")
         case .notSaved:
             String(localized: "Not saved. Your phone shows why.", comment: "Watch result: the photo wasn't saved; the reason is on the phone's screen.")
         case .notConfirmed:
@@ -415,7 +415,7 @@ enum WatchText {
     static func spokenWords(for result: WatchResult) -> String {
         let words = words(for: result)
         guard case .savedSome = result else { return words }
-        return String(localized: "\(words) \(othersShownOnPhone)", comment: "VoiceOver: a watch result's two sentences read as one, such as \"3 of 5 photos saved.\" and \"Your iPhone shows why the others weren't.\"")
+        return String(localized: "\(words) \(othersShownOnPhone)", comment: "VoiceOver: a watch result's two sentences read as one, such as \"3 of 5 photos saved.\" and \"Your iPhone shows why the others weren't.\" The first placeholder is the result, the second its second line.")
     }
 
     /// The burst's summary, "12 photos saved · 4.9 seconds · 2.4 a second", as the phone's burst

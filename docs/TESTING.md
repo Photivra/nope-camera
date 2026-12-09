@@ -1804,6 +1804,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Help | default | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpHomeShowsSearchTheGroupsAndTheAToZ` |
 | Help | default | default | right to left | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpRightToLeft` |
 | Help | default | largest | left to right | light | both | all | `NopeAppUITests/testHelpAtTheLargestTextSize` |
+| Help | from the Help menu's command, in Settings | default | left to right | light | iPad | all | `NopeAppUITests/testCommandQuestionMarkOpensHelp` |
 | Help | Help file can't be read | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpFileThatCantBeRead` |
 | Help | pictures fixture file | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testHelpInNightModeIsAllRed` |
 | Help | pictures fixture file | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testHelpInNightModeIsAllRed` |
@@ -2579,6 +2580,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Watch › Remote Shutter | different versions, after a tap on the shutter | default | left to right | dark | watch | all | `NopeWatchUITests/testDifferentVersionsAskForAnUpdate` |
 | Watch › Remote Shutter | no camera to use | default | left to right | dark | watch | all | `NopeWatchUITests/testEveryStateShowsOneStatusAndNothingIsCut` |
 | Watch › Remote Shutter | no camera to use | largest | left to right | dark | watch | all | `NopeWatchUITests/testEveryStateAtTheLargestTextSize` |
+| Watch › Remote Shutter | part of a bracket saved (3 of 5) | default | left to right | dark | watch | all | `NopeWatchUITests/testAPartSavedBracketSaysHowManyWereSaved` |
 | Watch › Remote Shutter | photo countdown | default | left to right | dark | watch | all | `NopeWatchUITests/testEveryStateShowsOneStatusAndNothingIsCut` |
 | Watch › Remote Shutter | photo countdown | largest | left to right | dark | watch | all | `NopeWatchUITests/testEveryStateAtTheLargestTextSize` |
 | Watch › Remote Shutter | photo countdown, scrolled to Delay | largest | left to right | dark | watch | all | `NopeWatchUITests/testTheLargestTextSizeScrollsToEveryControl` |

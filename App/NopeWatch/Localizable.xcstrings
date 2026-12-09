@@ -1,11 +1,55 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ %@" : {
+      "comment" : "VoiceOver: a watch result's two sentences read as one, such as \"3 of 5 photos saved.\" and \"Your iPhone shows why the others weren't.\" The first placeholder is the result, the second its second line.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
+    },
     "%@ ago" : {
       "comment" : "Watch, the last result's age, such as \"2 minutes ago\" or \"2 min ago\"."
     },
     "%lld min" : {
       "comment" : "Watch, the last result's age in whole minutes, short, such as \"2 min\"."
+    },
+    "%lld of %lld photos saved." : {
+      "comment" : "Watch result (string 515): a bracket, burst or focus bracket saved some of its photos and then failed. The first number is the photos saved, the second the photos planned; the plural follows the photos planned. Never implies the others were lost. Must not claim more than the English.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %#@total@"
+          },
+          "substitutions" : {
+            "total" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg photo saved."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg photos saved."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld photos" : {
       "comment" : "Watch, under the status line while a burst runs: the phone's count of photos taken so far. Draft wording for the Honesty review.",
@@ -211,6 +255,9 @@
     },
     "Update the app on your phone and watch" : {
       "comment" : "Watch warning: the phone and watch apps are different versions, so they can't work together until both are updated."
+    },
+    "Your iPhone shows why the others weren't." : {
+      "comment" : "Watch result, second line (string 516), under \"3 of 5 photos saved.\": the phone's screen says why the other photos weren't saved. iPhone is Apple's name. Must not say why."
     },
     "Your phone has no camera the app can use." : {
       "comment" : "Watch instruction under \"No camera to use\"."

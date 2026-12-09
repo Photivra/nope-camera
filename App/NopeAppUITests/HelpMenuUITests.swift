@@ -26,7 +26,8 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5), "Back from Help didn't return to Settings")
     }
 
-    /// The Lock Screen camera offers no Help, so the Help menu's command opens nothing there.
+    /// The Lock Screen camera offers no Help, so the Help menu's command, chosen there, opens
+    /// nothing.
     @MainActor
     func testTheHelpMenuOpensNothingInTheLockScreenCamera() throws {
         try XCTSkipUnless(isPad, "the menu bar is iPad's")
@@ -34,7 +35,8 @@ extension NopeAppUITests {
         waitForTheShutter(app)
         app.typeKey("?", modifierFlags: .command)
         let command = helpMenuCommand
-        if command.appears(timeout: 5) { command.tap() }
+        XCTAssertTrue(command.appears(timeout: 5), "Command-? didn't show the Help menu's command")
+        command.tap()
         XCTAssertFalse(app.navigationBars["Help"].appears(timeout: 3), "Help opened in the Lock Screen camera")
         XCTAssertFalse(app.navigationBars["Settings"].exists)
     }

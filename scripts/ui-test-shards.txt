@@ -105,6 +105,7 @@
 5 1 NopeAppUITests/testCloseUpLeavesWhileFocusIsSetByHandAtTheLargestTextSize 84e 72e
 1 4 NopeAppUITests/testCloseUpMagnifierAndFastShutterPills 38e 38e
 1 1 NopeAppUITests/testColumnLayoutOrder 1e 54e
+1 2 NopeAppUITests/testCommandQuestionMarkOpensHelp 1e 50e
 3 3 NopeAppUITests/testCompareViewAtTheLargestTextSizeAndRightToLeft 74e 67e
 4 2 NopeAppUITests/testComparisonOfARAWOnlyPhotoPassesTheAudit 40e 39e
 2 1 NopeAppUITests/testComparisonShotShowsBothPicturesAndTheirDetails 164e 86e
@@ -574,6 +575,7 @@
 4 3 NopeAppUITests/testHelpHomeShowsSearchTheGroupsAndTheAToZ 156e 228e
 3 4 NopeAppUITests/testHelpInNightModeIsAllRed 40e 42e
 4 3 NopeAppUITests/testHelpInTheDarkAppearance 34e 65e
+3 5 NopeAppUITests/testTheHelpMenuOpensNothingInTheLockScreenCamera 1e 26e
 5 1 NopeAppUITests/testHelpLinkInTheTextOpensItsTopic 14e 16e
 3 1 NopeAppUITests/testHelpPicturesShowOpenAndFallBackToTheirText 53e 58e
 5 2 NopeAppUITests/testHelpReferenceAndProblemTopics 65e 97e
