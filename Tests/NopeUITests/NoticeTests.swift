@@ -1,0 +1,166 @@
+import Foundation
+@testable import NopeCore
+import SwiftUI
+import Testing
+
+@testable import NopeUI
+
+/// The shared parts of notices (issue #221, part 1; docs/design/release-1.1-final.md, 3.2 and
+/// 3.5; docs/design/NOTICES.md): each severity's symbol, color and spoken word, and the action
+/// row's stacking rule.
+struct NoticeTests {
+    // MARK: - Severities
+
+    @Test func severitiesAreTheThreeOfDecision92() {
+        #expect(NoticeSeverity.allCases == [.information, .warning, .failure])
+    }
+
+    @Test func eachSeverityHasItsOwnSymbol() {
+        #expect(NoticeSeverity.information.systemImage == "info.circle")
+        #expect(NoticeSeverity.warning.systemImage == "exclamationmark.triangle.fill")
+        #expect(NoticeSeverity.failure.systemImage == "exclamationmark.octagon.fill")
+        // Three shapes, so a severity never rests on color alone.
+        #expect(Set(NoticeSeverity.allCases.map(\.systemImage)).count == NoticeSeverity.allCases.count)
+    }
+
+    @Test func eachSeverityHasItsColorToken() {
+        #expect(NoticeSeverity.information.color == NopeColor.label)
+        #expect(NoticeSeverity.warning.color == NopeColor.warning)
+        #expect(NoticeSeverity.failure.color == NopeColor.destructive)
+        #expect(NoticeSeverity.information.markFill == nil)
+        #expect(NoticeSeverity.warning.markFill == NopeColor.warningFill)
+        #expect(NoticeSeverity.failure.markFill == NopeColor.stopFill)
+    }
+
+    /// Worked out with the WCAG 2.2 formula: each mark at least 3:1 on the solid black backing
+    /// (1.4.11), the failure's red about 7:1 as the design calculated, and the black symbol on each
+    /// filled square at least 7:1.
+    @Test func marksMeetContrast() {
+        for severity in NoticeSeverity.allCases {
+            #expect(DesignTokensTests.contrast(severity.color, NopeColor.panel) >= 3, "\(severity)")
+        }
+        let failure = DesignTokensTests.contrast(NoticeSeverity.failure.color, NopeColor.panel)
+        #expect(failure > 6.5 && failure < 8, "the failure red on black: \(failure)")
+        for fill in NoticeSeverity.allCases.compactMap(\.markFill) {
+            #expect(DesignTokensTests.contrast(NopeColor.markInk, fill) >= 7)
+        }
+    }
+
+    @Test func onlyAFailureTakesFocusAndHasTheNotSavedHaptic() {
+        #expect(NoticeSeverity.failure.takesFocus)
+        #expect(!NoticeSeverity.warning.takesFocus)
+        #expect(!NoticeSeverity.information.takesFocus)
+        #expect(NoticeSeverity.failure.haptic == NopeHaptic.notSaved)
+        #expect(NoticeSeverity.warning.haptic == nil)
+        #expect(NoticeSeverity.information.haptic == nil)
+    }
+
+    @Test func eachSeveritySaysItsWordFirst() {
+        #expect(NoticeSeverity.information.spokenLabel("Location On") == "Location On")
+        #expect(NoticeSeverity.warning.spokenLabel("Storage Low") == "Warning. Storage Low")
+        #expect(NoticeSeverity.failure.spokenLabel("Photo Not Saved") == "Not done. Photo Not Saved")
+    }
+
+    @Test func aBannersOutlineFollowsTheSeverityIncreaseContrastAndNightMode() {
+        for severity in NoticeSeverity.allCases {
+            let outline = { (night: Bool, contrast: Bool, standard: Bool) in
+                NoticeBanner.outline(for: severity, isNightMode: night, increaseContrast: contrast, isStandardTheme: standard)
+            }
+            #expect(outline(false, false, true) == severity.color)
+            #expect(outline(false, true, true) == NopeColor.label)
+            #expect(outline(false, false, false) == NopeColor.label, "a theme: the text color")
+            #expect(outline(true, false, true) == NopeColor.nightInk)
+            #expect(outline(true, true, false) == NopeColor.nightInk)
+        }
+    }
+
+    @Test func increaseContrastsLookIsTheSettingOrTheGallerysSample() {
+        #expect(!NoticeContrast.isIncreased(.standard, drawsIncreased: false))
+        #expect(NoticeContrast.isIncreased(.increased, drawsIncreased: false))
+        #expect(NoticeContrast.isIncreased(.standard, drawsIncreased: true), "the gallery's sample")
+        #expect(NoticeContrast.isIncreased(.increased, drawsIncreased: true))
+        #expect(!EnvironmentValues().drawsIncreasedContrast, "the app never draws the sample")
+    }
+
+    // MARK: - Arrival
+
+    @Test func aNoticeArrivesTheFirstTimeItAppears() {
+        #expect(NoticeArrival.arrives(identity: "Photo Not Saved", lastArrived: nil, announces: true))
+    }
+
+    /// A row of a lazy list appears again each time it scrolls back into view; that isn't a new
+    /// notice (design 3.2: announced once).
+    @Test func aNoticeAppearingAgainWithTheSameTextDoesntArriveAgain() {
+        #expect(!NoticeArrival.arrives(identity: "Photo Not Saved", lastArrived: "Photo Not Saved", announces: true))
+    }
+
+    @Test func aNoticeWhoseTextChangesArrivesAgain() {
+        #expect(NoticeArrival.arrives(identity: "No Photo Taken", lastArrived: "Photo Not Saved", announces: true))
+    }
+
+    @Test func aNoticeWhoseOwnerAnnouncesItNeverArrives() {
+        #expect(!NoticeArrival.arrives(identity: "Photo Not Saved", lastArrived: nil, announces: false))
+        #expect(!NoticeArrival.arrives(identity: "No Photo Taken", lastArrived: "Photo Not Saved", announces: false))
+    }
+
+    @Test func aBannerAnnouncesByDefaultAndACardLeavesItToItsOwner() {
+        #expect(NoticeBanner(severity: .failure, title: "Photo Not Saved").announces)
+        #expect(!NoticeBanner(severity: .failure, title: "Photo Not Saved", announces: false).announces)
+        #expect(!NoticeCard(severity: .warning, title: "Lock Screen Camera Not Updated").announces)
+        #expect(NoticeCard(severity: .warning, title: "Lock Screen Camera Not Updated", announces: true).announces)
+    }
+
+    // MARK: - The action row
+
+    @Test func actionsSitSideBySideWhenTheyFit() {
+        // 100 + 12 + 80 = 192.
+        #expect(!NoticeActionRow.stacks(widths: [100, 80], available: 192, isAccessibilitySize: false))
+        #expect(!NoticeActionRow.stacks(widths: [100, 80], available: 300, isAccessibilitySize: false))
+        #expect(!NoticeActionRow.stacks(widths: [100, 80], available: nil, isAccessibilitySize: false))
+    }
+
+    @Test func actionsStackWhenTheyDontFit() {
+        #expect(NoticeActionRow.stacks(widths: [100, 80], available: 191, isAccessibilitySize: false))
+        #expect(NoticeActionRow.spacing == NopeSpace.s)
+    }
+
+    @Test func actionsStackAtAccessibilitySizes() {
+        #expect(NoticeActionRow.stacks(widths: [40, 40], available: 1000, isAccessibilitySize: true))
+        #expect(NoticeActionRow.stacks(widths: [40, 40], available: nil, isAccessibilitySize: true))
+    }
+
+    @Test func oneActionNeverStacks() {
+        #expect(!NoticeActionRow.stacks(widths: [500], available: 100, isAccessibilitySize: false))
+        #expect(!NoticeActionRow.stacks(widths: [500], available: 100, isAccessibilitySize: true))
+        #expect(!NoticeActionRow.stacks(widths: [], available: 100, isAccessibilitySize: false))
+    }
+
+    // MARK: - The primary action
+
+    @Test func aRunningActionSaysItsRunningWordsAndCantBeTapped() {
+        let idle = NoticeAction("Try Again", runningTitle: "Trying…") {}
+        #expect(idle.shownTitle == "Try Again")
+        #expect(idle.canPerform)
+        let running = NoticeAction("Try Again", runningTitle: "Trying…", isRunning: true) {}
+        #expect(running.shownTitle == "Trying…")
+        #expect(!running.canPerform)
+        let disabled = NoticeAction("Try Again", isEnabled: false) {}
+        #expect(!disabled.canPerform)
+        let noRunningWords = NoticeAction("Open Settings", isRunning: true) {}
+        #expect(noRunningWords.shownTitle == "Open Settings")
+    }
+
+    @Test func actionsAreEmptyOnlyWithoutBoth() {
+        #expect(NoticeActions(primary: nil, learnMore: nil).isEmpty)
+        #expect(!NoticeActions(primary: nil, learnMore: HelpScreen.warning.rawValue).isEmpty)
+        #expect(!NoticeActions(primary: NoticeAction("Try Again") {}, learnMore: nil).isEmpty)
+    }
+
+    @Test func dismissIsNamedDismiss() {
+        #expect(NoticeDismissButton.title == "Dismiss")
+    }
+
+    @Test func aLineOnThePictureIsAtMost480PointsWide() {
+        #expect(NopeSize.noticeLineMaxWidth == 480)
+    }
+}

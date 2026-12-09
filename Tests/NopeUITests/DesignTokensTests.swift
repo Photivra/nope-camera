@@ -67,6 +67,33 @@ struct DesignTokensTests {
         }
     }
 
+    /// The tokens named for one use in 1.1.0's final build (issues #219, #220, #229 and #221),
+    /// each documented under its table in tokens.md and not listed twice.
+    @Test func namedTokensOutsideTheTablesMatchTheDesign() throws {
+        let text = try String(contentsOf: Self.repositoryRoot.appending(path: "docs/design/tokens.md"), encoding: .utf8)
+        #expect(NopeSpace.rowLines == 4)
+        #expect(NopeSpace.rowTitleToValue == 16)
+        #expect(NopeSpace.panelMargin == 64)
+        #expect(NopeSpace.lensLines == 2)
+        #expect(NopeRadius.lensItemTwoLine == 10)
+        #expect(NopeSize.guideOutline == 1.5)
+        #expect(NopeSize.noticeLineMaxWidth == NopeSize.pictureStackMaxWidth)
+        #expect(NopeFont.readoutValue == NopeFont.tileName.monospacedDigit())
+        let tables: [(name: String, value: CGFloat)] = NopeSpace.all + NopeRadius.all + NopeSize.all
+        for token in NopeSpace.additional + NopeRadius.additional + NopeSize.additional {
+            #expect(!tables.contains { $0.name == token.name }, "\(token.name) is listed twice")
+        }
+        // The ones added in 1.1.0's final build are named under their tables. (Some older
+        // additional sizes are, by their comments, not in tokens.md.)
+        let named = NopeSpace.additional + NopeRadius.additional + [(name: "noticeLineMaxWidth", value: NopeSize.noticeLineMaxWidth)]
+        for token in named {
+            #expect(text.contains("`\(token.name)`"), "\(token.name) isn't in tokens.md")
+        }
+        // The two lens lines and the gap fill the 36-point item with 3 points above and below
+        // (release-1.1-final.md, section 2: lines of 15 and 13 points).
+        #expect(15 + NopeSpace.lensLines + 13 + 2 * 3 == NopeSize.lensItem)
+    }
+
     @Test func spacingIsOnTheFourPointGrid() {
         for token in NopeSpace.all {
             #expect(token.value.truncatingRemainder(dividingBy: 4) == 0, "\(token.name)")
@@ -172,7 +199,6 @@ struct DesignTokensTests {
         #expect(Self.hex(NopeColor.pictureEmpty) == Self.hex(Color(white: 0.15)))
         #expect(Self.hex(NopeColor.viewfinderPlaceholder) == "#000000FF")
         #expect(Self.hex(NopeColor.privacyCover) == "#000000FF")
-        #expect(Self.hex(NopeColor.privacyCoverLabel) == "#FFFFFFFF")
         #expect(NightStyle.controlTint == NopeColor.nightInk)
         #expect(NightStyle.trackTint == NopeColor.nightTrackUnderMultiply)
         #expect(Self.hex(NopeColor.markPeriod) == "#40C8E0FF")

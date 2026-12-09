@@ -180,6 +180,82 @@ extension NopeAppUITests {
         }
     }
 
+    /// The notice marks and the banner's outline (issue #221; docs/design/release-1.1-final.md,
+    /// 3.5 and 3.6): in the gallery's failure banner and in its Increase Contrast sample, the
+    /// failure mark (the octagon) and the outline each measure at least 3:1 against the banner's
+    /// solid backing, with Standard, in each provided theme and in Night Mode. With Standard the
+    /// outline is the failure's red, `#FF7169`, and the text color with Increase Contrast; in a
+    /// theme the mark is the black octagon on its filled square (outlined in the text color with
+    /// Increase Contrast) and the outline the theme's text color.
+    @MainActor
+    func testNoticeFailureMarkAndBannerOutlineAreMeasured() throws {
+        let launches = [("Standard", [String]())]
+            + Self.themesOtherThanStandard.map { ($0, ["-NopeNoticeGallery.theme", $0]) }
+            + [("Night Mode", ["-NopeNoticeGallery.night", "YES"])]
+        for (name, arguments) in launches {
+            let app = launchNoticeGallery(arguments)
+            try measureNoticeBanner(
+                app, words: noticeGalleryFailureText(app), banner: "noticeGallery.failureBanner", name: name,
+                outlineIsRed: name == "Standard")
+            let increasedWords = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label == %@ AND value BEGINSWITH %@", "Not done. Photo Not Saved", "Shown as"))
+                .firstMatch
+            try measureNoticeBanner(
+                app, words: increasedWords, banner: "noticeGallery.increasedContrastBanner",
+                name: "\(name), Increase Contrast", outlineIsRed: false)
+            app.terminate()
+        }
+    }
+
+    /// Scrolls a notice banner of the gallery into view and measures its failure mark and its
+    /// outline against its backing: each at least 3:1.
+    ///
+    /// - Parameters:
+    ///   - app: The gallery.
+    ///   - words: The banner's words element.
+    ///   - banner: The banner's identifier.
+    ///   - name: The launch's name, for the messages.
+    ///   - outlineIsRed: Whether the outline is the failure's red (Standard without Increase
+    ///     Contrast); otherwise it is checked not to be.
+    @MainActor
+    private func measureNoticeBanner(
+        _ app: XCUIApplication, words: XCUIElement, banner: String, name: String, outlineIsRed: Bool
+    ) throws {
+        var swipes = 0
+        while !(words.exists && words.isHittable) && swipes < 12 {
+            app.swipeUp()
+            swipes += 1
+        }
+        XCTAssertTrue(words.exists, name)
+        settle()
+        // The mark sits 8 points before the words, on the title's first line: 16 points of
+        // padding, then the symbol, then the words. Measured in the space between the banner's
+        // padding and the words.
+        let text = words.frame
+        let markWidth: CGFloat = 26
+        let mark = CGRect(x: text.minX - 4 - markWidth, y: text.minY - 2, width: markWidth, height: 24)
+        let markPixels = try XCTUnwrap(themePixels(app, in: mark), name)
+        let markRatio = try XCTUnwrap(MeasuredContrast.ratio(ofRGBA: markPixels.bytes), name)
+        NSLog("Notice failure mark, %@: %.2f:1", name, markRatio)
+        XCTAssertGreaterThanOrEqual(markRatio, 3, "\(name): the failure mark")
+        // The outline: a band across the middle of the banner's top edge, clear of the rounded
+        // corners, where only the outline and the solid backing are drawn.
+        let element = app.descendants(matching: .any)[banner].firstMatch
+        XCTAssertTrue(element.exists, name)
+        let outline = CGRect(x: element.frame.midX - 20, y: element.frame.minY, width: 40, height: 6)
+        let outlinePixels = try XCTUnwrap(themePixels(app, in: outline), name)
+        let outlineRatio = try XCTUnwrap(MeasuredContrast.ratio(ofRGBA: outlinePixels.bytes), name)
+        NSLog("Notice banner outline, %@: %.2f:1", name, outlineRatio)
+        XCTAssertGreaterThanOrEqual(outlineRatio, 3, "\(name): the banner's outline")
+        let red = share(app, of: Self.stopFill, in: outline)
+        if outlineIsRed {
+            XCTAssertGreaterThan(red, 0.05, "\(name): the outline is the failure's red")
+        } else {
+            XCTAssertLessThan(red, 0.05, "\(name): the outline isn't the failure's red")
+        }
+        attachQuickScreenshot("Notice banner, \(name)")
+    }
+
     /// The screen's pixels below the status bar and above the home indicator, as bytes.
     @MainActor
     func screenBelowTheStatusBar(_ app: XCUIApplication) throws -> [UInt8] {

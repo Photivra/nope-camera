@@ -18,6 +18,10 @@ The tokens of the design, as a list for the build. [design-system.html](design-s
 
 Replacing 0.3.0 literals: 2 → 4, 6 → 8, 9 → 8, 10 → 12, 20 → 24. Values 0, 4, 8, 12, 16, 24 and 32 keep their value.
 
+Spacings named for one use, outside the scale's table (`NopeSpace.additional`; 1.1.0's final build, [release-1.1-final.md](release-1.1-final.md)): `rowLines` 4 (between a Settings row's title line, its stacked value, its explanation and its notes) and `rowTitleToValue` 16 (the least space between a Settings row's title and its value), both section 4; `panelMargin` 64 (the iPad Settings panel's side margin at accessibility text sizes, section 4); `lensLines` 2 (between "1×" and "No RAW" in a two-line lens item and in the pinch label, section 2; off the 4-point grid on purpose).
+
+Notices (issue 221, [NOTICES.md](NOTICES.md)) use the scale: `m` (16) of padding, `xs` (8) between the mark and the text, `xxs` (4) between the title and the sentence, and `s` (12) between the text and the actions and between the two actions.
+
 ## Radii: `enum NopeRadius` (`CGFloat`)
 
 | Token | Value | Use |
@@ -27,6 +31,8 @@ Replacing 0.3.0 literals: 2 → 4, 6 → 8, 9 → 8, 10 → 12, 20 → 24. Value
 | capsule | `Capsule()` | Buttons, pills, chips, the lens group, drive words |
 
 Replacing 0.3.0 literals: 8 → 12, 10 → 12, 12 → 12, 20 → 24. System sheets, forms, menus and alerts keep the system radii.
+
+Radii named for one use, outside the table (`NopeRadius.additional`): `lensItemTwoLine` 10, continuous corners, the lens item that reads "1×" over "No RAW" ([release-1.1-final.md](release-1.1-final.md), section 2).
 
 ## Sizes: `enum NopeSize` (`CGFloat`)
 
@@ -54,10 +60,12 @@ Replacing 0.3.0 literals: 8 → 12, 10 → 12, 12 → 12, 20 → 24. System shee
 | `panelMaxWidth` | 372 | Q panel width in the column layout and sideways |
 | `focusSquare` | 60 | Focus square (unchanged) |
 | `startMark` | 96 | The launch screen's mark and the same mark in the app's first frames ([LAUNCH-SCREEN.md](LAUNCH-SCREEN.md)) |
-| `quietOutline` | 1.5 | The ring of a quiet icon button: Show Controls in clean view ([release-1.1.md](release-1.1.md), section 1) |
+| `guideOutline` | 1.5 | The outline of a guide a sheet draws on the picture: the Light Meter's metered area (named `quietOutline` until 1.1.0's final build; [release-1.1-final.md](release-1.1-final.md), corrections to 2C) |
 | `edgeFade` | 16 | How far a scrolling row's edge fade reaches into the row ([release-1.1.md](release-1.1.md), 25.2) |
 
 **Space between the camera's rows (issue 116, [finish-1.0.md](finish-1.0.md) section 1).** In the stacked layout the picture keeps its size and place. The spare height (the window inside the safe area less the status line, the whole 4:3 picture, the lens row, the drive strip and `shutterRowMin`) is shared: the gap between the lens row and the drive strip takes the first 2 pt, then a third of the rest, rounded down, at most 24 (`NopeSpace.l`); the shutter row takes the rest, with the shutter centered. Two rows' targets are always at least `targetGap` apart: where there is less than 2 pt of spare height (where the rows overlay the picture), the lens controls move up by what is missing inside the rows, 4 pt below their top edge, and the rows keep their height; a shutter row too short to center the shutter with 8 pt above it moves its contents down (4 pt at 88). In the column layout Q and Last Photo are `NopeSpace.m` (16) from the shutter when the window is at least 600 pt tall, `NopeSpace.xs` (8) otherwise. `CameraLayout.rowGap(spareHeight:)`, `lensRowLift(rowGap:)`, `shutterRowTopPadding(shutterRowHeight:)` and `columnShutterGap(columnHeight:)` hold the rule.
+
+Sizes outside the table (`NopeSize.additional`) that notices and 1.1.0's final build name: `noticeLineMaxWidth` 480 (a note line on the picture or a dark screen, on its backing; [NOTICES.md](NOTICES.md), form 6), and `quietOutline` 1.5, the ring of the quiet icon button, kept only until its two users are merged off it (issue 231 makes the eye button filled; the Light Meter's outline takes `guideOutline`), then deleted.
 
 ## Type: `enum NopeFont` (`Font`)
 
@@ -70,6 +78,7 @@ System font, Dynamic Type text styles. Sizes are at the default setting.
 | `tileName` | `.caption.weight(.medium)` | 12 | Tile names, readout values |
 | `tileValue` | `.subheadline.weight(.semibold)` | 15 | Tile values |
 | `readoutMode` | `.caption2.weight(.bold)` | 11 | A or M on a readout |
+| `readoutValue` | `.caption.weight(.medium).monospacedDigit()` | 12 | Manual readout values, monospaced so a tile is measured with its widest value ([release-1.1-final.md](release-1.1-final.md), 2A) |
 | `dialValue` | `.body.weight(.semibold).monospacedDigit()` | 17 | Dial values |
 | `lens` | `.footnote.weight(.semibold).monospacedDigit()` | 13 | Lens labels |
 | `q` | `.title3.weight(.bold)` | 20 | The letter Q |
@@ -102,7 +111,6 @@ Forms, sheets, menus and alerts use the system styles unchanged.
 | `primaryActionFill` | `Color(uiColor: .label)` | `#FFFFFF` dark, `#000000` light | F | The prominent button on the screens that follow the system's setting |
 | `primaryActionLabel` | `Color(uiColor: .systemBackground)` | `#000000` dark, `#FFFFFF` light | B | The words on that button |
 | `labelSecondaryLight` | `Color(red: 0x6D / 255, green: 0x6D / 255, blue: 0x72 / 255)` | `#6D6D72` | Secondary text | Secondary text in the light appearance (5.2:1 on white) |
-| `quietControl` | `Color(white: 0x76 / 255)` | `#767676` | Secondary text | The ring and symbol of a quiet icon button, Show Controls in clean view (4.62:1 on black) |
 | `disabledLabel` | `Color(white: 0x6B / 255)` | `#6B6B6B` | Disabled | Text and symbols of a disabled control, and the fill of one that is selected (3.94:1 on black, 3.20:1 on a row, 3.46:1 on `disabledFill`) |
 | `disabledLabelHighContrast` | `Color(white: 0x87 / 255)` | `#878787` | Disabled, Increase Contrast | `disabledLabel` with Increase Contrast, outside night mode (5.85:1, 4.74:1 and 5.13:1) |
 | `disabledFill` | `Color(white: 0x14 / 255)` | `#141414` | Disabled fill | The fill of a disabled control: `controlFill` 0.40 of the way from the background |
@@ -111,7 +119,7 @@ Rules: one meaning for each color; never color alone; no yellow as a status colo
 
 Colors are written only in `DesignTokens.swift` and `Sources/NopeCore/NopeTheme.swift`. `scripts/check-architecture.sh` ("Color literals") fails on a color written anywhere else in `Sources/NopeUI`: a `Color`, `UIColor`, `CGColor` or `NSColor` initializer, a named system color (`Color.clear` is allowed), a shorthand such as `.white` or `.black`, `#colorLiteral`, or a `NopeRGB` value written by hand. A view that shows a theme in its own colors uses `NopeColor.swatch(_:)`.
 
-The tokens `DesignTokens.swift` adds for the drawing, not in the table: `selectedLabel` (black; B), `selectedLabelSecondary` (`#3A3A3C`; the selected secondary), `hairline` (black; B), `row` and `page` (the system's with Standard; row color and B), `cameraBackground` (`launchBackground` with Standard; B), `pageStyle` (the system's `.background` with Standard; B: the page of every screen and sheet that isn't the camera), `separator` (the system's with Standard; the palette's separator), `tint` and `primaryStyle`, `tertiaryStyle` (the system's with Standard; F and the secondary text); fixed: `nightOutlineUnderMultiply`, `controlFillNight`, `nightRowUnderMultiply`, `nightBackground`, `nightInk` (white under the multiply), `nightInkDark`, `nightTrackUnderMultiply`, `unmultiplied` (the multiply that changes nothing), `pictureGuide` and `pictureGuideEdge` (white and black: the grid, the level, the focus square, the histogram and the Compare divider, drawn on the picture), `pictureEmpty`, `viewfinderPlaceholder`, `privacyCover` and `privacyCoverLabel` (the viewer's and Compare's covers), `hitArea`, the filled marks of release-1.1.md 13.11: `warningFill` (`#FF9F0A`), `stopFill` (`#FF7169`) and `markInk` (black; 10.22:1 and 7.82:1 on the two fills), from `NopeMarkColors` in `NopeTheme.swift`, and the night values of the disabled colors, `nightDisabledLabelUnderMultiply` and `nightDisabledFillUnderMultiply` (see "Disabled controls" below).
+The tokens `DesignTokens.swift` adds for the drawing, not in the table: `selectedLabel` (black; B), `selectedLabelSecondary` (`#3A3A3C`; the selected secondary), `hairline` (black; B), `row` and `page` (the system's with Standard; row color and B), `cameraBackground` (`launchBackground` with Standard; B), `pageStyle` (the system's `.background` with Standard; B: the page of every screen and sheet that isn't the camera), `separator` (the system's with Standard; the palette's separator), `tint` and `primaryStyle`, `tertiaryStyle` (the system's with Standard; F and the secondary text); fixed: `nightOutlineUnderMultiply`, `controlFillNight`, `nightRowUnderMultiply`, `nightBackground`, `nightInk` (white under the multiply), `nightInkDark`, `nightTrackUnderMultiply`, `unmultiplied` (the multiply that changes nothing), `pictureGuide` and `pictureGuideEdge` (white and black: the grid, the level, the focus square, the histogram and the Compare divider, drawn on the picture), `pictureEmpty`, `viewfinderPlaceholder`, `privacyCover` (the viewer's and Compare's covers), `hitArea`, `quietControl` (`#767676`, the secondary text in a theme: the ring and symbol of the quiet icon button, 4.62:1 on black; deleted with `quietOutline` once issue 231 is merged), the filled marks of release-1.1.md 13.11: `warningFill` (`#FF9F0A`), `stopFill` (`#FF7169`) and `markInk` (black; 10.22:1 and 7.82:1 on the two fills), from `NopeMarkColors` in `NopeTheme.swift`, and the night values of the disabled colors, `nightDisabledLabelUnderMultiply` and `nightDisabledFillUnderMultiply` (see "Disabled controls" below).
 
 **Night mode rows.** In night mode every settings page and sheet (`NopeForm` and `NopeList`) draws its rows in `nightRowUnderMultiply`, `Color(white: 0x1C / 255)`, shown as `#1C0000` under the multiply, on a black page (`#000000`), as the dark appearance does outside a sheet (`#1C1C1E` rows on black). Contrast: the night red `#FF0000` is 5.0:1 on `#1C0000`. The system's sheet rows, `#2C2C2E`, showed as `#2C0000`, 4.74:1, which the iOS 26.5 accessibility audit reported as "Contrast nearly passed"; they are no longer used in night mode. Outside night mode the system's rows and page are unchanged with Standard; another theme draws its row color on B.
 
@@ -196,6 +204,18 @@ Focus aid linger, `NopeMotion.focusAidLinger`: 3 s, provisional until device che
 ## Haptics
 
 All through `sensoryFeedback`. Existing: shutter `.impact`; saved `.impact(weight: .light)`; not saved `.error`; lens change `.selection`; countdown second `.impact(weight: .light)`; level reached `.alignment` (`NopeHaptic.levelReached`, the horizon or the top-down level becoming level; [level-haptic.md](level-haptic.md); the fallback `.impact(flexibility: .rigid, intensity: 0.6)` is built behind `NopeHaptic.levelTap`, one line to switch after the device check); All Auto `.success`. Added: `.selection` when the drive mode or Manual Controls changes; `burstFrame` `.impact(weight: .light, intensity: 0.6)` for each photo of a burst after the first.
+
+## Notices: `NoticeSeverity`
+
+Issue 221 ([release-1.1-final.md](release-1.1-final.md), section 3; [NOTICES.md](NOTICES.md)). Three severities, each with its own symbol, so severity never rests on color. The mark follows the warning mark's rules (`WarningMark`): with Standard the symbol in its color; in another theme the black symbol (`markInk`) on a small square of its fill, 4 pt corner, with a 1 pt outline in `label` under Increase Contrast; in night mode the night red, where the three shapes still differ.
+
+| Severity | Symbol | Color with Standard | Fill in a theme | Said first by VoiceOver |
+| --- | --- | --- | --- | --- |
+| `information` | `info.circle` | The text color (`label` on the camera, the primary style on a page) | none: the text color in every theme | nothing |
+| `warning` | `exclamationmark.triangle.fill` | `warning` | `warningFill` | "Warning" |
+| `failure` | `exclamationmark.octagon.fill` | `destructive` | `stopFill` | "Not done" |
+
+A banner's outline is `warningOutline` (1.5 pt) in the severity's color with Standard, or `label` with Increase Contrast and in another theme (where the filled mark carries the severity); night red in night mode. A failure takes VoiceOver focus and pairs with `NopeHaptic.notSaved`, played where the failure is reported; the others are announced once at low priority, or not at all for a chip or a note line. A Settings card is announced by its owner, not by the card (`NoticeCard(announces:)` is `false` by default). See NOTICES.md, "Arrival".
 
 ## Button types
 
