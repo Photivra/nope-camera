@@ -1040,6 +1040,22 @@ other finding fails the test:
   so the finding is taken to be a false one. Only that finding, on that text, in that test
   is skipped; the measuring test keeps checking that it grows, and a screenshot at the largest
   size is attached to its result;
+- a finding from the 1.1.0 integration, set aside after it was measured, the same way
+  (`isMeasuredKeepReadoutFinding` in `OverlayUITests.swift`; open for the integration review's
+  sign-off): in `testOverlaySettingsAtTheLargestTextSize`, on the iPad Air 11-inch (M4)
+  Simulator with iOS 27.2 (2026-12-09), "Dynamic Type font sizes are unsupported" on the Keep Readout in Clean View row's title and explanation
+  after the two swipes. Measured: the audit scrolls the popover's list while it runs (by 145,
+  209.5 and 457 points in three runs), so the frame a failure names is where the row is after
+  the audit, not where it stood; the finding came back in each repeated audit with the row
+  standing still and whole in the middle of the popover; at `8f7ba66e`, before the zebra and
+  false color rows (issue #207), the audit already reported it on the explanation, then below the
+  window, where the test skips findings, so the longer Live Aids section moved the row into view
+  rather than making the finding. `testKeepReadoutTextGrowsAtEveryTextSize` measures both texts
+  at each size from Large to the largest: the title 20.5, 23, 25.5, 27.5, 33.5, 39.5, 48, 112.5
+  and 125.5 points high, the explanation 34, 38, 42.5, 47, 56.5, 65.5, 79.5, 137.5 and 157 (iPad
+  popover), taller at every step. Why the audit reports these two texts and not the rows above
+  them, which are built the same way (`SettingLabel`), is not known. Only that check, on those
+  two texts, in that test is skipped; every other finding still fails;
 - a third finding from the 1.0.0 integration is fixed, not set aside:
   `testFirstStartAtTheLargestTextSizeAndRightToLeft` reported a contrast finding on the
   "Ultra Wide" lens row, which the first start's plate covered at the largest text size on iPad.

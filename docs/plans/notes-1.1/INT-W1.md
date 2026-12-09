@@ -323,8 +323,10 @@ Tests, on clones of iPhone 18 Pro and iPad Air 11-inch (M4) (iOS 27.2), each run
   home page sentence, and whether the three rows get search keywords; the Honesty review of 470,
   its Night Mode variant and 471.
 - **MN**: `check-site.sh`, the clean view picture's site images.
-- **Integrated-branch review**: `OverlayUITests/testOverlaySettingsAtTheLargestTextSize` fails on
-  iPad after the EA merge (above).
+- **Integrated-branch review**: `OverlayUITests/testOverlaySettingsAtTheLargestTextSize` failed on
+  iPad after the EA merge (above). Measured and set aside as for Grid Style
+  (`isMeasuredKeepReadoutFinding`, `testKeepReadoutTextGrowsAtEveryTextSize`; docs/TESTING.md);
+  the exception needs the review's sign-off.
 - **Reviewers**: NF, the `NoticeActionRowLayout` change; the Honesty review of NA's and NS's
   strings and BF's 515 and 516; About Close-Up Focus under the hint (NF or the owner).
 - **TR** (wave 2): NS's hand-off 6, above.

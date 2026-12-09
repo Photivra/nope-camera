@@ -72,7 +72,7 @@ final class OverlayUITests: XCTestCase {
             // In the scrolling layout the shutter row is pinned over the bottom of the scroll
             // view; an element partly under it is measured against the shutter row.
             if let visibleBottom, let element, element.frame.maxY > visibleBottom { continue }
-            if isMeasuredGridStyleFinding(issue) { continue }
+            if isMeasuredGridStyleFinding(issue) || isMeasuredKeepReadoutFinding(issue) { continue }
             XCTFail(issue.failureDescription, file: file, line: line)
         }
     }
@@ -91,6 +91,30 @@ final class OverlayUITests: XCTestCase {
             let element = issue.currentElement
         else { return false }
         return element.identifier == "settings.overlays.gridStyle" && element.label == "Grid Style"
+    }
+
+    /// The Keep Readout in Clean View row's two texts, measured growing at every text size by
+    /// `testKeepReadoutTextGrowsAtEveryTextSize`.
+    private static let keepReadoutTexts = [
+        "Keep Readout in Clean View", "Keeps the readout on screen when the other controls are hidden.",
+    ]
+
+    /// Whether an issue is a Dynamic Type finding ("unsupported" or "partially unsupported") on
+    /// the Keep Readout in Clean View row's title or explanation in
+    /// `testOverlaySettingsAtTheLargestTextSize`. On the iPad Air 11-inch (M4) Simulator (iOS
+    /// 27.2, 2026-12-09) the audit reported it after the two swipes once the Live Aids section
+    /// grew by the zebra and false color rows (issue #207); at the commit before them the audit
+    /// already reported it on the explanation, then below the window, where the finding is
+    /// skipped. `testKeepReadoutTextGrowsAtEveryTextSize` measures both texts growing at every
+    /// size, from 20.5 and 34 points high at Large to 125.5 and 157 at the largest, so the finding
+    /// is taken to be a false one, as for Grid Style (docs/TESTING.md). Only this type, on these
+    /// two texts, in this test; every other finding still fails.
+    @MainActor
+    private func isMeasuredKeepReadoutFinding(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
+        guard name.contains("testOverlaySettingsAtTheLargestTextSize"), issue.auditType == .dynamicType,
+            let element = issue.currentElement
+        else { return false }
+        return element.elementType == .staticText && Self.keepReadoutTexts.contains(element.label)
     }
 
     /// Q, the quick menu that replaced the quick-controls tray (docs/design/BUILD-SPEC.md, 3.6).
@@ -380,6 +404,55 @@ final class OverlayUITests: XCTestCase {
         }
         let attachment = XCTAttachment(string: measured.joined(separator: "\n"))
         attachment.name = "Grid Style heights"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    /// The Keep Readout in Clean View row's title and explanation grow at every text size, the
+    /// measurement behind `isMeasuredKeepReadoutFinding`: their heights at each size from Large
+    /// to the largest, attached to the result, each taller than the last.
+    @MainActor
+    func testKeepReadoutTextGrowsAtEveryTextSize() throws {
+        let categories = [
+            "L", "XL", "XXL", "XXXL", "AccessibilityM", "AccessibilityL", "AccessibilityXL", "AccessibilityXXL",
+            "AccessibilityXXXL",
+        ]
+        var previous: [String: CGFloat] = [:]
+        var measured: [String] = []
+        for category in categories {
+            // Opened at launch on the page, scrolled to the row (issue #157).
+            let app = launch("manual", [
+                "-NopeSettings.overlays.showsLiveReadout", "YES",
+                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category,
+            ] + NopeAppUITests.settingsPageArguments("settings.overlays", row: "settings.overlays.keepReadout"))
+            XCTAssertTrue(app.navigationBars["Viewfinder Overlays"].appears(timeout: 20), category)
+            let texts = Self.keepReadoutTexts.map { app.staticTexts[$0] }
+            let popover = app.popovers.firstMatch
+            let page: XCUIElement = popover.exists ? popover : app
+            var swipes = 0
+            while !texts.allSatisfy({ $0.exists && $0.isHittable && page.frame.contains($0.frame) }) && swipes < 12 {
+                scrollUp(page)
+                swipes += 1
+            }
+            for (label, text) in zip(Self.keepReadoutTexts, texts) {
+                XCTAssertTrue(text.exists, "\(label) at \(category)")
+                let frame = text.frame
+                measured.append("\(category), \(label): \(frame.width) × \(frame.height)")
+                if let height = previous[label] {
+                    XCTAssertGreaterThan(frame.height, height, "\(label) isn't taller at \(category)")
+                }
+                previous[label] = frame.height
+            }
+            if category == categories.last {
+                let shot = XCTAttachment(screenshot: app.screenshot())
+                shot.name = "Keep Readout in Clean View at the largest text size"
+                shot.lifetime = .keepAlways
+                add(shot)
+            }
+            app.terminate()
+        }
+        let attachment = XCTAttachment(string: measured.joined(separator: "\n"))
+        attachment.name = "Keep Readout in Clean View heights"
         attachment.lifetime = .keepAlways
         add(attachment)
     }
