@@ -166,23 +166,27 @@ extension NopeAppUITests {
         // iPhone: contrast only, as its full audit already ran the other checks.
         let types = isPad ? Self.auditTypes(contrast: checksContrast, dynamicType: false) : .contrast
         var issues: [XCUIAccessibilityAuditIssue] = []
-        try app.performCompleteAccessibilityAudit(for: types) { issue in
-            issues.append(issue)
-            return true
-        }
         // Evidence for the iPad finding that reports every text of the topic (its cause is not
-        // known): the elements and a screenshot of what the screen showed.
-        let contrastFindings = issues.filter { $0.auditType == .contrast }
-        if contrastFindings.count >= 3 {
+        // known): the audit's message, each element and a screenshot of what the screen showed.
+        // Read before measurement sets any finding aside, as those at 7:1 or more never reach
+        // the handler.
+        try app.performCompleteAccessibilityAudit(for: types, reported: { reported in
+            let contrastFindings = reported.filter { $0.auditType == .contrast }
+            guard contrastFindings.count >= 3 else { return }
             NSLog("Contrast findings on %d elements in one pass:", contrastFindings.count)
             for issue in contrastFindings {
-                let element = issue.element
-                NSLog("  \"%@\" (%@) at %@", element?.label ?? "no element", element?.identifier ?? "", element.map { "\($0.frame)" } ?? "no frame")
+                let element = issue.currentElement
+                NSLog(
+                    "  %@: \"%@\" (%@) at %@", issue.compactDescription, element?.label ?? "no element", element?.identifier ?? "",
+                    element.map { "\($0.frame)" } ?? "no frame")
             }
             let shot = XCTAttachment(screenshot: app.screenshot())
             shot.name = "Contrast findings on \(contrastFindings.count) elements"
             shot.lifetime = .keepAlways
-            add(shot)
+            self.add(shot)
+        }) { issue in
+            issues.append(issue)
+            return true
         }
         var cut: [CutHelpRow] = []
         for issue in issues {

@@ -991,12 +991,15 @@ other finding fails the test:
   one text in the secondary color, measured 4.52:1 in #6D6D72, under the 7:1 that sets a finding
   aside, so `testLockScreenNoticeLearnMore` failed once in a run of the Lock Screen copy tests
   before it (iPad Air 11-inch (M4), iOS 27.2, 2026-12-09). The light secondary gray is now
-  #66666B, measured 5.01:1 on #F0F0F0 from the screenshot in each of 5 runs (2026-12-09); the audit
-  still reported a contrast finding on the summary in each of those runs, under its 7:1. A
+  #66666B, measured 5.01:1 on #F0F0F0 from the screenshot in each of 16 runs (2026-12-09). The
+  audit still reported a contrast finding on the summary, under its 7:1, in 10 of them, two
+  batches of 5 in which the topic's other texts were reported too (18.43:1, "Contrast failed"),
+  and reported nothing in the other 6, which were also batches. A
   contrast finding on the summary is measured from the screenshot against 4.5:1 instead, WCAG's
   minimum for its size, and on iPad the summary is also measured against 4.9:1 in every run, so
   a lighter gray fails before it reaches the floor. A pass
-  with contrast findings on 3 or more elements logs each element's identifier and frame and
+  with contrast findings on 3 or more elements, counted before measurement sets any aside,
+  logs the audit's message and each element's identifier and frame and
   attaches a screenshot. Every other finding still fails, and the iPhone audit checks the summary;
 - `testSpaceTakesAPhoto` is skipped on iPad, an open finding (issue #145, 1.0.0): on the iPad
   Simulator the Space bar reached the focused button instead of the Camera menu's command, and no
