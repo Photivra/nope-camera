@@ -12,9 +12,9 @@ related: watch-remote, camera-access, devices
 tests: WatchStatusUITests, WatchRetryTests, WatchTests, WatchRowUITests
 ---
 
-The line at the top of the watch's screen says what the camera on your iPhone is doing. When
-the watch can't take a photo, the line has a warning triangle, the button is an outline,
-and a line under the button says what to do.
+The line at the top of the watch says what your iPhone's camera is doing. When the watch
+can't take a photo, the line has a warning triangle, the button is an outline, and a line
+under it says what to do.
 
 ## While the watch looks for the iPhone {#looking}
 
@@ -31,14 +31,16 @@ when the iPhone is in reach or the app opens.
 - **{ui:watch:Camera access is off}**: {ui:watch:Turn it on in your phone's Settings app.}
   See [The camera asks for access](topic:camera-access).
 - **{ui:watch:No camera to use}**: {ui:watch:Your phone has no camera the app can use.}
-- **{ui:watch:Update the app on your phone and watch}**: the two apps are different versions.
+- **{ui:watch:Update the app on your phone and watch}**: the two apps' versions differ.
 
 ## Results that need a look at the iPhone {#results}
 
-- {ui:watch:The camera was busy. No photo taken.} The iPhone was already taking a photo,
-  counting down or running a burst.
+- {ui:watch:The camera was busy. No photo taken.} The iPhone was busy with a photo, a
+  countdown or a burst.
 - {ui:watch:No photo taken.} The camera wasn't available, or was no longer in Burst.
-- {ui:watch:Can't confirm the photo. Check your phone.} The iPhone stopped waiting before the
-  photo was saved. Its screen shows whether it was.
+- {ui:watch:Can't confirm the photo. Check your phone.} The iPhone's screen shows
+  whether it was saved.
 - {ui:watch:Not saved. Your phone shows why.} See
   [A photo was not saved](topic:photo-not-saved).
+- How many photos were saved, then
+  {ui:watch:Your iPhone shows why the others weren't.}

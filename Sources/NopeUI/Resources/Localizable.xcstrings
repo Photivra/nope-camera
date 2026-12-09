@@ -4941,6 +4941,10 @@
       "comment" : "Subject of the mail draft that Send Feedback on the About screen opens. Keep \"Photivra Nope Camera\" unchanged.",
       "extractionState" : "manual"
     },
+    "Photivra Nope Camera Help" : {
+      "comment" : "Command in the iPad menu bar's Help menu, which Command-? opens: opens the app's Help, its manual (string R30). Photivra Nope Camera is the app's full name.",
+      "extractionState" : "manual"
+    },
     "Photivra Nope Camera %@ (%@)" : {
       "comment" : "First line of the mail draft that Send Feedback opens: the app's version, then its build number in parentheses, such as \"Photivra Nope Camera 1.1.0 (57)\". Keep \"Photivra Nope Camera\" unchanged.",
       "extractionState" : "manual",

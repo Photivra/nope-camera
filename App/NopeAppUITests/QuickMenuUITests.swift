@@ -218,25 +218,32 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["Reset Exposure"].exists || app.sliders.firstMatch.appears(timeout: 5))
     }
 
-    /// With Q open, one control is named "Settings" (Q's row), so Voice Control doesn't number
-    /// two: on iPad the column's gear button is named "App Settings" while the panel is open, and
-    /// "Settings" again once it closes. The gear shows no text, so nothing visible changes.
+    /// With Q open, exactly one element is named "Settings", Q's row, and it opens Settings, so
+    /// Voice Control's "Tap Settings" needs no numbers (docs/plans/1.1.0-final.md, 3.31, item 3).
+    /// Q's row keeps the word it shows. On iPad the column's gear button is not a second
+    /// "Settings" while Q is open beside it, and is named "Settings" again once Q closes; on
+    /// iPhone the stacked layout has no gear, and Settings opens from Q.
     @MainActor
     func testQuickMenuOpenNamesOneControlSettings() throws {
         let app = launch("manual")
-        let settings = app.buttons.matching(NSPredicate(format: "label == 'Settings'"))
-        let gear = app.buttons["App Settings"]
-        let panel = openQuickMenu(app)
-        XCTAssertEqual(settings.count, 1, "one control named Settings with Q open")
-        XCTAssertTrue(app.buttons["quick.settings"].exists, "Q's Settings row")
+        // The elements Voice Control and VoiceOver offer by the name: not the text inside a
+        // button, which has the button's frame and is read as part of it.
+        let named = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label == 'Settings' AND elementType != %d", XCUIElement.ElementType.staticText.rawValue))
+        let namedButtons = app.buttons.matching(NSPredicate(format: "label == 'Settings'"))
+        var panel = openQuickMenu(app)
+        XCTAssertEqual(named.count, 1, "one element named Settings with Q open: \(named.debugDescription)")
         XCTAssertEqual(app.buttons["quick.settings"].label, "Settings", "Q's row keeps the word it shows")
-        XCTAssertEqual(gear.exists, isPad, "the column's gear is named apart on iPad")
+        XCTAssertEqual(named.firstMatch.identifier, "quick.settings", "the one named Settings is Q's row")
         quickMenuButton(app).tap()
         XCTAssertTrue(panel.waitForNonExistence(timeout: 5))
-        XCTAssertFalse(gear.exists, "the gear is named Settings again once Q closes")
-        if isPad {
-            XCTAssertEqual(settings.count, 1, "the column's gear is named Settings")
-        }
+        XCTAssertEqual(namedButtons.count, isPad ? 1 : 0, "with Q closed the column's gear is Settings again on iPad")
+        // The one element named Settings opens Settings.
+        panel = openQuickMenu(app)
+        XCTAssertEqual(named.count, 1)
+        XCTAssertEqual(named.firstMatch.identifier, "quick.settings")
+        app.buttons["quick.settings"].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10), "the element named Settings didn't open Settings")
     }
 
     @MainActor

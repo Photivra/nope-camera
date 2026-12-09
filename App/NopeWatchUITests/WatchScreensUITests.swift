@@ -210,6 +210,20 @@ extension NopeWatchUITests {
         try expectResult("Not saved. Your phone shows why.", in: app, figure: "watch-failed")
     }
 
+    /// A bracket that saved some of its photos and then failed says how many of how many were
+    /// saved, never "not saved", with the warning mark and no signing line; VoiceOver reads both
+    /// lines as one result (docs/plans/1.1.0-final.md, 3.31, item 1; design 29, strings 515 and
+    /// 516). The simulated phone answers 3 of 5.
+    @MainActor
+    func testAPartSavedBracketSaysHowManyWereSaved() throws {
+        let app = takePhoto(in: "savedSome")
+        try expectResult("3 of 5 photos saved. Your iPhone shows why the others weren't.", in: app, figure: "watch-saved-some")
+        XCTAssertGreaterThan(amberPixels(in: lastResult(in: app), of: app), 0, "a warning, not the seal")
+        try checkSheet(
+            in: app, title: "Last Photo", result: "3 of 5 photos saved.", lines: ["Your iPhone shows why the others weren't."],
+            figure: "watch-sheet-saved-some")
+    }
+
     /// Issue #149: the phone stopped waiting before the photo was saved (string 194).
     @MainActor
     func testAPhotoNotConfirmedPointsToThePhone() throws {

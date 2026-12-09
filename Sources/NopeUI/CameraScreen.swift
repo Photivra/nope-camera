@@ -104,6 +104,9 @@ public struct CameraScreen<Viewfinder: View>: View {
     /// Whether Keep Screen On is offered, for Help's availability.
     @Environment(\.offersKeepScreenOn) private var offersKeepScreenOn
 
+    /// Whether Help is offered: not in the Lock Screen camera (``SwiftUICore/EnvironmentValues/offersHelp``).
+    @Environment(\.offersHelp) private var offersHelp
+
     /// The screen's content for the current state.
     public var body: some View {
         // Outside the ready camera, the Settings button sits above the content, not over it, so
@@ -249,6 +252,13 @@ public struct CameraScreen<Viewfinder: View>: View {
                 settingsNavigation.open(id)
                 showsSettings = true
             })
+        // The Help menu's command (``CameraCommands``): opens Settings at Help's home page,
+        // where Help is offered (not in the Lock Screen camera).
+        .onChange(of: HelpMenuRequest.shared.count) {
+            guard offersHelp, ManualLibrary.bundled != nil else { return }
+            settingsNavigation.open(.help)
+            showsSettings = true
+        }
         .modifier(OpensSettingsAtLaunch(navigation: settingsNavigation, isShown: $showsSettings))  // UI tests: `-NopeSimulatedSettingsPage` (issue #157)
         // Open Assistant Access, from Shortcuts or the off answer, opens Settings at the page.
         .onChange(of: assistantSession?.opensSettingsPage, initial: true) { _, opens in

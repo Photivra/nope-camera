@@ -228,7 +228,7 @@ struct IntentContentTests {
 
     /// The cases of ``WatchResult``.
     enum WatchCase: CaseIterable {
-        case saved, savedSeveral, savedBurst, notSaved, notConfirmed, notInBurst, cancelled, busy, notTaken, notUnderstood
+        case saved, savedSeveral, savedBurst, savedSome, notSaved, notConfirmed, notInBurst, cancelled, busy, notTaken, notUnderstood
     }
 
     /// The case of a watch result. Exhaustive: a new case doesn't compile until it is added here.
@@ -237,6 +237,7 @@ struct IntentContentTests {
         case .saved: .saved
         case .savedSeveral: .savedSeveral
         case .savedBurst: .savedBurst
+        case .savedSome: .savedSome
         case .notSaved: .notSaved
         case .notConfirmed: .notConfirmed
         case .notInBurst: .notInBurst
@@ -253,6 +254,7 @@ struct IntentContentTests {
         case .saved: .saved(isSigned: false)
         case .savedSeveral: .savedSeveral(allSigned: true)
         case .savedBurst: .savedBurst(WatchBurstSummary(saved: 12, allSigned: false, seconds: 4.9, rate: 2.4, endedByLostLink: true))
+        case .savedSome: .savedSome(saved: 3, total: 5)
         case .notSaved: .notSaved
         case .notConfirmed: .notConfirmed
         case .notInBurst: .notInBurst

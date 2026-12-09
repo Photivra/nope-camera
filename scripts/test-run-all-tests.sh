@@ -107,10 +107,29 @@ stub "$d/bin/xcodebuild" '[[ $1 != -version ]] || echo "Xcode 27.2"'
 stub "$d/bin/npm"
 stub "$d/bin/swift"
 stub "$d/bin/xcrun" "[[ \$* != 'simctl list runtimes -j' ]] || cat '$d/runtimes' 2>/dev/null || echo '{\"runtimes\": []}'"
+# The file validators (c2patool and exiftool) may or may not be installed here, so the runs see
+# a PATH without them: each PATH directory that holds one is replaced by a copy of its links
+# without it. The one case of installed validators puts stand-ins first on PATH.
+without_validators=
+i=0
+IFS=: read -ra path_dirs <<<"$PATH"
+for dir in "${path_dirs[@]}"; do
+  [[ -n $dir ]] || continue
+  if [[ -e $dir/c2patool || -e $dir/exiftool ]]; then
+    i=$((i + 1)); shadow="$d/path-$i"; mkdir -p "$shadow"
+    for file in "$dir"/*; do
+      name=$(basename "$file")
+      [[ $name == c2patool || $name == exiftool ]] || ln -s "$file" "$shadow/$name" 2>/dev/null || true
+    done
+    dir=$shadow
+  fi
+  without_validators+="${without_validators:+:}$dir"
+done
+run_path=$without_validators
 run() { # run [args…]: the exit status and output, with the stand-ins first on PATH
   rm -f "$d/calls" "$d/env"; : >"$d/calls"
   status=0
-  output=$(cd "$d/repo" && PATH="$d/bin:$PATH" NOPE_RUN_ALL_DIR="$d/out" scripts/run-all-tests.sh "$@" 2>&1) || status=$?
+  output=$(cd "$d/repo" && PATH="$d/bin:$run_path" NOPE_RUN_ALL_DIR="$d/out" scripts/run-all-tests.sh "$@" 2>&1) || status=$?
 }
 # The calls that do work (not the version check, the device lookups or the runtime list).
 calls() { grep -vE '^(xcodebuild -version|run-ui-test-shard.sh --device-for|xcrun simctl list runtimes)' "$d/calls" | cut -d' ' -f1-2 | tr '\n' ';'; }
@@ -184,6 +203,24 @@ run --only ui-tests
 check "no shard count fails the UI test step, named" "$status/$(grep '^Failed: ' <<<"$output")" "1/Failed: ui-tests"
 check "no shard count isn't reported as passed" "$(grep -c 'Every step that ran passed' <<<"$output" || true)" 0
 stub "$d/repo/scripts/ui-test-shards.sh" '[[ $1 != count ]] || { [[ $2 == iphone ]] && echo 2 || echo 1; }'
+
+# With the file validators installed (stand-ins here), file-compat checks the unit tests' fixtures.
+check "the runs see no file validators" "$(PATH="$d/bin:$run_path" command -v c2patool exiftool || true)" ""
+mkdir -p "$d/validators"
+stub "$d/validators/c2patool"
+stub "$d/validators/exiftool"
+rm -rf "$d/out/compat-fixtures"
+run_path="$d/validators:$without_validators"
+run --only file-compat
+check "file-compat needs the unit tests' fixtures" "$status/$(grep '^Failed: ' <<<"$output")" "1/Failed: unit-tests"
+mkdir -p "$d/out/compat-fixtures"
+run --only file-compat
+check "the file validators run when they're installed" "$status/$(calls)" \
+  "0/check-file-compat.sh --require;"
+check "the installed validators are named to check-file-compat.sh" \
+  "$(grep -c "^check-file-compat.sh --require c2patool exiftool $d/out/compat-fixtures$" "$d/calls")" 1
+check "the file validators aren't skipped when they're installed" "$(grep -c '^file-compat  *skipped' <<<"$output" || true)" 0
+run_path=$without_validators
 
 if [[ $failures -ne 0 ]]; then echo "$failures case(s) failed"; exit 1; fi
 echo "all run-all-tests tests passed"

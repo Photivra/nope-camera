@@ -141,6 +141,21 @@ import Testing
         #expect(LineDifference.lines(old: "a\nb\nc", new: "a\nc") == ["- b"])
         #expect(LineDifference.lines(old: "a\nb", new: "x\ny") == ["- a", "- b", "+ x", "+ y"])
     }
+
+    /// An empty text has no lines, so an empty field lists no removed empty line
+    /// (docs/plans/1.1.0-final.md, 3.31, item 2).
+    @Test func anEmptyTextHasNoLines() {
+        #expect(LineDifference.lines(old: "", new: "a") == ["+ a"])
+        #expect(LineDifference.lines(old: "", new: "a\nb") == ["+ a", "+ b"])
+        #expect(LineDifference.lines(old: "a", new: "") == ["- a"])
+        #expect(LineDifference.lines(old: "", new: "") == [])
+    }
+
+    /// Old lines left after the new text is used up are removed (the `j == b.count` guard).
+    @Test func oldLinesLeftAfterTheNewTextAreRemoved() {
+        #expect(LineDifference.lines(old: "a\nb", new: "a") == ["- b"])
+        #expect(LineDifference.lines(old: "a\nb\nc", new: "a") == ["- b", "- c"])
+    }
 }
 
 @Suite struct MediaTests {
