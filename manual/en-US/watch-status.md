@@ -4,7 +4,7 @@ title: When the watch can't reach the camera
 summary: What each status on the watch means, and what to do so the watch can take photos with your iPhone again.
 kind: problem
 keywords: watch, can't reach, unreachable, unavailable, update, status, warning, no photo, out of reach
-index: Can't reach your phone > #states; Camera not available, on Apple Watch > #states; Update the app on your phone and watch > #states; Status, on Apple Watch = watch.status; Watch screen = watch.screen; Try Again, on Apple Watch > #looking = watch.tryAgain; Can't reach your iPhone > #looking; No photo taken, on Apple Watch > #results
+index: Can't reach your phone > #states; Camera not available, on Apple Watch > #states; Update the app on your phone and watch > #states; Status, on Apple Watch = watch.status; Watch screen = watch.screen; Try Again, on Apple Watch > #looking = watch.tryAgain; Can't reach your iPhone > #looking; No photo taken, on Apple Watch > #results; Photos saved, some of several, on Apple Watch > #results
 controls: watch.status, watch.screen, watch.tryAgain
 platforms: watch, iphone
 since: 1.1.0

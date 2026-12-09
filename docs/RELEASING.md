@@ -296,19 +296,34 @@ Review notes, submitting for review, and releasing. A field without a file in
 
 The tool doesn't publish the version's What's New text, so paste it into App Store Connect
 (the version's "What's New in This Version") before submitting. For 1.1.0 it is the list below
-(`docs/design/marketing-1.1.md`, 4.7): each line is there because its item shipped and automated
-tests cover what the line states. Before pasting, run the "Verify on TestFlight" list in
-`docs/plans/notes-1.1/K.md` on the TestFlight build, and take out any line whose check fails there.
-The lines held back, and the check that would let each one in, are in the same notes; add a held
-line only when its check is recorded in `docs/TESTING.md`. No line says "faster", and there is no "bug
-fixes and improvements" line.
+(`docs/design/marketing-1.1.md`, 4.7, and `docs/plans/1.1.0-final.md`, section 12): each line is
+there because its item shipped and automated tests cover what the line states. The list is written
+for someone coming from 1.0.0, so it describes what 1.1.0 has, not the steps between its builds.
+Before pasting, run the "Verify on TestFlight" lists in `docs/plans/notes-1.1/K.md` and
+`docs/plans/notes-1.1/MN.md` on the TestFlight build, and take out any line whose check fails there.
+The lines held back, and the check or the group that would let each one in, are in the same notes;
+add a held line only when its check is recorded in `docs/TESTING.md` or its group is merged and
+tested. No line says "faster", and there is no "bug fixes and improvements" line.
 
 ```text
 • Share a copy without its optional details from the Last Photo viewer. Choose how in Settings › Privacy › When Sharing.
 • A new photo shows at once as saving, and is marked saved only when the save is confirmed.
 • You can take the next photo while the last one is still saving.
+• Last Photo: a clearer layout on iPhone and iPad, with the photo's facts in one place and its actions together.
+• Shooting modes: Timer and Burst show a card like the other modes, where you choose the delay and the speed. Every running card has the same layout and the same Stop button.
+• Messages: a photo that wasn't taken or saved, and the other warnings and errors, say what happened and what to do, in one consistent layout.
+• Settings: every choice row shows its value in the same place.
+• Quality and size menus list the highest first.
+• Shutter Sound, in Settings › Camera, is on unless you turn it off. Turned off, the app asks iOS to take each photo silently.
+• Manual Tools, formerly Pro Tools: the exposure mode, metering, locks and live aids, one tap from the Manual row, with Set All Controls to Auto.
+• Manual Controls always start with every control on Auto.
+• Manual: the readout tiles keep their widths while the values change with the light.
+• Quick Start, the short guide, ends with a page that opens Help.
 • Appearance: nine color themes, or your own two colors, from the last tile in Q.
-• Apple Watch: one clear status at a time.
+• Apple Watch: update the iPhone app and the watch app together. The remote shutter works only when both are on 1.1.0, because the way they talk to each other changed.
+• Apple Watch: one clear status at a time, and tidier rows on the remote.
+• Apple Watch: when only some photos of a bracket were saved, the watch says how many.
+• Siri and Shortcuts name the app in full.
 • When you leave the app, its picture in the app switcher is covered.
 • A name the app gives a shared copy has no date unless the file holds one.
 • Shooting Modes: choose which modes show in the camera's row.
@@ -316,6 +331,7 @@ fixes and improvements" line.
 • Clean view hides the status bar. Night Mode shows the app's own red time and battery.
 • The Honesty screen lists three more limits: copies outside the app, backups to a computer, and updates to the app.
 • Send Feedback and Report a Problem on the About screen. They open Mail or the browser only when you tap them.
+• The app icon's letter is centered.
 ```
 
 ### Custom product pages, by hand

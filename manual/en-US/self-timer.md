@@ -4,7 +4,7 @@ title: Self-timer
 summary: Take a photo a few seconds after you press the shutter, and cancel the countdown if you need to.
 kind: task
 keywords: timer, self timer, countdown, delay, group photo, tripod, 3 seconds, 10 seconds
-index: Self-timer = camera.selfTimer; Timer, drive mode = drive.timer; Countdown, self-timer (see); Cancel Timer; Drive modes; Single, drive mode > #notes = drive.single
+index: Self-timer = camera.selfTimer; Self-Timer, sheet > #take; Delay, of the self-timer > #take; Timer card > #take; Timer, drive mode = drive.timer; Countdown, self-timer (see); Cancel Timer; Drive modes; Single, drive mode > #notes = drive.single
 controls: camera.selfTimer, drive.timer, drive.single
 screens: sheet.selfTimer
 since: 1.0.0

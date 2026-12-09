@@ -4,7 +4,7 @@ title: When the Lock Screen camera hasn't received a changed setting
 summary: What the notice at the top of Settings means, what Try Again does, and which settings the Lock Screen camera uses meanwhile.
 kind: problem
 keywords: lock screen, lock screen camera, settings not applied, notice, try again, settings copy, warning
-index: Lock Screen camera, its settings > #what; Try Again, in Settings > #try; Notice, at the top of Settings > #what
+index: Lock Screen camera, its settings > #what; Lock Screen Camera Not Updated > #what; Try Again, in Settings > #try; Notice, at the top of Settings > #what
 screens: screen.lockScreenNotice
 since: 1.1.0
 claims: C6, C9
