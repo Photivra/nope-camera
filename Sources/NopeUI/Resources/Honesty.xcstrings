@@ -661,7 +661,7 @@
       "extractionState" : "manual"
     },
     "Live aids are measured on the preview, a few times a second, only while they show. Nothing is saved." : {
-      "comment" : "Note under the focus peaking, histogram and live readout switches. Must not claim more than the English.",
+      "comment" : "Note under the focus peaking, histogram, live readout, zebras and false color switches. Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "Location" : {

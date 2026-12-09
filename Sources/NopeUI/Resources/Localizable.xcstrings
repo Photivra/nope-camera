@@ -2775,7 +2775,7 @@
       "extractionState" : "manual"
     },
     "Live Aids" : {
-      "comment" : "Settings section header above focus peaking, the histogram and the live camera readout.",
+      "comment" : "Settings section header above focus peaking, the histogram, the live camera readout, zebras and false color.",
       "extractionState" : "manual"
     },
     "Live Camera Readout" : {

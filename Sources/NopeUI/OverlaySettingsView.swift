@@ -53,12 +53,12 @@ struct OverlaySettingsView: View {
             Section {
                 LiveAidToggles(settings: settings, showsZebraLevel: $showsZebraLevel)
             } header: {
-                Text("Live Aids", bundle: .module, comment: "Settings section header above focus peaking, the histogram and the live camera readout.")
+                Text("Live Aids", bundle: .module, comment: "Settings section header above focus peaking, the histogram, the live camera readout, zebras and false color.")
             }
             // A row rather than a section footer: footers under switches were reported by the
             // accessibility audit as not following Dynamic Type (see CopiesSettingsView).
             Section {
-                Text("Live aids are measured on the preview, a few times a second, only while they show. Nothing is saved.", tableName: "Honesty", bundle: .module, comment: "Note under the focus peaking, histogram and live readout switches. Must not claim more than the English.")
+                Text("Live aids are measured on the preview, a few times a second, only while they show. Nothing is saved.", tableName: "Honesty", bundle: .module, comment: "Note under the focus peaking, histogram, live readout, zebras and false color switches. Must not claim more than the English.")
                     .font(.footnote)
                 // Zebras and false color (issue #207; design 12.4, string 471).
                 Text("Live aids measure the preview on the screen, not the RAW file. They change nothing in a saved photo.", tableName: "Honesty", bundle: .module, comment: "Note under the live aids switches (focus peaking, histogram, readout, zebras, false color): they measure the on-screen preview, not the RAW file, and change nothing in a saved photo. RAW is a file format name. Must not claim more than the English.")

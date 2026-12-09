@@ -72,7 +72,7 @@ struct ManualToolsSheet: View {
                     Section {
                         LiveAidToggles(settings: settings, showsZebraLevel: $showsZebraLevel)
                     } header: {
-                        Text("Live Aids", bundle: .module, comment: "Settings section header above focus peaking, the histogram and the live camera readout.")
+                        Text("Live Aids", bundle: .module, comment: "Settings section header above focus peaking, the histogram, the live camera readout, zebras and false color.")
                     }
                 }
             }
