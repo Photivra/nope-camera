@@ -302,4 +302,4 @@ The license texts ship in the app
 | zerovec-derive | 0.11.7 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
 | zip | 9.5.1 | MIT | https://github.com/zip-rs/zip2 |
 | zmij | 1.0.23 | MIT | https://github.com/dtolnay/zmij |
-| Rust standard library (std, core, alloc and the crates they are built with) | 1.99.1 | MIT OR Apache-2.0; Unicode tables Unicode-3.0; LLVM parts Apache-2.0 WITH LLVM-exception | https://github.com/rust-lang/rust |
+| Rust standard library (std, core, alloc and the crates they are built with) | 1.99.1 | MIT OR Apache-2.0; Unicode tables Unicode-3.0 (share/doc/rust/COPYRIGHT-library.html); LLVM compiler-rt parts Apache-2.0 WITH LLVM-exception AND NCSA (share/doc/rust/COPYRIGHT.html) | https://github.com/rust-lang/rust |

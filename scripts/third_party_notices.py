@@ -91,6 +91,18 @@ class Texts:
         return out
 
 
+def prose(text, width=96):
+    """Lines of at most `width` characters where a word fits, none but the last shorter than
+    LIST_LINE_LIMIT, so LegalTextView.paragraphs(of:) joins them as one paragraph."""
+    lines = []
+    for word in text.split():
+        if lines and (len(lines[-1]) + 1 + len(word) <= width or len(lines[-1]) < LIST_LINE_LIMIT):
+            lines[-1] += " " + word
+        else:
+            lines.append(word)
+    return lines
+
+
 def numbered(numbers):
     return ", ".join(f"[{n}]" for n in numbers)
 
@@ -183,7 +195,25 @@ def check_objects(source, sysroot, versions, crates):
     return 1 if failures else 0
 
 
-def crates_md(versions, crates, rust):
+def llvm_entry(rust_doc):
+    """The toolchain's notice entry for src/llvm-project (share/doc/rust/COPYRIGHT.html): its license
+    and copyright lines. The standard library's compiler_builtins holds compiler-rt objects from it;
+    COPYRIGHT-library.html has no entry for them."""
+    page = read(os.path.join(rust_doc, "COPYRIGHT.html"))
+    match = re.search(r"<code>src/llvm-project</code>(.*?)</div>", page, re.S)
+    if not match:
+        sys.exit("notices: share/doc/rust/COPYRIGHT.html has no entry for src/llvm-project")
+    fields = [(k, html.unescape(re.sub(r"\s+", " ", v)).strip())
+              for k, v in re.findall(r"<b>(License|Copyright):</b>(.*?)</p>", match.group(1), re.S)]
+    licences = [v for k, v in fields if k == "License"]
+    copyrights = [v for k, v in fields if k == "Copyright"]
+    if len(licences) != 1 or not copyrights:
+        sys.exit("notices: the src/llvm-project entry in share/doc/rust/COPYRIGHT.html has no single "
+                 "license or no copyright line")
+    return licences[0], copyrights
+
+
+def crates_md(versions, crates, rust, llvm_licence):
     rows = []
     for p in crates:
         licence = p.get("license") or "(see " + str(p.get("license_file")) + ")"
@@ -204,11 +234,13 @@ def crates_md(versions, crates, rust):
         "|---|---|---|---|",
     ] + rows + [
         f"| Rust standard library (std, core, alloc and the crates they are built with) | {rust} | MIT OR Apache-2.0; "
-        "Unicode tables Unicode-3.0; LLVM parts Apache-2.0 WITH LLVM-exception | https://github.com/rust-lang/rust |"]
+        "Unicode tables Unicode-3.0 (share/doc/rust/COPYRIGHT-library.html); LLVM compiler-rt parts "
+        f"{llvm_licence} (share/doc/rust/COPYRIGHT.html) | https://github.com/rust-lang/rust |"]
 
 
 def c2pa_library(versions, source, sysroot, crates, rust):
     rust_doc = os.path.join(sysroot, "share/doc/rust")
+    llvm_licence, llvm_copyrights = llvm_entry(rust_doc)
     texts, index = Texts(), []
     by_name = {p["name"]: p for p in crates}
     first_number = {}
@@ -279,15 +311,19 @@ def c2pa_library(versions, source, sysroot, crates, rust):
         "Rust crates", "-----------", ""] + index + [
         "",
         f"The Rust standard library {rust}", "-------------------------------", "",
-        f"Rust {rust} (https://www.rust-lang.org): its standard library (std, core, alloc and the crates",
-        "they are built with) is compiled into the C2PA library. From the toolchain's own notice",
-        "(share/doc/rust/COPYRIGHT-library.html): \"Copyrights in the Rust Standard Library are retained by",
-        "their contributors.\" \"Except as otherwise noted (below and/or in individual files), the Rust",
-        "Standard Library is licensed under the Apache License, Version 2.0 or the MIT license, at your",
-        "option.\" Its Unicode tables (library/core/src/unicode) are under Unicode-3.0, Copyright",
-        "1991-2024 Unicode, Inc. Its compiler support routines include code from the LLVM Project, under",
-        "Apache-2.0 WITH LLVM-exception, and earlier under the NCSA and MIT licenses.",
-        f"Texts {numbered(std_numbers)}.",
+    ] + prose(
+        f"Rust {rust} (https://www.rust-lang.org): its standard library (std, core, alloc and the crates "
+        "they are built with) is compiled into the C2PA library. From the toolchain's own notice "
+        "(share/doc/rust/COPYRIGHT-library.html): \"Copyrights in the Rust Standard Library are retained by "
+        "their contributors.\" \"Except as otherwise noted (below and/or in individual files), the Rust "
+        "Standard Library is licensed under the Apache License, Version 2.0 or the MIT license, at your "
+        "option.\" Its Unicode tables (library/core/src/unicode) are under Unicode-3.0, Copyright "
+        "1991-2024 Unicode, Inc. Its compiler support routines (compiler_builtins) include code from the "
+        "LLVM Project's compiler-rt. The toolchain's other notice (share/doc/rust/COPYRIGHT.html) gives the "
+        f"LLVM Project (src/llvm-project) under {llvm_licence}, with these copyright lines: "
+        + "; ".join("Copyright " + line for line in llvm_copyrights) + ". "
+        f"Texts {numbered(std_numbers)}. The NCSA text [{std_numbers[-1]}] is the toolchain's template; for "
+        "the LLVM code its copyright lines are those above.") + [
         "",
         "The crates it is built with, beside std, core and alloc, and the license the toolchain's notice",
         "gives each. Where the notice does not list a crate, it gives no separate terms for it, only its",
@@ -348,15 +384,19 @@ def swift_side(checkouts):
             total += 1
             path = os.path.relpath(os.path.join(folder, name), boring)
             head = "\n".join(read(os.path.join(folder, name)).splitlines()[:40])
-            if "Licensed under the Apache License, Version 2.0" in head:
+            apache_header = "Licensed under the Apache License, Version 2.0" in head
+            if apache_header:
                 apache += 1
             elif path in BORINGSSL_HEADERLESS:
                 unexpected += [f"{path} no longer says '{text}'" for text in BORINGSSL_HEADERLESS[path] if text not in head]
                 continue
             elif not (path.startswith(("gen/", "third_party/fiat/")) or name == "fips_known_values.inc"):
                 unexpected.append(f"{path} has no Apache header")
-            for match in re.finditer(r"Copyright (?:\(c\) )?[0-9][0-9, -]*[^\n]*", head):
-                holders.add(re.sub(r"\s+", " ", match.group(0)).rstrip(". ").strip())
+            found = [re.sub(r"\s+", " ", m.group(0)).rstrip(". ").strip()
+                     for m in re.finditer(r"Copyright\b[^\n]*", head)]
+            if apache_header and not found:
+                unexpected.append(f"{path} has the Apache header but no line starting 'Copyright'")
+            holders.update(found)
     if unexpected:
         sys.exit("notices: the BoringSSL entry doesn't describe: " + "; ".join(sorted(unexpected)))
     crypto_licence = texts.add(read(os.path.join(checkouts, "swift-crypto/LICENSE.txt")), "swift-crypto, LICENSE.txt")
@@ -370,10 +410,10 @@ def swift_side(checkouts):
         "    Licensed under the Apache License, Version 2.0 (the \"License\");",
         "    you may not use this file except in compliance with the License.",
         "",
-        f"The Apache License 2.0 is text [{crypto_licence}]. The other files are generated assembly and tables made",
-        "from those sources (gen/ and fips_known_values.inc), third_party/fiat, which is code generated by",
-        "Fiat Cryptography (https://github.com/mit-plv/fiat-crypto), and two more.",
-        "crypto/poly1305/poly1305_arm_asm.S says it \"was taken from the public domain, neon2 version in",
+        f"The Apache License 2.0 is text [{crypto_licence}]. The other files are generated assembly and tables",
+        "made from those sources (gen/), known-answer test values (fips_known_values.inc),",
+        "third_party/fiat, which is code generated by Fiat Cryptography (https://github.com/mit-plv/fiat-crypto),",
+        "and two more. crypto/poly1305/poly1305_arm_asm.S says it \"was taken from the public domain, neon2 version in",
         "SUPERCOP by D. J. Bernstein and Peter Schwabe\"; it is built only for 32-bit Arm Linux, so it",
         "adds no code to the app. include/CCryptoBoringSSL.h is swift-crypto's own header, covered by the",
         "swift-crypto entry above. BoringSSL's own repository, at that revision, gives the fiat files",
@@ -404,7 +444,9 @@ def main():
         crates = compiled_crates(source, versions)
         print(f"notices: {len(crates)} crates compiled into the C2PA library")
         hint = "run scripts/check-c2pa-lib-licenses.sh <work-dir> --write"
-        status |= finish(os.path.join(ROOT, "c2pa-lib/CRATES.md"), crates_md(versions, crates, rust), args.write, hint)
+        llvm_licence = llvm_entry(os.path.join(args.rust_sysroot, "share/doc/rust"))[0]
+        status |= finish(os.path.join(ROOT, "c2pa-lib/CRATES.md"), crates_md(versions, crates, rust, llvm_licence),
+                         args.write, hint)
         status |= finish(os.path.join(ROOT, RESOURCES, "C2PA-LIBRARY-LICENSES.txt"),
                          c2pa_library(versions, source, args.rust_sysroot, crates, rust), args.write, hint)
         status |= check_objects(source, args.rust_sysroot, versions, crates)

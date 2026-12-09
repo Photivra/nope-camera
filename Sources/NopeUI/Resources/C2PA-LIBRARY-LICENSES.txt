@@ -306,13 +306,17 @@ The Rust standard library 1.99.1
 
 Rust 1.99.1 (https://www.rust-lang.org): its standard library (std, core, alloc and the crates
 they are built with) is compiled into the C2PA library. From the toolchain's own notice
-(share/doc/rust/COPYRIGHT-library.html): "Copyrights in the Rust Standard Library are retained by
-their contributors." "Except as otherwise noted (below and/or in individual files), the Rust
+(share/doc/rust/COPYRIGHT-library.html): "Copyrights in the Rust Standard Library are retained
+by their contributors." "Except as otherwise noted (below and/or in individual files), the Rust
 Standard Library is licensed under the Apache License, Version 2.0 or the MIT license, at your
 option." Its Unicode tables (library/core/src/unicode) are under Unicode-3.0, Copyright
-1991-2024 Unicode, Inc. Its compiler support routines include code from the LLVM Project, under
-Apache-2.0 WITH LLVM-exception, and earlier under the NCSA and MIT licenses.
-Texts [1], [188], [189], [190], [191].
+1991-2024 Unicode, Inc. Its compiler support routines (compiler_builtins) include code from the
+LLVM Project's compiler-rt. The toolchain's other notice (share/doc/rust/COPYRIGHT.html) gives
+the LLVM Project (src/llvm-project) under Apache-2.0 WITH LLVM-exception AND NCSA, with these
+copyright lines: Copyright 2003-2019 University of Illinois at Urbana-Champaign; Copyright
+2003-2019 by the contributors listed in CREDITS.TXT (https://github.com/rust-lang/llvm-project/blob/7738295178045041669876bf32b0543ec8319a5c/llvm/CREDITS.TXT);
+Copyright 2010 Apple Inc. Texts [1], [188], [189], [190], [191]. The NCSA text [191] is the
+toolchain's template; for the LLVM code its copyright lines are those above.
 
 The crates it is built with, beside std, core and alloc, and the license the toolchain's notice
 gives each. Where the notice does not list a crate, it gives no separate terms for it, only its
