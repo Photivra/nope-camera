@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Tests the site's build rules and checks: each rule gets a passing and a failing case.
+"""Tests the site's build rules and checks: each rule gets a passing and a failing case. Also tests
+the local preview, scripts/preview-site.sh, against servers it starts on 127.0.0.1.
 
 Run by scripts/test-check-site.sh. Works in a temporary copy of the files the build reads (a
 fresh git repository, so the "Last updated" rules can be tested), with site/node_modules linked
@@ -15,11 +16,18 @@ import json
 import os
 import pathlib
 import re
+import queue
 import shutil
+import signal
+import socket
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import urllib.error
+import urllib.parse
+import urllib.request
 import zlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -32,6 +40,7 @@ COPY = [
     "docs/design/tokens.md", "store/metadata/en-US", "store/accessibility-status.json",
     "Config/Base.xcconfig", "CHANGELOG.md", "README.md", "NOTICE",
     "manual", "scripts/manual_tool.py", "scripts/site_manual.py", "llms.txt",
+    "scripts/preview-site.sh",
 ]
 # Mirrored files that cases edit: copied into the test tree as real files.
 EDITED_APP_FILES = ["Sources/NopeUI/AccessibilitySettingsView.swift", "Sources/NopeUI/AboutScreen.swift",
@@ -1042,6 +1051,200 @@ def guard_cases(base):
     expect("guard: fetches a branch by name, then FETCH_HEAD", guard(argv=["--commit", "only-in-origin"], module=load(clone)), True)
 
 
+def note(name, ok, detail=""):
+    """Counts a case that isn't a command's result: ok passes, otherwise the detail is the failure."""
+    global passed
+    if ok:
+        passed += 1
+    else:
+        failures.append(f"{name}: {detail}")
+
+
+def other_address():
+    """An IPv4 address of this machine that isn't the loopback one, or None. Connecting a UDP
+    socket sends nothing; it only picks the interface a packet would leave from."""
+    with contextlib.suppress(OSError), socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+        probe.connect(("192.0.2.1", 9))  # a documentation address (RFC 5737), never reached
+        address = probe.getsockname()[0]
+        if not address.startswith("127.") and address != "0.0.0.0":
+            return address
+    return None
+
+
+def listening(host, port):
+    with socket.socket() as probe:
+        probe.settimeout(1)
+        return probe.connect_ex((host, port)) == 0
+
+
+def fetch(url):
+    try:
+        with urllib.request.urlopen(url, timeout=10) as response:
+            return response.status, response.read()
+    except urllib.error.HTTPError as error:
+        return error.code, error.read()
+
+
+class Preview:
+    """scripts/preview-site.sh run in the test tree in a session of its own, as a terminal runs it,
+    with its output read line by line."""
+
+    def __init__(self, tree, *args):
+        self.process = subprocess.Popen(
+            ["bash", "scripts/preview-site.sh", "--no-open", *args], cwd=tree, stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
+        self.lines = queue.Queue()
+        self.output = []
+        threading.Thread(target=self._read, daemon=True).start()
+
+    def _read(self):
+        for line in self.process.stdout:
+            self.lines.put(line)
+        self.lines.put(None)
+
+    def wait_for(self, needle, timeout=120):
+        """The first line holding needle, or None when the script ends or the time is up."""
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            try:
+                line = self.lines.get(timeout=max(0.1, end - time.monotonic()))
+            except queue.Empty:
+                break
+            if line is None:
+                self.lines.put(None)
+                return None
+            self.output.append(line)
+            if needle in line:
+                return line
+        return None
+
+    def text(self):
+        return "".join(self.output)
+
+    def interrupt(self, timeout=20):
+        """Ctrl-C: SIGINT to the whole process group, as the terminal sends it."""
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(self.process.pid, signal.SIGINT)
+        try:
+            return self.process.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            return None
+
+    def group_alive(self):
+        try:
+            os.killpg(self.process.pid, 0)
+            return True
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
+
+    def kill(self):
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(self.process.pid, signal.SIGKILL)
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            self.process.wait(timeout=5)
+
+
+def preview_cases(base):
+    """scripts/preview-site.sh (docs/design/release-1.1-final.md, section 26): it builds, serves on
+    127.0.0.1 only, serves exactly the files of the build, rebuilds on Return, and leaves nothing
+    listening after Ctrl-C."""
+    tree = make_tree(pathlib.Path(base) / "preview")
+    # The copied lock file is newer than the linked tools; give it the repository's time, so the
+    # script sees the pinned tools as installed and never runs npm ci through the link.
+    lock = ROOT / "site/package-lock.json"
+    os.utime(tree / "site/package-lock.json", (lock.stat().st_atime, lock.stat().st_mtime))
+
+    expect("preview: an unknown option", run(["bash", "scripts/preview-site.sh", "--nope"], tree), False, "usage:")
+    expect("preview: a port that isn't a number", run(["bash", "scripts/preview-site.sh", "--port", "x"], tree), False, "usage:")
+
+    preview = Preview(tree)
+    try:
+        note("preview: the first line says it is a local preview, not for publishing",
+             (preview.wait_for("Local preview") or "").startswith("Local preview of the site, built with --preview: not for publishing."),
+             preview.text())
+        line = preview.wait_for("Serving ")
+        match = re.search(r"http://127\.0\.0\.1:(\d+)/", line or "")
+        note("preview: builds and prints a 127.0.0.1 address", match is not None, preview.text())
+        if match is None:
+            return
+        port = int(match.group(1))
+        url = match.group(0)
+        site = tree / "_site"
+        note("preview: the port is 8043 or the next free one up to 8052", 8043 <= port <= 8052, f"port {port}")
+        note("preview: the build is in _site", (site / "index.html").is_file() and (site / "PREVIEW-NOT-FOR-PUBLISHING.txt").is_file(),
+             "no _site/index.html or no preview mark")
+        address = other_address()
+        note("preview: nothing answers on the machine's other address",
+             address is None or not listening(address, port), f"{address}:{port} answers")
+
+        status, body = fetch(url)
+        note("preview: the home page loads", status == 200 and body == (site / "index.html").read_bytes(), f"status {status}")
+        topic = next(iter(sorted((site / "help").glob("*/index.html"))), None)
+        note("preview: the build has a Help topic", topic is not None, "no help/*/index.html")
+        if topic is not None:
+            path = topic.parent.relative_to(site).as_posix()
+            status, body = fetch(f"{url}{path}/")
+            note("preview: a Help topic loads", status == 200 and body == topic.read_bytes(), f"/{path}/: status {status}")
+        status, body = fetch(f"{url}nowhere/")
+        note("preview: a missing page is the build's 404.html", status == 404 and body == (site / "404.html").read_bytes(), f"status {status}")
+
+        # Every file of the build, byte for byte, and the build is what build-site.py --preview writes.
+        differ = []
+        for file in sorted(p for p in site.rglob("*") if p.is_file()):
+            relative = file.relative_to(site).as_posix()
+            status, body = fetch(url + urllib.parse.quote(relative))
+            if status != 200 or body != file.read_bytes():
+                differ.append(relative)
+        note("preview: every served file is the build's file, byte for byte", not differ, ", ".join(differ[:10]))
+        direct = pathlib.Path(base) / "preview-direct"
+        expect("preview: a direct build to compare", build(tree, direct), True)
+        listing = lambda root: {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+        built, served = listing(direct), listing(site)
+        extra = sorted(set(served) ^ set(built)) + sorted(k for k in set(served) & set(built) if served[k] != built[k])
+        note("preview: _site is what build-site.py --preview writes, with nothing added", not extra, ", ".join(extra[:10]))
+
+        # Return rebuilds; a page changed in the source is served after it.
+        edit(tree, "site/content/support.json", '"h1": {"md": "Support", "claims": ["none"]}', '"h1": {"md": "Support desk", "claims": ["none"]}')
+        preview.process.stdin.write("\n")
+        preview.process.stdin.flush()
+        note("preview: Return rebuilds and says so", preview.wait_for("Rebuilt.") is not None, preview.text())
+        status, body = fetch(f"{url}support/")
+        note("preview: the rebuilt page is served", status == 200 and b"Support desk" in body, f"status {status}")
+
+        # A failed rebuild keeps the last good pages.
+        edit(tree, "site/content/support.json", '"h1": {"md": "Support desk", "claims": ["none"]}', '"h1": {"md": "Support desk"}')
+        preview.process.stdin.write("\n")
+        preview.process.stdin.flush()
+        note("preview: a failed rebuild says so", preview.wait_for("still serving the last good build") is not None, preview.text())
+        status, body = fetch(f"{url}support/")
+        note("preview: a failed rebuild keeps the last good pages", status == 200 and b"Support desk" in body, f"status {status}")
+        edit(tree, "site/content/support.json", '"h1": {"md": "Support desk"}', '"h1": {"md": "Support", "claims": ["none"]}')
+
+        # --port N: a port that is in use is refused, not replaced by another.
+        busy = Preview(tree, "--port", str(port))
+        code = busy.process.wait(timeout=120) if busy.wait_for("No free port") is not None else None
+        busy.kill()
+        note("preview: --port N with N in use stops", code not in (None, 0), busy.text())
+
+        # Ctrl-C stops the server and leaves no process behind.
+        code = preview.interrupt()
+        note("preview: Ctrl-C ends the script", code == 0, f"exit {code}: {preview.text()}")
+        time.sleep(0.5)
+        note("preview: nothing listens on the port after Ctrl-C", not listening("127.0.0.1", port), f"127.0.0.1:{port} answers")
+        note("preview: no process is left after Ctrl-C", not preview.group_alive(), "the process group is still running")
+    finally:
+        preview.kill()
+
+    # --release builds as a publishing run does, so the policy's draft markers stop it.
+    tree_policy_markers(tree)
+    result = run(["bash", "scripts/preview-site.sh", "--no-open", "--release"], tree)
+    expect("preview: --release stops on the policy's draft markers", result, False, "isn't ready to publish")
+    expect("preview: --release says what kind of preview", result, False, "built as a publishing run builds it (--release)")
+    note("preview: a failed build serves nothing", "Serving " not in result.stdout + result.stderr, result.stdout)
+
+
 def tree_policy_done(tree):
     """Dates the finished policy today, so a publishing build reaches the later rules."""
     policy = tree / "docs/store/privacy-policy-draft.md"
@@ -1074,6 +1277,7 @@ def main():
         copyright_cases(tree, good, BUILD_YEAR)
         guard_cases(base)
         build_cases(base)
+        preview_cases(base)
     for failure in failures:
         print(f"FAIL {failure}", file=sys.stderr)
     print(f"site check tests: {passed} passed, {len(failures)} failed")

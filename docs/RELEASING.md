@@ -454,14 +454,8 @@ site images: run `node tools/render-images.mjs --manual` in `site/` and commit
 `site/assets/help/`), a manual that isn't complete (a publishing run calls
 `scripts/check-manual.sh --release --site _site`, which fails while a gate is pending, a planned
 topic has no file, a picture isn't captured for this version or the app's file is missing; the
-site isn't published until the manual is), or a Lighthouse score under its floor. Each says what to fix. To see the pages locally before the
-policy is final:
-
-```sh
-(cd site && npm ci --ignore-scripts)
-scripts/check-site.sh --preview
-python3 -m http.server --directory _site --bind 127.0.0.1 8000
-```
+site isn't published until the manual is), or a Lighthouse score under its floor. Each says what to fix. To see the pages locally, before the
+policy is final too, run `scripts/preview-site.sh` ("Look at the site before publishing", below).
 
 `--preview` is for looking only: the publishing workflow never uses it. It skips only the policy's
 draft markers, and its version and date rules while those markers remain; every other rule runs,
@@ -480,3 +474,28 @@ doesn't make it stale; but a pull request that changes a dated text, a release p
 included, still needs that date set to its merge day (UTC) or the day before.
 A date after today (UTC) is refused. The error names
 the date to write.
+
+### Look at the site before publishing
+
+One command builds the site and serves it on this Mac:
+
+```sh
+scripts/preview-site.sh
+```
+
+- It installs the pinned site tools (`npm ci --ignore-scripts` in `site/`) when
+  `site/node_modules` is missing or older than `site/package-lock.json`, builds with
+  `scripts/build-site.py --preview` into `_site/`, serves that folder on `127.0.0.1` only (port
+  8043, or the next free one up to 8052) and opens the browser at the address it prints.
+- Press Return to rebuild after an edit, then reload the page. A rebuild that fails says so and
+  keeps the last good pages. Ctrl-C stops the server.
+- `--release` builds as a publishing run does, without `--preview`, so an unfinished policy stops
+  it exactly as it would stop a tag's build. `--no-open` doesn't open the browser; `--port N`
+  serves on port N only.
+- Nothing is added to the pages: they are the files the build writes. The terminal's first line
+  says that this is a local preview and which kind, and the address is `127.0.0.1`. The script
+  can't publish: it has no deploy step, runs no `gh` or `git` command that writes, and its server
+  listens on the loopback address only.
+
+It runs none of the checks; before a pull request, run `scripts/check-site.sh --preview` ("What can
+stop a publication", above).

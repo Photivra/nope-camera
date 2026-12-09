@@ -24,7 +24,7 @@ Version 1.1.0 is in English only. Spanish is in the backlog (#87). The interface
 
 ## Website
 
-The public site, [nope.photivra.com](https://nope.photivra.com/), holds the privacy policy, support and accessibility pages for people who use the app. It is built from `site/` with no JavaScript, cookies or analytics, and its words come from the files in this repository: the policy from [`docs/store/privacy-policy-draft.md`](docs/store/privacy-policy-draft.md), the statements from the App Store description, and the device list from "Requirements" above. To change it, edit those files or `site/`, then run `scripts/check-site.sh --preview` (it needs `npm ci --ignore-scripts` in `site/` once). The design is [`docs/design/nope-site.md`](docs/design/nope-site.md); publishing is the maintainer's and is described in [`docs/RELEASING.md`](docs/RELEASING.md).
+The public site, [nope.photivra.com](https://nope.photivra.com/), holds the privacy policy, support and accessibility pages for people who use the app. It is built from `site/` with no JavaScript, cookies or analytics, and its words come from the files in this repository: the policy from [`docs/store/privacy-policy-draft.md`](docs/store/privacy-policy-draft.md), the statements from the App Store description, and the device list from "Requirements" above. To change it, edit those files or `site/`, then run `scripts/check-site.sh --preview` (it needs `npm ci --ignore-scripts` in `site/` once). To look at it in a browser, run `scripts/preview-site.sh`, which builds the site and serves it on `127.0.0.1` only. The design is [`docs/design/nope-site.md`](docs/design/nope-site.md); publishing is the maintainer's and is described in [`docs/RELEASING.md`](docs/RELEASING.md).
 
 ## License
 
