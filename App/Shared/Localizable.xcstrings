@@ -182,7 +182,7 @@
       "comment" : "Live Activity: the countdown before a burst started from the Apple Watch with a delay. The burst starts when it ends and takes photos until it is stopped. The placeholder is the time left, such as 0:07, counted down by the system."
     },
     "Camera access is off for nope. You can turn it on in the Settings app." : {
-      "comment" : "Siri's answer when camera access was declined. Keep \"nope.\" unchanged; Settings is the iOS app. Photivra Nope Camera is the app's full name; use it in full and don't shorten it.",
+      "comment" : "Siri's answer when camera access was declined. Settings is the iOS app. Photivra Nope Camera is the app's full name; use it in full and don't shorten it.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -526,7 +526,7 @@
       "comment" : "The name of nope.'s action that stops a running series of interval photos, in the Shortcuts app."
     },
     "Stop Series" : {
-      "comment" : "The name of the action behind the Stop button on nope.'s Live Activity: stops interval shooting, the night sky helper's frames or a focus bracket. Keep \"nope.\" unchanged if it appears."
+      "comment" : "The name of the action behind the Stop button on nope.'s Live Activity: stops interval shooting, the night sky helper's frames or a focus bracket."
     },
     "Stopped: %lld of %lld photos taken" : {
       "comment" : "Live Activity: interval shooting was stopped early. Both numbers are counts of photos."
