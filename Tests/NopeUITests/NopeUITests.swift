@@ -82,6 +82,14 @@ struct AboutScreenTests {
         let shown = LegalTextView(resources: LegalTextView.noticeResources, title: Text(verbatim: "Notices")).paragraphs
         #expect(shown.first == LegalTextView.paragraphs(of: LegalTextView.text(named: "NOTICE")).first)
         #expect(shown.count > LegalTextView.paragraphs(of: c2paLicenses).count)
+        // The Rust standard library's crates stay a list of lines on screen, one crate each.
+        let stdList = try #require(LegalTextView.paragraphs(of: c2paLicenses).first { $0.hasPrefix("addr2line: ") })
+        let stdRows = stdList.components(separatedBy: "\n")
+        #expect(stdRows.count > 1)
+        #expect(stdRows.contains("cfg-if: MIT OR Apache-2.0 (toolchain's notice)"))
+        for row in stdRows {
+            #expect(row.count < LegalTextView.wrappedLineLength && row.contains(": "), "\(row)")
+        }
     }
 
     @Test func sourceLinkIsHTTPS() {

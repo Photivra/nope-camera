@@ -111,12 +111,12 @@ if c2pa and crates:
         if name == "Crate":
             continue
         wanted = f"Rust {version}" if name.startswith("Rust standard library") else f"{name} {version}"
-        if not re.search(r"(?m)^" + re.escape(wanted) + r"\b", c2pa):
+        if not re.search(r"(?m)^" + re.escape(wanted) + (" " if name.startswith("Rust standard library") else ":"), c2pa):
             failures.append(f"C2PA-LIBRARY-LICENSES.txt has no entry for {wanted} (c2pa-lib/CRATES.md)")
 if swift and resolved:
     for pin in json.loads(resolved).get("pins", []):
         wanted = f"{pin['identity']} {pin['state'].get('version')}"
-        if not re.search(r"(?m)^" + re.escape(wanted) + r"\b", swift):
+        if not re.search(r"(?m)^" + re.escape(wanted) + " ", swift):
             failures.append(f"THIRD-PARTY-NOTICES.txt has no entry for {wanted} (Package.resolved)")
 for failure in failures:
     print(failure)

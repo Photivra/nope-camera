@@ -15,10 +15,10 @@ adler2 2.0.1: 0BSD OR MIT OR Apache-2.0. Texts [3], [4], [5].
 aes 0.9.4: MIT OR Apache-2.0. Texts [1], [6].
 aho-corasick 1.1.5: Unlicense OR MIT. Texts [7], [8], [9].
 alloc-no-stdlib 2.0.4: BSD-3-Clause. Texts [10].
-alloc-stdlib 0.2.4: BSD-3-Clause. The package holds no license file. Authors, from its Cargo.toml: Daniel Reiter Horn <danielrh@dropbox.com>.
+alloc-stdlib 0.2.4: BSD-3-Clause. The package holds no license file. It comes from the same repository as alloc-no-stdlib (https://github.com/dropbox/rust-alloc-no-stdlib), whose BSD-3-Clause license is text [10]. Authors, from its Cargo.toml: Daniel Reiter Horn <danielrh@dropbox.com>.
 asn1-rs 0.7.2: MIT OR Apache-2.0. Texts [1], [11].
 asn1-rs-derive 0.6.0: MIT OR Apache-2.0. Texts [1], [11].
-asn1-rs-impl 0.2.0: MIT/Apache-2.0. The package holds no license file. Authors, from its Cargo.toml: Pierre Chifflier <chifflier@wzdftpd.net>.
+asn1-rs-impl 0.2.0: MIT/Apache-2.0. The package holds no license file. Of the licenses it names, the Apache License 2.0 is text [1]. Authors, from its Cargo.toml: Pierre Chifflier <chifflier@wzdftpd.net>.
 async-generic 1.1.2: MIT OR Apache-2.0. Texts [12], [13].
 async-trait 0.1.92: MIT OR Apache-2.0. Texts [14], [5].
 atree 0.5.4: MIT. Texts [15].
@@ -34,7 +34,7 @@ block-padding 0.4.2: MIT OR Apache-2.0. Texts [1], [23].
 brotli 7.0.0: BSD-3-Clause AND MIT. Texts [10], [24].
 brotli-decompressor 4.0.3: BSD-3-Clause/MIT. Texts [10].
 brotli-decompressor 5.0.3: BSD-3-Clause/MIT. Texts [10].
-btree-range-map 0.7.2: MIT/Apache-2.0. The package holds no license file. Authors, from its Cargo.toml: Timothée Haudebourg <author@haudebourg.net>.
+btree-range-map 0.7.2: MIT/Apache-2.0. The package holds no license file. Of the licenses it names, the Apache License 2.0 is text [1]. Authors, from its Cargo.toml: Timothée Haudebourg <author@haudebourg.net>.
 btree-slab 0.6.1: MIT/Apache-2.0. Texts [1], [5].
 byteorder 1.5.0: Unlicense OR MIT. Texts [7], [8], [9].
 byteordered 0.6.0: MIT OR Apache-2.0. Texts [1], [25].
@@ -79,7 +79,7 @@ darling 0.24.1: MIT. Texts [54].
 darling_core 0.24.1: MIT. Texts [54].
 darling_macro 0.24.1: MIT. Texts [54].
 data-encoding 2.11.1: MIT. Texts [55].
-delegate 0.8.0: MIT OR Apache-2.0. The package holds no license file. Authors, from its Cargo.toml: Godfrey Chan <godfreykfc@gmail.com>; Jakub Beránek <berykubik@gmail.com>.
+delegate 0.8.0: MIT OR Apache-2.0. The package holds no license file. Of the licenses it names, the Apache License 2.0 is text [1]. Authors, from its Cargo.toml: Godfrey Chan <godfreykfc@gmail.com>; Jakub Beránek <berykubik@gmail.com>.
 der 0.7.10: Apache-2.0 OR MIT. Texts [1], [56].
 der 0.8.3: Apache-2.0 OR MIT. Texts [1], [37].
 der-parser 10.0.0: MIT OR Apache-2.0. Texts [1], [11].
@@ -136,10 +136,10 @@ indexmap 2.14.2: Apache-2.0 OR MIT. Texts [1], [100].
 indoc 2.0.8: MIT OR Apache-2.0. Texts [14], [5].
 inout 0.2.6: MIT OR Apache-2.0. Texts [1], [101].
 iref 3.2.2: MIT/Apache-2.0. Texts [1], [5].
-iref-core 3.2.2: MIT/Apache-2.0. The package holds no license file. Authors, from its Cargo.toml: Timothée Haudebourg <author@haudebourg.net>.
+iref-core 3.2.2: MIT/Apache-2.0. The package holds no license file. Of the licenses it names, the Apache License 2.0 is text [1]. Authors, from its Cargo.toml: Timothée Haudebourg <author@haudebourg.net>.
 itertools 0.13.0: MIT OR Apache-2.0. Texts [1], [66].
 itoa 1.0.19: MIT OR Apache-2.0. Texts [14], [5].
-jfifdump 0.6.0: MIT OR Apache-2.0. The package holds no license file. Authors, from its Cargo.toml: Volker Ströbel <volkerstroebel@mysurdity.de>.
+jfifdump 0.6.0: MIT OR Apache-2.0. The package holds no license file. Of the licenses it names, the Apache License 2.0 is text [1]. Authors, from its Cargo.toml: Volker Ströbel <volkerstroebel@mysurdity.de>.
 lazy_static 1.5.1: MIT OR Apache-2.0. Texts [1], [5].
 libc 0.2.191: MIT OR Apache-2.0. Texts [14], [102].
 libm 0.2.16: MIT. Texts [103].
@@ -197,14 +197,14 @@ rand_core 0.10.1: MIT OR Apache-2.0. Texts [136], [137], [138].
 rand_core 0.6.4: MIT OR Apache-2.0. Texts [133], [137], [135].
 rand_core 0.9.5: MIT OR Apache-2.0. Texts [133], [137], [135].
 range-set 0.1.1: Apache-2.0. Texts [139].
-range-traits 0.3.2: MIT/Apache-2.0. The package holds no license file. Authors, from its Cargo.toml: Timothée Haudebourg <author@haudebourg.net>.
+range-traits 0.3.2: MIT/Apache-2.0. The package holds no license file. Of the licenses it names, the Apache License 2.0 is text [1]. Authors, from its Cargo.toml: Timothée Haudebourg <author@haudebourg.net>.
 rangemap 1.8.0: MIT/Apache-2.0. Texts [140], [141].
 rasn 0.28.15: MIT OR Apache-2.0. Texts [142], [143].
-rasn-cms 0.28.15: MIT OR Apache-2.0. The package holds no license file. Authors, from its Cargo.toml: not stated.
+rasn-cms 0.28.15: MIT OR Apache-2.0. The package holds no license file. Of the licenses it names, the Apache License 2.0 is text [1]. Authors, from its Cargo.toml: not stated.
 rasn-derive 0.28.15: MIT OR Apache-2.0. Texts [142], [143].
 rasn-derive-impl 0.28.15: MIT OR Apache-2.0. Texts [142], [143].
-rasn-ocsp 0.28.15: MIT OR Apache-2.0. The package holds no license file. Authors, from its Cargo.toml: not stated.
-rasn-pkix 0.28.15: MIT OR Apache-2.0. The package holds no license file. Authors, from its Cargo.toml: not stated.
+rasn-ocsp 0.28.15: MIT OR Apache-2.0. The package holds no license file. Of the licenses it names, the Apache License 2.0 is text [1]. Authors, from its Cargo.toml: not stated.
+rasn-pkix 0.28.15: MIT OR Apache-2.0. The package holds no license file. Of the licenses it names, the Apache License 2.0 is text [1]. Authors, from its Cargo.toml: not stated.
 rayon 1.12.0: MIT OR Apache-2.0. Texts [1], [144].
 rayon-core 1.13.0: MIT OR Apache-2.0. Texts [1], [144].
 regex 1.13.1: MIT OR Apache-2.0. Texts [1], [20].
@@ -242,7 +242,7 @@ spki 0.7.3: Apache-2.0 OR MIT. Texts [1], [121].
 spki 0.8.1: Apache-2.0 OR MIT. Texts [1], [48].
 stable_deref_trait 1.2.1: MIT OR Apache-2.0. Texts [1], [159].
 static-iref 3.0.0: MIT/Apache-2.0. Texts [1], [5].
-static-regular-grammar 2.0.2: MIT/Apache-2.0. The package holds no license file. Authors, from its Cargo.toml: Timothée Haudebourg <author@haudebourg.net>.
+static-regular-grammar 2.0.2: MIT/Apache-2.0. The package holds no license file. Of the licenses it names, the Apache License 2.0 is text [1]. Authors, from its Cargo.toml: Timothée Haudebourg <author@haudebourg.net>.
 stringprep 0.1.5: MIT/Apache-2.0. Texts [45], [160].
 strsim 0.11.1: MIT. Texts [161].
 subtle 2.6.1: BSD-3-Clause. Texts [162].
@@ -314,22 +314,26 @@ option." Its Unicode tables (library/core/src/unicode) are under Unicode-3.0, Co
 Apache-2.0 WITH LLVM-exception, and earlier under the NCSA and MIT licenses.
 Texts [1], [188], [189], [190], [191].
 
-The crates it is built with, beside std, core and alloc:
+The crates it is built with, beside std, core and alloc, and the license the toolchain's notice
+gives each. Where the notice does not list a crate, it gives no separate terms for it, only its
+general statement quoted above.
 
-addr2line: no entry of its own in the toolchain's notice; the notice's terms above apply.
-adler2: no entry of its own in the toolchain's notice; the notice's terms above apply.
-cfg-if: MIT OR Apache-2.0, as the toolchain's notice gives it.
-compiler_builtins: no entry of its own in the toolchain's notice; the notice's terms above apply.
-gimli: MIT OR Apache-2.0, as the toolchain's notice gives it.
-hashbrown: MIT OR Apache-2.0, as the toolchain's notice gives it.
-libc: MIT OR Apache-2.0, as the toolchain's notice gives it.
-memchr: Unlicense OR MIT, as the toolchain's notice gives it.
-miniz_oxide: no entry of its own in the toolchain's notice; the notice's terms above apply.
-object: no entry of its own in the toolchain's notice; the notice's terms above apply.
-panic_unwind: no entry of its own in the toolchain's notice; the notice's terms above apply.
-rustc-demangle: MIT/Apache-2.0, as the toolchain's notice gives it.
-std_detect: no entry of its own in the toolchain's notice; the notice's terms above apply.
-unwind: no entry of its own in the toolchain's notice; the notice's terms above apply.
+addr2line: not in the toolchain's notice
+adler2: not in the toolchain's notice
+cfg-if: MIT OR Apache-2.0 (toolchain's notice)
+compiler_builtins: not in the toolchain's notice
+gimli: MIT OR Apache-2.0 (toolchain's notice)
+hashbrown: MIT OR Apache-2.0 (toolchain's notice)
+libc: MIT OR Apache-2.0 (toolchain's notice)
+memchr: Unlicense OR MIT (toolchain's notice)
+miniz_oxide: not in the toolchain's notice
+object: not in the toolchain's notice
+panic_unwind: not in the toolchain's notice
+rustc-demangle: MIT/Apache-2.0 (toolchain's notice)
+rustc-std-workspace-alloc: not in the toolchain's notice
+rustc-std-workspace-core: not in the toolchain's notice
+std_detect: not in the toolchain's notice
+unwind: not in the toolchain's notice
 
 License texts
 -------------

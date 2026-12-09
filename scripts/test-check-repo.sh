@@ -88,6 +88,8 @@ d=$(new_tree crate-missing 2026-12-20 2026); printf '| zip | 9.5.1 | MIT | z |\n
 expect fail "a crate in CRATES.md without its license entry" "$d" "C2PA-LIBRARY-LICENSES.txt has no entry for zip 9.5.1"
 d=$(new_tree std-missing 2026-12-20 2026); sed -i.bak 's/^Rust 1.99.1 /Rust 1.98.0 /' "$d/Sources/NopeUI/Resources/C2PA-LIBRARY-LICENSES.txt"
 expect fail "the Rust standard library at another version" "$d" "has no entry for Rust 1.99.1"
+d=$(new_tree crate-prefix 2026-12-20 2026); sed -i.bak 's/| abnf | 0.13.0 |/| abnf | 0.13 |/' "$d/c2pa-lib/CRATES.md"
+expect fail "a crate whose version is only a prefix of the entry's" "$d" "C2PA-LIBRARY-LICENSES.txt has no entry for abnf 0.13"
 d=$(new_tree pin-version 2026-12-20 2026); sed -i.bak 's/"4.5.2"/"4.6.0"/' "$d/Package.resolved"
 expect fail "a Swift package pinned at a version the notices don't name" "$d" "THIRD-PARTY-NOTICES.txt has no entry for swift-crypto 4.6.0"
 d=$(new_tree notices-gone 2026-12-20 2026); rm "$d/Sources/NopeUI/Resources/THIRD-PARTY-NOTICES.txt"
