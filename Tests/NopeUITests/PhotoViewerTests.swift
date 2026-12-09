@@ -1,10 +1,10 @@
 import CoreGraphics
 import Foundation
-import NopeCore
 import SwiftUI
 import Testing
 import UIKit
 
+@testable import NopeCore
 @testable import NopeUI
 
 /// The Last Photo viewer's rules (docs/design/BUILD-SPEC.md, 3.14): the status, the caption and
@@ -388,5 +388,100 @@ struct PhotoViewerTests {
             CameraLayout.viewerClosePlacement(
                 lastPhoto: CGRect(x: -0.4, y: 780, width: 52, height: 52), in: container, layout: .stacked, isRightToLeft: false)
                 == .stacked(leadingInset: 0, rowHeight: 2 * (840 - 806)))
+    }
+
+    // MARK: - Voice Control names and the held-files note
+
+    @Test func theFactsAnswerToTheVisibleDetailsWord() {
+        // AGENTS.md: a Voice Control name matches the visible label. The block shows "Details"
+        // (string 430) and is named Photo Details; it answers to both, the visible word first.
+        #expect(PhotoViewerText.factsInputLabels == ["Details", "Photo Details"])
+        #expect(PhotoViewerText.detailsWord == "Details")
+    }
+
+    @Test func theNoteGoesOnThePhotoOnlyWhileThePreviewIsKept() {
+        let kept = Self.photo(1)
+        let released = Self.photo(2, preview: nil, released: true)
+        #expect(PhotoViewerFacts.shareNotePlace(of: kept, canShare: true, holdsFiles: false, showsFailure: false) == .photoEdge)
+        #expect(PhotoViewerFacts.shareNotePlace(of: released, canShare: true, holdsFiles: false, showsFailure: false) == .fallback)
+        // The files held, the Lock Screen camera, and Photo Not Saved show no note.
+        #expect(PhotoViewerFacts.shareNotePlace(of: kept, canShare: true, holdsFiles: true, showsFailure: false) == nil)
+        #expect(PhotoViewerFacts.shareNotePlace(of: kept, canShare: false, holdsFiles: false, showsFailure: false) == nil)
+        #expect(PhotoViewerFacts.shareNotePlace(of: kept, canShare: true, holdsFiles: false, showsFailure: true) == nil)
+        #expect(PhotoViewerFacts.shareNotePlace(of: nil, canShare: true, holdsFiles: false, showsFailure: false) == nil)
+    }
+
+    /// iPhone upright, iPhone sideways, and iPad in landscape.
+    nonisolated static let noteWindows = [CGSize(width: 402, height: 874), CGSize(width: 874, height: 402), CGSize(width: 1180, height: 820)]
+
+    @Test(arguments: noteWindows)
+    func aPhotoWhoseFilesWentButWhosePreviewIsKeptShowsTheNoteOnThePhoto(window size: CGSize) async throws {
+        // Design 6.3: the session holds files up to `SessionPhotos.maximumHeldFileBytes` while it
+        // keeps 20 previews, so a RAW photo's files go while its preview stays. String 106 is then
+        // a note on the photo's lower edge, at most 480 points wide, and not the fallback's line.
+        let saver = PhotoSaver(
+            developer: GatedCopier(), signer: nil, reader: EmptyReader(), library: NoLibrary(), appVersion: "1.1.0",
+            shareStaging: NoStaging())
+        let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized), saver: saver)
+        let large = SessionPhotos.maximumHeldFileBytes / 2 + 1
+        model.keepInSession((Self.saved(), Self.preview), lens: Self.wide, takenAt: Date(timeIntervalSince1970: 0))
+        let older = try #require(model.sessionPhotos.photos.last?.id)
+        model.keepInSession((Self.saved(), Self.preview), lens: Self.wide, takenAt: Date(timeIntervalSince1970: 1))
+        model.holdSavedFiles([PhotoFile(format: .raw, data: Data(count: large))])
+        let newest = try #require(model.sessionPhotos.photos.last?.id)
+        #expect(model.canShare(newest))
+        // Holding the older photo's files again goes past the limit: the newest photo's go.
+        model.sessionPhotos.hold([PhotoFile(format: .raw, data: Data(count: large))], of: older)
+        #expect(!model.canShare(newest))
+        #expect(model.sessionPhotos.photo(id: newest)?.preview != nil)
+
+        let (probe, window) = await Self.hostViewer(model, in: size)
+        defer { window.isHidden = true }
+
+        let photo = try #require(probe.frames["photo"], "\(size): no photo")
+        let note = try #require(probe.frames["note.photoEdge"], "\(size): no note on the photo")
+        #expect(probe.frames["note.fallback"] == nil, "\(size): the fallback's note shows")
+        #expect(note.width > 0 && note.width <= NopeSize.noticeLineMaxWidth + 0.5, "\(size): \(note)")
+        #expect(photo.insetBy(dx: -0.5, dy: -0.5).contains(note), "\(size): \(note) outside \(photo)")
+        // On the lower edge, not the fallback's centered group.
+        #expect(note.midY > photo.midY, "\(size): \(note) in \(photo)")
+    }
+
+    @Test func aPhotoWithoutAPreviewShowsTheNoteInTheFallbackInstead() async throws {
+        // The contrast case: backgrounding releases the preview and the files, and the note is the
+        // fallback's line, not a note on the photo's edge.
+        let saver = PhotoSaver(
+            developer: GatedCopier(), signer: nil, reader: EmptyReader(), library: NoLibrary(), appVersion: "1.1.0",
+            shareStaging: NoStaging())
+        let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized), saver: saver)
+        model.keepInSession((Self.saved(), Self.preview), lens: Self.wide, takenAt: Date(timeIntervalSince1970: 0))
+        model.holdSavedFiles([PhotoFile(format: .raw, data: Data([1]))])
+        model.sessionPhotos.releasePreviews()
+        let (probe, window) = await Self.hostViewer(model, in: CGSize(width: 402, height: 874))
+        defer { window.isHidden = true }
+        #expect(probe.frames["note.fallback"] != nil)
+        #expect(probe.frames["note.photoEdge"] == nil)
+    }
+
+    /// Hosts the viewer in a window of a size with a frame probe, and lays it out.
+    ///
+    /// - Parameters:
+    ///   - model: The camera model whose session the viewer shows.
+    ///   - size: The window's size, in points.
+    /// - Returns: The probe and the window, key and visible.
+    static func hostViewer(_ model: CameraModel, in size: CGSize) async -> (ViewerFrameProbe, UIWindow) {
+        let probe = ViewerFrameProbe()
+        let screen = PhotoViewerScreen(model: model, openPhoto: {}, close: {})
+            .environment(\.viewerFrameProbe, probe)
+        let window = (NightModeViewfinderTests.FramedWindowMaker() as any NightModeViewfinderTests.FramedWindowMaking)
+            .makeWindow(frame: CGRect(origin: .zero, size: size))
+        window.rootViewController = UIHostingController(rootView: screen)
+        window.makeKeyAndVisible()
+        for _ in 0..<10 {
+            window.rootViewController?.view.setNeedsLayout()
+            window.layoutIfNeeded()
+            try? await Task.sleep(for: .milliseconds(25))
+        }
+        return (probe, window)
     }
 }

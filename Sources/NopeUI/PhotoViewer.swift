@@ -244,6 +244,31 @@ enum PhotoViewerFacts {
         return newestID > (lastSeenNewestID ?? 0)
     }
 
+    /// Where string 106, "This photo is no longer held for sharing", goes
+    /// (docs/design/release-1.1-final.md, 6.3).
+    enum ShareNotePlace: Equatable {
+        /// A note on the photo's lower edge: the files went, the preview is kept.
+        case photoEdge
+        /// A line of the fallback's centered group: the preview went too ("Preview Not Kept").
+        case fallback
+    }
+
+    /// Where string 106 goes for the photo shown, or `nil` when it doesn't show: Share… is
+    /// offered and the app holds the photo's files, the app can't share, or the photo isn't
+    /// saved (Photo Not Saved, where Share… isn't offered).
+    ///
+    /// - Parameters:
+    ///   - photo: The photo shown, or `nil`.
+    ///   - canShare: Whether the app shares at all (not the Lock Screen camera).
+    ///   - holdsFiles: Whether the app still holds the shown photo's files.
+    ///   - showsFailure: Whether Photo Not Saved shows.
+    /// - Returns: The note's place, or `nil`.
+    static func shareNotePlace(of photo: SessionPhoto?, canShare: Bool, holdsFiles: Bool, showsFailure: Bool) -> ShareNotePlace? {
+        guard canShare, !holdsFiles, !showsFailure else { return nil }
+        guard let photo else { return nil }
+        return photo.preview == nil ? .fallback : .photoEdge
+    }
+
     /// The photo shown: the one chosen while the session still holds it, otherwise the newest.
     ///
     /// A long series can push the chosen photo past the session's limit of
@@ -573,10 +598,20 @@ enum PhotoViewerText {
 
     /// "Details", the word that ends the facts block, before the forward mark (string 430).
     static var details: Text {
-        Text(
-            String(
-                localized: "Viewer facts: Details", defaultValue: "Details", bundle: .module,
-                comment: "Short word at the end of the facts line in the Last Photo viewer (the formats, the signing status, the lens and the time); with the forward mark it opens Photo Details (design string 430)."))
+        Text(verbatim: detailsWord)
+    }
+
+    /// The words of ``details``.
+    static var detailsWord: String {
+        String(
+            localized: "Viewer facts: Details", defaultValue: "Details", bundle: .module,
+            comment: "Short word at the end of the facts line in the Last Photo viewer (the formats, the signing status, the lens and the time); with the forward mark it opens Photo Details (design string 430).")
+    }
+
+    /// The names Voice Control answers to on the facts block: the visible "Details" (string 430)
+    /// first, as AGENTS.md asks, then its accessibility label, "Photo Details".
+    static var factsInputLabels: [String] {
+        [detailsWord, String(localized: "Photo Details", bundle: .module, comment: "Button and VoiceOver action on the last-photo thumbnail: shows the facts read back from the photo the app just saved.")]
     }
 
     /// "Shows what's in this photo.", the facts block's VoiceOver hint (string 431).
@@ -1255,17 +1290,17 @@ struct PhotoViewerScreen: View {
         .simultaneousGesture(DragGesture(minimumDistance: 0).onEnded { _ in isDragTurnedOff = false }, isEnabled: isDragTurnedOff)
     }
 
-    /// Whether Share… is offered and dimmed because the app no longer holds the photo's file
-    /// (string 106), outside the Photo Not Saved state, where Share… isn't offered.
-    private var showsShareUnavailable: Bool {
-        !showsFailure && (share.map { !$0.isAvailable } ?? false)
+    /// Where string 106 goes for the photo shown, when Share… is offered and dimmed because the
+    /// app no longer holds the photo's files, outside the Photo Not Saved state, where Share…
+    /// isn't offered (``PhotoViewerFacts/shareNotePlace(of:canShare:holdsFiles:showsFailure:)``).
+    private var shareNotePlace: PhotoViewerFacts.ShareNotePlace? {
+        PhotoViewerFacts.shareNotePlace(
+            of: shown, canShare: model.canShare, holdsFiles: shown.map { model.canShare($0.id) } ?? false, showsFailure: showsFailure)
     }
 
     /// Whether string 106 is a line of the fallback's centered group: the photo shown has no
     /// preview (docs/design/release-1.1-final.md, 6.3, "Preview Not Kept").
-    private var showsFallbackNote: Bool {
-        showsShareUnavailable && shown != nil && shown?.preview == nil
-    }
+    private var showsFallbackNote: Bool { shareNotePlace == .fallback }
 
     /// String 106 as a note line on the backing (notices, form 6), at most 480 points wide,
     /// one element with the words as its label.
@@ -1308,6 +1343,7 @@ struct PhotoViewerScreen: View {
             .accessibilityFocused($isPhotoFocused)
             .accessibilitySortPriority(8)
             .accessibilityIdentifier("ViewerPhoto")
+            .reportsViewerFrame("photo")
             // The fallback reserves the note's height under its sentence; the note is drawn here,
             // outside the photo's element, so VoiceOver and Voice Control reach it.
             .overlayPreferenceValue(FallbackNoteAnchor.self) { anchor in
@@ -1319,6 +1355,7 @@ struct PhotoViewerScreen: View {
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fallbackNoteHeight = $0 }
                             .offset(x: rect.minX, y: rect.minY)
                             .controlsVisibility(showsControls)
+                            .reportsViewerFrame("note.fallback")
                     }
                 }
             }
@@ -1352,9 +1389,10 @@ struct PhotoViewerScreen: View {
                         NoticeHint(systemImage: "info.circle", sentence: PhotoViewerText.previewHint, announces: false)
                             .accessibilityHidden(true)
                     }
-                    if showsShareUnavailable, shown?.preview != nil {
+                    if shareNotePlace == .photoEdge {
                         shareUnavailableNote
                             .controlsVisibility(showsControls)
+                            .reportsViewerFrame("note.photoEdge")
                     }
                     if showsNewPhoto {
                         Button {
@@ -2056,6 +2094,8 @@ struct ViewerFacts: View {
         Button(action: showDetails) { label }
             .buttonStyle(ViewerFactsButtonStyle(isFilled: arrangement == .scrolling))
             .accessibilityLabel(PhotoViewerText.photoDetails)
+            // Voice Control answers to the visible word first (string 430), then the full name.
+            .accessibilityInputLabels(PhotoViewerText.factsInputLabels.map { Text(verbatim: $0) })
             .accessibilityValue(Text(verbatim: PhotoViewerFacts.factsValue(of: photo)))
             .accessibilityHint(PhotoViewerText.factsHint)
             .accessibilityIdentifier("viewer.facts")
@@ -2093,6 +2133,7 @@ struct ViewerFacts: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             detailsMark
+                .layoutPriority(1)
         }
         .padding(.horizontal, NopeSpace.m)
         .padding(.vertical, NopeSpace.xxs)
@@ -2156,14 +2197,18 @@ struct ViewerFacts: View {
     }
 
     /// "Details" and the forward mark, at the end of the block (string 430).
+    ///
+    /// The word wraps inside the width offered (a long translation, or double-length text in
+    /// the 88-point column), and the mark stays beside its last line.
     private var detailsMark: some View {
-        HStack(spacing: NopeSpace.xxs) {
+        HStack(alignment: .lastTextBaseline, spacing: NopeSpace.xxs) {
             PhotoViewerText.details
+                .fixedSize(horizontal: false, vertical: true)
             Image(systemName: "chevron.forward")
+                .fixedSize()
         }
         .font(NopeFont.pill)
         .foregroundStyle(CameraColor(NopeColor.labelSecondary))
-        .fixedSize()
     }
 
     /// "RAW + HEIF", or the warning mark and "Processed · HEIF".
@@ -2556,21 +2601,32 @@ struct ViewerActions: View {
     /// is known, otherwise the group centered. Nothing is placed above the group.
     @ViewBuilder private var column: some View {
         if case .column(let width, let closeTop) = closePlacement {
-            ZStack(alignment: .top) {
-                // Above Close, ending a gap above it; compact in a short column (iPhone sideways),
-                // and scrolling if even that doesn't fit.
-                ViewThatFits(in: .vertical) {
+            // The group above Close, ending a gap above it; compact in a short column (iPhone
+            // sideways), and scrolling if even that doesn't fit (a long translation). The block
+            // ends at Close's lower edge, so Close keeps Last Photo's frame. Close is the last
+            // part of each arrangement, inside the scroll view too, so it is read last; the scroll
+            // view starts at its end, with Share…, Open in Photos and Close in view, and the facts
+            // scroll down into view.
+            ViewThatFits(in: .vertical) {
+                VStack(spacing: Self.columnSpacing) {
                     columnGroup(isCompact: false)
-                        .padding(.bottom, Self.columnSpacing - Self.compactColumnSpacing)
-                    columnGroup(isCompact: true)
-                    ScrollView { columnGroup(isCompact: true) }
-                        .scrollBounceBehavior(.basedOnSize)
-                        .scrollIndicators(.hidden)
+                    closeButton
                 }
-                .frame(height: max(closeTop - Self.compactColumnSpacing, 0), alignment: .bottom)
-                closeButton
-                    .padding(.top, closeTop)
+                VStack(spacing: Self.compactColumnSpacing) {
+                    columnGroup(isCompact: true)
+                    closeButton
+                }
+                ScrollView {
+                    VStack(spacing: Self.compactColumnSpacing) {
+                        columnGroup(isCompact: true)
+                        closeButton
+                    }
+                }
+                .defaultScrollAnchor(.bottom)
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollIndicators(.hidden)
             }
+            .frame(height: closeTop + NopeSize.thumbnail, alignment: .bottom)
             .frame(width: width)
             .frame(maxHeight: .infinity, alignment: .top)
         } else {
@@ -2694,4 +2750,51 @@ extension EnvironmentValues {
     /// The drags the UI tests simulate in the Last Photo viewer, or `nil` (the default, and
     /// always in release builds).
     @Entry public var viewerDragSimulation: ViewerDragSimulation?
+
+    /// Where the unit tests record the frames of the viewer's parts, or `nil` (the default, and
+    /// always in the app).
+    @Entry var viewerFrameProbe: ViewerFrameProbe?
+}
+
+/// The frames of some of the viewer's parts, in the window's coordinates, for the unit tests,
+/// which can't read the accessibility tree of a hosted view (`PhotoViewerTests`).
+@MainActor
+final class ViewerFrameProbe {
+    /// The last frame of each part shown, by name: `photo`, `note.photoEdge`, `note.fallback`.
+    private(set) var frames: [String: CGRect] = [:]
+
+    /// Records a part's frame.
+    ///
+    /// - Parameters:
+    ///   - name: The part's name.
+    ///   - frame: Its frame.
+    func record(_ name: String, _ frame: CGRect) {
+        frames[name] = frame
+    }
+}
+
+/// Reports a view's frame to ``EnvironmentValues/viewerFrameProbe`` when a test sets one.
+private struct ViewerFrameReport: ViewModifier {
+    /// The part's name.
+    let name: String
+
+    /// The probe, or `nil`.
+    @Environment(\.viewerFrameProbe) private var probe
+
+    func body(content: Content) -> some View {
+        if let probe {
+            content.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { probe.record(name, $0) }
+        } else {
+            content
+        }
+    }
+}
+
+extension View {
+    /// Reports the view's frame to ``EnvironmentValues/viewerFrameProbe`` when a test sets one.
+    ///
+    /// - Parameter name: The part's name.
+    fileprivate func reportsViewerFrame(_ name: String) -> some View {
+        modifier(ViewerFrameReport(name: name))
+    }
 }

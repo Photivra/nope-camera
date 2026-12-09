@@ -22,15 +22,15 @@ since the app opened.
 5. Tap the facts ending in **{ui:Details}** to see
    [what's in this photo](topic:whats-in-this-photo), **{ui:Share…}** to
    [share it](topic:share-a-copy), or **{ui:Open in Photos}** to open the Photos app.
-6. Tap **{ui:Close}**, where Last Photo was, or swipe down to return to the camera. The
-   swipe is off while the photo is zoomed in and at the largest text sizes.
+6. Tap **{ui:Close}**, which is where Last Photo was at most text sizes, or swipe down to
+   return to the camera. The swipe is off while zoomed in and at the largest text sizes.
 
 ## Good to know {#notes}
 
 - {ui:A screen-size preview, not the full photo.} The full photo is in Photos.
 - The viewer keeps the last {fact:lastPhoto.sessionLimit} of this session. Only the newest
   {fact:lastPhoto.previews} keep a preview; older ones show a note instead.
-- If a new photo arrives while you look at an older one, tap **{ui:New Photo}** to go to it.
+- If a new photo arrives while you look at an older one, tap **{ui:New Photo}**.
 - If **{ui:Share…}** is dimmed, a note says why.
 - If Photos doesn't open, the viewer says {ui:Photos couldn't be opened.} until Photos opens,
   you take a photo or the viewer closes. After **{ui:Open Photos}**, the camera says it, with

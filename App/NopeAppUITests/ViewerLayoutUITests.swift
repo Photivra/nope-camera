@@ -1,5 +1,19 @@
 import XCTest
 
+/// The names the viewer's layout tests find buttons by.
+@MainActor
+private enum ViewerLayoutNames {
+    /// A button by its English name, or that name twice in the double-length pseudo-language.
+    static func button(_ app: XCUIApplication, _ name: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label == %@ OR label == %@", name, name + " " + name)).firstMatch
+    }
+
+    /// Whether a label is an English name, once or twice.
+    static func isNamed(_ label: String, _ name: String) -> Bool {
+        label == name || label == name + " " + name
+    }
+}
+
 /// UI tests of the Last Photo viewer's one layout system (issues #222 and #217;
 /// docs/design/release-1.1-final.md, section 6): the photo area, the facts block and the actions in
 /// each arrangement, with a photo and in the released-preview state, on iPhone and iPad, upright
@@ -23,6 +37,11 @@ extension NopeAppUITests {
     /// "Column").
     private static let columnSpacing: CGFloat = 20
 
+    /// Apple's double-length pseudo-language: every localized string is shown twice ("Close
+    /// Close"), which stands in for a long translation (design 6.2: the actions and the facts at
+    /// the largest row size and with double-length text).
+    private static let doubleLength = ["-NSDoubleLocalizedStrings", "YES"]
+
     /// The viewer's parts, found by the names and identifiers VoiceOver and Voice Control use.
     @MainActor
     private struct ViewerParts {
@@ -36,20 +55,23 @@ extension NopeAppUITests {
             photo = app.descendants(matching: .any)["ViewerPhoto"]
             facts = app.buttons["viewer.facts"]
             share = app.buttons["viewer.share"]
-            openInPhotos = app.buttons["Open in Photos"]
-            close = app.buttons["Close"]
+            openInPhotos = ViewerLayoutNames.button(app, "Open in Photos")
+            close = ViewerLayoutNames.button(app, "Close")
         }
     }
 
     /// Takes a photo with the shutter and waits until Last Photo says it was saved.
     @MainActor
     private func layoutTakePhoto(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        let shutter = app.buttons["Take Photo"]
+        let shutter = ViewerLayoutNames.button(app, "Take Photo")
         XCTAssertTrue(shutter.appears(timeout: 15), file: file, line: line)
         XCTAssertTrue(waitUntil(timeout: .seconds(10)) { shutter.isEnabled }, file: file, line: line)
         shutter.tap()
-        XCTAssertTrue(lastPhoto(app, says: "Saved", timeout: 15), file: file, line: line)
-        XCTAssertTrue(app.buttons["Last Photo"].appears(timeout: 10), file: file, line: line)
+        // By name once or twice, so the double-length pseudo-language finds it too.
+        let thumbnail = ViewerLayoutNames.button(app, "Last Photo")
+        let saved = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value CONTAINS %@", "Saved"), object: thumbnail)
+        XCTAssertEqual(XCTWaiter().wait(for: [saved], timeout: 15), .completed, "Last Photo didn't say Saved", file: file, line: line)
+        XCTAssertTrue(thumbnail.appears(timeout: 10), file: file, line: line)
     }
 
     /// Opens the viewer from Last Photo, after any transition, and returns Last Photo's frame on
@@ -57,7 +79,7 @@ extension NopeAppUITests {
     @MainActor
     @discardableResult
     private func layoutOpenViewer(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> CGRect {
-        let thumbnail = app.buttons["Last Photo"]
+        let thumbnail = ViewerLayoutNames.button(app, "Last Photo")
         XCTAssertTrue(thumbnail.appears(timeout: 10), file: file, line: line)
         settle()
         let frame = thumbnail.frame
@@ -73,7 +95,7 @@ extension NopeAppUITests {
         let parts = ViewerParts(app)
         parts.close.tap()
         XCTAssertTrue(waitUntil(timeout: .seconds(10)) { !parts.photo.exists }, "the viewer didn't close", file: file, line: line)
-        XCTAssertTrue(app.buttons["Last Photo"].appears(timeout: 10), file: file, line: line)
+        XCTAssertTrue(ViewerLayoutNames.button(app, "Last Photo").appears(timeout: 10), file: file, line: line)
     }
 
     /// Sends the app to the background and back, which releases the previews and the held files
@@ -130,8 +152,8 @@ extension NopeAppUITests {
             { $0.identifier == "ViewerPhoto" },
             { $0.elementType == .button && $0.identifier == "viewer.facts" },
             { $0.elementType == .button && $0.identifier == "viewer.share" },
-            { $0.elementType == .button && $0.label == "Open in Photos" },
-            { $0.elementType == .button && $0.label == "Close" },
+            { $0.elementType == .button && ViewerLayoutNames.isNamed($0.label, "Open in Photos") },
+            { $0.elementType == .button && ViewerLayoutNames.isNamed($0.label, "Close") },
         ]
         return matches.map { match in order.lastIndex(where: match) }
     }
@@ -162,18 +184,24 @@ extension NopeAppUITests {
     /// full-width row at least 44 points high under it; the action bar under the facts with Close
     /// at Last Photo's frame and Share… and Open in Photos in one row of cells of one width, at
     /// least 96 points; the reading order; the audit. Then at extra extra extra large, the largest
-    /// size that keeps the row: still one row, Close in place, nothing clipped or covered.
+    /// size that keeps the row: still one row, Close in place, nothing clipped or covered. Both
+    /// again in the double-length pseudo-language, where "Details" and the action names wrap
+    /// inside the row and its cells.
     @MainActor
     func testViewerRowLayoutOnIPhone() throws {
         try XCTSkipIf(isPad, "iPhone only: the iPad uses the column in every orientation")
-        for (context, arguments) in [("default", [String]()), ("extra extra extra large", Self.largestRowTextSize)] {
+        let cases: [(String, [String])] = [
+            ("default", []), ("extra extra extra large", Self.largestRowTextSize), ("double length", Self.doubleLength),
+            ("double length, extra extra extra large", Self.doubleLength + Self.largestRowTextSize),
+        ]
+        for (context, arguments) in cases {
             let app = launch("noRAW", extraArguments: Self.signingOn + arguments)
             layoutTakePhoto(app)
             let lastPhoto = layoutOpenViewer(app)
             let parts = ViewerParts(app)
             let window = app.windows.firstMatch.frame
             XCTAssertTrue(parts.facts.exists, "\(context): no facts block")
-            XCTAssertEqual(parts.facts.label, "Photo Details", context)
+            XCTAssertTrue(ViewerLayoutNames.isNamed(parts.facts.label, "Photo Details"), "\(context): \(parts.facts.label)")
             // Nothing above the photo: the status row is gone (design 6.2, "Row").
             let topElements = app.staticTexts.allElementsBoundByIndex.filter { $0.frame.maxY <= parts.photo.frame.minY + 0.5 && $0.frame.minY > 60 }
             XCTAssertTrue(topElements.isEmpty, "\(context): text above the photo: \(topElements.map(\.label))")
@@ -202,13 +230,27 @@ extension NopeAppUITests {
     /// The column, on iPad in landscape and portrait (and on iPhone sideways): the facts, Share…
     /// and Open in Photos above Close as one group in the trailing column, 20 points apart,
     /// nothing above it; on iPad Close has Last Photo's frame; the reading order; the audit.
+    /// Again in the double-length pseudo-language, where "Details" and the action names wrap
+    /// inside the column.
     @MainActor
     func testViewerColumnLayout() throws {
-        let app = launch("noRAW", extraArguments: Self.signingOn)
+        for (language, arguments) in [("", [String]()), ("double length, ", Self.doubleLength)] {
+            try viewerColumnLayout(language, arguments)
+        }
+    }
+
+    /// ``testViewerColumnLayout()`` in one language.
+    ///
+    /// - Parameters:
+    ///   - language: The language's words for the failure messages, or empty.
+    ///   - arguments: The launch arguments that set the language.
+    @MainActor
+    private func viewerColumnLayout(_ language: String, _ arguments: [String]) throws {
+        let app = launch("noRAW", extraArguments: Self.signingOn + arguments)
         layoutTakePhoto(app)
         let orientations: [UIDeviceOrientation] = isPad ? [.landscapeLeft, .portrait] : [.landscapeLeft]
         for orientation in orientations {
-            let context = orientation.isLandscape ? "landscape" : "portrait"
+            let context = language + (orientation.isLandscape ? "landscape" : "portrait")
             if isPad { rotate(app, to: orientation) }
             let lastPhoto = layoutOpenViewer(app)
             if !isPad {
@@ -219,8 +261,10 @@ extension NopeAppUITests {
             let parts = ViewerParts(app)
             let photo = parts.photo.frame
             let group = [parts.facts, parts.share, parts.openInPhotos, parts.close]
+            let windowFrame = app.windows.firstMatch.frame
             for part in group {
                 XCTAssertGreaterThanOrEqual(part.frame.minX, photo.maxX - 0.5, "\(context): \(part) isn't in the trailing column")
+                XCTAssertLessThanOrEqual(part.frame.maxX, windowFrame.maxX + 0.5, "\(context): \(part) runs past the column")
             }
             // Top to bottom, 20 points apart (a point of slack for the frames' rounding). On an
             // iPhone sideways the column is short, and the group is compact: the facts and the
@@ -229,15 +273,21 @@ extension NopeAppUITests {
             let gaps = zip(frames, frames.dropFirst()).map { $1.minY - $0.maxY }
             let isFull = gaps.allSatisfy { abs($0 - Self.columnSpacing) <= 1 }
             let isCompact = !isPad && abs(gaps[0] - 8) <= 1 && abs(gaps[1] - 8) <= 1 && abs(gaps[2] - 12) <= 1
-            XCTAssertTrue(isFull || isCompact, "\(context): gaps \(gaps)")
+            // A long translation on an iPhone sideways: even the compact group is taller than the
+            // space above Close, so it scrolls, starting at its end. The actions show beside
+            // Close, at least 8 points above it; the facts' top is scrolled above the column.
+            let isScrolled = !isPad && !arguments.isEmpty && abs(gaps[0] - 8) <= 1 && abs(gaps[1] - 8) <= 1 && gaps[2] >= 7
+                && parts.facts.frame.minY < app.windows.firstMatch.frame.minY + 1
+            XCTAssertTrue(isFull || isCompact || isScrolled, "\(context): gaps \(gaps), facts \(parts.facts.frame)")
             if isPad { XCTAssertTrue(isFull, "\(context): the iPad column isn't 20 points apart: \(gaps)") }
             if isPad { assertSameFrame(parts.close.frame, lastPhoto, context) }
-            assertApart(app, group, context)
+            assertApart(app, isScrolled ? [parts.share, parts.openInPhotos, parts.close] : group, context)
             try assertReadingOrder(app, context)
             try audit(app)
             if !isPad { rotate(app, to: .portrait) }
             layoutCloseViewer(app)
         }
+        app.terminate()
     }
 
     // MARK: - The released preview (issue #217)
