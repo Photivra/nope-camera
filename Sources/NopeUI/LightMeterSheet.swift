@@ -2,7 +2,7 @@ import NopeCore
 import SwiftUI
 
 /// The Light Meter page (issue #184; `docs/design/release-1.1.md`, 36.3 and 36.5; figure
-/// `release-1.1/light-meter.html`), pushed inside Pro Tools from its Light Meter row. Q has no
+/// `release-1.1/light-meter.html`), pushed inside Manual Tools from its Light Meter row. Q has no
 /// tile for it (plan, decision 59).
 ///
 /// It shows the live picture with the metered area outlined (the camera screen's own
@@ -340,7 +340,7 @@ struct LightMeterSheet: View {
         .accessibilityIdentifier("lightMeterHold")
     }
 
-    /// The Metering setting itself, the menu Pro Tools has: changing it here changes it there.
+    /// The Metering setting itself, the menu Manual Tools has: changing it here changes it there.
     private var meteringPicker: some View {
         Picker(
             selection: Binding(
@@ -496,9 +496,9 @@ struct LightMeterSheet: View {
 /// The Light Meter page's sentences and the texts made from its values.
 @MainActor
 enum LightMeterText {
-    /// "Light Meter": the Pro Tools row and the page's title.
+    /// "Light Meter": the Manual Tools row and the page's title.
     static var title: Text {
-        Text("Light Meter", bundle: .module, comment: "Row in Pro Tools, and the title of the page it opens: a reflected-light meter that uses the camera's own exposure reading.")
+        Text("Light Meter", bundle: .module, comment: "Row in Manual Tools, and the title of the page it opens: a reflected-light meter that uses the camera's own exposure reading.")
     }
 
     /// What the meter measures and its limits (string 180). Honesty wording.
@@ -682,7 +682,7 @@ struct MeteredAreaOutline: View {
             switch area {
             case .wholeFrame:
                 Rectangle()
-                    .strokeBorder(NopeColor.pictureGuide, lineWidth: NopeSize.quietOutline)
+                    .strokeBorder(NopeColor.pictureGuide, lineWidth: NopeSize.guideOutline)
                     .padding(NopeSpace.xs)
             case .region(let point, let isSmallest):
                 let side = min(size.width, size.height) * Self.side(isSmallest: isSmallest)
@@ -690,7 +690,7 @@ struct MeteredAreaOutline: View {
                 // "Edges"); the camera's region is limited the same way.
                 let center = Self.limited(point, side: side, in: size)
                 Rectangle()
-                    .stroke(NopeColor.pictureGuide, lineWidth: NopeSize.quietOutline)
+                    .stroke(NopeColor.pictureGuide, lineWidth: NopeSize.guideOutline)
                     .frame(width: side, height: side)
                     .position(x: center.x, y: center.y)
             case nil:

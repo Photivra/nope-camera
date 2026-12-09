@@ -115,7 +115,7 @@ struct ShutterSoundSettingRow: View {
 
 /// The Shutter Sound row of the Accessibility page (docs/design/release-1.1.md, 2.4; decision 4):
 /// the speaker symbol, the title, the current value and a chevron. Where the system requires the
-/// sound (``ShutterSoundState/alwaysOn``) there is no row, as there is none in Settings › Camera
+/// sound (`ShutterSoundState.alwaysOn`) there is no row, as there is none in Settings › Camera
 /// (issue #233), so VoiceOver meets no row that does nothing. Choosing it shows Settings ›
 /// Camera with the Shutter Sound row scrolled into view, as a search result does
 /// (``SettingsNavigation/open(_:)``). The switch itself is never on this page, so Voice Control's

@@ -18,7 +18,7 @@ struct SetFocusRangeIntent: AppIntent {
     static let description = IntentDescription(
         LocalizedStringResource(
             "Opens nope. and limits autofocus to near subjects (Close-Up) or far subjects (Far Focus), or lifts the limit. Needs Assistant Access, in nope. › Settings › Privacy.",
-            comment: "Describes nope.'s Set Focus Range action in the Shortcuts app. Close-Up and Far Focus are the names of the camera's controls. Keep \"nope.\" unchanged."))
+            comment: "Describes nope.'s Set Focus Range action in the Shortcuts app. Close-Up and Far Focus are the names of the camera's controls. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera."))
 
     /// Runs in the background first, so a refused or cancelled request never opens the app;
     /// the app opens once the request is allowed (`continueInForeground`; issue #82, device
@@ -109,7 +109,7 @@ struct SetPhotoSizeIntent: AppIntent {
     static let description = IntentDescription(
         LocalizedStringResource(
             "Opens nope. and chooses the standard or the largest photo size of a lens that offers more than one. Needs Assistant Access, in nope. › Settings › Privacy.",
-            comment: "Describes nope.'s Set Photo Size action in the Shortcuts app. Keep \"nope.\" unchanged."))
+            comment: "Describes nope.'s Set Photo Size action in the Shortcuts app. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera."))
 
     /// Runs in the background first, so a refused or cancelled request never opens the app;
     /// the app opens once the request is allowed (`continueInForeground`; issue #82, device
@@ -202,7 +202,7 @@ struct SetFastShutterIntent: AppIntent {
     static let description = IntentDescription(
         LocalizedStringResource(
             "Chooses how fast a shutter nope. prefers while Manual Controls are off, to avoid blur. Needs Assistant Access, in nope. › Settings › Privacy.",
-            comment: "Describes nope.'s Set Fast Shutter action in the Shortcuts app. Keep \"nope.\" unchanged. Manual Controls is the name of nope.'s button; use its translation. Must not claim more than the English."))
+            comment: "Describes nope.'s Set Fast Shutter action in the Shortcuts app. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera. Manual Controls is the name of nope.'s button; use its translation. Must not claim more than the English."))
 
     /// The choice.
     @Parameter(
@@ -297,7 +297,7 @@ struct SetFaceDetectionIntent: AppIntent {
     static let description = IntentDescription(
         LocalizedStringResource(
             "Turns on or off whether faces the camera detects steer nope.'s autofocus and auto exposure. Needs Assistant Access, in nope. › Settings › Privacy.",
-            comment: "Describes nope.'s Set Focus on Faces action in the Shortcuts app. Keep \"nope.\" unchanged."))
+            comment: "Describes nope.'s Set Focus on Faces action in the Shortcuts app. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera."))
 
     /// Whether faces steer autofocus and auto exposure. Off by default, as the setting is
     /// (issue #80).

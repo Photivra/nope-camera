@@ -25,7 +25,7 @@ extension EnvironmentValues {
     /// Closes the camera sheet a page is pushed in, so that page's Done closes the whole sheet
     /// (docs/design/release-1.1-final.md, 19): set by a sheet's root through
     /// ``SwiftUICore/View/sheetHelpButton(_:)``, `nil` elsewhere. A sheet presented from inside
-    /// another starts again with `nil` (``HelpTopicHost``, ``HelpOpener``).
+    /// another starts again with `nil` (``HelpTopicHost``, `HelpOpener`).
     @Entry var closeSheet: DismissAction?
 
     /// Pushes Help's home page, with a search or none, onto the Settings stack: set by Settings

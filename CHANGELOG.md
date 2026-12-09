@@ -6,6 +6,38 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+The final build of 1.1.0 (docs/plans/1.1.0-final.md), wave 0.
+
+### Added
+- Light Meter: in Spot, tap the picture to choose what to measure. A line under the picture says so, VoiceOver names the picture Metering Spot with the spot's place as its value, and a held reading takes no taps (#243).
+- Notices and error messages share one set of parts and six forms chosen by need, with three severities each drawn with its own symbol: information, warning and failure. VoiceOver starts a warning with "Warning" and a failure with "Not done". `docs/design/NOTICES.md` lists every notice; the camera's and Settings' notices move to the forms in the next groups (#221).
+- `scripts/preview-site.sh` builds the site and serves it on 127.0.0.1 only, to look at before publishing; `--release` builds as a publishing run does (#249).
+
+### Changed
+- Manual Tools, formerly Pro Tools, opens with one tap on the last button of the manual readout row, which no longer opens a menu. All Auto is Set All Controls to Auto, at the top of Manual Tools, with a footer that says everything it does. Voice Control still answers to "Pro Tools" and "More" (#229, #230, #238).
+- Each manual readout is as wide as its control's widest value, with digits of one width, so the row doesn't move as values change (#229).
+- Manual Controls always start with every control on Auto: an Exposure value set in full auto goes back to 0 (#247).
+- The Light Meter's settings for another camera no longer have a heading (#244).
+- Shutter Sound is on unless you turn it off, as the built-in Camera app behaves. A choice you already stored is kept, and Factory Defaults turns it on (#233).
+- The text under Shutter Sound now says that Silent Mode mutes the sound (#232).
+- Where iOS always plays the shutter sound, Settings has no Shutter Sound row, and the Honesty entry says why. This replaces the Always On row (#233).
+- Clean view: Show Controls is a filled button (a white disc with a black eye; a red disc with a black eye in Night Mode) instead of the quiet ring, so it reads as a button at a glance (#231).
+- Done sits in the top bar beside the "?" on every sheet, including pages opened inside a sheet; bar buttons are at least 44 points (#242, #234).
+- A lens that can't save RAW shows "No RAW" under its magnification in a rounded button with space between the lines; with the iPhone sideways it wraps to "No" over "RAW" and the lens buttons stay 44 points thick (#219).
+- App icon: the "n" and the period moved down so the "n" is centered in the frame, and the launch screen's mark and the app's first frames moved with them (#218). `docs/design/icon.html` is the one source of the icon's shapes; `scripts/build-icon.sh` writes the layers of both `AppIcon.icon` folders and the site's `icon.svg`, `apple-touch-icon.png` and `favicon.ico` from it, and `scripts/test-build-icon.sh`, now in the repository checks, fails when a committed file is not what it builds. `IconGeometryTests` checks that the "n" and the frame share a vertical center.
+- Siri and Shortcuts answers, Shortcuts action descriptions and the control's description name the app Photivra Nope Camera; Live Activity lines say "the app" (#227).
+- Apple Watch: the watch protocol went from version 1 to 2, so the iPhone app and the watch app must both be updated to 1.1.0 before the remote shutter works.
+- CI: a change to `scripts/preview-site.sh` alone counts as a site change, and a change under `manual/` runs the app's tests, which read it (#236, #249).
+- `scripts/check-audit-coverage.sh` also checks the audit table's Checks column: its form, and that a row sets aside contrast or Dynamic Type when every audit call of its test turns that check off (#236).
+
+### Fixed
+- The Help "?" is now a plain question mark in the screen's text color, readable on dark pages and on the camera's sheets (#242).
+- With the iPhone sideways at the Extra Extra Extra Large text size, the lens buttons no longer grow past 44 points thick (#219).
+- The Apple Watch app stops asking the iPhone for its status after about 30 seconds without an answer; it asks again when the phone becomes reachable or the app becomes active (decision 144). The watch's "Can't reach your iPhone." row with Try Again follows with the watch rows (#226).
+- A share in the Last Photo viewer ends when the app goes to the background at any step, not only while the system share sheet is up, so its files are released (#236).
+- An interval series started while earlier photos still wait to be saved waits for them, instead of ending at once with no photo (#236).
+- Photo Details: the summary of a RAW photo with two or more copies used its Honesty catalog entry; the code's key had a stray period, so the entry and its translator comment were never used.
+
 ## [1.1.0] - 2026-12-07
 
 ### Added

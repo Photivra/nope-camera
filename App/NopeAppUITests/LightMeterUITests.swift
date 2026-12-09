@@ -619,13 +619,8 @@ extension NopeAppUITests {
         for (arguments, context) in [(Self.meterNightMode, "Night Mode"), (Self.largestTextSize, "largest text")] {
             let app = launch("lightMeter", extraArguments: Self.meterManualOn + arguments)
             if context == "largest text" {
-                let more = app.buttons["More Manual Controls"]
-                scrollUntilHittable(app, more)
-                more.tap()
-                let proTools = app.buttons["Pro Tools"]
-                XCTAssertTrue(proTools.appears(timeout: 10))
-                proTools.tap()
-                let row = app.buttons["lightMeterRow"]
+                openManualTools(app)
+                let row = app.buttons["manualTools.lightMeter"]
                 scrollUntilHittable(app, row)
                 row.tap()
             } else {
@@ -657,7 +652,7 @@ extension NopeAppUITests {
     // MARK: - Manual Controls start on Auto (issue #247)
 
     /// Exposure set in full auto with Q's Exposure tile goes back to 0 when Manual Controls turn
-    /// on: every readout shows Auto, and Pro Tools' Exposure Mode is P.
+    /// on: every readout shows Auto, and Manual Tools' Exposure Mode is P.
     @MainActor
     func testManualControlsStartOnAuto() throws {
         let app = launch("lightMeter")
@@ -680,8 +675,8 @@ extension NopeAppUITests {
         }
         XCTAssertFalse((compensation.value as? String)?.contains("0.3") ?? true, "\(compensation.value ?? "nil")")
         try audit(app)
-        manualMenu(app, "Pro Tools")
-        let mode = app.descendants(matching: .any)["exposure-mode"]
+        openManualTools(app)
+        let mode = app.descendants(matching: .any)["manualTools.exposureMode"].firstMatch
         XCTAssertTrue(mode.appears(timeout: 10))
         // The picker's choice is Program (P), as its value or at the end of its label.
         let shown = [mode.label, mode.value as? String ?? ""]

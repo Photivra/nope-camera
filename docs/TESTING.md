@@ -82,6 +82,7 @@ scripts/test-check-coverage.sh
 scripts/test-dump-tags.sh   # macOS only: the tag dumper's TIFF walker
 scripts/test-check-file-compat.sh
 scripts/test-check-launch-screen.sh && scripts/check-launch-screen.sh   # add a built .app to check its Info.plist
+scripts/test-build-icon.sh   # the icon files are what docs/design/icon.html builds (scripts/build-icon.sh)
 scripts/test-check-app-store-id.sh
 scripts/test-count-design-screens.sh   # the design screen counts (docs/design/README.md)
 scripts/test-owner-mac-proof.sh   # the content key, the proof check and the proof dry run
@@ -1069,7 +1070,7 @@ each test checks, with `performAccessibilityAudit()` in every state:
 | `hot` | The "cool down" message, shutter disabled |
 | `captureFails` | The capture failure banner: Try Again, Dismiss |
 | `slowCapture` | Each photo takes 25 seconds to take, longer than a Siri or Shortcuts request waits for it (issue #149: 15 seconds for one photo on these lenses, which report no exposure range): `ShortcutUITests.testAPhotoNotConfirmedInTimeClaimsNothing` and `testAPhotoNotConfirmedInTimeSaysSoAndFreesTheNextRequest` check that the request says it couldn't confirm the photo, claims no photo saved and frees the next request, while the camera goes on taking and saving the photo |
-| `-NopeSimulatedShutterSoundRequired` | A device where iOS always plays the shutter sound (`DeviceCapabilities.allowsSilentCapture` is `false` for the scenarios' shared lenses; `SimulatedShutterSound.swift`): `testShutterSoundIsAlwaysOnWhereTheSystemRequiresIt` checks that Shutter Sound shows Always On, not a switch, with its reason, and that the Accessibility page's row reads Always On. It simulates hardware and turns nothing on or off |
+| `-NopeSimulatedShutterSoundRequired` | A device where iOS always plays the shutter sound (`DeviceCapabilities.allowsSilentCapture` is `false` for the scenarios' shared lenses; `SimulatedShutterSound.swift`): `testShutterSoundHasNoRowWhereTheSystemRequiresIt` checks that Settings and the Accessibility page have no Shutter Sound row, that search lists only the Honesty entry, and that the entry says iOS always plays the sound on this device. It simulates hardware and turns nothing on or off |
 | `-NopeSimulatedSilenceLog` | With `allow`, the top of the camera screen shows each simulated photo request's `CaptureRequest.silent` in order ("silent: yes, no"): `testTheShutterSoundSwitchChangesTheCapture` checks that a photo taken with Shutter Sound off asks for silence and one taken with it on does not |
 | `-NopeSimulatedNoPreview` | `slowSaving` and the save-failure scenarios return their photos without a preview (`SimulatedCameraPreview.swift`), as a camera does when the app asks for none: `testASinglePhotoWithoutAPreviewShowsTheNeutralTile` checks the neutral Saving tile for a single photo |
 | `-NopeSimulatedSigning` | Turns signing on in the emptied settings store (signing is off by default, issue #80; `SimulatedCameraLaunch.swift`). The UI tests of the signing messages and the Siri and Shortcuts tests that expect a signed photo pass it |
@@ -1308,7 +1309,11 @@ table between its two markers and fails when:
 4. a row of `scripts/audit-coverage-baseline.txt` is no longer in the table. The baseline is the
    table as first written, before any audit was moved or removed, without the tests' names:
    "the same audit coverage" means that each state audited then is still audited, with the same
-   checks, by some test. A row leaves the baseline only in a commit that says why.
+   checks, by some test. A row leaves the baseline only in a commit that says why;
+5. the checks column doesn't start with "all" and isn't "contrast only", or claims a check the
+   test never runs: when every audit call in the test passes `checksContrast: false` (or
+   `checksDynamicType: false`), each of its rows must set aside contrast (or Dynamic Type), and
+   when every call passes `false` or `!isPad`, each of its iPad and "both" rows must (issue #236).
 
 `scripts/test-check-audit-coverage.sh` tests the check. A new audit adds a row; a test that
 audits a new state adds a row; a removed screen takes its rows out of the table and the baseline
@@ -1454,8 +1459,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | camera paused message | default | right to left | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testTheCameraPausedMessageAtTheLargestTextSizeInNightModeAndRightToLeft` |
 | Camera | camera paused message | largest | left to right | dark | both | all | `NopeAppUITests/testTheCameraPausedMessageAtTheLargestTextSizeInNightModeAndRightToLeft` |
 | Camera | capture failed, Try Again banner | default | left to right | dark | both | all | `NopeAppUITests/testCaptureFailureIsExplained` |
-| Camera | clean view | default | left to right | Night Mode | both | all | `NopeAppUITests/testShowControlsIsQuietAndRedInNightMode` |
-| Camera | clean view | default | left to right | dark | both | all | `NopeAppUITests/testShowControlsIsQuietAndReadableInCleanView` |
+| Camera | clean view | default | left to right | Night Mode | both | all | `NopeAppUITests/testShowControlsIsFilledRedInNightMode` |
+| Camera | clean view | default | left to right | dark | both | all | `NopeAppUITests/testShowControlsIsFilledInCleanView` |
 | Camera | clean view (controls hidden) | default | left to right | dark | both | all | `NopeAppUITests/testCleanViewHidesManualControlsButton` |
 | Camera | clean view after a photo, Light pill at 50% | default | left to right | dark | both | all | `NopeAppUITests/testLightStaysOnWhileTakingPhotosAndTurnsOffFromItsPill` |
 | Camera | clean view, after a swipe down below the picture | default | left to right | dark | both | all | `NopeAppUITests/testSwipeBelowThePictureHidesAndShowsTheControls` |
@@ -1573,6 +1578,12 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | lens pinch label shown (Telephoto) | default | left to right | dark | iPhone | all | `NopeAppUITests/testPinchLabelPassesAccessibilityAudits` |
 | Camera | lens pinch label shown (Telephoto) | default | right to left | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testPinchLabelPassesAccessibilityAudits` |
 | Camera | lens pinch label shown (Telephoto) | default | right to left | dark | iPhone | all | `NopeAppUITests/testPinchLabelPassesAccessibilityAudits` |
+| Camera | lens without RAW selected (lens rows) | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testLensWithoutRAWAtTheLargestTextSize` |
+| Camera | lens without RAW selected (lens rows) | largest | left to right | dark | iPhone | all | `NopeAppUITests/testLensWithoutRAWAtTheLargestTextSize` |
+| Camera | lens without RAW selected (two-line lens item) | default | left to right | dark | both | all | `NopeAppUITests/testLensWithoutRAWUprightAndSideways` |
+| Camera | lens without RAW selected (two-line lens item) | XXXL | left to right | dark | both | all | `NopeAppUITests/testLensWithoutRAWAtTheLargestButtonTextSize` |
+| Camera | lens without RAW selected (two-line lens item), iPhone sideways | default | left to right | dark | iPhone | all | `NopeAppUITests/testLensWithoutRAWUprightAndSideways` |
+| Camera | lens without RAW selected (two-line lens item), iPhone sideways | XXXL | left to right | dark | iPhone | all | `NopeAppUITests/testLensWithoutRAWAtTheLargestButtonTextSize` |
 | Camera | level on | default | left to right | dark | both | all | `OverlayUITests/testGridOnlyAndLevelOnly` |
 | Camera | level shown, level | default | left to right | dark | both | all | `NopeAppUITests/testLevelBecomesLevel` |
 | Camera | level shown, pointing down, not level | default | left to right | dark | both | all | `NopeAppUITests/testFlatLevelBecomesLevel` |
@@ -1598,6 +1609,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | manual controls on | largest | left to right | dark | both | all but contrast (checked separately) | `NopeAppUITests/testCameraShellAtTheLargestTextSize` |
 | Camera | manual controls on | largest | left to right | dark | both | contrast only (elements under the pinned top or off screen skipped) | `NopeAppUITests/testCameraShellAtTheLargestTextSize` |
 | Camera | manual controls on (turned off and on again) | default | left to right | dark | both | all | `NopeAppUITests/testManualControlsButtonInManual` |
+| Camera | manual controls on after Exposure +0.3 in full auto, every readout Auto | default | left to right | dark | both | all | `NopeAppUITests/testManualControlsStartOnAuto` |
 | Camera | Manual Controls on, 1 s shutter, steady hint gone | default | left to right | dark | both | all | `NopeAppUITests/testTheSteadyHintLeavesWithManualControls` |
 | Camera | manual controls on, after All Auto | default | left to right | dark | both | all | `NopeAppUITests/testControlGridPanelAndAllAuto` |
 | Camera | manual controls on, column layout | default | left to right | dark | iPad | all | `NopeAppUITests/testCameraSpacingOnIPad` |
@@ -1888,6 +1900,31 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Live Activity gallery | scrolled to the series stopped because storage is full | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testLiveActivityLinesForMissedPhotosAndSeriesThatStopped` |
 | Live Activity gallery | scrolled to the series stopped because storage is full | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testLiveActivityLinesForMissedPhotosAndSeriesThatStopped` |
 | No Camera Available | default | default | left to right | light | both | all | `NopeAppUITests/testDeniedAndUnavailableScreens` |
+| Notice Gallery | camera page, scrolled to the end (camera access off) | default | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testNoticeFormsOnTheCameraPassAudits` |
+| Notice Gallery | camera page, scrolled to the end (camera access off) | default | left to right | Hot Pink | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testNoticeFormsOnTheCameraPassAudits` |
+| Notice Gallery | camera page, scrolled to the end (camera access off) | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testNoticeFormsOnTheCameraPassAudits` |
+| Notice Gallery | camera page, scrolled to the end (camera access off) | default | right to left | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testNoticeFormsOnTheCameraPassAudits` |
+| Notice Gallery | camera page, scrolled to the end (camera access off) | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testNoticeFormsOnTheCameraPassAudits` |
+| Notice Gallery | camera page, scrolled to the Increase Contrast samples | default | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testNoticeFormsOnTheCameraPassAudits` |
+| Notice Gallery | camera page, scrolled to the Increase Contrast samples | default | left to right | Hot Pink | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testNoticeFormsOnTheCameraPassAudits` |
+| Notice Gallery | camera page, scrolled to the Increase Contrast samples | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testNoticeFormsOnTheCameraPassAudits` |
+| Notice Gallery | camera page, scrolled to the Increase Contrast samples | default | right to left | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testNoticeFormsOnTheCameraPassAudits` |
+| Notice Gallery | camera page, scrolled to the Increase Contrast samples | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testNoticeFormsOnTheCameraPassAudits` |
+| Notice Gallery | camera page, top (the marks and chips) | default | left to right | dark | both | all | `NopeAppUITests/testNoticeFormsOnTheCameraPassAudits` |
+| Notice Gallery | camera page, top (the marks and chips) | default | left to right | Hot Pink | both | all but Dynamic Type (test choice) | `NopeAppUITests/testNoticeFormsOnTheCameraPassAudits` |
+| Notice Gallery | camera page, top (the marks and chips) | default | left to right | Night Mode | both | all but Dynamic Type (test choice) | `NopeAppUITests/testNoticeFormsOnTheCameraPassAudits` |
+| Notice Gallery | camera page, top (the marks and chips) | default | right to left | dark | both | all but Dynamic Type (test choice) | `NopeAppUITests/testNoticeFormsOnTheCameraPassAudits` |
+| Notice Gallery | camera page, top (the marks and chips) | largest | left to right | dark | both | all | `NopeAppUITests/testNoticeFormsOnTheCameraPassAudits` |
+| Notice Gallery | Settings page, scrolled to the failure note line | default | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testNoticeFormsInSettingsPassAudits` |
+| Notice Gallery | Settings page, scrolled to the failure note line | default | left to right | Hot Pink | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testNoticeFormsInSettingsPassAudits` |
+| Notice Gallery | Settings page, scrolled to the failure note line | default | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testNoticeFormsInSettingsPassAudits` |
+| Notice Gallery | Settings page, scrolled to the failure note line | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testNoticeFormsInSettingsPassAudits` |
+| Notice Gallery | Settings page, scrolled to the failure note line | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testNoticeFormsInSettingsPassAudits` |
+| Notice Gallery | Settings page, top (the card) | default | left to right | dark | both | all | `NopeAppUITests/testNoticeFormsInSettingsPassAudits` |
+| Notice Gallery | Settings page, top (the card) | default | left to right | Hot Pink | both | all but Dynamic Type (test choice) | `NopeAppUITests/testNoticeFormsInSettingsPassAudits` |
+| Notice Gallery | Settings page, top (the card) | default | left to right | light | both | all | `NopeAppUITests/testNoticeFormsInSettingsPassAudits` |
+| Notice Gallery | Settings page, top (the card) | default | left to right | Night Mode | both | all but Dynamic Type (test choice) | `NopeAppUITests/testNoticeFormsInSettingsPassAudits` |
+| Notice Gallery | Settings page, top (the card) | largest | left to right | light | both | all | `NopeAppUITests/testNoticeFormsInSettingsPassAudits` |
 | Photo Details | after a photo | default | left to right | Hot Pink | both | all but Dynamic Type (test choice) | `NopeAppUITests/testHotPinkThemePassesTheAudits` |
 | Photo Details | after a photo | default | left to right | White | both | all but Dynamic Type (test choice) | `NopeAppUITests/testWhiteThemePassesTheAudits` |
 | Photo Details | beside the viewer, landscape | default | left to right | dark | iPad | all but contrast, Dynamic Type (test choice) | `NopeAppUITests/testIPadDetailsHidesTheViewersFactsAndButtons` |
@@ -2010,6 +2047,10 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Manual Tools › Light Meter | scrolled to the end (Readings are approximate) | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testLightMeterPageFollowsTheReading` |
 | Manual Tools › Light Meter | scrolled to the end (Readings are approximate) | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testLightMeterAtTheLargestTextSize` |
 | Manual Tools › Light Meter | scrolled to What This Measures | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testLightMeterAtTheLargestTextSize` |
+| Manual Tools › Light Meter | Spot, reading held (no line under the picture) | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testAHeldReadingTakesNoTaps` |
+| Manual Tools › Light Meter | Spot, spot moved to the top | default | left to right | Night Mode | both | all but Dynamic Type (default size) | `NopeAppUITests/testSpotInNightModeAndAtTheLargestTextSize` |
+| Manual Tools › Light Meter | Spot, spot moved to the top left | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testATapInSpotMovesTheSpotAndTheReading` |
+| Manual Tools › Light Meter | Spot, spot moved to the top, scrolled to the line under the picture | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testSpotInNightModeAndAtTheLargestTextSize` |
 | Manual Tools › Light Meter | too dark to meter | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testTooDarkToMeter` |
 | Q | Burst selected, flash stored on | default | left to right | Night Mode | both | all | `NopeAppUITests/testFlashLeavesInBurst` |
 | Q | Burst selected, flash stored on | default | left to right | dark | both | all | `NopeAppUITests/testFlashLeavesInBurst` |
@@ -2159,15 +2200,17 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings | searched for "rename" | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsSearchFindsWhenSharingAndNeutralFileNames` |
 | Settings | searched for "Shutter Sound" (after "sound", "silent", "mute") | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testSettingsSearchFindsShutterSoundAndItsHonestyEntry` |
 | Settings | searched for "Shutter Sound" (after "sound", "silent", "mute") | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testSettingsSearchFindsShutterSoundAndItsHonestyEntry` |
+| Settings | searched for "Shutter Sound", no Shutter Sound row (sound required by the system) | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testShutterSoundHasNoRowWhereTheSystemRequiresIt` |
+| Settings | searched for "Shutter Sound", no Shutter Sound row (sound required by the system) | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testShutterSoundHasNoRowWhereTheSystemRequiresIt` |
 | Settings | searched for "stars" | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testKeepNightModeAfterAstroSetting` |
 | Settings | searched for "stars" | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testKeepNightModeAfterAstroSetting` |
 | Settings | searched for "zqxj", no results | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testSettingsSearchNoResults` |
 | Settings | searched for "zqxj", no results | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testSettingsSearchNoResults` |
-| Settings | Shutter Sound row Always On (sound required by the system) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShutterSoundIsAlwaysOnWhereTheSystemRequiresIt` |
-| Settings | Shutter Sound row in view, off | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShutterSoundRowIsOffByDefaultAndExplainsEachState` |
-| Settings | Shutter Sound row in view, off | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShutterSoundRowIsOffByDefaultAndExplainsEachState` |
-| Settings | Shutter Sound row in view, off | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testShutterSoundRowAtTheLargestTextSizeAndRightToLeft` |
-| Settings | Shutter Sound row in view, off | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testShutterSoundRowAtTheLargestTextSizeAndRightToLeft` |
+| Settings | no Shutter Sound row (sound required by the system) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShutterSoundHasNoRowWhereTheSystemRequiresIt` |
+| Settings | Shutter Sound row in view, on (the default) | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShutterSoundRowIsOnByDefaultAndExplainsEachState` |
+| Settings | Shutter Sound row in view, on (the default) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShutterSoundRowIsOnByDefaultAndExplainsEachState` |
+| Settings | Shutter Sound row in view, on (the default) | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testShutterSoundRowAtTheLargestTextSizeAndRightToLeft` |
+| Settings | Shutter Sound row in view, on (the default) | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testShutterSoundRowAtTheLargestTextSizeAndRightToLeft` |
 | Settings | Shutter Sound row in view, on | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShutterSoundRowInNightMode` |
 | Settings › About and Licenses | built from a commit | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testBuiltFromCommitRightToLeft` |
 | Settings › About and Licenses | built from a commit with uncommitted changes | default | left to right | Night Mode | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testBuiltFromCommitInNightModeIsAllRed` |
@@ -2239,14 +2282,15 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Accessibility | default | largest | left to right | dark | iPhone | all | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
 | Settings › Accessibility | default | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
 | Settings › Accessibility | default | largest | left to right | light | iPhone | all | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
+| Settings › Accessibility | no Shutter Sound row (sound required by the system), scrolled to Feedback | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShutterSoundHasNoRowWhereTheSystemRequiresIt` |
 | Settings › Accessibility | scrolled to the Feedback row | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testAccessibilityFeedbackMentionsTheLevel` |
 | Settings › Accessibility | scrolled to the Feedback row | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testAccessibilityFeedbackMentionsTheLevel` |
 | Settings › Accessibility | scrolled to the Feedback row | default | right to left | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testAccessibilityFeedbackMentionsTheLevel` |
 | Settings › Accessibility | scrolled to the Feedback row | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testAccessibilityFeedbackMentionsTheLevel` |
 | Settings › Accessibility | scrolled to the focus square and Lock text | default | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testTheAccessibilityPageExplainsTheFade` |
-| Settings › Accessibility | scrolled to the Shutter Sound row, Off | default | left to right | Night Mode | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testShutterSoundAccessibilityRowInNightModeAndAtTheLargestTextSize` |
-| Settings › Accessibility | scrolled to the Shutter Sound row, Off | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShutterSoundAccessibilityRowShowsTheValueAndOpensTheSwitch` |
-| Settings › Accessibility | scrolled to the Shutter Sound row, Off | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testShutterSoundAccessibilityRowInNightModeAndAtTheLargestTextSize` |
+| Settings › Accessibility | scrolled to the Shutter Sound row, On | default | left to right | Night Mode | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testShutterSoundAccessibilityRowInNightModeAndAtTheLargestTextSize` |
+| Settings › Accessibility | scrolled to the Shutter Sound row, Off (stored Off) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShutterSoundAccessibilityRowShowsTheValueAndOpensTheSwitch` |
+| Settings › Accessibility | scrolled to the Shutter Sound row, On | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testShutterSoundAccessibilityRowInNightModeAndAtTheLargestTextSize` |
 | Settings › Accessibility | scrolled to the Shutter Sound row, On | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShutterSoundAccessibilityRowShowsTheValueAndOpensTheSwitch` |
 | Settings › Assistant Access | access on, Ask Every Action | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testAssistantAccessPageOn` |
 | Settings › Assistant Access | access on, Ask Every Action | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testAssistantAccessPageOn` |
@@ -2380,6 +2424,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › HEIF and JPEG Copies | scrolled to Copy Size | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testCopiesPageAtTheLargestTextSize` |
 | Settings › HEIF and JPEG Copies | scrolled to the end | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
 | Settings › HEIF and JPEG Copies | scrolled to the end | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
+| Settings › Honesty | scrolled to The Shutter Sound entry, sound required by the system (from search) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShutterSoundHasNoRowWhereTheSystemRequiresIt` |
 | Settings › Honesty | scrolled to Updates to the App | default | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testHonestyLimitsEntriesAreThereInOrder` |
 | Settings › Honesty | scrolled through each 1.1.0 entry to the last | default | left to right | Night Mode | both | all but contrast (after a scroll) | `NopeAppUITests/testHonestyLimitsAtTheLargestTextSizeRightToLeftAndInNightMode` |
 | Settings › Honesty | scrolled through each 1.1.0 entry to the last | default | right to left | light | both | all but contrast (after a scroll) | `NopeAppUITests/testHonestyLimitsAtTheLargestTextSizeRightToLeftAndInNightMode` |
@@ -2651,7 +2696,7 @@ code block, at most 200) and the reason for the result.
 
 | Group | Paths | Run |
 |---|---|---|
-| app | `Sources/`, `App/`, `Tests/`, `Tools/`, `Vendor/`, `c2pa-lib/`, `Config/`, `security/`, `Package.swift`, `Package.resolved`, any `*.xcodeproj`, `*.xcstrings`, `*.xcassets` or `*.docc`, `docs/api/`, and the files the unit tests read: `LICENSE`, `NOTICE`, `docs/design/tokens.md` | full |
+| app | `Sources/`, `App/`, `Tests/`, `Tools/`, `Vendor/`, `c2pa-lib/`, `Config/`, `security/`, `Package.swift`, `Package.resolved`, any `*.xcodeproj`, `*.xcstrings`, `*.xcassets` or `*.docc`, `docs/api/`, and the files the unit tests read: `LICENSE`, `NOTICE`, `docs/design/tokens.md`, `manual/` | full |
 | ci | `.github/`, `scripts/` | full |
 | docs | the rest of `docs/`, any other `*.md`, `llms.txt` | light |
 | store | `store/` | light |
@@ -3937,8 +3982,8 @@ and one on 27, the oldest and newest supported versions (issue #78):
   frame passes the read-back and is its own photo in Photos; memory stays flat over three bursts
   of 50 frames at 12 MP and at 48 MP (Instruments, Allocations); the picture between photos stays
   live (record any stutter); focus and exposure follow a moving subject in full auto and hold with
-  AE/AF lock; the light tap for each photo is felt; with Shutter Sound off (the default) each
-  photo asks iOS for silence, with it on iOS plays its shutter sound for each photo, and where
+  AE/AF lock; the light tap for each photo is felt; with Shutter Sound on (the default) iOS
+  plays its shutter sound for each photo, with it off each photo asks iOS for silence, and where
   iOS requires the sound it always plays (see "Shutter Sound on a device" below);
   leaving the app during a burst saves every photo and the Live Activity counts them; with
   VoiceOver, a double tap takes one photo, a double tap and hold a burst, and the action Start
@@ -4662,6 +4707,20 @@ lens without RAW, in the fallback:
   once the camera screen closes (Instruments: no key-value observation callbacks);
 - with VoiceOver: each slot adjusts by swiping up and down, and the eyes-free shutter (volume
   buttons, Camera Control) still works with manual controls on and in clean view.
+
+### The Light Meter in Spot on a device (issue #243)
+
+The UI tests (`LightMeterUITests`) can't swipe an adjustable element on iOS or watch what the
+real camera meters, so these are checked with VoiceOver on, on a device, in Manual Tools › Light
+Meter with Metering set to Spot:
+
+1. Swiping up and down on **Metering Spot** steps through the nine places (top left to bottom
+   right), and the spoken value names each place.
+2. The reading spoken after a move is the settled one, not one from before the move.
+3. A tap on the Light Meter's picture replaces a point tapped earlier on the camera: autofocus goes
+   back to continuous at the center (decision 130).
+4. With exposure and focus both set by hand, a spot moved from the camera's picture doesn't go
+   back to the middle when the scene changes.
 
 ### File options, pairing, mirroring and location
 

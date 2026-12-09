@@ -114,7 +114,7 @@ struct ManualFactsTests {
             let range = WhiteBalance.temperatureRange
             return "\(FactWords.grouped(range.lowerBound)) K to \(FactWords.grouped(range.upperBound)) K"
         },
-        "proTools.meteringDefault": .compare { ControlText.name(ManualSettings.automatic.metering) },
+        "manualTools.meteringDefault": .compare { ControlText.name(ManualSettings.automatic.metering) },
         "selfTimer.delays": .compare {
             FactWords.list(SelfTimerDelay.allCases.map { String($0.seconds) }, "or") + " seconds"
         },

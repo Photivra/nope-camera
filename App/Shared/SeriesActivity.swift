@@ -28,13 +28,13 @@ struct StopSeriesIntent: LiveActivityIntent {
     /// The action's name.
     static let title = LocalizedStringResource(
         "Stop Series",
-        comment: "The name of the action behind the Stop button on nope.'s Live Activity: stops interval shooting, the night sky helper's frames or a focus bracket. Keep \"nope.\" unchanged if it appears.")
+        comment: "The name of the action behind the Stop button on nope.'s Live Activity: stops interval shooting, the night sky helper's frames or a focus bracket.")
 
     /// What the action does.
     static let description = IntentDescription(
         LocalizedStringResource(
             "Stops nope.'s interval shooting, astro frames or focus bracket. Every photo already taken is saved.",
-            comment: "Describes the action behind the Stop button on nope.'s Live Activity. Keep \"nope.\" unchanged. Draft for the Honesty review."))
+            comment: "Describes the action behind the Stop button on nope.'s Live Activity. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. Draft for the Honesty review."))
 
     /// Not listed in the Shortcuts app.
     static let isDiscoverable = false
@@ -163,7 +163,7 @@ enum SeriesActivityText {
         case .photosTakenTimeLeft(let taken):
             Text("\(taken) photos taken · \(timeLeft(content)) left", comment: "Live Activity: interval shooting that stops after a time. The number is a count of photos; the placeholder is the time left, such as 1:12:00, counted down by the system.")
         case .pausedTimeLeft(let taken):
-            Text("Paused: \(taken) photos taken · \(timeLeft(content)) left. Open nope. to continue.", comment: "Live Activity after the person left nope. during interval shooting that stops after a time: the series continues when nope. is opened again, and its time keeps running meanwhile. The number is a count of photos; the placeholder is the time left, such as 1:12:00, counted down by the system. Keep \"nope.\" unchanged.")
+            Text("Paused: \(taken) photos taken · \(timeLeft(content)) left. Open nope. to continue.", comment: "Live Activity after the person left nope. during interval shooting that stops after a time: the series continues when nope. is opened again, and its time keeps running meanwhile. The number is a count of photos; the placeholder is the time left, such as 1:12:00, counted down by the system. \"the app\" is Photivra Nope Camera.")
         case .seriesDoneAfterTime(let taken):
             Text("Done: \(taken) photos taken", comment: "Live Activity: interval shooting that stops after a time reached its time. The number is a count of photos.")
         case .seriesStoppedBeforeTime(let taken):
@@ -173,9 +173,9 @@ enum SeriesActivityText {
         case .photosTakenMissedTimeLeft(let taken, let missed):
             Text("\(taken) photos taken, \(missed) missed · \(timeLeft(content)) left", tableName: "Honesty", comment: "Live Activity: interval shooting that stops after a time, when photos were missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The numbers are the photos taken and the photos missed; the placeholder is the time left, such as 1:12:00, counted down by the system. The same text as the camera's interval card. Must not claim more than the English.")
         case .pausedMissed(let taken, let total, let missed):
-            Text("Paused: \(taken) of \(total) photos taken, \(missed) missed. Open nope. to continue.", tableName: "Honesty", comment: "Live Activity after the person left nope. during interval shooting, when photos were missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The series continues when nope. is opened again. The first two numbers are the photos taken of the series' photos; the third is the photos missed. Keep \"nope.\" unchanged. Must not claim more than the English.")
+            Text("Paused: \(taken) of \(total) photos taken, \(missed) missed. Open nope. to continue.", tableName: "Honesty", comment: "Live Activity after the person left nope. during interval shooting, when photos were missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The series continues when nope. is opened again. The first two numbers are the photos taken of the series' photos; the third is the photos missed. \"the app\" is Photivra Nope Camera. Must not claim more than the English.")
         case .pausedMissedTimeLeft(let taken, let missed):
-            Text("Paused: \(taken) photos taken, \(missed) missed · \(timeLeft(content)) left. Open nope. to continue.", tableName: "Honesty", comment: "Live Activity after the person left nope. during interval shooting that stops after a time, when photos were missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The series continues when nope. is opened again, and its time keeps running meanwhile. The numbers are the photos taken and the photos missed; the placeholder is the time left, such as 1:12:00, counted down by the system. Keep \"nope.\" unchanged. Must not claim more than the English.")
+            Text("Paused: \(taken) photos taken, \(missed) missed · \(timeLeft(content)) left. Open nope. to continue.", tableName: "Honesty", comment: "Live Activity after the person left nope. during interval shooting that stops after a time, when photos were missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The series continues when nope. is opened again, and its time keeps running meanwhile. The numbers are the photos taken and the photos missed; the placeholder is the time left, such as 1:12:00, counted down by the system. \"the app\" is Photivra Nope Camera. Must not claim more than the English.")
         case .seriesFinishedMissed(let saved, let missed):
             Text("Interval series finished. Photos saved: \(saved). Missed: \(missed).", tableName: "Honesty", comment: "Live Activity when interval shooting ended with photos missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The first number is the photos saved, the second the photos missed. The same text as the camera's interval card. Must not claim more than the English.")
         case .seriesStoppedBatteryLow(let saved):
@@ -187,15 +187,15 @@ enum SeriesActivityText {
         case .burstPhotosTaken(let taken):
             Text("Photos taken: \(taken)", comment: "Live Activity: how many photos a running burst has taken.")
         case .paused(let taken, let total):
-            Text("Paused: \(taken) of \(total) photos taken. Open nope. to continue.", comment: "Live Activity after the person left nope. during interval shooting: the series continues when nope. is opened again. Both numbers are counts of photos. Keep \"nope.\" unchanged.")
+            Text("Paused: \(taken) of \(total) photos taken. Open nope. to continue.", comment: "Live Activity after the person left nope. during interval shooting: the series continues when nope. is opened again. Both numbers are counts of photos. \"the app\" is Photivra Nope Camera.")
         case .framesPaused(let taken, let total):
-            Text("Paused: \(taken) of \(total) frames. Open nope. to continue.", comment: "Live Activity after the person left nope. during the night sky helper's frames, or the camera paused them: the run continues when nope. is open again, after its start delay. Both numbers are counts of frames. Keep \"nope.\" unchanged.")
+            Text("Paused: \(taken) of \(total) frames. Open nope. to continue.", comment: "Live Activity after the person left nope. during the night sky helper's frames, or the camera paused them: the run continues when nope. is open again, after its start delay. Both numbers are counts of frames. \"the app\" is Photivra Nope Camera.")
         case .saving(let saved, let taken):
             Text("Saving: \(saved) of \(taken) photos saved", comment: "Live Activity after the person left nope. during a burst or the night sky helper: the photos already taken are being saved. Both numbers are counts of photos.")
         case .savingPhoto:
             Text("Saving the photo…", comment: "Live Activity: the self-timer's photo is being saved.")
         case .savingPaused:
-            Text("Saving paused. Open nope. to finish.", comment: "Live Activity: iOS gave nope. no more time in the background before every photo was saved; opening nope. lets it finish. Keep \"nope.\" unchanged.")
+            Text("Saving paused. Open nope. to finish.", comment: "Live Activity: iOS gave nope. no more time in the background before every photo was saved; opening nope. lets it finish. \"the app\" is Photivra Nope Camera.")
         case .seriesDone(let taken, let total):
             Text("Done: \(taken) of \(total) photos taken", comment: "Live Activity: interval shooting finished. Both numbers are counts of photos.")
         case .seriesStopped(let taken, let total):
@@ -209,7 +209,7 @@ enum SeriesActivityText {
         case .noPhotoTaken:
             Text("Stopped. No photo taken.", comment: "Live Activity: the self-timer or the night sky helper's countdown was cancelled before any photo was taken.")
         case .failed:
-            Text("A photo wasn't saved. Open nope. for details.", comment: "Live Activity: a photo couldn't be taken or saved; nope. says why. Keep \"nope.\" unchanged.")
+            Text("A photo wasn't saved. Open nope. for details.", comment: "Live Activity: a photo couldn't be taken or saved; nope. says why. \"the app\" is Photivra Nope Camera.")
         }
     }
 
@@ -221,7 +221,7 @@ enum SeriesActivityText {
     /// The last sentence of the out-of-date activity (issue #150; string 151, its last part,
     /// approved by the owner on 2026-11-29: docs/plans/1.1.0.md, decision 67).
     static var staleClosing: Text {
-        Text("Open nope. to check. Photos already saved are in Photos.", tableName: "Honesty", comment: "Live Activity, the last sentence when its content is out of date: opening nope. shows what happened, and the photos saved before are already in the Photos app. Keep \"nope.\" unchanged. Draft for the Honesty review. Must not claim more than the English: it doesn't say any photo was saved.")
+        Text("Open nope. to check. Photos already saved are in Photos.", tableName: "Honesty", comment: "Live Activity, the last sentence when its content is out of date: opening nope. shows what happened, and the photos saved before are already in the Photos app. \"the app\" is Photivra Nope Camera. Draft for the Honesty review. Must not claim more than the English: it doesn't say any photo was saved.")
     }
 
     /// The VoiceOver name of the warning triangle.
@@ -275,11 +275,11 @@ enum SeriesActivityText {
         case .signed:
             Text("Signed.", tableName: "Honesty", comment: "Live Activity, after photos were saved: every saved photo has a Content Credentials signature. Honesty wording: says only that they are signed.")
         case .notSigned:
-            Text("Not signed. Open nope. for details.", tableName: "Honesty", comment: "Live Activity, after one photo was saved without a Content Credentials signature; nope. says why. Honesty wording: never imply the photo is signed. Keep \"nope.\" unchanged.")
+            Text("Not signed. Open nope. for details.", tableName: "Honesty", comment: "Live Activity, after one photo was saved without a Content Credentials signature; nope. says why. Honesty wording: never imply the photo is signed. \"the app\" is Photivra Nope Camera.")
         case .signingOff:
             Text("Not signed: signing is off in Settings.", tableName: "Honesty", comment: "Live Activity, after photos were saved without a Content Credentials signature because the person turned signing off in the app's settings. Honesty wording: never imply a photo is signed.")
         case .notAllSigned:
-            Text("Not every photo is signed. Open nope. for details.", tableName: "Honesty", comment: "Live Activity, after photos were saved and at least one has no Content Credentials signature; nope. says why. Honesty wording: never imply they are all signed. Keep \"nope.\" unchanged.")
+            Text("Not every photo is signed. Open nope. for details.", tableName: "Honesty", comment: "Live Activity, after photos were saved and at least one has no Content Credentials signature; nope. says why. Honesty wording: never imply they are all signed. \"the app\" is Photivra Nope Camera.")
         }
     }
 }

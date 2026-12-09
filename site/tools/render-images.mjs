@@ -1,7 +1,6 @@
 // Renders the site's raster brand images from the committed SVG and font files (a maintainer
-// tool, not part of the build; the outputs are committed in site/assets/):
-//   apple-touch-icon.png  180 x 180, the app icon without rounded corners (iOS rounds them)
-//   favicon.ico           32 x 32, the app icon (one PNG inside an ICO container)
+// tool, not part of the build; the outputs are committed in site/assets/). The app icon's raster
+// files, apple-touch-icon.png and favicon.ico, are written by scripts/build-icon.sh.
 //   social.png            1200 x 630, the wordmark lockup on black with the home page's promise
 //                         ("Unprocessed RAW. One frame per photo.") and the scoped sentence under it
 //                         in Inter (docs/design/marketing-1.1.md, 7.1)
@@ -29,8 +28,6 @@ const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const root = path.resolve(site, "..");
 const assets = path.join(site, "assets");
 const strip = (svg) => svg.replace(/<\?xml[^>]*\?>\s*/, "").replace(/<!--[\s\S]*?-->\s*/g, "");
-const icon = strip(readFileSync(path.join(assets, "icon.svg"), "utf8"));
-const square = icon.replace(/ rx="225"/, "");
 const wordmark = strip(readFileSync(path.join(assets, "wordmark.svg"), "utf8"));
 // The home page's promise (site/content/home.json), the social image's headline (docs/design/marketing-1.1.md, 7.1).
 const promise = JSON.parse(readFileSync(path.join(site, "content", "home.json"), "utf8")).text.promise.md;
@@ -117,24 +114,11 @@ async function shot(html, width, height, transparent = false) {
     @font-face{font-family:Inter;font-weight:400;src:${font("inter-400.woff2")}}
     @font-face{font-family:Inter;font-weight:600 700;src:${font("inter-600-700.woff2")}}
     html,body{margin:0;width:${width}px;height:${height}px;overflow:hidden;background:${transparent ? "transparent" : "#000"}}
-    svg.fill{display:block;width:${width}px;height:${height}px}
   </style></head><body>${html}</body></html>`);
   await page.goto(`file://${file}`, { waitUntil: "load" });
   await page.evaluate(() => document.fonts.ready);
   return page.screenshot({ type: "png", omitBackground: transparent });
 }
-
-const fill = (svg) => svg.replace("<svg ", '<svg class="fill" ');
-writeFileSync(path.join(assets, "apple-touch-icon.png"), await shot(fill(square), 180, 180));
-
-const favicon = await shot(fill(icon), 32, 32, true);
-// An ICO file with one 32 x 32 PNG image (the ICONDIR header, one ICONDIRENTRY, the PNG).
-const header = Buffer.alloc(22);
-header.writeUInt16LE(0, 0); header.writeUInt16LE(1, 2); header.writeUInt16LE(1, 4);
-header.writeUInt8(32, 6); header.writeUInt8(32, 7); header.writeUInt8(0, 8); header.writeUInt8(0, 9);
-header.writeUInt16LE(1, 10); header.writeUInt16LE(32, 12);
-header.writeUInt32LE(favicon.length, 14); header.writeUInt32LE(22, 18);
-writeFileSync(path.join(site, "assets", "favicon.ico"), Buffer.concat([header, favicon]));
 
 const social = `<div style="box-sizing:border-box;width:1200px;height:630px;padding:84px 96px;color:#F2F2F7;font-family:Inter">
   <div style="width:${(2.4709 * 150).toFixed(1)}px">${wordmark.replace("<svg ", '<svg style="display:block;width:100%;height:auto" ')}</div>
@@ -145,4 +129,4 @@ const social = `<div style="box-sizing:border-box;width:1200px;height:630px;padd
 writeFileSync(path.join(assets, "social.png"), await shot(social, 1200, 630));
 await browser.close();
 rmSync(tmp, { recursive: true, force: true });
-console.log("wrote apple-touch-icon.png, favicon.ico and social.png");
+console.log("wrote social.png");

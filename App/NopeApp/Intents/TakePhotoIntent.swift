@@ -19,7 +19,7 @@ struct TakePhotoIntent: AppIntent {
     static let description = IntentDescription(
         LocalizedStringResource(
             "Opens nope. and takes a photo with the current settings, after an optional delay. Needs Assistant Access, in nope. › Settings › Privacy.",
-            comment: "Describes nope.'s Take Photo action in the Shortcuts app. Keep \"nope.\" unchanged."))
+            comment: "Describes nope.'s Take Photo action in the Shortcuts app. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera."))
 
     /// Runs in the background first, so a refused or cancelled request never opens the app;
     /// the app opens once the request is allowed (`continueInForeground`; issue #82, device

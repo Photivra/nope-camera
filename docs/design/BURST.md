@@ -113,7 +113,7 @@ After a burst that stopped by itself, the card's detail line adds the time and t
 | Space bar (with nothing focused) | One photo | Ends the burst |
 | Pointer on iPad | Press and hold as a finger | As a finger |
 | Apple Watch remote | One photo for each tap, with or without its delay | The watch shows "The camera was busy. No photo taken." |
-| Siri and Shortcuts, Take Photo | Number of Photos 1: one photo. 2 to 50: exactly that many, at Fast | "nope. is already taking a photo.", as today |
+| Siri and Shortcuts, Take Photo | Number of Photos 1: one photo. 2 to 50: exactly that many, at Fast | "Photivra Nope Camera is already taking a photo.", as today |
 | Drive strip | The selected word opens the speed menu | The other words are dimmed; the menu does not open |
 | Lens, Manual Controls, Q | As in any mode | Unchanged from today's burst |
 

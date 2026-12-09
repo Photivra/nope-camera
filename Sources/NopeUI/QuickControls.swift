@@ -398,7 +398,7 @@ enum QuickControlsText {
 
     /// "Done", which closes the list at accessibility text sizes.
     static var done: Text {
-        Text("Done", bundle: .module, comment: "Button that closes a sheet, such as Settings or Pro Tools.")
+        Text("Done", bundle: .module, comment: "Button that closes a sheet, such as Settings or Manual Tools.")
     }
 
     /// The Presets tile's value: "2 Saved", or "None" for none, short enough to sit beside the

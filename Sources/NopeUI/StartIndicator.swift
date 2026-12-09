@@ -103,34 +103,34 @@ struct StartMarkShape: Shape {
         }
     }
 
-    /// n.svg: `M352 288H416V324.0608A168 168 0 0 1 688 456V640H624V456A104 104 0 0 0 416 456V640H352Z`.
+    /// n.svg: `M352 304H416V340.0608A168 168 0 0 1 688 472V656H624V472A104 104 0 0 0 416 472V656H352Z`.
     ///
-    /// Both arcs are centered on (520, 456), the arch's center (65, 57) on the 128-unit grid.
+    /// Both arcs are centered on (520, 472), the arch's center (65, 59) on the 128-unit grid.
     /// The outer one (radius 168) runs clockwise on screen from the top of the stem to the right
     /// side; the inner one (radius 104) runs back counterclockwise over the top.
     private static var letter: Path {
-        let center = CGPoint(x: 520, y: 456)
-        let stemTop = CGPoint(x: 416, y: 324.0608)
+        let center = CGPoint(x: 520, y: 472)
+        let stemTop = CGPoint(x: 416, y: 340.0608)
         let outerStart = Angle(radians: atan2(stemTop.y - center.y, stemTop.x - center.x))
         return Path { path in
-            path.move(to: CGPoint(x: 352, y: 288))
-            path.addLine(to: CGPoint(x: 416, y: 288))
+            path.move(to: CGPoint(x: 352, y: 304))
+            path.addLine(to: CGPoint(x: 416, y: 304))
             path.addLine(to: stemTop)
             // A positive delta turns clockwise on screen, where y grows downward.
             path.addRelativeArc(center: center, radius: 168, startAngle: outerStart, delta: Angle(radians: -outerStart.radians))
-            path.addLine(to: CGPoint(x: 688, y: 640))
-            path.addLine(to: CGPoint(x: 624, y: 640))
-            path.addLine(to: CGPoint(x: 624, y: 456))
+            path.addLine(to: CGPoint(x: 688, y: 656))
+            path.addLine(to: CGPoint(x: 624, y: 656))
+            path.addLine(to: CGPoint(x: 624, y: 472))
             path.addRelativeArc(center: center, radius: 104, startAngle: .zero, delta: .degrees(-180))
-            path.addLine(to: CGPoint(x: 416, y: 640))
-            path.addLine(to: CGPoint(x: 352, y: 640))
+            path.addLine(to: CGPoint(x: 416, y: 656))
+            path.addLine(to: CGPoint(x: 352, y: 656))
             path.closeSubpath()
         }
     }
 
-    /// period.svg: a circle of radius 48 at (776, 576), (97, 72) radius 6 on the 128-unit grid.
+    /// period.svg: a circle of radius 48 at (776, 592), (97, 74) radius 6 on the 128-unit grid.
     private static var period: Path {
-        Path(ellipseIn: CGRect(x: 776 - 48, y: 576 - 48, width: 96, height: 96))
+        Path(ellipseIn: CGRect(x: 776 - 48, y: 592 - 48, width: 96, height: 96))
     }
 }
 

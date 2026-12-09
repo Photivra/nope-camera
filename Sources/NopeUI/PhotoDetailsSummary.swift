@@ -277,7 +277,7 @@ struct PhotoSummaryCard: View {
         case 1:
             return String(localized: "RAW: one frame of sensor data, and a \(names) copy developed by Photivra Nope Camera", table: "Honesty", bundle: .module, comment: "Summary line in the photo details: a RAW file, one frame of the sensor's data, and one copy (the placeholder is its format, such as HEIF) that the app developed from it. RAW is a file format name. Draft wording for the Honesty review.")
         default:
-            return String(localized: "RAW: one frame of sensor data, and \(names) copies developed by Photivra Nope Camera.", table: "Honesty", bundle: .module, comment: "Summary line in the photo details: a RAW file, one frame of the sensor's data, and copies (the placeholder lists their formats, such as HEIF and JPEG) that the app developed from it. RAW is a file format name. Draft wording for the Honesty review.")
+            return String(localized: "RAW: one frame of sensor data, and \(names) copies developed by Photivra Nope Camera", table: "Honesty", bundle: .module, comment: "Summary line in the photo details: a RAW file, one frame of the sensor's data, and copies (the placeholder lists their formats, such as HEIF and JPEG) that the app developed from it. RAW is a file format name. Draft wording for the Honesty review.")
         }
     }
 

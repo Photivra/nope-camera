@@ -681,18 +681,6 @@
       "comment" : "Switch in Settings › Camera, its Voice Control name, and the row on the Accessibility page that opens it: whether iOS plays its shutter sound for each photo (issue #128).",
       "extractionState" : "manual"
     },
-    "Shutter Sound: Always On" : {
-      "comment" : "Value of the Shutter Sound row in Settings › Camera and of its row on the Accessibility page, on a device where iOS doesn't allow the shutter sound to be turned off (issue #128).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Always On"
-          }
-        }
-      }
-    },
     "Shutter Sound: Off" : {
       "comment" : "Value of the Shutter Sound row on the Accessibility page: the app asks iOS to take photos silently (issue #128).",
       "extractionState" : "manual",
@@ -1965,10 +1953,6 @@
       "comment" : "Live readout value: every listed processing feature is off.",
       "extractionState" : "manual"
     },
-    "All Auto" : {
-      "comment" : "Button that returns every manual control to automatic in one tap.",
-      "extractionState" : "manual"
-    },
     "All controls on Auto" : {
       "comment" : "VoiceOver announcement after All Auto returned every manual control to Auto. Manual Controls stay on, so don't say \"full auto\". \"Auto\" is the word on a manual readout; use its translation.",
       "extractionState" : "manual"
@@ -2252,7 +2236,7 @@
       "extractionState" : "manual"
     },
     "Done" : {
-      "comment" : "Button that closes a sheet, such as Settings or Pro Tools.",
+      "comment" : "Button that closes a sheet, such as Settings or Manual Tools.",
       "extractionState" : "manual"
     },
     "Drive" : {
@@ -2791,10 +2775,6 @@
       "comment" : "VoiceOver and Voice Control name of the More menu on a saved preset's row (Rename, Delete). The placeholder is the preset's name.",
       "extractionState" : "manual"
     },
-    "More Manual Controls" : {
-      "comment" : "VoiceOver and Voice Control name of the last button of the manual controls row: opens All Auto and Pro Tools.",
-      "extractionState" : "manual"
-    },
     "Moving" : {
       "comment" : "Live readout value: the lens is moving to focus.",
       "extractionState" : "manual"
@@ -3166,10 +3146,6 @@
     },
     "Privacy" : {
       "comment" : "Settings row and screen title: which details are saved in each photo, and signing.",
-      "extractionState" : "manual"
-    },
-    "Pro Tools" : {
-      "comment" : "Button that opens metering, locks, bracketing and interval shooting.",
       "extractionState" : "manual"
     },
     "Processed RAW" : {
@@ -4538,23 +4514,19 @@
       "extractionState" : "manual"
     },
     "Film or Sensor ISO" : {
-      "comment" : "Light Meter page, For Another Camera: picker for the ISO of the film or the other camera's sensor.",
+      "comment" : "Light Meter page, the group for another camera: picker for the ISO of the film or the other camera's sensor.",
       "extractionState" : "manual"
     },
     "Calculate" : {
-      "comment" : "Light Meter page, For Another Camera: the choice of which value is worked out, Shutter or Aperture.",
-      "extractionState" : "manual"
-    },
-    "For Another Camera" : {
-      "comment" : "Light Meter page: heading over the settings worked out for another camera or a film camera from this reading.",
+      "comment" : "Light Meter page, the group for another camera: the choice of which value is worked out, Shutter or Aperture.",
       "extractionState" : "manual"
     },
     "Nearest third of a stop. Exact: %@." : {
-      "comment" : "Light Meter page, For Another Camera: under the worked-out value, which is rounded to the nearest third of a stop; then the exact value, such as 1/29.9 s or f/5.53.",
+      "comment" : "Light Meter page, the group for another camera: under the worked-out value, which is rounded to the nearest third of a stop; then the exact value, such as 1/29.9 s or f/5.53.",
       "extractionState" : "manual"
     },
     "Light Meter" : {
-      "comment" : "Row in Pro Tools, and the title of the page it opens: a reflected-light meter that uses the camera's own exposure reading.",
+      "comment" : "Row in Manual Tools, and the title of the page it opens: a reflected-light meter that uses the camera's own exposure reading.",
       "extractionState" : "manual"
     },
     "%@ · ISO %@ · %@" : {
@@ -5106,6 +5078,202 @@
     "Single is always shown, so the camera always has a mode." : {
       "comment" : "Footer of the Shooting Modes page in Settings: why Single has no switch (issue #172). Single is the mode's name; use its translation.",
       "extractionState" : "manual"
+    },
+    "Manual Tools" : {
+      "comment" : "The sheet with the exposure mode, metering, the Light Meter, locks and live aids: its title, and the name of the last button of the manual controls row, which opens it. Replaces \"Pro Tools\". Not the same as \"Manual Controls\", the switch that shows the readouts.",
+      "extractionState" : "manual"
+    },
+    "Opens Manual Tools." : {
+      "comment" : "VoiceOver hint of the last button of the manual controls row. Manual Tools is the name of the sheet it opens.",
+      "extractionState" : "manual"
+    },
+    "Set All Controls to Auto" : {
+      "comment" : "Button in Manual Tools, and a VoiceOver action on each manual readout: returns every manual control to automatic in one tap. Replaces \"All Auto\". Auto is the app's word for a control the camera sets.",
+      "extractionState" : "manual"
+    },
+    "Every manual control goes back to Auto, both locks turn off and Metering goes back to its default. Manual Controls stay on." : {
+      "comment" : "Footer under \"Set All Controls to Auto\" in Manual Tools: everything the button does. Manual Controls is the name of a setting; Metering and Auto are names on the screen.",
+      "extractionState" : "manual"
+    },
+    "Every manual control is on Auto." : {
+      "comment" : "Footer under \"Set All Controls to Auto\" in Manual Tools while it is disabled because every control is already automatic.",
+      "extractionState" : "manual"
+    },
+    "Manual Tools input label, former name" : {
+      "comment" : "Voice Control input label of the last button of the manual controls row: the sheet's name before 1.1.0. Never shown. Translate as the earlier name was translated.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro Tools"
+          }
+        }
+      }
+    },
+    "Manual Tools input label, short name" : {
+      "comment" : "Voice Control input label of the last button of the manual controls row: its short name before 1.1.0. Never shown.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More"
+          }
+        }
+      }
+    },
+    "Tap the picture to move the spot." : {
+      "comment" : "Light Meter page, under the picture, shown only while Metering is Spot. \"The spot\" is the small square the camera meters.",
+      "extractionState" : "manual"
+    },
+    "Metering Spot" : {
+      "comment" : "Light Meter page, VoiceOver: name of the Light Meter's picture as an adjustable element, in Spot. Swipe up or down to move the spot.",
+      "extractionState" : "manual"
+    },
+    "Metering spot place: top left" : {
+      "comment" : "Light Meter page, VoiceOver value: the metering spot is in the top-left part of the picture. A position in the picture, not a reading direction; do not mirror it for right-to-left languages.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top left"
+          }
+        }
+      }
+    },
+    "Metering spot place: top" : {
+      "comment" : "Light Meter page, VoiceOver value: the metering spot is in the top middle part of the picture. A position in the picture, not a reading direction.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top"
+          }
+        }
+      }
+    },
+    "Metering spot place: top right" : {
+      "comment" : "Light Meter page, VoiceOver value: the metering spot is in the top-right part of the picture. A position in the picture, not a reading direction; do not mirror it for right-to-left languages.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top right"
+          }
+        }
+      }
+    },
+    "Metering spot place: left" : {
+      "comment" : "Light Meter page, VoiceOver value: the metering spot is in the middle of the picture's left side. A position in the picture, not a reading direction; do not mirror it for right-to-left languages.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left"
+          }
+        }
+      }
+    },
+    "Metering spot place: center" : {
+      "comment" : "Light Meter page, VoiceOver value: the metering spot is in the middle of the picture. A position in the picture.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Center"
+          }
+        }
+      }
+    },
+    "Metering spot place: right" : {
+      "comment" : "Light Meter page, VoiceOver value: the metering spot is in the middle of the picture's right side. A position in the picture, not a reading direction; do not mirror it for right-to-left languages.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right"
+          }
+        }
+      }
+    },
+    "Metering spot place: bottom left" : {
+      "comment" : "Light Meter page, VoiceOver value: the metering spot is in the bottom-left part of the picture. A position in the picture, not a reading direction; do not mirror it for right-to-left languages.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bottom left"
+          }
+        }
+      }
+    },
+    "Metering spot place: bottom" : {
+      "comment" : "Light Meter page, VoiceOver value: the metering spot is in the bottom middle part of the picture. A position in the picture, not a reading direction.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bottom"
+          }
+        }
+      }
+    },
+    "Metering spot place: bottom right" : {
+      "comment" : "Light Meter page, VoiceOver value: the metering spot is in the bottom-right part of the picture. A position in the picture, not a reading direction; do not mirror it for right-to-left languages.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bottom right"
+          }
+        }
+      }
+    },
+    "Notice, VoiceOver, warning: %@" : {
+      "comment" : "VoiceOver label of a warning notice (issue #221): the word Warning, then the notice's title, or its sentence when it has none. Something may go wrong, or a limit applies.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warning. %@"
+          }
+        }
+      }
+    },
+    "Notice, VoiceOver, failure: %@" : {
+      "comment" : "VoiceOver label of a failure notice (issue #221, design string 416): the words Not done, then the notice's title, or its sentence when it has none. Something did not happen or was not kept, such as a photo that was not saved.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not done. %@"
+          }
+        }
+      }
+    },
+    "Notice: Dismiss" : {
+      "comment" : "Button at the top corner of a notice that closes it (issue #221). Its spoken and Voice Control name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dismiss"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -7,7 +7,7 @@ import NopeCore
 import Synchronization
 
 /// The readings of the Light Meter scenarios of ``SimulatedCameraLaunch``. They simulate the
-/// camera's exposure reading only; the Light Meter is reached through its real Pro Tools row. In
+/// camera's exposure reading only; the Light Meter is reached through its real Manual Tools row. In
 /// the `lightMeter` scenario the reading also moves with the metering spot (issue #243).
 enum SimulatedMeterReading {
     /// ISO 400 at 1/250 s and f/1.48, 1.3 stops over the meter: EV 8.4 at ISO 100.

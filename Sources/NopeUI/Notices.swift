@@ -265,6 +265,14 @@ struct NoticeActionRowLayout: Layout {
     /// Whether the text size is an accessibility size.
     let isAccessibilitySize: Bool
 
+    /// Creates the layout.
+    ///
+    /// - Parameter isAccessibilitySize: Whether the text size is an accessibility size, where the
+    ///   actions stack one per line.
+    init(isAccessibilitySize: Bool) {
+        self.isAccessibilitySize = isAccessibilitySize
+    }
+
     /// Whether the actions stack for this proposal.
     ///
     /// - Parameters:
@@ -531,7 +539,7 @@ extension EnvironmentValues {
 }
 
 /// Whether Increase Contrast's look is drawn: the system setting, or the gallery's samples
-/// (``EnvironmentValues/drawsIncreasedContrast``).
+/// (``SwiftUICore/EnvironmentValues/drawsIncreasedContrast``).
 enum NoticeContrast {
     /// Whether to draw Increase Contrast's look.
     ///

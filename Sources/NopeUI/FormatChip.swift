@@ -497,7 +497,7 @@ struct DoneButton: View {
     var body: some View {
         Button(action: action) {
             Label {
-                Text("Done", bundle: .module, comment: "Button that closes a sheet, such as Settings or Pro Tools.")
+                Text("Done", bundle: .module, comment: "Button that closes a sheet, such as Settings or Manual Tools.")
             } icon: {
                 Image(systemName: "checkmark")
             }

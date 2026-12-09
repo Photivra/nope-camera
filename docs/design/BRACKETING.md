@@ -149,7 +149,7 @@ As for an exposure bracket. The chip reads "Focus bracket · frame 4 of 12 · fo
 | Shutter, volume buttons, Camera Control, Space | Takes the bracket, after the start delay. During the delay: cancels. During a focus bracket: stops after the current frame. Holding adds nothing |
 | Escape | Closes Bracket Settings or the focus dial (as Cancel) |
 | Apple Watch | Take Photo takes what the strip says, so the bracket; the results "Photos saved and signed" and "Photos saved, not all signed" exist. During a focus bracket the watch reports the camera busy. No watch screen changes |
-| Siri and Shortcuts | Take Bracket, once, without changing the bracket set in the app. 1.0.0 adds Order. 1.1.0 adds Type; with Focus: Frames and Range (As Set in nope., Whole Range) |
+| Siri and Shortcuts | Take Bracket, once, without changing the bracket set in the app. 1.0.0 adds Order. 1.1.0 adds Type; with Focus: Frames and Range (As Set in the App, Whole Range) |
 | Live Activity | None for an exposure bracket. A focus bracket uses the series activity: "Frame 4 of 12" |
 
 VoiceOver:
@@ -298,7 +298,7 @@ Each frame goes through the single-photo capture and the saver that exist, so th
 | Running, paused and end cards | `DriveControls.swift` | As section 5 |
 | Bracket word | `DriveStrip.swift` | Also shown where only a focus bracket can be taken; selected while `BracketModel` is on |
 | Viewer chip, Bracket group | `PhotoViewer.swift`, `PhotoDetailsSheet.swift` | The focus forms |
-| Take Bracket | `TakeBracketIntent.swift`, `ShortcutDialog.swift` | Parameter Type (Exposure, the default; Focus). With Focus: Frames (a number, moved to the nearest offered) and Range (As Set in nope., Whole Range); Step and Order apply to Exposure only. The parameter summary switches on Type |
+| Take Bracket | `TakeBracketIntent.swift`, `ShortcutDialog.swift` | Parameter Type (Exposure, the default; Focus). With Focus: Frames (a number, moved to the nearest offered) and Range (As Set in the App, Whole Range); Step and Order apply to Exposure only. The parameter summary switches on Type |
 | Live Activity | `App/NopeControls/SeriesLiveActivity.swift` | The focus series |
 
 ### Acceptance criteria
@@ -350,7 +350,7 @@ UI, each with an accessibility audit: `testBracketTypeFocus`, `testFocusRangeSet
 | Focus bracket · frame %lld of %lld · focus %@ | Viewer chip |
 | Reported by the lens · Planned Focus | Bracket group |
 | Focus is a position on this lens's own scale from 0 to 1, not a distance. Kept by nope. until it closes; not written to the files. | Honesty table; Bracket group footer |
-| Range · As Set in nope. · Whole Range | Take Bracket |
+| Range · As Set in the App · Whole Range | Take Bracket |
 
 All are drafts for the Honesty review. The store listing and README describe focus bracketing only after it ships and the device checks are recorded.
 

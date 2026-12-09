@@ -1682,6 +1682,24 @@ tapped, the lens changes, or All Auto.
 - Parameter point: The point in the viewfinder, or `nil` for the point already in use
   (the center when there is none).
 
+## `AutoControlIntent/moveMeteringSpot(to:)`
+
+public, declared in `Sources/NopeCore/AutoControls.swift`
+
+```swift
+case moveMeteringSpot(to: FramePoint)
+```
+
+Move the metering spot to a point of the Light Meter's picture (issue #243; design 20): in
+Spot, the camera meters the smallest region the lens allows at that point. Exposure
+metering only: focus doesn't move. The spot stays through a change of scene while the
+Light Meter is open, and goes back to the middle when Metering or the lens changes and when
+the Light Meter closes. Does nothing outside Spot, while exposure is locked, or on a lens
+without an exposure point (``ManualControlsModel/canMoveMeteringSpot``).
+
+- Parameter point: The point in the picture, 0 to 1 across and down as drawn; the same
+  coordinates as the viewfinder's.
+
 ## `AutoControlIntent/setExposureCompensation(_:)`
 
 public, declared in `Sources/NopeCore/AutoControls.swift`
@@ -9169,7 +9187,8 @@ has Bayer RAW, such as the Debug-only tag check (docs/TESTING.md, "Tag check").
   - format: The format to capture. A Bayer RAW format must be one the lens supports.
   - metadata: The metadata plan. Defaults to the first-launch settings.
 
-The photo asks for silence (``silent``), as with the first-launch settings.
+The photo asks for silence (``silent``), as with Shutter Sound off, so a diagnostic
+capture makes no sound where the system allows that.
 
 ## `CaptureRequest/init(lens:metadata:flashMode:photoSize:silent:)`
 
@@ -9187,8 +9206,9 @@ Creates a request for a lens, choosing the format with ``CaptureFormat/init(for:
     detail removed.
   - flashMode: When the flash fires. Defaults to off.
   - photoSize: The photo size to configure, or `nil` for the lens's default.
-  - silent: Whether the photo asks for silence. Defaults to `true`, the first-launch
-    setting (Shutter Sound off).
+  - silent: Whether the photo asks for silence. Defaults to `true`, which is not the
+    first-launch setting (Shutter Sound is on by default, issue #233): ``CameraModel``
+    always passes the setting (``CameraModel/shutterSoundIsOn``).
 
 ## `CaptureRequest/lens`
 
@@ -9232,9 +9252,9 @@ let silent: Bool
 ```
 
 Whether the photo asks the system not to play its shutter sound
-(`AVCapturePhotoSettings.isShutterSoundSuppressionEnabled`; issue #128): `true` unless the
-person turned Shutter Sound on (``NopeSettings/shutterSound``,
-``ShutterSoundState/asksForSilence``). The hardware asks only where the system allows
+(`AVCapturePhotoSettings.isShutterSoundSuppressionEnabled`; issue #128): `true` only while
+the person has Shutter Sound off (``NopeSettings/shutterSound``, on by default since
+issue #233; ``ShutterSoundState/asksForSilence``). The hardware asks only where the system allows
 silence (``DeviceCapabilities/allowsSilentCapture``); elsewhere the system plays its sound
 whatever this says. It applies to this photo only, like ``flashMode``: the session is
 never configured by it, so a change applies from the next photo.
@@ -11405,7 +11425,8 @@ let allowsSilentCapture: Bool
 Whether the system lets the app take a photo without the shutter sound
 (`AVCapturePhotoOutput.isShutterSoundSuppressionSupported`, which Apple's header says
 "returns NO in jurisdictions where shutter sound production cannot be disabled"). When it
-is `false`, Shutter Sound is always on and an interface says so (``shutterSound(isOn:)``).
+is `false`, Shutter Sound is always on, and Settings has no Shutter Sound row: the Honesty
+entry says why (``shutterSound(isOn:)``; issue #233).
 
 ## `DeviceCapabilities/closeUpFocusLens`
 
@@ -11818,12 +11839,12 @@ Whether faces the camera detects steer autofocus and auto exposure
 system's automatic choice; `false` turns both off. A backend sets each only where the lens
 focuses or exposes automatically, because AVFoundation raises an exception otherwise.
 
-## `DeviceControls/init(exposure:focus:whiteBalance:metering:pointOfInterest:nearFocusLimit:longestAutoExposure:farFocusLimit:followsFaces:)`
+## `DeviceControls/init(exposure:focus:whiteBalance:metering:pointOfInterest:nearFocusLimit:longestAutoExposure:farFocusLimit:followsFaces:meteringSpot:)`
 
 public, declared in `Sources/NopeCore/DeviceControls.swift`
 
 ```swift
-init(exposure: Exposure, focus: Focus, whiteBalance: WhiteBalanceControl, metering: MeteringMode, pointOfInterest: PointOfInterest? = nil, nearFocusLimit: Bool = false, longestAutoExposure: Double? = nil, farFocusLimit: Bool = false, followsFaces: Bool = true)
+init(exposure: Exposure, focus: Focus, whiteBalance: WhiteBalanceControl, metering: MeteringMode, pointOfInterest: PointOfInterest? = nil, nearFocusLimit: Bool = false, longestAutoExposure: Double? = nil, farFocusLimit: Bool = false, followsFaces: Bool = true, meteringSpot: FramePoint? = nil)
 ```
 
 Creates controls from their parts. ``ManualControlsModel`` uses ``init(settings:lens:assist:)``.
@@ -11840,6 +11861,8 @@ Creates controls from their parts. ``ManualControlsModel`` uses ``init(settings:
     ignored while `nearFocusLimit` is on.
   - followsFaces: Whether detected faces steer autofocus and auto exposure. Defaults to
     `true`.
+  - meteringSpot: Where Spot meters, in the camera's coordinates, or `nil` for the middle.
+    Defaults to `nil`; ignored unless `metering` is Spot.
 
 ## `DeviceControls/init(settings:lens:assist:)`
 
@@ -11863,6 +11886,9 @@ Builds the controls for settings on a lens.
   near and far focus limits need autofocus; the longest shutter needs auto exposure. Each
   needs the lens to support it. Face detection is passed on as it is; the backend applies
   it to whatever is automatic.
+- In Spot, the tapped point is also where Spot meters (``meteringSpot``), on a lens with an
+  exposure point. A point placed on the Light Meter's picture
+  doesn't aim autofocus (``FocusTarget/movesFocus``).
 
 - Parameters:
   - settings: The person's settings.
@@ -11889,6 +11915,23 @@ let metering: MeteringMode
 ```
 
 The metering mode.
+
+## `DeviceControls/meteringSpot`
+
+public, declared in `Sources/NopeCore/DeviceControls.swift`
+
+```swift
+let meteringSpot: FramePoint?
+```
+
+Where Spot meters, in the camera's coordinates, or `nil` for the middle (issue #243;
+design 20): the tapped point, while Metering is Spot. A backend centers the smallest
+exposure region there (`AVCaptureDevice.exposureRectOfInterest`), limited to the frame,
+in place of the default-size region a tapped point gets in Center. It is set with a
+custom exposure too, because the camera still meters then: its offset from the meter
+(`exposureTargetOffset`) is read at the spot. It is kept while exposure is locked, so the
+square drawn stays where the locked reading was taken; setting the region starts no
+exposure operation (`AVCaptureDevice.h`, `exposureRectOfInterest`).
 
 ## `DeviceControls/nearFocusLimit`
 
@@ -14792,12 +14835,12 @@ let devicePoint: FramePoint
 
 The same point in the camera's coordinates, as the hardware uses it.
 
-## `FocusTarget/init(viewfinderPoint:devicePoint:isLocked:)`
+## `FocusTarget/init(viewfinderPoint:devicePoint:isLocked:movesFocus:)`
 
 public, declared in `Sources/NopeCore/AutoControls.swift`
 
 ```swift
-init(viewfinderPoint: FramePoint, devicePoint: FramePoint, isLocked: Bool)
+init(viewfinderPoint: FramePoint, devicePoint: FramePoint, isLocked: Bool, movesFocus: Bool = true)
 ```
 
 Creates a target.
@@ -14806,6 +14849,8 @@ Creates a target.
   - viewfinderPoint: The tapped point in the viewfinder.
   - devicePoint: The point in the camera's coordinates.
   - isLocked: Whether focus and exposure are locked there.
+  - movesFocus: Whether autofocus aims there too. Defaults to `true`, a tap on the camera's
+    picture.
 
 ## `FocusTarget/isLocked`
 
@@ -14816,6 +14861,17 @@ let isLocked: Bool
 ```
 
 Whether focus and exposure are locked at the point (AE/AF lock).
+
+## `FocusTarget/movesFocus`
+
+public, declared in `Sources/NopeCore/AutoControls.swift`
+
+```swift
+let movesFocus: Bool
+```
+
+Whether autofocus aims at the point too. `false` for a spot placed on the Light Meter's
+picture, which moves exposure metering only (issue #243; design 20, decision 130).
 
 ## `FocusTarget/viewfinderPoint`
 
@@ -15012,6 +15068,24 @@ Creates a point, moving each coordinate inside 0 through 1, so a tap at the very
 - Parameters:
   - x: The horizontal position, 0 to 1.
   - y: The vertical position, 0 to 1.
+
+## `FramePoint/limited(toFitWidth:height:)`
+
+public, declared in `Sources/NopeCore/FramePoint.swift`
+
+```swift
+func limited(toFitWidth width: Double, height: Double) -> FramePoint
+```
+
+The point moved, where needed, so that a region of a size centered on it lies wholly
+inside the picture: the metering spot at an edge or a corner (issue #243; design 20,
+"Edges"), so that what is drawn and what the camera measures stay in the picture.
+
+- Parameters:
+  - width: The region's width, as a share of the picture's width (0 to 1).
+  - height: The region's height, as a share of the picture's height (0 to 1).
+- Returns: The nearest point at which the region fits; the middle along a side the region
+  fills or overfills.
 
 ## `FramePoint/normalized(locationX:locationY:width:height:)`
 
@@ -21941,7 +22015,7 @@ static let unattendedStaleSeconds: Double
 How long content that expects nothing until the app is opened stays current after the app
 left the screen, in seconds: a paused series with a set number of photos, and saving
 paused. Ten minutes, decided by the owner on 2026-11-29 (docs/plans/1.1.0.md, decision 66):
-iOS may end the app meanwhile, and "Open nope. to continue" is then no longer true.
+iOS may end the app meanwhile, and "Open the app to continue" is then no longer true.
 
 ## `LiveActivityCoordinator`
 
@@ -22273,7 +22347,7 @@ public, declared in `Sources/NopeCore/LiveActivity.swift`
 case notAllSigned
 ```
 
-"Not every photo is signed. Open nope. for details."
+"Not every photo is signed. Open the app for details."
 
 ## `LiveActivitySigningLine/notSigned`
 
@@ -22283,7 +22357,7 @@ public, declared in `Sources/NopeCore/LiveActivity.swift`
 case notSigned
 ```
 
-"Not signed. Open nope. for details.": the one saved photo isn't signed.
+"Not signed. Open the app for details.": the one saved photo isn't signed.
 
 ## `LiveActivitySigningLine/signed`
 
@@ -22432,7 +22506,7 @@ public, declared in `Sources/NopeCore/LiveActivity.swift`
 case failed
 ```
 
-"A photo wasn't saved. Open nope. for details."
+"A photo wasn't saved. Open the app for details."
 
 ## `LiveActivityStatusLine/frame(number:total:)`
 
@@ -22452,7 +22526,7 @@ public, declared in `Sources/NopeCore/LiveActivity.swift`
 case framesPaused(taken: Int, total: Int)
 ```
 
-"Paused: 4 of 20 frames. Open nope. to continue.": an astro run.
+"Paused: 4 of 20 frames. Open the app to continue.": an astro run.
 
 ## `LiveActivityStatusLine/noPhotoTaken`
 
@@ -22472,7 +22546,7 @@ public, declared in `Sources/NopeCore/LiveActivity.swift`
 case paused(taken: Int, total: Int)
 ```
 
-"Paused: 42 of 120 photos taken. Open nope. to continue."
+"Paused: 42 of 120 photos taken. Open the app to continue."
 
 ## `LiveActivityStatusLine/pausedMissed(taken:total:missed:)`
 
@@ -22482,7 +22556,7 @@ public, declared in `Sources/NopeCore/LiveActivity.swift`
 case pausedMissed(taken: Int, total: Int, missed: Int)
 ```
 
-"Paused: 42 of 120 photos taken, 1 missed. Open nope. to continue.": an interval series
+"Paused: 42 of 120 photos taken, 1 missed. Open the app to continue.": an interval series
 with photos missed is paused.
 
 ## `LiveActivityStatusLine/pausedMissedTimeLeft(taken:missed:)`
@@ -22493,7 +22567,7 @@ public, declared in `Sources/NopeCore/LiveActivity.swift`
 case pausedMissedTimeLeft(taken: Int, missed: Int)
 ```
 
-"Paused: 12 photos taken, 1 missed · 1:12:00 left. Open nope. to continue.": an interval
+"Paused: 12 photos taken, 1 missed · 1:12:00 left. Open the app to continue.": an interval
 series that stops after a time, with photos missed, is paused.
 
 ## `LiveActivityStatusLine/pausedTimeLeft(_:)`
@@ -22504,7 +22578,7 @@ public, declared in `Sources/NopeCore/LiveActivity.swift`
 case pausedTimeLeft(Int)
 ```
 
-"Paused: 12 photos taken · 1:12:00 left. Open nope. to continue.": an interval series that
+"Paused: 12 photos taken · 1:12:00 left. Open the app to continue.": an interval series that
 stops after a time is paused, and its time keeps running.
 
 ## `LiveActivityStatusLine/photoIn`
@@ -22588,7 +22662,7 @@ public, declared in `Sources/NopeCore/LiveActivity.swift`
 case savingPaused
 ```
 
-"Saving paused. Open nope. to finish."
+"Saving paused. Open the app to finish."
 
 ## `LiveActivityStatusLine/savingPhoto`
 
@@ -24824,7 +24898,7 @@ public, declared in `Sources/NopeCore/Manual.swift`
 let helpMap: [String : ManualTopicID]
 ```
 
-Each screen identifier (`settings.formats`, `sheet.proTools`, `screen.comparison`) and the
+Each screen identifier (`settings.formats`, `sheet.manualTools`, `screen.comparison`) and the
 topic its "?" or Learn More opens. A screen whose topic is not in the file is not here.
 
 ## `Manual/index`
@@ -25348,7 +25422,7 @@ public, declared in `Sources/NopeCore/ManualCaptureBackend.swift`
 case allAuto
 ```
 
-Return every control to automatic in one step ("All Auto").
+Return every control to automatic in one step ("Set All Controls to Auto", the first row of Manual Tools).
 
 ## `ManualControlIntent/setAuto(_:)`
 
@@ -25729,6 +25803,20 @@ public, declared in `Sources/NopeCore/ManualControlsModel.swift`
 
 Whether AF-L can be turned on: the lens supports it and focus is Auto.
 
+## `ManualControlsModel/canMoveMeteringSpot`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+@MainActor var canMoveMeteringSpot: Bool { get }
+```
+
+Whether a tap on the Light Meter's picture moves the metering spot now (issue #243;
+design 20): manual controls are on, Metering is Spot and the lens offers it with an
+exposure point, and exposure isn't locked, by AE-L or by AE/AF lock at a point. An
+interface takes taps on the picture, and offers the spot as an adjustable element, only
+while this is `true` and no reading is held.
+
 ## `ManualControlsModel/capabilities`
 
 public, declared in `Sources/NopeCore/ManualControlsModel.swift`
@@ -25779,6 +25867,19 @@ internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
 ```
 
 Hides the close-up suggestion until the lens changes.
+
+## `ManualControlsModel/dropMeteringSpot()`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
+
+```swift
+@MainActor func dropMeteringSpot() -> Bool
+```
+
+Clears a spot placed on the Light Meter's picture, and leaves a point tapped on the
+camera's picture as it is. The caller applies the controls.
+
+- Returns: Whether there was one.
 
 ## `ManualControlsModel/exposureModes`
 
@@ -25868,7 +25969,9 @@ public, declared in `Sources/NopeCore/ManualControlsModel.swift`
 
 Where autofocus and auto exposure are aimed after a tap, and whether they are locked
 there, or `nil` for continuous auto at the center. Cleared when the scene changes (unless
-locked), on a lens change and by All Auto.
+locked, or while the Light Meter is open), on a lens change and by All Auto. A spot placed
+on the Light Meter's picture is one too (``FocusTarget/movesFocus`` off), also cleared when
+Metering changes and when the Light Meter closes (issue #243).
 
 ## `ManualControlsModel/followsFaces`
 
@@ -26010,6 +26113,18 @@ internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
 
 Whether the running series stops after a time and that time is up, on the monotonic clock.
 
+## `ManualControlsModel/isLightMeterOpen`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+@MainActor var isLightMeterOpen: Bool { get set }
+```
+
+Whether the Light Meter page is open (``CameraIntent/setLightMeterOpen(_:)``): a change of
+scene then leaves the tapped point where it is, so a person can place the spot and then
+point the phone (issue #243; design 20, decision 131).
+
 ## `ManualControlsModel/isShutterLongerThanInterval`
 
 public, declared in `Sources/NopeCore/ManualControlsModel.swift`
@@ -26146,9 +26261,39 @@ public, declared in `Sources/NopeCore/LightMeter.swift`
 ```
 
 Where the camera meters now (``MeteredArea``), by the same rule the hardware follows
-(``DeviceControls/init(settings:lens:assist:)``): a tapped point that auto exposure
-follows replaces the metering region; otherwise the Metering setting. `nil` before the
-lens is known.
+(``DeviceControls/init(settings:lens:assist:)``): in Spot, the smallest region at the
+tapped point (``DeviceControls/meteringSpot``), or in the middle; otherwise a tapped point
+that auto exposure follows replaces the metering region, and without one the Metering
+setting decides. `nil` before the lens is known.
+
+## `ManualControlsModel/meteringSpotPoint`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+@MainActor var meteringSpotPoint: FramePoint? { get }
+```
+
+Where Spot meters, as drawn in the picture: the tapped point while Metering is Spot on a
+lens with an exposure point (``DeviceControls/meteringSpot``), or `nil` for the middle
+and outside Spot (issue #243).
+
+## `ManualControlsModel/moveMeteringSpot(to:devicePoint:)`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
+
+```swift
+@MainActor func moveMeteringSpot(to viewfinderPoint: FramePoint, devicePoint: FramePoint) async
+```
+
+Moves the metering spot to a point of the Light Meter's picture (issue #243; design 20,
+decision 130): the tapped point becomes the one point auto exposure and Spot meter at,
+without moving focus (``FocusTarget/movesFocus`` off). Does nothing unless
+``canMoveMeteringSpot``.
+
+- Parameters:
+  - viewfinderPoint: The point in the picture, as drawn.
+  - devicePoint: The same point in the camera's coordinates.
 
 ## `ManualControlsModel/nearFocusLimit`
 
@@ -26354,6 +26499,20 @@ Activity. Does nothing while no series runs.
 
 - Parameter isPaused: Whether the series is paused.
 
+## `ManualControlsModel/setLightMeterOpen(_:)`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
+
+```swift
+@MainActor func setLightMeterOpen(_ isOpen: Bool) async
+```
+
+Records whether the Light Meter page is open. When it closes, a spot placed on its picture
+goes back to the middle (design 20, decision 131): nothing on the camera screen would
+show the camera metering off-center.
+
+- Parameter isOpen: Whether the page is open now.
+
 ## `ManualControlsModel/setLongestAutoShutter(_:)`
 
 internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
@@ -26447,7 +26606,9 @@ internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
 ```
 
 Returns autofocus and exposure to the center when the scene changed, unless they are
-locked (`AVCaptureDevice.subjectAreaDidChangeNotification`, issue #35).
+locked (`AVCaptureDevice.subjectAreaDidChangeNotification`, issue #35), or the Light Meter
+is open: the spot stays where it was placed while the person points the phone (issue
+#243; design 20, decision 131).
 
 ## `ManualControlsModel/suggestsCloseUpLens`
 
@@ -26984,7 +27145,7 @@ var isAutomatic: Bool { get }
 ```
 
 Whether everything is automatic: no manual control, the default metering and no lock.
-When it's `false`, an interface offers "All Auto".
+When it's `false`, an interface offers "Set All Controls to Auto".
 
 ## `ManualSettings/isManual(_:)`
 
@@ -30245,7 +30406,8 @@ case region(at: FramePoint, isSmallest: Bool)
 ```
 
 A region at a point of the picture, 0 to 1 across and down as drawn: the center for
-Center and Spot, or the tapped point while auto exposure follows a tap.
+Center, the tapped point while auto exposure follows a tap, and for Spot the tapped point
+or the center (issue #243). `isSmallest` is `true` for Spot.
 
 ## `MeteredArea/wholeFrame`
 
@@ -30300,6 +30462,148 @@ case wholeFrame
 ```
 
 The whole frame.
+
+## `MeteringSpotPlace`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+enum MeteringSpotPlace
+```
+
+The nine places of the metering spot that VoiceOver, Voice Control's increment and decrement,
+Switch Control and a keyboard move it through on the Light Meter's picture (issue #243;
+design 20, "Accessibility"): the middles of the picture's thirds, in reading order. They are
+positions in the picture, left to right in every language, not reading directions.
+
+## `MeteringSpotPlace/bottom`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+case bottom
+```
+
+The bottom middle third.
+
+## `MeteringSpotPlace/bottomLeft`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+case bottomLeft
+```
+
+The bottom-left third.
+
+## `MeteringSpotPlace/bottomRight`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+case bottomRight
+```
+
+The bottom-right third.
+
+## `MeteringSpotPlace/center`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+case center
+```
+
+The middle.
+
+## `MeteringSpotPlace/left`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+case left
+```
+
+The left middle third.
+
+## `MeteringSpotPlace/nearest(to:)`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+static func nearest(to point: FramePoint) -> MeteringSpotPlace
+```
+
+The place nearest to a point, by the third it falls in: a point placed by touch is spoken
+as this place. A point on the line between two thirds counts in the later one.
+
+- Parameter point: A point in the picture.
+- Returns: The place.
+
+## `MeteringSpotPlace/point`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+var point: FramePoint { get }
+```
+
+The place's point: the middle of its third of the picture, 1/6, 1/2 or 5/6 across and
+down.
+
+## `MeteringSpotPlace/right`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+case right
+```
+
+The right middle third.
+
+## `MeteringSpotPlace/stepped(by:)`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+func stepped(by steps: Int) -> MeteringSpotPlace
+```
+
+The place a number of steps on in reading order, stopping at the first and the last:
+increment is one step on, decrement one step back.
+
+- Parameter steps: How many places on, negative for back.
+- Returns: The place.
+
+## `MeteringSpotPlace/top`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+case top
+```
+
+The top middle third.
+
+## `MeteringSpotPlace/topLeft`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+case topLeft
+```
+
+The top-left third.
+
+## `MeteringSpotPlace/topRight`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+case topRight
+```
+
+The top-right third.
 
 ## `NeutralFileName`
 
@@ -31314,7 +31618,8 @@ internal, declared in `Sources/NopeCore/NopeSettings.swift`
 static let shutterSound: String
 ```
 
-Whether Shutter Sound is on, a Boolean. Inside ``SharedSettingsStore/keyPrefix``, so
+Whether Shutter Sound is on, a Boolean; missing reads as on, the default, and is
+never written at launch (issue #233). Inside ``SharedSettingsStore/keyPrefix``, so
 the Lock Screen camera's snapshot carries it; presets leave it out
 (``presetExcludedKeys``).
 
@@ -32572,15 +32877,17 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 @MainActor var shutterSound: Bool { get set }
 ```
 
-Whether the system plays its shutter sound for each photo (Shutter Sound, issue #128).
-Off by default, for new installs and for people who update from 1.0.0, which stored no
-value (decision 3 of docs/plans/1.1.0.md): each photo then asks the system for silence,
-which the system grants only where it allows it (``DeviceCapabilities/shutterSound(isOn:)``).
-On asks for nothing, so the system's own sound plays by its own rules.
+Whether the system plays its shutter sound for each photo (Shutter Sound, issues #128 and
+#233). On by default, as the built-in Camera app behaves, for new installs and for people
+who update from 1.0.0, which stored no value (docs/plans/1.1.0-final.md, decision 143): a
+missing value reads as on, and nothing writes one at launch, so a stored choice, Off
+included, is kept. On asks for nothing, so the system's own sound plays by its own rules,
+and Silent Mode mutes it (issue #232). Off asks the system for silence, which the system
+grants only where it allows it (``DeviceCapabilities/shutterSound(isOn:)``).
 
-It is in the Lock Screen camera's snapshot, which uses off when it has none. No saved
-preset stores or changes it (decision 5; ``Key/presetExcludedKeys``). No action turns it
-on; Factory Defaults turns it off, also through Shortcuts.
+It is in the Lock Screen camera's snapshot, which uses on when it has none. No saved
+preset stores or changes it (decision 5; ``Key/presetExcludedKeys``). No action changes
+it; Factory Defaults turns it on, also through Shortcuts.
 
 ## `NopeSettings/signsPhotos`
 
@@ -39721,7 +40028,7 @@ public, declared in `Sources/NopeCore/PrivacyCoverRule.swift`
 case settings
 ```
 
-Settings and the camera's other sheets that show no photo (Q, Pro Tools, Appearance,
+Settings and the camera's other sheets that show no photo (Q, Manual Tools, Appearance,
 Help). Never covered: their notices and values are not photo content, and the camera
 behind them is covered by the camera screen's cover.
 
@@ -42616,8 +42923,8 @@ public, declared in `Sources/NopeCore/SettingsPresets.swift`
 Applies a preset: every setting, then the camera's state.
 
 Shutter Sound is never stored in a preset and never changed by a saved one, so applying a
-preset never makes the phone start or stop making a sound; Factory Defaults turns it off
-(docs/plans/1.1.0.md, decision 5). When Sharing is the same: no preset stores or changes
+preset never makes the phone start or stop making a sound; Factory Defaults turns it on,
+the default (docs/plans/1.1.0.md, decision 5; issue #233). When Sharing is the same: no preset stores or changes
 it, and Factory Defaults applied in the app sets it to As Saved (3.9); it is a Privacy
 setting, so Factory Defaults applied through an assistant leaves it as it is. Neutral File
 Names is never stored and never changed, by Factory Defaults either (decision 40). Shooting
@@ -43078,6 +43385,20 @@ case stagingFailed
 ```
 
 The files couldn't be written.
+
+## `ShareCopy/Event/wentToBackground`
+
+public, declared in `Sources/NopeCore/ShareCopy.swift`
+
+```swift
+case wentToBackground
+```
+
+The app went to the background. Whatever step the share is at (the choice, the
+location confirmation, "Making the copy…", the summary, the staging or the system's
+sheet), it ends and its files are removed. Privacy: the files of a share are released
+when the app leaves the foreground, as every held photo file is (AGENTS.md, "Photos
+never linger"; issue #236).
 
 ## `ShareCopy/Screen`
 
@@ -43862,6 +44183,8 @@ shared store (set by a control before the app first ran) is kept. The old values
 they were, so an earlier version still finds them; they are no longer read.
 
 Values given as launch arguments aren't copied: only the old store's persistent domain is.
+Nothing is written for a setting neither store holds: it reads as its default, so Shutter
+Sound is on after the move unless a choice was stored (issue #233, decision 143).
 
 - Parameters:
   - old: The app's own store, normally `UserDefaults.standard`.
@@ -44644,7 +44967,7 @@ public, declared in `Sources/NopeCore/ShortcutRequest.swift`
 case startInterval(IntervalShortcut)
 ```
 
-Start an interval series, as Start in Pro Tools does.
+Start an interval series, as Start in the Interval sheet does.
 
 ## `ShortcutRequest/stopInterval`
 
@@ -44961,7 +45284,8 @@ case alwaysOn
 ```
 
 The system doesn't allow silence on this device, so the sound always plays whatever the
-setting holds. An interface shows a value with the reason, not a switch.
+setting holds, also in Silent Mode. Settings shows no Shutter Sound row, and the Honesty
+entry says why (issue #233). The stored choice is kept, and nothing reads it here.
 
 ## `ShutterSoundState/asksForSilence`
 
@@ -44998,7 +45322,7 @@ public, declared in `Sources/NopeCore/DeviceCapabilities.swift`
 case off
 ```
 
-The person turned Shutter Sound off, the default: each photo asks for silence.
+The person turned Shutter Sound off: each photo asks for silence.
 
 ## `ShutterSoundState/on`
 
@@ -45008,8 +45332,8 @@ public, declared in `Sources/NopeCore/DeviceCapabilities.swift`
 case on
 ```
 
-The person turned Shutter Sound on: the app asks for nothing, and the system plays its
-sound.
+Shutter Sound is on, the default (issue #233): the app asks for nothing, and the system
+plays its sound, which Silent Mode mutes (issue #232).
 
 ## `ShutterSource`
 
@@ -47917,8 +48241,11 @@ shows what the phone reports. An interface reads ``display``, ``lastResult`` and
 ``takePhoto()``, ``startBurst()``, ``stopBurst()`` and ``cancelTimer()``) and ``refresh()``.
 In Burst the main button starts a burst on the phone and then stops it (issue #181). While it shows
 Connecting or that it can't reach the phone, it asks again on a schedule
-(``WatchRetrySchedule``) for as long as the interface runs ``keepAsking()`` and the app is
-active (``isActive``; issue #170).
+(``WatchRetrySchedule``) while the interface runs ``keepAsking()`` and the app is active
+(``isActive``; issue #170), for about 30 seconds; then it stops (``hasStoppedAsking``), and
+the interface shows "Can't reach your iPhone." with Try Again (``tryAgain()``; decision 144
+(a)). The asking starts again when the phone becomes reachable, the app becomes active, or
+the person taps Try Again.
 
 ```swift
 let remote = WatchRemote(link: session)
@@ -48154,9 +48481,10 @@ public, declared in `Sources/NopeCore/WatchRemote.swift`
 @MainActor var asksAgain: Bool { get }
 ```
 
-Whether the status should be asked for again now: the app is active (``isActive``) and the
-watch shows Connecting or that it can't reach the phone. An interface runs
-``keepAsking()`` while this is `true`, for example in a task whose identity is this value.
+Whether the status should be asked for again now: the app is active (``isActive``), the
+watch shows Connecting or that it can't reach the phone, and the asking hasn't stopped
+(``hasStoppedAsking``). An interface runs ``keepAsking()`` while this is `true`, for
+example in a task whose identity is this value.
 
 ## `WatchRemote/canCancelTimer`
 
@@ -48241,6 +48569,20 @@ public, declared in `Sources/NopeCore/WatchRemote.swift`
 
 What the watch shows now.
 
+## `WatchRemote/hasStoppedAsking`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+@MainActor var hasStoppedAsking: Bool { get set }
+```
+
+Whether the asking again ran its whole schedule (``WatchRetrySchedule/askingTime``) without
+reaching the phone, and stopped (decision 144 (a)). While it is `true` the interface shows
+"Can't reach your iPhone." with Try Again (``tryAgain()``) in place of asking again. It is
+cleared when the phone answers or becomes reachable, when the app becomes active, and by
+Try Again.
+
 ## `WatchRemote/init(link:clock:)`
 
 public, declared in `Sources/NopeCore/WatchRemote.swift`
@@ -48266,7 +48608,8 @@ public, declared in `Sources/NopeCore/WatchRemote.swift`
 
 Whether the watch app is active: in the foreground with its screen on. The interface sets
 it from the scene's phase. The status is asked for again (``keepAsking()``) only while it
-is `true`, so nothing runs with the screen off (AGENTS.md, "Battery").
+is `true`, so nothing runs with the screen off (AGENTS.md, "Battery"). Becoming active
+starts the asking again after it stopped (``hasStoppedAsking``).
 
 ## `WatchRemote/isAwaitingBurst`
 
@@ -48319,10 +48662,13 @@ public, declared in `Sources/NopeCore/WatchRemote.swift`
 @MainActor func keepAsking() async
 ```
 
-Asks the phone for its status again after 1, 2 and 4 seconds, then every 5 seconds
-(``WatchRetrySchedule``), while ``asksAgain`` is `true` (issue #170). It returns when the
-phone answers, when the app stops being active, and when the calling task is cancelled;
-the next call starts the schedule from its first delay.
+Asks the phone for its status again after 1, 2 and 4 seconds, then every 5 seconds, for
+about 30 seconds in all (``WatchRetrySchedule``), while ``asksAgain`` is `true` (issue
+#170). It returns when the phone answers, when the app stops being active, when the
+calling task is cancelled, and when the schedule ends without an answer: then
+``hasStoppedAsking`` is set and nothing more is asked until the phone becomes reachable,
+the app becomes active or the person taps Try Again (decision 144 (a); AGENTS.md,
+"Battery"). The next call starts the schedule from its first delay.
 
 ## `WatchRemote/lastResult`
 
@@ -48498,6 +48844,18 @@ Asks the phone to take a photo after ``delay``. Does nothing unless ``canTakePho
 
 Side effects on the phone: its self-timer may start, and a photo is taken and added to
 Photos with the phone's current settings. The result arrives in ``lastResult``.
+
+## `WatchRemote/tryAgain()`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+@MainActor func tryAgain() async
+```
+
+Try Again, shown with "Can't reach your iPhone." once the asking stopped
+(``hasStoppedAsking``): asks the phone for its status now, and starts the asking again
+(``asksAgain``) if it doesn't answer.
 
 ## `WatchResult`
 
@@ -48852,20 +49210,45 @@ struct WatchRetrySchedule
 
 When the Apple Watch app asks the iPhone app for its status again while it hasn't reached the
 camera (issue #170; docs/design/release-1.1.md, 26.4): after 1, 2 and 4 seconds, and then
-every 5 seconds.
+every 5 seconds, for about 30 seconds in all (``askingTime``); then it stops (decision 144
+(a), docs/plans/1.1.0-final.md, 3.30).
 
 ``WatchRemote/keepAsking()`` waits on these delays with the model's ``NopeClock``, so the
 schedule is tested with a clock the test moves. The schedule starts again from its first delay
-each time the asking starts again (the phone answered, or the app was inactive in between).
+each time the asking starts again (the phone answered or became reachable, the app was
+inactive in between, or the person tapped Try Again).
 
-Battery rule (AGENTS.md, "Battery"): the asking runs only while the watch shows Connecting or
-that it can't reach the phone and its app is active, so it never runs with the screen off or
-once the phone has answered.
+Battery rule (AGENTS.md, "Battery": no polling, no timers that keep running): the asking runs
+only while the watch shows Connecting or that it can't reach the phone and its app is active,
+so it never runs with the screen off or once the phone has answered, and it ends after
+``askingTime`` even while the app stays in front.
 
 ```swift
 var schedule = WatchRetrySchedule()
-schedule.nextDelay()  // 1 s, then 2 s, 4 s, 5 s, 5 s, …
+schedule.nextDelay()  // 1 s, then 2 s, 4 s, 5 s, 5 s, 5 s, 5 s, then nil
 ```
+
+## `WatchRetrySchedule/askingTime`
+
+public, declared in `Sources/NopeCore/WatchRetrySchedule.swift`
+
+```swift
+static let askingTime: Duration
+```
+
+How long the asking runs in all, from its start to its last request: about 30 seconds
+(decision 144 (a)). No delay is given that would end after it, so the last request is at
+27 seconds (1 + 2 + 4 + 5 + 5 + 5 + 5).
+
+## `WatchRetrySchedule/elapsed`
+
+public, declared in `Sources/NopeCore/WatchRetrySchedule.swift`
+
+```swift
+var elapsed: Duration { get }
+```
+
+The sum of the delays given since the schedule started.
 
 ## `WatchRetrySchedule/firstDelays`
 
@@ -48903,12 +49286,14 @@ Creates a schedule at its first delay.
 public, declared in `Sources/NopeCore/WatchRetrySchedule.swift`
 
 ```swift
-mutating func nextDelay() -> Duration
+mutating func nextDelay() -> Duration?
 ```
 
-The delay before the next request, which moves the schedule on.
+The delay before the next request, which moves the schedule on, or `nil` once the next
+request would come after ``askingTime``: the asking stops.
 
-- Returns: 1, 2 and 4 seconds for the first three requests, then 5 seconds each.
+- Returns: 1, 2 and 4 seconds for the first three requests, then 5 seconds each, then
+  `nil`.
 
 ## `WatchRetrySchedule/steadyDelay`
 
@@ -48918,8 +49303,7 @@ public, declared in `Sources/NopeCore/WatchRetrySchedule.swift`
 static let steadyDelay: Duration
 ```
 
-The delay after the first ones: every 5 seconds, for as long as the asking runs (design,
-26.4).
+The delay after the first ones: every 5 seconds, until ``askingTime`` (design, 26.4).
 
 ## `WatchStatus`
 

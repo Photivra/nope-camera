@@ -226,13 +226,6 @@ enum NopeSize {
     /// button also used it (docs/design/release-1.1-final.md, the 2026-12-08 corrections to 2C).
     static let guideOutline: CGFloat = 1.5
 
-    /// 1.5 points: the ring of a quiet icon button, Show Controls in clean view
-    /// (``NopeControlProminence/quiet``; release-1.1.md, 1.2). Its last users move off it in
-    /// 1.1.0's final build: the eye button becomes filled (issue #231) and the Light Meter's
-    /// outline takes ``guideOutline``. It is deleted when both changes are merged; tokens.md
-    /// lists it under the table until then.
-    static let quietOutline: CGFloat = 1.5
-
     /// 480 points: the widest a notice's note line gets where it sits on the picture or a dark
     /// screen, on its backing (``NoticeLine``; docs/design/release-1.1-final.md, 3.3, form 6).
     /// The same width as ``pictureStackMaxWidth``. Not in tokens.md's table.
@@ -266,7 +259,7 @@ enum NopeSize {
             ("capsuleLarge", capsuleLarge), ("lensItemMinWidth", lensItemMinWidth),
             ("scrollingRowButton", scrollingRowButton), ("pictureStackMaxWidth", pictureStackMaxWidth),
             ("outline", outline), ("warningOutline", warningOutline), ("focusOutline", focusOutline),
-            ("quietOutline", quietOutline), ("noticeLineMaxWidth", noticeLineMaxWidth),
+            ("noticeLineMaxWidth", noticeLineMaxWidth),
         ]
     }
 }
@@ -429,24 +422,6 @@ enum NopeColor {
     /// Themed. An 83% gray (`#D4D4D4`, 14.1:1 on black): unselected drive words and tile names.
     /// The mockups draw it as `#D1D1D6`.
     static var stripIdle: Color { themed(Color(white: 0.83), \.stripIdle) }
-
-    /// Themed. A 46% gray (`#767676`, 4.62:1 on black): the ring and the symbol of a quiet icon
-    /// button, Show Controls in clean view (``NopeControlProminence/quiet``; release-1.1.md,
-    /// 1.2). Issue #231 replaces the quiet prominence with a filled one; this token is deleted
-    /// when that change is merged, and tokens.md lists it under the table until then. It is the darkest common gray that keeps 4.5:1 on black, so a screenshot still
-    /// measures above the 3:1 a symbol needs (WCAG 2.2, 1.4.11) after anti-aliasing. In another
-    /// theme, the theme's secondary text, which the palette holds at 4.5:1 or more on its
-    /// background.
-    static var quietControl: Color { quietControl(drawing: Self.drawn) }
-
-    /// ``quietControl`` for a given drawn theme: `#767676` with Standard, the palette's secondary
-    /// text otherwise.
-    ///
-    /// - Parameter drawn: The theme drawn and its palette.
-    /// - Returns: The color to draw.
-    static func quietControl(drawing drawn: (theme: NopeTheme, palette: NopeThemePalette)) -> Color {
-        themed(Color(white: 0x76 / 255), \.labelSecondary, drawing: drawn)
-    }
 
     /// Themed. Black: the label on ``selectedFill``.
     static var selectedLabel: Color { themed(.black, \.selectedLabel) }
@@ -801,7 +776,7 @@ enum NopeColor {
             ("nightInkDark", nightInkDark), ("nightTrackUnderMultiply", nightTrackUnderMultiply),
             ("unmultiplied", unmultiplied), ("pictureGuide", pictureGuide), ("pictureGuideEdge", pictureGuideEdge),
             ("pictureEmpty", pictureEmpty), ("viewfinderPlaceholder", viewfinderPlaceholder),
-            ("privacyCover", privacyCover), ("hitArea", hitArea), ("quietControl", quietControl),
+            ("privacyCover", privacyCover), ("hitArea", hitArea),
             ("warningFill", warningFill), ("stopFill", stopFill), ("markInk", markInk),
             ("nightDisabledLabelUnderMultiply", nightDisabledLabelUnderMultiply),
             ("nightDisabledFillUnderMultiply", nightDisabledFillUnderMultiply),

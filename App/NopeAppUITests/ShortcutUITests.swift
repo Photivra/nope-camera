@@ -72,7 +72,7 @@ final class ShortcutUITests: XCTestCase {
         let app = launch("slowCapture", request: "0,0")
         let message = result(app)
         XCTAssertTrue(message.appears(timeout: 40))
-        XCTAssertEqual(message.label, "nope. is already taking a photo.", "the second request, after the first one's wait ran out")
+        XCTAssertEqual(message.label, "Photivra Nope Camera is already taking a photo.", "the second request, after the first one's wait ran out")
         // The first photo is still saved, as the camera screen shows.
         XCTAssertTrue(app.buttons["Last Photo"].appears(timeout: 30))
     }
@@ -85,7 +85,7 @@ final class ShortcutUITests: XCTestCase {
         let message = result(app)
         XCTAssertTrue(message.appears(timeout: 40))
         XCTAssertEqual(
-            message.label, "nope. didn't finish taking the photo in time. Open nope. to see whether it was saved.")
+            message.label, "Photivra Nope Camera didn't finish taking the photo in time. Open the app to see whether it was saved.")
         XCTAssertLessThan(Date.now.timeIntervalSince(start), 35, "the wait ended at its limit, before the photo")
     }
 
@@ -94,7 +94,7 @@ final class ShortcutUITests: XCTestCase {
         let app = launch("denied", delaySeconds: 0)
         let message = result(app)
         XCTAssertTrue(message.appears(timeout: 20))
-        XCTAssertEqual(message.label, "Camera access is off for nope. You can turn it on in the Settings app.")
+        XCTAssertEqual(message.label, "Camera access is off for Photivra Nope Camera. You can turn it on in the Settings app.")
     }
 
     @MainActor
@@ -123,7 +123,7 @@ final class ShortcutUITests: XCTestCase {
         let app = launch("slowSaving", request: "interval,lens-ultraWide")
         let message = result(app)
         XCTAssertTrue(message.appears(timeout: 30))
-        XCTAssertEqual(message.label, "nope. is busy. The lens didn't change.")
+        XCTAssertEqual(message.label, "Photivra Nope Camera is busy. The lens didn't change.")
         let brighten = app.buttons["Brighten Screen"]
         if brighten.appears(timeout: 5) { brighten.tap() }
         XCTAssertTrue(app.buttons["Wide"].isSelected)

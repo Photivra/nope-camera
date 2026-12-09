@@ -509,7 +509,11 @@ extension CameraModel {
                 tracker.recordTaken()
                 run.save(photo, captureDuration: now() - next.start, takenAt: next.takenAt, model: self)
             case .failure(let error):
-                run.failure = run.failure ?? error
+                // Every exit that leaves a request in flight (a failed frame, a failed save) has
+                // already recorded the failure that ended the run, which stays the first; this
+                // error is kept only if none was. Written without `??`, whose second arm no run
+                // reaches, so the line is covered as it runs.
+                run.failure = [run.failure, error].compactMap { $0 }.first
             }
         }
         if !run.waiting.isEmpty {

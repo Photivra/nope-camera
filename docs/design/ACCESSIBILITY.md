@@ -261,7 +261,7 @@ Focus bracketing:
 | Shutter, volume buttons, Camera Control, Space | Takes the focus bracket after its start delay; during the delay cancels; while it runs or is paused, stops it after the current frame |
 | Escape | Closes the focus dial (as Cancel) |
 | Apple Watch | During a focus bracket the watch reports the camera busy |
-| Siri and Shortcuts | Take Bracket with Type Focus, Focus Frames and Range (As Set in nope., Whole Range) |
+| Siri and Shortcuts | Take Bracket with Type Focus, Focus Frames and Range (As Set in the App, Whole Range) |
 | Live Activity | The series activity: "Frame 4 of 12" |
 
 | Element | Label, value, hint |
@@ -311,7 +311,7 @@ Checks against the redesign:
 
 - Names. The interface uses the same names as the actions: Light, Night Mode, Interval Shooting, Fast Shutter, Focus on Faces, Close-Up, Far Focus, Presets. The drive strip shows short words (Timer, Interval); their accessibility labels are the full names the actions use (Self-Timer, Interval Shooting).
 - Set Focus Range keeps its three values (No Limit, Close-Up, Far Focus). In the interface these are the Close-Up and Far Focus tiles; both off is No Limit.
-- Results. What Siri says is what the screen shows for the same action: "Photo saved and signed." matches the thumbnail's "Saved and signed."; "The photo wasn't saved. nope. shows why." matches the failure banner.
+- Results. What Siri says is what the screen shows for the same action: "Photo saved and signed." matches the thumbnail's "Saved and signed."; "The photo wasn't saved. Photivra Nope Camera shows why." matches the failure banner.
 - Two results change with the defaults of issue 80, not with the layout: with signing off, Take Photo answers "Photo saved. It isn't signed." by default. No wording change is needed.
 - "Astro is on. Turn it off to start interval shooting." stays true: Astro and Interval are separate words on the strip.
 - Focus on Faces default (the action's parameter default is On) should be reviewed when its setting default changes to off; this is an intent change, not an interface change, and is listed in BUILD-SPEC.md.

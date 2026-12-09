@@ -107,7 +107,7 @@
     "text": "2,500 K to 10,000 K",
     "compare": "WhiteBalance.temperatureRange, 2500...10_000 (Sources/NopeCore/WhiteBalance.swift)"
   },
-  "proTools.meteringDefault": {
+  "manualTools.meteringDefault": {
     "text": "Center",
     "compare": "ControlText.name(ManualSettings.automatic.metering), MeteringMode.center"
   },

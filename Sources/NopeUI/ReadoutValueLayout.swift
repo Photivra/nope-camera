@@ -311,8 +311,7 @@ struct ReadoutValue: View {
         form {
             ReadoutModeLetter(isManual: isManual)
             Text(verbatim: text)
-                .font(NopeFont.tileName)
-                .monospacedDigit()
+                .font(NopeFont.readoutValue)
                 .lineLimit(1)
                 .minimumScaleFactor(ReadoutValueLayout.minimumScale)
         }
@@ -331,8 +330,7 @@ struct ReadoutValue: View {
                     .font(NopeFont.readoutMode)
             }
             Text(verbatim: unitAndNumber.number)
-                .font(NopeFont.tileName)
-                .monospacedDigit()
+                .font(NopeFont.readoutValue)
                 .lineLimit(1)
         }
     }

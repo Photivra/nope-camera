@@ -101,7 +101,7 @@ burst, interval series (its waits included) or astro run, and `.comparing` while
 is open; a series wins over its own photos. `canChangeLens` is true when there is no blocker, and
 it is the one rule for every way of changing the lens: `.selectLens` does nothing while it is
 false, `isBusyForPresets` is its negation (a preset may switch the lens), Siri's Switch Lens
-answers `ShortcutOutcome.lensBusy` ("nope. is busy. The lens didn't change."), and Take Photo or
+answers `ShortcutOutcome.lensBusy` ("Photivra Nope Camera is busy. The lens didn't change."), and Take Photo or
 Take Bracket with a lens answers `.busy` before switching. `NopeUI` disables every lens control
 but the lens in use (`LensBusy.swift`; docs/design/lens-while-busy.md): at once, drawn dimmed at
 once for a series and after `NopeMotion.busyDimDelay` (0.5 s) for a single photo.
@@ -501,7 +501,7 @@ without opening the app. The app registers its `ShortcutInbox` and `NopeSettings
 The camera screen performs requests one at a time, each in its own child task: a request that
 arrives while another runs (for example during a Siri self-timer) waits for it, and if it has
 waited `ShortcutInbox.startTimeoutSeconds` it ends with `ShortcutOutcome.busyWithEarlierRequest`
-("nope. is still doing an earlier request. Nothing changed.") rather than claiming the camera
+("Photivra Nope Camera is still doing an earlier request. Nothing changed.") rather than claiming the camera
 isn't running. Turning the light off and stopping a series (`ShortcutRequest.isInstant`) never
 wait: the inbox hands them over at once, alongside the request in progress. Only one camera
 screen serves the inbox; a cancelled server ends only its own wait, never the one that replaced

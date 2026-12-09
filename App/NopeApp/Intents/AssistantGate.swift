@@ -207,24 +207,24 @@ enum AssistantText {
     /// The off answer (text 15).
     static let offAnswer = LocalizedStringResource(
         "Assistant Access is off. You can turn it on in nope. › Settings › Privacy.", table: "Honesty",
-        comment: "Siri's answer when Assistant Access is off: the action was refused and nothing changed. Assistant Access, Settings and Privacy are names in nope.'s Settings. Keep \"nope.\" unchanged. Draft for the Honesty review. Must not claim more than the English.")
+        comment: "Siri's answer when Assistant Access is off: the action was refused and nothing changed. Assistant Access, Settings and Privacy are names in nope.'s Settings. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. Draft for the Honesty review. Must not claim more than the English.")
 
     /// The answer while the device is locked: the fallback of device check 5.
     static let unlockAnswer = LocalizedStringResource(
         "Unlock this device to use nope.'s actions. Nothing changed.", table: "Honesty",
-        comment: "Siri's answer when an action was asked for while the iPhone or iPad is locked; nothing was taken or changed. Keep \"nope.\" unchanged. Draft for the Honesty review. Must not claim more than the English.")
+        comment: "Siri's answer when an action was asked for while the iPhone or iPad is locked; nothing was taken or changed. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. Draft for the Honesty review. Must not claim more than the English.")
 
     /// When an action needs the camera, the app isn't on screen, and the system can't open it
     /// from this request (a voice-only request, for example; issue #126). Nothing was taken or
     /// changed.
     static let openAppAnswer = LocalizedStringResource(
         "Open nope. to do this. Nothing changed.", table: "Honesty",
-        comment: "Siri's answer when an action of nope. needs its camera, nope. isn't on screen, and Siri can't open it from this request; nothing was taken or changed. Keep \"nope.\" unchanged. Draft for the Honesty review. Must not claim more than the English.")
+        comment: "Siri's answer when an action of nope. needs its camera, nope. isn't on screen, and Siri can't open it from this request; nothing was taken or changed. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. Draft for the Honesty review. Must not claim more than the English.")
 
     /// The line under each question (text 17).
     static let whereToChange = LocalizedStringResource(
         "You can change this in nope. › Settings › Privacy.", table: "Honesty",
-        comment: "Shown under the question Siri or Shortcuts asks before one of nope.'s actions. Settings and Privacy are names in nope.'s Settings. Keep \"nope.\" unchanged. Draft for the Honesty review.")
+        comment: "Shown under the question Siri or Shortcuts asks before one of nope.'s actions. Settings and Privacy are names in nope.'s Settings. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. Draft for the Honesty review.")
 
     /// The question's cancel button.
     static let cancel = LocalizedStringResource(

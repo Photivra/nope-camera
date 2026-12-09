@@ -483,7 +483,7 @@ struct BracketSheet: View {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Done", bundle: .module, comment: "Button that closes a sheet, such as Settings or Pro Tools.")
+                        Text("Done", bundle: .module, comment: "Button that closes a sheet, such as Settings or Manual Tools.")
                     }
                 }
             }

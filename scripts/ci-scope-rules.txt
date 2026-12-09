@@ -38,6 +38,9 @@ app NOTICE
 app docs/design/tokens.md
 app manual/*
 
+# The site's preview script (issue #249) serves the built site locally; it changes no build.
+site scripts/preview-site.sh
+
 # CI and the scripts it runs.
 ci .github/*
 ci scripts/*

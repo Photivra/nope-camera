@@ -59,7 +59,7 @@ case_edit fail "a color that isn't black" "sed -i.bak 's/\"red\" : \"0.000\"/\"r
 case_edit fail "a translucent color" "sed -i.bak 's/\"alpha\" : \"1.000\"/\"alpha\" : \"0.500\"/' $color"
 case_edit fail "no color set" "rm -r $catalog/LaunchBackground.colorset"
 case_edit fail "a launch image that differs from the design" "printf ' ' >> $mark"
-case_edit fail "the design and the image with a path that isn't the icon's" "sed -i.bak 's/M824 576/M825 576/' docs/design/launch-mark.svg && cp docs/design/launch-mark.svg $mark"
+case_edit fail "the design and the image with a path that isn't the icon's" "sed -i.bak 's/M824 592/M825 592/' docs/design/launch-mark.svg && cp docs/design/launch-mark.svg $mark"
 case_edit fail "the design and the image with another period color" "sed -i.bak 's/#6AC5DD/#40C8E0/' docs/design/launch-mark.svg && cp docs/design/launch-mark.svg $mark"
 case_edit fail "an image set that isn't rendered as the original" "sed -i.bak 's/original/template/' $catalog/LaunchMark.imageset/Contents.json"
 case_edit pass "a built app with the keys" ":" "pass"

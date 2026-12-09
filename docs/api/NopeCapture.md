@@ -2458,12 +2458,12 @@ Creates a region.
   - width: The width.
   - height: The height.
 
-## `MeteringRegion/region(for:minimumWidth:minimumHeight:)`
+## `MeteringRegion/region(for:minimumWidth:minimumHeight:spot:)`
 
 internal, declared in `Sources/NopeCapture/ManualControlSupport.swift`
 
 ```swift
-static func region(for mode: MeteringMode, minimumWidth: Double, minimumHeight: Double) -> MeteringRegion?
+static func region(for mode: MeteringMode, minimumWidth: Double, minimumHeight: Double, spot: FramePoint = .center) -> MeteringRegion?
 ```
 
 The region for a metering mode, or `nil` for `MeteringMode.center`, which the hardware
@@ -2474,8 +2474,11 @@ default size, `AVCaptureDevice.exposureRectOfInterest`).
   - mode: The metering mode.
   - minimumWidth: The lens's `minExposureRectOfInterestSize.width`.
   - minimumHeight: The lens's `minExposureRectOfInterestSize.height`.
-- Returns: The whole frame for `MeteringMode.wholeFrame`; the smallest region the lens
-  allows, centered, for `MeteringMode.spot`.
+  - spot: Where Spot meters (`DeviceControls.meteringSpot`), in the camera's coordinates.
+    Defaults to the middle; ignored by the other modes.
+- Returns: The whole frame for `MeteringMode.wholeFrame`; for `MeteringMode.spot`, the
+  smallest region the lens allows, centered on `spot` and moved, at an edge or a corner,
+  until it lies wholly inside the frame (issue #243; design 20, "Edges").
 
 ## `MeteringRegion/width`
 

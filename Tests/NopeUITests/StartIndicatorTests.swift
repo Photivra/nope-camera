@@ -29,11 +29,11 @@ struct StartIndicatorTests {
 
     @Test func theLetterAndThePeriodSitInsideTheFrame() {
         let letter = StartMarkShape(part: .letter).path(in: Self.square).boundingRect
-        // n.svg: 352 to 688 across, 288 to 640 down; the arch's top is 456 - 168 = 288.
+        // n.svg: 352 to 688 across, 304 to 656 down; the arch's top is 472 - 168 = 304.
         #expect(abs(letter.minX - 352 * 96 / 1024) < 0.01)
         #expect(abs(letter.maxX - 688 * 96 / 1024) < 0.01)
-        #expect(abs(letter.minY - 288 * 96 / 1024) < 0.01)
-        #expect(abs(letter.maxY - 640 * 96 / 1024) < 0.01)
+        #expect(abs(letter.minY - 304 * 96 / 1024) < 0.01)
+        #expect(abs(letter.maxY - 656 * 96 / 1024) < 0.01)
         // The arch is open underneath: the point between the stems under the arch is empty, the
         // stems and the top of the arch are filled.
         let letterPath = StartMarkShape(part: .letter).path(in: Self.square)
@@ -42,10 +42,10 @@ struct StartIndicatorTests {
         #expect(letterPath.contains(CGPoint(x: 656 * 96 / 1024, y: 560 * 96 / 1024)))
         #expect(letterPath.contains(CGPoint(x: 520 * 96 / 1024, y: 320 * 96 / 1024)))
         let period = StartMarkShape(part: .period).path(in: Self.square).boundingRect
-        // A 9-point circle at (776, 576).
+        // A 9-point circle at (776, 592).
         #expect(abs(period.width - 9) < 0.001)
         #expect(abs(period.midX - 776 * 96 / 1024) < 0.001)
-        #expect(abs(period.midY - 576 * 96 / 1024) < 0.001)
+        #expect(abs(period.midY - 592 * 96 / 1024) < 0.001)
     }
 
     @Test func theWordsStartFortyPointsUnderTheMarksCenter() {

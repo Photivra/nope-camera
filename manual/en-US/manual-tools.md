@@ -32,7 +32,7 @@ dimmed while every control is on Auto.
   **{ui:Shutter Priority}** (you set the shutter), **{ui:ISO Priority}** (you set ISO) or
   **{ui:Manual}** (you set both). Shown when the lens offers more than one.
 - **{ui:Metering}**: how auto exposure measures the scene: **{ui:Center}**, **{ui:Spot}** or
-  **{ui:Whole Frame}**. The default is {fact:proTools.meteringDefault}.
+  **{ui:Whole Frame}**. The default is {fact:manualTools.meteringDefault}.
 - **{ui:Light Meter}**, below Metering: opens the [Light Meter](topic:light-meter).
 
 ## Locks {#locks}

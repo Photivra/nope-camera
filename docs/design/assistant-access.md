@@ -119,7 +119,7 @@ public struct AssistantAccess {
 Figure `assistant-confirm`. The question is asked by the system, with App Intents' `requestConfirmation`, so it looks and behaves the same in Siri, in Shortcuts and wherever else the action is run:
 
 - **The question**: one whole sentence that names the action and its values. Siri speaks it.
-- **One line under it, on screen only**: "You can change this in nope. › Settings › Privacy."
+- **One line under it, on screen only**: "You can change this in Photivra Nope Camera, in Settings › Privacy."
 - **Two buttons**: the action's verb (Take Photo, Switch Lens, Apply Preset) and Cancel. Never Yes, OK or Continue alone: the button names what will happen.
 
 The question shows the values the action will run with. They are fixed before the question is shown; a confirmation covers that one run with those values. It is never remembered, there is no "always allow" answer, and each step of a longer shortcut asks for itself.
@@ -161,7 +161,7 @@ Each is a whole sentence with placeholders, formatted by the system (numbers, du
 | Unlocking the phone | The system's | iOS | The action does not start |
 | The question | The system's. The app sets no timer and cannot extend it | iOS | Treated as Cancel. Nothing changes |
 | After Confirm, for the camera screen and the camera | 10 seconds, as today (`ShortcutInbox.startTimeoutSeconds`) | The app | "The camera isn't available right now." Nothing was taken |
-| Behind an earlier request | As today | The app | "nope. is still doing an earlier request. Nothing changed." |
+| Behind an earlier request | As today | The app | "Photivra Nope Camera is still doing an earlier request. Nothing changed." |
 | A self-timer the person asked for | The delay named in the question | The person | Cancel on the camera ends it: "The timer was canceled. No photo was taken." |
 
 The rule "nothing leaves on a timer" (ACCESSIBILITY.md) is kept for everything the app draws. The question is the system's, and an unanswered question fails safe: nothing happens.
@@ -178,7 +178,7 @@ The system's confirmation is the documented way for an App Intent to ask, it is 
 | The app is in the background or not running | The off answer. The app is not opened | The question, over whatever is on screen; on Confirm the app opens and the action runs once the camera is ready | The app opens and the action runs once the camera is ready. An action that needs no camera screen (Night Mode, Fast Shutter, Focus on Faces, Turn Off the Light, Stop Interval Shooting) runs without opening the app, as today |
 | The phone is locked | The system asks for an unlock first; then as above | The same | The same |
 | The Lock Screen camera is open | No assistant action runs there: the capture extension serves no requests. Siri asks for an unlock and the app handles it | The same | The same |
-| A photo, countdown or series is running | The off answer | The question; then today's busy answers ("nope. is already taking a photo.") | Today's busy answers |
+| A photo, countdown or series is running | The off answer | The question; then today's busy answers ("Photivra Nope Camera is already taking a photo.") | Today's busy answers |
 
 Rules behind the table:
 
@@ -206,7 +206,7 @@ The fourteen that exist, thirteen of them behind the check, plus one new action 
 | Open the Camera | Opens a screen | Yes | None. Not gated (7.3) |
 | Open Assistant Access (new) | Opens a screen | No | Opens Settings at this page. Changes nothing. Not gated, so the off answer can offer it |
 
-Each gated action's description in the Shortcuts app gains one closing sentence: "Needs Assistant Access, in nope. › Settings › Privacy."
+Each gated action's description in the Shortcuts app gains one closing sentence: "Needs Assistant Access, in the app's Settings › Privacy."
 
 All ten Siri phrase places stay as they are. The system lists the actions and phrases whether access is on or off; the app cannot hide them, so with access off they answer that access is off.
 
@@ -299,12 +299,12 @@ Every place a person meets the check says where the setting is. Issue 82 lists f
 
 | # | Where | What it says | Figure |
 | --- | --- | --- | --- |
-| 1 | The off answer, in Siri and Shortcuts | "Assistant Access is off. You can turn it on in nope. › Settings › Privacy." with one button, Open Settings, which runs Open Assistant Access | `assistant-answers` |
+| 1 | The off answer, in Siri and Shortcuts | "Assistant Access is off. You can turn it on in Photivra Nope Camera, in Settings › Privacy." with one button, Open Settings, which runs Open Assistant Access | `assistant-answers` |
 | 2 | The refusal card on the camera | Section 10, item 2 | `assistant-camera-refused` |
-| 3 | Each question | "You can change this in nope. › Settings › Privacy." | `assistant-confirm` |
+| 3 | Each question | "You can change this in Photivra Nope Camera, in Settings › Privacy." | `assistant-confirm` |
 | 4 | A tip, once, after five confirmed requests | "You've confirmed 5 assistant requests. You can change how nope. asks." with Settings and a close button, on the camera | `assistant-tip` |
 | 5 | Settings search | The keywords of 3.1 | |
-| 6 | The Shortcuts app | Each action's description ends "Needs Assistant Access, in nope. › Settings › Privacy." | |
+| 6 | The Shortcuts app | Each action's description ends "Needs Assistant Access, in the app's Settings › Privacy." | |
 | 7 | The Honesty screen and the Accessibility page | An entry each (section 15) | |
 | 8 | The 1.0.0 release notes and CHANGELOG | That Siri and Shortcuts actions are off until Assistant Access is turned on, and where it is | |
 

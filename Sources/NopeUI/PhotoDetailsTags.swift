@@ -10,6 +10,11 @@ struct EveryTagSection: View {
     /// The identifying values the person chose to see.
     @Binding var revealed: Set<String>
 
+    /// Closes the sheet the details are in, passed on to each file's page so its bar shows the
+    /// sheet's Done (docs/design/release-1.1-final.md, 19). A NavigationLink destination doesn't
+    /// inherit it from the root.
+    @Environment(\.closeSheet) private var closeSheet
+
     /// Creates the group.
     ///
     /// - Parameters:
@@ -26,6 +31,7 @@ struct EveryTagSection: View {
             ForEach(Array(details.files.enumerated()), id: \.offset) { index, file in
                 NavigationLink {
                     EveryTagPage(file: file, key: "tags:\(index)", revealed: $revealed)
+                        .environment(\.closeSheet, closeSheet)
                 } label: {
                     CountLabel(title: Text(verbatim: FormatsSettingsView.name(of: file.format)), count: file.entries.count)
                 }
@@ -61,6 +67,9 @@ struct EveryTagPage: View {
 
     /// Whether Night Mode is on, for the "?"'s bar item.
     @Environment(\.isNightMode) private var isNightMode
+
+    /// Closes the sheet the page is pushed in, for the sheet's Done after the "?".
+    @Environment(\.closeSheet) private var closeSheet
 
     /// Creates the page.
     ///
@@ -119,7 +128,7 @@ struct EveryTagPage: View {
         .navigationBarTitleDisplayMode(.inline)
         // Help's topic `whats-in-this-photo`, as a sheet over this one (docs/design/manual-1.1.md,
         // 20.4). The page has no Done, so the "?" is the bar's trailing item.
-        .toolbar { HelpToolbarItem(screen: HelpScreen.everyTag.rawValue, isNightMode: isNightMode) }
+        .toolbar { HelpToolbarItem(screen: HelpScreen.everyTag.rawValue, isNightMode: isNightMode, closeSheet: closeSheet) }
     }
 
     /// Whether a group is open: opened by the person, or holding a match while searching.

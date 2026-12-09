@@ -155,7 +155,9 @@ struct ManualToolsSheet: View {
     /// The Light Meter row (issue #184): pushes the Light Meter page inside this sheet.
     private var lightMeterRow: some View {
         NavigationLink {
+            // A destination doesn't inherit the sheet's Done from the root (decision 128).
             LightMeterSheet(model: model)
+                .environment(\.closeSheet, dismiss)
         } label: {
             LightMeterText.title
         }

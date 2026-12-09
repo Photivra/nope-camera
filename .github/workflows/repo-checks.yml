@@ -42,6 +42,8 @@ jobs:
         run: scripts/check-localization.sh
       - name: Test the launch screen checks
         run: scripts/test-check-launch-screen.sh
+      - name: Test that the icon files are what docs/design/icon.html builds
+        run: scripts/test-build-icon.sh
       - name: Launch screen checks
         run: scripts/check-launch-screen.sh
       - name: Test the release check of the App Store ID (the check itself runs before a release)

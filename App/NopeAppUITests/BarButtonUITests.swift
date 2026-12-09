@@ -10,7 +10,7 @@ import XCTest
 ///
 /// One launch for each appearance: light, dark, two provided themes and Night Mode. Each visits
 /// a Settings page (a page pushed in Settings), the Settings list, a camera sheet (Appearance,
-/// whose Done was 36 by 36), the Pro Tools sheet and a page pushed in it (Light Meter). Increase
+/// whose Done was 36 by 36), the Manual Tools sheet and a page pushed in it (Light Meter). Increase
 /// Contrast can't be turned on from a UI test; it only darkens what these measure.
 extension NopeAppUITests {
     /// The least contrast of a bar button's mark against what is around it: WCAG 2.2's 3:1 for
@@ -108,11 +108,6 @@ extension NopeAppUITests {
             height: CGFloat(reach(dx: 0, dy: -1) + reach(dx: 0, dy: 1)) / scale)
     }
 
-    /// Marks a finding that waits for group RT's two lines of decision 128 (docs/plans/notes-1.1/HB.md):
-    /// Pro Tools' Done moved from the foot of its form to the bar, and the Light Meter pushed in it
-    /// given the sheet's Done (``SwiftUICore/EnvironmentValues/closeSheet``).
-    static let awaitingRT = "Awaiting RT: "
-
     /// Measures every button of a navigation bar: its target, its mark's contrast and its mark's
     /// vertical center against the title's.
     ///
@@ -123,7 +118,7 @@ extension NopeAppUITests {
     /// - Returns: What fails, one line each.
     @MainActor
     func measureBar(
-        _ app: XCUIApplication, title: String, expected: [String], awaiting: [String] = [], in place: String
+        _ app: XCUIApplication, title: String, expected: [String], in place: String
     ) -> [String] {
         let bar = app.navigationBars[title]
         guard bar.appears(timeout: 10) else { return ["\(place): no bar titled \(title)"] }
@@ -131,9 +126,6 @@ extension NopeAppUITests {
         var problems: [String] = []
         for name in expected where !bar.buttons[name].exists {
             problems.append("\(place), \(title): no \(name) in the bar")
-        }
-        for name in awaiting where !bar.buttons[name].exists {
-            problems.append("\(Self.awaitingRT)\(place), \(title): no \(name) in the bar")
         }
         let titleText = bar.staticTexts[title]
         guard titleText.exists else { return problems + ["\(place), \(title): the title isn't text in the bar"] }
@@ -165,7 +157,7 @@ extension NopeAppUITests {
         return problems
     }
 
-    /// One appearance: a Settings page and the list, Appearance, Pro Tools and Light Meter.
+    /// One appearance: a Settings page and the list, Appearance, Manual Tools and Light Meter.
     ///
     /// - Returns: What fails, one line each.
     @MainActor
@@ -191,41 +183,33 @@ extension NopeAppUITests {
             problems.append("\(name): Appearance's Done didn't answer a tap 20 points below its center")
             closeAppearance(app)
         }
-        // Pro Tools, then Light Meter pushed in it: back, "?" and the sheet's Done.
-        manualMenu(app, "Pro Tools")
-        problems += measureBar(app, title: "Pro Tools", expected: ["help.button.sheet.proTools"], awaiting: ["Done"], in: name)
-        let meter = app.buttons["lightMeterRow"]
+        // Manual Tools, then Light Meter pushed in it: back, "?" and the sheet's Done.
+        openManualTools(app)
+        problems += measureBar(app, title: "Manual Tools", expected: ["help.button.sheet.manualTools", "Done"], in: name)
+        let meter = app.buttons["manualTools.lightMeter"]
         scrollUntilHittable(app, meter)
         meter.tap()
         problems += measureBar(
-            app, title: "Light Meter", expected: ["help.button.sheet.lightMeter"], awaiting: ["Done"], in: name)
+            app, title: "Light Meter", expected: ["help.button.sheet.lightMeter", "Done"], in: name)
         // The Light Meter's Done closes the whole sheet, not only the page.
         let done = app.navigationBars["Light Meter"].buttons["Done"]
         if done.exists {
             done.tap()
-            if !app.navigationBars["Light Meter"].waitForNonExistence(timeout: 5) || app.navigationBars["Pro Tools"].exists {
+            if !app.navigationBars["Light Meter"].waitForNonExistence(timeout: 5) || app.navigationBars["Manual Tools"].exists {
                 problems.append("\(name): Done on Light Meter didn't close the sheet")
             }
         } else {
-            problems.append("\(Self.awaitingRT)\(name): no Done on Light Meter to close the sheet")
+            problems.append("\(name): no Done on Light Meter to close the sheet")
         }
         app.terminate()
         return problems
     }
 
     /// Measures the bars in each appearance, and fails with every finding at once.
-    ///
-    /// The findings that wait for group RT are an expected failure until its lines are merged;
-    /// strict, so the expectation fails once they are, and is then removed with ``awaitingRT``.
     @MainActor
     func measureBars(_ appearances: ArraySlice<(name: String, appearance: XCUIDevice.Appearance, arguments: [String])>) {
-        let all = appearances.flatMap { measureBars($0.name, appearance: $0.appearance, arguments: $0.arguments) }
-        let awaiting = all.filter { $0.hasPrefix(Self.awaitingRT) }
-        let problems = all.filter { !$0.hasPrefix(Self.awaitingRT) }
+        let problems = appearances.flatMap { measureBars($0.name, appearance: $0.appearance, arguments: $0.arguments) }
         XCTAssertEqual(problems, [], problems.joined(separator: "\n"))
-        XCTExpectFailure("Pro Tools' Done in the bar and the Light Meter's Done wait for group RT (decision 128)") {
-            XCTAssertEqual(awaiting, [], awaiting.joined(separator: "\n"))
-        }
     }
 
     @MainActor

@@ -344,7 +344,7 @@ public struct LiveActivityContent: Codable, Hashable, Sendable {
     /// How long content that expects nothing until the app is opened stays current after the app
     /// left the screen, in seconds: a paused series with a set number of photos, and saving
     /// paused. Ten minutes, decided by the owner on 2026-11-29 (docs/plans/1.1.0.md, decision 66):
-    /// iOS may end the app meanwhile, and "Open nope. to continue" is then no longer true.
+    /// iOS may end the app meanwhile, and "Open the app to continue" is then no longer true.
     public static let unattendedStaleSeconds: Double = 600
 
     /// When this content goes out of date, for its stale date (issue #150), or `nil` once the
@@ -440,7 +440,7 @@ public enum LiveActivityStatusLine: Equatable, Sendable {
     /// "12 photos taken · 1:12:00 left", the time counted down by the system to the end of
     /// ``LiveActivityContent/seriesTime``: an interval series that stops after a time runs.
     case photosTakenTimeLeft(Int)
-    /// "Paused: 12 photos taken · 1:12:00 left. Open nope. to continue.": an interval series that
+    /// "Paused: 12 photos taken · 1:12:00 left. Open the app to continue.": an interval series that
     /// stops after a time is paused, and its time keeps running.
     case pausedTimeLeft(Int)
     /// "Done: 120 photos taken.": an interval series that stops after a time reached its time.
@@ -453,10 +453,10 @@ public enum LiveActivityStatusLine: Equatable, Sendable {
     /// "12 photos taken, 1 missed · 1:12:00 left": an interval series that stops after a time
     /// runs with photos missed.
     case photosTakenMissedTimeLeft(taken: Int, missed: Int)
-    /// "Paused: 42 of 120 photos taken, 1 missed. Open nope. to continue.": an interval series
+    /// "Paused: 42 of 120 photos taken, 1 missed. Open the app to continue.": an interval series
     /// with photos missed is paused.
     case pausedMissed(taken: Int, total: Int, missed: Int)
-    /// "Paused: 12 photos taken, 1 missed · 1:12:00 left. Open nope. to continue.": an interval
+    /// "Paused: 12 photos taken, 1 missed · 1:12:00 left. Open the app to continue.": an interval
     /// series that stops after a time, with photos missed, is paused.
     case pausedMissedTimeLeft(taken: Int, missed: Int)
     /// "Interval series finished. Photos saved: 9. Missed: 1.": an interval series ended at its
@@ -470,15 +470,15 @@ public enum LiveActivityStatusLine: Equatable, Sendable {
     case frame(number: Int, total: Int)
     /// "Photos taken: 12": a burst runs.
     case burstPhotosTaken(Int)
-    /// "Paused: 42 of 120 photos taken. Open nope. to continue."
+    /// "Paused: 42 of 120 photos taken. Open the app to continue."
     case paused(taken: Int, total: Int)
-    /// "Paused: 4 of 20 frames. Open nope. to continue.": an astro run.
+    /// "Paused: 4 of 20 frames. Open the app to continue.": an astro run.
     case framesPaused(taken: Int, total: Int)
     /// "Saving: 4 of 7 photos saved."
     case saving(saved: Int, taken: Int)
     /// "Saving the photo…"
     case savingPhoto
-    /// "Saving paused. Open nope. to finish."
+    /// "Saving paused. Open the app to finish."
     case savingPaused
     /// "Done: 120 of 120 photos taken."
     case seriesDone(taken: Int, total: Int)
@@ -493,7 +493,7 @@ public enum LiveActivityStatusLine: Equatable, Sendable {
     case bracketStopped(saved: Int, total: Int)
     /// "Stopped. No photo taken."
     case noPhotoTaken
-    /// "A photo wasn't saved. Open nope. for details."
+    /// "A photo wasn't saved. Open the app for details."
     case failed
 }
 
@@ -521,9 +521,9 @@ public enum LiveActivityStaleCountLine: Equatable, Sendable {
 public enum LiveActivitySigningLine: Equatable, Sendable, CaseIterable {
     /// "Signed.": every saved photo is signed.
     case signed
-    /// "Not signed. Open nope. for details.": the one saved photo isn't signed.
+    /// "Not signed. Open the app for details.": the one saved photo isn't signed.
     case notSigned
-    /// "Not every photo is signed. Open nope. for details."
+    /// "Not every photo is signed. Open the app for details."
     case notAllSigned
     /// "Not signed: signing is off in Settings.": signing is off by the person's choice, so the
     /// line states it without pointing to a problem.

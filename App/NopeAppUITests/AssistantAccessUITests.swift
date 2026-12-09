@@ -14,7 +14,7 @@ extension NopeAppUITests {
     static let assistantRowNote = "For Siri, Shortcuts and other assistants."
 
     /// The off answer.
-    static let assistantOffAnswer = "Assistant Access is off. You can turn it on in nope. › Settings › Privacy."
+    static let assistantOffAnswer = "Assistant Access is off. You can turn it on in Photivra Nope Camera, in Settings › Privacy."
 
     /// Access on, with a question before every action.
     static let assistantOnEveryAction = ["-NopeSettings.assistantAccess", "YES", "-NopeSettings.assistantAsk", "everyAction"]

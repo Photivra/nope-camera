@@ -15,7 +15,7 @@ struct SetNightModeIntent: AppIntent {
     static let description = IntentDescription(
         LocalizedStringResource(
             "Turns nope.'s night mode on or off: every nope. screen in red on black. Needs Assistant Access, in nope. › Settings › Privacy.",
-            comment: "Describes nope.'s Set Night Mode action in the Shortcuts app. Keep \"nope.\" unchanged."))
+            comment: "Describes nope.'s Set Night Mode action in the Shortcuts app. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera."))
 
     /// Whether night mode should be on.
     @Parameter(
