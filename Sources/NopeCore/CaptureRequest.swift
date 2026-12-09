@@ -26,9 +26,9 @@ public struct CaptureRequest: Equatable, Sendable {
     public let photoSize: PhotoDimensions?
 
     /// Whether the photo asks the system not to play its shutter sound
-    /// (`AVCapturePhotoSettings.isShutterSoundSuppressionEnabled`; issue #128): `true` unless the
-    /// person turned Shutter Sound on (``NopeSettings/shutterSound``,
-    /// ``ShutterSoundState/asksForSilence``). The hardware asks only where the system allows
+    /// (`AVCapturePhotoSettings.isShutterSoundSuppressionEnabled`; issue #128): `true` only while
+    /// the person has Shutter Sound off (``NopeSettings/shutterSound``, on by default since
+    /// issue #233; ``ShutterSoundState/asksForSilence``). The hardware asks only where the system allows
     /// silence (``DeviceCapabilities/allowsSilentCapture``); elsewhere the system plays its sound
     /// whatever this says. It applies to this photo only, like ``flashMode``: the session is
     /// never configured by it, so a change applies from the next photo.
@@ -42,8 +42,9 @@ public struct CaptureRequest: Equatable, Sendable {
     ///     detail removed.
     ///   - flashMode: When the flash fires. Defaults to off.
     ///   - photoSize: The photo size to configure, or `nil` for the lens's default.
-    ///   - silent: Whether the photo asks for silence. Defaults to `true`, the first-launch
-    ///     setting (Shutter Sound off).
+    ///   - silent: Whether the photo asks for silence. Defaults to `true`, which is not the
+    ///     first-launch setting (Shutter Sound is on by default, issue #233): ``CameraModel``
+    ///     always passes the setting (``CameraModel/shutterSoundIsOn``).
     public init(
         lens: Lens, metadata: MetadataPlan = MetadataPlan(), flashMode: FlashMode = .off, photoSize: PhotoDimensions? = nil,
         silent: Bool = true
@@ -67,7 +68,8 @@ public struct CaptureRequest: Equatable, Sendable {
     ///   - format: The format to capture. A Bayer RAW format must be one the lens supports.
     ///   - metadata: The metadata plan. Defaults to the first-launch settings.
     ///
-    /// The photo asks for silence (``silent``), as with the first-launch settings.
+    /// The photo asks for silence (``silent``), as with Shutter Sound off, so a diagnostic
+    /// capture makes no sound where the system allows that.
     public init(lens: Lens, format: CaptureFormat, metadata: MetadataPlan = MetadataPlan()) {
         self.lens = lens
         self.format = format

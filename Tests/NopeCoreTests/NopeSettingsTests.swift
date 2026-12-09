@@ -51,6 +51,9 @@ struct NopeSettingsTests {
         #expect(!settings.startsInCleanView)
         #expect(settings.developedLook == .standard)
         #expect(!settings.showsLiveActivity)
+        // Issue #233: Shutter Sound on, and nothing written for it.
+        #expect(settings.shutterSound)
+        #expect(scratch.defaults.object(forKey: NopeSettings.Key.shutterSound) == nil)
     }
 
     @Test func everyChangeIsSavedAndReloaded() {

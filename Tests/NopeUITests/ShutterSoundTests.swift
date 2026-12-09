@@ -5,7 +5,8 @@ import Testing
 @testable import NopeUI
 
 /// The Shutter Sound row, its row on the Accessibility page, its Honesty entry and their search
-/// entries (issue #128; docs/design/release-1.1.md, sections 2 and 6).
+/// entries (issue #128; docs/design/release-1.1.md, sections 2 and 6), with the words of issues
+/// #232 and #233 (docs/design/release-1.1-final.md, 5A and 5B).
 @MainActor
 struct ShutterSoundTests {
     @Test func theRowIsInTheCameraGroupWithAStableIdentifier() {
@@ -78,9 +79,85 @@ struct ShutterSoundTests {
     @Test func theValuesReadAsDesigned() {
         #expect(String(localized: ShutterSoundText.value(.off)) == "Off")
         #expect(String(localized: ShutterSoundText.value(.on)) == "On")
-        #expect(String(localized: ShutterSoundText.value(.alwaysOn)) == "Always On")
-        #expect(String(localized: ShutterSoundText.alwaysOn) == "Always On")
+        // Where the system requires the sound there is no row (issue #233); the value is On.
+        #expect(String(localized: ShutterSoundText.value(.alwaysOn)) == "On")
         #expect(String(localized: ShutterSoundText.opensSetting) == "Opens Shutter Sound in Settings.")
         #expect(String(localized: ShutterSoundText.honestyTitle) == "The Shutter Sound")
+    }
+
+    @Test func theHonestyEntryNamesTheDevicesRule() {
+        #expect(ShutterSoundText.honestyText(allowsSilentCapture: true) == ShutterSoundText.honestyText)
+        #expect(ShutterSoundText.honestyText(allowsSilentCapture: false) == ShutterSoundText.honestyTextWhereRequired)
+        #expect(ShutterSoundText.honestyText != ShutterSoundText.honestyTextWhereRequired)
+    }
+
+    @Test func onlyThePointerRowsStateIsHiddenWhereTheSoundIsRequired() {
+        // The rows' bodies decide from these: no switch and no Accessibility row where the system
+        // requires the sound (issue #233).
+        #expect(ShutterSoundState(isOn: true, allowsSilentCapture: false) == .alwaysOn)
+        #expect(ShutterSoundState(isOn: false, allowsSilentCapture: false) == .alwaysOn)
+    }
+}
+
+/// The catalog entries of issues #232 and #233 (design strings 496 to 498): the On text and the
+/// Honesty entry where the sound is required name the iPad on iPad, and 1.1.0's Always On value
+/// and its sentence are gone. `Honesty.xcstrings` is a shared file, changed at integration, so
+/// this runs once string 496 is in it.
+struct ShutterSoundCatalogTests {
+    /// String 496, the On text.
+    static let onText = "On: iOS plays its shutter sound for each photo, except when your iPhone is in Silent Mode."
+
+    /// String 497, the Honesty entry.
+    static let honesty =
+        "The shutter sound belongs to iOS. While Shutter Sound is on, iOS plays it for each photo unless Silent Mode is on. While it is off, Photivra Nope Camera asks for silence. In some countries and regions iOS always plays it."
+
+    /// String 498, the Honesty entry where iOS always plays the sound.
+    static let honestyWhereRequired =
+        "The shutter sound belongs to iOS. On this iPhone, iOS always plays it for each photo, so Photivra Nope Camera has no Shutter Sound setting here."
+
+    /// The Honesty catalog's entries.
+    static func strings() throws -> [String: Any] {
+        let data = try Data(contentsOf: FeedbackCatalogTests.resources.appending(path: "Honesty.xcstrings"))
+        let catalog = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        return try #require(catalog["strings"] as? [String: Any])
+    }
+
+    /// Whether the integrated catalog holds string 496.
+    static var isIntegrated: Bool {
+        (try? strings()[onText]) != nil
+    }
+
+    /// The English device variants of an entry.
+    static func variants(_ key: String) throws -> [String: String] {
+        let entry = try #require(try strings()[key] as? [String: Any], "\(key) is in Honesty")
+        let english = (entry["localizations"] as? [String: Any])?["en"] as? [String: Any]
+        let device = try #require((english?["variations"] as? [String: Any])?["device"] as? [String: Any], "\(key)")
+        return device.compactMapValues { (($0 as? [String: Any])?["stringUnit"] as? [String: Any])?["value"] as? String }
+    }
+
+    @Test(.enabled(if: isIntegrated, "Honesty.xcstrings gains strings 496 to 498 at integration"))
+    func theOnTextNamesTheIPadOnIPad() throws {
+        let variants = try Self.variants(Self.onText)
+        #expect(variants["ipad"] == Self.onText.replacingOccurrences(of: "your iPhone", with: "your iPad"))
+        #expect(variants["iphone"] ?? Self.onText == Self.onText)
+    }
+
+    @Test(.enabled(if: isIntegrated, "Honesty.xcstrings gains strings 496 to 498 at integration"))
+    func theEntryWhereTheSoundIsRequiredNamesTheIPadOnIPad() throws {
+        let variants = try Self.variants(Self.honestyWhereRequired)
+        #expect(variants["ipad"] == Self.honestyWhereRequired.replacingOccurrences(of: "this iPhone", with: "this iPad"))
+        #expect(try Self.strings()[Self.honesty] != nil)
+    }
+
+    @Test(.enabled(if: isIntegrated, "Honesty.xcstrings gains strings 496 to 498 at integration"))
+    func the110WordsAreGone() throws {
+        let strings = try Self.strings()
+        for removed in [
+            "On: iOS plays its shutter sound for each photo.",
+            "On this iPhone, iOS always plays the shutter sound. The app can't turn it off.",
+            "The shutter sound belongs to iOS. Photivra Nope Camera asks for silence unless you turn on Shutter Sound, but in some countries and regions iOS always plays it.",
+        ] {
+            #expect(strings[removed] == nil, "\(removed)")
+        }
     }
 }

@@ -10,11 +10,17 @@ import SwiftUI
 /// The Shutter Sound launch arguments.
 ///
 /// - `-NopeSimulatedShutterSoundRequired` simulates a device where the system requires the
-///   sound (`DeviceCapabilities.allowsSilentCapture` is `false`). It simulates hardware; it turns
-///   nothing on or off.
+///   sound (`DeviceCapabilities.allowsSilentCapture` is `false`): Settings › Camera and the
+///   Accessibility page then have no Shutter Sound row, and the Honesty entry says why (issue
+///   #233). It simulates hardware; it turns nothing on or off.
 /// - `-NopeSimulatedSilenceLog` shows, at the top of the camera screen, each simulated photo
 ///   request's `CaptureRequest.silent` in order ("silent: yes, no"), for the `allow` scenario,
 ///   so a test can see that the setting reaches the capture.
+///
+/// A UI test's settings store starts empty (`SimulatedCameraLaunch.settingsStore()`), which is
+/// how a fresh install and a store written by 1.0.0 both read Shutter Sound: on, the default
+/// (issue #233). A stored choice is given in the arguments domain, `-NopeSettings.shutterSound NO`
+/// or `YES`, which `NopeSettings` reads as it reads a stored value.
 enum SimulatedShutterSound {
     /// The launch argument for a device where the system always plays the sound.
     static let requiredArgument = "-NopeSimulatedShutterSoundRequired"

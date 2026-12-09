@@ -236,8 +236,8 @@
     "compare": "BracketModel().focusStartDelay, SelfTimerDelay.threeSeconds (Sources/NopeCore/BracketModel.swift)"
   },
   "shutterSound.default": {
-    "text": "off",
-    "compare": "A new NopeSettings()'s shutterSound (false when never set, NopeSettings.swift; issue 128)"
+    "text": "on",
+    "compare": "A new NopeSettings()'s shutterSound (true when never set, NopeSettings.swift; issues 128 and 233)"
   },
   "watch.resultShownFor": {
     "text": "30 minutes",

@@ -3,21 +3,24 @@ import Testing
 
 @testable import NopeCore
 
-/// Shutter Sound (issue #128; docs/plans/1.1.0.md, 3.3; docs/design/release-1.1.md, section 2):
-/// the setting's default, storage, the Lock Screen camera's snapshot, presets and Factory
+/// Shutter Sound (issue #128; docs/plans/1.1.0.md, 3.3; docs/design/release-1.1.md, section 2;
+/// issue #233, docs/design/release-1.1-final.md, 5B, as changed by decision 143): the setting's
+/// default, on, storage, the Lock Screen camera's snapshot, presets and Factory
 /// Defaults, the device's capability and the state an interface shows, and the capture request.
 @MainActor
 struct ShutterSoundTests {
     // MARK: - The setting
 
-    @Test func aFreshInstallHasItOff() {
-        let settings = NopeSettings(defaults: ScratchDefaults().defaults)
-        #expect(!settings.shutterSound)
+    @Test func aFreshInstallHasItOn() {
+        let scratch = ScratchDefaults()
+        let settings = NopeSettings(defaults: scratch.defaults)
+        #expect(settings.shutterSound)
+        #expect(scratch.defaults.object(forKey: NopeSettings.Key.shutterSound) == nil, "reading writes nothing")
     }
 
-    @Test func theSettingsOf100LoadWithItOff() {
-        // 1.0.0 stored its settings without this key: people who update get the default, off
-        // (decision 3).
+    @Test func theSettingsOf100LoadWithItOn() {
+        // 1.0.0 stored its settings without this key: people who update get the default, on, as
+        // iOS played the sound in 1.0.0 (decision 143).
         let scratch = ScratchDefaults()
         let old = NopeSettings(defaults: scratch.defaults)
         old.setFollowsFaces(true)
@@ -25,8 +28,18 @@ struct ShutterSoundTests {
         old.setNightMode(true)
         #expect(scratch.defaults.object(forKey: NopeSettings.Key.shutterSound) == nil)
         let updated = NopeSettings(defaults: scratch.defaults)
-        #expect(!updated.shutterSound)
+        #expect(updated.shutterSound)
         #expect(updated.followsFaces && updated.isNightModeOn)
+        #expect(scratch.defaults.object(forKey: NopeSettings.Key.shutterSound) == nil, "reading writes nothing")
+    }
+
+    @Test(arguments: [false, true])
+    func aStoredChoiceIsKept(stored: Bool) {
+        // Off stored (turned off in a 1.1.0 test build) stays off; on stored stays on.
+        let scratch = ScratchDefaults()
+        scratch.defaults.set(stored, forKey: NopeSettings.Key.shutterSound)
+        #expect(NopeSettings(defaults: scratch.defaults).shutterSound == stored)
+        #expect(scratch.defaults.object(forKey: NopeSettings.Key.shutterSound) as? Bool == stored)
     }
 
     @Test func itIsStoredAndLoaded() {
@@ -41,18 +54,20 @@ struct ShutterSoundTests {
     }
 
     @Test func aLaunchArgumentStringIsRead() {
-        // `-NopeSettings.shutterSound YES` arrives as a string.
+        // `-NopeSettings.shutterSound YES` and `NO` arrive as strings.
         let scratch = ScratchDefaults()
         scratch.defaults.set("YES", forKey: NopeSettings.Key.shutterSound)
         #expect(NopeSettings(defaults: scratch.defaults).shutterSound)
+        scratch.defaults.set("NO", forKey: NopeSettings.Key.shutterSound)
+        #expect(!NopeSettings(defaults: scratch.defaults).shutterSound)
     }
 
     @Test func aChangeFromAnotherProcessIsReloaded() {
         let scratch = ScratchDefaults()
         let settings = NopeSettings(defaults: scratch.defaults)
-        NopeSettings(defaults: scratch.defaults).setShutterSound(true)
+        NopeSettings(defaults: scratch.defaults).setShutterSound(false)
         #expect(settings.reload())
-        #expect(settings.shutterSound)
+        #expect(!settings.shutterSound)
         #expect(!settings.reload(), "nothing changed the second time")
     }
 
@@ -78,14 +93,27 @@ struct ShutterSoundTests {
         }
     }
 
-    @Test func withoutASnapshotTheLockScreenCameraUsesOff() throws {
+    @Test func withoutASnapshotTheLockScreenCameraUsesOn() throws {
         // The Lock Screen camera starts from its own empty store, and a snapshot without the key
         // (from 1.0.0) gives the default too.
-        #expect(!NopeSettings(defaults: ScratchDefaults().defaults).shutterSound)
+        #expect(NopeSettings(defaults: ScratchDefaults().defaults).shutterSound)
         let lockScreen = NopeSettings(defaults: ScratchDefaults().defaults)
-        lockScreen.setShutterSound(true)
+        lockScreen.setShutterSound(false)
         #expect(lockScreen.apply(SettingsPreset.factorySettings))
+        #expect(lockScreen.shutterSound)
+    }
+
+    @Test func theLockScreenCameraReadsTheSharedStoreAsTheAppDoes() throws {
+        // The Lock Screen camera opens before the app has: the shared store holds no choice, and
+        // both read on. With off stored, both read off.
+        let shared = ScratchDefaults()
+        #expect(NopeSettings(defaults: shared.defaults).shutterSound)
+        let app = NopeSettings(defaults: shared.defaults)
+        app.setShutterSound(false)
+        let lockScreen = NopeSettings(defaults: ScratchDefaults().defaults)
+        #expect(lockScreen.applyLockScreenCopy(try app.makeSnapshot()))
         #expect(!lockScreen.shutterSound)
+        #expect(!NopeSettings(defaults: shared.defaults).shutterSound)
     }
 
     @Test func theSnapshotStaysWithinTheAppContextLimit() throws {
@@ -187,24 +215,25 @@ struct ShutterSoundTests {
     }
 
     @Test(arguments: [false, true])
-    func factoryDefaultsTurnsItOff(keepsPrivacySettings: Bool) async {
+    func factoryDefaultsTurnsItOn(keepsPrivacySettings: Bool) async {
         let settings = NopeSettings(defaults: ScratchDefaults().defaults)
-        settings.setShutterSound(true)
+        settings.setShutterSound(false)
         let presets = SettingsPresets(settings: settings)
         #expect(
             await presets.apply(.factoryDefaults, camera: nil, location: nil, keepsPrivacySettings: keepsPrivacySettings)
                 .isApplied)
-        #expect(!settings.shutterSound)
+        #expect(settings.shutterSound)
+        #expect(NopeSettings(defaults: settings.defaults).shutterSound, "and it loads as on")
     }
 
     @Test func undoingFactoryDefaultsBringsItBack() async {
         let settings = NopeSettings(defaults: ScratchDefaults().defaults)
-        settings.setShutterSound(true)
+        settings.setShutterSound(false)
         let presets = SettingsPresets(settings: settings)
         await presets.apply(.factoryDefaults, camera: nil, location: nil)
-        #expect(!settings.shutterSound)
-        #expect(await presets.undo(camera: nil, location: nil))
         #expect(settings.shutterSound)
+        #expect(await presets.undo(camera: nil, location: nil))
+        #expect(!settings.shutterSound)
     }
 
     @Test func undoingASavedPresetKeepsItAsItIsNow() async throws {
@@ -215,10 +244,10 @@ struct ShutterSoundTests {
         await presets.apply(.saved(preset.id), camera: nil, location: nil)
         #expect(!settings.followsFaces)
         // Changed between the apply and the undo: the undo puts back only what the apply changed.
-        settings.setShutterSound(true)
+        settings.setShutterSound(false)
         #expect(await presets.undo(camera: nil, location: nil))
         #expect(settings.followsFaces)
-        #expect(settings.shutterSound)
+        #expect(!settings.shutterSound)
     }
 
     @Test func restoringWithoutAValueKeepsThePresets() {
@@ -264,6 +293,8 @@ struct ShutterSoundTests {
     @Test func theRequestFollowsTheState() {
         let lens = Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4")
         let settings = NopeSettings(defaults: ScratchDefaults().defaults)
+        // The first-launch setting, on, asks for no silence.
+        #expect(!CaptureRequest(lens: lens, silent: DeviceCapabilities(lenses: [lens]).shutterSound(isOn: settings.shutterSound).asksForSilence).silent)
         for isOn in [false, true] {
             settings.setShutterSound(isOn)
             let state = DeviceCapabilities(lenses: [lens]).shutterSound(isOn: settings.shutterSound)

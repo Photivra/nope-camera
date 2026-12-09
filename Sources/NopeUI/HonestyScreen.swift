@@ -14,6 +14,11 @@ struct HonestyScreen: View {
     /// only "move back" (docs/design/device-feedback-1.0.md, section 3).
     let closeUpLensLabel: String?
 
+    /// Whether the system allows silence (`DeviceCapabilities.allowsSilentCapture`): where it
+    /// doesn't, the entry The Shutter Sound says that Settings has no Shutter Sound row there
+    /// (issue #233, ``ShutterSoundText/honestyText(allowsSilentCapture:)``).
+    let allowsSilentCapture: Bool
+
     /// Where Settings is, for the entry to scroll to and focus, or `nil` outside Settings.
     @Environment(SettingsNavigation.self) private var navigation: SettingsNavigation?
 
@@ -22,10 +27,14 @@ struct HonestyScreen: View {
 
     /// Creates the Honesty screen.
     ///
-    /// - Parameter closeUpLensLabel: The lens row's label for the ultra wide lens that can
-    ///   autofocus, or `nil` when the device has none. Defaults to `nil`.
-    init(closeUpLensLabel: String? = nil) {
+    /// - Parameters:
+    ///   - closeUpLensLabel: The lens row's label for the ultra wide lens that can autofocus, or
+    ///     `nil` when the device has none. Defaults to `nil`.
+    ///   - allowsSilentCapture: Whether the system allows silence; `true`, the default, when not
+    ///     known.
+    init(closeUpLensLabel: String? = nil, allowsSilentCapture: Bool = true) {
         self.closeUpLensLabel = closeUpLensLabel
+        self.allowsSilentCapture = allowsSilentCapture
     }
 
     /// The statements, in sections.
@@ -308,8 +317,11 @@ struct HonestyScreen: View {
                     "After 3 minutes without a touch, the app pauses the camera to save battery. It never pauses during a series or a save, and a touch resumes it without taking a photo.",
                     tableName: "Honesty", bundle: .module,
                     comment: "Issue #179; docs/design/release-1.1.md, 37.3 and string 291. The period is the one the app uses (IdlePause.period). Must not claim more than the English: don't say a button resumes it. Draft for the Honesty review."))
-            // Issue #128: the last entry of the section (docs/design/release-1.1.md, 2.3).
-            HonestyStatement(title: Text(ShutterSoundText.honestyTitle), text: ShutterSoundText.honestyText)
+            // Issue #128: the last entry of the section (docs/design/release-1.1.md, 2.3), in the
+            // words of issue #233 (docs/design/release-1.1-final.md, 5B).
+            HonestyStatement(
+                title: Text(ShutterSoundText.honestyTitle),
+                text: ShutterSoundText.honestyText(allowsSilentCapture: allowsSilentCapture))
                 .settingsRow(.honestyShutterSound)
         } header: {
             Text("What iOS May Still Do", tableName: "Honesty", bundle: .module, comment: "Honesty section header: things iOS does that the app can't change. iOS is a product name.")

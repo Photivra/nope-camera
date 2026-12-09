@@ -11,7 +11,8 @@ public struct DeviceCapabilities: Equatable, Sendable {
     /// Whether the system lets the app take a photo without the shutter sound
     /// (`AVCapturePhotoOutput.isShutterSoundSuppressionSupported`, which Apple's header says
     /// "returns NO in jurisdictions where shutter sound production cannot be disabled"). When it
-    /// is `false`, Shutter Sound is always on and an interface says so (``shutterSound(isOn:)``).
+    /// is `false`, Shutter Sound is always on, and Settings has no Shutter Sound row: the Honesty
+    /// entry says why (``shutterSound(isOn:)``; issue #233).
     public let allowsSilentCapture: Bool
 
     /// A device with no usable camera, such as the iOS Simulator.
@@ -85,13 +86,14 @@ public struct DeviceCapabilities: Equatable, Sendable {
 /// never changes the volume (AGENTS.md, "Hearing"). Off asks the system for a silent capture;
 /// on asks for nothing, so the system plays its sound by its own rules.
 public enum ShutterSoundState: Equatable, Sendable, CaseIterable {
-    /// The person turned Shutter Sound off, the default: each photo asks for silence.
+    /// The person turned Shutter Sound off: each photo asks for silence.
     case off
-    /// The person turned Shutter Sound on: the app asks for nothing, and the system plays its
-    /// sound.
+    /// Shutter Sound is on, the default (issue #233): the app asks for nothing, and the system
+    /// plays its sound, which Silent Mode mutes (issue #232).
     case on
     /// The system doesn't allow silence on this device, so the sound always plays whatever the
-    /// setting holds. An interface shows a value with the reason, not a switch.
+    /// setting holds, also in Silent Mode. Settings shows no Shutter Sound row, and the Honesty
+    /// entry says why (issue #233). The stored choice is kept, and nothing reads it here.
     case alwaysOn
 
     /// The state for the person's choice on a device.

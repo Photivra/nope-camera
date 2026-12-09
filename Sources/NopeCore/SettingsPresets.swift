@@ -325,8 +325,8 @@ public final class SettingsPresets {
     /// Applies a preset: every setting, then the camera's state.
     ///
     /// Shutter Sound is never stored in a preset and never changed by a saved one, so applying a
-    /// preset never makes the phone start or stop making a sound; Factory Defaults turns it off
-    /// (docs/plans/1.1.0.md, decision 5). When Sharing is the same: no preset stores or changes
+    /// preset never makes the phone start or stop making a sound; Factory Defaults turns it on,
+    /// the default (docs/plans/1.1.0.md, decision 5; issue #233). When Sharing is the same: no preset stores or changes
     /// it, and Factory Defaults applied in the app sets it to As Saved (3.9); it is a Privacy
     /// setting, so Factory Defaults applied through an assistant leaves it as it is. Neutral File
     /// Names is never stored and never changed, by Factory Defaults either (decision 40). Shooting
