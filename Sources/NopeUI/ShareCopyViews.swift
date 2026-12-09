@@ -95,6 +95,15 @@ final class ShareSession {
         send(.cancel)
     }
 
+    /// Ends the share at whatever step it is, removing its files: the app went to the
+    /// background. Privacy: a share's file bytes are released when the app leaves the
+    /// foreground (AGENTS.md, "Photos never linger"; issue #236).
+    func leaveForeground() {
+        held = []
+        guard share != nil else { return }
+        send(.wentToBackground)
+    }
+
     /// Runs effects, each sending its event back when it finishes, to the share it ran for
     /// only. An effect that finishes after a newer share began is dropped, and files it wrote
     /// are removed at once.
@@ -160,12 +169,14 @@ struct ShareButton<Content: View>: View {
             }
             // Privacy: the system's share sheet is presented above the app's own views, so the
             // privacy cover can't be drawn over it, and the app switcher's snapshot would show
-            // the photo it shares (issue #136). When the app goes to the background the share
-            // ends as if the sheet had closed: the sheet goes, its files are removed, and the
-            // cover shows. A brief inactive state (Control Center, a system alert, a share
-            // extension's own prompt) leaves the share as it is (owner decisions, 2026-12-07).
+            // the photo it shares (issue #136). When the app goes to the background any share
+            // ends, at whatever step it is (the choice, "Making the copy…", the summary or the
+            // sheet): the sheet goes, its files are removed and its bytes released, and the
+            // cover shows (AGENTS.md, "Photos never linger"; issue #236). A brief inactive state
+            // (Control Center, a system alert, a share extension's own prompt) leaves the share
+            // as it is (owner decisions, 2026-12-07).
             .onChange(of: scenePhase == .background) { _, isInBackground in
-                if isInBackground, session.sheetURLs != nil { session.send(.sheetClosed) }
+                if isInBackground { session.leaveForeground() }
             }
             .confirmationDialog(
                 ShareText.locationTitle(fileCount: locationFileCount ?? 1),

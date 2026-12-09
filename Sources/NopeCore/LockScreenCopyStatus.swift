@@ -103,6 +103,13 @@ public enum LockScreenCopyOutcome: Equatable, Sendable {
         } catch is LockScreenSettingsCopy.Unreadable {
             return .notReceived(hasNone)
         } catch {
+            // Reviewed for issue #236 and kept: a read-back that fails for another reason says
+            // nothing about what the Lock Screen camera has. The copy certainly wasn't received
+            // (it wasn't sent, or the system threw), so a notice is shown, and it doesn't say
+            // "first-launch settings", which only a read-back that found no copy or a damaged one
+            // shows. Each cause's own documentation names this case ("or what it has can't be
+            // read back"), and `aFailedHandOffThatCantBeReadBackIsHandOffFailed` and
+            // `aCopyOverTheLimitWithAnEarlierCopyIsTooLarge` test it.
             return .notReceived(hasACopy)
         }
     }

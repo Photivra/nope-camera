@@ -15,7 +15,13 @@
 #      to be removed as a duplicate is seen;
 #   4. every row of scripts/audit-coverage-baseline.txt (the table as first written, without the
 #      test's name) is still in the table: each state audited before is still audited, with the
-#      same checks, by some test. A row leaves the baseline only in a commit that says why.
+#      same checks, by some test. A row leaves the baseline only in a commit that says why;
+#   5. the checks column (issue #236) starts with "all" or is "contrast only", and it doesn't
+#      claim a check the test never runs: when every audit call in the test's body passes
+#      `checksContrast: false` (or `checksDynamicType: false`), each of its rows names contrast
+#      (or Dynamic Type) among what it sets aside; when every call passes `false` or `!isPad`,
+#      each of its iPad and "both" rows does. A row that is "contrast only" can't belong to a test
+#      that never checks contrast.
 #
 # An audit helper is a function of the same test folder that calls `performAccessibilityAudit` or
 # `performCompleteAccessibilityAudit`, or another audit helper. A test belongs to the last `class`
@@ -105,6 +111,37 @@ def functions(folder):
 def calls(body, names):
     return any(re.search(r"(?<![\w])" + re.escape(name) + r"\s*[({]", body) for name in names)
 
+def call_arguments(body, names):
+    """The argument text of each call in the body to one of the names."""
+    found = []
+    for match in re.finditer(r"(?<![\w])(" + "|".join(re.escape(name) for name in names) + r")\s*\(", body):
+        depth, end = 0, match.end() - 1
+        while end < len(body):
+            if body[end] == "(":
+                depth += 1
+            elif body[end] == ")":
+                depth -= 1
+                if depth == 0:
+                    break
+            end += 1
+        found.append(body[match.end():end])
+    return found
+
+def setting(arguments, label):
+    """How one audit call sets a check: "off", "off on iPad", or "on" (left out, true, or a value
+    the check can't read)."""
+    value = re.search(r"\b" + label + r"\s*:\s*([^,]+)", arguments)
+    if not value:
+        return "on"
+    value = value.group(1).strip()
+    if value == "false":
+        return "off"
+    if value in ("!isPad", "UIDevice.current.userInterfaceIdiom != .pad"):
+        return "off on iPad"
+    return "on"
+
+# test -> {check: "off" | "off on iPad"} for the checks no audit call of the test runs.
+never_checked = {}
 existing, auditing = set(), set()
 for folder in ("App/NopeAppUITests", "App/NopeWatchUITests"):
     found = functions(folder)
@@ -124,6 +161,15 @@ for folder in ("App/NopeAppUITests", "App/NopeWatchUITests"):
         existing.add(f"{owner}/{name}")
         if calls(body, helpers):
             auditing.add(f"{owner}/{name}")
+            audit_calls = call_arguments(body, helpers)
+            skipped = {}
+            for check, label in (("contrast", "checksContrast"), ("Dynamic Type", "checksDynamicType")):
+                settings = {setting(arguments, label) for arguments in audit_calls}
+                if settings == {"off"}:
+                    skipped[check] = "off"
+                elif settings and settings <= {"off", "off on iPad"}:
+                    skipped[check] = "off on iPad"
+            never_checked[f"{owner}/{name}"] = skipped
 
 # The table.
 lines = open(os.path.join(root, "docs/TESTING.md"), encoding="utf-8").read().splitlines()
@@ -183,6 +229,21 @@ for number, line in enumerate(open(os.path.join(root, "scripts/audit-coverage-ba
         errors.append(f"scripts/audit-coverage-baseline.txt line {number}: a row needs 7 columns: {line}")
     elif key not in seen:
         errors.append(f"scripts/audit-coverage-baseline.txt line {number}: no longer audited: {line}")
+
+# 5. The checks column is well formed and claims no check the test never runs.
+for number, key, test in rows:
+    checks = key[6]
+    if not (checks.startswith("all") or checks.startswith("contrast only")):
+        errors.append(f"docs/TESTING.md line {number}: the checks don't start with \"all\" or \"contrast only\": {checks}")
+        continue
+    for check, how in never_checked.get(test, {}).items():
+        if how == "off on iPad" and key[5] not in ("iPad", "both"):
+            continue
+        named_aside = checks.startswith("all") and check.lower() in checks.lower()
+        if not named_aside:
+            where = "" if how == "off" else " on iPad"
+            errors.append(
+                f"docs/TESTING.md line {number}: {test} never checks {check}{where}, but the row's checks don't set it aside: {checks}")
 
 for error in errors:
     print(f"error: {error}", file=sys.stderr)

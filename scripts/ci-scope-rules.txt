@@ -29,11 +29,14 @@ app *.docc
 app *.docc/*
 app docs/api/*
 # Repository files the unit tests read: LICENSE and NOTICE (AboutScreenTests compares the bundled
-# copies) and the design tokens (DesignTokensTests). A test that starts reading another file
-# outside the folders above adds it here.
+# copies), the design tokens (DesignTokensTests) and the manual's source (ManualFactsTests and
+# ManualSettingsPlacesTests read manual/facts.json and manual/settings.json; its topics build the
+# Help the app bundles, issue #236). A test that starts reading another file outside the folders
+# above adds it here. manual/* comes before "*.md", so a topic's Markdown is not a light change.
 app LICENSE
 app NOTICE
 app docs/design/tokens.md
+app manual/*
 
 # CI and the scripts it runs.
 ci .github/*

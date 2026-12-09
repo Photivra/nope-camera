@@ -732,6 +732,42 @@ struct DriveTests {
         #expect(model.captureStatus == .failed(.captureFailed))
     }
 
+    /// A frame fails after the next request has started beside it (issue #179, overlapping
+    /// requests), and the request in flight fails too: the burst reports the failure as any
+    /// failed frame is reported, with the first error, and keeps the photo taken before them
+    /// (issue #236). The request in flight is finished after the loop; its failure is recorded,
+    /// not passed over.
+    @Test func aFrameInFlightThatFailsAfterAFailedFrameIsReported() async {
+        let backend = PacedBackend(failing: [2, 3])
+        let library = FakeLibrary()
+        let clock = ManualClock()
+        let model = CameraModel(
+            backend: backend, saver: CameraModelTests.saver(library: library), sleep: { clock.sleep($0) },
+            now: { clock.now() })
+        await model.send(.start)
+        await model.send(.drive(.setMode(.burst)))
+        let events = Task { await model.observeEvents() }
+        let burst = Task { await model.send(.drive(.startBurst)) }
+        #expect(await waitUntilAsync { await backend.heldCount == 2 }, "two requests in flight")
+        await backend.releaseOldest()
+        #expect(await waitUntilAsync {
+            let requests = await backend.requests
+            let held = await backend.heldCount
+            return requests == 3 && held == 2
+        }, "the third request starts beside the second")
+        // The second fails while the third is in flight; then the third fails.
+        await backend.releaseOldest()
+        #expect(await waitUntilAsync { await backend.heldCount == 1 })
+        await backend.releaseOldest()
+        await burst.value
+        #expect(await backend.requests == 3, "no request starts after the failure")
+        #expect(model.captureStatus == .failed(.captureFailed))
+        #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .failed, saved: 1))
+        #expect(await library.added.count == 1)
+        backend.finish()
+        await events.value
+    }
+
     @Test func burstWithoutASaverSaysSo() async {
         let model = await makeModel(saver: nil)
         await model.send(.drive(.setMode(.burst)))

@@ -106,6 +106,32 @@ struct IntervalPauseTests {
         await finish(backend, events)
     }
 
+    @Test func aStartWhileTwoPhotosWaitToBeSavedWaitsForThem() async {
+        let ticker = Ticker()
+        let (model, backend, events) = await makeModel(ticker: ticker)
+        // Two shutter photos wait in the save queue; the camera has returned both, so the
+        // capture status no longer says "saving" (issue #236, review fix 1).
+        let dimensions = PhotoDimensions(width: 4032, height: 3024)
+        let first = model.saveQueue.enqueue(dimensions: dimensions, pending: nil)
+        let second = model.saveQueue.enqueue(dimensions: dimensions, pending: nil)
+        #expect(model.captureStatus != .capturing && model.captureStatus != .saving)
+        await startSeries(model, count: 2)
+        await settle()
+        #expect(model.manual.intervalProgress == IntervalProgress(taken: 0, total: 2), "waiting, not ended")
+        #expect(await backend.captures == 0)
+
+        model.saveQueue.saveFinished(first)
+        model.saveQueue.reportedSaved(first)
+        await settle()
+        #expect(await backend.captures == 0, "one photo still waits to be saved")
+        model.saveQueue.saveFinished(second)
+        model.saveQueue.reportedSaved(second)
+        await waitUntil { model.manual.intervalProgress?.taken == 1 }
+        #expect(await backend.captures == 1)
+        await model.send(.manual(.stopInterval))
+        await finish(backend, events)
+    }
+
     @Test func stoppingWhilePausedTakesNoMorePhotos() async {
         let ticker = Ticker()
         let (model, backend, events) = await makeModel(ticker: ticker)

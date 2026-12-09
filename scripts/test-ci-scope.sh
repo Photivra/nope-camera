@@ -78,6 +78,8 @@ change docs/Localizable.xcstrings; scope "a string catalog under docs/" true "$s
 change docs/api/NopeKit/index.md; scope "docs/api" true "$start" "$tip"
 change docs/design/tokens.md; scope "the design tokens the unit tests read" true "$start" "$tip"
 change LICENSE; scope "LICENSE, which a unit test compares" true "$start" "$tip"
+change manual/facts.json; scope "the manual's facts, which a unit test reads" true "$start" "$tip"
+change manual/en-US/take-a-photo.md; scope "a manual topic, Markdown the app's Help is built from" true "$start" "$tip"
 change NOTICE; scope "NOTICE, which a unit test compares" true "$start" "$tip"
 change docs/NopeKit.docc/Intro.md; scope "a .docc catalog outside Sources/" true "$start" "$tip"
 change docs/Media.xcassets/Contents.json; scope "an asset catalog outside App/" true "$start" "$tip"
