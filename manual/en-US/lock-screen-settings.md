@@ -17,10 +17,10 @@ the app hands it a copy of your settings.
 
 ## What you see {#what}
 
-When the app finds that the copy didn't arrive, the first group of Settings is a notice with a
-warning triangle: **{ui:Lock Screen Camera Not Updated}**. It is also the first group of each
-Settings page and of the search results, and it scrolls with them. Under the title it says one
-of these:
+When the copy didn't arrive, Settings starts with a notice with a warning triangle:
+**{ui:Lock Screen Camera Not Updated}**. It is the first group of each Settings list and of the
+search results, scrolling with them; a page without a list, such as Honesty, shows it above.
+Under the title is one of these:
 
 - {ui:It hasn't received this change and is still using your earlier settings.}
 - {ui:It hasn't received your settings and is using its first-launch settings.}
@@ -28,7 +28,7 @@ of these:
 - {ui:These settings are too large for iOS to pass on. It is using its first-launch settings.}
 
 Under the sentence is **{ui:Lock Screen copy: Try Again}**, with a link to this page beside
-it.
+it (under it at accessibility text sizes).
 
 You can go on changing settings while the notice shows.
 

@@ -173,9 +173,11 @@ extension NopeAppUITests {
         settingsElement(app, "settings.honesty").tap()
         XCTAssertTrue(app.navigationBars.element(boundBy: 0).appears(timeout: 5))
         assertLockScreenCopyNotice(app, says: Self.lockScreenCopyNotReceived)
+        // Audited before the swipe: after it the page's heading sits under the card and the bar,
+        // and a contrast check would measure it there.
+        try audit(app, checksDynamicType: false, checksContrast: !isPad)
         app.swipeUp()
         XCTAssertTrue(lockScreenCopyTryAgain(app).isHittable, "above the page, not in it")
-        try audit(app, checksDynamicType: false, checksContrast: !isPad)
     }
 
     /// With no copy the Lock Screen camera can use, never received or damaged, the notice says it

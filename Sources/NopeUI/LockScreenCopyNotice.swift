@@ -101,7 +101,7 @@ enum LockScreenCopyText {
 struct LockScreenCopyNotice: View {
     /// A copy that hasn't arrived is a warning: nothing was lost, and the Lock Screen camera
     /// keeps working with the settings the sentence names.
-    static let severity = NoticeSeverity.warning
+    nonisolated static let severity = NoticeSeverity.warning
 
     /// The status to show.
     let status: LockScreenCopyStatus
