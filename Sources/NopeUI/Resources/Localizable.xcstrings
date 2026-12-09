@@ -85,7 +85,7 @@
       }
     },
     "%lld of %lld" : {
-      "comment" : "Caption in the Last Photo viewer: the position of the photo shown among the photos taken since the app opened, such as 3 of 5. Shown only when there is more than one photo. Also the page number under the how-to-use guide, between Back and Next, such as 2 of 8 (issue #117).",
+      "comment" : "Caption in the Last Photo viewer: the position of the photo shown among the photos taken since the app opened, such as 3 of 5. Shown only when there is more than one photo. Also the page number under the Quick Start guide, between Back and Next, such as 2 of 9 (issue #117).",
       "extractionState" : "manual"
     },
     "%lld photos saved" : {

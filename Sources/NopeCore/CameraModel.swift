@@ -318,6 +318,11 @@ public final class CameraModel {
     /// frame then gets the full size.
     @ObservationIgnored public var screenPixelSize: Int?
 
+    /// Makes a share's random file name (``ShareCopy/start(files:photo:setting:neutralFileNames:random:)``):
+    /// ``NeutralFileName/make()`` unless a test sets another, as the UI tests do to show one name
+    /// whole in the share step (`-NopeSimulatedShareName`, Debug only).
+    @ObservationIgnored public var makesShareName: () -> String = NeutralFileName.make
+
     /// Creates a model in the ``CameraState/starting`` state.
     ///
     /// - Parameters:

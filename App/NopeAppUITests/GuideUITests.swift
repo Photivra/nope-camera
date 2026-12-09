@@ -233,7 +233,7 @@ extension NopeAppUITests {
         XCTAssertTrue(guideTitle(app, is: Self.guideTitles[2]))
         app.buttons["guide.link"].tap()
         XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 10), "the link didn't open Details in Each Photo")
-        // The drive modes page, 7 of 8, links to Settings › Shooting Modes (issue #172).
+        // The drive modes page, 7 of 9, links to Settings › Shooting Modes (issue #172).
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         settingsElement(app, "settings.howToUse").tap()

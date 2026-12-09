@@ -200,10 +200,6 @@ struct CameraReadyView: View {
     /// lens offers more than one speed; issue #225).
     @State private var showsBurstOptions = false
 
-    /// The height of the picture the status and the failure banner are drawn over, in points (0
-    /// until measured), for the banner's limit at accessibility text sizes.
-    @State private var overlaidPictureHeight: CGFloat = 0
-
     /// The self-timer delay the Timer word chooses: the last one chosen in this session, 3
     /// seconds at first (BUILD-SPEC.md, 3.5; not stored, section 6, item 8).
     @State private var timerDelay = SelfTimerDelay.threeSeconds
@@ -659,8 +655,9 @@ struct CameraReadyView: View {
         VStack(alignment: .leading, spacing: NopeSpace.s) {
             formatChip
             StatePillRow(pills: showsControls ? StatePills.current(context) : StatePills.cleanView(context))
-            // Above the picture, not over it, so the banner takes the height it needs.
-            warningsAndBanner(maxHeight: nil)
+            // Above the picture, not over it, so the banner takes the height it needs and its
+            // actions stay in the scrolling content (release-1.1-final.md, 3.5).
+            warningsAndBanner
             // The session's message goes above the short picture here, not over it: at these
             // text sizes it is taller than the picture and overlapped the banner and the lens
             // buttons.
@@ -1096,7 +1093,6 @@ struct CameraReadyView: View {
     ///   on an iPhone, the status turns upright on the edge that is up, as one unit.
     private func pictureArea(isColumn: Bool) -> some View {
         picture
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { overlaidPictureHeight = $0 }
             .overlay(alignment: overlayTopAlignment) {
                 VStack(alignment: .leading, spacing: NopeSpace.xs) {
                     if isColumn {
@@ -1104,7 +1100,10 @@ struct CameraReadyView: View {
                     } else if rotation.isSideways {
                         sidewaysStatus
                     }
-                    warningsAndBanner(maxHeight: bannerMaxHeightOnPicture)
+                    // Over the picture only below the accessibility text sizes: there the
+                    // camera always uses the scrolling layout (`CameraLayout.arrangement`), with
+                    // the banner above the picture, so it never needs a height limit here.
+                    warningsAndBanner
                 }
                 .uprightUnit(sidewaysWidth: rotation.isSideways ? sidewaysBannerWidth : nil)
                 .padding(NopeSpace.xs)
@@ -1250,19 +1249,8 @@ struct CameraReadyView: View {
     /// The layout direction, to place overlays on physical edges.
     @Environment(\.layoutDirection) private var layoutDirection
 
-    /// The most height the failure banner may take over the picture: half the picture's height at
-    /// accessibility text sizes, where its actions go one per line and its words scroll inside
-    /// it (release-1.1-final.md, 3.5); no limit at the other sizes, or before the picture is
-    /// measured.
-    private var bannerMaxHeightOnPicture: CGFloat? {
-        guard dynamicTypeSize.isAccessibilitySize, overlaidPictureHeight > 0 else { return nil }
-        return overlaidPictureHeight / 2
-    }
-
     /// Warning chips and the failure banner.
-    ///
-    /// - Parameter maxHeight: The most height the banner may take, or `nil` for no limit.
-    @ViewBuilder private func warningsAndBanner(maxHeight: CGFloat?) -> some View {
+    @ViewBuilder private var warningsAndBanner: some View {
         let warnings = CameraWarnings.current(context, lastSignature: sessionPhotos?.first(where: { $0.signature != .signed })?.signature)
         if !warnings.isEmpty {
             HStack(spacing: NopeSpace.xs) {
@@ -1273,8 +1261,7 @@ struct CameraReadyView: View {
             FailureBanner(
                 error: bannerError, canCapture: model.canCapture,
                 tryAgain: { Task { await model.send(.capture) } },
-                dismiss: { self.bannerError = nil }, failedBracket: model.failedBracket, saveFailures: model.saveFailures,
-                maxHeight: maxHeight)
+                dismiss: { self.bannerError = nil }, failedBracket: model.failedBracket, saveFailures: model.saveFailures)
         }
         CameraPhotosNotOpenedBanner()  // Photos couldn't be opened (issue #148).
     }

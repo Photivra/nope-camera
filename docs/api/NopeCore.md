@@ -5913,6 +5913,18 @@ doesn't say, so the save allowance and the margin remain.
 - Parameter bracketed: Whether the photos are a bracket's frames.
 - Returns: The exposure, in seconds.
 
+## `CameraModel/makesShareName`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var makesShareName: () -> String
+```
+
+Makes a share's random file name (``ShareCopy/start(files:photo:setting:neutralFileNames:random:)``):
+``NeutralFileName/make()`` unless a test sets another, as the UI tests do to show one name
+whole in the share step (`-NopeSimulatedShareName`, Debug only).
+
 ## `CameraModel/manual`
 
 public, declared in `Sources/NopeCore/CameraModel.swift`

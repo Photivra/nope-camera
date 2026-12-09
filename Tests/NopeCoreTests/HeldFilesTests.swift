@@ -214,6 +214,19 @@ struct HeldFilesTests {
         #expect(staging.names == [summary.name])
     }
 
+    /// The share's random name comes from the model's name maker: ``NeutralFileName/make()``,
+    /// or the one a test sets.
+    @Test func theShareNameComesFromTheModelsNameMaker() throws {
+        let model = Self.model(staging: RecordingStaging())
+        let id = Self.keep(PhotoSaverShareTests.savedFiles([.jpeg]), in: model)
+        let made = try #require(model.beginShare(of: id)).share.name(for: .withoutOptionalDetails).base
+        #expect(made.count == NeutralFileName.length)
+        #expect(made.allSatisfy { NeutralFileName.alphabet.contains($0) })
+        model.makesShareName = { "KHDSGXUT" }
+        let share = try #require(model.beginShare(of: id)).share
+        #expect(share.name(for: .withoutOptionalDetails) == ExportFileName(base: "KHDSGXUT", isDated: false))
+    }
+
     @Test func aFailedStagingReportsIt() async throws {
         let model = Self.model(staging: RecordingStaging(fails: true))
         let id = Self.keep([PhotoFile(format: .jpeg, data: CleanFiles.jpeg(for: MetadataPlan(settings: MetadataSettings()).allowlist(for: .jpeg, signed: false)))], in: model)

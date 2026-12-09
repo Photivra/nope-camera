@@ -37,7 +37,7 @@ extension CameraModel {
         guard canShare, let photo = sessionPhotos.photo(id: id) else { return nil }
         return ShareCopy.start(
             files: sessionPhotos.heldFiles(of: id), photo: photo.photo, setting: saveSettings.whenSharing,
-            neutralFileNames: saveSettings.neutralFileNames)
+            neutralFileNames: saveSettings.neutralFileNames, random: makesShareName)
     }
 
     /// Whether the photo shown can be shared now: the model can share and holds its files. When

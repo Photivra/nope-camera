@@ -985,6 +985,13 @@ other finding fails the test:
   layout at the largest text size) are skipped on iPad in `testControlsOverWhiteAndYellowFrames`,
   `testLargestTextSize` and `testBlankPictureAtTheLargestTextSize`, which run every check on
   iPhone;
+- a Help topic on iPad (`LearnMoreUITests.auditHelpTopic`): in some runs the contrast check
+  reports every text of the topic, white on the sheet's near-black included (measured 18.43:1 and
+  set aside). The topic's summary, the one text in the secondary color, measures 4.52:1, under
+  the 7:1 that sets a finding aside, so `testLockScreenNoticeLearnMore` failed once in a run of
+  the Lock Screen copy tests before it (iPad Air 11-inch (M4), iOS 27.2, 2026-12-09). A contrast
+  finding on the summary is measured from the screenshot against 4.5:1 instead, WCAG's minimum
+  for its size; every other finding still fails, and the iPhone audit checks the summary;
 - `testSpaceTakesAPhoto` is skipped on iPad, an open finding (issue #145, 1.0.0): on the iPad
   Simulator the Space bar reached the focused button instead of the Camera menu's command, and no
   photo was taken; it passes on iPhone. The device check below covers a hardware keyboard on iPad;
@@ -1075,8 +1082,10 @@ each test checks, with `performAccessibilityAudit()` in every state:
 | `-NopeSimulatedPinchLabelSeconds <seconds>` | How long the lens label stays after a pinch, so `LensPinchUITests` can read and audit it (`SimulatedPinch.swift`) |
 | `-NopeSimulatedSaveSeconds <seconds>` | Holds each simulated save open that long, so a photo that is still saving can be seen and audited (issue #129; `CaptureStatusUITests.swift`, `SaveQueueUITests.swift`) |
 | `-NopeSimulatedShare slow`, `fails` or `readBackFails` | The share copy (issue #132; `ShareCopyUITests.swift`): `slow` keeps "Making the copy…" on screen for 6 seconds, `fails` makes the copy fail, `readBackFails` makes it fail the read-back |
+| `-NopeSimulatedShareName <name>` | Every share's random name is `<name>` (`SimulatedSaving.swift`, `CameraModel.makesShareName`): `testAskEachTimeOffersBothWithNeitherChosen` uses "KHDSGXUT", a name the audit reports as "Text clipped" although the screenshot shows it whole, so the measurement that sets that one finding aside (`measuredFileName`) runs every time |
 | `-NopeSimulatedSceneInactive` | Draws the privacy cover as if the scene were not active between the test's two `notify_post` names (issue #136; `SimulatedSceneInactive.swift`; `PrivacyCoverUITests.swift`, `LightMeterUITests.swift`). The cover is the same view drawn by the same rule; the camera and the scene phase the rest of the app reads don't change |
 | `-NopeSimulatedHandOff <behavior>` | Runs the Lock Screen camera's settings hand-off in a UI test, with a simulated result: `succeeds`, `fails`, `failsOnce`, `tooLarge`, `differs`, `empty`, `damaged`, `noCopy`, `tooLargeNoCopy` or `slow` (issue #134; `SimulatedHandOff.swift`; `LockScreenCopyUITests.swift`). Nothing reaches the real Lock Screen camera. The card is the first group of the Settings list and scrolls with it (issue #221); `testLockScreenCopyNoticeAtTheLargestTextSize` allows the card up to the whole window's height in landscape, not half: its stacked actions and one touch target of words are taller than half the page, and the card scrolls with the list, which is weaker than design 3.5's rule of half the page |
+| `-NopeSimulatedDriveChange` | Sets the camera's drive mode to Single each time the UI test posts `com.photivra.nope.debug.simulatedDriveChange` with `notify_post`, as Siri, Shortcuts or a preset would, while a sheet covers the camera (issue #225; `SimulatedDriveChange.swift`; `ModeOptionsUITests.swift`, `testOptionsSheetsCloseWhenTheModeChangesElsewhere`) |
 | `-NopeSimulatedMailOpen <answers>` | Send Feedback's link (issue #144; `SimulatedMailOpen.swift`; `FeedbackUITests.swift`): a comma-separated list of `fail` and `open`, one per tap, the last repeated. `fail` reports that the link didn't open; `open` reports that it opened and opens nothing |
 | `-NopeSimulatedPhotosOpen <answers>` | The same for opening Photos (`SimulatedPhotosOpen.swift`; `PhotoDetailsPhotosNotOpenedUITests.swift`): `fail` reports that Photos didn't open |
 | `-NopeSimulatedZoomDuringDrag <points>`, `-NopeSimulatedDragCancel <points>` | The Last Photo viewer's swipe down (`SimulatedViewerDrag.swift`; `PhotoViewerUITests.swift`): the photo zooms to its limit once the swipe has traveled that far, as a second finger's pinch does, or the swipe is turned off at that travel until the finger lifts, as when the system takes the touch |
@@ -5274,8 +5283,8 @@ with Keep Screen On on and the camera showing:
 Not yet checked on a device. The invitation's rules are covered by `GuideInvitationTests` (when
 the card shows, what puts it away, the answer kept across a relaunch and Factory Defaults), the
 pages and words by `GuideTests`, and the card, every page, the links (the drive modes page's opens
-Settings › Shooting Modes), the Settings and About
-rows, search, the largest text size, right to left and Night Mode by `GuideUITests.swift`, with
+Settings › Shooting Modes), the Settings
+row, search, the largest text size, right to left and Night Mode by `GuideUITests.swift`, with
 audits. The UI tests' settings start with the invitation answered; `-NopeSimulatedGuideCard`
 shows the card. The audit's "Potentially inaccessible text" finding with no element is set aside
 while the guide is open (`isGuidePictureText`): it is the text of a page's picture, the camera's
@@ -5288,14 +5297,16 @@ own controls drawn as decoration and hidden from VoiceOver by design. On a phone
    (Settings › Presets) doesn't bring it back either. An app updated from a build without the
    guide shows the card once.
 3. Open: the guide opens at page 1; after Close the card is gone, and stays gone after a
-   relaunch. Opening the guide from Settings or About on a fresh install also removes the card.
+   relaunch. Opening the guide from Settings on a fresh install also removes the card.
 4. The Lock Screen camera never shows the card; its Settings row opens the guide.
 5. VoiceOver: the card is read after the picture's elements and doesn't take focus when it
    appears; Open's and Dismiss's hints are read. In the guide each title is a heading, a page
-   reads title, text, link, then Back, "Page, 2 of 8", Next, and moving to a page announces
-   "Page 2 of 8: Photos as the camera took them". The pictures are not read.
+   reads title, text, link, then Back, "Page, 2 of 9", Next, and moving to a page announces
+   "Page 2 of 9: Photos as the camera took them" (in the Lock Screen camera, which has no Help,
+   the guide has eight pages: "Page, 2 of 8"). Page 9 reads title, text, Open Help (hint "Closes
+   the guide and opens Help."), Back, "Page, 9 of 9", Done. The pictures are not read.
 6. Voice Control: "Tap Open", "Tap Dismiss", "Tap Next", "Tap Back", "Tap Done", "Tap Close",
-   "Tap About processing", "Tap Details in Each Photo" and "Tap Start in Clean View" work.
+   "Tap Open Help", "Tap About processing", "Tap Details in Each Photo" and "Tap Start in Clean View" work.
 7. Switch Control and a hardware keyboard reach every button; the left and right arrows move
    between pages (swapped right to left) and Escape closes the guide.
 8. The largest text size: the card's name wraps and its buttons move under it; each page
@@ -5559,8 +5570,9 @@ countdown makes them unavailable; a swipe from the bottom margin doesn't either 
 takes it as the Home gesture, the test brings the app back first); the swipe is off while Q is
 open; a swipe from a drive word's target doesn't toggle, and a sideways drag on the drive strip is
 the strip's; and the scrolling layout still scrolls. The guide's page is covered by `GuideTests`
-(the order, eight pages, the page's text as the whole string for this release, the link's
-destination, "Page 8 of 8") and `GuideUITests.swift` (page 5 of 8 after Lenses, the reading order,
+(the order, nine pages and eight where Help can't be offered, the page's text as the whole string
+for this release, the link's destination, "Page 9 of 9" and "Page 8 of 8") and `GuideUITests.swift`
+(page 5 of 9 after Lenses, the reading order,
 the link opening Settings at Start in Clean View, the largest text size and Night Mode, with
 audits).
 

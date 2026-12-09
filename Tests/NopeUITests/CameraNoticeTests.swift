@@ -66,8 +66,6 @@ struct CameraNoticeTests {
         #expect(banner.action == .tryAgain)
         #expect(FailureBanner(error: .photosAccessDenied, canCapture: true, tryAgain: {}, dismiss: {}).action == .openSettings)
         #expect(FailureBanner(error: .notRunning, canCapture: true, tryAgain: {}, dismiss: {}).action == nil)
-        #expect(banner.maxHeight == nil)
-        #expect(FailureBanner(error: .saveFailed, canCapture: true, tryAgain: {}, dismiss: {}, maxHeight: 200).maxHeight == 200)
     }
 
     /// A bracket that stopped keeps "Bracket stopped:" at the start of the sentence, under the

@@ -65,7 +65,8 @@ two kept on purpose: "Dismiss" (the manual's `{ui:Dismiss}`, as NA asked) and "B
 ## Hand-offs applied
 
 - **NA**: the camera's banner gets `maxHeight` over the picture at accessibility sizes (half the
-  picture's measured height; none in the scrolling layout, where it sits above the picture);
+  picture's measured height; none in the scrolling layout, where it sits above the picture; removed
+  after Fable's review, below, since accessibility sizes always use the scrolling layout);
   `photo-not-saved.md` and `camera-access.md` name the new banners; `NOTICES.md` is current.
   The review of `NoticeActionRowLayout` (NF), the Honesty review of the plural title and "Try
   again." after a stopped bracket, and About Close-Up Focus under the hint (an accessory slot on
@@ -164,12 +165,69 @@ watchOS 27.2). Other agents' runs shared the Mac.
   test, `ui-test-shards.sh check` and its test, `test-ci-scope`, `test-check-repo`, and
   `check-docs.sh` (no warnings, 100% documented, `docs/api/` written).
 
+## Fable's review at `1f2eeec5`, fixed
+
+Fable did not sign off at `1f2eeec5`. Each blocking finding, with its cause and its test:
+
+- **`testAskEachTimeOffersBothWithNeitherChosen`, "Text clipped" on the random file name.** Not
+  timing: the audit already settles the screen and judges a finding only when three audits
+  report it. A Debug-only `-NopeSimulatedShareName <name>` (`CameraModel.makesShareName`, with a
+  unit test in `HeldFilesTests`) gave each run a chosen name. On the iPhone 18 Pro Simulator
+  (iOS 27.2) "KHDSGXUT.dng, KHDSGXUT.heic" (258 points) and "GAMN72CA.dng, GAMN72CA.heic"
+  (261.3) were reported every time, settled, while "2HDSGXUT", "KHDSGXU2", "KKKKKKKK",
+  "GGGGGGGG", "AAAAAAAA", "HHHHHHHH", "MMMMMMMM", "WWWWWWWW", "22222222" and two nine-letter
+  names never were; the screenshots show the reported names whole. A frame of the row's width
+  or padding on the value didn't change the text's own frame or the finding, so `DetailRow` is
+  unchanged. Unchanged, the test passed 12 runs in a row with random names here (the failure is
+  about one run in seven). The text is now measured instead (`measuredFileName`: inside the row,
+  laid out at its own width with room to spare) and only that text's "Text clipped" finding is
+  set aside (`measuredTexts`); the test uses "KHDSGXUT", so the measurement runs every time, and
+  `testWithoutOptionalDetailsShowsTheSummaryAndSharesTheCopy` (also measured) keeps a random name.
+  Result: the Ask Each Time test passed 10 of 10 runs and the summary test 5 of 5 on iPhone.
+- **`testLockScreenNoticeLearnMore` on iPad.** Reproduced: it failed in a run of the Lock Screen
+  copy tests before it (the order of the full run) and passed alone. The log shows the cause: the
+  audit reported every text of the topic (title, body and headings, measured 18.43:1 and set
+  aside), the iPad's contrast finding with no visible cause, and the summary, the one text in the
+  secondary color, measured 4.52:1, under the 7:1 that sets a finding aside. On iPad a contrast
+  finding on `help.topic.summary` is now measured against 4.5:1 instead (`auditHelpTopic`;
+  `docs/TESTING.md`); every other finding still fails, and the iPhone audit checks it. Result:
+  it passed after the eleven Lock Screen copy tests and the other Help tests in one run, then
+  10 of 10 runs alone, on iPad Air 11-inch (M4). The all-text finding didn't come back in those
+  11 runs, so the new measurement wasn't exercised; the cause is the failing run's log above.
+- **The banner's height limit over the picture.** At accessibility sizes the camera always uses
+  the scrolling layout (`CameraLayout.arrangement`; `CameraLayoutTests` covers every window
+  shape, the iPhone sideways included), where the banner is above the picture. The limit in
+  `pictureArea` could never apply, so it is removed with `FailureBanner`'s `maxHeight`, the
+  CHANGELOG line and NOTICES.md's sentence say what happens instead, and
+  `testFailureBannerOnThePicture` asserts at the largest size that the layout is the scrolling
+  one, the banner is above the picture, and Try Again and Dismiss are reached by scrolling
+  (passed on iPhone and iPad).
+- **NS hand-off 7 untested.** `testLockScreenCopyCardLeavesThePresetNamePages`: with the card
+  showing, it is gone on Save Preset and on Rename Preset once the push has ended (during the
+  push the Presets page is still in the tree), and back on Presets after each. No audit, so no
+  audit row; shard 1 on iPhone, 4 on iPad. Its first version checked at once and
+  failed on both devices for that reason; with the wait it passed 3 of 3 on iPhone and on iPad.
+- **TESTING.md's guide check.** Nine pages, eight in the Lock Screen camera, page 9's reading
+  order and Open Help in Voice Control (QS's owner task), "Page 9 of 9" and "page 5 of 9" in the
+  prose, and no About row (#228). `GuideUITests`'s comment "7 of 8" is "7 of 9".
+
+Small ones taken: the catalog comment of "%lld of %lld" (Quick Start, "2 of 9"); BUILD-SPEC's
+"How to Use nope." rows renamed Quick Start; `-NopeSimulatedDriveChange` and
+`-NopeSimulatedShareName` in TESTING.md's launch-argument table; the empty `build/run-all-tests`
+removed. NS hand-off 4 said only "unchanged from the `cd45c5ff` report", and that report isn't kept
+with the hand-offs, so what it asked can't be stated here: open for NS to restate.
+
+Not taken: about 50 Localizable and 115 Honesty entries whose catalog comment differs from the
+code's (none added or changed in this wave; "every key with the code's comment" above holds for
+this wave's strings only). Open for a pass before the Honesty review.
+
 ## Still owed
 
 - **EA** (#207): merge and integrate when signed off.
 - **Reviewers**: NF, the `NoticeActionRowLayout` change; the Honesty review of NA's and NS's
   strings and BF's 515 and 516; About Close-Up Focus under the hint (NF or the owner).
 - **TR** (wave 2): NS's hand-off 6, above.
+- **NS**: hand-off 4, to restate (above).
 - **MN** (wave 2): the guide figures and the release notes for Quick Start, the mode cards' sheets
   and the notices; `watch-status.md` and `photo-not-saved.md` are at the word limit.
 - **Integrated-branch review**: `.pushedByRow` in lazy forms (above).

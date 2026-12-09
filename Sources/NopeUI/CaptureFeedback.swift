@@ -179,11 +179,6 @@ struct FailureBanner: View {
     /// Saved", with the first failure's reason under it.
     let saveFailures: SaveFailureCount?
 
-    /// The most height the banner may take, in points, or `nil` for no limit: half the picture's
-    /// height at accessibility text sizes, where the banner then scrolls inside it
-    /// (release-1.1-final.md, 3.5). Its place decides it.
-    let maxHeight: CGFloat?
-
     /// Opens Settings, or `nil` when the app can't.
     @Environment(\.openAppSettings) private var openAppSettings
 
@@ -196,11 +191,10 @@ struct FailureBanner: View {
     ///   - dismiss: Hides the banner.
     ///   - failedBracket: How far a bracket got when a frame couldn't be saved, or `nil`.
     ///   - saveFailures: How many of several photos were not saved, or `nil`.
-    ///   - maxHeight: The most height the banner may take, in points, or `nil` for no limit.
     init(
         error: CaptureError, canCapture: Bool, tryAgain: @escaping @MainActor () -> Void,
         dismiss: @escaping @MainActor () -> Void,
-        failedBracket: BracketProgress? = nil, saveFailures: SaveFailureCount? = nil, maxHeight: CGFloat? = nil
+        failedBracket: BracketProgress? = nil, saveFailures: SaveFailureCount? = nil
     ) {
         self.saveFailures = saveFailures
         self.error = error
@@ -208,7 +202,6 @@ struct FailureBanner: View {
         self.tryAgain = tryAgain
         self.dismiss = dismiss
         self.failedBracket = failedBracket
-        self.maxHeight = maxHeight
     }
 
     /// What happened: "2 of 3 Photos Not Saved" for several photos, otherwise the error's title.
@@ -231,8 +224,7 @@ struct FailureBanner: View {
     /// The banner.
     var body: some View {
         NoticeBanner(
-            severity: .failure, title: title, sentence: sentence, primary: primary, maxHeight: maxHeight,
-            dismiss: dismiss)
+            severity: .failure, title: title, sentence: sentence, primary: primary, dismiss: dismiss)
         .accessibilityIdentifier("failureBanner")
     }
 

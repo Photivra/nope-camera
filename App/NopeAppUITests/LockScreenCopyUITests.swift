@@ -238,6 +238,42 @@ extension NopeAppUITests {
         XCTAssertTrue(lockScreenCopyNotice(app).waitForNonExistence(timeout: 10), "the retry on return confirmed the copy")
     }
 
+    /// Save Preset and Rename Preset leave the card out: it would sit above the focused name
+    /// field, measured against the Presets page (NS hand-off 7). It shows on Presets, and again
+    /// when either page closes.
+    @MainActor
+    func testLockScreenCopyCardLeavesThePresetNamePages() throws {
+        let app = launchWithHandOff("fails")
+        changeASetting(app)
+        assertLockScreenCopyNotice(app, says: Self.lockScreenCopyNotReceived)
+        openPresetsRow(app)
+        assertLockScreenCopyNotice(app, says: Self.lockScreenCopyNotReceived)
+
+        tapListButton(app, "Save Current Settings")
+        XCTAssertTrue(app.navigationBars["Save Preset"].appears(timeout: 5))
+        XCTAssertTrue(app.textFields.firstMatch.appears(timeout: 5))
+        // Gone once the push has ended: during it the Presets page, with its card, is still
+        // in the tree.
+        XCTAssertTrue(lockScreenCopyNotice(app).waitForNonExistence(timeout: 5), "the card is on Save Preset")
+        backOneScreen(app)
+        XCTAssertTrue(app.navigationBars["Presets"].appears(timeout: 5))
+        assertLockScreenCopyNotice(app, says: Self.lockScreenCopyNotReceived)
+
+        savePreset(app, named: "Card")
+        tapListButton(app, "More for Card")
+        let rename = app.buttons["Rename"]
+        XCTAssertTrue(rename.appears(timeout: 5))
+        rename.tap()
+        XCTAssertTrue(app.navigationBars["Rename Preset"].appears(timeout: 5))
+        XCTAssertTrue(app.textFields.firstMatch.appears(timeout: 5))
+        // Gone once the push has ended: during it the Presets page, with its card, is still
+        // in the tree.
+        XCTAssertTrue(lockScreenCopyNotice(app).waitForNonExistence(timeout: 5), "the card is on Rename Preset")
+        backOneScreen(app)
+        XCTAssertTrue(app.navigationBars["Presets"].appears(timeout: 5))
+        assertLockScreenCopyNotice(app, says: Self.lockScreenCopyNotReceived)
+    }
+
     @MainActor
     func testLockScreenCopyNoticeStaysWhenSettingsIsOpenedAgainAndAboveSearch() throws {
         let app = launchWithHandOff("fails")

@@ -183,6 +183,18 @@ extension NopeAppUITests {
             // as `audit` treats it.
             if issue.element == nil, issue.auditType == .contrast || (isPad && issue.auditType == .textClipped) { continue }
             if isPad, issue.auditType == .textClipped, let element, element.label == title, element.identifier != "help.title" { continue }
+            // iPad: in some runs the contrast check reports every text of the topic, white text
+            // on the sheet's near-black included (the title and body measured 18.43:1 and were
+            // set aside), with no visible cause, the iPad finding docs/TESTING.md describes. The
+            // summary is the one text in the secondary color, which measures 4.52:1, under the 7:1
+            // that sets a finding aside and over WCAG's 4.5:1 for its size. It is measured against
+            // 4.5:1 instead (docs/TESTING.md, "UI tests and accessibility audits"; the iPhone audit
+            // checks it).
+            if isPad, issue.auditType == .contrast, let element, element.identifier == "help.topic.summary" {
+                let summary = app.descendants(matching: .any).matching(identifier: "help.topic.summary").firstMatch
+                assertThemeContrast(app, summary, atLeast: 4.5, "the topic's summary", file: file, line: line)
+                continue
+            }
             XCTFail(issue.failureDescription, file: file, line: line)
         }
         return cut

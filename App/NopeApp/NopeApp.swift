@@ -322,6 +322,8 @@ struct NopeApp: App {
         .task { await SimulatedWatchBurst.run(model: model, inbox: Self.shortcuts, burstGuard: Self.watchSession.burstGuard) }
         // UI tests only: `-NopeSimulatedDriveChange` sets Single from outside the camera screen.
         .task { await SimulatedDriveChange.run(model: model) }
+        // UI tests only: `-NopeSimulatedShareName <name>` gives every share that random name.
+        .task { SimulatedShare.applyName(to: model) }
         .overlay(alignment: .center) { SimulatedShortcut.ResultView() }
         // UI tests only: `-NopeSimulatedSilenceLog` shows what each photo asked for (issue #128).
         .overlay(alignment: .top) { SimulatedShutterSound.LogView(model: model) }

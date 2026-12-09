@@ -421,8 +421,12 @@ extension NopeAppUITests {
         try audit(off)
     }
 
-    /// The failure banner sits on the picture with its one action and Dismiss, at the default and
-    /// largest text sizes.
+    /// The failure banner sits on the picture with its one action and Dismiss at the default text
+    /// size. At the largest size the camera is in its scrolling layout, on iPhone and iPad alike
+    /// (`CameraLayout.arrangement`; `CameraLayoutTests` covers every window shape, the iPhone
+    /// sideways included), and the banner sits above the picture at the height it needs, so it
+    /// has no height limit to scroll inside (release-1.1-final.md, 3.5): its actions are reached
+    /// by scrolling the camera's content.
     @MainActor
     func testFailureBannerOnThePicture() throws {
         for arguments in [[], Self.largestTextSize] {
@@ -439,7 +443,24 @@ extension NopeAppUITests {
                 XCTAssertTrue(picture.contains(CGPoint(x: sentence.frame.midX, y: sentence.frame.midY)), "the banner isn't on the picture")
                 try audit(app)
             } else {
+                let viewfinder = app.otherElements["Viewfinder"]
+                XCTAssertTrue(viewfinder.identifier.hasPrefix("camera.layout.scrolling."), "not the scrolling layout: \(viewfinder.identifier)")
+                let banner = app.descendants(matching: .any).matching(identifier: "failureBanner").firstMatch
+                XCTAssertTrue(banner.exists)
+                XCTAssertLessThanOrEqual(banner.frame.maxY, viewfinder.frame.minY + 1, "the banner is over the picture, not above it")
                 try auditVisibleElements(app)
+                // Try Again, then Dismiss, each in reach by scrolling the camera's content.
+                for name in ["Try Again", "Dismiss"] {
+                    let button = app.buttons[name]
+                    var swipes = 0
+                    while !button.isHittable && swipes < 6 {
+                        let target = button.frame.midY
+                        let window = app.windows.firstMatch.frame
+                        if target < window.midY { app.scrollViews.firstMatch.swipeDown(velocity: .slow) } else { app.scrollViews.firstMatch.swipeUp(velocity: .slow) }
+                        swipes += 1
+                    }
+                    XCTAssertTrue(button.isHittable, "\(name) can't be reached by scrolling")
+                }
             }
             app.buttons["Dismiss"].tap()
             XCTAssertTrue(waitUntilGone(sentence))

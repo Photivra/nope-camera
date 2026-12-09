@@ -8824,12 +8824,12 @@ starts with "Bracket stopped: 2 of 3 photos saved." and the banner offers only D
 since taking the bracket again would save the frames already saved a second time
 (docs/design/BRACKETING.md, section 4).
 
-## `FailureBanner/init(error:canCapture:tryAgain:dismiss:failedBracket:saveFailures:maxHeight:)`
+## `FailureBanner/init(error:canCapture:tryAgain:dismiss:failedBracket:saveFailures:)`
 
 internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
 
 ```swift
-@MainActor init(error: CaptureError, canCapture: Bool, tryAgain: @escaping @MainActor () -> Void, dismiss: @escaping @MainActor () -> Void, failedBracket: BracketProgress? = nil, saveFailures: SaveFailureCount? = nil, maxHeight: CGFloat? = nil)
+@MainActor init(error: CaptureError, canCapture: Bool, tryAgain: @escaping @MainActor () -> Void, dismiss: @escaping @MainActor () -> Void, failedBracket: BracketProgress? = nil, saveFailures: SaveFailureCount? = nil)
 ```
 
 Creates the banner.
@@ -8841,19 +8841,6 @@ Creates the banner.
   - dismiss: Hides the banner.
   - failedBracket: How far a bracket got when a frame couldn't be saved, or `nil`.
   - saveFailures: How many of several photos were not saved, or `nil`.
-  - maxHeight: The most height the banner may take, in points, or `nil` for no limit.
-
-## `FailureBanner/maxHeight`
-
-internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
-
-```swift
-@MainActor let maxHeight: CGFloat?
-```
-
-The most height the banner may take, in points, or `nil` for no limit: half the picture's
-height at accessibility text sizes, where the banner then scrolls inside it
-(release-1.1-final.md, 3.5). Its place decides it.
 
 ## `FailureBanner/saveFailures`
 

@@ -92,6 +92,22 @@ enum SimulatedShare: String {
         guard let index = arguments.firstIndex(of: argument), index + 1 < arguments.count else { return nil }
         return SimulatedShare(rawValue: arguments[index + 1])
     }
+
+    /// The launch argument `-NopeSimulatedShareName <name>`: every share's random name is that
+    /// name, so a UI test can check the share step with one name, such as one the audit once
+    /// reported as clipped (`ShareCopyUITests.swift`).
+    static let nameArgument = "-NopeSimulatedShareName"
+
+    /// Gives the model the name in the launch arguments, if any.
+    ///
+    /// - Parameter model: The camera model.
+    @MainActor
+    static func applyName(to model: CameraModel) {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: nameArgument), index + 1 < arguments.count else { return }
+        let name = arguments[index + 1]
+        model.makesShareName = { name }
+    }
 }
 
 /// Reports a clean file for the first-launch settings, or one with a simulated future system

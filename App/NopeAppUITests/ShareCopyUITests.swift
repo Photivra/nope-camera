@@ -66,6 +66,33 @@ extension NopeAppUITests {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
+    /// The file name row's names, measured whole, for the audit to set aside a "Text clipped"
+    /// finding on that one text (`audit`'s `measuredTexts`).
+    ///
+    /// The audit reports some names as clipped and not others, in every run with that name: on
+    /// an iPhone 18 Pro Simulator (iOS 27.2) "KHDSGXUT.dng, KHDSGXUT.heic" (258 points wide) and
+    /// "GAMN72CA.dng, GAMN72CA.heic" (261.3) every time, after the screen had settled and in each
+    /// of the audit's three rounds, while "2HDSGXUT…" (256), "KHDSGXU2…" (259.3), "MMMMMMMM…"
+    /// (310) and others were never reported. The screenshots show each name whole on its line,
+    /// and a wider frame or padding around the text didn't change the text's own frame or the
+    /// finding. With random names the test failed in about one run in seven. The text is
+    /// measured instead: it lies inside the row and was laid out at its own width with room to
+    /// spare in the row's text width, which a cut line can't be.
+    ///
+    /// - Parameter row: The file name row (`share.fileName`).
+    /// - Returns: The names, as the row shows them.
+    @MainActor
+    func measuredFileName(_ row: XCUIElement, file: StaticString = #filePath, line: UInt = #line) -> String {
+        let names = row.value as? String ?? ""
+        let text = row.staticTexts.matching(NSPredicate(format: "label == %@", names)).firstMatch
+        XCTAssertTrue(text.exists, "the names aren't one text of the row: \(row.debugDescription)", file: file, line: line)
+        let frame = text.frame, rowFrame = row.frame
+        XCTAssertTrue(rowFrame.contains(frame), "the names \(frame) aren't inside the row \(rowFrame)", file: file, line: line)
+        // The row's text width: the row less the grouped list's 20-point inset on each side.
+        XCTAssertLessThan(frame.width, rowFrame.width - 40, "the names have no room to spare: \(frame)", file: file, line: line)
+        return names
+    }
+
     /// An element of the share's screens, scrolled into view. The step and the summary are lists
     /// that draw only the rows on screen, so a row further down exists only once it is scrolled
     /// to. The sheet scrolls down only: a swipe down at the top would close it.
@@ -287,10 +314,11 @@ extension NopeAppUITests {
         let value = name.value as? String ?? ""
         XCTAssertNotNil(
             value.range(of: "^\(Self.randomNamePattern)\\.dng, \(Self.randomNamePattern)\\.heic$", options: .regularExpression), value)
+        let shownNames = measuredFileName(name)
         let stays = revealShareElement(app, "share.summary.whatStays")
         XCTAssertTrue(stays.exists)
         XCTAssertTrue(stays.label.hasSuffix("The picture itself is not changed."), stays.label)
-        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad, measuredTexts: [shownNames])
 
         // Continue shares the copies under the summary's name.
         let proceed = revealShareElement(app, "share.continue")
@@ -370,7 +398,12 @@ extension NopeAppUITests {
 
     @MainActor
     func testAskEachTimeOffersBothWithNeitherChosen() throws {
-        let app = launch("manual", extraArguments: Self.detailsKept + Self.signingOn + Self.whenSharing("askEachTime"))
+        // The copy's name is one the audit reports as clipped (`measuredFileName`), so the
+        // measurement that sets that finding aside runs in every run, not one in seven;
+        // `testWithoutOptionalDetailsShowsTheSummaryAndSharesTheCopy` keeps a random name.
+        let app = launch(
+            "manual",
+            extraArguments: Self.detailsKept + Self.signingOn + Self.whenSharing("askEachTime") + ["-NopeSimulatedShareName", "KHDSGXUT"])
         takeAPhotoAndOpenTheViewer(app)
         tapShare(app)
         XCTAssertTrue(app.navigationBars["Share a Copy"].appears(timeout: 5), "the share step wasn't shown")
@@ -403,7 +436,8 @@ extension NopeAppUITests {
         without.tap()
         XCTAssertTrue(waitUntil(timeout: .seconds(5)) { without.isSelected })
         XCTAssertEqual(name.label, "File name, random")
-        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+        XCTAssertEqual(name.value as? String, "KHDSGXUT.dng, KHDSGXUT.heic")
+        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad, measuredTexts: [measuredFileName(name)])
 
         // Cancel closes the step and shares nothing.
         shareElement(app, "share.cancel").tap()
