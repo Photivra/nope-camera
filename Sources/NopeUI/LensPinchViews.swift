@@ -130,7 +130,8 @@ final class ViewfinderPinch {
 
 /// The lens a pinch has reached, in the middle of the picture (docs/design/pinch-lens.md,
 /// section 4): the lens button's own text ("0.5×", "1×", "5×") with the lens's name under it, and
-/// "No RAW" where the lens button says so. White on the dark backing with the large radius,
+/// "No RAW" where the lens button says so, 2 points apart (``NopeSpace/lensLines``). White on the
+/// dark backing with the large radius,
 /// upright when the iPhone is held sideways, red on black in night mode through the camera's
 /// night mode filter. It fades in at the first step and out after the fingers lift; nothing else
 /// moves.
@@ -149,7 +150,9 @@ struct LensPinchLabel: View {
     var body: some View {
         ZStack {
             if let lens {
-                VStack(spacing: NopeSpace.xxs) {
+                // 2 points between the lines, as in the two-line lens item
+                // (docs/design/release-1.1-final.md, section 2; issue #219).
+                VStack(spacing: NopeSpace.lensLines) {
                     if let magnification = LensPinchLabel.magnification(of: lens) {
                         Text(verbatim: magnification)
                             .font(NopeFont.dialValue)
