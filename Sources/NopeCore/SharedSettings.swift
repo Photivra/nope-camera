@@ -74,6 +74,8 @@ public enum SharedSettingsStore {
     /// they were, so an earlier version still finds them; they are no longer read.
     ///
     /// Values given as launch arguments aren't copied: only the old store's persistent domain is.
+    /// Nothing is written for a setting neither store holds: it reads as its default, so Shutter
+    /// Sound is on after the move unless a choice was stored (issue #233, decision 143).
     ///
     /// - Parameters:
     ///   - old: The app's own store, normally `UserDefaults.standard`.

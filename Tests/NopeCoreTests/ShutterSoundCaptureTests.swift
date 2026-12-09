@@ -52,7 +52,7 @@ actor SilenceRecordingBackend: ManualCaptureBackend, ComparisonCaptureBackend {
     }
 }
 
-/// Shutter Sound reaches each capture (issue #128): every request the model makes asks for
+/// Shutter Sound reaches each capture (issues #128 and #233): every request the model makes asks for
 /// silence exactly while ``CameraModel/shutterSoundIsOn`` is off, read when the photo is
 /// requested, for a single photo, a burst's frames, an exposure bracket, a focus bracket and the
 /// comparison shot.
@@ -70,6 +70,17 @@ struct ShutterSoundCaptureModelTests {
     @Test func itIsOffUntilTheAppSaysOtherwise() {
         let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized))
         #expect(!model.shutterSoundIsOn)
+    }
+
+    @Test func withAnEmptyStoreAPhotoAsksForNoSilence() async {
+        // Issue #233: the first-launch setting is on, and the app hands it to the model as it
+        // launches (NopeApp's `onChange(of: settings.shutterSound, initial: true)`); a 1.0.0
+        // store, with no value, gives the same.
+        let settings = NopeSettings(defaults: ScratchDefaults().defaults)
+        let (model, backend) = await makeModel()
+        model.shutterSoundIsOn = settings.shutterSound
+        await model.send(.capture)
+        #expect(await backend.silences("photo") == [false])
     }
 
     @Test func aSinglePhotoFollowsTheSettingFromTheNextPhoto() async {

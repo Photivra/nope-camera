@@ -199,6 +199,24 @@ struct SettingsPresetsTests {
         #expect(settings.showsProcessedMarker)
     }
 
+    @Test func factoryDefaultsTurnShutterSoundOnAndUndoPutsItBack() async throws {
+        // Issue #233: Factory Defaults gives the first-launch value, on; Undo puts back off.
+        // Applying a saved preset leaves it as it is (decision 5).
+        let settings = NopeSettings(defaults: ScratchDefaults().defaults)
+        let presets = SettingsPresets(settings: settings)
+        settings.setShutterSound(false)
+        #expect(await presets.apply(.factoryDefaults, camera: nil, location: nil).isApplied)
+        #expect(settings.shutterSound)
+        #expect(await presets.undo(camera: nil, location: nil))
+        #expect(!settings.shutterSound)
+
+        settings.setShutterSound(true)
+        let preset = try presets.saveCurrent(named: "Saved On", camera: nil)
+        settings.setShutterSound(false)
+        #expect(await presets.apply(.saved(preset.id), camera: nil, location: nil).isApplied)
+        #expect(!settings.shutterSound)
+    }
+
     @Test func aPresetSavedBeforeTheNewDefaultsDecodesAndKeepsItsChoices() throws {
         // Saved by 0.x before issue #80: RAW plus HEIF and signing stored as the person left
         // them; Face Detection and the Processed marker never stored.

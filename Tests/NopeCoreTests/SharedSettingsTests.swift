@@ -167,6 +167,23 @@ struct SharedSettingsStoreTests {
         #expect(after.overlays.showsGrid)
     }
 
+    @Test @MainActor func migratingA100StoreGivesShutterSoundOn() {
+        // 1.0.0 stored no Shutter Sound value: after the move it reads on, and nothing is written
+        // for it (issue #233, decision 143). A choice stored in either store is kept.
+        let old = ScratchDefaults()
+        let shared = ScratchDefaults()
+        NopeSettings(defaults: old.defaults).setNightMode(true)
+        SharedSettingsStore.migrate(from: old.defaults, domainName: old.name, to: shared.defaults)
+        #expect(NopeSettings(defaults: shared.defaults).shutterSound)
+        #expect(shared.defaults.object(forKey: NopeSettings.Key.shutterSound) == nil)
+
+        let stored = ScratchDefaults()
+        let offShared = ScratchDefaults()
+        NopeSettings(defaults: stored.defaults).setShutterSound(false)
+        SharedSettingsStore.migrate(from: stored.defaults, domainName: stored.name, to: offShared.defaults)
+        #expect(!NopeSettings(defaults: offShared.defaults).shutterSound)
+    }
+
     @Test func migrationOfAnEmptyStore() {
         let shared = ScratchDefaults()
         #expect(SharedSettingsStore.migrate(from: shared.defaults, domainName: "NopeSharedSettingsTests.none", to: shared.defaults))

@@ -4545,25 +4545,34 @@ and `ShutterTouchesTests`. A real touch and the real capture events need a phone
   shutter view goes away with the finger down (then `onDisappear` does). On the iPhone Duo
   Simulator a fold can't be made with a finger held down, so this is not checked there.
 
-### Shutter Sound on a device (issue #128)
+### Shutter Sound on a device (issues #128, #232 and #233)
 
-Group C; device checks 1 and 2 of the 1.1.0 plan, not done yet. The rule is unit-tested
-(`ShutterSoundTests` in `NopeCoreTests` and `NopeCaptureTests`): with Shutter Sound off each photo
-asks for silence (`isShutterSoundSuppressionEnabled`) only where the photo output reports
+Group C; device checks 1 and 2 of the 1.1.0 plan, and the Shutter Sound check of section 8 of
+`docs/plans/1.1.0-final.md` (group SS), not done yet. The rule is unit-tested (`ShutterSoundTests`
+in `NopeCoreTests` and `NopeCaptureTests`, `ShutterSoundCaptureModelTests`): Shutter Sound is on
+by default, a missing value reads as on and nothing writes one at launch, and with it off each
+photo asks for silence (`isShutterSoundSuppressionEnabled`) only where the photo output reports
 `isShutterSoundSuppressionSupported`. Only a device can say what is heard. On each test iPhone and
-iPad, with the ringer on and with it off:
+iPad, with Silent Mode on and with it off:
 
-1. Check 1, Shutter Sound off (the default): take a photo and record whether iOS plays a sound.
-   Off must be silent wherever the output reports support. On a device whose output reports no
-   support, Settings › Camera shows Shutter Sound: Always On with "On this iPhone, iOS always
-   plays the shutter sound. The app can't turn it off." (iPad: "On this iPad, …"), and the sound
-   plays. Record the device, iOS version and region. If "off" still sounds anywhere, the
-   Settings and Honesty sentences are cut back to what was heard.
+1. Check 1, Shutter Sound on (the default): take a photo and record whether iOS plays a sound.
+   With Silent Mode off it plays; with Silent Mode on it is muted, as "On: iOS plays its shutter
+   sound for each photo, except when your iPhone is in Silent Mode." says (iPad: "your iPad").
+   On a device whose output reports no support, Settings › Camera and the Accessibility page have
+   no Shutter Sound row, the Honesty entry The Shutter Sound reads "The shutter sound belongs to
+   iOS. On this iPhone, iOS always plays it for each photo, so Photivra Nope Camera has no
+   Shutter Sound setting here." (iPad: "this iPad"), and the sound plays, also in Silent Mode.
+   Record the device, iOS version and region; with no such device at hand, record it as not
+   checked. If "on" is not muted by Silent Mode anywhere, the On sentence is cut back to what was
+   heard.
 2. Check 2, off and on: off is silent where iOS allows it, and on plays iOS's shutter sound for
    each photo, for a single photo, a burst (each photo), a bracket (each frame), an interval
    photo, the Lock Screen camera, the Apple Watch remote, Siri, and with headphones connected.
    Where iOS requires the sound, it plays in every case. VoiceOver reads the Settings row and the
    Accessibility page's Shutter Sound row with their values.
+3. Check 3, the default after an update (decision 143): the test build installed over 1.0.0 has
+   Shutter Sound on; installed over a build in which it was turned off, it stays off; deleted and
+   installed again, it is on.
 
 ### Headphones as a remote shutter on a device (issue #81)
 

@@ -147,15 +147,17 @@ public final class NopeSettings {
     /// docs/design/release-1.1.md, 13.1).
     public private(set) var customColors: ThemeCustomColors
 
-    /// Whether the system plays its shutter sound for each photo (Shutter Sound, issue #128).
-    /// Off by default, for new installs and for people who update from 1.0.0, which stored no
-    /// value (decision 3 of docs/plans/1.1.0.md): each photo then asks the system for silence,
-    /// which the system grants only where it allows it (``DeviceCapabilities/shutterSound(isOn:)``).
-    /// On asks for nothing, so the system's own sound plays by its own rules.
+    /// Whether the system plays its shutter sound for each photo (Shutter Sound, issues #128 and
+    /// #233). On by default, as the built-in Camera app behaves, for new installs and for people
+    /// who update from 1.0.0, which stored no value (docs/plans/1.1.0-final.md, decision 143): a
+    /// missing value reads as on, and nothing writes one at launch, so a stored choice, Off
+    /// included, is kept. On asks for nothing, so the system's own sound plays by its own rules,
+    /// and Silent Mode mutes it (issue #232). Off asks the system for silence, which the system
+    /// grants only where it allows it (``DeviceCapabilities/shutterSound(isOn:)``).
     ///
-    /// It is in the Lock Screen camera's snapshot, which uses off when it has none. No saved
-    /// preset stores or changes it (decision 5; ``Key/presetExcludedKeys``). No action turns it
-    /// on; Factory Defaults turns it off, also through Shortcuts.
+    /// It is in the Lock Screen camera's snapshot, which uses on when it has none. No saved
+    /// preset stores or changes it (decision 5; ``Key/presetExcludedKeys``). No action changes
+    /// it; Factory Defaults turns it on, also through Shortcuts.
     public private(set) var shutterSound: Bool
 
     /// What Share… in the app shares (When Sharing, issue #132): ``WhenSharing/asSaved`` by
@@ -259,8 +261,8 @@ public final class NopeSettings {
             foreground: defaults.string(forKey: Key.customForeground).flatMap(ThemeCustomColors.color(from:))
                 ?? ThemeCustomColors.standard.foreground)
         // A missing value (a fresh install, the settings of 1.0.0, or a Lock Screen camera with
-        // no snapshot) is the default, off.
-        shutterSound = defaults.bool(forKey: Key.shutterSound)
+        // no snapshot) is the default, on (issue #233, decision 143). Reading writes nothing.
+        shutterSound = defaults.object(forKey: Key.shutterSound) == nil || defaults.bool(forKey: Key.shutterSound)
         // A missing value (a fresh install or the settings of 1.0.0) or an unknown one is the
         // default, As Saved.
         whenSharing = defaults.string(forKey: Key.whenSharing).flatMap(WhenSharing.init(rawValue:)) ?? .asSaved
@@ -975,7 +977,8 @@ public final class NopeSettings {
         /// The keys of removed settings: deleted from the store at launch, and never written back
         /// from a snapshot or a preset saved by an older version.
         static let retiredKeys: Set<String> = [removedBurstLimit]
-        /// Whether Shutter Sound is on, a Boolean. Inside ``SharedSettingsStore/keyPrefix``, so
+        /// Whether Shutter Sound is on, a Boolean; missing reads as on, the default, and is
+        /// never written at launch (issue #233). Inside ``SharedSettingsStore/keyPrefix``, so
         /// the Lock Screen camera's snapshot carries it; presets leave it out
         /// (``presetExcludedKeys``).
         static let shutterSound = "NopeSettings.shutterSound"

@@ -43,9 +43,10 @@ Open [Presets](settings:settings.presets) in Settings, or tap **Q**, then **{ui:
 - {ui:Photivra Nope Camera doesn't sync or send presets. Your device backups include them, like other app settings.}
 - {ui:The camera is taking photos. Try again when it's done.} It shows when you apply a preset
   during a countdown, a burst or a series.
-- Five settings stay out of presets, and applying one leaves them as they are:
+- Presets don't hold five settings; applying one keeps them:
   [Assistant Access](topic:assistant-access), [Shutter Sound](topic:shutter-sound),
   **{ui:When Sharing}**, **{ui:Neutral File Names}** and [Shooting Modes](topic:shooting-modes).
-  In the app, **{ui:Factory Defaults}** resets all but Neutral File Names.
+  In the app, **{ui:Factory Defaults}** resets all but Neutral File Names, and turns Shutter
+  Sound on.
 - Without a lens like the preset's, the lens stays, and values the lens can't use
   change to ones it supports. Presets says so.

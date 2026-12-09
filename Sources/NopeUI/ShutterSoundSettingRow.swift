@@ -2,8 +2,9 @@ import NopeCore
 import SwiftUI
 
 /// The words of Shutter Sound (issue #128; docs/design/release-1.1.md, sections 2 and 6, strings 1
-/// to 7 and 230 to 232). String 3, which names the ringer and the volume, is not used in 1.1.0:
-/// the explanation of "on" says only that iOS plays its sound (string 3b; section 40).
+/// to 7 and 230 to 232; issues #232 and #233, docs/design/release-1.1-final.md, 5A and 5B,
+/// strings 496 to 498). Where iOS always plays the sound there is no row, so 1.1.0's Always On
+/// value and its sentence (strings 4, 5 and 232) are gone: the Honesty entry says why (string 498).
 enum ShutterSoundText {
     /// The explanation under the switch while it is off (string 2).
     static let offExplanation = Text(
@@ -11,22 +12,12 @@ enum ShutterSoundText {
         tableName: "Honesty", bundle: .module,
         comment: "Explains the Shutter Sound switch while it is off (issue #128). Photivra Nope Camera is the app's full name; keep it unchanged. Must not claim more than the English: the app asks iOS for silence, and iOS still plays it wherever it is required. Draft for the Honesty review.")
 
-    /// The explanation under the switch while it is on (string 3b).
+    /// The explanation under the switch while it is on (string 496, issue #232): it names Silent
+    /// Mode, which mutes the sound. The catalog's device variation names the iPad on iPad.
     static let onExplanation = Text(
-        "On: iOS plays its shutter sound for each photo.", tableName: "Honesty", bundle: .module,
-        comment: "Explains the Shutter Sound switch while it is on (issue #128). The sound is iOS's own; the app plays none. Don't add anything about the ringer or the volume. Must not claim more than the English. Draft for the Honesty review.")
-
-    /// The value where the system doesn't allow silence (string 4).
-    static let alwaysOn = LocalizedStringResource(
-        "Shutter Sound: Always On", defaultValue: "Always On", bundle: SettingsText.bundle,
-        comment: "Value of the Shutter Sound row in Settings › Camera and of its row on the Accessibility page, on a device where iOS doesn't allow the shutter sound to be turned off (issue #128).")
-
-    /// Why the sound is always on, under the value (strings 5 and 232: the catalog's device
-    /// variation names the iPhone or the iPad).
-    static let alwaysOnExplanation = Text(
-        "On this iPhone, iOS always plays the shutter sound. The app can't turn it off.", tableName: "Honesty",
-        bundle: .module,
-        comment: "Under Always On in the Shutter Sound row, on a device where iOS doesn't allow the shutter sound to be turned off (issue #128). Name no country or region. Must not claim more than the English. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.")
+        "On: iOS plays its shutter sound for each photo, except when your iPhone is in Silent Mode.",
+        tableName: "Honesty", bundle: .module,
+        comment: "Explains the Shutter Sound switch while it is on (issue #232). Replaces \"On: iOS plays its shutter sound for each photo.\" The sound is iOS's own; the app plays none. Silent Mode is the iOS name; use the name iOS shows in this language. Device variant: ipad says \"your iPad\". Must not claim more than the English. Wording approved by the owner. Draft for the Honesty review.")
 
     /// The value Off on the Accessibility page's row (string 231).
     static let off = LocalizedStringResource(
@@ -48,29 +39,50 @@ enum ShutterSoundText {
         "The Shutter Sound", table: "Honesty", bundle: SettingsText.bundle,
         comment: "Honesty heading, last in What iOS May Still Do: who decides whether a photo makes the shutter sound (issue #128). Draft for the Honesty review.")
 
-    /// The Honesty entry (string 6).
+    /// The Honesty entry where the person can choose (string 497, issue #233): written for the
+    /// on default, and it names Silent Mode.
     static let honestyText = Text(
-        "The shutter sound belongs to iOS. Photivra Nope Camera asks for silence unless you turn on Shutter Sound, but in some countries and regions iOS always plays it.",
+        "The shutter sound belongs to iOS. While Shutter Sound is on, iOS plays it for each photo unless Silent Mode is on. While it is off, Photivra Nope Camera asks for silence. In some countries and regions iOS always plays it.",
         tableName: "Honesty", bundle: .module,
-        comment: "Honesty statement under The Shutter Sound (issue #128). Photivra Nope Camera is the app's full name; keep it unchanged. Shutter Sound is the name of the app's switch; use its translation. Name no country or region. Must not claim more than the English: the app asks; iOS decides. Draft for the Honesty review.")
+        comment: "Honesty statement under The Shutter Sound (issue #233). Replaces the 1.1.0 statement, which was written for the off default. Photivra Nope Camera is the app's full name; keep it unchanged. Shutter Sound is the name of the app's switch; use its translation. Silent Mode is the iOS name. Name no country or region. Must not claim more than the English: the app asks; iOS decides. Draft for the Honesty review.")
+
+    /// The Honesty entry where iOS always plays the sound (string 498, issue #233), in place of
+    /// ``honestyText``: Settings has no Shutter Sound row there. The catalog's device variation
+    /// names the iPad on iPad.
+    static let honestyTextWhereRequired = Text(
+        "The shutter sound belongs to iOS. On this iPhone, iOS always plays it for each photo, so Photivra Nope Camera has no Shutter Sound setting here.",
+        tableName: "Honesty", bundle: .module,
+        comment: "Honesty statement under The Shutter Sound on a device where iOS doesn't allow the shutter sound to be turned off; Settings has no Shutter Sound row there (issue #233). Photivra Nope Camera is the app's full name; keep it unchanged. Shutter Sound is the name of the app's switch; use its translation. Device variant: ipad says \"this iPad\". Name no country or region. Must not claim more than the English. Draft for the Honesty review.")
+
+    /// The Honesty entry for a device.
+    ///
+    /// - Parameter allowsSilentCapture: Whether the system allows silence
+    ///   (`DeviceCapabilities.allowsSilentCapture`).
+    /// - Returns: ``honestyText``, or ``honestyTextWhereRequired`` where iOS always plays the
+    ///   sound.
+    static func honestyText(allowsSilentCapture: Bool) -> Text {
+        allowsSilentCapture ? honestyText : honestyTextWhereRequired
+    }
 
     /// The value of the setting in a state, as the Accessibility page's row shows it.
     ///
     /// - Parameter state: The state.
-    /// - Returns: "Off", "On" or "Always On".
+    /// - Returns: "Off" or "On". Where iOS always plays the sound the row isn't shown
+    ///   (``ShutterSoundPointerRow``), and the value is On.
     static func value(_ state: ShutterSoundState) -> LocalizedStringResource {
         switch state {
         case .off: off
-        case .on: on
-        case .alwaysOn: alwaysOn
+        case .on, .alwaysOn: on
         }
     }
 }
 
-/// The Shutter Sound row of Settings › Camera (issue #128; docs/design/release-1.1.md, 2.2): a
-/// switch with an explanation of what it does now, off by default; and, where the system doesn't
-/// allow silence, a value, "Always On", with the reason under it, never a dimmed switch, so a
-/// person can find out why the camera makes a sound. The row is never hidden.
+/// The Shutter Sound row of Settings › Camera (issue #128; docs/design/release-1.1.md, 2.2;
+/// issue #233, docs/design/release-1.1-final.md, 5B): a switch with an explanation of what it does
+/// now, on by default. Where the system doesn't allow silence there is no row at all: a row that
+/// can't be changed is not a setting, and the Honesty entry says why
+/// (``ShutterSoundText/honestyTextWhereRequired``). The stored value is kept there, and nothing
+/// reads it while the system requires the sound.
 struct ShutterSoundSettingRow: View {
     /// The settings.
     let settings: NopeSettings
@@ -89,7 +101,7 @@ struct ShutterSoundSettingRow: View {
         self.allowsSilentCapture = allowsSilentCapture
     }
 
-    /// The switch, or the value where the sound is always on.
+    /// The switch, or nothing where the sound is always on.
     var body: some View {
         if allowsSilentCapture {
             ExplainedToggle(
@@ -97,17 +109,14 @@ struct ShutterSoundSettingRow: View {
                 title: Text(SettingsText.shutterSound),
                 explanation: settings.shutterSound ? ShutterSoundText.onExplanation : ShutterSoundText.offExplanation)
             .settingsRow(.shutterSound, learnMore: nil)
-        } else {
-            SettingsValueLabel(
-                title: Text(SettingsText.shutterSound), value: Text(ShutterSoundText.alwaysOn),
-                note: ShutterSoundText.alwaysOnExplanation)
-            .settingsRow(.shutterSound, learnMore: nil)
         }
     }
 }
 
 /// The Shutter Sound row of the Accessibility page (docs/design/release-1.1.md, 2.4; decision 4):
-/// the speaker symbol, the title, the current value and a chevron. Choosing it shows Settings ›
+/// the speaker symbol, the title, the current value and a chevron. Where the system requires the
+/// sound (``ShutterSoundState/alwaysOn``) there is no row, as there is none in Settings › Camera
+/// (issue #233), so VoiceOver meets no row that does nothing. Choosing it shows Settings ›
 /// Camera with the Shutter Sound row scrolled into view, as a search result does
 /// (``SettingsNavigation/open(_:)``). The switch itself is never on this page, so Voice Control's
 /// "Shutter Sound" names one control on each screen.
@@ -125,8 +134,15 @@ struct ShutterSoundPointerRow: View {
         self.state = state
     }
 
-    /// The row.
+    /// The row, or nothing where the system requires the sound.
     var body: some View {
+        if state != .alwaysOn {
+            row
+        }
+    }
+
+    /// The row itself.
+    private var row: some View {
         Button {
             navigation?.open(.shutterSound)
         } label: {
