@@ -7,6 +7,10 @@ import SwiftUI
 /// picture, paused after a while without use, and the spinner while the camera starts. Nothing
 /// while the camera runs. No spinner during the camera's first start, while ``StartIndicator``
 /// stands in its place (docs/design/LAUNCH-SCREEN.md, 6.3).
+///
+/// It is the blocking state of the notices (issue #221, form 4; release-1.1-final.md, 3.3): its
+/// layout is unchanged, and where its symbol is a severity mark it is the shared one
+/// (``NoticeSeverity``).
 struct SessionStatusView: View {
     /// The camera's status.
     let status: SessionStatus
@@ -81,7 +85,9 @@ struct SessionStatusView: View {
     private var symbol: String {
         switch status {
         case .pausedForHeat, .interrupted(.systemPressure): "thermometer.high"
-        case .failed: "exclamationmark.triangle"
+        // The camera couldn't start: a condition that lasts until another lens or a relaunch, so
+        // the warning's shape, as before, from the shared set.
+        case .failed: NoticeSeverity.warning.systemImage
         case .noPicture: "video.slash"
         default: "pause.circle"
         }

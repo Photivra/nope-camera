@@ -684,7 +684,7 @@ struct SteadyHint: View {
     var body: some View {
         Group {
             if isShown {
-                HintLabel(systemImage: "hand.raised", text: text, announces: false)
+                NoticeHint(systemImage: "hand.raised", sentence: text, announces: false)
                     .transition(.opacity)
             }
         }
@@ -707,54 +707,13 @@ struct SteadyHint: View {
     }
 }
 
-/// One hint: a symbol and a sentence on a dark backing, announced when it appears.
-struct HintLabel: View {
-    /// The SF Symbol.
-    let systemImage: String
-
-    /// The sentence.
-    let text: String
-
-    /// Whether the hint announces itself when it appears; `false` when its owner decides.
-    let announces: Bool
-
-    /// Creates a hint.
-    ///
-    /// - Parameters:
-    ///   - systemImage: The SF Symbol.
-    ///   - text: The sentence.
-    ///   - announces: Whether it is announced when it appears. Defaults to `true`.
-    init(systemImage: String, text: String, announces: Bool = true) {
-        self.systemImage = systemImage
-        self.text = text
-        self.announces = announces
-    }
-
-    /// The hint.
-    var body: some View {
-        Label {
-            Text(verbatim: text)
-                .fixedSize(horizontal: false, vertical: true)
-        } icon: {
-            Image(systemName: systemImage)
-        }
-        .font(NopeFont.status)
-        .foregroundStyle(NopeColor.label)
-        .padding(.horizontal, NopeSpace.s)
-        .padding(.vertical, NopeSpace.xs)
-        .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
-        .accessibilityElement(children: .combine)
-        .onAppear {
-            if announces { AccessibilityNotification.Announcement(text).post() }
-        }
-    }
-}
-
-/// "The subject may be too close to focus." with About Close-Up Focus, which opens the Honesty
-/// entry Lenses Never Switch on Their Own, a button that dismisses the suggestion and one that
-/// switches to the ultra wide lens (docs/design/device-feedback-1.0.md, section 3). The app
-/// never switches by itself. While the lens can't be changed (``LensBusyState``), only the switch
-/// button is disabled. The buttons wrap under one another when they don't fit beside each other.
+/// "The subject may be too close to focus." (docs/design/device-feedback-1.0.md, section 3),
+/// drawn as a hint (issue #221, form 3; release-1.1-final.md, 3.3): the close-up symbol and the
+/// sentence on the backing, its one action, Switch to the ultra wide lens, under the sentence, and
+/// Dismiss at the top trailing corner, which hides it until the lens changes. The app never
+/// switches by itself. Under the hint, About Close-Up Focus opens the Honesty entry Lenses Never
+/// Switch on Their Own: it is not an action on the photo, so it isn't in the action row. While the
+/// lens can't be changed (``LensBusyState``), only Switch is disabled.
 struct CloseUpSuggestion: View {
     /// The camera model.
     let model: CameraModel
@@ -764,6 +723,9 @@ struct CloseUpSuggestion: View {
 
     /// Opens Settings at an item, or `nil` where Settings can't be opened.
     @Environment(\.openSettingsAt) private var openSettingsAt
+
+    /// The lens controls' busy state, which disables Switch.
+    @Environment(\.lensBusy) private var busy
 
     /// Creates the suggestion.
     ///
@@ -790,33 +752,38 @@ struct CloseUpSuggestion: View {
     /// The suggestion.
     var body: some View {
         VStack(alignment: .leading, spacing: NopeSpace.xs) {
-            Label {
-                Text(verbatim: text)
-                    .fixedSize(horizontal: false, vertical: true)
-            } icon: {
-                Image(systemName: "camera.macro")
+            NoticeHint(systemImage: "camera.macro", sentence: text, primary: switchLens) {
+                let model = model
+                Task { await model.send(.auto(.dismissCloseUpSuggestion)) }
             }
-            .font(NopeFont.status)
-            .accessibilityElement(children: .combine)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: NopeSpace.xs) {
-                    aboutButton
-                    Spacer(minLength: 0)
-                    dismissButton
-                    switchButton
-                }
-                VStack(alignment: .leading, spacing: NopeSpace.xs) {
-                    aboutButton
-                    dismissButton
-                    switchButton
-                }
-            }
+            // Switch is dimmed with the lens controls while they can't be used (issue #96).
+            .environment(\.drawsDisabledDimmed, busy.isDrawnDimmed)
+            .animation(NopeMotion.fade, value: busy)
+            aboutButton
         }
-        .foregroundStyle(NopeColor.label)
-        .padding(NopeSpace.s)
-        .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
-        .accessibilityElement(children: .contain)
-        .onAppear { AccessibilityNotification.Announcement(text).post() }
+    }
+
+    /// Switches to the suggested lens: the person's choice, never the app's. Disabled while the
+    /// lens can't be changed; the hint itself stays (issue #96).
+    private var switchLens: NoticeAction {
+        let model = model
+        let id = lens.id
+        return NoticeAction(
+            String(localized: "Switch to \(LensName.string(for: lens.kind))", bundle: .module, comment: "Button in the close-up hint: switches to the suggested lens. The value is a lens name such as Ultra Wide."),
+            isEnabled: !busy.isDisabled, hint: busyHint
+        ) {
+            Task { await model.send(.selectLens(id)) }
+        }
+    }
+
+    /// Switch's VoiceOver hint while disabled: the busy lens controls' reason during a countdown,
+    /// burst, series or astro run (``LensBusyState/hint``, as a string for the notice's action);
+    /// `nil` otherwise.
+    private var busyHint: String? {
+        guard busy.blocker == .runningSeries else { return nil }
+        return String(
+            localized: "The camera is taking photos. Try again when it's done.", bundle: .module,
+            comment: "Shown when a settings preset can't be applied, and VoiceOver hint of a dimmed lens button, during a countdown, burst, series or astro run.")
     }
 
     /// Opens the Honesty entry, where Settings can be opened. Not disabled while the lens is busy.
@@ -839,31 +806,6 @@ struct CloseUpSuggestion: View {
             }
             .accessibilityIdentifier("aboutCloseUpFocus")
         }
-    }
-
-    /// Hides the suggestion until the lens changes.
-    private var dismissButton: some View {
-        Button {
-            let model = model
-            Task { await model.send(.auto(.dismissCloseUpSuggestion)) }
-        } label: {
-            Text("Dismiss", bundle: .module, comment: "Button that closes the message about a photo that wasn't taken or saved.")
-        }
-        .buttonStyle(NopeCapsuleStyle(isCompact: true, idleFill: .tile))
-    }
-
-    /// Switches to the suggested lens: the person's choice, never the app's.
-    private var switchButton: some View {
-        Button {
-            let model = model
-            let id = lens.id
-            Task { await model.send(.selectLens(id)) }
-        } label: {
-            Text("Switch to \(LensName.string(for: lens.kind))", bundle: .module, comment: "Button in the close-up hint: switches to the suggested lens. The value is a lens name such as Ultra Wide.")
-        }
-        .buttonStyle(NopeCapsuleStyle(isCompact: true, idleFill: .tile))
-        // Disabled while the lens can't be changed; the hint itself stays (issue #96).
-        .lensBusyControl()
     }
 }
 

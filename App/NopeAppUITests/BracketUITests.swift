@@ -260,7 +260,10 @@ extension NopeAppUITests {
         let app = launch("manualFirstSaveOnly")
         chooseBracket(app)
         app.buttons["Take Photo"].tap()
-        XCTAssertTrue(element(app, containing: "Bracket stopped: 1 of 3 photos saved.").appears(timeout: 15))
+        // The banner's sentence starts with how far the bracket got (issue #221).
+        let banner = failureBanner(app, "Photo Not Saved")
+        XCTAssertTrue(banner.appears(timeout: 15))
+        XCTAssertTrue((banner.value as? String)?.hasPrefix("Bracket stopped: 1 of 3 photos saved.") == true, "\(banner.value ?? "")")
         XCTAssertTrue(bracketLastPhoto(app, says: "Saved"), "Last Photo doesn't show the frame saved")
         app.buttons["Last Photo"].tap()
         let photo = app.descendants(matching: .any)["ViewerPhoto"]

@@ -128,9 +128,9 @@ struct FormatChip: View {
                 .foregroundStyle(CameraStyle.fact)
                 .accessibilityHidden(true)
         case .processedMarker:
-            Image(systemName: "exclamationmark.triangle.fill")
-                .warningMark()
-                .accessibilityHidden(true)
+            // The status chip's warning mark (issue #221, form 1), hidden from VoiceOver: the
+            // value says "Processed".
+            NoticeMark(.warning)
         case .processedName:
             EmptyView()
         }
@@ -448,9 +448,13 @@ struct FormatDetailsSheet: View {
     /// What the next photo is, in plain words, after a teal seal or an amber warning symbol.
     private var summary: some View {
         HStack(alignment: .firstTextBaseline, spacing: NopeSpace.s) {
-            Image(systemName: format.isBayerRAW ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
-                .warningMark(when: !format.isBayerRAW, otherwise: AnyShapeStyle(CameraStyle.fact))
-                .accessibilityHidden(true)
+            if format.isBayerRAW {
+                Image(systemName: "checkmark.seal.fill")
+                    .foregroundStyle(CameraStyle.fact)
+                    .accessibilityHidden(true)
+            } else {
+                NoticeMark(.warning)
+            }
             Group {
                 if format.isBayerRAW, FormatChip.savesRAW(settings.formats) {
                     Text(

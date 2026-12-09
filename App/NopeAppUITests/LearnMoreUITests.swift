@@ -295,7 +295,7 @@ extension NopeAppUITests {
     @MainActor
     func testWarningExplanationLearnMore() throws {
         let app = launch("noRAW", extraArguments: ["-NopeSimulatedDeviceStatus", "lowStorage"])
-        let chip = app.buttons["Storage Low"]
+        let chip = app.buttons["Warning. Storage Low"]
         XCTAssertTrue(chip.waitForExistence(timeout: 10))
         chip.tap()
         let link = helpControl(app, "learnMore", "screen.warning")
@@ -310,7 +310,7 @@ extension NopeAppUITests {
     func testWarningTopicTurnsWithTheIPhone() throws {
         guard !isPad else { throw XCTSkip("The iPad interface turns freely.") }
         let app = launch("noRAW", extraArguments: ["-NopeSimulatedDeviceStatus", "lowStorage"])
-        let chip = app.buttons["Storage Low"]
+        let chip = app.buttons["Warning. Storage Low"]
         XCTAssertTrue(chip.waitForExistence(timeout: 10))
         chip.tap()
         let link = helpControl(app, "learnMore", "screen.warning")
@@ -334,7 +334,7 @@ extension NopeAppUITests {
     @MainActor
     func testWarningTopicInNightModeIsAllRed() throws {
         let app = launch("noRAW", extraArguments: ["-NopeSimulatedDeviceStatus", "lowStorage"] + Self.nightModeOn)
-        let chip = app.buttons["Storage Low"]
+        let chip = app.buttons["Warning. Storage Low"]
         XCTAssertTrue(chip.waitForExistence(timeout: 10))
         chip.tap()
         let link = helpControl(app, "learnMore", "screen.warning")
@@ -379,7 +379,7 @@ extension NopeAppUITests {
     @MainActor
     func testTheLockScreenCameraHasNoLearnMore() throws {
         let app = launch("noRAW", extraArguments: ["-NopeSimulatedDeviceStatus", "lowStorage", "-NopeSimulatedLockScreenCamera"])
-        let chip = app.buttons["Storage Low"]
+        let chip = app.buttons["Warning. Storage Low"]
         XCTAssertTrue(chip.waitForExistence(timeout: 10))
         chip.tap()
         XCTAssertTrue(element(app, containing: "Photos that still fit on this device").waitForExistence(timeout: 5))

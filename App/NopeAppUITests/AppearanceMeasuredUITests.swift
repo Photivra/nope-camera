@@ -139,7 +139,7 @@ extension NopeAppUITests {
         for theme in ["standard"] + Self.themesOtherThanStandard {
             let isStandard = theme == "standard"
             let app = launch("noRAW", extraArguments: Self.theme(theme) + ["-NopeSimulatedDeviceStatus", "lowBattery"])
-            let chip = app.buttons["Battery Low"]
+            let chip = app.buttons["Warning. Battery Low"]
             XCTAssertTrue(chip.appears(timeout: 20), theme)
             settle()
             // The chip's capsule is NopeSize.pill high inside its 44 pt target.

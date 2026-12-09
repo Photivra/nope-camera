@@ -19,7 +19,10 @@ extension NopeAppUITests {
     /// The elements whose name or value says "Saved".
     @MainActor
     func savedTexts(_ app: XCUIApplication) -> XCUIElementQuery {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Saved' OR value CONTAINS 'Saved'"))
+        // "Photo Not Saved", the failure banner's title (issue #221), isn't a claim of a save.
+        app.descendants(matching: .any).matching(
+            NSPredicate(
+                format: "(label CONTAINS 'Saved' AND NOT label CONTAINS 'Not Saved') OR (value CONTAINS 'Saved' AND NOT value CONTAINS 'Not Saved')"))
     }
 
     /// Whether the spot shows the camera's warm preview (`true`) or the gray neutral tile
@@ -105,7 +108,7 @@ extension NopeAppUITests {
         waitForTheShutter(app)
         shutter.tap()
         XCTAssertTrue(
-            app.staticTexts["Not saved: the photo library couldn't add the photo. Try again."].appears(timeout: 15))
+            failureBanner(app, "Photo Not Saved", saying: "The photo library couldn't add it. Try again.").appears(timeout: 15))
         let notSaved = spot(app, "Last photo, not saved")
         XCTAssertTrue(notSaved.appears(timeout: 5))
         XCTAssertFalse(app.buttons["Last photo, not saved"].exists, "a photo that wasn't saved isn't a button")
@@ -128,8 +131,10 @@ extension NopeAppUITests {
         waitForTheShutter(app)
         app.buttons["Take Photo"].tap()
         XCTAssertTrue(
-            app.staticTexts["Not saved: Photivra Nope Camera couldn't confirm that the photo holds only the details you chose."]
-                .appears(timeout: 15))
+            failureBanner(
+                app, "Photo Not Saved",
+                saying: "Photivra Nope Camera couldn't confirm that the photo holds only the details you chose."
+            ).appears(timeout: 15))
         let notSaved = spot(app, "Last photo, not saved")
         XCTAssertTrue(notSaved.appears(timeout: 5))
         XCTAssertFalse(spotShowsThePreview(app, notSaved), "the preview is dropped")

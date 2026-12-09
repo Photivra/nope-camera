@@ -10,6 +10,11 @@ import SwiftUI
 /// scrolls instead of being clipped (AGENTS.md, "Larger Text"). The actions are pinned below it,
 /// full width, in the primary style (``NopePrimaryActionStyle``), so the one action is always in
 /// reach.
+///
+/// It is the blocking state of the notices (issue #221, form 4; release-1.1-final.md, 3.3), with
+/// its layout unchanged: here the one action is the screen's, so it stays the large prominent
+/// button rather than the notices' compact one. A caller whose symbol is a severity mark passes
+/// the shared one (``NoticeSeverity/systemImage``).
 struct StatusMessageView<Actions: View>: View {
     /// The headline.
     let title: Text

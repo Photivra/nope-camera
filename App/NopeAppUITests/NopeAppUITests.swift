@@ -320,6 +320,22 @@ final class NopeAppUITests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
+    /// The words element of a camera banner for a photo not taken or not saved (issue #221,
+    /// form 2): its label is "Not done." and the title, its value the sentence.
+    ///
+    /// - Parameters:
+    ///   - app: The app.
+    ///   - title: The banner's title, such as "Photo Not Saved".
+    ///   - sentence: The sentence under it, or `nil` for any.
+    @MainActor
+    func failureBanner(_ app: XCUIApplication, _ title: String, saying sentence: String? = nil) -> XCUIElement {
+        let label = "Not done. \(title)"
+        let predicate =
+            sentence.map { NSPredicate(format: "label == %@ AND value == %@", label, $0) }
+            ?? NSPredicate(format: "label == %@", label)
+        return app.descendants(matching: .any).matching(predicate).firstMatch
+    }
+
     /// Runs the accessibility audit at the largest text sizes, where the screen scrolls.
     ///
     /// The screen is first scrolled back to the top. Tapping the shutter scrolls it, and with the
@@ -494,7 +510,7 @@ final class NopeAppUITests: XCTestCase {
         let shutter = app.buttons["Take Photo"]
         XCTAssertTrue(shutter.appears(timeout: 10))
         shutter.tap()
-        XCTAssertTrue(app.staticTexts["The photo wasn't taken. Try again."].appears(timeout: 5))
+        XCTAssertTrue(failureBanner(app, "No Photo Taken", saying: "Try again.").appears(timeout: 5))
         try audit(app)
     }
 
@@ -506,7 +522,9 @@ final class NopeAppUITests: XCTestCase {
         waitForTheShutter(app)
         shutter.tap()
         XCTAssertTrue(
-            app.staticTexts["Not saved: Photivra Nope Camera couldn't confirm that the photo holds only the details you chose."]
+            failureBanner(
+                app, "Photo Not Saved",
+                saying: "Photivra Nope Camera couldn't confirm that the photo holds only the details you chose.")
                 .appears(timeout: 15))
         XCTAssertTrue(shutter.isEnabled)
         try audit(app)
@@ -519,7 +537,9 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertTrue(shutter.appears(timeout: 10))
         shutter.tap()
         XCTAssertTrue(
-            app.staticTexts["Not saved: nope. isn't allowed to add photos. You can allow it in the Settings app."]
+            failureBanner(
+                app, "Photo Not Saved",
+                saying: "Photivra Nope Camera isn't allowed to add photos. You can allow it in the Settings app.")
                 .appears(timeout: 5))
         try audit(app)
     }
@@ -532,7 +552,7 @@ final class NopeAppUITests: XCTestCase {
         shutter.tap()
         XCTAssertTrue(lastPhoto(app, says: "Saved. Not signed: the signed file didn't pass the check."))
         // A missing signature stays visible as an amber chip, with the reason as its value.
-        let warning = app.buttons["Not Signed"]
+        let warning = app.buttons["Warning. Not Signed"]
         XCTAssertTrue(warning.appears(timeout: 5))
         XCTAssertEqual(warning.value as? String, "Saved. Not signed: the signed file didn't pass the check.")
         XCTAssertTrue(shutter.isEnabled)
@@ -548,7 +568,7 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertTrue(
             lastPhoto(app, says: "Saved. Not signed: the signature couldn't be created."))
         // A missing signature stays visible as an amber chip, with the reason as its value.
-        let warning = app.buttons["Not Signed"]
+        let warning = app.buttons["Warning. Not Signed"]
         XCTAssertTrue(warning.appears(timeout: 5))
         XCTAssertEqual(warning.value as? String, "Saved. Not signed: the signature couldn't be created.")
         XCTAssertTrue(shutter.isEnabled)
@@ -564,7 +584,7 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertTrue(shutter.appears(timeout: 10))
         waitForTheShutter(app)
         shutter.tap()
-        XCTAssertTrue(element(app, containing: "Not saved").appears(timeout: 15))
+        XCTAssertTrue(failureBanner(app, "Photo Not Saved").appears(timeout: 15))
         try auditScrollingScreen(app)
     }
 
@@ -576,7 +596,7 @@ final class NopeAppUITests: XCTestCase {
         shutter.tap()
         XCTAssertTrue(element(app, containing: "isn't sending a picture").appears(timeout: 10))
         XCTAssertTrue(element(app, containing: "The camera isn't sending a picture").exists)
-        XCTAssertTrue(app.staticTexts["No photo was taken: the camera sent a blank picture."].exists)
+        XCTAssertTrue(failureBanner(app, "No Photo Taken", saying: "The camera sent a blank picture.").exists)
         XCTAssertFalse(shutter.isEnabled)
         try audit(app)
     }
@@ -1664,7 +1684,7 @@ final class NopeAppUITests: XCTestCase {
         // The front camera has its own button, not a lens button; no pills at the defaults.
         XCTAssertFalse(app.buttons["Front"].exists)
         XCTAssertEqual(app.buttons["ManualControlsButton"].value as? String, "Off")
-        XCTAssertFalse(app.buttons["Not Signed"].exists)
+        XCTAssertFalse(app.buttons["Warning. Not Signed"].exists)
         app.buttons["Switch Camera"].tap()
         XCTAssertTrue(
             XCTWaiter().wait(
@@ -1751,7 +1771,7 @@ final class NopeAppUITests: XCTestCase {
         continuePastFirstRun(app)
         app.buttons["Take Photo"].tap()
         XCTAssertTrue(lastPhoto(app, says: "Saved. Not signed: signing is off in Settings."))
-        XCTAssertFalse(app.buttons["Not Signed"].exists)
+        XCTAssertFalse(app.buttons["Warning. Not Signed"].exists)
         try audit(app)
         // Turned on in Settings, the next photo is signed.
         openSettings(app)
@@ -1767,7 +1787,7 @@ final class NopeAppUITests: XCTestCase {
         waitForTheShutter(app)
         app.buttons["Take Photo"].tap()
         XCTAssertTrue(lastPhoto(app, says: "Saved and signed."))
-        XCTAssertFalse(app.buttons["Not Signed"].exists)
+        XCTAssertFalse(app.buttons["Warning. Not Signed"].exists)
     }
 
     @MainActor
@@ -1776,13 +1796,13 @@ final class NopeAppUITests: XCTestCase {
         let shutter = app.buttons["Take Photo"]
         XCTAssertTrue(shutter.appears(timeout: 10))
         shutter.tap()
-        XCTAssertTrue(app.staticTexts["The photo wasn't taken. Try again."].appears(timeout: 5))
+        XCTAssertTrue(failureBanner(app, "No Photo Taken", saying: "Try again.").appears(timeout: 5))
         let tryAgain = app.buttons["Try Again"]
         XCTAssertTrue(tryAgain.exists)
         tryAgain.tap()
-        XCTAssertTrue(app.staticTexts["The photo wasn't taken. Try again."].appears(timeout: 5))
+        XCTAssertTrue(failureBanner(app, "No Photo Taken", saying: "Try again.").appears(timeout: 5))
         app.buttons["Dismiss"].tap()
-        XCTAssertFalse(app.staticTexts["The photo wasn't taken. Try again."].appears(timeout: 2))
+        XCTAssertFalse(failureBanner(app, "No Photo Taken", saying: "Try again.").appears(timeout: 2))
         app.terminate()
 
         let denied = launch("photosDenied")
@@ -1953,7 +1973,7 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertTrue(shutter.appears(timeout: 10))
         shutter.tap()
         XCTAssertTrue(lastPhoto(app, says: "Not signed"))
-        XCTAssertTrue(app.buttons["Not Signed"].exists)
+        XCTAssertTrue(app.buttons["Warning. Not Signed"].exists)
         // The bottom row mirrors: the thumbnail is on the trailing (right-to-left: right) side
         // of the shutter on iPhone.
         if !isPad {
@@ -2111,7 +2131,7 @@ final class NopeAppUITests: XCTestCase {
     func testLocationAsksThenShowsAPersistentWarning() throws {
         let app = launch("allow", extraArguments: Self.signingOn)
         continuePastFirstRun(app)
-        XCTAssertFalse(app.buttons["Location On"].exists)
+        XCTAssertFalse(app.buttons["Warning. Location On"].exists)
         openSettings(app)
         open(app, row: "Details in Each Photo")
         let location = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Location")).firstMatch
@@ -2123,7 +2143,7 @@ final class NopeAppUITests: XCTestCase {
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
         goBack(app)
         app.buttons["Done"].tap()
-        let warning = app.buttons["Location On"]
+        let warning = app.buttons["Warning. Location On"]
         XCTAssertTrue(warning.appears(timeout: 5))
         XCTAssertTrue((warning.value as? String)?.contains("latitude, longitude and altitude") == true)
         try audit(app)
@@ -2169,7 +2189,7 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertTrue(hasValue(location, startingWith: "1"))
         goBack(app)
         app.buttons["Done"].tap()
-        XCTAssertTrue(app.buttons["Location On"].appears(timeout: 5))
+        XCTAssertTrue(app.buttons["Warning. Location On"].appears(timeout: 5))
         try audit(app)
     }
 
@@ -2598,7 +2618,7 @@ final class NopeAppUITests: XCTestCase {
         ]
         for (status, title, explanation) in cases {
             let app = launch("noRAW", extraArguments: ["-NopeSimulatedDeviceStatus", status])
-            let chip = app.buttons[title]
+            let chip = app.buttons["Warning. \(title)"]
             XCTAssertTrue(chip.appears(timeout: 10), status)
             XCTAssertTrue((chip.value as? String)?.contains(explanation) == true, status)
             try audit(app)
@@ -2610,7 +2630,7 @@ final class NopeAppUITests: XCTestCase {
     func testWarningsAtTheLargestTextSizeAndRightToLeft() throws {
         for arguments in [Self.largestTextSize, Self.rightToLeft] {
             let app = launch("noRAW", extraArguments: ["-NopeSimulatedDeviceStatus", "lowStorage"] + arguments)
-            XCTAssertTrue(app.buttons["Storage Low"].appears(timeout: 10))
+            XCTAssertTrue(app.buttons["Warning. Storage Low"].appears(timeout: 10))
             if arguments == Self.largestTextSize {
                 try auditScrollingScreen(app)
             } else {
