@@ -2697,10 +2697,10 @@ code block, at most 200) and the reason for the result.
 | Group | Paths | Run |
 |---|---|---|
 | app | `Sources/`, `App/`, `Tests/`, `Tools/`, `Vendor/`, `c2pa-lib/`, `Config/`, `security/`, `Package.swift`, `Package.resolved`, any `*.xcodeproj`, `*.xcstrings`, `*.xcassets` or `*.docc`, `docs/api/`, and the files the unit tests read: `LICENSE`, `NOTICE`, `docs/design/tokens.md`, `manual/` | full |
-| ci | `.github/`, `scripts/` | full |
+| ci | `.github/`, `scripts/` (except `scripts/preview-site.sh`, which is site) | full |
 | docs | the rest of `docs/`, any other `*.md`, `llms.txt` | light |
 | store | `store/` | light |
-| site | `site/` (the `site` workflow has its own checks) | light |
+| site | `site/` (the `site` workflow has its own checks), `scripts/preview-site.sh` (it serves the built site locally and changes no build) | light |
 | none | anything else | full |
 
 The run is light only when every changed path is in a light group. It is always full:

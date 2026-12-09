@@ -223,6 +223,16 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["RAW (DNG)"].buttons["help.button.screen.everyTag"].exists, "the \"?\" is in the bar")
         try openHelpTopic(app, from: help, title: "What's in This Photo")
         XCTAssertTrue(app.navigationBars["RAW (DNG)"].exists, "back on the Every Tag page")
+        // The sheet's Done is in the page's bar too, after the "?", and closes the whole sheet,
+        // not only the page (docs/design/release-1.1-final.md, 19).
+        let done = app.navigationBars["RAW (DNG)"].buttons["Done"]
+        XCTAssertTrue(done.exists, "no Done on the Every Tag page")
+        XCTAssertLessThan(help.frame.midX, done.frame.midX, "Done isn't after the \"?\"")
+        XCTAssertEqual(help.frame.midY, done.frame.midY, accuracy: 1, "the \"?\" and Done aren't in one row")
+        done.tap()
+        XCTAssertTrue(app.navigationBars["RAW (DNG)"].waitForNonExistence(timeout: 5), "the page didn't close")
+        XCTAssertFalse(app.navigationBars["What's in This Photo"].exists, "Done closed only the page, not the sheet")
+        XCTAssertTrue(app.buttons["Photo Details"].appears(timeout: 5), "not back on the viewer")
     }
 
     @MainActor

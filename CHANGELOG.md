@@ -22,7 +22,7 @@ The final build of 1.1.0 (docs/plans/1.1.0-final.md), wave 0.
 - The text under Shutter Sound now says that Silent Mode mutes the sound (#232).
 - Where iOS always plays the shutter sound, Settings has no Shutter Sound row, and the Honesty entry says why. This replaces the Always On row (#233).
 - Clean view: Show Controls is a filled button (a white disc with a black eye; a red disc with a black eye in Night Mode) instead of the quiet ring, so it reads as a button at a glance (#231).
-- Done sits in the top bar beside the "?" on every sheet, including pages opened inside a sheet; bar buttons are at least 44 points (#242, #234).
+- Done sits in the top bar beside the "?" on every sheet but Bracket Settings and Interval Shooting (still at the foot of the form), including pages opened inside a sheet; bar buttons are at least 44 points (#242, #234).
 - A lens that can't save RAW shows "No RAW" under its magnification in a rounded button with space between the lines; with the iPhone sideways it wraps to "No" over "RAW" and the lens buttons stay 44 points thick (#219).
 - App icon: the "n" and the period moved down so the "n" is centered in the frame, and the launch screen's mark and the app's first frames moved with them (#218). `docs/design/icon.html` is the one source of the icon's shapes; `scripts/build-icon.sh` writes the layers of both `AppIcon.icon` folders and the site's `icon.svg`, `apple-touch-icon.png` and `favicon.ico` from it, and `scripts/test-build-icon.sh`, now in the repository checks, fails when a committed file is not what it builds. `IconGeometryTests` checks that the "n" and the frame share a vertical center.
 - Siri and Shortcuts answers, Shortcuts action descriptions and the control's description name the app Photivra Nope Camera; Live Activity lines say "the app" (#227).
@@ -36,7 +36,7 @@ The final build of 1.1.0 (docs/plans/1.1.0-final.md), wave 0.
 - The Apple Watch app stops asking the iPhone for its status after about 30 seconds without an answer; it asks again when the phone becomes reachable or the app becomes active (decision 144). The watch's "Can't reach your iPhone." row with Try Again follows with the watch rows (#226).
 - A share in the Last Photo viewer ends when the app goes to the background at any step, not only while the system share sheet is up, so its files are released (#236).
 - An interval series started while earlier photos still wait to be saved waits for them, instead of ending at once with no photo (#236).
-- Photo Details: the summary of a RAW photo with two or more copies used its Honesty catalog entry; the code's key had a stray period, so the entry and its translator comment were never used.
+- Photo Details: the summary of a RAW photo with two or more copies now uses its Honesty catalog entry, so the line no longer ends with a stray period; the code's key had that period, so the entry and its translator comment were never used.
 
 ## [1.1.0] - 2026-12-07
 

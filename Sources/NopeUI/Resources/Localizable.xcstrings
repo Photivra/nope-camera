@@ -1954,7 +1954,7 @@
       "extractionState" : "manual"
     },
     "All controls on Auto" : {
-      "comment" : "VoiceOver announcement after All Auto returned every manual control to Auto. Manual Controls stay on, so don't say \"full auto\". \"Auto\" is the word on a manual readout; use its translation.",
+      "comment" : "VoiceOver announcement after Set All Controls to Auto returned every manual control to Auto. Manual Controls stay on, so don't say \"full auto\". \"Auto\" is the word on a manual readout; use its translation.",
       "extractionState" : "manual"
     },
     "All Photo Settings" : {

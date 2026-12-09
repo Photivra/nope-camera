@@ -127,7 +127,7 @@ struct EveryTagPage: View {
         .navigationTitle(Text(verbatim: FormatsSettingsView.name(of: file.format)))
         .navigationBarTitleDisplayMode(.inline)
         // Help's topic `whats-in-this-photo`, as a sheet over this one (docs/design/manual-1.1.md,
-        // 20.4). The page has no Done, so the "?" is the bar's trailing item.
+        // 20.4), followed by the sheet's Done, which closes the whole sheet (release-1.1-final.md, 19).
         .toolbar { HelpToolbarItem(screen: HelpScreen.everyTag.rawValue, isNightMode: isNightMode, closeSheet: closeSheet) }
     }
 
