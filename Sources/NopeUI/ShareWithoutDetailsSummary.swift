@@ -164,9 +164,18 @@ enum ShareText {
         Text("Close", tableName: "Honesty", bundle: .module, comment: "The only button after a share failed: closes the screen (issue #132, string 239).")
     }
 
-    /// Why Share… is unavailable (string 106).
+    /// Why Share… is unavailable (string 106): the viewer's note line on the photo and Share…'s
+    /// VoiceOver hint.
+    static var unavailableSentence: String {
+        String(
+            localized: "Photivra Nope Camera no longer holds this photo's file. Share it from Photos; When Sharing does not apply there.",
+            table: "Honesty", bundle: .module,
+            comment: "Note line on the photo in the Last Photo viewer while Share… is dimmed, and Share…'s VoiceOver hint (issue #132, string 106). Photos is the system photo library app; When Sharing is the setting's name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review.")
+    }
+
+    /// Why Share… is unavailable (string 106), as a text.
     static var unavailable: Text {
-        Text("Photivra Nope Camera no longer holds this photo's file. Share it from Photos; When Sharing does not apply there.", tableName: "Honesty", bundle: .module, comment: "Under the Last Photo viewer's controls while Share… is dimmed, and its VoiceOver hint (issue #132, string 106). Photos is the system photo library app; When Sharing is the setting's name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review.")
+        Text(verbatim: unavailableSentence)
     }
 }
 

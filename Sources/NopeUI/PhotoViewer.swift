@@ -3,7 +3,8 @@ import SwiftUI
 
 // The Last Photo viewer (docs/design/BUILD-SPEC.md, 3.14; docs/design/viewer.html;
 // docs/design/ACCESSIBILITY.md, "Last Photo viewer"): a tap on Last Photo shows this session's
-// photos full screen inside the app, with Photo Details and Open in Photos.
+// photos full screen inside the app, with Photo Details, Share… and Open in Photos
+// (docs/design/release-1.1-final.md, section 6).
 //
 // Privacy (AGENTS.md, "Photos never linger"; docs/PRIVACY.md, "Last photo and its details"): the
 // viewer shows only the previews `CameraModel.sessionPhotos` holds in memory. It writes nothing to
@@ -175,10 +176,11 @@ enum PhotoViewerFacts {
             comment: "VoiceOver and Voice Control name of the photo in the Last Photo viewer when there is one photo.")
     }
 
-    /// The photo's VoiceOver value: the formats, the save sentence, the lens and the time, then,
-    /// while zoomed, that it is zoomed and is a preview; for a photo without a preview, the
-    /// fallback's title and sentence (docs/design/ACCESSIBILITY.md, "Last Photo viewer",
-    /// VoiceOver).
+    /// The photo's VoiceOver value: the save sentence, then, while zoomed, that it is zoomed and
+    /// is a preview; for a photo without a preview, the fallback's title and sentence
+    /// (docs/design/ACCESSIBILITY.md, "Last Photo viewer", VoiceOver). The formats, the lens and
+    /// the time are the facts block's value (``factsValue(of:)``), so they are read once
+    /// (docs/design/release-1.1-final.md, 6.4).
     ///
     /// - Parameters:
     ///   - photo: The photo shown.
@@ -187,16 +189,7 @@ enum PhotoViewerFacts {
     ///     `false` in the Lock Screen camera, which makes none.
     /// - Returns: The value, sentences joined with spaces.
     static func spokenValue(of photo: SessionPhoto, isZoomed: Bool, makesPreviews: Bool = true) -> String {
-        let formats = photo.photo.formats.map { FormatChip.names(of: [$0]) }.formatted(.list(type: .and))
-        var sentences = [String]()
-        if photo.photo.isProcessedFallback {
-            sentences.append(PhotoViewerText.processedSpoken + ", " + formats + ".")
-        } else {
-            sentences.append(formats + ".")
-        }
-        sentences.append(CaptureMessages.message(forSaved: [photo.photo]))
-        if let lens = photo.lens { sentences.append(LensName.string(for: lens.kind) + ".") }
-        sentences.append(time(photo.takenAt) + ".")
+        var sentences = [CaptureMessages.message(forSaved: [photo.photo])]
         if photo.preview == nil {
             let released = photo.previewWasReleased
             sentences.append(PhotoViewerText.noPreviewTitle(makesPreviews: makesPreviews, wasReleased: released) + ".")
@@ -206,6 +199,36 @@ enum PhotoViewerFacts {
             if photo.previewIsSmallerThanPhoto { sentences.append(PhotoViewerText.previewHint) }
         }
         return sentences.joined(separator: " ")
+    }
+
+    /// The facts block's VoiceOver value: the formats (after "Processed: no RAW on this lens" for
+    /// a lens without RAW), the signature's word, the lens's name and the time, such as "RAW and
+    /// HEIF, Signed, Wide, 11:10 PM" (docs/design/release-1.1-final.md, 6.4). The lens is read by
+    /// its name, as the lens row reads it, not as "1×".
+    ///
+    /// - Parameter photo: The photo shown.
+    /// - Returns: The facts, as a narrow list ("a, b, c" in English).
+    static func factsValue(of photo: SessionPhoto) -> String {
+        let formats = photo.photo.formats.map { FormatChip.names(of: [$0]) }.formatted(.list(type: .and))
+        var facts = [photo.photo.isProcessedFallback ? PhotoViewerText.processedSpoken + ", " + formats : formats]
+        facts.append(signature(of: photo.photo) == .signed ? PhotoViewerText.signedWord : PhotoViewerText.notSignedWord)
+        if let lens = photo.lens { facts.append(LensName.string(for: lens.kind)) }
+        facts.append(time(photo.takenAt))
+        return facts.formatted(.list(type: .and, width: .narrow))
+    }
+
+    /// The facts block's lines in the column, one fact a line: the formats, the signature, the
+    /// position (with more than one photo), the lens and the time
+    /// (docs/design/release-1.1-final.md, 6.2). The formats and the signature are drawn with
+    /// their marks, so only the last three are words here.
+    ///
+    /// - Parameters:
+    ///   - photo: The photo shown.
+    ///   - photos: The session's photos, oldest first.
+    /// - Returns: The position, the lens and the time, each present.
+    static func columnFactLines(of photo: SessionPhoto, in photos: [SessionPhoto]) -> [String] {
+        let position = Self.position(of: photo.id, in: photos).flatMap { positionText(number: $0.number, count: $0.count) }
+        return [position, lensLabel(photo.lens), time(photo.takenAt)].compactMap { $0 }
     }
 
     /// Whether New Photo shows: a photo newer than any shown since the viewer opened has
@@ -219,6 +242,31 @@ enum PhotoViewerFacts {
     static func showsNewPhoto(shownID: Int?, newestID: Int?, lastSeenNewestID: Int?) -> Bool {
         guard let newestID, newestID != shownID else { return false }
         return newestID > (lastSeenNewestID ?? 0)
+    }
+
+    /// Where string 106, "This photo is no longer held for sharing", goes
+    /// (docs/design/release-1.1-final.md, 6.3).
+    enum ShareNotePlace: Equatable {
+        /// A note on the photo's lower edge: the files went, the preview is kept.
+        case photoEdge
+        /// A line of the fallback's centered group: the preview went too ("Preview Not Kept").
+        case fallback
+    }
+
+    /// Where string 106 goes for the photo shown, or `nil` when it doesn't show: Share… is
+    /// offered and the app holds the photo's files, the app can't share, or the photo isn't
+    /// saved (Photo Not Saved, where Share… isn't offered).
+    ///
+    /// - Parameters:
+    ///   - photo: The photo shown, or `nil`.
+    ///   - canShare: Whether the app shares at all (not the Lock Screen camera).
+    ///   - holdsFiles: Whether the app still holds the shown photo's files.
+    ///   - showsFailure: Whether Photo Not Saved shows.
+    /// - Returns: The note's place, or `nil`.
+    static func shareNotePlace(of photo: SessionPhoto?, canShare: Bool, holdsFiles: Bool, showsFailure: Bool) -> ShareNotePlace? {
+        guard canShare, !holdsFiles, !showsFailure else { return nil }
+        guard let photo else { return nil }
+        return photo.preview == nil ? .fallback : .photoEdge
     }
 
     /// The photo shown: the one chosen while the session still holds it, otherwise the newest.
@@ -511,22 +559,66 @@ enum PhotoViewerText {
         Text("New Photo", bundle: .module, comment: "Button in the Last Photo viewer that goes to a photo taken while the viewer was open, for example from Apple Watch or Siri.")
     }
 
-    /// "Photo Not Saved".
+    /// "Photo Not Saved", the title of the banner on the photo's top edge when a photo taken while
+    /// the viewer was open couldn't be saved (docs/design/release-1.1-final.md, 6.3).
+    static var photoNotSavedTitle: String {
+        String(
+            localized: "Photo Not Saved", bundle: .module,
+            comment: "Banner on the photo in the Last Photo viewer when a photo taken while the viewer was open couldn't be saved. Tapping it closes the viewer, where the camera says what went wrong.")
+    }
+
+    /// "Photo Not Saved", as a text.
     static var photoNotSaved: Text {
-        Text("Photo Not Saved", bundle: .module, comment: "Warning chip in the Last Photo viewer when a photo taken while the viewer was open couldn't be saved. Tapping it closes the viewer, where the camera says what went wrong.")
+        Text(verbatim: photoNotSavedTitle)
     }
 
-    /// "Signed".
+    /// "Signed": every file of the photo shown has a signature.
+    static var signedWord: String {
+        String(
+            localized: "Signed", table: "Honesty", bundle: .module,
+            comment: "Status in the Last Photo viewer, with a seal: every file of the photo shown has a Content Credentials signature. A short form of \"Saved and signed.\". Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.")
+    }
+
+    /// "Signed", as a text.
     static var signed: Text {
-        Text("Signed", tableName: "Honesty", bundle: .module, comment: "Status in the Last Photo viewer, with a seal: every file of the photo shown has a Content Credentials signature. A short form of \"Saved and signed.\". Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.")
+        Text(verbatim: signedWord)
     }
 
-    /// "Not signed".
+    /// "Not signed": the photo shown has no signature.
+    static var notSignedWord: String {
+        String(
+            localized: "Viewer status: Not signed", defaultValue: "Not signed", table: "Honesty", bundle: .module,
+            comment: "Status in the Last Photo viewer: the photo shown has no Content Credentials signature, either because signing is off in Settings or because it failed (then with a warning triangle). Not the title-case warning chip \"Not Signed\", which has its own key. Honesty wording: never imply the photo is signed.")
+    }
+
+    /// "Not signed", as a text.
     static var notSigned: Text {
+        Text(verbatim: notSignedWord)
+    }
+
+    /// "Details", the word that ends the facts block, before the forward mark (string 430).
+    static var details: Text {
+        Text(verbatim: detailsWord)
+    }
+
+    /// The words of ``details``.
+    static var detailsWord: String {
+        String(
+            localized: "Viewer facts: Details", defaultValue: "Details", bundle: .module,
+            comment: "Short word at the end of the facts line in the Last Photo viewer (the formats, the signing status, the lens and the time); with the forward mark it opens Photo Details (design string 430).")
+    }
+
+    /// The names Voice Control answers to on the facts block: the visible "Details" (string 430)
+    /// first, as AGENTS.md asks, then its accessibility label, "Photo Details".
+    static var factsInputLabels: [String] {
+        [detailsWord, String(localized: "Photo Details", bundle: .module, comment: "Button and VoiceOver action on the last-photo thumbnail: shows the facts read back from the photo the app just saved.")]
+    }
+
+    /// "Shows what's in this photo.", the facts block's VoiceOver hint (string 431).
+    static var factsHint: Text {
         Text(
-            String(
-                localized: "Viewer status: Not signed", defaultValue: "Not signed", table: "Honesty", bundle: .module,
-                comment: "Status in the Last Photo viewer: the photo shown has no Content Credentials signature, either because signing is off in Settings or because it failed (then with a warning triangle). Not the title-case warning chip \"Not Signed\", which has its own key. Honesty wording: never imply the photo is signed."))
+            "Shows what's in this photo.", bundle: .module,
+            comment: "VoiceOver hint of the facts block in the Last Photo viewer, named Photo Details, which opens the \"What's in This Photo\" sheet (design string 431).")
     }
 
     /// "A screen-size preview, not the full photo."
@@ -806,11 +898,13 @@ extension View {
 }
 
 /// The Last Photo viewer: this session's photos, one page each, oldest first, opening on the
-/// newest, with the status, the caption, Close, Photo Details and Open in Photos.
+/// newest, in three parts (docs/design/release-1.1-final.md, section 6; issues #222 and #217):
+/// the photo area with the notes about the photo, the facts block that opens Photo Details
+/// (``ViewerFacts``), and the actions, Share…, Open in Photos and Close (``ViewerActions``).
 ///
 /// It chooses its arrangement with the camera's rule (``CameraLayout/arrangement(for:isAccessibilitySize:isRegularSize:)``):
-/// stacked on an iPhone in portrait, the trailing column in wider windows, and full-width rows at
-/// accessibility text sizes. It holds the page shown, whether the controls are hidden, and the
+/// the row under the photo on an iPhone in portrait, the trailing column in wider windows, and
+/// full-width rows at accessibility text sizes. It holds the page shown, whether the controls are hidden, and the
 /// newest photo seen, for New Photo.
 struct PhotoViewerScreen: View {
     /// The camera model, whose session photos are shown.
@@ -823,7 +917,7 @@ struct PhotoViewerScreen: View {
     /// #143); its frame is `nil` before it is known.
     let lastPhotoFrame: LastPhotoFrameHolder
 
-    /// Whether "Photos couldn't be opened." shows above the actions (issue #148).
+    /// Whether "Photos couldn't be opened." shows on the photo's top edge (issue #148).
     let showsPhotosMessage: Bool
 
     /// The drags the UI tests simulate, or `nil` (issue #196).
@@ -887,8 +981,16 @@ struct PhotoViewerScreen: View {
     /// decoded at.
     @State private var pictures: [Int: DecodedPicture] = [:]
 
-    /// The heights of the facts and the rows in the scrolling arrangement.
+    /// The height of the rows under the photo in the scrolling arrangement.
     @State private var scrollingRowsHeight: CGFloat = 0
+
+    /// The height the fallbacks of the pages laid out need (``FallbackHeight``), for the
+    /// scrolling arrangement's photo area.
+    @State private var fallbackHeight: CGFloat = 0
+
+    /// The height of string 106 drawn in the fallback's centered group, which the fallback
+    /// reserves under its sentence (``FallbackNoteAnchor``).
+    @State private var fallbackNoteHeight: CGFloat = 0
 
     /// Whether the viewer has faded in (and hasn't begun to fade out).
     @State private var isVisible = false
@@ -914,7 +1016,7 @@ struct PhotoViewerScreen: View {
     /// Whether VoiceOver focus is on the photo.
     @AccessibilityFocusState private var isPhotoFocused: Bool
 
-    /// Whether VoiceOver focus is on the Photo Not Saved chip.
+    /// Whether VoiceOver focus is on the Photo Not Saved banner.
     @AccessibilityFocusState private var isFailureFocused: Bool
 
     /// Whether VoiceOver focus is on Photo Details, to return it there when the sheet closes in a
@@ -993,10 +1095,10 @@ struct PhotoViewerScreen: View {
     }
 
     /// Share… for the photo shown, or `nil` where the app can't share (the Lock Screen camera).
-    private var share: PhotoViewerActions.Share? {
+    private var share: ViewerActions.Share? {
         guard model.canShare else { return nil }
         let id = shown?.id
-        return PhotoViewerActions.Share(session: shareSession, isAvailable: id.map(model.canShare) ?? false) {
+        return ViewerActions.Share(session: shareSession, isAvailable: id.map(model.canShare) ?? false) {
             if let id { shareSession.begin(id) }
         }
     }
@@ -1022,7 +1124,7 @@ struct PhotoViewerScreen: View {
                 .accessibilityHidden(true)
             Group {
                 switch layout {
-                case .stacked: stacked
+                case .stacked: row
                 case .column: column
                 case .scrolling: scrolling
                 }
@@ -1110,85 +1212,41 @@ struct PhotoViewerScreen: View {
 
     // MARK: - Arrangements
 
-    /// Status line, photo, caption and actions (iPhone in portrait). The status line and the
-    /// caption are inside the photo's accessibility element: their words are its value.
-    private var stacked: some View {
+    /// The photo area, then the facts block and the action bar in the shutter row's place (iPhone
+    /// upright; docs/design/release-1.1-final.md, 6.2, "Row"). Nothing is drawn above the photo.
+    private var row: some View {
         VStack(spacing: 0) {
-            photoElement(topInset: topFactsHeight, bottomInset: bottomFactsHeight) {
-                VStack(spacing: 0) {
-                    PhotoViewerStatus(photo: shown?.photo, isOnPicture: false)
-                        .frame(maxWidth: .infinity, minHeight: NopeSize.statusRow)
-                        .padding(.horizontal, NopeSpace.m)
-                        .controlsVisibility(showsControls)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topFactsHeight = $0 }
-                    pager
-                    PhotoViewerCaption(text: shown.map { PhotoViewerFacts.caption(of: $0, in: photos) } ?? "", isOnPicture: false)
-                        .frame(maxWidth: .infinity, minHeight: NopeSize.statusRow)
-                        .controlsVisibility(showsControls)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bottomFactsHeight = $0 }
-                }
-            }
-            PhotoViewerActions(
-                arrangement: .stacked, openPhoto: openPhoto, share: share, showsPhotosMessage: showsPhotosMessage,
-                closePlacement: closePlacement, detailsFocus: $isDetailsFocused, showDetails: { showsDetails = true },
-                close: closeAnimated
-            )
-            .controlsVisibility(showsControls)
+            photoElement { pager }
+            actions(.row)
+                .controlsVisibility(showsControls)
         }
     }
 
-    /// The photo beside a trailing column (iPad, the iPhone Duo's inner display, sideways), with
-    /// the facts on its top edge on the backing.
+    /// The photo area beside the trailing column, which holds the facts block, the actions and
+    /// Close as one group (iPad, the iPhone Duo's inner display, sideways; 6.2, "Column").
     private var column: some View {
         HStack(spacing: 0) {
-            photoElement(topInset: topFactsHeight, bottomInset: 0) {
-                pager
-                    .overlay(alignment: .top) {
-                        HStack(alignment: .top, spacing: NopeSpace.xs) {
-                            PhotoViewerStatus(photo: shown?.photo, isOnPicture: true)
-                            Spacer(minLength: NopeSpace.xs)
-                            if let shown {
-                                PhotoViewerCaption(text: PhotoViewerFacts.caption(of: shown, in: photos), isOnPicture: true)
-                            }
-                        }
-                        .padding(NopeSpace.xs)
-                        .controlsVisibility(showsControls)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topFactsHeight = $0 }
-                    }
-            }
-            PhotoViewerActions(
-                arrangement: .column, openPhoto: openPhoto, share: share, showsPhotosMessage: showsPhotosMessage,
-                closePlacement: closePlacement, detailsFocus: $isDetailsFocused, showDetails: { showsDetails = true },
-                close: closeAnimated
-            )
-            .controlsVisibility(showsControls)
+            photoElement { pager }
+            actions(.column)
+                .controlsVisibility(showsControls)
         }
     }
 
-    /// Facts as lines, the photo at least 280 points high, and full-width rows (accessibility
-    /// text sizes). In a window too short for all of it, the rows scroll under the photo.
+    /// The photo at least 280 points high, then the facts as a Photo Details row and one
+    /// full-width button an action, Close last (accessibility text sizes; 6.2, "Scrolling"). In a
+    /// window too short for all of it, the rows scroll under the photo.
     private var scrolling: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: NopeSpace.xs) {
-                photoElement(topInset: topFactsHeight, bottomInset: 0) {
-                    VStack(alignment: .leading, spacing: NopeSpace.xs) {
-                        VStack(alignment: .leading, spacing: NopeSpace.xxs) {
-                            PhotoViewerStatus(photo: shown?.photo, isOnPicture: false, isStackedLines: true)
-                            if let shown {
-                                PhotoViewerCaption(text: PhotoViewerFacts.caption(of: shown, in: photos), isOnPicture: false)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, NopeSpace.m)
-                        .controlsVisibility(showsControls)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topFactsHeight = $0 }
-                        pager
-                            .frame(height: max(NopeSize.scrollingPicture, size.height - topFactsHeight - scrollingRowsHeight - 2 * NopeSpace.xs))
-                    }
+                photoElement {
+                    pager
+                        .frame(
+                            height: max(
+                                NopeSize.scrollingPicture, size.height - scrollingRowsHeight - NopeSpace.xs,
+                                fallbackHeight))
+                        .onPreferenceChange(FallbackHeight.self) { height in fallbackHeight = height }
                 }
-                PhotoViewerActions(
-                    arrangement: .scrolling, openPhoto: openPhoto, share: share, showsPhotosMessage: showsPhotosMessage,
-                    detailsFocus: $isDetailsFocused, showDetails: { showsDetails = true }, close: closeAnimated)
+                actions(.scrolling)
                     .padding(.horizontal, NopeSpace.m)
                     .controlsVisibility(showsControls)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { scrollingRowsHeight = $0 }
@@ -1199,11 +1257,18 @@ struct PhotoViewerScreen: View {
         .hardScrollEdges()
     }
 
-    /// The height of the facts above the photo (the status line, or the facts' lines).
-    @State private var topFactsHeight: CGFloat = 0
-
-    /// The height of the caption below the photo (stacked arrangement).
-    @State private var bottomFactsHeight: CGFloat = 0
+    /// The facts block and the actions in an arrangement. While a photo taken in the viewer
+    /// wasn't saved, only Close is offered and the facts are hidden: the banner on the photo
+    /// closes the viewer, where the camera says what went wrong (6.3, "Photo Not Saved").
+    ///
+    /// - Parameter arrangement: The arrangement.
+    private func actions(_ arrangement: ViewerActions.Arrangement) -> some View {
+        ViewerActions(
+            arrangement: arrangement, photo: showsFailure ? nil : shown, photos: photos,
+            openPhoto: showsFailure ? nil : openPhoto, share: showsFailure ? nil : share,
+            closePlacement: arrangement == .scrolling ? nil : closePlacement, detailsFocus: $isDetailsFocused,
+            showDetails: { showsDetails = true }, close: closeAnimated)
+    }
 
     // MARK: - The photo
 
@@ -1213,7 +1278,8 @@ struct PhotoViewerScreen: View {
             // The scroll view reports no page while a drag it doesn't scroll is under way; that
             // isn't a page change, and mustn't reset the zoom.
             photos: photos, shownID: Binding(get: { shownID }, set: { id in if let id { shownID = id } }), pictures: pictures.mapValues(\.image), zoom: $zoom, maximumZoom: maximumZoom,
-            pageSize: pageSize, makesPreviews: model.sessionPhotos.makesPreviews, toggleControls: toggleControls
+            pageSize: pageSize, makesPreviews: model.sessionPhotos.makesPreviews,
+            fallbackNoteHeight: showsFallbackNote ? fallbackNoteHeight : nil, toggleControls: toggleControls
         )
         .onGeometryChange(for: CGSize.self) { $0.size } action: { pageSize = $0 }
         // Not in the scrolling arrangement, where a vertical drag scrolls the rows. Turning it off
@@ -1224,16 +1290,35 @@ struct PhotoViewerScreen: View {
         .simultaneousGesture(DragGesture(minimumDistance: 0).onEnded { _ in isDragTurnedOff = false }, isEnabled: isDragTurnedOff)
     }
 
-    /// The photo's accessibility element around the pages and their facts, with the chip on the
-    /// photo's top edge and the hint and New Photo on its lower edge.
+    /// Where string 106 goes for the photo shown, when Share… is offered and dimmed because the
+    /// app no longer holds the photo's files, outside the Photo Not Saved state, where Share…
+    /// isn't offered (``PhotoViewerFacts/shareNotePlace(of:canShare:holdsFiles:showsFailure:)``).
+    private var shareNotePlace: PhotoViewerFacts.ShareNotePlace? {
+        PhotoViewerFacts.shareNotePlace(
+            of: shown, canShare: model.canShare, holdsFiles: shown.map { model.canShare($0.id) } ?? false, showsFailure: showsFailure)
+    }
+
+    /// Whether string 106 is a line of the fallback's centered group: the photo shown has no
+    /// preview (docs/design/release-1.1-final.md, 6.3, "Preview Not Kept").
+    private var showsFallbackNote: Bool { shareNotePlace == .fallback }
+
+    /// String 106 as a note line on the backing (notices, form 6), at most 480 points wide,
+    /// one element with the words as its label.
+    private var shareUnavailableNote: some View {
+        NoticeLine(severity: .information, sentence: ShareText.unavailableSentence, placement: .picture)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("viewer.share.unavailable")
+            .accessibilitySortPriority(5.5)
+    }
+
+    /// The photo's accessibility element around the pages, with the photo's notices: on its top
+    /// edge the Photo Not Saved banner and "Photos couldn't be opened."; on its lower edge the
+    /// bracket chip, the zoom hint, string 106 while the preview is kept, and New Photo; and, for
+    /// a photo without a preview, string 106 in the fallback's centered group. Notes about the
+    /// photo are drawn here, never among the actions (docs/design/release-1.1-final.md, 6.1).
     ///
-    /// - Parameters:
-    ///   - topInset: The height of the facts above the photo, or over its top edge.
-    ///   - bottomInset: The height of the facts below the photo.
-    ///   - content: The pages with their facts.
-    private func photoElement(
-        topInset: CGFloat, bottomInset: CGFloat, @ViewBuilder content: () -> some View
-    ) -> some View {
+    /// - Parameter content: The pages.
+    private func photoElement(@ViewBuilder content: () -> some View) -> some View {
         content()
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: PhotoViewerFacts.spokenLabel(of: shown, in: photos)))
@@ -1256,14 +1341,38 @@ struct PhotoViewerScreen: View {
             .accessibilityAction { toggleControls() }
             .accessibilityActions { photoActions }
             .accessibilityFocused($isPhotoFocused)
-            .accessibilitySortPriority(6)
+            .accessibilitySortPriority(8)
             .accessibilityIdentifier("ViewerPhoto")
-            .overlay(alignment: .top) {
-                if showsFailure {
-                    failureChip
-                        .padding(.top, topInset + NopeSpace.xs)
-                        .controlsVisibility(!isBesideDetails)
+            .reportsViewerFrame("photo")
+            // The fallback reserves the note's height under its sentence; the note is drawn here,
+            // outside the photo's element, so VoiceOver and Voice Control reach it.
+            .overlayPreferenceValue(FallbackNoteAnchor.self) { anchor in
+                GeometryReader { proxy in
+                    if let anchor, showsFallbackNote {
+                        let rect = proxy[anchor]
+                        shareUnavailableNote
+                            .frame(width: rect.width)
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fallbackNoteHeight = $0 }
+                            .offset(x: rect.minX, y: rect.minY)
+                            .controlsVisibility(showsControls)
+                            .reportsViewerFrame("note.fallback")
+                    }
                 }
+            }
+            .overlay(alignment: .top) {
+                VStack(spacing: NopeSpace.xs) {
+                    if showsFailure {
+                        failureBanner
+                            .controlsVisibility(!isBesideDetails)
+                    }
+                    if showsPhotosMessage && !showsFailure {
+                        PhotosNotOpenedMessage(placement: .viewerLine)
+                            .accessibilitySortPriority(6.5)
+                            .controlsVisibility(showsControls)
+                    }
+                }
+                .padding(.top, NopeSpace.xs)
+                .padding(.horizontal, NopeSpace.m)
             }
             .overlay(alignment: .bottom) {
                 VStack(spacing: NopeSpace.xs) {
@@ -1275,7 +1384,15 @@ struct PhotoViewerScreen: View {
                             .controlsVisibility(showsControls)
                     }
                     if zoom.isZoomed, shown?.previewIsSmallerThanPhoto == true {
-                        PhotoViewerHint()
+                        // Its words are part of the photo's value, so it is neither an element
+                        // nor announced (notices, form 3).
+                        NoticeHint(systemImage: "info.circle", sentence: PhotoViewerText.previewHint, announces: false)
+                            .accessibilityHidden(true)
+                    }
+                    if shareNotePlace == .photoEdge {
+                        shareUnavailableNote
+                            .controlsVisibility(showsControls)
+                            .reportsViewerFrame("note.photoEdge")
                     }
                     if showsNewPhoto {
                         Button {
@@ -1289,30 +1406,28 @@ struct PhotoViewerScreen: View {
                             .labelStyle(TitleTrailingIconLabelStyle())
                         }
                         .buttonStyle(NopeCapsuleStyle(isCompact: true, idleFill: .backing))
-                        .accessibilitySortPriority(4)
+                        .accessibilitySortPriority(5)
                         .controlsVisibility(!isBesideDetails)
                     }
                 }
-                .padding(.bottom, bottomInset + NopeSpace.xs)
+                .padding(.bottom, NopeSpace.xs)
                 .padding(.horizontal, NopeSpace.m)
             }
     }
 
-    /// The chip that says a photo wasn't saved; it closes the viewer, where the banner waits.
-    private var failureChip: some View {
+    /// The banner that says a photo taken in the viewer wasn't saved (notices, form 2, without
+    /// actions; docs/design/release-1.1-final.md, 3.3 and 6.3). A tap closes the viewer, where the
+    /// camera's banner says what went wrong. It takes VoiceOver focus when it appears.
+    private var failureBanner: some View {
         Button(action: closeAnimated) {
-            HStack(spacing: NopeSpace.xxs) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .warningMark()
-                    .accessibilityHidden(true)
-                PhotoViewerText.photoNotSaved
-            }
+            NoticeBanner(severity: .failure, title: PhotoViewerText.photoNotSavedTitle, announces: false)
         }
-        .buttonStyle(WarningChipStyle())
-        .accessibilityLabel(PhotoViewerText.photoNotSaved)
-        .accessibilityShowsLargeContentViewer()
+        .buttonStyle(.plain)
+        .accessibilityRepresentation {
+            Button(action: closeAnimated) { PhotoViewerText.photoNotSaved }
+        }
         .accessibilityFocused($isFailureFocused)
-        .accessibilitySortPriority(5)
+        .accessibilitySortPriority(7)
     }
 
     /// The photo's accessibility actions.
@@ -1573,6 +1688,10 @@ struct PhotoViewerPager: View {
     /// Whether this process makes previews (`SessionPhotos.makesPreviews`).
     let makesPreviews: Bool
 
+    /// The height the page shown reserves under its fallback's sentence for the viewer's note,
+    /// or `nil` for none (``FallbackNoteAnchor``).
+    let fallbackNoteHeight: CGFloat?
+
     /// Hides or shows the controls.
     let toggleControls: () -> Void
 
@@ -1589,10 +1708,13 @@ struct PhotoViewerPager: View {
     ///   - maximumZoom: The zoom limit of the photo shown.
     ///   - pageSize: The page's size, in points.
     ///   - makesPreviews: Whether this process makes previews.
+    ///   - fallbackNoteHeight: The height the page shown reserves for the viewer's note under its
+    ///     fallback, or `nil`. Defaults to none.
     ///   - toggleControls: Hides or shows the controls.
     init(
         photos: [SessionPhoto], shownID: Binding<Int?>, pictures: [Int: Image], zoom: Binding<PhotoViewerZoom>,
-        maximumZoom: CGFloat, pageSize: CGSize, makesPreviews: Bool = true, toggleControls: @escaping () -> Void
+        maximumZoom: CGFloat, pageSize: CGSize, makesPreviews: Bool = true, fallbackNoteHeight: CGFloat? = nil,
+        toggleControls: @escaping () -> Void
     ) {
         self.photos = photos
         _shownID = shownID
@@ -1601,6 +1723,7 @@ struct PhotoViewerPager: View {
         self.maximumZoom = maximumZoom
         self.pageSize = pageSize
         self.makesPreviews = makesPreviews
+        self.fallbackNoteHeight = fallbackNoteHeight
         self.toggleControls = toggleControls
     }
 
@@ -1614,8 +1737,8 @@ struct PhotoViewerPager: View {
                     PhotoViewerPage(
                         photo: photo, picture: pictures[photo.id],
                         zoom: PhotoViewerFacts.isZoomable(page: photo.id, shownID: shownID) ? $zoom : .constant(.fit),
-                        maximumZoom: maximumZoom,
-                        makesPreviews: makesPreviews, toggleControls: toggleControls
+                        maximumZoom: maximumZoom, makesPreviews: makesPreviews,
+                        fallbackNoteHeight: photo.id == shownID ? fallbackNoteHeight : nil, toggleControls: toggleControls
                     )
                     .containerRelativeFrame([.horizontal, .vertical])
                     .scrollTransition(.interactive, axis: .horizontal) { content, phase in
@@ -1655,6 +1778,9 @@ struct PhotoViewerPage: View {
     /// fallback's words.
     let makesPreviews: Bool
 
+    /// The height the fallback reserves under its sentence for the viewer's note, or `nil`.
+    let fallbackNoteHeight: CGFloat?
+
     /// Hides or shows the controls.
     let toggleControls: () -> Void
 
@@ -1678,16 +1804,19 @@ struct PhotoViewerPage: View {
     ///   - zoom: The zoom; a constant fit for pages not shown.
     ///   - maximumZoom: The zoom limit.
     ///   - makesPreviews: Whether this process makes previews, for the fallback's words.
+    ///   - fallbackNoteHeight: The height the fallback reserves for the viewer's note, or `nil`.
+    ///     Defaults to none.
     ///   - toggleControls: Hides or shows the controls.
     init(
         photo: SessionPhoto, picture: Image?, zoom: Binding<PhotoViewerZoom>, maximumZoom: CGFloat,
-        makesPreviews: Bool = true, toggleControls: @escaping () -> Void
+        makesPreviews: Bool = true, fallbackNoteHeight: CGFloat? = nil, toggleControls: @escaping () -> Void
     ) {
         self.photo = photo
         self.picture = picture
         _zoom = zoom
         self.maximumZoom = maximumZoom
         self.makesPreviews = makesPreviews
+        self.fallbackNoteHeight = fallbackNoteHeight
         self.toggleControls = toggleControls
     }
 
@@ -1717,7 +1846,7 @@ struct PhotoViewerPage: View {
             } else {
                 PhotoViewerFallback(
                     thumbnail: photo.photo.thumbnail, makesPreviews: makesPreviews,
-                    wasReleased: photo.previewWasReleased)
+                    wasReleased: photo.previewWasReleased, noteHeight: fallbackNoteHeight)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .contentShape(.rect)
                     .onTapGesture(perform: toggleControls)
@@ -1778,6 +1907,11 @@ struct PhotoViewerPage: View {
 /// A photo without a preview: the small thumbnail, never stretched to the screen, and why
 /// (BUILD-SPEC.md, 3.14; the wording is an Honesty draft): its preview was released, or, in the
 /// Lock Screen camera, which makes none, that previews aren't made there. No zoom.
+///
+/// One centered group at most 480 points wide (docs/design/release-1.1-final.md, 6.3): thumbnail
+/// or symbol, title, sentence, then the space of the viewer's note line when it has one. The
+/// note itself is drawn by the viewer at that space (``FallbackNoteAnchor``), outside the photo's
+/// accessibility element, so it stays an element of its own.
 struct PhotoViewerFallback: View {
     /// The saved photo's thumbnail, or `nil` for a photo symbol.
     let thumbnail: PhotoThumbnail?
@@ -1788,6 +1922,9 @@ struct PhotoViewerFallback: View {
     /// Whether the photo's preview was made and released (`SessionPhoto.previewWasReleased`).
     let wasReleased: Bool
 
+    /// The height of the viewer's note under the sentence, or `nil` for no note.
+    let noteHeight: CGFloat?
+
     /// Creates the fallback.
     ///
     /// - Parameters:
@@ -1796,10 +1933,13 @@ struct PhotoViewerFallback: View {
     ///     camera.
     ///   - wasReleased: Whether the photo's preview was made and released, rather than never
     ///     made.
-    init(thumbnail: PhotoThumbnail?, makesPreviews: Bool = true, wasReleased: Bool = true) {
+    ///   - noteHeight: The height to reserve for the viewer's note, in points, or `nil` for
+    ///     none. Defaults to none.
+    init(thumbnail: PhotoThumbnail?, makesPreviews: Bool = true, wasReleased: Bool = true, noteHeight: CGFloat? = nil) {
         self.thumbnail = thumbnail
         self.makesPreviews = makesPreviews
         self.wasReleased = wasReleased
+        self.noteHeight = noteHeight
     }
 
     /// The fallback.
@@ -1816,8 +1956,24 @@ struct PhotoViewerFallback: View {
             }
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
+            if let noteHeight {
+                Color.clear
+                    .frame(maxWidth: .infinity)
+                    .frame(height: noteHeight)
+                    .anchorPreference(key: FallbackNoteAnchor.self, value: .bounds) { $0 }
+            }
         }
+        .frame(maxWidth: NopeSize.noticeLineMaxWidth)
         .padding(.horizontal, NopeSpace.xl)
+        // Its whole height, even where the page is shorter, so the scrolling arrangement can
+        // make the page tall enough (``FallbackHeight``).
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.vertical, NopeSpace.m)
+        .background {
+            GeometryReader { proxy in
+                Color.clear.preference(key: FallbackHeight.self, value: proxy.size.height)
+            }
+        }
     }
 
     /// The thumbnail at most ``NopeSize/viewerFallback`` on its longest side, with the ring of
@@ -1840,95 +1996,232 @@ struct PhotoViewerFallback: View {
     }
 }
 
-/// The status line of the photo shown (decision V11): the saved formats leading, with the amber
-/// Processed marker for a lens without RAW; Signed with the teal seal, Not signed with the amber
-/// triangle when signing failed, or Not signed in secondary text when signing is off, trailing.
-/// Only facts read back from the saved photo. Its words are part of the photo's VoiceOver value,
-/// so it isn't a separate element.
-struct PhotoViewerStatus: View {
-    /// The saved photo, or `nil` for none.
-    let photo: SavedPhoto?
+/// Where the fallback reserves the viewer's note line under its sentence, so the viewer draws
+/// string 106 there as part of the fallback's centered group, outside the photo's accessibility
+/// element (docs/design/release-1.1-final.md, 6.3; issue #217). Only the page shown reserves it.
+struct FallbackNoteAnchor: PreferenceKey {
+    /// No reserved space.
+    static let defaultValue: Anchor<CGRect>? = nil
 
-    /// Whether it is drawn over the picture, on the backing (column arrangement).
-    let isOnPicture: Bool
-
-    /// Whether the formats and the signature are lines one above the other (accessibility text
-    /// sizes).
-    let isStackedLines: Bool
-
-    /// Whether Increase Contrast is on.
-    @Environment(\.colorSchemeContrast) private var contrast
-
-    /// Creates the status line.
+    /// The first reserved space; only the page shown reserves one.
     ///
     /// - Parameters:
-    ///   - photo: The saved photo, or `nil`.
-    ///   - isOnPicture: Whether it is drawn over the picture, on the backing.
-    ///   - isStackedLines: Whether the facts are lines one above the other.
-    init(photo: SavedPhoto?, isOnPicture: Bool, isStackedLines: Bool = false) {
+    ///   - value: The space so far.
+    ///   - nextValue: The next view's space.
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = value ?? nextValue()
+    }
+}
+
+/// The tallest height a fallback of the pages laid out needs, in points (``PhotoViewerFallback``):
+/// at accessibility text sizes its words can be taller than the photo's 280 points, and the
+/// scrolling arrangement makes the photo area that tall, so the fallback and its note stay in the
+/// photo area and scroll with the rows.
+struct FallbackHeight: PreferenceKey {
+    /// No fallback.
+    static let defaultValue: CGFloat = 0
+
+    /// The tallest of the fallbacks.
+    ///
+    /// - Parameters:
+    ///   - value: The height so far.
+    ///   - nextValue: The next fallback's height.
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
+/// The facts block (docs/design/release-1.1-final.md, 6.1): what was saved, in one place, and the
+/// way to read more. It is the Photo Details button, and opens "What's in This Photo".
+///
+/// - Row (iPhone upright): one full-width row at least 44 points high with 16 points of side
+///   padding; line one the formats and the signing status in ``NopeFont/status``, line two the
+///   position, lens and time in ``NopeFont/pill``, secondary, monospaced digits; "Details" and the
+///   forward mark trailing.
+/// - Column: one fact a line, centered, then "Details" and the forward mark.
+/// - Scrolling (accessibility text sizes): a Photo Details row, with the facts as its detail
+///   lines, on the control fill.
+///
+/// The signing status keeps its mark: the seal for Signed, the warning mark when signing failed,
+/// none when signing is off (decision V11); "Processed" keeps its warning mark. VoiceOver reads
+/// one element: "Photo Details", the facts as its value (``PhotoViewerFacts/factsValue(of:)``),
+/// and the hint "Shows what's in this photo." (6.4).
+struct ViewerFacts: View {
+    /// The photo shown.
+    let photo: SessionPhoto
+
+    /// The session's photos, oldest first, for the position.
+    let photos: [SessionPhoto]
+
+    /// The arrangement it is drawn in.
+    let arrangement: ViewerActions.Arrangement
+
+    /// Whether the column's lines are drawn compact, for a column too short for the full group:
+    /// every line in ``NopeFont/pill``, the position, lens and time on one line, no space between
+    /// lines (the iPhone sideways figure of design 6.2).
+    let isCompact: Bool
+
+    /// VoiceOver focus on the block, which the viewer sets when Photo Details closes on iPad
+    /// (issue #140), or `nil`.
+    let detailsFocus: AccessibilityFocusState<Bool>.Binding?
+
+    /// Opens Photo Details for the photo shown.
+    let showDetails: () -> Void
+
+    /// Creates the facts block.
+    ///
+    /// - Parameters:
+    ///   - photo: The photo shown.
+    ///   - photos: The session's photos, oldest first.
+    ///   - arrangement: The arrangement it is drawn in.
+    ///   - isCompact: Whether the column's lines are compact. Defaults to `false`.
+    ///   - detailsFocus: VoiceOver focus on the block, or `nil`. Defaults to none.
+    ///   - showDetails: Opens Photo Details.
+    init(
+        photo: SessionPhoto, photos: [SessionPhoto], arrangement: ViewerActions.Arrangement, isCompact: Bool = false,
+        detailsFocus: AccessibilityFocusState<Bool>.Binding? = nil, showDetails: @escaping () -> Void
+    ) {
         self.photo = photo
-        self.isOnPicture = isOnPicture
-        self.isStackedLines = isStackedLines
+        self.photos = photos
+        self.arrangement = arrangement
+        self.isCompact = isCompact
+        self.detailsFocus = detailsFocus
+        self.showDetails = showDetails
     }
 
-    /// The status.
+    /// The block, as one button.
     var body: some View {
-        if let photo {
-            Group {
-                if isStackedLines {
-                    // Each line wraps in a narrow window at these sizes (issue #110).
-                    VStack(alignment: .leading, spacing: NopeSpace.xxs) {
-                        formats(of: photo, wraps: true)
-                        signature(of: photo, wraps: true)
-                    }
-                } else if isOnPicture {
-                    HStack(spacing: NopeSpace.s) {
-                        formats(of: photo)
-                        signature(of: photo)
-                    }
-                    .padding(.horizontal, NopeSpace.s)
-                    .frame(minHeight: NopeSize.minTarget)
-                    .nopeBackground(.backing, in: Capsule())
-                    .overlay {
-                        if contrast == .increased {
-                            Capsule().strokeBorder(NopeColor.labelSecondary, lineWidth: NopeSize.outline)
-                        }
-                    }
-                } else {
-                    // Formats first; the line wraps onto two lines when both don't fit.
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: NopeSpace.s) {
-                            formats(of: photo)
-                            Spacer(minLength: NopeSpace.s)
-                            signature(of: photo)
-                        }
-                        VStack(alignment: .leading, spacing: NopeSpace.xxs) {
-                            formats(of: photo)
-                            signature(of: photo)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-            }
-            .font(NopeFont.status)
-            .accessibilityHidden(true)
+        Button(action: showDetails) { label }
+            .buttonStyle(ViewerFactsButtonStyle(isFilled: arrangement == .scrolling))
+            .accessibilityLabel(PhotoViewerText.photoDetails)
+            // Voice Control answers to the visible word first (string 430), then the full name.
+            .accessibilityInputLabels(PhotoViewerText.factsInputLabels.map { Text(verbatim: $0) })
+            .accessibilityValue(Text(verbatim: PhotoViewerFacts.factsValue(of: photo)))
+            .accessibilityHint(PhotoViewerText.factsHint)
+            .accessibilityIdentifier("viewer.facts")
+            .detailsFocus(detailsFocus)
+    }
+
+    /// The look in the arrangement.
+    @ViewBuilder private var label: some View {
+        switch arrangement {
+        case .row: rowLabel
+        case .column: columnLabel
+        case .scrolling: scrollingLabel
         }
     }
 
-    /// "RAW + HEIF", or the triangle and "Processed · HEIF".
+    /// Two lines leading, "Details" trailing.
+    private var rowLabel: some View {
+        HStack(spacing: NopeSpace.s) {
+            VStack(alignment: .leading, spacing: NopeSpace.xxs) {
+                // One line; the signature goes under the formats when both don't fit.
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xxs) {
+                        formats(wraps: false)
+                        Text(verbatim: "·")
+                            .foregroundStyle(CameraColor(NopeColor.labelSecondary))
+                        signature(wraps: false)
+                    }
+                    VStack(alignment: .leading, spacing: NopeSpace.xxs) {
+                        formats(wraps: true)
+                        signature(wraps: true)
+                    }
+                }
+                .font(NopeFont.status)
+                secondaryLine(PhotoViewerFacts.caption(of: photo, in: photos))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            detailsMark
+                .layoutPriority(1)
+        }
+        .padding(.horizontal, NopeSpace.m)
+        .padding(.vertical, NopeSpace.xxs)
+        .frame(maxWidth: .infinity, minHeight: NopeSize.minTarget)
+    }
+
+    /// One fact a line, centered, then "Details"; compact, the position, lens and time share a
+    /// line.
+    private var columnLabel: some View {
+        VStack(spacing: isCompact ? 0 : NopeSpace.xxs) {
+            Group {
+                formats(wraps: true)
+                signature(wraps: true)
+            }
+            .font(isCompact ? NopeFont.pill : NopeFont.status)
+            if isCompact {
+                secondaryLine(PhotoViewerFacts.caption(of: photo, in: photos))
+            } else {
+                ForEach(Array(PhotoViewerFacts.columnFactLines(of: photo, in: photos).enumerated()), id: \.offset) { _, line in
+                    secondaryLine(line)
+                }
+            }
+            detailsMark
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity, minHeight: NopeSize.minTarget)
+    }
+
+    /// The Photo Details row: its title and the forward mark, then the facts as detail lines.
+    private var scrollingLabel: some View {
+        VStack(alignment: .leading, spacing: NopeSpace.xxs) {
+            HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xs) {
+                PhotoViewerText.photoDetails
+                    .font(NopeFont.status)
+                    .foregroundStyle(NopeColor.label)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.forward")
+                    .font(NopeFont.pill)
+                    .foregroundStyle(CameraColor(NopeColor.labelSecondary))
+            }
+            Group {
+                formats(wraps: true)
+                signature(wraps: true)
+            }
+            .font(.subheadline)
+            secondaryLine(PhotoViewerFacts.caption(of: photo, in: photos))
+        }
+        .padding(NopeSpace.m)
+        .frame(maxWidth: .infinity, minHeight: NopeSize.minTarget, alignment: .leading)
+    }
+
+    /// A line of the position, lens and time: ``NopeFont/pill``, secondary, monospaced digits.
     ///
-    /// - Parameters:
-    ///   - photo: The saved photo.
-    ///   - wraps: Whether the words wrap to the width offered (the stacked lines); otherwise
-    ///     the line keeps its ideal width, which `ViewThatFits` measures.
-    @ViewBuilder private func formats(of photo: SavedPhoto, wraps: Bool = false) -> some View {
+    /// - Parameter text: The line.
+    private func secondaryLine(_ text: String) -> some View {
+        Text(verbatim: text)
+            .font(NopeFont.pill.monospacedDigit())
+            .foregroundStyle(CameraColor(NopeColor.labelSecondary))
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// "Details" and the forward mark, at the end of the block (string 430).
+    ///
+    /// The word wraps inside the width offered (a long translation, or double-length text in
+    /// the 88-point column), and the mark stays beside its last line.
+    private var detailsMark: some View {
+        HStack(alignment: .lastTextBaseline, spacing: NopeSpace.xxs) {
+            PhotoViewerText.details
+                .fixedSize(horizontal: false, vertical: true)
+            Image(systemName: "chevron.forward")
+                .fixedSize()
+        }
+        .font(NopeFont.pill)
+        .foregroundStyle(CameraColor(NopeColor.labelSecondary))
+    }
+
+    /// "RAW + HEIF", or the warning mark and "Processed · HEIF".
+    ///
+    /// - Parameter wraps: Whether the words wrap to the width offered; otherwise the line keeps
+    ///   its ideal width, which `ViewThatFits` measures.
+    private func formats(wraps: Bool) -> some View {
         // Left-to-right marks keep "RAW + HEIF" in reading order in right-to-left layouts.
-        let names = "\u{200E}" + PhotoViewerFacts.formatNames(of: photo) + "\u{200E}"
-        HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xxs) {
-            if photo.isProcessedFallback {
+        let names = "\u{200E}" + PhotoViewerFacts.formatNames(of: photo.photo) + "\u{200E}"
+        return HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xxs) {
+            if photo.photo.isProcessedFallback {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .warningMark()
-                    .accessibilityHidden(true)
                 Text(verbatim: PhotoViewerText.processed + " · " + names)
             } else {
                 Text(verbatim: names)
@@ -1938,24 +2231,21 @@ struct PhotoViewerStatus: View {
         .fixedSize(horizontal: !wraps, vertical: true)
     }
 
-    /// The signature: Signed, Not signed as a warning, or Not signed plain.
+    /// The signature: Signed with the seal, Not signed with the warning mark, or Not signed in
+    /// secondary text when signing is off (decision V11).
     ///
-    /// - Parameters:
-    ///   - photo: The saved photo.
-    ///   - wraps: Whether the words wrap to the width offered (the stacked lines).
-    @ViewBuilder private func signature(of photo: SavedPhoto, wraps: Bool = false) -> some View {
+    /// - Parameter wraps: Whether the words wrap to the width offered.
+    private func signature(wraps: Bool) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xxs) {
-            switch PhotoViewerFacts.signature(of: photo) {
+            switch PhotoViewerFacts.signature(of: photo.photo) {
             case .signed:
                 Image(systemName: "checkmark.seal")
                     .foregroundStyle(CameraStyle.fact)
-                    .accessibilityHidden(true)
                 PhotoViewerText.signed
                     .foregroundStyle(NopeColor.label)
             case .failed:
                 Image(systemName: "exclamationmark.triangle.fill")
                     .warningMark()
-                    .accessibilityHidden(true)
                 PhotoViewerText.notSigned
                     .foregroundStyle(NopeColor.label)
             case .off:
@@ -1967,74 +2257,179 @@ struct PhotoViewerStatus: View {
     }
 }
 
-/// The caption of the photo shown: the position, the lens and the time.
-struct PhotoViewerCaption: View {
-    /// The caption.
-    let text: String
+/// The facts block's button look: no fill in the row and the column, where it sits on the
+/// viewer's own black (6.4); the control fill in a rounded row at accessibility text sizes. The
+/// whole block is the target, and it dims while pressed as the other buttons do.
+private struct ViewerFactsButtonStyle: ButtonStyle {
+    /// Whether it is drawn as a filled row (the scrolling arrangement).
+    let isFilled: Bool
 
-    /// Whether it is drawn over the picture, on the backing (column arrangement).
-    let isOnPicture: Bool
+    /// Whether night mode is on, for the fill and outline.
+    @Environment(\.isNightMode) private var isNightMode
 
-    /// Creates the caption.
+    /// Whether Increase Contrast is on, for the outline.
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    /// The styled block.
+    ///
+    /// - Parameter configuration: The block's look and press state.
+    func makeBody(configuration: Configuration) -> some View {
+        let appearance = NopeControlAppearance.resolve(
+            isSelected: false, idleFill: isFilled ? .control : .none, isNightMode: isNightMode,
+            increaseContrast: contrast == .increased)
+        configuration.label
+            .modifier(NopeControlBackground(appearance: appearance, shape: RoundedRectangle(cornerRadius: NopeRadius.small)))
+            .contentShape(.rect)
+            .modifier(NopePressEffect(isPressed: configuration.isPressed))
+    }
+}
+
+/// One of the viewer's actions, Share… or Open in Photos (`ViewerActionButton`,
+/// docs/design/release-1.1-final.md, 6.1): a 44-point round button with its name under it in
+/// ``NopeFont/tileName``, wrapping onto more lines rather than clipping. The whole cell is the
+/// target. The round button takes the controls' look in every state (``NopeControlAppearance``):
+/// the outline in Night Mode and with Increase Contrast (6.4), and the disabled look when Share…
+/// is dimmed in place.
+struct ViewerActionButtonStyle: ButtonStyle {
+    /// The symbol in the round button.
+    let systemImage: String
+
+    /// Whether night mode is on.
+    @Environment(\.isNightMode) private var isNightMode
+
+    /// Whether Increase Contrast is on.
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    /// Whether the button is drawn with the enabled look (``NopeDrawnEnabled``).
+    @NopeDrawnEnabled private var isDrawnEnabled
+
+    /// Creates the style.
+    ///
+    /// - Parameter systemImage: The symbol in the round button.
+    init(systemImage: String) {
+        self.systemImage = systemImage
+    }
+
+    /// The round button and the name under it.
+    ///
+    /// - Parameter configuration: The button's name and press state.
+    func makeBody(configuration: Configuration) -> some View {
+        let appearance = NopeControlAppearance.resolve(
+            isSelected: false, idleFill: .control, isEnabled: isDrawnEnabled, isNightMode: isNightMode,
+            increaseContrast: contrast == .increased)
+        VStack(spacing: NopeSpace.xxs) {
+            Image(systemName: systemImage)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(appearance.label)
+                .frame(width: NopeSize.iconButton, height: NopeSize.iconButton)
+                .modifier(NopeControlBackground(appearance: appearance, shape: Circle()))
+                .accessibilityHidden(true)
+            configuration.label
+                .font(NopeFont.tileName)
+                .foregroundStyle(appearance.label)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, minHeight: NopeSize.minTarget)
+        .contentShape(.rect)
+        .modifier(NopePressEffect(isPressed: configuration.isPressed))
+    }
+}
+
+/// Lays out the action bar's cells side by side at one width: the widest cell's one-line width,
+/// at least ``minimumCellWidth`` (96 points at the default size), and no wider than an equal
+/// share of the width offered, where a name wraps onto a second line instead
+/// (docs/design/release-1.1-final.md, 6.2, "Row"). The cells widen with the text, so every name
+/// shows in full.
+struct ViewerActionCells: Layout {
+    /// The narrowest a cell is, in points.
+    let minimumCellWidth: CGFloat
+
+    /// The space between cells, in points.
+    let spacing: CGFloat
+
+    /// Creates the layout.
     ///
     /// - Parameters:
-    ///   - text: The caption.
-    ///   - isOnPicture: Whether it is drawn over the picture, on the backing.
-    init(text: String, isOnPicture: Bool) {
-        self.text = text
-        self.isOnPicture = isOnPicture
+    ///   - minimumCellWidth: The narrowest a cell is, in points.
+    ///   - spacing: The space between cells, in points.
+    init(minimumCellWidth: CGFloat, spacing: CGFloat) {
+        self.minimumCellWidth = minimumCellWidth
+        self.spacing = spacing
     }
 
-    /// The caption.
-    var body: some View {
-        Text(verbatim: text)
-            .font(NopeFont.pill.monospacedDigit())
-            .foregroundStyle(isOnPicture ? AnyShapeStyle(NopeColor.label) : AnyShapeStyle(CameraColor(NopeColor.labelSecondary)))
-            .padding(.horizontal, isOnPicture ? NopeSpace.s : 0)
-            .frame(minHeight: isOnPicture ? NopeSize.minTarget : nil)
-            .background {
-                if isOnPicture { Capsule().fill(.clear).nopeBackground(.backing, in: Capsule()) }
-            }
-            .accessibilityHidden(true)
+    /// The width of each cell for a width offered.
+    ///
+    /// - Parameters:
+    ///   - idealWidths: Each cell's one-line width, in points.
+    ///   - offered: The width offered, in points, or `nil` for any.
+    ///   - minimum: The narrowest a cell is, in points.
+    ///   - spacing: The space between cells, in points.
+    /// - Returns: The cells' width, in points; zero without cells.
+    static func cellWidth(idealWidths: [CGFloat], offered: CGFloat?, minimum: CGFloat, spacing: CGFloat) -> CGFloat {
+        guard !idealWidths.isEmpty else { return 0 }
+        let wanted = max(minimum, idealWidths.max() ?? 0)
+        guard let offered, offered.isFinite else { return wanted }
+        let count = CGFloat(idealWidths.count)
+        let share = max(0, (offered - spacing * (count - 1)) / count)
+        return min(wanted, share)
     }
-}
 
-/// The preview hint on the photo's lower edge while it is zoomed in, in the look of the camera's
-/// hints. Its words are part of the photo's VoiceOver value.
-struct PhotoViewerHint: View {
-    /// Creates the hint. It holds no state.
-    init() {}
+    /// The cells' width for a proposal.
+    ///
+    /// - Parameters:
+    ///   - offered: The width offered, or `nil`.
+    ///   - subviews: The cells.
+    private func cellWidth(offered: CGFloat?, subviews: Subviews) -> CGFloat {
+        Self.cellWidth(
+            idealWidths: subviews.map { $0.sizeThatFits(.unspecified).width }, offered: offered, minimum: minimumCellWidth,
+            spacing: spacing)
+    }
 
-    /// The hint.
-    var body: some View {
-        Label {
-            Text(verbatim: PhotoViewerText.previewHint)
-                .fixedSize(horizontal: false, vertical: true)
-        } icon: {
-            Image(systemName: "info.circle")
+    /// The row's size: the cells at their width and the tallest cell's height.
+    ///
+    /// - Parameters:
+    ///   - proposal: The proposed size.
+    ///   - subviews: The cells.
+    ///   - cache: Unused.
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard !subviews.isEmpty else { return .zero }
+        let width = cellWidth(offered: proposal.width, subviews: subviews)
+        let height = subviews.map { $0.sizeThatFits(ProposedViewSize(width: width, height: nil)).height }.max() ?? 0
+        let count = CGFloat(subviews.count)
+        return CGSize(width: width * count + spacing * (count - 1), height: height)
+    }
+
+    /// Places the cells from the leading edge, their tops on one line, so the round buttons line
+    /// up when one name takes more lines than the other. VoiceOver reads cells of one row by
+    /// their position: centered, a taller cell started higher and was read first.
+    ///
+    /// - Parameters:
+    ///   - bounds: The row's frame.
+    ///   - proposal: The proposed size.
+    ///   - subviews: The cells.
+    ///   - cache: Unused.
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let width = cellWidth(offered: bounds.width, subviews: subviews)
+        for (index, subview) in subviews.enumerated() {
+            let x = bounds.minX + CGFloat(index) * (width + spacing) + width / 2
+            subview.place(
+                at: CGPoint(x: x, y: bounds.minY), anchor: .top, proposal: ProposedViewSize(width: width, height: nil))
         }
-        .font(NopeFont.status)
-        .foregroundStyle(NopeColor.label)
-        .padding(.horizontal, NopeSpace.s)
-        .padding(.vertical, NopeSpace.xs)
-        .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
-        .accessibilityHidden(true)
     }
 }
 
-/// Close, Photo Details, Share… and Open in Photos. Open in Photos is left out where the app can't
-/// open Photos, and Share… where it can't share (the Lock Screen camera).
+/// The facts block and the actions: Share…, Open in Photos and Close (`ViewerActions`,
+/// docs/design/release-1.1-final.md, 6.1 and 6.2). Open in Photos is left out where the app can't
+/// open Photos, and Share… where it can't share (the Lock Screen camera). Notes about the photo
+/// are drawn in the photo area, never here.
 ///
-/// Close has Last Photo's frame on the camera where it is known (issue #143,
-/// ``ViewerClosePlacement``): the stacked row is centered on it and the other actions stay
-/// trailing, wrapping into two lines centered on Close when they don't fit on one; in the column,
-/// Close is at Last Photo's height and the other actions are above it. Close never moves for them.
+/// Close has Last Photo's frame on the camera where it is known (issue #143, decision 93 (a);
+/// ``ViewerClosePlacement``): leading in the action bar of the row, at Last Photo's height under
+/// the column's group. Close never moves for the other actions.
 ///
-/// The viewer's messages are lines directly above the actions, so no action moves when one
-/// appears: "Photos couldn't be opened." (issue #148) and, while the photo shown has no held file,
-/// string 106 for Share…, which is dimmed in place (issue #132; docs/design/release-1.1.md, 7.7
-/// and 21).
-struct PhotoViewerActions: View {
+/// VoiceOver reads the facts, Share…, Open in Photos, then Close (6.4).
+struct ViewerActions: View {
     /// Share… for the photo shown.
     struct Share {
         /// The share session.
@@ -2057,24 +2452,37 @@ struct PhotoViewerActions: View {
         }
     }
 
-    /// Where the actions are drawn.
+    /// The viewer's arrangements (6.2).
     enum Arrangement {
-        /// Close leading where Last Photo is, the other actions trailing (iPhone in portrait).
-        case stacked
-        /// Symbol buttons with their names below, then Close, in the column.
+        /// The facts row and the action bar under the photo (iPhone upright).
+        case row
+        /// The facts, the actions and Close as one group in the trailing column.
         case column
-        /// Full-width rows (accessibility text sizes).
+        /// Full-width rows under the photo (accessibility text sizes).
         case scrolling
     }
+
+    /// The space between the column's facts, actions and Close, in points (6.2, "Column": "20
+    /// points apart"; no token holds 20).
+    static let columnSpacing: CGFloat = 20
+
+    /// The space above Close, in points, in a column too short for the full group (iPhone
+    /// sideways), where the facts and the actions are ``NopeSize/targetGap`` (8) apart, the least
+    /// the design allows between targets (6.4).
+    static let compactColumnSpacing: CGFloat = NopeSpace.s
+
+    /// The narrowest cell of the action bar, in points, at every size (6.2, "Row": "96 points at
+    /// the default size; the cells widen with the text").
+    static let rowCellMinimumWidth: CGFloat = 96
 
     /// Where the actions are drawn.
     let arrangement: Arrangement
 
-    /// Whether night mode is on, for the column buttons' fill.
-    @Environment(\.isNightMode) private var isNightMode
+    /// The photo shown, for the facts block, or `nil` to leave the block out.
+    let photo: SessionPhoto?
 
-    /// Whether Increase Contrast is on: the column buttons get an outline.
-    @Environment(\.colorSchemeContrast) private var contrast
+    /// The session's photos, oldest first, for the facts' position.
+    let photos: [SessionPhoto]
 
     /// Opens Photos, or `nil`.
     let openPhoto: (() -> Void)?
@@ -2082,14 +2490,11 @@ struct PhotoViewerActions: View {
     /// Share… for the photo shown, or `nil` to leave it out.
     let share: Share?
 
-    /// Whether "Photos couldn't be opened." shows above the actions (issue #148).
-    let showsPhotosMessage: Bool
-
     /// Where Close goes, from Last Photo's frame, or `nil` for the viewer's own places.
     let closePlacement: ViewerClosePlacement?
 
-    /// VoiceOver focus on Photo Details, which the viewer sets when Photo Details closes on iPad
-    /// (issue #140), or `nil`.
+    /// VoiceOver focus on the facts block, which the viewer sets when Photo Details closes on
+    /// iPad (issue #140), or `nil`.
     let detailsFocus: AccessibilityFocusState<Bool>.Binding?
 
     /// Opens Photo Details for the photo shown.
@@ -2102,71 +2507,63 @@ struct PhotoViewerActions: View {
     ///
     /// - Parameters:
     ///   - arrangement: Where the actions are drawn.
+    ///   - photo: The photo shown, or `nil` to leave the facts block out.
+    ///   - photos: The session's photos, oldest first. Defaults to none.
     ///   - openPhoto: Opens Photos, or `nil` to leave Open in Photos out.
     ///   - share: Share… for the photo shown, or `nil` to leave it out.
-    ///   - showsPhotosMessage: Whether "Photos couldn't be opened." shows. Defaults to `false`.
     ///   - closePlacement: Where Close goes, or `nil` for the viewer's own places.
-    ///   - detailsFocus: VoiceOver focus on Photo Details, or `nil` when nothing sets it.
+    ///   - detailsFocus: VoiceOver focus on the facts block, or `nil` when nothing sets it.
     ///   - showDetails: Opens Photo Details for the photo shown.
     ///   - close: Closes the viewer.
     init(
-        arrangement: Arrangement, openPhoto: (() -> Void)?, share: Share? = nil, showsPhotosMessage: Bool = false,
-        closePlacement: ViewerClosePlacement? = nil, detailsFocus: AccessibilityFocusState<Bool>.Binding? = nil,
-        showDetails: @escaping () -> Void, close: @escaping () -> Void
+        arrangement: Arrangement, photo: SessionPhoto?, photos: [SessionPhoto] = [], openPhoto: (() -> Void)?,
+        share: Share? = nil, closePlacement: ViewerClosePlacement? = nil,
+        detailsFocus: AccessibilityFocusState<Bool>.Binding? = nil, showDetails: @escaping () -> Void,
+        close: @escaping () -> Void
     ) {
-        self.detailsFocus = detailsFocus
         self.arrangement = arrangement
+        self.photo = photo
+        self.photos = photos
         self.openPhoto = openPhoto
         self.share = share
-        self.showsPhotosMessage = showsPhotosMessage
         self.closePlacement = closePlacement
+        self.detailsFocus = detailsFocus
         self.showDetails = showDetails
         self.close = close
     }
 
-    /// Whether string 106 shows: Share… is offered and the photo shown has no held file.
-    private var showsShareUnavailable: Bool {
-        share.map { !$0.isAvailable } ?? false
-    }
-
-    /// Whether any message shows.
-    private var showsMessages: Bool {
-        showsPhotosMessage || showsShareUnavailable
-    }
-
-    /// The messages and the actions in their arrangement.
-    @ViewBuilder var body: some View {
-        switch arrangement {
-        case .stacked: stacked
-        case .column: column
-        case .scrolling:
-            VStack(alignment: .leading, spacing: NopeSpace.xs) {
-                messages(alignment: .leading)
-                rows
-            }
-        }
-    }
-
-    /// The messages, one line each, read before the actions.
+    /// The facts and the actions in their arrangement.
     ///
-    /// - Parameter alignment: How the lines align: leading with the actions in the row, centered
-    ///   in the column.
-    @ViewBuilder private func messages(alignment: HorizontalAlignment) -> some View {
-        if showsMessages {
-            VStack(alignment: alignment, spacing: NopeSpace.xs) {
-                if showsPhotosMessage {
-                    PhotosNotOpenedMessage(placement: .viewerLine)
-                }
-                if showsShareUnavailable {
-                    ShareUnavailableLine()
-                }
+    /// One accessibility container, read in the order drawn except where the layout draws Close
+    /// before the actions: there the facts (3), then Share… and Open in Photos in a container of
+    /// their own (2), then Close (1). Inside a container the actions are read by their place on
+    /// screen, Share… first (``ViewerActionCells`` keeps their tops on one line).
+    var body: some View {
+        Group {
+            switch arrangement {
+            case .row: row
+            case .column: column
+            case .scrolling: scrolling
             }
-            .accessibilitySortPriority(3.5)
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    /// The facts block in the arrangement, when there is a photo.
+    ///
+    /// - Parameter isCompact: Whether the column's lines are compact.
+    @ViewBuilder private func facts(isCompact: Bool = false) -> some View {
+        if let photo {
+            ViewerFacts(
+                photo: photo, photos: photos, arrangement: arrangement, isCompact: isCompact, detailsFocus: detailsFocus,
+                showDetails: showDetails)
+                .accessibilitySortPriority(3)
         }
     }
 
-    /// The stacked row: Close leading, the other actions trailing, the messages above them.
-    private var stacked: some View {
+    /// The facts row, then the action bar in the shutter row's place: Close leading where Last
+    /// Photo is, Share… and Open in Photos trailing in cells of one width, always one row.
+    private var row: some View {
         let leading: CGFloat
         let rowHeight: CGFloat?
         if case .stacked(let inset, let height) = closePlacement {
@@ -2176,61 +2573,76 @@ struct PhotoViewerActions: View {
             leading = NopeSpace.xl
             rowHeight = nil
         }
-        return VStack(alignment: .leading, spacing: NopeSpace.xs) {
-            messages(alignment: .leading)
-                .padding(.leading, leading)
-                .padding(.trailing, NopeSpace.xl)
-            // Close keeps Last Photo's height above the bottom edge whatever the other actions
-            // need: when they take more lines than the row holds (one action a line at the
-            // larger text sizes), the row grows upward and Close doesn't move.
+        return VStack(spacing: 0) {
+            facts()
+            // Close keeps Last Photo's height above the bottom edge whatever the cells need: when
+            // their names take more lines than the bar holds, the bar grows upward and Close
+            // doesn't move.
             HStack(alignment: rowHeight == nil ? .center : .bottom, spacing: NopeSpace.m) {
                 closeButton
                     .frame(height: rowHeight)
                 Spacer(minLength: 0)
-                // One line; else two lines, centered on Close (two lines fit inside the smallest
-                // row); else one action a line.
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: NopeSize.targetGap) { capsules }
-                    VStack(alignment: .trailing, spacing: NopeSize.targetGap) {
-                        HStack(spacing: NopeSize.targetGap) {
-                            detailsCapsule
-                            shareCapsule
-                        }
-                        openCapsule
-                    }
-                    VStack(alignment: .trailing, spacing: NopeSize.targetGap) { capsules }
+                ViewerActionCells(minimumCellWidth: Self.rowCellMinimumWidth, spacing: NopeSize.targetGap) {
+                    shareButton
+                    openButton
                 }
                 .frame(minHeight: rowHeight)
+                // Read before Close, which the bar draws first.
+                .accessibilityElement(children: .contain)
+                .accessibilitySortPriority(2)
             }
             .padding(.leading, leading)
             .padding(.trailing, NopeSpace.xl)
-            // The row centered on Close at Last Photo's height, or the viewer's own smallest row;
-            // taller only when the actions need more.
             .frame(minHeight: rowHeight ?? NopeSize.shutterRowMin)
         }
     }
 
-    /// The column: the other actions above Close, Close at Last Photo's height where it is known,
-    /// otherwise all of them centered.
+    /// The column: the facts and the actions above Close, Close at Last Photo's height where it
+    /// is known, otherwise the group centered. Nothing is placed above the group.
     @ViewBuilder private var column: some View {
         if case .column(let width, let closeTop) = closePlacement {
-            ZStack(alignment: .top) {
-                // Above Close, ending a gap above it; they scroll if the column is too short.
-                ViewThatFits(in: .vertical) {
-                    columnButtonsAboveClose
-                    ScrollView { columnButtonsAboveClose }
+            // The group above Close, ending a gap above it; compact in a short column (iPhone
+            // sideways), and if even that doesn't fit (a large text size, a long translation) the
+            // compact group scrolls in the space above Close (design 6.2: "the facts and actions
+            // scroll and Close stays"). The block ends at Close's lower edge, so Close keeps Last
+            // Photo's frame in every arrangement and never scrolls. The scroll view opens at its
+            // top, so the facts (the Processed mark, the formats, the signing status) are in view
+            // first; Close is last in each arrangement, so it is read last.
+            ViewThatFits(in: .vertical) {
+                VStack(spacing: Self.columnSpacing) {
+                    columnGroup(isCompact: false)
+                    closeButton
+                }
+                VStack(spacing: Self.compactColumnSpacing) {
+                    columnGroup(isCompact: true)
+                    closeButton
+                }
+                VStack(spacing: Self.compactColumnSpacing) {
+                    // The tree lists the scroll view after Close unless the scroll view is in a
+                    // container of its own and Close's priority is below it (measured with
+                    // testViewerColumnLayout: a priority on the scroll view alone left Close first).
+                    VStack(spacing: 0) {
+                        ScrollView {
+                            columnGroup(isCompact: true)
+                        }
                         .scrollBounceBehavior(.basedOnSize)
                         .scrollIndicators(.hidden)
+                        .accessibilityIdentifier("viewer.column.scroll")
+                    }
+                    .accessibilityElement(children: .contain)
+                    // Read before Close, which is outside the scroll view.
+                    .accessibilitySortPriority(2)
+                    closeButton
+                        .accessibilitySortPriority(-1)
                 }
-                .frame(height: max(closeTop - NopeSpace.m, 0), alignment: .bottom)
-                closeButton
-                    .padding(.top, closeTop)
+                .accessibilityElement(children: .contain)
             }
+            .frame(height: closeTop + NopeSize.thumbnail, alignment: .bottom)
             .frame(width: width)
             .frame(maxHeight: .infinity, alignment: .top)
         } else {
-            VStack(spacing: NopeSpace.m) {
-                columnButtonsAboveClose
+            VStack(spacing: Self.columnSpacing) {
+                columnGroup(isCompact: false)
                 closeButton
             }
             .frame(width: NopeSize.column)
@@ -2238,32 +2650,27 @@ struct PhotoViewerActions: View {
         }
     }
 
-    /// The messages, Photo Details, Share… and Open in Photos of the column.
-    private var columnButtonsAboveClose: some View {
-        VStack(spacing: NopeSpace.m) {
-            messages(alignment: .center)
-                .padding(.horizontal, NopeSpace.xs)
-            columnButton(PhotoViewerText.photoDetails, systemImage: "info.circle", sortPriority: 2, action: showDetails)
-                .detailsFocus(detailsFocus)
-            if let share {
-                ShareButton(session: share.session, isAvailable: share.isAvailable, begin: share.begin) {
-                    columnLabel(ShareText.share, systemImage: "square.and.arrow.up")
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(ShareText.share)
-                .accessibilitySortPriority(1.5)
-            }
-            if let openPhoto {
-                columnButton(PhotoViewerText.openInPhotos, systemImage: "photo", sortPriority: 1, action: openPhoto)
-            }
+    /// The facts, Share… and Open in Photos of the column, 20 points apart; compact, 8 apart
+    /// with the facts' compact lines.
+    ///
+    /// - Parameter isCompact: Whether the group is compact.
+    private func columnGroup(isCompact: Bool) -> some View {
+        VStack(spacing: isCompact ? NopeSize.targetGap : Self.columnSpacing) {
+            facts(isCompact: isCompact)
+            shareButton
+            openButton
         }
+        .padding(.horizontal, NopeSpace.xs)
+        // Read before Close, also where the group scrolls.
+        .accessibilityElement(children: .contain)
+        .accessibilitySortPriority(2)
     }
 
-    /// The full-width rows (accessibility text sizes).
-    private var rows: some View {
+    /// The scrolling rows: the facts as a Photo Details row, one full-width button for Share…
+    /// and one for Open in Photos, then Close.
+    private var scrolling: some View {
         VStack(spacing: NopeSize.targetGap) {
-            rowButton(PhotoViewerText.photoDetails, sortPriority: 2, action: showDetails)
-                .detailsFocus(detailsFocus)
+            facts()
             if let share {
                 ShareButton(session: share.session, isAvailable: share.isAvailable, begin: share.begin) {
                     ShareText.share
@@ -2271,16 +2678,31 @@ struct PhotoViewerActions: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .buttonStyle(NopeCapsuleStyle(size: NopeSize.capsuleLarge))
-                .accessibilitySortPriority(1.5)
             }
             if let openPhoto {
-                rowButton(PhotoViewerText.openInPhotos, sortPriority: 1, action: openPhoto)
+                rowButton(PhotoViewerText.openInPhotos, action: openPhoto)
             }
-            rowButton(PhotoViewerText.close, sortPriority: 3, action: close)
+            rowButton(PhotoViewerText.close, action: close)
         }
     }
 
-    /// Close: an X the size of Last Photo, in its place.
+    /// Share… as a round button with its name, when it is offered.
+    @ViewBuilder private var shareButton: some View {
+        if let share {
+            ShareButton(session: share.session, isAvailable: share.isAvailable, begin: share.begin) { ShareText.share }
+                .buttonStyle(ViewerActionButtonStyle(systemImage: "square.and.arrow.up"))
+        }
+    }
+
+    /// Open in Photos as a round button with its name, when it is offered.
+    @ViewBuilder private var openButton: some View {
+        if let openPhoto {
+            Button(action: openPhoto) { PhotoViewerText.openInPhotos }
+                .buttonStyle(ViewerActionButtonStyle(systemImage: "photo"))
+        }
+    }
+
+    /// Close: the 52-point round close button, the size of Last Photo, in its place.
     private var closeButton: some View {
         Button(action: close) {
             Label {
@@ -2292,102 +2714,21 @@ struct PhotoViewerActions: View {
             .labelStyle(.iconOnly)
         }
         .buttonStyle(NopeIconButtonStyle(size: NopeSize.thumbnail))
-        .accessibilitySortPriority(3)
+        .accessibilitySortPriority(1)
     }
 
-    /// Photo Details, Share… and Open in Photos as compact capsules.
-    @ViewBuilder private var capsules: some View {
-        detailsCapsule
-        shareCapsule
-        openCapsule
-    }
-
-    /// Photo Details as a compact capsule.
-    private var detailsCapsule: some View {
-        Button(action: showDetails) { PhotoViewerText.photoDetails }
-            .buttonStyle(NopeCapsuleStyle(isCompact: true))
-            .accessibilitySortPriority(2)
-            .detailsFocus(detailsFocus)
-    }
-
-    /// Share… as a compact capsule, when it is offered.
-    @ViewBuilder private var shareCapsule: some View {
-        if let share {
-            ShareButton(session: share.session, isAvailable: share.isAvailable, begin: share.begin) { ShareText.share }
-                .buttonStyle(NopeCapsuleStyle(isCompact: true))
-                .accessibilitySortPriority(1.5)
-        }
-    }
-
-    /// Open in Photos as a compact capsule, when it is offered.
-    @ViewBuilder private var openCapsule: some View {
-        if let openPhoto {
-            Button(action: openPhoto) { PhotoViewerText.openInPhotos }
-                .buttonStyle(NopeCapsuleStyle(isCompact: true))
-                .accessibilitySortPriority(1)
-        }
-    }
-
-    /// A 44-point symbol button with its name below, for the column.
+    /// A full-width row, read in the order drawn.
     ///
     /// - Parameters:
     ///   - title: The name.
-    ///   - systemImage: The symbol.
-    ///   - sortPriority: Its place in the VoiceOver order.
     ///   - action: What it does.
-    private func columnButton(_ title: Text, systemImage: String, sortPriority: Double, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            columnLabel(title, systemImage: systemImage)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(title)
-        .accessibilitySortPriority(Double(sortPriority))
-    }
-
-    /// The look of a column button: the 44-point symbol with its name below.
-    ///
-    /// - Parameters:
-    ///   - title: The name.
-    ///   - systemImage: The symbol.
-    /// - Returns: The label.
-    private func columnLabel(_ title: Text, systemImage: String) -> some View {
-        VStack(spacing: NopeSpace.xxs) {
-            Image(systemName: systemImage)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(NopeColor.label)
-                .frame(width: NopeSize.iconButton, height: NopeSize.iconButton)
-                .background(Circle().fill(isNightMode ? NopeColor.controlFillNight : NopeColor.controlFill))
-                .overlay {
-                    if isNightMode || contrast == .increased {
-                        Circle().strokeBorder(
-                            isNightMode ? NopeColor.nightOutlineUnderMultiply : NopeColor.labelSecondary,
-                            lineWidth: NopeSize.outline)
-                    }
-                }
-            title
-                .font(NopeFont.tileName)
-                .foregroundStyle(NopeColor.label)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity)
-        .contentShape(.rect)
-    }
-
-    /// A full-width row.
-    ///
-    /// - Parameters:
-    ///   - title: The name.
-    ///   - sortPriority: Its place in the VoiceOver order.
-    ///   - action: What it does.
-    private func rowButton(_ title: Text, sortPriority: Double, action: @escaping () -> Void) -> some View {
+    private func rowButton(_ title: Text, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             title
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .buttonStyle(NopeCapsuleStyle(size: NopeSize.capsuleLarge))
-        .accessibilitySortPriority(sortPriority)
     }
 }
 
@@ -2420,4 +2761,51 @@ extension EnvironmentValues {
     /// The drags the UI tests simulate in the Last Photo viewer, or `nil` (the default, and
     /// always in release builds).
     @Entry public var viewerDragSimulation: ViewerDragSimulation?
+
+    /// Where the unit tests record the frames of the viewer's parts, or `nil` (the default, and
+    /// always in the app).
+    @Entry var viewerFrameProbe: ViewerFrameProbe?
+}
+
+/// The frames of some of the viewer's parts, in the window's coordinates, for the unit tests,
+/// which can't read the accessibility tree of a hosted view (`PhotoViewerTests`).
+@MainActor
+final class ViewerFrameProbe {
+    /// The last frame of each part shown, by name: `photo`, `note.photoEdge`, `note.fallback`.
+    private(set) var frames: [String: CGRect] = [:]
+
+    /// Records a part's frame.
+    ///
+    /// - Parameters:
+    ///   - name: The part's name.
+    ///   - frame: Its frame.
+    func record(_ name: String, _ frame: CGRect) {
+        frames[name] = frame
+    }
+}
+
+/// Reports a view's frame to ``EnvironmentValues/viewerFrameProbe`` when a test sets one.
+private struct ViewerFrameReport: ViewModifier {
+    /// The part's name.
+    let name: String
+
+    /// The probe, or `nil`.
+    @Environment(\.viewerFrameProbe) private var probe
+
+    func body(content: Content) -> some View {
+        if let probe {
+            content.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { probe.record(name, $0) }
+        } else {
+            content
+        }
+    }
+}
+
+extension View {
+    /// Reports the view's frame to ``EnvironmentValues/viewerFrameProbe`` when a test sets one.
+    ///
+    /// - Parameter name: The part's name.
+    fileprivate func reportsViewerFrame(_ name: String) -> some View {
+        modifier(ViewerFrameReport(name: name))
+    }
 }
