@@ -28,8 +28,11 @@ public protocol PhoneLink: AnyObject {
 /// ``takePhoto()``, ``startBurst()``, ``stopBurst()`` and ``cancelTimer()``) and ``refresh()``.
 /// In Burst the main button starts a burst on the phone and then stops it (issue #181). While it shows
 /// Connecting or that it can't reach the phone, it asks again on a schedule
-/// (``WatchRetrySchedule``) for as long as the interface runs ``keepAsking()`` and the app is
-/// active (``isActive``; issue #170).
+/// (``WatchRetrySchedule``) while the interface runs ``keepAsking()`` and the app is active
+/// (``isActive``; issue #170), for about 30 seconds; then it stops (``hasStoppedAsking``), and
+/// the interface shows "Can't reach your iPhone." with Try Again (``tryAgain()``; decision 144
+/// (a)). The asking starts again when the phone becomes reachable, the app becomes active, or
+/// the person taps Try Again.
 ///
 /// ```swift
 /// let remote = WatchRemote(link: session)
@@ -155,8 +158,20 @@ public final class WatchRemote {
 
     /// Whether the watch app is active: in the foreground with its screen on. The interface sets
     /// it from the scene's phase. The status is asked for again (``keepAsking()``) only while it
-    /// is `true`, so nothing runs with the screen off (AGENTS.md, "Battery").
-    public var isActive = false
+    /// is `true`, so nothing runs with the screen off (AGENTS.md, "Battery"). Becoming active
+    /// starts the asking again after it stopped (``hasStoppedAsking``).
+    public var isActive = false {
+        didSet {
+            if isActive, !oldValue { hasStoppedAsking = false }
+        }
+    }
+
+    /// Whether the asking again ran its whole schedule (``WatchRetrySchedule/askingTime``) without
+    /// reaching the phone, and stopped (decision 144 (a)). While it is `true` the interface shows
+    /// "Can't reach your iPhone." with Try Again (``tryAgain()``) in place of asking again. It is
+    /// cleared when the phone answers or becomes reachable, when the app becomes active, and by
+    /// Try Again.
+    public private(set) var hasStoppedAsking = false
 
     /// Whether the phone has been reached.
     private var connection = Connection.connecting
@@ -270,28 +285,44 @@ public final class WatchRemote {
         await send(.requestStatus)
     }
 
-    /// Whether the status should be asked for again now: the app is active (``isActive``) and the
-    /// watch shows Connecting or that it can't reach the phone. An interface runs
-    /// ``keepAsking()`` while this is `true`, for example in a task whose identity is this value.
+    /// Whether the status should be asked for again now: the app is active (``isActive``), the
+    /// watch shows Connecting or that it can't reach the phone, and the asking hasn't stopped
+    /// (``hasStoppedAsking``). An interface runs ``keepAsking()`` while this is `true`, for
+    /// example in a task whose identity is this value.
     public var asksAgain: Bool {
-        isActive && (connection != .connected)
+        isActive && connection != .connected && !hasStoppedAsking
     }
 
-    /// Asks the phone for its status again after 1, 2 and 4 seconds, then every 5 seconds
-    /// (``WatchRetrySchedule``), while ``asksAgain`` is `true` (issue #170). It returns when the
-    /// phone answers, when the app stops being active, and when the calling task is cancelled;
-    /// the next call starts the schedule from its first delay.
+    /// Asks the phone for its status again after 1, 2 and 4 seconds, then every 5 seconds, for
+    /// about 30 seconds in all (``WatchRetrySchedule``), while ``asksAgain`` is `true` (issue
+    /// #170). It returns when the phone answers, when the app stops being active, when the
+    /// calling task is cancelled, and when the schedule ends without an answer: then
+    /// ``hasStoppedAsking`` is set and nothing more is asked until the phone becomes reachable,
+    /// the app becomes active or the person taps Try Again (decision 144 (a); AGENTS.md,
+    /// "Battery"). The next call starts the schedule from its first delay.
     public func keepAsking() async {
         var schedule = WatchRetrySchedule()
         while asksAgain {
+            guard let delay = schedule.nextDelay() else {
+                hasStoppedAsking = true
+                return
+            }
             do {
-                try await clock.sleep(clock.now() + schedule.nextDelay())
+                try await clock.sleep(clock.now() + delay)
             } catch {
                 return
             }
             guard asksAgain else { return }
             await refresh()
         }
+    }
+
+    /// Try Again, shown with "Can't reach your iPhone." once the asking stopped
+    /// (``hasStoppedAsking``): asks the phone for its status now, and starts the asking again
+    /// (``asksAgain``) if it doesn't answer.
+    public func tryAgain() async {
+        hasStoppedAsking = false
+        await refresh()
     }
 
     /// Asks the phone to take a photo after ``delay``. Does nothing unless ``canTakePhoto``.
@@ -357,6 +388,7 @@ public final class WatchRemote {
     /// - Parameter isReachable: Whether the phone is reachable now.
     public func reachabilityChanged(isReachable: Bool) async {
         if isReachable {
+            hasStoppedAsking = false
             await refresh()
         } else {
             markNotReachable()
@@ -385,6 +417,7 @@ public final class WatchRemote {
     /// - Parameter message: The bytes received.
     private func apply(_ message: Data) {
         connection = .connected
+        hasStoppedAsking = false
         guard let update = try? WatchMessageCoding.decodeUpdate(message), update.result != .notUnderstood else {
             // One status at a time (issue #171): different versions are the status, not a result.
             isOtherVersion = true

@@ -195,6 +195,61 @@ struct ShareCopyTests {
         #expect(share.handle(.sheetClosed).isEmpty)
     }
 
+    // MARK: - The background (issue #236)
+
+    @Test func goingToTheBackgroundAtTheChoiceEndsTheShare() throws {
+        var (share, _, _) = try Self.start(.askEachTime)
+        _ = share.handle(.choose(.withoutOptionalDetails))
+        #expect(share.handle(.wentToBackground).isEmpty)
+        #expect(share.screen == .ended)
+        #expect(share.handle(.proceed).isEmpty, "nothing is made after it ended")
+    }
+
+    @Test func goingToTheBackgroundWhileTheCopyIsMadeEndsTheShare() throws {
+        var (share, _, files) = try Self.start(.withoutOptionalDetails)
+        #expect(share.screen == .makingCopy)
+        #expect(share.handle(.wentToBackground).isEmpty)
+        #expect(share.screen == .ended)
+        // The copy that finishes later is dropped, not kept.
+        #expect(share.handle(.copiesMade(.copies(files.map { Self.copy(of: $0) }))).isEmpty)
+        #expect(share.screen == .ended)
+        #expect(share.copies.isEmpty)
+    }
+
+    @Test func goingToTheBackgroundAtTheSummaryReleasesTheCopies() throws {
+        var (share, _, files) = try Self.start(.withoutOptionalDetails)
+        _ = share.handle(.copiesMade(.copies(files.map { Self.copy(of: $0) })))
+        guard case .summary = share.screen else {
+            Issue.record("no summary: \(share.screen)")
+            return
+        }
+        #expect(!share.copies.isEmpty)
+        #expect(share.handle(.wentToBackground).isEmpty)
+        #expect(share.screen == .ended)
+        #expect(share.copies.isEmpty, "the copies' bytes are released")
+    }
+
+    @Test func goingToTheBackgroundAtTheLocationConfirmationEndsTheShare() throws {
+        var (share, _, _) = try Self.start(.asSaved, tags: [Self.location])
+        #expect(share.screen == .confirmLocation(fileCount: 1))
+        #expect(share.handle(.wentToBackground).isEmpty)
+        #expect(share.screen == .ended)
+    }
+
+    @Test func goingToTheBackgroundWhileStagingRemovesTheFilesWrittenAfter() throws {
+        var (share, _, _) = try Self.start(.asSaved)
+        #expect(share.handle(.wentToBackground).isEmpty)
+        #expect(share.handle(.staged([Self.url])) == [.remove([Self.url])])
+    }
+
+    @Test func goingToTheBackgroundWithTheSheetUpRemovesItsFiles() throws {
+        var (share, _, _) = try Self.start(.asSaved)
+        _ = share.handle(.staged([Self.url]))
+        #expect(share.handle(.wentToBackground) == [.remove([Self.url])])
+        #expect(share.screen == .ended)
+        #expect(share.handle(.wentToBackground).isEmpty, "an ended share does nothing more")
+    }
+
     // MARK: - Ask Each Time
 
     @Test func askEachTimeShowsTheStepWithNothingChosen() throws {

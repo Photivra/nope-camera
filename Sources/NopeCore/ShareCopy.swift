@@ -121,6 +121,12 @@ public struct ShareCopy: Equatable, Sendable {
         case stagingFailed
         /// The share sheet closed, finished or canceled. The app doesn't know which (7.7).
         case sheetClosed
+        /// The app went to the background. Whatever step the share is at (the choice, the
+        /// location confirmation, "Making the copy…", the summary, the staging or the system's
+        /// sheet), it ends and its files are removed. Privacy: the files of a share are released
+        /// when the app leaves the foreground, as every held photo file is (AGENTS.md, "Photos
+        /// never linger"; issue #236).
+        case wentToBackground
     }
 
     /// What the share shows now.
@@ -248,7 +254,7 @@ public struct ShareCopy: Equatable, Sendable {
         case (.staging, .stagingFailed):
             screen = .failed(.couldNotMake)
             return []
-        case (.sheet(let shared), .sheetClosed), (.sheet(let shared), .cancel):
+        case (.sheet(let shared), .sheetClosed), (.sheet(let shared), .cancel), (.sheet(let shared), .wentToBackground):
             screen = .ended
             return [.remove(shared.urls)]
         case (.ended, .staged(let urls)):
@@ -256,7 +262,7 @@ public struct ShareCopy: Equatable, Sendable {
             return [.remove(urls)]
         case (.ended, _):
             return []
-        case (_, .cancel):
+        case (_, .cancel), (_, .wentToBackground):
             screen = .ended
             copies = []
             return []

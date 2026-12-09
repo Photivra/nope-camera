@@ -185,8 +185,10 @@ for any user-facing claim comes from
   (`PrivacyCoverRule`, `PrivacyCover`): the cover is the app's black with the launch screen's
   mark, so the picture shows no photo or detail. Settings, the camera's sheets that show no photo
   (Q, Pro Tools, Appearance, Help) and the camera access pages aren't covered; the camera behind
-  them is. The system share sheet closes, and the share ends, when the app goes to the
-  background, so the snapshot shows the cover and not the sheet; a brief inactive moment (Control
+  them is. A share ends when the app goes to the background, at whatever step it is (the choice,
+  the location question, "Making the copy…", the summary or the system share sheet): the sheet
+  closes, its staged files are removed and the bytes it held in memory are released, so the
+  snapshot shows the cover and not the sheet (issue #236). A brief inactive moment (Control
   Center, a system alert, a share extension's own prompt) leaves the share open. Capture is
   not affected: the camera keeps running under the cover.
 - **Entitlements:** the app and the controls extension each have one, the App Group
@@ -213,6 +215,17 @@ for any user-facing claim comes from
 - **Sharing (Honesty, Sharing from the App; claim 36):** Share sends the file as saved, or a copy
   without optional details, as chosen in When Sharing. The receiving app may rename the file or
   add its own details.
+- **File names (issue #133):** each photo saved to Photos is given a file name
+  (`PHAssetResourceCreationOptions.originalFilename`, set in `PhotoKitLibrary`), and so is each
+  shared file or copy. The name is the date and time the file holds, as `YYYY-MM-DD HH.MM.SS`
+  (from its `DateTimeOriginal`, or `DateTime` without one), only when the Date and Time detail is
+  in the file and Neutral File Names is off. Otherwise it is a random name of eight characters
+  (`NeutralFileName`: digits 2 to 9 and capital letters without I, L and O, from the system's
+  secure random number generator), new for every photo and every share, with no counter and
+  nothing that names the app. The two files of a RAW pair share one name with their own
+  extensions. The name is decided from the file as read back (`ExportFileName`), never from the
+  settings, so a name adds nothing the file doesn't hold. Without a name, Photos would give the
+  file one of its own.
 - **The Lock Screen camera's settings (Honesty; claim 37):** the extension uses a copy of the
   settings that the app sends after each change (see "Settings shared with the extensions"), and
   Settings says so when the app knows a copy has not arrived.

@@ -153,6 +153,124 @@ struct WatchRetryTests {
         #expect(remote.display == .ready)
     }
 
+    // MARK: - The end of the asking (decision 144 (a))
+
+    @Test func theScheduleEndsAfterAboutThirtySeconds() {
+        var schedule = WatchRetrySchedule()
+        var delays: [Duration] = []
+        while let delay = schedule.nextDelay() { delays.append(delay) }
+        #expect(delays == [.seconds(1), .seconds(2), .seconds(4), .seconds(5), .seconds(5), .seconds(5), .seconds(5)])
+        #expect(schedule.elapsed == .seconds(27))
+        #expect(schedule.elapsed <= WatchRetrySchedule.askingTime)
+        #expect(schedule.given == 7)
+        #expect(schedule.nextDelay() == nil, "it stays ended")
+        #expect(schedule.given == 7)
+    }
+
+    /// Runs the whole schedule against a phone that never answers, and returns when the asking
+    /// has stopped.
+    func runTheWholeSchedule(_ remote: WatchRemote, _ link: FakePhoneLink, _ clock: FakeClock) async {
+        let asking = Task { await remote.keepAsking() }
+        for expected in 1...7 {
+            await waitForSleeps(clock)
+            clock.advanceToNextWake()
+            await waitUntil { link.sent.count == expected }
+        }
+        await asking.value
+    }
+
+    @Test func theAskingStopsAfterThirtySecondsAndShowsTryAgain() async {
+        let clock = FakeClock()
+        let (remote, link) = makeRemote(clock: clock)
+        await remote.refresh()
+        #expect(link.sent.count == 1)
+        #expect(!remote.hasStoppedAsking)
+        let asking = Task { await remote.keepAsking() }
+        for expected in 2...8 {
+            await waitForSleeps(clock)
+            clock.advanceToNextWake()
+            await waitUntil { link.sent.count == expected }
+        }
+        await asking.value
+        #expect(wakes(clock) == [1, 3, 7, 12, 17, 22, 27], "no request after about 30 seconds")
+        #expect(remote.hasStoppedAsking)
+        #expect(!remote.asksAgain, "the interface's task ends")
+        #expect(clock.pendingSleeps == 0, "no timer keeps running")
+        #expect(remote.display == .connecting)
+        // A new call asks nothing until something starts the asking again.
+        await remote.keepAsking()
+        clock.advance(by: 60)
+        await settle()
+        #expect(link.sent.count == 8)
+    }
+
+    @Test func tryAgainAsksAtOnceAndStartsTheAskingAgain() async {
+        let clock = FakeClock()
+        let (remote, link) = makeRemote(answersFrom: 9, clock: clock)
+        await runTheWholeSchedule(remote, link, clock)
+        #expect(remote.hasStoppedAsking)
+        // Try Again: one request now, which still fails, so the asking starts again.
+        await remote.tryAgain()
+        #expect(link.sent.count == 8)
+        #expect(!remote.hasStoppedAsking)
+        #expect(remote.asksAgain)
+        let asking = Task { await remote.keepAsking() }
+        let start = clock.seconds(at: clock.now)
+        await waitForSleeps(clock)
+        clock.advanceToNextWake()
+        await asking.value
+        #expect(clock.seconds(at: clock.now) - start == 1, "from the schedule's first delay")
+        #expect(link.sent.count == 9)
+        #expect(remote.display == .ready)
+        #expect(!remote.hasStoppedAsking)
+    }
+
+    @Test func tryAgainThatIsAnsweredShowsTheCamera() async {
+        let clock = FakeClock()
+        let (remote, link) = makeRemote(answersFrom: 8, clock: clock)
+        await runTheWholeSchedule(remote, link, clock)
+        #expect(remote.hasStoppedAsking)
+        await remote.tryAgain()
+        #expect(remote.display == .ready)
+        #expect(!remote.hasStoppedAsking)
+        #expect(!remote.asksAgain)
+    }
+
+    @Test func becomingActiveStartsTheAskingAgain() async {
+        let clock = FakeClock()
+        let (remote, link) = makeRemote(clock: clock)
+        await runTheWholeSchedule(remote, link, clock)
+        #expect(remote.hasStoppedAsking)
+        remote.isActive = true
+        #expect(remote.hasStoppedAsking, "staying active changes nothing")
+        remote.isActive = false
+        #expect(remote.hasStoppedAsking)
+        remote.isActive = true
+        #expect(!remote.hasStoppedAsking)
+        #expect(remote.asksAgain)
+    }
+
+    @Test func thePhoneBecomingReachableStartsTheAskingAgain() async {
+        let clock = FakeClock()
+        let (remote, link) = makeRemote(clock: clock)
+        await runTheWholeSchedule(remote, link, clock)
+        #expect(remote.hasStoppedAsking)
+        await remote.reachabilityChanged(isReachable: true)
+        #expect(link.sent.count == 8, "asked at once")
+        #expect(!remote.hasStoppedAsking)
+        #expect(remote.asksAgain)
+    }
+
+    @Test func aMessageFromThePhoneEndsTheStop() async {
+        let clock = FakeClock()
+        let (remote, link) = makeRemote(clock: clock)
+        await runTheWholeSchedule(remote, link, clock)
+        #expect(remote.hasStoppedAsking)
+        remote.receive(WatchMessageCoding.encode(PhoneUpdate(status: .ready)))
+        #expect(!remote.hasStoppedAsking)
+        #expect(remote.display == .ready)
+    }
+
     // MARK: - The phone
 
     @Test func thePhoneSendsItsStatusWhenTheWatchBecomesReachableOnlyWhileServing() async {

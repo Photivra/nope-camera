@@ -72,10 +72,11 @@ Settings | default | largest | left to right | light | iPhone | all
 Settings | default | largest | left to right | light | iPad | all but contrast (iPad)
 Watch › Remote Shutter | camera ready | default | left to right | dark | watch | all'
 
-case_tree() { # case_tree "want" "name" "table rows" ["baseline"]
-  local want=$1 name=$2 table=$3 base=${4-$baseline} d got
+case_tree() { # case_tree "want" "name" "table rows" ["baseline"] ["another test file"]
+  local want=$1 name=$2 table=$3 base=${4-$baseline} extra=${5-} d got
   d=$(mktemp -d); mkdir -p "$d/App/NopeAppUITests" "$d/App/NopeWatchUITests" "$d/docs" "$d/scripts"
   printf '%s\n' "$tests" >"$d/App/NopeAppUITests/A.swift"
+  [[ -z $extra ]] || printf '%s\n' "$extra" >"$d/App/NopeAppUITests/Checks.swift"
   printf '%s\n' "$helpers" >"$d/App/NopeAppUITests/Support.swift"
   printf '%s\n' "$watch" >"$d/App/NopeWatchUITests/W.swift"
   printf '# Testing\n\n### Audit coverage\n\n<!-- audit-coverage:start -->\n%s\n%s\n<!-- audit-coverage:end -->\n' \
@@ -126,6 +127,61 @@ case_tree fail "an unknown layout" "$rows
 case_tree fail "an unknown device" "$rows
 | Camera | Burst running | default | left to right | dark | Mac | all | \`FirstUITests/testAudited\` |"
 case_tree fail "an empty table" ""
+
+# The checks column (issue #236): a test whose every audit call turns a check off, or turns it off
+# on iPad, and the rows that must set that check aside.
+checks_tests='import XCTest
+
+final class ChecksUITests: XCTestCase {
+    var isPad: Bool { false }
+
+    func auditWith(_ app: XCUIApplication, checksDynamicType: Bool = true, checksContrast: Bool = true) throws {
+        try app.performAccessibilityAudit()
+    }
+
+    func testNoContrast() throws {
+        try auditWith(XCUIApplication(), checksContrast: false)
+        try auditWith(XCUIApplication(), checksDynamicType: false, checksContrast: false)
+    }
+
+    func testNoContrastOnIPad() throws {
+        try auditWith(XCUIApplication(), checksDynamicType: false, checksContrast: !isPad)
+    }
+
+    func testContrastOnce() throws {
+        try auditWith(XCUIApplication(), checksContrast: false)
+        try auditWith(XCUIApplication())
+    }
+}'
+row_x='| Camera | x | default | left to right | dark | both | all but contrast (test choice) | `ChecksUITests/testNoContrast` |'
+row_y='| Camera | y | default | left to right | dark | both | all but Dynamic Type (default size), contrast (iPad) | `ChecksUITests/testNoContrastOnIPad` |'
+row_z='| Camera | z | default | left to right | dark | both | all | `ChecksUITests/testContrastOnce` |'
+case_tree pass "rows that set aside the checks their tests never run" "$rows
+$row_x
+$row_y
+$row_z" "$baseline" "$checks_tests"
+case_tree pass "an iPhone row of a test that turns contrast off only on iPad" "$rows
+$row_x
+| Camera | y | default | left to right | dark | iPhone | all but Dynamic Type (default size) | \`ChecksUITests/testNoContrastOnIPad\` |
+$row_z" "$baseline" "$checks_tests"
+case_tree fail "a row that claims contrast for a test that never checks it" "$rows
+| Camera | x | default | left to right | dark | both | all | \`ChecksUITests/testNoContrast\` |
+$row_y
+$row_z" "$baseline" "$checks_tests"
+case_tree fail "a row that claims Dynamic Type for a test that never checks it" "$rows
+$row_x
+| Camera | y | default | left to right | dark | iPhone | all | \`ChecksUITests/testNoContrastOnIPad\` |
+$row_z" "$baseline" "$checks_tests"
+case_tree fail "an iPad row that claims contrast for a test that turns it off on iPad" "$rows
+$row_x
+| Camera | y | default | left to right | dark | iPad | all but Dynamic Type (default size) | \`ChecksUITests/testNoContrastOnIPad\` |
+$row_z" "$baseline" "$checks_tests"
+case_tree fail "contrast only for a test that never checks contrast" "$rows
+| Camera | x | default | left to right | dark | both | contrast only | \`ChecksUITests/testNoContrast\` |
+$row_y
+$row_z" "$baseline" "$checks_tests"
+case_tree fail "checks that don't start with all or contrast only" "$rows
+| Camera | Burst running | default | left to right | dark | both | most | \`FirstUITests/testAudited\` |"
 
 # No table markers at all.
 d=$(mktemp -d); mkdir -p "$d/App/NopeAppUITests" "$d/docs" "$d/scripts"
