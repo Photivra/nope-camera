@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Tests for scripts/check-repo.sh, the copyright years (issue #209), and for
-# scripts/set-copyright-year.sh: each case builds a small repository and checks pass or fail. A
+# Tests for scripts/check-repo.sh, the copyright years (issue #209) and the bundled third-party
+# license texts, and for scripts/set-copyright-year.sh: each case builds a small repository and checks pass or fail. A
 # passing tree, in the first year and with a range, and one failing tree for each file whose year
 # or form differs.
 set -euo pipefail
@@ -29,6 +29,11 @@ new_tree() {
   cp "$d/NOTICE" "$d/Sources/NopeUI/Resources/NOTICE.txt"
   printf '%s %s\n' "$years_dash" "$holder" >"$d/store/metadata/en-US/copyright.txt"
   printf '# Example\n\n## License\n\n© %s %s\n\nThe source code is licensed.\n' "$years_dash" "$holder" >"$d/README.md"
+  mkdir -p "$d/c2pa-lib"
+  printf '# Crates\n\n| Crate | Version | License | Source |\n|---|---|---|---|\n| abnf | 0.13.0 | MIT | x |\n| Rust standard library (std) | 1.99.1 | MIT | y |\n' >"$d/c2pa-lib/CRATES.md"
+  printf 'Licenses\n\nabnf 0.13.0: MIT. Texts [1].\n\nRust 1.99.1 (https://www.rust-lang.org): its standard library.\n' >"$d/Sources/NopeUI/Resources/C2PA-LIBRARY-LICENSES.txt"
+  printf '{"pins":[{"identity":"swift-crypto","state":{"revision":"da9d","version":"4.5.2"}}],"version":3}\n' >"$d/Package.resolved"
+  printf 'Third-party software\n\nswift-crypto 4.5.2 (https://github.com/apple/swift-crypto). Apache-2.0.\n' >"$d/Sources/NopeUI/Resources/THIRD-PARTY-NOTICES.txt"
   git -C "$d" init -q && git -C "$d" add -A
   echo "$d"
 }
@@ -77,6 +82,16 @@ d=$(new_tree first-year 2026-12-20 2026); printf '2025–2026 %s\n' "$holder" >"
 expect fail "a first year other than 2026" "$d" "copyright.txt has no copyright line"
 d=$(new_tree undated 2026-12-20 2026); sed -i.bak 's/^## \[1.*//' "$d/CHANGELOG.md"; printf 'MARKETING_VERSION = \n' >"$d/Config/Base.xcconfig"
 expect fail "no dated release in CHANGELOG.md" "$d" "CHANGELOG.md has no dated release"
+
+# The bundled third-party license texts cover c2pa-lib/CRATES.md and Package.resolved.
+d=$(new_tree crate-missing 2026-12-20 2026); printf '| zip | 9.5.1 | MIT | z |\n' >>"$d/c2pa-lib/CRATES.md"
+expect fail "a crate in CRATES.md without its license entry" "$d" "C2PA-LIBRARY-LICENSES.txt has no entry for zip 9.5.1"
+d=$(new_tree std-missing 2026-12-20 2026); sed -i.bak 's/^Rust 1.99.1 /Rust 1.98.0 /' "$d/Sources/NopeUI/Resources/C2PA-LIBRARY-LICENSES.txt"
+expect fail "the Rust standard library at another version" "$d" "has no entry for Rust 1.99.1"
+d=$(new_tree pin-version 2026-12-20 2026); sed -i.bak 's/"4.5.2"/"4.6.0"/' "$d/Package.resolved"
+expect fail "a Swift package pinned at a version the notices don't name" "$d" "THIRD-PARTY-NOTICES.txt has no entry for swift-crypto 4.6.0"
+d=$(new_tree notices-gone 2026-12-20 2026); rm "$d/Sources/NopeUI/Resources/THIRD-PARTY-NOTICES.txt"
+expect fail "the bundled THIRD-PARTY-NOTICES.txt is missing" "$d" "missing or empty: Sources/NopeUI/Resources/THIRD-PARTY-NOTICES.txt"
 
 # scripts/set-copyright-year.sh writes all four places, from CHANGELOG.md or a year given.
 d=$(new_tree set 2027-01-15 2026)

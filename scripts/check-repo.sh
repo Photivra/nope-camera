@@ -84,6 +84,48 @@ if failures:
 PY
 then fail=1; fi
 
+# Third-party license texts in the app (THIRD_PARTY.md): every crate in c2pa-lib/CRATES.md, the
+# Rust standard library among them, is in C2PA-LIBRARY-LICENSES.txt, and every Swift package
+# pinned in Package.resolved, at its version, is in THIRD-PARTY-NOTICES.txt. Their full content is
+# checked against the sources by scripts/third_party_notices.py in the c2pa-lib CI job.
+if ! python3 -I - <<'PY'
+import json, re, sys
+
+def read(path):
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return handle.read()
+    except OSError:
+        return None
+
+failures = []
+resources = "Sources/NopeUI/Resources/"
+c2pa, swift = read(resources + "C2PA-LIBRARY-LICENSES.txt"), read(resources + "THIRD-PARTY-NOTICES.txt")
+crates, resolved = read("c2pa-lib/CRATES.md"), read("Package.resolved")
+for path, text in [(resources + "C2PA-LIBRARY-LICENSES.txt", c2pa), (resources + "THIRD-PARTY-NOTICES.txt", swift),
+                   ("c2pa-lib/CRATES.md", crates), ("Package.resolved", resolved)]:
+    if not text:
+        failures.append(f"missing or empty: {path}")
+if c2pa and crates:
+    for name, version in re.findall(r"^\| ([^|]+?) \| ([^|]+?) \|", crates, re.M):
+        if name == "Crate":
+            continue
+        wanted = f"Rust {version}" if name.startswith("Rust standard library") else f"{name} {version}"
+        if not re.search(r"(?m)^" + re.escape(wanted) + r"\b", c2pa):
+            failures.append(f"C2PA-LIBRARY-LICENSES.txt has no entry for {wanted} (c2pa-lib/CRATES.md)")
+if swift and resolved:
+    for pin in json.loads(resolved).get("pins", []):
+        wanted = f"{pin['identity']} {pin['state'].get('version')}"
+        if not re.search(r"(?m)^" + re.escape(wanted) + r"\b", swift):
+            failures.append(f"THIRD-PARTY-NOTICES.txt has no entry for {wanted} (Package.resolved)")
+for failure in failures:
+    print(failure)
+if failures:
+    print("update them with scripts/check-c2pa-lib-licenses.sh <work-dir> --write and scripts/third_party_notices.py --write")
+    sys.exit(1)
+PY
+then fail=1; fi
+
 # Sign-off: every commit in the range BASE..HEAD needs a Signed-off-by trailer.
 if [[ -n "${BASE_SHA:-}" && -n "${HEAD_SHA:-}" ]]; then
   while read -r sha; do

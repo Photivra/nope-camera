@@ -52,6 +52,38 @@ struct AboutScreenTests {
         #expect(LegalTextView.text(named: resource) == original)
     }
 
+    /// Notices and Trademarks shows the notice, then the third-party license texts: every Swift
+    /// package pinned in Package.resolved and every crate in c2pa-lib/CRATES.md, the Rust
+    /// standard library included, has its entry.
+    @Test func noticesCarryTheThirdPartyLicenseTexts() throws {
+        #expect(LegalTextView.noticeResources == ["NOTICE", "THIRD-PARTY-NOTICES", "C2PA-LIBRARY-LICENSES"])
+        let swiftNotices = LegalTextView.text(named: "THIRD-PARTY-NOTICES")
+        let c2paLicenses = LegalTextView.text(named: "C2PA-LIBRARY-LICENSES")
+        #expect(swiftNotices.contains("BoringSSL"))
+        let resolved = try Data(contentsOf: Self.repositoryRoot.appending(path: "Package.resolved"))
+        let pins = try #require(
+            (try JSONSerialization.jsonObject(with: resolved) as? [String: Any])?["pins"] as? [[String: Any]])
+        #expect(!pins.isEmpty)
+        for pin in pins {
+            let identity = try #require(pin["identity"] as? String)
+            let version = try #require((pin["state"] as? [String: Any])?["version"] as? String)
+            #expect(swiftNotices.contains("\n\(identity) \(version) "), "\(identity) \(version)")
+        }
+        let crates = try String(
+            contentsOf: Self.repositoryRoot.appending(path: "c2pa-lib/CRATES.md"), encoding: .utf8)
+        let rows = crates.components(separatedBy: "\n").filter { $0.hasPrefix("| ") && !$0.hasPrefix("| Crate |") }
+        #expect(rows.count > 1)
+        for row in rows {
+            let cells = row.components(separatedBy: " | ")
+            let name = String(cells[0].dropFirst(2))
+            let entry = name.hasPrefix("Rust standard library") ? "Rust \(cells[1]) " : "\(name) \(cells[1]):"
+            #expect(c2paLicenses.contains("\n\(entry)"), "\(entry)")
+        }
+        let shown = LegalTextView(resources: LegalTextView.noticeResources, title: Text(verbatim: "Notices")).paragraphs
+        #expect(shown.first == LegalTextView.paragraphs(of: LegalTextView.text(named: "NOTICE")).first)
+        #expect(shown.count > LegalTextView.paragraphs(of: c2paLicenses).count)
+    }
+
     @Test func sourceLinkIsHTTPS() {
         #expect(AboutScreen.sourceURL.scheme == "https")
         #expect(AboutScreen.sourceURL.absoluteString == "https://github.com/Photivra/nope-camera")

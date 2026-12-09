@@ -14975,6 +14975,31 @@ Creates the view for a bundled text file.
   - resource: The name of a `.txt` file in the module's resources.
   - title: The navigation title.
 
+## `LegalTextView/init(resources:title:)`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor init(resources: [String], title: Text)
+```
+
+Creates the view for bundled text files shown one after another.
+
+- Parameters:
+  - resources: The names of `.txt` files in the module's resources, in order.
+  - title: The navigation title.
+
+## `LegalTextView/noticeResources`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static let noticeResources: [String]
+```
+
+The texts of Notices and Trademarks: the project's notice, then the third-party license
+texts it refers to (written by `scripts/third_party_notices.py`).
+
 ## `LegalTextView/paragraphs`
 
 internal, declared in `Sources/NopeUI/AboutScreen.swift`

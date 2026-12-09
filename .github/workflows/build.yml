@@ -95,7 +95,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: c2pa-lib-work/C2PAC.xcframework.zip
-          key: c2pa-lib-${{ hashFiles('c2pa-lib/**', 'scripts/build-c2pa-lib.sh', 'scripts/check-c2pa-lib-licenses.sh') }}
+          key: c2pa-lib-${{ hashFiles('c2pa-lib/**', 'scripts/build-c2pa-lib.sh', 'scripts/check-c2pa-lib-licenses.sh', 'scripts/third_party_notices.py') }}
       - name: Install Rust (official rustup installer; toolchain pinned in c2pa-lib/rust-toolchain.toml)
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
@@ -135,6 +135,8 @@ jobs:
             -destination 'generic/platform=iOS' -derivedDataPath DerivedData-link \
             CODE_SIGNING_ALLOWED=NO COPY_PHASE_STRIP=NO STRIP_INSTALLED_PRODUCT=NO DEPLOYMENT_POSTPROCESSING=NO
           scripts/check-no-networking.sh DerivedData-link/Build/Products/Release-iphoneos/NopeSigningLinkCheck
+      - name: The bundled third-party notices match the pinned Swift packages (BoringSSL included)
+        run: python3 -I scripts/third_party_notices.py . --swift-checkouts DerivedData-link/SourcePackages/checkouts
       - name: No networking code in the app, its extensions and the Apple Watch app (Release, device)
         run: |
           xcodebuild build -quiet -project App/NopeCamera.xcodeproj -scheme NopeApp -configuration Release \

@@ -108,9 +108,12 @@ To take requests from Siri and Shortcuts, run `serveShortcuts(from:settings:pres
 ## The standard camera layout
 
 `NopeUI`'s camera screen is one interface on this contract, following the approved layout in
-[`design/camera.html`](design/camera.html). If you extend it rather than replace it, add camera
-toggles to `QuickControls.builders`, non-default states to `StatePills.builders` and persistent
-warnings to `CameraWarnings.builders`; the layout places them. The app target supplies four
+[`design/camera.html`](design/camera.html). Its tiles, pills and warning chips come from three
+registries inside `NopeUI`: `QuickControls.builders`, `StatePills.builders` and
+`CameraWarnings.builders`. In 1.1 they are internal, so an app that imports `NopeUI` can't add to
+them. To extend the layout, change them in your copy of `NopeUI`'s source: camera toggles in the
+first, non-default states in the second, persistent warnings in the third; the layout places
+them. The app target supplies four
 environment values: `cameraUprightRotation` (which way up the iPhone is held),
 `cameraPresentsSheet` (so the app can rotate sheets while the camera stays in portrait),
 `openAppSettings` (Open Settings buttons; leave it `nil` and they are hidden) and
