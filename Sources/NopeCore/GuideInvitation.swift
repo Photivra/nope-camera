@@ -1,8 +1,8 @@
 import Foundation
 import Observation
 
-/// The invitation to the how-to-use guide (issue #117; `docs/design/finish-1.0.md`, section 2):
-/// a small card on the camera, "How to use nope.", with Open and Dismiss.
+/// The invitation to the Quick Start guide (issues #117, #237; `docs/design/finish-1.0.md`,
+/// section 2): a small card on the camera, "Quick Start", with Open and Dismiss.
 ///
 /// The card shows from the first time the camera is live until the person presses Open or
 /// Dismiss, or opens the guide another way (from Settings or About). Either is final: the card

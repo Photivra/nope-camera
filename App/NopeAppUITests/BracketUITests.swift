@@ -228,9 +228,13 @@ extension NopeAppUITests {
         // Read together in a fast poll: the three frames are saved in about a second and a half.
         let saving = element(app, containing: "Saving:")
         let single = bracketWord(app, "Single")
+        // On iPad the mode switch is set aside while the series runs (issue #224); on iPhone its
+        // other words are dimmed.
         XCTAssertTrue(
-            waitUntil(timeout: .seconds(10), poll: .milliseconds(50)) { saving.exists && !single.isEnabled },
-            "no Saving card with the other words dimmed")
+            waitUntil(timeout: .seconds(10), poll: .milliseconds(50)) {
+                saving.exists && (self.isPad ? !single.exists : !single.isEnabled)
+            },
+            "no Saving card with the other words dimmed or set aside")
         let saved = element(app, containing: "3 photos saved")
         XCTAssertTrue(saved.appears(timeout: 15))
         try audit(app)

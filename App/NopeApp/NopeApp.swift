@@ -66,7 +66,7 @@ struct NopeApp: App {
         session: assistantSession, settings: sharedSettings,
         deviceIsLocked: { !UIApplication.shared.isProtectedDataAvailable })
 
-    /// The invitation to the how-to-use guide (issue #117): one Boolean in the settings' store on
+    /// The invitation to the Quick Start guide (issue #117): one Boolean in the settings' store on
     /// the device, outside the settings themselves, so Factory Defaults doesn't bring the card back.
     private static let guideInvitation = GuideInvitation(settings: sharedSettings)
 
@@ -205,7 +205,7 @@ struct NopeApp: App {
         // The Assistant Access hints, cards and session list (issue #82). The simulated Lock Screen
         // camera has none, as the capture extension has none.
         .environment(\.assistantSession, Self.simulatesLockScreenCamera ? nil : Self.assistantSession)
-        // The how-to-use guide's invitation card (issue #117). The Lock Screen camera shows none.
+        // The Quick Start guide's invitation card (issue #117). The Lock Screen camera shows none.
         .environment(\.guideInvitation, Self.simulatesLockScreenCamera ? nil : Self.guideInvitation)
         // The notice in Settings while the Lock Screen camera hasn't received a change (issue
         // #134). The Lock Screen camera shows none: it can't know a newer copy exists.
@@ -320,6 +320,8 @@ struct NopeApp: App {
         .task { await SimulatedHardwareButton.run(model: model) }
         // UI tests only: `-NopeSimulatedWatchBurst <seconds>` sends the watch's Start Burst.
         .task { await SimulatedWatchBurst.run(model: model, inbox: Self.shortcuts, burstGuard: Self.watchSession.burstGuard) }
+        // UI tests only: `-NopeSimulatedDriveChange` sets Single from outside the camera screen.
+        .task { await SimulatedDriveChange.run(model: model) }
         .overlay(alignment: .center) { SimulatedShortcut.ResultView() }
         // UI tests only: `-NopeSimulatedSilenceLog` shows what each photo asked for (issue #128).
         .overlay(alignment: .top) { SimulatedShutterSound.LogView(model: model) }

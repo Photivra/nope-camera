@@ -434,7 +434,10 @@ struct NoticeCard: View {
 
     /// The card.
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xs) {
+        // The mark sits on the title's first line. While the words scroll inside their limit they
+        // are in a scroll view, which has no text baseline, so a baseline alignment would put the
+        // mark on the actions row instead: the mark is then aligned with the words' top edge.
+        HStack(alignment: maxHeight == nil ? .firstTextBaseline : .top, spacing: NopeSpace.xs) {
             NoticeMark(severity)
             VStack(alignment: .leading, spacing: NopeSpace.s) {
                 words

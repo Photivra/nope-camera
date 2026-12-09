@@ -15599,8 +15599,8 @@ public, declared in `Sources/NopeCore/GuideInvitation.swift`
 @MainActor final class GuideInvitation
 ```
 
-The invitation to the how-to-use guide (issue #117; `docs/design/finish-1.0.md`, section 2):
-a small card on the camera, "How to use nope.", with Open and Dismiss.
+The invitation to the Quick Start guide (issues #117, #237; `docs/design/finish-1.0.md`,
+section 2): a small card on the camera, "Quick Start", with Open and Dismiss.
 
 The card shows from the first time the camera is live until the person presses Open or
 Dismiss, or opens the guide another way (from Settings or About). Either is final: the card
@@ -16757,7 +16757,8 @@ public, declared in `Sources/NopeCore/ManualTopicID.swift`
 case guideLastPage
 ```
 
-The last page of How to Use nope., whose link opens Help's home page, not a topic.
+The last page of Quick Start, More in Help, whose Open Help button opens Help's home page,
+not a topic (issue #237).
 
 ## `HelpScreen/lockScreenNotice`
 
@@ -48909,6 +48910,10 @@ init(_ outcome: ShortcutOutcome)
 
 The watch's result for how a photo request through the ``ShortcutInbox`` ended.
 
+A bracket that saved some of its photos and then failed is
+``WatchResult/savedSome(saved:total:)`` with both numbers, never "not saved": those photos
+are in Photos (docs/design/release-1.1-final.md, section 29).
+
 The watch asks only for a photo, so the outcomes of other requests (a lens, the light, an
 interval series, a bracket, the focus range, a photo size, a preset) can't happen; they would be
 reported as not saved. Nor can ``ShortcutOutcome/timerStarted(seconds:)``: the watch's
@@ -49032,6 +49037,22 @@ case savedSeveral(allSigned: Bool)
 An exposure bracket was saved, because bracketing is on in the phone's manual controls.
 Say "Photos saved and signed", or that not all of them are signed.
 
+## `WatchResult/savedSome(saved:total:)`
+
+public, declared in `Sources/NopeCore/WatchMessages.swift`
+
+```swift
+case savedSome(saved: Int, total: Int)
+```
+
+A bracket, burst or focus bracket saved some of its photos and then failed
+(``ShortcutOutcome/savedSome(saved:total:)``):
+`saved` is how many were saved, `total` how many were planned. Say how many of how many
+were saved (string 515) and that the phone shows why the others weren't (string 516), with
+the warning mark; say nothing about signing, which the phone's outcome doesn't report for a
+part-saved series (docs/design/release-1.1-final.md, section 29). A watch app that doesn't
+know this result can't decode the update and shows ``notUnderstood``, which claims nothing.
+
 ## `WatchResultPresentation`
 
 public, declared in `Sources/NopeCore/WatchRemote.swift`
@@ -49067,6 +49088,17 @@ case lostLink
 ```
 
 The phone ended the burst because the watch lost its connection (string 168).
+
+## `WatchResultPresentation/Line/othersShownOnPhone`
+
+public, declared in `Sources/NopeCore/WatchRemote.swift`
+
+```swift
+case othersShownOnPhone
+```
+
+The phone shows why the photos of a part-saved bracket that aren't saved weren't
+(string 516; docs/design/release-1.1-final.md, section 29). It never says why.
 
 ## `WatchResultPresentation/Line/summary(_:)`
 

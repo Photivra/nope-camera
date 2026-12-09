@@ -221,7 +221,8 @@ extension NopeAppUITests {
     /// With Q open, exactly one element is named "Settings", Q's row, and it opens Settings, so
     /// Voice Control's "Tap Settings" needs no numbers (docs/plans/1.1.0-final.md, 3.31, item 3).
     /// Q's row keeps the word it shows. On iPad the column's gear button is not a second
-    /// "Settings" while Q is open beside it, and is named "Settings" again once Q closes; on
+    /// "Settings" while Q is open beside it: it is hidden from assistive technologies, not renamed
+    /// (no "App Settings"), and is named "Settings" again once Q closes; on
     /// iPhone the stacked layout has no gear, and Settings opens from Q.
     @MainActor
     func testQuickMenuOpenNamesOneControlSettings() throws {
@@ -235,6 +236,11 @@ extension NopeAppUITests {
         XCTAssertEqual(named.count, 1, "one element named Settings with Q open: \(named.debugDescription)")
         XCTAssertEqual(app.buttons["quick.settings"].label, "Settings", "Q's row keeps the word it shows")
         XCTAssertEqual(named.firstMatch.identifier, "quick.settings", "the one named Settings is Q's row")
+        // The gear is hidden while Q is open, not given another name.
+        XCTAssertFalse(app.buttons["App Settings"].exists, "the gear is renamed, not hidden")
+        XCTAssertEqual(
+            app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Settings'")).count, 1,
+            "a second button with Settings in its name while Q is open")
         quickMenuButton(app).tap()
         XCTAssertTrue(panel.waitForNonExistence(timeout: 5))
         XCTAssertEqual(namedButtons.count, isPad ? 1 : 0, "with Q closed the column's gear is Settings again on iPad")

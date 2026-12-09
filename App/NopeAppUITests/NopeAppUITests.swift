@@ -1113,7 +1113,7 @@ final class NopeAppUITests: XCTestCase {
         }
         // Until the row can be tapped or the list stops moving (``settingsListPosition(_:)``):
         // at the largest text size a fixed 30 drags stopped short of About and Licenses once
-        // How to Use nope. (#117) and Dim After (#119) made the list longer.
+        // the guide's row (#117, now Quick Start) and Dim After (#119) made the list longer.
         let list = settingsList(app)
         for towardEnd in [true, false] {
             var steps = 0
@@ -2452,9 +2452,15 @@ final class NopeAppUITests: XCTestCase {
             driveStripWord(app, "Timer").tap()
             XCTAssertTrue(selected("Timer").appears(timeout: 5))
             driveStripWord(app, "Timer").tap()
-            let ten = app.buttons["10 seconds"]
+            // The selected Timer opens the Self-Timer sheet (issue #225): choose, then Done.
+            let ten = app.buttons["10 seconds"].firstMatch
             XCTAssertTrue(ten.appears(timeout: 5))
             ten.tap()
+            let sheet = app.navigationBars["Self-Timer"]
+            if sheet.exists {
+                sheet.buttons["Done"].tap()
+                XCTAssertTrue(sheet.waitForNonExistence(timeout: 5), "the Self-Timer sheet didn't close")
+            }
         default:
             driveStripWord(app, option).tap()
             XCTAssertTrue(selected(option).appears(timeout: 5), option)

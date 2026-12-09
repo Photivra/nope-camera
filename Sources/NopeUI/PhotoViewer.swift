@@ -2003,6 +2003,9 @@ struct FallbackNoteAnchor: PreferenceKey {
     /// No reserved space.
     static let defaultValue: Anchor<CGRect>? = nil
 
+    /// Creates the key; SwiftUI reads it by type.
+    init() {}
+
     /// The first reserved space; only the page shown reserves one.
     ///
     /// - Parameters:
@@ -2020,6 +2023,9 @@ struct FallbackNoteAnchor: PreferenceKey {
 struct FallbackHeight: PreferenceKey {
     /// No fallback.
     static let defaultValue: CGFloat = 0
+
+    /// Creates the key; SwiftUI reads it by type.
+    init() {}
 
     /// The tallest of the fallbacks.
     ///
@@ -2773,6 +2779,9 @@ extension EnvironmentValues {
 final class ViewerFrameProbe {
     /// The last frame of each part shown, by name: `photo`, `note.photoEdge`, `note.fallback`.
     private(set) var frames: [String: CGRect] = [:]
+
+    /// Creates a probe with no frames recorded.
+    init() {}
 
     /// Records a part's frame.
     ///

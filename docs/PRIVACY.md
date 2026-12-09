@@ -327,7 +327,7 @@ Shortcuts app and other assistants that run App Intents may use the app's action
 - **Outside the app's control:** photos saved to Photos, what a person lets an assistant see on
   the screen, and opening the app are the system's.
 
-## The how-to-use guide (issue #117)
+## The Quick Start guide (issues #117, #237)
 
 Whether the guide's invitation card on the camera was answered (Open, Dismiss, or the guide
 opened from Settings or About) is one Boolean, `NopeGuide.invitationAnswered`, in the app's

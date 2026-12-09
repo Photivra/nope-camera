@@ -217,6 +217,9 @@ struct LockScreenCopyNoticeListed: PreferenceKey {
     /// No list.
     static let defaultValue = false
 
+    /// Creates the key; SwiftUI reads it by type.
+    init() {}
+
     /// Any list on the page.
     ///
     /// - Parameters:

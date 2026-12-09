@@ -231,8 +231,8 @@ extension NopeAppUITests {
         XCTAssertTrue(waitForValue(shutter, ""))
     }
 
-    /// The selected Timer opens a menu of 3 and 10 seconds; the delay chosen is kept when Timer
-    /// is chosen again.
+    /// The selected Timer opens the Self-Timer sheet with 3 and 10 seconds (issue #225; it was a
+    /// menu before 1.1.0); the delay chosen is kept when Timer is chosen again.
     @MainActor
     func testTimerDelayMenu() throws {
         let app = launch("noRAW")
@@ -242,10 +242,12 @@ extension NopeAppUITests {
         timer.tap()
         XCTAssertTrue(waitForValue(shutter, "Self-timer: 3 seconds"))
         timer.tap()
-        let ten = app.buttons["10 seconds"]
+        let ten = app.buttons["10 seconds"].firstMatch
         XCTAssertTrue(ten.appears(timeout: 5))
         ten.tap()
         XCTAssertTrue(waitForValue(shutter, "Self-timer: 10 seconds"))
+        app.navigationBars["Self-Timer"].buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Self-Timer"].waitForNonExistence(timeout: 5))
         app.buttons["Single"].tap()
         XCTAssertTrue(waitForValue(shutter, ""))
         timer.tap()
@@ -254,7 +256,13 @@ extension NopeAppUITests {
         shutter.tap()
         let cancel = app.buttons["Cancel Timer"]
         XCTAssertTrue(cancel.appears(timeout: 5))
-        XCTAssertFalse(app.buttons["Burst"].isEnabled)
+        if isPad {
+            // On iPad the mode switch is set aside while the countdown runs; the card takes its
+            // place (issue #224).
+            XCTAssertTrue(app.descendants(matching: .any)["driveStrip"].waitForNonExistence(timeout: 5), "the switch is set aside")
+        } else {
+            XCTAssertFalse(app.buttons["Burst"].isEnabled)
+        }
         cancel.tap()
         XCTAssertTrue(app.buttons["Burst"].appears(timeout: 5))
         // The audit runs in a second countdown that nothing after it depends on, which then

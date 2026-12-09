@@ -14,7 +14,7 @@ Contents: 1. Summary · 2. What the iPhone supports · 3. Behavior · 4. Interac
 | Hold the shutter in Burst | Same as a tap (the burst starts on release) | Takes photos while held; stops on release |
 | Start without holding | The tap | Start Burst: a button on the card, a VoiceOver action, a Voice Control and Switch Control name |
 | Hardware buttons | Hold for a burst; stops on release | The same. A short press takes one photo, as it does today |
-| Speed | As fast as the camera is ready | Fast (the same) or Slow (at most 2 a second), from the Burst word's menu |
+| Speed | As fast as the camera is ready | Fast (the same) or Slow (at most 2 a second), in the Burst sheet, opened from the Burst card or the selected Burst word (issue #225) |
 | While it runs | "Photos taken: 12", Stop Burst | The count, the measured rate, the photos waiting to be saved, and a sentence when saving is behind |
 | After it ends | A sentence only when it stopped by itself | "Saving: 9 of 12 photos saved", then a summary: photos saved, time, measured rate |
 | Idle | No card | A card: the speed, what the shutter does, Start Burst |
@@ -61,7 +61,7 @@ The measured figures go in `docs/TESTING.md`, "Burst rate", before any wording h
 | Fast (default) | The next photo is requested as soon as the camera is ready | "As fast as the camera is ready" |
 | Slow | The same, and at least 0.5 s between the starts of two photos | "Up to 2 photos a second" |
 
-- The speed is chosen from the menu of the selected Burst word, as Timer's delay is. It is held for the session and not stored: each launch starts at Fast, as each launch starts in Single.
+- The speed is chosen in the Burst sheet, opened from the Burst card or the selected Burst word, as Timer's delay is in the Self-Timer sheet (issue #225; replaces the Burst Speed menu). It is held for the session and not stored: each launch starts at Fast, as each launch starts in Single.
 - "Up to" is the only claim a paced speed makes. If the camera needs longer than half a second, Slow and Fast run the same, and the card shows the same measured rate.
 - Siri and Shortcuts bursts always run at Fast, so "as fast as the camera allows" in the action's description stays true.
 
@@ -114,7 +114,7 @@ After a burst that stopped by itself, the card's detail line adds the time and t
 | Pointer on iPad | Press and hold as a finger | As a finger |
 | Apple Watch remote | One photo for each tap, with or without its delay | The watch shows "The camera was busy. No photo taken." |
 | Siri and Shortcuts, Take Photo | Number of Photos 1: one photo. 2 to 50: exactly that many, at Fast | "Photivra Nope Camera is already taking a photo.", as today |
-| Drive strip | The selected word opens the speed menu | The other words are dimmed; the menu does not open |
+| Drive strip | The selected word opens the Burst sheet | The other words are dimmed; the sheet does not open |
 | Lens, Manual Controls, Q | As in any mode | Unchanged from today's burst |
 
 ### 4.2 Without holding: VoiceOver, Voice Control, Switch Control, keyboard
@@ -135,7 +135,7 @@ VoiceOver:
 - While a burst runs, the value is today's "Taking a burst. Press to stop."
 - Announcements: "Burst started." when a burst starts with Start Burst (existing sentence). None at the start of a held burst: the tap for each photo carries it (with the shutter sound, when Shutter Sound is on), and speech would lag behind the photos. At the end, the existing save sentence is spoken once for the burst ("12 photos saved and signed." or its unsigned forms). A burst that stopped by itself speaks its sentence first.
 - The card is one element while running, updated politely: "Photos taken: 12. 2.6 a second. Waiting to save: 3 of 8." The marks are hidden from VoiceOver; the words carry the count.
-- The drive strip's Burst word: label Burst, value the speed, selected trait, and no hint beyond the menu's own, as the selected Timer has none.
+- The drive strip's Burst word: label Burst, value the speed, selected trait, and the hint "Opens its settings." where the lens offers two speeds, as the selected Timer has.
 - Order: status, pills, picture, card (text, then its button), Manual Controls, lenses, Switch Camera, drive strip, Last Photo, shutter, Q. Start Burst is reached just before the lens row, and the shutter's action reaches it without moving.
 
 Switch Control and scanning: Start Burst and Stop Burst are ordinary buttons in the scan. Nothing needs a hold or a timed press. A burst started this way has no time limit other than the 50 photos.
@@ -281,7 +281,7 @@ Card layout (`burst-idle`, `burst-holding`, `burst-saving`, `burst-summary`): `M
 | `testBurstTapTakesOnePhoto` | `tap()`: one photo in the viewer's count, no summary |
 | `testBurstHoldTakesPhotosUntilRelease` | `press(forDuration:)`: the count rises, "Release to stop", no Stop Burst button; after release the saving row, then the summary |
 | `testBurstStartButtonRunsAndStops` | Start Burst, the stop square, Stop Burst; replaces `testBurstRunsUntilStoppedAndSavesEachFrame`'s tap flow |
-| `testBurstSpeedMenu` | The selected word opens the menu; Slow changes the card's title; the value on the strip |
+| `testBurstSpeedSheetFromTheSelectedWord` | The selected word opens the Burst sheet; Slow changes the card's title; the value on the strip (`ModeOptionsUITests.testBurstSpeedsAreChosenThroughTheCard` opens it from the card) |
 | `testBurstWaitingRowAndSlowed` (part E) | `slowSavingFastCamera`: the row, and the sentence when full |
 | `testBurstSummaryStaysUntilNextAction` | A lens change clears it |
 | `testBurstStopsAtLimitAndForStorage` | The two sentences with their detail lines |
@@ -318,11 +318,11 @@ New, in `Localizable.xcstrings` of `NopeUI`, each with a translator comment:
 | Slow burst: up to %lld a second | Idle card title | The number is the most photos a second, 2 |
 | Hold the shutter. A tap takes one photo. | Idle card detail | What the shutter does in Burst |
 | Start Burst | Card button; VoiceOver action on the shutter; Voice Control name | Starts a burst that runs without holding the shutter |
-| Burst Speed | Menu title | |
-| Fast | Menu row | |
-| As fast as the camera is ready | Menu row detail | Makes no claim about a rate |
-| Slow | Menu row | |
-| Up to %lld photos a second | Menu row detail | "Up to": it can be fewer |
+| Burst ("Burst sheet: title") | The Burst sheet's title, which replaced the Burst Speed menu (issue #225) | |
+| Fast | Burst sheet row | |
+| As fast as the camera is ready | Burst sheet row detail | Makes no claim about a rate |
+| Slow | Burst sheet row | |
+| Up to %lld photos a second | Burst sheet row detail | "Up to": it can be fewer |
 | %@ a second | Card detail | A measured rate with one decimal place, such as 2.6 |
 | Release to stop | Card detail while the shutter is held | |
 | Slower while photos save | Card detail when every waiting place is in use | Not a warning |

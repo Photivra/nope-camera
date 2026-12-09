@@ -57,6 +57,22 @@ extension NopeWatchUITests {
         try audit(app)
     }
 
+    /// A part-saved bracket at the largest text size (design 29, strings 515 and 516): the Last
+    /// photo row has three lines under its title, the age, "3 of 5 photos saved." and "Your
+    /// iPhone shows why the others weren't.", none cut short, and VoiceOver reads both sentences
+    /// as one result. The simulated phone answers 3 of 5.
+    @MainActor
+    func testAPartSavedBracketsRowAtTheLargestTextSize() throws {
+        let app = launchAtTheLargestTextSize("savedSome", status: "Camera ready")
+        XCTAssertTrue(waitUntilEnabled(shutter(in: app)))
+        shutter(in: app).tap()
+        expectLastPhoto("3 of 5 photos saved. Your iPhone shows why the others weren't.", in: app)
+        scroll(to: lastResult(in: app), in: app)
+        expectRow("WatchResult", lines: 3, opensSomething: true, in: app)
+        attachScreenshot(of: app, named: "watch-rows-saved-some-largest")
+        try audit(app)
+    }
+
     /// Ready, after a photo, at the largest text size: the Last photo row's age and result are
     /// each under the title's text, the result wrapped or not, and both rows share the main
     /// button's edges. VoiceOver reads the row as before.

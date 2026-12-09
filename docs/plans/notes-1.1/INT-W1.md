@@ -1,0 +1,147 @@
+# Integration of wave 1, final 1.1.0 build
+
+Branch `int-1.1.0`, from `47c05b0a` (wave 0 with SR and WR, reviewed). Plan
+`docs/plans/1.1.0-final.md` on `plan-1.1.0-final`, sections 5.1, 5.3 and 5.5, step 1. Group EA
+(#207) is still in review and is merged later, with its own integration; nothing here waits for
+it.
+
+## Merged
+
+Each group at the commit Fable signed off, with `git merge --no-ff --signoff`, in this order:
+
+| Group | Issues | Commit |
+| --- | --- | --- |
+| NA | #221, part 2 | `c9877717` |
+| BF | plan 3.31 | `232fa0f6` |
+| QS | #237 | `7e9244df` |
+| MC | #224, #225 | `64f94678` |
+| VW | #222, #217 | `712ca313` |
+| NS | #221, part 3 | `be408a8b` |
+
+NA and BF branched from `1973afab` (before SR and WR), the other four from `47c05b0a`. One
+conflict, no owner decision needed:
+
+- `llms.txt` (BF and the wave 0 integration): both lines kept. `manual/en-US/watch-status.md`
+  merged cleanly but came to 263 words with WR's Try Again and BF's part-saved result, over the
+  250-word limit of a topic; four sentences are shorter with the same facts (in the merge commit).
+
+NS's first hand-off is in its merge commit, as NS asked: `NopeForm` and `NopeList`
+(`NightModeRows.swift`) put `LockScreenCopyNoticeSection()` first, inside the group that takes the
+night mode row background, and mark the list with `LockScreenCopyNoticeList()`.
+
+## Strings
+
+Checked against the strings the build extracts (`.stringsdata` of NopeUI and NopeWatch): every key
+the code declares is in its catalog with the code's comment, and every catalog key is used, but
+two kept on purpose: "Dismiss" (the manual's `{ui:Dismiss}`, as NA asked) and "Bracketing"
+(unused before this wave too).
+
+- **Localizable** (NopeUI): QS's 500 to 505 and "Search keywords: Quick Start"; MC's mode card,
+  Timer card and sheet strings (440 to 449, "Photo after %@", "Press the shutter to start.",
+  "Timer Settings", the two sheets' titles and headers, the Self-Timer footer, the Burst sheet's
+  two-line choice `%@\n%@`); VW's "Viewer facts: Details" (430) and its hint (431); NA's "Photos
+  Couldn't Be Opened" (411). Removed: How to Use nope., the card's How to use nope., The quick
+  tour and their keywords (QS); Burst Speed (MC, once the manual no longer names it); the old
+  banner sentences and their "Reason:" clauses, "The photo wasn't taken. Try again." (NA); "Lock
+  Screen copy notice, VoiceOver: %@" (NS); "App Settings" (the gear is now hidden while Q is
+  open, below). The comments of the strings whose code comment changed in this wave follow the
+  code (the guide's pages, the burst speeds, the battery lines, "Photo Not Saved" and others).
+- **Honesty** (NopeUI): NA's 400 to 410, with 403 ("%lld of %lld Photos Not Saved") in English
+  plural variants on the second number, as the design asks; NS's 412 to 415 and the title "Lock
+  Screen Camera Not Updated". Removed: NA's old "Not saved: …" line and its reason, the old
+  "%lld of %lld photos were not saved: %@", "Assistant card: Close" and the caption "Siri or
+  Shortcuts"; NS's four old notice sentences. "Siri or Shortcuts. %@" takes NA's new comment.
+- **Watch** (`App/NopeWatch/Localizable.xcstrings`): BF's 515, 516 and the VoiceOver joining were
+  already in BF's branch.
+- A key whose text differs from its key (a `defaultValue`) needs its English value in the catalog,
+  or the app shows the key: "Mode card: Stop", "Mode card: Cancel", the four sheet keys, "Viewer
+  facts: Details" and QS's keywords have it. Found by the unit tests (`DriveCardsTests`,
+  `GuideTests`, `PhotoViewerTests`) on the first run. `%@\n%@` has no extraction state, as the
+  other keys made only of placeholders: with one, the build stops on "Unable to derive a symbol
+  name".
+
+`scripts/check-localization.sh` passes.
+
+## Hand-offs applied
+
+- **NA**: the camera's banner gets `maxHeight` over the picture at accessibility sizes (half the
+  picture's measured height; none in the scrolling layout, where it sits above the picture);
+  `photo-not-saved.md` and `camera-access.md` name the new banners; `NOTICES.md` is current.
+  The review of `NoticeActionRowLayout` (NF), the Honesty review of the plural title and "Try
+  again." after a stopped bracket, and About Close-Up Focus under the hint (an accessory slot on
+  `NoticeHint`, or a decision) are open for the reviewers below.
+- **NA's recheck after SR**: SR and NA both changed `AssistantAccessSettingsView.swift` (Ask First;
+  the hint and the card) and `FocusAids.swift` (the Fast Shutter picker; the hints). Both merged
+  cleanly and build; no test of either group names a string the other removed (the removed keys
+  were searched for in the UI and unit tests); the Assistant Access and focus aids UI tests are in
+  the run below.
+- **BF**: string 516 is the third line of the watch's Last photo row at the largest sizes
+  (`RemoteShutterView.swift`, from `WatchResultPresentation.lines`; the row itself is WR's,
+  unchanged), with `testAPartSavedBracketsRowAtTheLargestTextSize` (three lines, the audit) and its
+  audit row. To MC: the camera's gear is hidden from assistive technologies while Q is open
+  (`SettingsButton(isHiddenForQuickMenu:)`) instead of being named "App Settings";
+  `testQuickMenuOpenNamesOneControlSettings` asserts that no App Settings button exists and that
+  one button has "Settings" in its name. `CameraModelFocusBracketTests` still expected the
+  part-saved bracket to be "not saved" on the watch (BF's bug); it now expects `savedSome`.
+- **QS**: the old name in comments (`GuideCard`, `GuideInvitation`, `SettingsScreen`,
+  `AboutScreen`, `CameraReadyView`, `NopeApp`, two test files) and in `AboutBuildUITests` and
+  `NopeAppUITests`; `PRIVACY.md`, `SECURITY_AUDIT.md` and `TESTING.md` say Quick Start; the shard
+  renames and two new tests; the guide's audit rows "of 9", page 9's four rows, and the baseline's
+  "of 8" rows and the Quick Start row renamed with them (the same states, now with nine pages).
+  The `docs/design/screens/guide-*` figures still show seven pages and the old name: open for MN or
+  the design owner, with the store's release notes.
+- **MC**: iPad branches in `CameraShellUITests` (the countdown) and `FocusBracketUITests`, and in
+  `BracketUITests.testBracketSavedCardAndViewerChip`, which failed on iPad the same way; the
+  timer test and `chooseDrive("Timer: 10s")` close the Self-Timer sheet with Done (they chose from
+  the old menu); the manual's `screens: sheet.selfTimer` and `sheet.burst`, and `burst.md` and
+  `self-timer.md` describe the sheets; `BURST.md`; `NopeSize.modeCardBar` (4) in
+  `DesignTokens.swift` and `tokens.md`, used by `ModeCardMetrics.barHeight`; BUILD-SPEC 3.5's Astro
+  limits; the audit rows of MC's eight tests and the rename of `testBurstSpeedMenu` (the table, the
+  iOS 26 note and the on-demand example). `AppearanceMeasuredUITests`: Stop is found by its name
+  "Stop Interval" and measured filled in every theme, Standard included, at 7:1, and a new
+  `testTheFilledStopIsMeasuredInNightMode` at 4.5:1.
+- **MC's sheets close when the mode changes elsewhere** (a bug found while building): an
+  `onChange` of the selected mode word in `CameraReadyView` closes the Self-Timer sheet when the
+  mode is no longer Timer and the Burst sheet when it is no longer Burst, as Bracket Settings
+  closes. The UI test hook `-NopeSimulatedDriveChange` (`SimulatedDriveChange.swift`, Debug only)
+  sets Single each time the test posts its notification, as Siri, Shortcuts or a preset would;
+  `testOptionsSheetsCloseWhenTheModeChangesElsewhere` opens each sheet and checks it closes.
+- **VW**: the viewer's row in `TESTING.md`'s scenario table and the viewer's audit rows (row,
+  column, released preview and scrolling layouts; XL and XXXL sideways scroll above Close).
+- **NS**: hand-off 2, `testLockScreenNoticeLearnMore` checks Learn More in one row with Try Again,
+  after it (it checked the old order); 3, `NoticeCard` aligns its mark with the words' top edge
+  while they scroll (a scroll view has no baseline, so the mark went to the actions row); 5,
+  `TESTING.md` records the whole window height allowed in landscape at the largest size; 7, Save
+  Preset and Rename Preset leave the card out (`withoutLockScreenCopyCard()`): it would sit above
+  the focused name field measured against the Presets page, and shows again on Presets; 8,
+  `ShareText.failure` had no caller and is removed (`ShareNoticeText.failure` is the one). Hand-off
+  6 (the card on a page without a list in the dark Standard appearance is drawn on the page's
+  black, without an outline) is handed to TR, which owns `DesignTokens.swift` in wave 2 and can
+  give it the grouped row's token.
+- **Owed from INT-W0**: the stale Done comments in `BracketControls.swift` and
+  `IntervalControls.swift` went with MC's move of Done to the top bar, and the CHANGELOG line now
+  says every sheet; `CameraModel+Drive.swift`'s in-flight failure is tested with a different
+  error on the request in flight, so the test fails if the first failure is not kept
+  (`PacedBackend(errors:)`); `PhotoDetailsSummaryCatalogTests` checks that the summary's three
+  Honesty keys are entries of the catalog.
+- `SettingsChoiceRow`'s `.pushedByRow` (INT-W0, for MC) is still on a row inside the lazy forms of
+  Astro, Bracket and Focus Bracket; MC didn't take it. It is open for the integrated-branch review.
+- **Shared files**: the shard file (the renames, 18 new tests, estimates marked "e"), the audit
+  table and baseline (the baseline's "burst speed menu open" row is replaced by the Burst sheet's
+  rows: the menu no longer exists), CHANGELOG, `llms.txt`, `docs/api/` (four documented
+  initializers that DocC asked for), the built manual.
+
+## Tests
+
+See the integration commit for the results of the run on this Mac.
+
+## Still owed
+
+- **EA** (#207): merge and integrate when signed off.
+- **Reviewers**: NF, the `NoticeActionRowLayout` change; the Honesty review of NA's and NS's
+  strings and BF's 515 and 516; About Close-Up Focus under the hint (NF or the owner).
+- **TR** (wave 2): NS's hand-off 6, above.
+- **MN** (wave 2): the guide figures and the release notes for Quick Start, the mode cards' sheets
+  and the notices; `watch-status.md` and `photo-not-saved.md` are at the word limit.
+- **Integrated-branch review**: `.pushedByRow` in lazy forms (above).
+- **Device checks**: the groups' device checks, collected in the integration report.

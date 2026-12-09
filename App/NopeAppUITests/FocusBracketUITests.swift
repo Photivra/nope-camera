@@ -173,7 +173,13 @@ extension NopeAppUITests {
         XCTAssertTrue(element(app, containing: "Frame ").appears(timeout: 5))
         XCTAssertTrue(element(app, containing: "Focus 0.").exists)
         XCTAssertTrue(waitForValue(app.buttons["Take Photo"], containing: "Press to stop"))
-        XCTAssertFalse(bracketWord(app, "Single").isEnabled, "the other words are dimmed")
+        if isPad {
+            // On iPad the mode switch is set aside while a series runs; the card takes its place
+            // (issue #224).
+            XCTAssertTrue(app.descendants(matching: .any)["driveStrip"].waitForNonExistence(timeout: 5), "the switch is set aside")
+        } else {
+            XCTAssertFalse(bracketWord(app, "Single").isEnabled, "the other words are dimmed")
+        }
         try audit(app, checksContrast: false)
         stop.tap()
         XCTAssertTrue(element(app, containing: "Bracket stopped:").appears(timeout: 15))

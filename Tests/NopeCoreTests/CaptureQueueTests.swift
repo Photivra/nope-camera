@@ -10,15 +10,18 @@ actor PacedBackend: CaptureBackend {
     nonisolated let previewSource: (any CameraPreviewSource)? = nil
     private nonisolated let continuation: AsyncStream<CaptureEvent>.Continuation
 
-    /// The requests (1-based) that fail when they return.
+    /// The requests (1-based) that fail when they return, with `captureFailed`.
     private let failing: Set<Int>
+    /// The requests (1-based) that fail with an error of their own when they return.
+    private let errors: [Int: CaptureError]
     private var held: [CheckedContinuation<Void, Never>] = []
     private(set) var requests = 0
     private(set) var inFlight = 0
     private(set) var mostInFlight = 0
 
-    init(failing: Set<Int> = []) {
+    init(failing: Set<Int> = [], errors: [Int: CaptureError] = [:]) {
         self.failing = failing
+        self.errors = errors
         (events, continuation) = AsyncStream.makeStream(of: CaptureEvent.self)
     }
 
@@ -50,6 +53,7 @@ actor PacedBackend: CaptureBackend {
         continuation.yield(.exposureStarted)
         await withCheckedContinuation { held.append($0) }
         inFlight -= 1
+        if let error = errors[number] { throw error }
         if failing.contains(number) { throw .captureFailed }
         let allowlist = request.metadata.allowlist(for: .raw, signed: false)
         return CapturedPhoto(

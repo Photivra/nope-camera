@@ -361,8 +361,12 @@ extension NopeAppUITests {
         let link = helpControl(app, "learnMore", "screen.lockScreenNotice")
         XCTAssertTrue(link.waitForExistence(timeout: 5))
         XCTAssertTrue(link.isHittable, "in view with Try Again")
-        XCTAssertGreaterThan(link.frame.minY, lockScreenCopyMessage(app).frame.minY, "after the sentence")
-        XCTAssertLessThan(link.frame.minY, lockScreenCopyTryAgain(app).frame.minY, "before Try Again")
+        // The card's words, then Try Again and Learn More in one row under them
+        // (release-1.1-final.md, 3.3, form 5).
+        let tryAgain = lockScreenCopyTryAgain(app)
+        XCTAssertGreaterThan(link.frame.minY, lockScreenCopyMessage(app).frame.minY, "after the words")
+        XCTAssertEqual(link.frame.midY, tryAgain.frame.midY, accuracy: 1, "not in one row with Try Again")
+        XCTAssertGreaterThan(link.frame.minX, tryAgain.frame.maxX - 1, "not after Try Again")
         // The notice is inside Settings, so its topic is pushed, with Back (docs/design/manual-1.1.md,
         // 5.2).
         let title = "When the Lock Screen camera hasn't received a changed setting"

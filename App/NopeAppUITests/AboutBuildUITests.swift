@@ -93,12 +93,12 @@ extension NopeAppUITests {
         XCTAssertEqual(hash.label, Self.simulatedCommit)
         XCTAssertEqual(hash.elementType, .staticText, "\(hash.elementType.rawValue)")
         XCTAssertFalse(app.buttons[Self.simulatedCommit].exists)
-        // In order: Version, the row, the hash. About has no How to Use nope. row (issue #228).
+        // In order: Version, the row, the hash. About has no Quick Start row (issue #228).
         let version = settingsElement(app, Self.versionRow)
         XCTAssertLessThan(version.frame.minY, row.frame.minY)
         XCTAssertLessThan(row.frame.minY, hash.frame.minY)
         XCTAssertFalse(app.descendants(matching: .any)["settings.about.howToUse"].exists)
-        XCTAssertFalse(app.buttons["How to Use nope."].exists)
+        XCTAssertFalse(app.buttons["Quick Start"].exists)
         XCTAssertTrue(settingsElement(app, Self.fullCommit).exists)
         XCTAssertTrue(element(app, containing: Self.commitFooter).appears(timeout: 5))
         XCTAssertFalse(element(app, containing: Self.noCommitFooter).exists)
@@ -198,7 +198,7 @@ extension NopeAppUITests {
         XCTAssertTrue(hash.exists)
         // The hash wraps inside the window.
         XCTAssertLessThanOrEqual(hash.frame.maxX, app.windows.firstMatch.frame.maxX)
-        // The footer is below How to Use, out of view at this size until scrolled to.
+        // The footer is below the rows, out of view at this size until scrolled to.
         XCTAssertTrue(scrollSettings(app, to: element(app, containing: Self.commitFooter)).exists)
         // The audit's Dynamic Type and clipped-text checks cover the rows and the footer.
         try audit(app, afterScrolling: true, checksContrast: !isPad)

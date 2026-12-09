@@ -235,6 +235,10 @@ enum NopeSize {
     /// release-1.1.md, 25.2).
     static let edgeFade: CGFloat = 16
 
+    /// 4 points: the thickness of a running mode card's progress bar (``ModeCard``;
+    /// docs/design/release-1.1-final.md, section 7, "Progress").
+    static let modeCardBar: CGFloat = 4
+
     /// Every size token whose name is a row of docs/design/tokens.md, with its value, in the order
     /// of the table, for the tests and the gallery. The values named only in the table's notes
     /// (``shutterRing``, ``shutterDisc``, ``capsuleLarge``, ``lensItemMinWidth``) and those not in
@@ -247,7 +251,7 @@ enum NopeSize {
             ("statusRow", statusRow), ("lensRow", lensRow), ("driveRow", driveRow),
             ("shutterRowMin", shutterRowMin), ("column", column), ("scrollingPicture", scrollingPicture),
             ("panelMaxWidth", panelMaxWidth), ("focusSquare", focusSquare), ("startMark", startMark),
-            ("guideOutline", guideOutline), ("edgeFade", edgeFade),
+            ("guideOutline", guideOutline), ("edgeFade", edgeFade), ("modeCardBar", modeCardBar),
         ]
     }
 

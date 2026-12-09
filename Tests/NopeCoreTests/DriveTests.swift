@@ -736,9 +736,11 @@ struct DriveTests {
     /// requests), and the request in flight fails too: the burst reports the failure as any
     /// failed frame is reported, with the first error, and keeps the photo taken before them
     /// (issue #236). The request in flight is finished after the loop; its failure is recorded,
-    /// not passed over.
+    /// not passed over, and the first failure stays the one reported: the request in flight fails
+    /// with another error, which is not shown (`CameraModel+Drive.swift`, the run's in-flight
+    /// request).
     @Test func aFrameInFlightThatFailsAfterAFailedFrameIsReported() async {
-        let backend = PacedBackend(failing: [2, 3])
+        let backend = PacedBackend(failing: [2], errors: [3: .developmentFailed])
         let library = FakeLibrary()
         let clock = ManualClock()
         let model = CameraModel(

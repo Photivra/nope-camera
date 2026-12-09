@@ -373,8 +373,9 @@ struct RemoteShutterView: View {
 
     /// The last result as a row at the largest text sizes: its symbol in its tone, "Last photo"
     /// or "Last burst", then the age and the result, each on its own line under the title's text,
-    /// with the forward mark (design 9). VoiceOver reads it as one element: "Last photo, just
-    /// now, Saved and signed".
+    /// with the forward mark (design 9). A part-saved series adds its second line, "Your iPhone
+    /// shows why the others weren't." (string 516; design 29), under the result. VoiceOver reads
+    /// it as one element: "Last photo, just now, Saved and signed".
     private var lastResultRow: some View {
         LastResultView(remote: remote) { result, presentation, age in
             Button {
@@ -384,7 +385,8 @@ struct RemoteShutterView: View {
                 WatchRow(
                     symbol: style.symbol, symbolColor: StatusLineView.color(for: style.tone),
                     title: WatchText.lastResultRowTitle(isBurst: presentation.burst != nil),
-                    lines: [WatchText.ago(age, isSpelledOut: false), WatchText.words(for: result)],
+                    lines: [WatchText.ago(age, isSpelledOut: false), WatchText.words(for: result)]
+                        + presentation.lines.filter { $0 == .othersShownOnPhone }.map(WatchText.sheetLine),
                     opensSomething: true, proofName: "WatchResult")
             }
             .buttonStyle(WatchRowStyle())

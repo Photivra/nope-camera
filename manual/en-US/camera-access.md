@@ -26,7 +26,7 @@ If camera access is off, the camera shows **{ui:Camera Access Is Off}**: {ui:To 
 
 iOS asks for Photos access the first time you save a photo. The app asks only to add photos, never to read them, so it can't see the photos already in your library.
 
-If you didn't allow it, the camera says {ui:Not saved: nope. isn't allowed to add photos. You can allow it in the Settings app.} Tap **{ui:Open Settings}** and allow access to Photos.
+If you didn't allow it, the camera says {ui:Photo Not Saved}: {ui:Photivra Nope Camera isn't allowed to add photos. You can allow it in the Settings app.} Tap **{ui:Open Settings}** and allow access to Photos.
 
 ## Location {#location}
 

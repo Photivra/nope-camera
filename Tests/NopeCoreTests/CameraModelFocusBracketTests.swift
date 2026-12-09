@@ -1095,7 +1095,8 @@ struct CameraModelFocusBracketTests {
         let outcome = await model.perform(.takeBracket(request), inbox: inbox, settings: nil, presets: nil)
         #expect(outcome == .savedSome(saved: 2, total: 5))
         #expect(outcome.photosSaved == 2)
-        #expect(WatchResult(ShortcutOutcome.savedSome(saved: 2, total: 5)) == .notSaved)
+        // The watch says how many were saved, not "Not saved" (plan 3.31, item 1; design 29).
+        #expect(WatchResult(ShortcutOutcome.savedSome(saved: 2, total: 5)) == .savedSome(saved: 2, total: 5))
     }
 }
 

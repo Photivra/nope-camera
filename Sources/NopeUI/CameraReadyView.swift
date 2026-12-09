@@ -176,10 +176,10 @@ struct CameraReadyView: View {
     /// Whether the Appearance sheet is shown (issue #138).
     @State private var showsAppearance = false
 
-    /// Whether the how-to-use guide is shown, from its invitation card (issue #117).
+    /// Whether the Quick Start guide is shown, from its invitation card (issue #117).
     @State private var showsGuide = false
 
-    /// The invitation to the how-to-use guide, or `nil` where the camera shows none (the Lock
+    /// The invitation to the Quick Start guide, or `nil` where the camera shows none (the Lock
     /// Screen camera).
     @Environment(\.guideInvitation) private var guideInvitation
 
@@ -199,6 +199,10 @@ struct CameraReadyView: View {
     /// Whether the Burst sheet is shown (the Burst card, or the selected Burst word, where the
     /// lens offers more than one speed; issue #225).
     @State private var showsBurstOptions = false
+
+    /// The height of the picture the status and the failure banner are drawn over, in points (0
+    /// until measured), for the banner's limit at accessibility text sizes.
+    @State private var overlaidPictureHeight: CGFloat = 0
 
     /// The self-timer delay the Timer word chooses: the last one chosen in this session, 3
     /// seconds at first (BUILD-SPEC.md, 3.5; not stored, section 6, item 8).
@@ -422,6 +426,13 @@ struct CameraReadyView: View {
                 .presentationSizing(.page)
         }
         .onChange(of: model.isBracketOn) { _, isOn in if !isOn { showsBracketSettings = false } }
+        // The Self-Timer and Burst sheets close, as Bracket Settings does, when their mode stops
+        // being the camera's because it changed from elsewhere: the Apple Watch, a preset, Siri
+        // or Shortcuts. Choosing a delay in the Self-Timer sheet keeps Timer, so it stays open.
+        .onChange(of: DriveWord.selected(mode: model.drive.mode, isAstroOn: model.astro.isOn, isBracketOn: model.isBracketOn)) { _, word in
+            if word != .timer { showsTimerOptions = false }
+            if word != .burst { showsBurstOptions = false }
+        }
         // The Self-Timer and Burst sheets (issue #225; docs/design/release-1.1-final.md, section
         // 8): half height on iPhone, a form sheet on iPad, full height at accessibility sizes.
         .sheet(isPresented: $showsTimerOptions) {
@@ -457,7 +468,7 @@ struct CameraReadyView: View {
                 .presentationDetents([.large])
                 .presentationSizing(.page)
         }
-        // The how-to-use guide, from its invitation card (issue #117).
+        // The Quick Start guide, from its invitation card (issue #117).
         .guideSheet(isPresented: $showsGuide, lenses: lenses)
         .onChange(of: presentsOwnSheet) { _, isPresenting in presentsSheet(isPresenting) }
         // Keep Screen On is used only while no sheet is over the camera (SeriesScreen).
@@ -648,7 +659,8 @@ struct CameraReadyView: View {
         VStack(alignment: .leading, spacing: NopeSpace.s) {
             formatChip
             StatePillRow(pills: showsControls ? StatePills.current(context) : StatePills.cleanView(context))
-            warningsAndBanner
+            // Above the picture, not over it, so the banner takes the height it needs.
+            warningsAndBanner(maxHeight: nil)
             // The session's message goes above the short picture here, not over it: at these
             // text sizes it is taller than the picture and overlapped the banner and the lens
             // buttons.
@@ -728,7 +740,7 @@ struct CameraReadyView: View {
         VStack(spacing: CameraLayout.columnShutterGap(columnHeight: size.height)) {
             VStack(spacing: NopeSpace.xs) {
                 if showsControls {
-                    SettingsButton(isNamedApart: isQuickMenuOpen, action: openSettings)
+                    SettingsButton(isHiddenForQuickMenu: isQuickMenuOpen, action: openSettings)
                         .excludedFromCleanViewSwipe(in: swipeEdges)
                     ScrollView {
                         VStack(spacing: NopeSpace.xs) {
@@ -1084,6 +1096,7 @@ struct CameraReadyView: View {
     ///   on an iPhone, the status turns upright on the edge that is up, as one unit.
     private func pictureArea(isColumn: Bool) -> some View {
         picture
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { overlaidPictureHeight = $0 }
             .overlay(alignment: overlayTopAlignment) {
                 VStack(alignment: .leading, spacing: NopeSpace.xs) {
                     if isColumn {
@@ -1091,7 +1104,7 @@ struct CameraReadyView: View {
                     } else if rotation.isSideways {
                         sidewaysStatus
                     }
-                    warningsAndBanner
+                    warningsAndBanner(maxHeight: bannerMaxHeightOnPicture)
                 }
                 .uprightUnit(sidewaysWidth: rotation.isSideways ? sidewaysBannerWidth : nil)
                 .padding(NopeSpace.xs)
@@ -1162,7 +1175,7 @@ struct CameraReadyView: View {
         .padding(rotation.isSideways || isColumn ? 0 : NopeSpace.xs)
     }
 
-    /// The invitation to the how-to-use guide (issue #117), while `GuideInvitation.showsCard(_:)`
+    /// The invitation to the Quick Start guide (issue #117), while `GuideInvitation.showsCard(_:)`
     /// says so. It never covers a control: it is one more card of the picture's lower edge.
     @ViewBuilder private var guideCard: some View {
         if let guideInvitation,
@@ -1237,8 +1250,19 @@ struct CameraReadyView: View {
     /// The layout direction, to place overlays on physical edges.
     @Environment(\.layoutDirection) private var layoutDirection
 
+    /// The most height the failure banner may take over the picture: half the picture's height at
+    /// accessibility text sizes, where its actions go one per line and its words scroll inside
+    /// it (release-1.1-final.md, 3.5); no limit at the other sizes, or before the picture is
+    /// measured.
+    private var bannerMaxHeightOnPicture: CGFloat? {
+        guard dynamicTypeSize.isAccessibilitySize, overlaidPictureHeight > 0 else { return nil }
+        return overlaidPictureHeight / 2
+    }
+
     /// Warning chips and the failure banner.
-    @ViewBuilder private var warningsAndBanner: some View {
+    ///
+    /// - Parameter maxHeight: The most height the banner may take, or `nil` for no limit.
+    @ViewBuilder private func warningsAndBanner(maxHeight: CGFloat?) -> some View {
         let warnings = CameraWarnings.current(context, lastSignature: sessionPhotos?.first(where: { $0.signature != .signed })?.signature)
         if !warnings.isEmpty {
             HStack(spacing: NopeSpace.xs) {
@@ -1249,7 +1273,8 @@ struct CameraReadyView: View {
             FailureBanner(
                 error: bannerError, canCapture: model.canCapture,
                 tryAgain: { Task { await model.send(.capture) } },
-                dismiss: { self.bannerError = nil }, failedBracket: model.failedBracket, saveFailures: model.saveFailures)
+                dismiss: { self.bannerError = nil }, failedBracket: model.failedBracket, saveFailures: model.saveFailures,
+                maxHeight: maxHeight)
         }
         CameraPhotosNotOpenedBanner()  // Photos couldn't be opened (issue #148).
     }
@@ -1740,12 +1765,14 @@ struct StackedMiddle<Picture: View, Dial: View, Bands: View>: View {
 /// shows it at accessibility text sizes.
 ///
 /// While Q's panel is open beside it (the column layout on iPad), Q's Settings row is also named
-/// "Settings", and Voice Control would number the two. The button then has the name "App
-/// Settings": it shows no text, so no visible word changes, and the row keeps the word it shows.
-/// ("Open Settings" is the name of the buttons that open the system Settings app.)
+/// "Settings", and Voice Control would number the two. The button is then hidden from assistive
+/// technologies, so VoiceOver, Voice Control, Switch Control and Full Keyboard Access reach
+/// Settings through Q's row alone: one control named Settings, and nothing renamed. It stays
+/// on screen and still opens Settings with a tap.
 struct SettingsButton: View {
-    /// Whether the button is named "App Settings", apart from Q's Settings row.
-    let isNamedApart: Bool
+    /// Whether Q's Settings row is shown beside it, so the button is hidden from assistive
+    /// technologies.
+    let isHiddenForQuickMenu: Bool
 
     /// Opens Settings.
     let action: () -> Void
@@ -1753,11 +1780,11 @@ struct SettingsButton: View {
     /// Creates the button.
     ///
     /// - Parameters:
-    ///   - isNamedApart: Whether Q's Settings row is shown beside it, so the button is named
-    ///     "App Settings".
+    ///   - isHiddenForQuickMenu: Whether Q's Settings row is shown beside it, so the button is
+    ///     hidden from assistive technologies.
     ///   - action: Opens Settings.
-    init(isNamedApart: Bool = false, action: @escaping () -> Void) {
-        self.isNamedApart = isNamedApart
+    init(isHiddenForQuickMenu: Bool = false, action: @escaping () -> Void) {
+        self.isHiddenForQuickMenu = isHiddenForQuickMenu
         self.action = action
     }
 
@@ -1773,10 +1800,8 @@ struct SettingsButton: View {
             .font(.title3)
         }
         .buttonStyle(NopeIconButtonStyle())
-        .accessibilityLabel(
-            isNamedApart
-                ? Text("App Settings", bundle: .module, comment: "VoiceOver and Voice Control name of the camera's gear button while the quick menu's Settings row is shown beside it, so the two have different names. The button opens the app's own settings screen, not the system Settings app.")
-                : Text("Settings", bundle: .module, comment: "Title of the settings screen, and the camera button that opens it."))
+        .accessibilityLabel(Text("Settings", bundle: .module, comment: "Title of the settings screen, and the camera button that opens it."))
+        .accessibilityHidden(isHiddenForQuickMenu)
     }
 }
 

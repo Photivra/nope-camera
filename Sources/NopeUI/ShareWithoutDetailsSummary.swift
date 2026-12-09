@@ -146,19 +146,6 @@ enum ShareText {
         Text("Making the copy…", tableName: "Honesty", bundle: .module, comment: "Shown with a progress ring while the copy without optional details is made (issue #132, string 239).")
     }
 
-    /// Why nothing was shared (string 239 or 34).
-    ///
-    /// - Parameter failure: Why.
-    /// - Returns: The sentence.
-    static func failure(_ failure: ShareWithoutDetails.Failure) -> Text {
-        switch failure {
-        case .couldNotMake:
-            Text("Not shared: the copy couldn't be made.", tableName: "Honesty", bundle: .module, comment: "Shown when the copy to share couldn't be made or written, for example with no free space (issue #132, string 239). Nothing was shared.")
-        case .readBackFailed:
-            Text("Not shared: Photivra Nope Camera couldn't confirm that the copy holds only the details listed.", tableName: "Honesty", bundle: .module, comment: "Shown when the copy without optional details failed the app's read-back check, so nothing was shared (issue #132, string 34). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English.")
-        }
-    }
-
     /// "Close", the only action after a failure (string 239).
     static var close: Text {
         Text("Close", tableName: "Honesty", bundle: .module, comment: "The only button after a share failed: closes the screen (issue #132, string 239).")

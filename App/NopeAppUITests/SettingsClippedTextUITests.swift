@@ -2,7 +2,7 @@ import UIKit
 import XCTest
 
 /// Clipped text on every Settings page (issue #220, section 5): the Settings list, each page it
-/// opens and the how-to-use guide, audited on iPhone and iPad at the default and the largest text
+/// opens and the Quick Start guide, audited on iPhone and iPad at the default and the largest text
 /// size, and on iPhone also sideways. The plan (3.4) asks for the iPhone sweep at 375 points wide,
 /// which the issue's audit did not cover. The CI shards and the full local run use the iPhone 18
 /// Pro, which is wider, so running these tests on a 375-point iPhone (the iPhone 13 mini Simulator)

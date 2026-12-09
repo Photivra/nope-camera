@@ -188,7 +188,7 @@ enum SimulatedCameraLaunch {
     /// signing messages pass it.
     static let signingArgument = "-NopeSimulatedSigning"
 
-    /// The launch argument that leaves the how-to-use guide's invitation card unanswered in the
+    /// The launch argument that leaves the Quick Start guide's invitation card unanswered in the
     /// emptied settings store, so the camera shows it: `-NopeSimulatedGuideCard`. Without it the
     /// invitation starts answered, so the card doesn't change the camera of the other UI tests
     /// (issue #117).

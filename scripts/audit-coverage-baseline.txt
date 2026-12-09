@@ -160,7 +160,6 @@ Camera | blank picture, restart the device explained | largest | left to right |
 Camera | bracket saved card (3 photos saved) | default | left to right | dark | both | all
 Camera | bracket start delay counting down | default | left to right | dark | both | all
 Camera | burst ended card | largest | left to right | dark | both | all
-Camera | burst speed menu open | default | left to right | dark | both | all
 Camera | burst summary after a held burst (signed) | default | left to right | dark | both | all
 Camera | burst summary after a held burst (signed) | default | left to right | dark | iPad | all
 Camera | camera paused message | default | left to right | Night Mode | both | all but Dynamic Type (default size)
@@ -424,26 +423,26 @@ Formats (format sheet) | telephoto without RAW, scrolled to its file and the foo
 Formats (format sheet) | telephoto without RAW, scrolled to its file and the footer | largest | left to right | dark | iPhone | all but contrast, text clipped (after a scroll)
 Formats | opened from the format chip | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
 Formats | opened from the format chip | default | left to right | dark | iPhone | all but Dynamic Type (default size)
-Guide | page 1 of 8, Take a photo | default | left to right | dark | both | all
-Guide | page 1 of 8, Take a photo | default | left to right | light | both | all
-Guide | page 1 of 8, Take a photo | largest | left to right | dark | both | all but contrast (after a scroll)
-Guide | page 2 of 8, Photos as the camera took them | default | left to right | Night Mode | both | all
-Guide | page 2 of 8, Photos as the camera took them | default | left to right | dark | both | all
-Guide | page 2 of 8, Photos as the camera took them | default | right to left | dark | both | all
-Guide | page 2 of 8, Photos as the camera took them | largest | left to right | dark | both | all but contrast (after a scroll)
-Guide | page 3 of 8, Private by design | default | left to right | dark | both | all
-Guide | page 3 of 8, Private by design | largest | left to right | dark | both | all but contrast (after a scroll)
-Guide | page 4 of 8, Lenses | default | left to right | dark | both | all
-Guide | page 4 of 8, Lenses | largest | left to right | dark | both | all but contrast (after a scroll)
-Guide | page 5 of 8, Hide the Controls | default | left to right | Night Mode | both | all
-Guide | page 5 of 8, Hide the Controls | default | left to right | dark | both | all
-Guide | page 5 of 8, Hide the Controls | largest | left to right | dark | both | all but contrast (after a scroll)
-Guide | page 6 of 8, Auto and manual | default | left to right | dark | both | all
-Guide | page 6 of 8, Auto and manual | largest | left to right | dark | both | all but contrast (after a scroll)
-Guide | page 7 of 8, One photo or a series | default | left to right | dark | both | all
-Guide | page 7 of 8, One photo or a series | largest | left to right | dark | both | all but contrast (after a scroll)
-Guide | page 8 of 8, Q and Settings | default | left to right | dark | both | all
-Guide | page 8 of 8, Q and Settings | largest | left to right | dark | both | all but contrast (after a scroll)
+Guide | page 1 of 9, Take a photo | default | left to right | dark | both | all
+Guide | page 1 of 9, Take a photo | default | left to right | light | both | all
+Guide | page 1 of 9, Take a photo | largest | left to right | dark | both | all but contrast (after a scroll)
+Guide | page 2 of 9, Photos as the camera took them | default | left to right | Night Mode | both | all
+Guide | page 2 of 9, Photos as the camera took them | default | left to right | dark | both | all
+Guide | page 2 of 9, Photos as the camera took them | default | right to left | dark | both | all
+Guide | page 2 of 9, Photos as the camera took them | largest | left to right | dark | both | all but contrast (after a scroll)
+Guide | page 3 of 9, Private by design | default | left to right | dark | both | all
+Guide | page 3 of 9, Private by design | largest | left to right | dark | both | all but contrast (after a scroll)
+Guide | page 4 of 9, Lenses | default | left to right | dark | both | all
+Guide | page 4 of 9, Lenses | largest | left to right | dark | both | all but contrast (after a scroll)
+Guide | page 5 of 9, Hide the Controls | default | left to right | Night Mode | both | all
+Guide | page 5 of 9, Hide the Controls | default | left to right | dark | both | all
+Guide | page 5 of 9, Hide the Controls | largest | left to right | dark | both | all but contrast (after a scroll)
+Guide | page 6 of 9, Auto and manual | default | left to right | dark | both | all
+Guide | page 6 of 9, Auto and manual | largest | left to right | dark | both | all but contrast (after a scroll)
+Guide | page 7 of 9, One photo or a series | default | left to right | dark | both | all
+Guide | page 7 of 9, One photo or a series | largest | left to right | dark | both | all but contrast (after a scroll)
+Guide | page 8 of 9, Q and Settings | default | left to right | dark | both | all
+Guide | page 8 of 9, Q and Settings | largest | left to right | dark | both | all but contrast (after a scroll)
 Help | Help file can't be read | default | left to right | light | both | all but Dynamic Type (default size)
 Help | default | default | left to right | dark | both | all but Dynamic Type (default size)
 Help | default | default | left to right | light | both | all but Dynamic Type (default size)
@@ -684,7 +683,7 @@ Settings | Dim After row in view, Never with its note | default | right to left 
 Settings | Dim After row in view, Never with its note | largest | left to right | light | both | all but contrast (after a scroll)
 Settings | Fast Shutter set to Freeze Fast Motion, manual controls off | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)
 Settings | Fast Shutter set to Freeze Fast Motion, manual controls on | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)
-Settings | How to Use nope. row in view (from Camera Access Is Off) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings | Quick Start row in view (from Camera Access Is Off) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
 Settings | Keep Screen On row in view, off | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll)
 Settings | Keep Screen On row in view, off | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll)
 Settings | Keep Screen On row in view, off | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)

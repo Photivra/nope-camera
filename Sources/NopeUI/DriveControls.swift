@@ -1283,13 +1283,11 @@ struct NextPhotoDetail: View {
     }
 }
 
-/// The measures of a mode card's anatomy that have no design token yet
-/// (docs/design/release-1.1-final.md, section 7).
+/// The measures of a mode card's anatomy (docs/design/release-1.1-final.md, section 7).
 enum ModeCardMetrics {
-    /// The progress bar's thickness, in points: 4 (design 7, "Progress"). The design names it
-    /// `NopeSize.modeCardBar`; it moves to the tokens with the next change to
-    /// `DesignTokens.swift`.
-    static let barHeight: CGFloat = 4
+    /// The progress bar's thickness, in points: ``NopeSize/modeCardBar``, 4 (design 7,
+    /// "Progress").
+    static let barHeight: CGFloat = NopeSize.modeCardBar
 
     /// The least width of Stop and Cancel, in points: two 44-point targets, 88 (design 7,
     /// "Stop"), so the one button is the same size in every mode.

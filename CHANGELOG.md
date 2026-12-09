@@ -6,12 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-The final build of 1.1.0 (docs/plans/1.1.0-final.md), wave 0.
+The final build of 1.1.0 (docs/plans/1.1.0-final.md), waves 0 and 1 (wave 1 without group EA).
 
 ### Added
 - Light Meter: in Spot, tap the picture to choose what to measure. A line under the picture says so, VoiceOver names the picture Metering Spot with the spot's place as its value, and a held reading takes no taps (#243).
-- Notices and error messages share one set of parts and six forms chosen by need, with three severities each drawn with its own symbol: information, warning and failure. VoiceOver starts a warning with "Warning" and a failure with "Not done". `docs/design/NOTICES.md` lists every notice; the camera's and Settings' notices move to the forms in the next groups (#221).
+- Notices and error messages share one set of parts and six forms chosen by need, with three severities each drawn with its own symbol: information, warning and failure. VoiceOver starts a warning with "Warning" and a failure with "Not done". `docs/design/NOTICES.md` lists every notice (#221).
 - `scripts/preview-site.sh` builds the site and serves it on 127.0.0.1 only, to look at before publishing; `--release` builds as a publishing run does (#249).
+- Quick Start, the guide's new name, has a ninth page, More in Help, whose Open Help closes the guide and opens Help's home. Searching Settings for "how to use" still finds it (#237).
+- The Timer card, "Photo after 3 seconds", opens the Self-Timer sheet, and the Burst card the Burst sheet, where the delay and the speed are chosen; a second tap on the selected word opens the same sheets. They replace the two pop-up menus of the mode switch, and close when the mode changes from elsewhere, as Bracket Settings does (#225).
+- iPad: Photivra Nope Camera Help in the Help menu of the menu bar opens Help's home page (Command-? opens the menu).
 
 ### Changed
 - Manual Tools, formerly Pro Tools, opens with one tap on the last button of the manual readout row, which no longer opens a menu. All Auto is Set All Controls to Auto, at the top of Manual Tools, with a footer that says everything it does. Voice Control still answers to "Pro Tools" and "More" (#229, #230, #238).
@@ -22,7 +25,12 @@ The final build of 1.1.0 (docs/plans/1.1.0-final.md), wave 0.
 - The text under Shutter Sound now says that Silent Mode mutes the sound (#232).
 - Where iOS always plays the shutter sound, Settings has no Shutter Sound row and search doesn't list one, and the Honesty entry says why. This replaces the Always On row (#233).
 - Clean view: Show Controls is a filled button (a white disc with a black eye; a red disc with a black eye in Night Mode) instead of the quiet ring, so it reads as a button at a glance (#231).
-- Done sits in the top bar beside the "?" on every sheet but Bracket Settings and Interval Shooting (still at the foot of the form), including pages opened inside a sheet; bar buttons are at least 44 points (#242, #234).
+- Done sits in the top bar beside the "?" on every sheet, including pages opened inside a sheet; bar buttons are at least 44 points (#242, #234).
+- The camera's notices use the shared forms: a failed photo is a banner with a title ("No Photo Taken", "Photo Not Saved", "2 of 3 Photos Not Saved") and a sentence that says why, with Dismiss at its corner; the warning chips, the hints and the Siri or Shortcuts line use the warning mark, the hint form and the shared Dismiss (#221).
+- Settings: the Lock Screen copy notice is a card titled "Lock Screen Camera Not Updated", the first group of the list, which scrolls with it, with Try Again and Learn More in one row; the share failure, the preset notices, the Light Meter's out-of-range line, the location notes and "Mail didn't open." are note lines with their severity's mark (#221).
+- Running mode cards share one layout: the progress bar under the text and one Stop button, the same size in every mode and filled in every theme, which VoiceOver and Voice Control still name by mode (Stop Interval, Stop Burst, Stop Frames, Stop Bracket). On iPad the card takes the mode switch's place while a series runs (#224).
+- The Last Photo viewer has one layout system on iPhone and iPad: the facts block, Share… and Open in Photos under or beside the photo, with Close where Last Photo was; where the text is too large for the column, the facts and actions scroll above Close, which stays (#222, #217).
+- With the Quick Menu open on iPad, the camera's Settings button is hidden from VoiceOver, Voice Control and the other assistive technologies, so "Settings" names only the Quick Menu's row; it was named "App Settings" before.
 - A lens that can't save RAW shows "No RAW" under its magnification in a rounded button with space between the lines; with the iPhone sideways it wraps to "No" over "RAW" and the lens buttons stay 44 points thick (#219).
 - App icon: the "n" and the period moved down so the "n" is centered in the frame, and the launch screen's mark and the app's first frames moved with them (#218). `docs/design/icon.html` is the one source of the icon's shapes; `scripts/build-icon.sh` writes the layers of both `AppIcon.icon` folders and the site's `icon.svg`, `apple-touch-icon.png` and `favicon.ico` from it, and `scripts/test-build-icon.sh`, now in the repository checks, fails when a committed file is not what it builds. `IconGeometryTests` checks that the "n" and the frame share a vertical center.
 - Siri and Shortcuts answers, Shortcuts action descriptions and the control's description name the app Photivra Nope Camera; Live Activity lines say "the app" (#227).
@@ -43,6 +51,9 @@ The final build of 1.1.0 (docs/plans/1.1.0-final.md), wave 0.
 - The Apple Watch app stops asking the iPhone for its status after about 30 seconds without an answer; it asks again when the phone becomes reachable or the app becomes active (decision 144). The watch then shows Try Again, with "Can't reach your iPhone." under it, brought clear of the bottom bar as it appears; a tap asks again (#226).
 - A share in the Last Photo viewer ends when the app goes to the background at any step, not only while the system share sheet is up, so its files are released (#236).
 - An interval series started while earlier photos still wait to be saved waits for them, instead of ending at once with no photo (#236).
+- Apple Watch: a bracket that saved some of its photos and then failed said "Not saved"; it now says "3 of 5 photos saved." with "Your iPhone shows why the others weren't." under it, also in the Last photo row at the largest text sizes.
+- At the largest text size the close-up hint's Switch to Ultra Wide wraps inside the window instead of widening the camera's column (#221).
+- Over the picture at accessibility text sizes the failure banner takes at most half the picture's height, and its words scroll inside it (#221).
 - Photo Details: the summary of a RAW photo with two or more copies now uses its Honesty catalog entry, so the line no longer ends with a stray period; the code's key had that period, so the entry and its translator comment were never used.
 
 ## [1.1.0] - 2026-12-07

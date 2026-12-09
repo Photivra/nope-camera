@@ -22,7 +22,7 @@ extension EnvironmentValues {
 ///   (issue #178), Night Mode, Keep
 ///   Night Mode After Astro (where the device offers Astro), Red Viewfinder, Keep Screen On and
 ///   Dim After (not in the Lock Screen camera), Live Activity;
-/// - More: How to Use nope. (issue #117), Help (`docs/design/manual-1.1.md`), Accessibility,
+/// - More: Quick Start (issues #117, #237), Help (`docs/design/manual-1.1.md`), Accessibility,
 ///   Honesty, About and Licenses.
 ///
 /// A row is shown or not by the device only; no row appears or disappears when a setting
@@ -94,7 +94,7 @@ public struct SettingsScreen: View {
             height: min(window.height, max(regular.height, window.height - margin)))
     }
 
-    /// Whether the how-to-use guide, opened from its row in More, is shown.
+    /// Whether the Quick Start guide, opened from its row in More, is shown.
     @State private var showsGuide = false
 
     /// Closes the sheet.
@@ -520,7 +520,7 @@ public struct SettingsScreen: View {
         }
     }
 
-    /// How to Use nope. (issue #117), Help (`docs/design/manual-1.1.md`, 6.1; not in the Lock
+    /// Quick Start (issues #117, #237), Help (`docs/design/manual-1.1.md`, 6.1; not in the Lock
     /// Screen camera), Accessibility, Honesty and About.
     private var moreSection: some View {
         Section {

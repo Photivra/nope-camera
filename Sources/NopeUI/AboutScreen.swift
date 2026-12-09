@@ -142,7 +142,7 @@ struct AboutScreen: View {
     /// Whether the notices and trademarks are shown.
     @State private var showsNotices = false
 
-    /// Creates the About screen. It has no How to Use nope. row (issue #228): the guide opens
+    /// Creates the About screen. It has no Quick Start row (issue #228): the guide opens
     /// from Settings › More and from Help.
     init() {}
 

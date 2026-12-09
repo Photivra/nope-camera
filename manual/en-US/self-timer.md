@@ -6,6 +6,7 @@ kind: task
 keywords: timer, self timer, countdown, delay, group photo, tripod, 3 seconds, 10 seconds
 index: Self-timer = camera.selfTimer; Timer, drive mode = drive.timer; Countdown, self-timer (see); Cancel Timer; Drive modes; Single, drive mode > #notes = drive.single
 controls: camera.selfTimer, drive.timer, drive.single
+screens: sheet.selfTimer
 since: 1.0.0
 related: burst, bracketing, watch-remote
 tests: DriveTests, DriveCardsUITests/testTimerCardCountsDown, DriveCardsTests
@@ -17,8 +18,9 @@ photo.
 ## Take a photo with the timer {#take}
 
 1. In the row of modes above the shutter, tap **{ui:Drive strip: Timer}**.
-2. To change the delay, tap **{ui:Drive strip: Timer}** again and choose one. The first time,
-   it is {fact:selfTimer.firstDelay}.
+2. To change the delay, tap the card, or **{ui:Drive strip: Timer}** again, to open
+   **{ui:Self-Timer sheet: title}**. Choose one, then tap **{ui:Done}**. The first time, it is
+   {fact:selfTimer.firstDelay}.
 3. Frame the photo and press the shutter. A large number counts down in the middle of the
    picture, and a card shows the time left.
 4. At zero, the camera takes the photo.

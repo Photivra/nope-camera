@@ -131,9 +131,12 @@ extension NopeAppUITests {
     /// The Stop fill.
     static let stopFill = (red: 0xFF, green: 0x71, blue: 0x69)
 
-    /// A warning chip and Stop in every theme: with Standard as 1.0.0 draws them (no fill in the
-    /// mark's color); in every other theme a filled mark whose black words measure at least 7:1
-    /// on the fill. Each keeps its words.
+    /// A warning chip and Stop in every theme. The chip: with Standard as 1.0.0 draws it (no
+    /// fill in the mark's color); in every other theme a filled mark whose black words measure at
+    /// least 7:1 on the fill. Stop, the running card's one button (issue #224; design 7): the
+    /// stop fill with the dark mark ink in every theme, Standard included, its word measured at
+    /// least 7:1 on the fill (calculated at about 8:1). Night Mode is measured in
+    /// ``testTheFilledStopIsMeasuredInNightMode()``.
     @MainActor
     func testWarningsAndStopAreFilledMarksOutsideStandard() throws {
         for theme in ["standard"] + Self.themesOtherThanStandard {
@@ -156,7 +159,8 @@ extension NopeAppUITests {
             driveStripWord(app, "Interval").tap()
             XCTAssertTrue(app.buttons["Interval Settings"].appears(timeout: 5), theme)
             app.buttons["Take Photo"].tap()
-            let stop = app.buttons["Stop"]
+            // VoiceOver's name is the mode's own; the word on it is "Stop" (string 440).
+            let stop = app.buttons["Stop Interval"]
             XCTAssertTrue(stop.appears(timeout: 20), theme)
             let brighten = app.buttons["Brighten Screen"]
             if brighten.appears(timeout: 10) {
@@ -164,20 +168,36 @@ extension NopeAppUITests {
                 XCTAssertTrue(brighten.waitForNonExistence(timeout: 5))
             }
             settle()
-            XCTAssertEqual(stop.label, "Stop")
             let capsule = stop.frame.insetBy(dx: 10, dy: (stop.frame.height - 20) / 2)
             let red = share(app, of: Self.stopFill, in: capsule)
             NSLog("Stop in %@: %.2f red", theme, red)
-            if isStandard {
-                XCTAssertLessThan(red, 0.25, "Standard draws Stop as 1.0.0: a red label, no red fill")
-            } else {
-                XCTAssertGreaterThan(red, 0.5, "Stop is filled in \(theme)")
-                assertThemeContrast(app, stop, atLeast: 7, "\(theme): Stop")
-            }
+            XCTAssertGreaterThan(red, 0.5, "Stop is filled in \(theme)")
+            assertThemeContrast(app, stop, atLeast: 7, "\(theme): Stop")
             attachQuickScreenshot("Warning and Stop, \(theme)")
             stop.tap()
             app.terminate()
         }
+    }
+
+    /// The running card's Stop in Night Mode (issue #224; design 7): the filled red control with
+    /// the stop square and the black word, which measures at least 4.5:1 on the red; the shape,
+    /// not the color, marks it.
+    @MainActor
+    func testTheFilledStopIsMeasuredInNightMode() throws {
+        let app = launch("noRAW", extraArguments: Self.nightModeOn)
+        driveStripWord(app, "Interval").tap()
+        XCTAssertTrue(app.buttons["Interval Settings"].appears(timeout: 20))
+        app.buttons["Take Photo"].tap()
+        let stop = app.buttons["Stop Interval"]
+        XCTAssertTrue(stop.appears(timeout: 20))
+        let brighten = app.buttons["Brighten Screen"]
+        if brighten.appears(timeout: 10) {
+            brighten.tap()
+            XCTAssertTrue(brighten.waitForNonExistence(timeout: 5))
+        }
+        assertThemeContrast(app, stop, atLeast: 4.5, "Night Mode: Stop")
+        attachQuickScreenshot("Stop, Night Mode")
+        stop.tap()
     }
 
     /// The notice marks and the banner's outline (issue #221; docs/design/release-1.1-final.md,

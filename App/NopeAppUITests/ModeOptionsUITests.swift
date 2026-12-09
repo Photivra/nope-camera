@@ -1,4 +1,5 @@
 import XCTest
+import notify
 
 /// UI tests for Timer and Burst options on the card (issue #225; docs/design/release-1.1-final.md,
 /// section 8; decision 95 (a)): a tap on the Timer card opens the Self-Timer sheet, and on the
@@ -255,5 +256,39 @@ extension NopeAppUITests {
         XCTAssertTrue(modeOptionWaitForSelection(slow, true))
         app.navigationBars["Burst"].buttons["Done"].tap()
         XCTAssertTrue(modeOptionWaitForValue(shutter, containing: "Burst, slow."))
+    }
+
+    /// The notification that sets Single from outside the camera screen (`SimulatedDriveChange`).
+    private static let simulatedDriveChange = "com.photivra.nope.debug.simulatedDriveChange"
+
+    /// The Self-Timer and Burst sheets close, as Bracket Settings does, when the drive mode
+    /// changes from outside the camera screen (Siri, Shortcuts or a preset), so neither is left
+    /// open over a camera in another mode. `-NopeSimulatedDriveChange` sets Single each time the
+    /// test posts the notification (Debug only).
+    @MainActor
+    func testOptionsSheetsCloseWhenTheModeChangesElsewhere() throws {
+        let app = launch("burst", extraArguments: ["-NopeSimulatedDriveChange"])
+        let shutter = app.buttons["Take Photo"]
+        XCTAssertTrue(shutter.appears(timeout: 20))
+        modeOptionChoose(app, "Timer")
+        app.buttons["Timer Settings"].tap()
+        let timerSheet = app.navigationBars["Self-Timer"]
+        XCTAssertTrue(timerSheet.appears(timeout: 5))
+        // Choosing a delay keeps Timer, so the sheet stays.
+        chooseDelay(app, "10 seconds")
+        notify_post(Self.simulatedDriveChange)
+        XCTAssertTrue(timerSheet.waitForNonExistence(timeout: 5), "the Self-Timer sheet stayed open in Single")
+        XCTAssertTrue(modeOptionWaitForSelection(driveStripWord(app, "Single"), true), "Single isn't the camera's mode")
+
+        modeOptionChoose(app, "Burst")
+        let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Fast burst")).firstMatch
+        XCTAssertTrue(card.appears(timeout: 5))
+        card.tap()
+        let burstSheet = app.navigationBars["Burst"]
+        XCTAssertTrue(burstSheet.appears(timeout: 5))
+        notify_post(Self.simulatedDriveChange)
+        XCTAssertTrue(burstSheet.waitForNonExistence(timeout: 5), "the Burst sheet stayed open in Single")
+        XCTAssertTrue(modeOptionWaitForSelection(driveStripWord(app, "Single"), true), "Single isn't the camera's mode")
+        try audit(app)
     }
 }

@@ -1,8 +1,9 @@
 import NopeCore
 import SwiftUI
 
-/// The invitation to the how-to-use guide on the camera (issue #117; `docs/design/finish-1.0.md`,
-/// 2.1; figures `guide-invite` and `guide-invite-night`): "How to use nope.", a capsule Open and
+/// The invitation to the Quick Start guide on the camera (issues #117, #237;
+/// `docs/design/finish-1.0.md`, 2.1; figures `guide-invite` and `guide-invite-night`): "Quick
+/// Start", a capsule Open and
 /// a round Dismiss with an ✕, both 44-point targets.
 ///
 /// It sits on the picture's lower edge, in the stack of the drive cards and hints, with their
@@ -57,7 +58,7 @@ struct GuideCard: View {
         .accessibilityIdentifier("GuideCard")
     }
 
-    /// "How to use nope.".
+    /// "Quick Start".
     private var title: some View {
         Text(GuideText.cardTitle)
             .font(NopeFont.status)

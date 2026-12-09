@@ -918,12 +918,12 @@ other finding fails the test:
   - in the button gallery's and the Photo Format sheet's contrast passes, a finding on a
     control cut by the window's edge, and in the sheet's pass one with no element: the same
     two rules as the first item of this list, in helpers that run the contrast check alone;
-  - while the how-to-use guide is open, "Potentially inaccessible text" with no element
+  - while the Quick Start guide is open, "Potentially inaccessible text" with no element
     (`GuideUITests.isGuidePictureText`): each page's picture is the camera's own control, shown
     as decoration and hidden from VoiceOver by design, so the audit finds text with no element.
     It is matched by the finding's description, where the other rules match the audit type,
     and only while the guide's Close button exists; every text of the page itself is an element
-    and is audited (see "The how-to-use guide on a device").
+    and is audited (see "The Quick Start guide on a device").
   - on iPad, while a Help topic opened from a "?" or Learn More is a sheet over another screen
     (`LearnMoreUITests.auditHelpTopic`): "Potentially inaccessible text" (or element) with no
     element and a contrast finding with no element, both on the dimmed screen below that the
@@ -988,14 +988,11 @@ other finding fails the test:
 - `testSpaceTakesAPhoto` is skipped on iPad, an open finding (issue #145, 1.0.0): on the iPad
   Simulator the Space bar reached the focused button instead of the Camera menu's command, and no
   photo was taken; it passes on iPhone. The device check below covers a hardware keyboard on iPad;
-- `testBurstSpeedMenu` asserts each burst speed's explanation on iOS 27 only (issue #151): on the
-  iPhone 17 Pro Simulator with iOS 26.5 the menu's choices are the buttons "Slow" and "Fast", and
-  no element holds an explanation, though the Fast choice is taller than the Slow one (78 and 60
-  points), so the text may be drawn and only missing from the accessibility tree. Not checked on
-  an iOS 26 device (R12): by the plan's default, each choice has its explanation as its
-  accessibility hint on every version (`DriveStrip.swift`). XCUITest doesn't expose hints, so
-  that VoiceOver reads the hint in the menu is not checked by a test; the device check below
-  covers the menu, with VoiceOver, on an iOS 26 device when one is available;
+- the burst speeds were chosen from a menu until 1.1.0 (`testBurstSpeedMenu`, issue #151: on
+  the iOS 26.5 Simulator the menu's choices held no explanation in the accessibility tree). The
+  menu is gone (issue #225): the speeds are rows of the Burst sheet's list, each with its
+  explanation as text, and `testBurstSpeedSheetFromTheSelectedWord` and
+  `testBurstSpeedsAreChosenThroughTheCard` assert the explanations. Not yet run on iOS 26;
 - two findings from the 1.0.0 integration, each set aside on one text in one test (an owner
   decision; 2026-11-18, iOS 27.2 Simulator; `isApprovedAuditException` in
   `NopeAppUITests.swift`). The recordings show both texts whole, so both are taken to be false
@@ -1079,7 +1076,7 @@ each test checks, with `performAccessibilityAudit()` in every state:
 | `-NopeSimulatedSaveSeconds <seconds>` | Holds each simulated save open that long, so a photo that is still saving can be seen and audited (issue #129; `CaptureStatusUITests.swift`, `SaveQueueUITests.swift`) |
 | `-NopeSimulatedShare slow`, `fails` or `readBackFails` | The share copy (issue #132; `ShareCopyUITests.swift`): `slow` keeps "Making the copy…" on screen for 6 seconds, `fails` makes the copy fail, `readBackFails` makes it fail the read-back |
 | `-NopeSimulatedSceneInactive` | Draws the privacy cover as if the scene were not active between the test's two `notify_post` names (issue #136; `SimulatedSceneInactive.swift`; `PrivacyCoverUITests.swift`, `LightMeterUITests.swift`). The cover is the same view drawn by the same rule; the camera and the scene phase the rest of the app reads don't change |
-| `-NopeSimulatedHandOff <behavior>` | Runs the Lock Screen camera's settings hand-off in a UI test, with a simulated result: `succeeds`, `fails`, `failsOnce`, `tooLarge`, `differs`, `empty`, `damaged`, `noCopy`, `tooLargeNoCopy` or `slow` (issue #134; `SimulatedHandOff.swift`; `LockScreenCopyUITests.swift`). Nothing reaches the real Lock Screen camera |
+| `-NopeSimulatedHandOff <behavior>` | Runs the Lock Screen camera's settings hand-off in a UI test, with a simulated result: `succeeds`, `fails`, `failsOnce`, `tooLarge`, `differs`, `empty`, `damaged`, `noCopy`, `tooLargeNoCopy` or `slow` (issue #134; `SimulatedHandOff.swift`; `LockScreenCopyUITests.swift`). Nothing reaches the real Lock Screen camera. The card is the first group of the Settings list and scrolls with it (issue #221); `testLockScreenCopyNoticeAtTheLargestTextSize` allows the card up to the whole window's height in landscape, not half: its stacked actions and one touch target of words are taller than half the page, and the card scrolls with the list, which is weaker than design 3.5's rule of half the page |
 | `-NopeSimulatedMailOpen <answers>` | Send Feedback's link (issue #144; `SimulatedMailOpen.swift`; `FeedbackUITests.swift`): a comma-separated list of `fail` and `open`, one per tap, the last repeated. `fail` reports that the link didn't open; `open` reports that it opened and opens nothing |
 | `-NopeSimulatedPhotosOpen <answers>` | The same for opening Photos (`SimulatedPhotosOpen.swift`; `PhotoDetailsPhotosNotOpenedUITests.swift`): `fail` reports that Photos didn't open |
 | `-NopeSimulatedZoomDuringDrag <points>`, `-NopeSimulatedDragCancel <points>` | The Last Photo viewer's swipe down (`SimulatedViewerDrag.swift`; `PhotoViewerUITests.swift`): the photo zooms to its limit once the swipe has traveled that far, as a second finger's pinch does, or the swipe is turned off at that travel until the finger lifts, as when the system takes the touch |
@@ -1091,7 +1088,7 @@ each test checks, with `performAccessibilityAudit()` in every state:
 | `-NopeSimulatedLuminanceReduced` | The watch app only: draws the screen as with the wrist down in Always On (`isLuminanceReduced`), which a UI test can't cause (issue #171; `NopeWatchApp.swift`; `WatchStatusUITests.swift`) |
 | `-NopeButtonGallery` | Debug builds only: shows every custom button type in each of its states on the camera's black, in place of the camera, for review and the accessibility audits; `-NopeButtonGallery.night YES` draws it in Night Mode. Its words are fixed English samples (`NopeButtonGallery` in `NopeButtonStyles.swift`; `DisabledContrastUITests.swift`, `CleanViewContrastUITests.swift`) |
 | `-NopeLiveActivityGallery` | Debug builds only: shows each Live Activity state in its Lock Screen layout and its compact Dynamic Island parts, then each state that can go out of date again as the system draws it once stale, in the app's own window, since XCTest can't reach the Lock Screen or the Dynamic Island (issues #64 and #150); `-NopeLiveActivityGallery.night YES` draws it in Night Mode (`LiveActivityGallery.swift`; `SystemSurfacesUITests.swift`) |
-| `noRAW`, `signingFails`, `allow`, `firstSaveOnly` | The Last Photo viewer (`PhotoViewerUITests.swift`; docs/design/BUILD-SPEC.md, 3.14): a tap on Last Photo opens it on the newest photo with the status and caption facts in the photo's VoiceOver value; Close, Escape and a swipe down close it; swipes and the arrow keys page, oldest first; the three status variants; double tap and pinch zoom with the preview hint (the simulated read-back reports HEIF and JPEG at 4032 × 3024, larger than the 30 × 40 simulated preview); tap hides and shows the controls; Photo Details and Open in Photos; a photo from a running interval series gives New Photo; with `firstSaveOnly` (the first photo is saved, every later save fails) the Photo Not Saved chip, which closes the viewer to the banner; after the background the viewer is closed and shows "Preview Not Kept"; Space closes it and takes no photo; the largest text size, right to left, night mode (no pixel other than red or black), iPhone sideways, iPad in both orientations, and `-NopeSimulatedLockScreenCamera` (no Open in Photos and no previews, as in the Lock Screen camera, so each photo shows "No Preview" and never "has released this one") |
+| `noRAW`, `signingFails`, `allow`, `firstSaveOnly` | The Last Photo viewer (`PhotoViewerUITests.swift`; docs/design/BUILD-SPEC.md, 3.14): a tap on Last Photo opens it on the newest photo with the status and caption facts in the photo's VoiceOver value; Close, Escape and a swipe down close it; swipes and the arrow keys page, oldest first; the three status variants; double tap and pinch zoom with the preview hint (the simulated read-back reports HEIF and JPEG at 4032 × 3024, larger than the 30 × 40 simulated preview); tap hides and shows the controls; Photo Details and Open in Photos; a photo from a running interval series gives New Photo; with `firstSaveOnly` (the first photo is saved, every later save fails) the Photo Not Saved chip, which closes the viewer to the banner; after the background the viewer is closed and shows "Preview Not Kept"; Space closes it and takes no photo; the largest text size, right to left, night mode (no pixel other than red or black), iPhone sideways, iPad in both orientations, and `-NopeSimulatedLockScreenCamera` (no Open in Photos and no previews, as in the Lock Screen camera, so each photo shows "No Preview" and never "has released this one"). `ViewerLayoutUITests.swift` (issues #222, #217) checks the arrangements: `testViewerColumnLayout` runs on iPhone sideways in English at the default size, XL and XXXL and in the double-length pseudo-language. Where even the compact group doesn't fit (from XL in English), the facts, Share… and Open in Photos scroll in the space above Close, which stays at Last Photo's frame. The test checks that the facts' top is in view on opening, that Close is 12 points below the scroll view, hittable and unmoved after drags up and down, that each part can be scrolled fully into view, and the reading order and the audit |
 | `blankPicture` | Every photo is blank: after the shutter, one automatic restart and retry, then "The camera isn't sending a picture.", the blank-picture capture message, shutter disabled |
 | `denied`, `noCamera` | The access-off screen with Open Settings, and the no-camera screen |
 | `allow`, `denied` | Settings, opened from Q on the stacked camera and from the Settings button elsewhere: Settings, Formats, HEIF and JPEG Copies (top and bottom), Details in Each Photo (top and bottom), Accessibility, Honesty (top and bottom), About and the license text, each audited at the default size, at the largest accessibility text size and in right-to-left layout; the format rule (the last format can't be turned off), the HEIF and JPEG Copies row ("Not Saved" with RAW only, otherwise the look) and the privacy rules (the master switch on and signing off by default, one item on makes it "Custom", locked items read "Locked"); `SettingsUITests.swift` covers the root rows, search, Show Processed Marker and the presets' More menu |
@@ -1106,7 +1103,7 @@ settings are never touched.
 | `allow` (light and flash) | The Light switch turns the light on with its pill ("25%"), which stays through a photo and in clean view, changes the brightness and turns the light off; the Flash menu and its pill; the light hides the flash pill; no Light or Flash on the ultra wide |
 | `lightUnavailable` | The system refuses the light: the "Light Unavailable" warning, cleared by turning Light off |
 | `manual` (Astro and night mode, `AstroNightModeUITests`) | Astro turns night mode on; leaving it for Single turns night mode off again; night mode the person turned off and on again in Q while Astro was on, night mode on before Astro (`-NopeSettings.isNightModeOn YES`), and Keep Night Mode After Astro (`-NopeSettings.keepsNightModeAfterAstro YES`) each stay on; the Keep Night Mode After Astro row right after Night Mode, off by default, found by a keyword; audited at the default and largest text sizes, right to left and in night mode. A relaunch, which keeps night mode as it was, can't be tested here (each launch empties the settings): `AstroNightModeTests` covers it |
-| `burst` | Burst (docs/design/BURST.md, `BurstUITests`): each photo takes 0.4 s and each save 0.5 s, so a tap ends before a second photo. The idle card ("Fast burst", Start Burst) covers no more than a quarter of the picture; a tap saves one photo and shows no summary; holding the shutter (`press(forDuration:)`) saves three or more and leaves the summary with the measured rate; sliding off the shutter stops the burst; Start Burst, Stop Burst and the shutter; the speed menu (Fast, Slow) and the shutter's value "Burst, fast." or "Burst, slow."; the summary until a lens change; at the largest text size, right to left, in night mode (no pixel that isn't red), sideways and on iPad. XCUITest can't read the screen while a press lasts, so "Release to stop" is covered by the unit tests of the card |
+| `burst` | Burst (docs/design/BURST.md, `BurstUITests`): each photo takes 0.4 s and each save 0.5 s, so a tap ends before a second photo. The idle card ("Fast burst", Start Burst) covers no more than a quarter of the picture; a tap saves one photo and shows no summary; holding the shutter (`press(forDuration:)`) saves three or more and leaves the summary with the measured rate; sliding off the shutter stops the burst; Start Burst, Stop Burst and the shutter; the Burst sheet (Fast, Slow), from the selected word and the card, and the shutter's value "Burst, fast." or "Burst, slow."; the summary until a lens change; at the largest text size, right to left, in night mode (no pixel that isn't red), sideways and on iPad. XCUITest can't read the screen while a press lasts, so "Release to stop" is covered by the unit tests of the card |
 | `allow`, `signingFails`, `photosDenied` with `-NopeSettings.isNightModeOn YES` | Night mode from Q and at launch: the camera with a photo, a warning and the light, at the largest text size, and every Settings screen (default, largest, right-to-left); a screenshot check finds no white, green or blue pixel outside the viewfinder and the status bar; the viewfinder stays white (natural) by default and turns red with Red Viewfinder |
 
 In right-to-left layout the viewfinder, which `CameraScreen` draws behind the interface, was
@@ -1388,6 +1385,9 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Bracket Settings | focus bracket, scrolled to Use the Whole Range (in use) | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testUseTheWholeRangeIsSelectedNotDimmed` |
 | Bracket Settings | focus bracket, scrolled to Use the Whole Range (in use) | default | right to left | dark | both | all but Dynamic Type (test choice); findings on Use the Whole Range only | `NopeAppUITests/testUseTheWholeRangePassesTheAuditInEveryForm` |
 | Bracket Settings | focus bracket, scrolled to Use the Whole Range (in use) | largest | left to right | dark | both | all but Dynamic Type (test choice); findings on Use the Whole Range only | `NopeAppUITests/testUseTheWholeRangePassesTheAuditInEveryForm` |
+| Burst sheet | opened from the Burst card | default | left to right | dark | both | all but Text clipped on the sheet's texts (measured instead) | `NopeAppUITests/testBurstSpeedsAreChosenThroughTheCard` |
+| Burst sheet | opened from the Burst card | largest | left to right | dark | both | all but Text clipped on the sheet's texts (measured instead) | `NopeAppUITests/testModeOptionsAtTheLargestTextSize` |
+| Burst sheet | opened from the selected Burst word | default | left to right | dark | both | all but Text clipped on the sheet's texts (measured instead) | `NopeAppUITests/testBurstSpeedSheetFromTheSelectedWord` |
 | Button Gallery | scrolled to the end | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testButtonTypesPassAccessibilityAudits` |
 | Button Gallery | scrolled to the end | default | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testButtonTypesPassAccessibilityAudits` |
 | Button Gallery | scrolled to the end | default | right to left | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testButtonTypesPassAccessibilityAudits` |
@@ -1417,6 +1417,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | Astro | largest | left to right | Night Mode | both | all | `NopeAppUITests/testAstroAtTheLargestTextSizeAndRightToLeft` |
 | Camera | Astro frames running | default | left to right | Night Mode | both | all | `NopeAppUITests/testAstroFramesShowProgressAndStop` |
 | Camera | Astro frames running after leaving and returning to the app | default | left to right | Night Mode | both | all | `NopeAppUITests/testAstroFramesPauseWhenLeavingAndContinueOnReturn` |
+| Camera | Astro frames running, running card with Stop | default | left to right | dark | both | all | `NopeAppUITests/testStopIsTheSameAndStopsEveryMode` |
 | Camera | Astro frames running, screen dimmed | default | left to right | Night Mode | both | all | `NopeAppUITests/testAstroFramesShowProgressAndStop` |
 | Camera | Astro on (Interval selected, manual controls on) | default | left to right | dark | both | all | `NopeAppUITests/testAstroFromStrip` |
 | Camera | Astro on, manual controls open | default | left to right | dark | both | all | `NopeAppUITests/testNoPillRepeatsManualControlsOrTheDriveStrip` |
@@ -1460,6 +1461,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | Burst running | default | left to right | dark | both | all | `NopeAppUITests/testBurstRunsUntilStoppedAndSavesEachFrame` |
 | Camera | Burst running | default | right to left | dark | both | all | `NopeAppUITests/testBurstRightToLeft` |
 | Camera | Burst running | largest | left to right | dark | both | all | `NopeAppUITests/testBurstLargestText` |
+| Camera | Burst selected after a Timer choice, idle burst card | largest | left to right | dark | both | all | `NopeAppUITests/testModeOptionsAtTheLargestTextSize` |
 | Camera | Burst selected, after a single photo (signed) | default | left to right | dark | both | all | `NopeAppUITests/testBurstTapTakesOnePhoto` |
 | Camera | Burst selected, after a single photo (signed, an old stored limit ignored) | default | left to right | dark | both | all | `NopeAppUITests/testAStoredBurstLimitChangesNothing` |
 | Camera | Burst selected, flash stored on | default | left to right | Night Mode | both | all | `NopeAppUITests/testFlashLeavesInBurst` |
@@ -1471,8 +1473,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | Burst selected, idle burst card | default | left to right | dark | iPad | all | `NopeAppUITests/testBurstOnIPad` |
 | Camera | Burst selected, idle burst card | default | right to left | dark | both | all | `NopeAppUITests/testBurstRightToLeft` |
 | Camera | Burst selected, idle burst card | largest | left to right | dark | both | all | `NopeAppUITests/testBurstLargestText` |
-| Camera | Burst selected, idle burst card (slow) | default | left to right | dark | both | all | `NopeAppUITests/testBurstSpeedMenu` |
-| Camera | burst speed menu open | default | left to right | dark | both | all | `NopeAppUITests/testBurstSpeedMenu` |
+| Camera | Burst selected, idle burst card (slow) | default | left to right | dark | both | all | `NopeAppUITests/testBurstSpeedSheetFromTheSelectedWord` |
+| Camera | Burst selected, idle burst card as the button that opens the Burst sheet | default | left to right | dark | both | all | `NopeAppUITests/testBurstSpeedsAreChosenThroughTheCard` |
 | Camera | burst summary after a held burst (signed) | default | left to right | dark | both | all | `NopeAppUITests/testBurstHoldTakesPhotosUntilRelease` |
 | Camera | burst summary after a held burst (signed) | default | left to right | dark | iPad | all | `NopeAppUITests/testBurstOnIPad` |
 | Camera | camera paused message | default | left to right | Night Mode | both | all but Dynamic Type (default size) | `NopeAppUITests/testTheCameraPausedMessageAtTheLargestTextSizeInNightModeAndRightToLeft` |
@@ -1572,6 +1574,10 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | interval series running, lens controls disabled | default | right to left | dark | both | all | `NopeAppUITests/testLensControlsAreDisabledDuringAnIntervalSeries` |
 | Camera | interval series running, lens controls disabled | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testLensRowsAreDisabledDuringAnIntervalSeriesAtTheLargestTextSize` |
 | Camera | interval series running, lens controls disabled | largest | left to right | dark | iPhone | all | `NopeAppUITests/testLensRowsAreDisabledDuringAnIntervalSeriesAtTheLargestTextSize` |
+| Camera | interval series running, running card (the switch set aside on iPad, its words disabled on iPhone) | default | left to right | dark | both | all | `NopeAppUITests/testModeCardSharesTheSwitchsEdges` |
+| Camera | interval series running, running card with a full-width Stop | largest | left to right | dark | both | all | `NopeAppUITests/testRunningCardAtTheLargestTextSize` |
+| Camera | interval series running, running card with Stop, waiting for the next photo | default | left to right | dark | both | all | `NopeAppUITests/testStopIsTheSameAndStopsEveryMode` |
+| Camera | interval series running, running card, sideways | default | left to right | dark | iPhone | all but turned text (sideways: quarter-turned text measured unturned) | `NopeAppUITests/testRunningCardSideways` |
 | Camera | landscape left | default | left to right | dark | both | all | `NopeAppUITests/testLandscapeKeepsTheLayoutAndTurnsTheIcons` |
 | Camera | landscape left | largest | left to right | dark | both | all | `NopeAppUITests/testLandscapeAtTheLargestTextSize` |
 | Camera | landscape left, manual controls | default | left to right | dark | iPhone | all but turned text (sideways: quarter-turned text measured unturned) | `NopeAppUITests/testCameraShellSideways` |
@@ -1686,6 +1692,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | photo not taken banner | default | left to right | dark | both | all | `NopeAppUITests/testFailureBannerOnThePicture` |
 | Camera | photo not taken banner | largest | left to right | dark | both | all (elements past the window edge left out) | `NopeAppUITests/testFailureBannerOnThePicture` |
 | Camera | photo saving, no preview (neutral tile) | default | left to right | dark | both | all | `NopeAppUITests/testASinglePhotoWithoutAPreviewShowsTheNeutralTile` |
+| Camera | Photos access denied banner, Open Settings wrapped | largest | left to right | dark | iPhone | all | `NopeAppUITests/testPhotosAccessDeniedAtTheLargestTextSize` |
+| Camera | Photos access denied banner, Open Settings wrapped | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testPhotosAccessDeniedAtTheLargestTextSize` |
 | Camera | Photos access denied, nothing saved | default | left to right | dark | both | all | `NopeAppUITests/testPhotosAccessDeniedIsExplained` |
 | Camera | Photos couldn't be opened message, before the first photo | default | left to right | dark | both | all | `NopeAppUITests/testPhotosCouldNotBeOpenedInTheViewerAndOnTheCamera` |
 | Camera | processed HEIF lens (no RAW), processed marker hidden | default | left to right | dark | both | all | `NopeAppUITests/testProcessedMarkerSwitchHidesOnlyTheMarker` |
@@ -1720,6 +1728,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | signing on, signed file failed the check, saved unsigned | default | left to right | dark | both | all | `NopeAppUITests/testSignedFileThatFailsTheCheckSavesUnsignedAndSaysSo` |
 | Camera | signing on, signing failed, saved unsigned | default | left to right | dark | both | all | `NopeAppUITests/testSigningFailureSavesUnsignedAndSaysSo` |
 | Camera | signing on, signing failed, saved unsigned | default | right to left | dark | both | all | `NopeAppUITests/testCameraRightToLeftWithAPhotoAndWarnings` |
+| Camera | Single, after the Self-Timer and Burst sheets closed for a mode set elsewhere | default | left to right | dark | both | all | `NopeAppUITests/testOptionsSheetsCloseWhenTheModeChangesElsewhere` |
 | Camera | Storage Full warning | default | left to right | dark | both | all | `NopeAppUITests/testStorageAndBatteryWarnings` |
 | Camera | Storage Low warning | default | left to right | dark | both | all | `NopeAppUITests/testStorageAndBatteryWarnings` |
 | Camera | Storage Low warning | default | right to left | dark | both | all | `NopeAppUITests/testWarningsAtTheLargestTextSizeAndRightToLeft` |
@@ -1732,6 +1741,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | timed interval series running | default | left to right | dark | both | all | `NopeAppUITests/testIntervalTimeCardRunsAndStops` |
 | Camera | timed interval series running | default | right to left | dark | both | all | `NopeAppUITests/testIntervalTimeAtTheLargestTextSizeRightToLeftAndNightMode` |
 | Camera | timed interval series running | largest | left to right | dark | both | all but contrast (screen dims during a series) | `NopeAppUITests/testIntervalTimeAtTheLargestTextSizeRightToLeftAndNightMode` |
+| Camera | Timer selected, idle Timer card | largest | left to right | dark | both | all | `NopeAppUITests/testModeOptionsAtTheLargestTextSize` |
 | Camera | too close, Ultra Wide suggested | default | left to right | dark | both | all | `NopeAppUITests/testTooCloseSuggestsTheUltraWideAndNeverSwitchesByItself` |
 | Camera | two photos not saved, one message shown | default | left to right | dark | both | all | `NopeAppUITests/testSeveralPhotosNotSavedAreReportedOnce` |
 | Camera | two photos saved | default | left to right | dark | both | all | `NopeAppUITests/testTheNextPhotoIsTakenWhileTheLastSaves` |
@@ -1801,26 +1811,30 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Formats (format sheet) | telephoto without RAW, scrolled to its file and the footer | default | right to left | dark | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
 | Formats (format sheet) | telephoto without RAW, scrolled to its file and the footer | largest | left to right | dark | iPad | all but contrast, text clipped (after a scroll), Dynamic Type (iPad) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
 | Formats (format sheet) | telephoto without RAW, scrolled to its file and the footer | largest | left to right | dark | iPhone | all but contrast, text clipped (after a scroll) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
-| Guide | page 1 of 8, Take a photo | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasEightPagesAndOpenAnswersTheCard` |
-| Guide | page 1 of 8, Take a photo | default | left to right | light | both | all | `NopeAppUITests/testGuideOpensFromSettingsAndNotFromAbout` |
-| Guide | page 1 of 8, Take a photo | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
-| Guide | page 2 of 8, Photos as the camera took them | default | left to right | Night Mode | both | all | `NopeAppUITests/testGuideInNightModeIsAllRed` |
-| Guide | page 2 of 8, Photos as the camera took them | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasEightPagesAndOpenAnswersTheCard` |
-| Guide | page 2 of 8, Photos as the camera took them | default | right to left | dark | both | all | `NopeAppUITests/testGuideRightToLeft` |
-| Guide | page 2 of 8, Photos as the camera took them | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
-| Guide | page 3 of 8, Private by design | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasEightPagesAndOpenAnswersTheCard` |
-| Guide | page 3 of 8, Private by design | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
-| Guide | page 4 of 8, Lenses | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasEightPagesAndOpenAnswersTheCard` |
-| Guide | page 4 of 8, Lenses | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
-| Guide | page 5 of 8, Hide the Controls | default | left to right | Night Mode | both | all | `NopeAppUITests/testHideTheControlsPageInNightMode` |
-| Guide | page 5 of 8, Hide the Controls | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasEightPagesAndOpenAnswersTheCard` |
-| Guide | page 5 of 8, Hide the Controls | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
-| Guide | page 6 of 8, Auto and manual | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasEightPagesAndOpenAnswersTheCard` |
-| Guide | page 6 of 8, Auto and manual | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
-| Guide | page 7 of 8, One photo or a series | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasEightPagesAndOpenAnswersTheCard` |
-| Guide | page 7 of 8, One photo or a series | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
-| Guide | page 8 of 8, Q and Settings | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasEightPagesAndOpenAnswersTheCard` |
-| Guide | page 8 of 8, Q and Settings | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
+| Guide | page 1 of 9, Take a photo | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasNinePagesAndOpenAnswersTheCard` |
+| Guide | page 1 of 9, Take a photo | default | left to right | light | both | all | `NopeAppUITests/testGuideOpensFromSettingsAndNotFromAbout` |
+| Guide | page 1 of 9, Take a photo | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
+| Guide | page 2 of 9, Photos as the camera took them | default | left to right | Night Mode | both | all | `NopeAppUITests/testGuideInNightModeIsAllRed` |
+| Guide | page 2 of 9, Photos as the camera took them | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasNinePagesAndOpenAnswersTheCard` |
+| Guide | page 2 of 9, Photos as the camera took them | default | right to left | dark | both | all | `NopeAppUITests/testGuideRightToLeft` |
+| Guide | page 2 of 9, Photos as the camera took them | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
+| Guide | page 3 of 9, Private by design | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasNinePagesAndOpenAnswersTheCard` |
+| Guide | page 3 of 9, Private by design | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
+| Guide | page 4 of 9, Lenses | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasNinePagesAndOpenAnswersTheCard` |
+| Guide | page 4 of 9, Lenses | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
+| Guide | page 5 of 9, Hide the Controls | default | left to right | Night Mode | both | all | `NopeAppUITests/testHideTheControlsPageInNightMode` |
+| Guide | page 5 of 9, Hide the Controls | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasNinePagesAndOpenAnswersTheCard` |
+| Guide | page 5 of 9, Hide the Controls | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
+| Guide | page 6 of 9, Auto and manual | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasNinePagesAndOpenAnswersTheCard` |
+| Guide | page 6 of 9, Auto and manual | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
+| Guide | page 7 of 9, One photo or a series | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasNinePagesAndOpenAnswersTheCard` |
+| Guide | page 7 of 9, One photo or a series | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
+| Guide | page 8 of 9, Q and Settings | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasNinePagesAndOpenAnswersTheCard` |
+| Guide | page 8 of 9, Q and Settings | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
+| Guide | page 9 of 9, More in Help | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasNinePagesAndOpenAnswersTheCard` |
+| Guide | page 9 of 9, More in Help | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
+| Guide | page 9 of 9, More in Help | default | right to left | Night Mode | both | all | `NopeAppUITests/testQuickStartLastPageInNightModeRightToLeft` |
+| Guide | page 9 of 9, More in Help, before Open Help is tapped | default | left to right | dark | both | all | `NopeAppUITests/testQuickStartOpenHelpFromTheCameraOpensHelpsHome` |
 | Help | default | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpInTheDarkAppearance` |
 | Help | default | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpHomeShowsSearchTheGroupsAndTheAToZ` |
 | Help | default | default | right to left | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpRightToLeft` |
@@ -2021,6 +2035,12 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Photo Viewer | bracket frame 3 of 3 with bracket chip | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testBracketSavedCardAndViewerChip` |
 | Photo Viewer | bracket stopped part way, frame 1 of 3 saved | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testBracketStoppedPartWayShowsTheSavedFrame` |
 | Photo Viewer | bracket stopped part way, frame 1 of 3 saved | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testBracketStoppedPartWayShowsTheSavedFrame` |
+| Photo Viewer | column layout, landscape and portrait | default | left to right | dark | iPad | all | `NopeAppUITests/testViewerColumnLayout` |
+| Photo Viewer | column layout, landscape and portrait, double-length pseudo-language | default | left to right | dark | iPad | all | `NopeAppUITests/testViewerColumnLayout` |
+| Photo Viewer | column layout, sideways | default | left to right | dark | iPhone | all | `NopeAppUITests/testViewerColumnLayout` |
+| Photo Viewer | column layout, sideways, double-length pseudo-language | default | left to right | dark | iPhone | all | `NopeAppUITests/testViewerColumnLayout` |
+| Photo Viewer | column layout, sideways, the facts, Share… and Open in Photos scrolling above Close, which stays at Last Photo's frame | XL | left to right | dark | iPhone | all | `NopeAppUITests/testViewerColumnLayout` |
+| Photo Viewer | column layout, sideways, the facts, Share… and Open in Photos scrolling above Close, which stays at Last Photo's frame | XXXL | left to right | dark | iPhone | all | `NopeAppUITests/testViewerColumnLayout` |
 | Photo Viewer | controls hidden | default | left to right | dark | both | all | `NopeAppUITests/testViewerHidesAndShowsControls` |
 | Photo Viewer | controls shown again after hiding | default | left to right | dark | both | all | `NopeAppUITests/testViewerHidesAndShowsControls` |
 | Photo Viewer | Lock Screen camera, no preview, no Open in Photos | default | left to right | dark | both | all | `NopeAppUITests/testLockScreenViewerHasNoOpenInPhotos` |
@@ -2046,6 +2066,14 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Photo Viewer | Photos couldn't be opened message | default | left to right | dark | both | all | `NopeAppUITests/testPhotosCouldNotBeOpenedInTheViewerAndOnTheCamera` |
 | Photo Viewer | Preview Not Kept fallback after the app was in the background | default | left to right | dark | both | all | `NopeAppUITests/testViewerFallbackWhenPreviewReleased` |
 | Photo Viewer | Preview Not Kept fallback after the app was in the background | default | left to right | dark | iPad | all | `NopeAppUITests/testViewerOnIPad` |
+| Photo Viewer | preview released, the note in the photo area, landscape and portrait | default | left to right | dark | iPad | all | `NopeAppUITests/testViewerReleasedPreviewLayout` |
+| Photo Viewer | preview released, the note in the photo area, upright and sideways | default | left to right | dark | iPhone | all | `NopeAppUITests/testViewerReleasedPreviewLayout` |
+| Photo Viewer | row layout, upright | default | left to right | dark | iPhone | all | `NopeAppUITests/testViewerRowLayoutOnIPhone` |
+| Photo Viewer | row layout, upright | XXXL | left to right | dark | iPhone | all | `NopeAppUITests/testViewerRowLayoutOnIPhone` |
+| Photo Viewer | row layout, upright, double-length pseudo-language | default | left to right | dark | iPhone | all | `NopeAppUITests/testViewerRowLayoutOnIPhone` |
+| Photo Viewer | row layout, upright, double-length pseudo-language | XXXL | left to right | dark | iPhone | all | `NopeAppUITests/testViewerRowLayoutOnIPhone` |
+| Photo Viewer | scrolling layout, preview released, with its note | largest | left to right | dark | both | all | `NopeAppUITests/testViewerScrollingLayoutAtTheLargestTextSize` |
+| Photo Viewer | scrolling layout: the photo, Photo Details and full-width actions | largest | left to right | dark | both | all | `NopeAppUITests/testViewerScrollingLayoutAtTheLargestTextSize` |
 | Photo Viewer | Share… unavailable after the app left the foreground | default | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testShareIsUnavailableOnceTheAppLeavesTheForeground` |
 | Photo Viewer | Share… unavailable after the app left the foreground | default | left to right | dark | iPhone | all | `NopeAppUITests/testShareIsUnavailableOnceTheAppLeavesTheForeground` |
 | Presets | opened from Q | default | left to right | Night Mode | both | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetsFromTheTrayInNightMode` |
@@ -2108,6 +2136,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Q | Q open, after first run | default | left to right | dark | both | all | `NopeAppUITests/testQuickButtonOpensMenuAndSettings` |
 | Q | Q open, after first run | default | left to right | dark | iPad | all | `NopeAppUITests/testColumnLayoutOrder` |
 | Q | Q open, after first run, landscape | default | left to right | dark | iPad | all | `NopeAppUITests/testColumnLayoutOrder` |
+| Self-Timer sheet | opened from the Timer card | default | left to right | dark | both | all but Text clipped on the sheet's texts (measured instead) | `NopeAppUITests/testSelfTimerDelaysAreChosenThroughTheCard` |
+| Self-Timer sheet | opened from the Timer card | largest | left to right | dark | both | all but Text clipped on the sheet's texts (measured instead) | `NopeAppUITests/testModeOptionsAtTheLargestTextSize` |
 | Settings and each page it opens, and the guide | clipped-text sweep sideways, each page at its top and foot (lens without RAW) | default | left to right | light | iPhone | all but Dynamic Type (test choice), contrast (after a scroll); Text clipped on the Accessibility keyboard sentence (measured instead) | `NopeAppUITests/testSettingsPagesHaveNoClippedTextSidewaysAtTheDefaultSize` |
 | Settings and each page it opens, and the guide | clipped-text sweep sideways, each page at its top and foot (lens without RAW) | largest | left to right | light | iPhone | all but Dynamic Type (test choice), contrast (after a scroll); Text clipped on the measured texts and the search placeholder (measured instead) | `NopeAppUITests/testSettingsPagesHaveNoClippedTextSidewaysAtTheLargestSize` |
 | Settings and each page it opens, and the guide | clipped-text sweep, each page at its top and foot (lens without RAW) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (iPad, after a scroll) | `NopeAppUITests/testSettingsPagesHaveNoClippedTextAtTheDefaultSize` |
@@ -2143,7 +2173,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings | dim light, Show Steady Hint row in view | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShowSteadyHintSwitch` |
 | Settings | Fast Shutter set to Freeze Fast Motion, manual controls off | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testFastShutterRowSaysWhereItIsUsed` |
 | Settings | Fast Shutter set to Freeze Fast Motion, manual controls on | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testFastShutterRowSaysWhereItIsUsed` |
-| Settings | How to Use nope. row in view (from Camera Access Is Off) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testGuideOpensFromSettingsAndNotFromAbout` |
+| Settings | Quick Start row in view (from Camera Access Is Off) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testGuideOpensFromSettingsAndNotFromAbout` |
 | Settings | Keep Screen On row in view, off | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testKeepScreenOnRow` |
 | Settings | Keep Screen On row in view, off | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testKeepScreenOnRow` |
 | Settings | Keep Screen On row in view, off | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testKeepScreenOnRow` |
@@ -2451,6 +2481,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › HEIF and JPEG Copies | scrolled to Copy Size | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testCopiesPageAtTheLargestTextSize` |
 | Settings › HEIF and JPEG Copies | scrolled to the end | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
 | Settings › HEIF and JPEG Copies | scrolled to the end | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
+| Settings › Honesty | Lock Screen copy card above the page (no list) | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testLockScreenCopyCardScrollsWithTheList` |
+| Settings › Honesty | Lock Screen copy card above the page (no list) | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testLockScreenCopyCardScrollsWithTheList` |
 | Settings › Honesty | scrolled to The Shutter Sound entry, sound required by the system (from search) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShutterSoundHasNoRowWhereTheSystemRequiresIt` |
 | Settings › Honesty | scrolled to Updates to the App | default | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testHonestyLimitsEntriesAreThereInOrder` |
 | Settings › Honesty | scrolled through each 1.1.0 entry to the last | default | left to right | Night Mode | both | all but contrast (after a scroll) | `NopeAppUITests/testHonestyLimitsAtTheLargestTextSizeRightToLeftAndInNightMode` |
@@ -2490,6 +2522,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Photo Size | lenses without RAW | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPhotoSizeOfALensWithoutRAW` |
 | Settings › Photo Size | lenses without RAW | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testPhotoSizeAtTheLargestTextSize` |
 | Settings › Photo Size | lenses without RAW | largest | left to right | light | iPhone | all | `NopeAppUITests/testPhotoSizeAtTheLargestTextSize` |
+| Settings › Presets | Factory Defaults applied with the camera off, a note line with the warning mark | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetNoticesAreNoteLines` |
+| Settings › Presets | Factory Defaults applied with the camera off, a note line with the warning mark | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPresetNoticesAreNoteLines` |
 | Settings › Presets | Factory Defaults applied, Undo offered, one preset saved | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
 | Settings › Presets | Factory Defaults applied, Undo offered, one preset saved | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
 | Settings › Presets | no saved presets | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
@@ -2502,6 +2536,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Presets | preset saved and applied | default | right to left | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetsInRightToLeftLayout` |
 | Settings › Presets › Rename Preset | default | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
 | Settings › Presets › Rename Preset | default | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
+| Settings › Presets › Save Preset | a name already in use, a note line under the field | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetNoticesAreNoteLines` |
+| Settings › Presets › Save Preset | a name already in use, a note line under the field | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPresetNoticesAreNoteLines` |
 | Settings › Presets › Save Preset | default | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
 | Settings › Presets › Save Preset | default | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
 | Settings › Shooting Modes | no lens known (four basic modes), scrolled to Interval | default | right to left | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShootingModesAtTheLargestTextSizeAndRightToLeft` |
@@ -2542,6 +2578,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Share a Copy | neither option chosen, Continue unavailable | default | right to left | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testShareScreensInNightModeAtTheLargestTextSizeAndRightToLeft` |
 | Share a Copy | neither option chosen, Continue unavailable | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testShareScreensInNightModeAtTheLargestTextSizeAndRightToLeft` |
 | Share a Copy | Without Optional Details chosen, random file name | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testAskEachTimeOffersBothWithNeitherChosen` |
+| Watch › Remote Shutter | camera ready, a bracket saved in part (3 of 5), scrolled to the Last photo row with its second line | largest | left to right | dark | watch | all | `NopeWatchUITests/testAPartSavedBracketsRowAtTheLargestTextSize` |
 | Watch › Remote Shutter | camera ready, photo saved and signed, scrolled to the Delay row under Last photo | largest | left to right | dark | watch | all | `NopeWatchUITests/testTheRowsAfterAPhotoAtTheLargestTextSize` |
 | Watch › Remote Shutter | camera ready, photo saved and signed, scrolled to the Last photo row | largest | left to right | dark | watch | all | `NopeWatchUITests/testTheRowsAfterAPhotoAtTheLargestTextSize` |
 | Watch › Remote Shutter | can't reach your phone, Try Again after the watch stopped asking | default | left to right | dark | watch | all | `NopeWatchUITests/testTheTryAgainRow` |
@@ -3468,7 +3505,7 @@ a test failure, "Failed to get matching snapshot: No matches found for Descendan
 binding to AX element", even when `exists` answered true a moment before. That was
 `testGuideOpensFromSettingsAndNotFromAbout` failing on the iPad Air 11-inch (M4) with iOS 27.2 (3 of 4
 runs on 2026-11-22, and again in the iPad shard 3 run of 2026-11-24): a finding on the "How to Use nope."
-row's text, read by a rule that set aside other findings.
+row's text (the row is Quick Start since issue #237), read by a rule that set aside other findings.
 
 So the rules never read the element itself:
 
@@ -3672,7 +3709,7 @@ workflow only from the default branch; the branch input picks the code it tests)
 
 ```sh
 gh workflow run ui-tests-on-demand.yml -R Photivra/nope-camera -f branch=<branch> \
-  -f tests="NopeAppUITests/NopeAppUITests/testBurstSpeedMenu" -f device=iPhone -f os=26 -f repeat=10
+  -f tests="NopeAppUITests/NopeAppUITests/testBurstSpeedSheetFromTheSelectedWord" -f device=iPhone -f os=26 -f repeat=10
 ```
 
 | Input | Values |
@@ -5232,7 +5269,7 @@ with Keep Screen On on and the camera showing:
 6. VoiceOver reads the note with the row, and with Never also the cost; changing the choice
    doesn't move focus. With Reduce Motion on, the dimming still fades as Keep Screen On's does.
 
-### The how-to-use guide on a device (issue #117)
+### The Quick Start guide on a device (issues #117, #237)
 
 Not yet checked on a device. The invitation's rules are covered by `GuideInvitationTests` (when
 the card shows, what puts it away, the answer kept across a relaunch and Factory Defaults), the

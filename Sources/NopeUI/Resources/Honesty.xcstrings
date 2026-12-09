@@ -9,6 +9,40 @@
       "comment" : "Value of the Built from Commit row on the About screen when the build was made from a tree with changes that were not committed: the short commit code, such as \"1a2b3c4\", then these words. The link still opens the commit. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
+    "%lld of %lld Photos Not Saved" : {
+      "comment" : "Title of the banner when some of several photos waiting to be saved could not be saved (issue #221, design string 403): how many were not saved, of how many. The sentence under it says why the first one wasn't. Honesty wording: never implies the other photos were lost.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %#@total@"
+          },
+          "substitutions" : {
+            "total" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Photo Not Saved"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Photos Not Saved"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld of %lld photos taken, %lld missed" : {
       "comment" : "Interval card on the camera while a series runs, when photos were missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The first two numbers are the photos taken of the series' photos; the third is the photos missed. Must not claim more than the English.",
       "extractionState" : "manual"
@@ -465,7 +499,7 @@
       "extractionState" : "manual"
     },
     "Guide picture: Processed" : {
-      "comment" : "The camera's format status, shown in the how-to-use guide's picture on a device whose lenses can't save RAW. Use the same translation as the camera's \"Processed\" marker. Must not claim more than the English.",
+      "comment" : "The camera's format status, shown in the Quick Start guide's picture on a device whose lenses can't save RAW. Use the same translation as the camera's \"Processed\" marker. Must not claim more than the English.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -542,6 +576,18 @@
     },
     "iOS Version" : {
       "comment" : "Metadata item: the operating system version. iOS is a product name; keep it unchanged. Honesty wording: a fluent speaker must review every translation before release.",
+      "extractionState" : "manual"
+    },
+    "It couldn't be developed. Try again." : {
+      "comment" : "Sentence under \"Photo Not Saved\": the app couldn't turn the RAW photo into a HEIF or JPEG file, so nothing was saved (issue #221, design string 407). HEIF and JPEG are not mentioned to keep it short.",
+      "extractionState" : "manual"
+    },
+    "It hasn't received this change and is still using your earlier settings." : {
+      "comment" : "Under \"Lock Screen Camera Not Updated\" at the top of Settings: the app handed the Lock Screen camera the change and read back that it didn't arrive (issues #134, #221). Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "It hasn't received your settings and is using its first-launch settings." : {
+      "comment" : "Under \"Lock Screen Camera Not Updated\" at the top of Settings, when the Lock Screen camera has no copy of the settings it can use (it never received one, or the copy is damaged), so it uses the settings the app has on a new install (issues #134, #221). Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "JPEG with some device processing" : {
@@ -623,7 +669,7 @@
       "extractionState" : "manual"
     },
     "Location access is off for nope., so photos can't include a location. To add one, allow location access in Settings." : {
-      "comment" : "Shown under the Location switch when the person declined location access. Keep \"nope.\" unchanged. Must not claim more than the English.",
+      "comment" : "Shown under the Location switch when the person declined location access. Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "Location access isn't allowed on this device, so photos can't include a location." : {
@@ -652,6 +698,10 @@
     },
     "Location stays off, because location access isn't allowed for nope. You can allow it in Settings." : {
       "comment" : "Shown after applying a settings preset that includes Location when location access is off. Keep \"nope.\" unchanged. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "Lock Screen Camera Not Updated" : {
+      "comment" : "Title of the notice at the top of Settings while the Lock Screen camera has not received the settings (issues #134, #221). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "Locked" : {
@@ -740,6 +790,14 @@
       "comment" : "Summary line in the photo details: the saved files hold none of the optional details (date, camera, lens and so on). Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
+    "No Photo Taken" : {
+      "comment" : "Title of the banner shown over the camera when pressing the shutter took no photo (issue #221, design string 400). A sentence under it says why. Honesty wording: says only that no photo was taken.",
+      "extractionState" : "manual"
+    },
+    "No Photos Taken" : {
+      "comment" : "Title of the banner when an exposure bracket took no photos (issue #221, design string 401). A sentence under it says why. Honesty wording: says only that no photos were taken.",
+      "extractionState" : "manual"
+    },
     "No Preview" : {
       "comment" : "Title in the Last Photo viewer when the photo shown has no preview, so only its small thumbnail is shown: in the camera opened from the Lock Screen, which makes no previews, or when the app couldn't make one. Honesty wording: must not claim more than the English. Draft for the Honesty review.",
       "extractionState" : "manual"
@@ -760,12 +818,20 @@
       "comment" : "Claim 1 in docs/research/privacy-claims.md. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
+    "Photivra Nope Camera couldn't confirm that the photo holds only the details you chose." : {
+      "comment" : "Sentence under \"Photo Not Saved\": a finished photo file contained a metadata detail that is not on the privacy list, or couldn't be checked, so the app saved nothing (issue #221). Honesty and privacy wording. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.",
+      "extractionState" : "manual"
+    },
     "Photivra Nope Camera couldn't make a preview of this photo. The photo is saved in Photos." : {
       "comment" : "Sentence under No Preview in the Last Photo viewer when the app couldn't make a screen-size preview of the saved photo (the file couldn't be read for one), so only its small thumbnail is shown. Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: must not claim more than the English. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera didn't change this file's picture." : {
       "comment" : "In the photo details, for a file the phone's camera processed (a lens without RAW): the app didn't change its picture. Draft wording for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "Photivra Nope Camera isn't allowed to add photos. You can allow it in the Settings app." : {
+      "comment" : "Sentence under \"Photo Not Saved\": the person hasn't allowed the app to add photos to their photo library (issue #221, design string 409). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera keeps previews in memory only and has released this one. The photo is saved in Photos." : {
@@ -777,7 +843,7 @@
       "extractionState" : "manual"
     },
     "Photivra Nope Camera never connects to the internet, and you choose which details each photo keeps." : {
-      "comment" : "Page 3 of the how-to-use guide. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: the app makes no network connections, and the person chooses the photo's optional details in Details in Each Photo. Draft for the Honesty review.",
+      "comment" : "Page 3 of the Quick Start guide. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: the app makes no network connections, and the person chooses the photo's optional details in Details in Each Photo. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera never writes this." : {
@@ -793,7 +859,7 @@
       "extractionState" : "manual"
     },
     "Photivra Nope Camera saves each photo with as little processing as the camera allows, so it can look flatter or noisier at first." : {
-      "comment" : "Page 2 of the how-to-use guide. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: as little processing as the camera allows, never none. Draft for the Honesty review.",
+      "comment" : "Page 2 of the Quick Start guide. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: as little processing as the camera allows, never none. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera takes single frames one after another and saves each one as its own photo, in the formats you chose. It never stacks or merges them: stack them in other software." : {
@@ -836,10 +902,6 @@
       "comment" : "Compare view: the phone-processed photo is never saved and is discarded on Done. Must not claim more than the English.",
       "extractionState" : "manual"
     },
-    "Not saved: Photivra Nope Camera couldn't confirm that the photo holds only the details you chose." : {
-      "comment" : "Shown when a finished photo file contained a metadata detail that is not on the privacy list, or couldn't be checked, so the app saved nothing. Honesty and privacy wording. Keep the name the app unchanged, lowercase with its period.",
-      "extractionState" : "manual"
-    },
     "Not shared: Photivra Nope Camera couldn't confirm that the copy holds only the details listed." : {
       "comment" : "Shown when the copy without optional details failed the app's read-back check, so nothing was shared (issue #132, string 34). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English.",
       "extractionState" : "manual"
@@ -849,7 +911,7 @@
       "extractionState" : "manual"
     },
     "Not Signed" : {
-      "comment" : "Warning chip on the camera: photos are saved without a Content Credentials signature. Honesty wording: never imply photos are signed. Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Warning chip on the camera: photos are saved without a Content Credentials signature. Honesty wording: never imply photos are signed.",
       "extractionState" : "manual"
     },
     "Not stored" : {
@@ -1076,12 +1138,16 @@
         }
       }
     },
+    "Photo Not Saved" : {
+      "comment" : "Title of the banner when a photo was taken but could not be saved (issue #221, design string 402). A sentence under it says why. Honesty wording: says only that it was not saved.",
+      "extractionState" : "manual"
+    },
     "Photos aren't signed unless you turn on Sign Each Photo in Photivra Nope Camera's settings. A cryptographically signed photo lets anyone check that it hasn't changed since it was signed. The signature names the app and its version as the maker. It is not proof: anyone could make a file that says the same. It doesn't identify you or your device." : {
       "comment" : "Issue #80 and #139 (string 132); docs/PRIVACY.md, \"Content Credentials\"; claim 22. Sign Each Photo is the name of the app's own switch; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. \"Cryptographically\" says the signature is a cryptographic one; it does not say who took the photo. Must not claim more than the English. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "Photos as the camera took them" : {
-      "comment" : "Title of page 2 of the how-to-use guide: photos are saved with as little processing as possible. A heading. Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Title of page 2 of the Quick Start guide: photos are saved with as little processing as possible. A heading. Must not claim more than the English. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "Photos couldn't be opened." : {
@@ -1151,7 +1217,7 @@
       "extractionState" : "manual"
     },
     "Private by design" : {
-      "comment" : "Title of page 3 of the how-to-use guide: the app's privacy. A heading. Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Title of page 3 of the Quick Start guide: the app's privacy. A heading. Must not claim more than the English. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "Processed" : {
@@ -1454,6 +1520,18 @@
       "comment" : "Note in the share step and the summary (issue #132, string 105). Photos is the system photo library app. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
+    "The camera is paused." : {
+      "comment" : "Sentence under \"No Photo Taken\" when the shutter was pressed while the camera was paused (issue #221, design string 404).",
+      "extractionState" : "manual"
+    },
+    "The camera sent a blank picture." : {
+      "comment" : "Sentence under \"No Photo Taken\": the camera delivered a completely blank picture, so the app discarded it (issue #221, design string 406).",
+      "extractionState" : "manual"
+    },
+    "The camera wasn't ready for the bracket. Try again." : {
+      "comment" : "Sentence under \"No Photos Taken\": the shutter was pressed with an exposure bracket on, but the camera had not yet measured the exposure the bracket's photos are planned around (for example just after switching lenses), so nothing was taken (issue #221, design string 410).",
+      "extractionState" : "manual"
+    },
     "The Comparison Photo Is Never Saved" : {
       "comment" : "Honesty heading: the phone-processed photo of the comparison shot is never saved.",
       "extractionState" : "manual"
@@ -1467,27 +1545,11 @@
       "extractionState" : "manual"
     },
     "The HEIF and JPEG look in Settings changes only the copies Photivra Nope Camera develops from the RAW. The RAW itself is never changed by it." : {
-      "comment" : "Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
-      "extractionState" : "manual"
-    },
-    "The Lock Screen camera can't receive these settings: together they are too large for iOS to pass on. It is still using your earlier settings." : {
-      "comment" : "Notice at the top of Settings when the copy of the settings is over the size iOS passes to the Lock Screen camera, so nothing was sent (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.",
-      "extractionState" : "manual"
-    },
-    "The Lock Screen camera can't receive these settings: together they are too large for iOS to pass on. It is using its first-launch settings." : {
-      "comment" : "Notice at the top of Settings when the copy of the settings is over the size iOS passes to the Lock Screen camera, so nothing was sent, and the Lock Screen camera has no copy it can use, so it uses the settings the app has on a new install (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.",
+      "comment" : "Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "The Lock Screen camera has your settings." : {
       "comment" : "Said by VoiceOver when the app read back that the Lock Screen camera received the settings, after the notice in Settings said it hadn't (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.",
-      "extractionState" : "manual"
-    },
-    "The Lock Screen camera hasn't received this change. It is still using your earlier settings." : {
-      "comment" : "Notice at the top of Settings while the Lock Screen camera's copy of the settings is out of date: the app handed it the change and read back that it didn't arrive (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.",
-      "extractionState" : "manual"
-    },
-    "The Lock Screen camera hasn't received your settings. It is using its first-launch settings." : {
-      "comment" : "Notice at the top of Settings while the Lock Screen camera has no copy of the settings it can use (it never received one, or the copy is damaged), so it uses the settings the app has on a new install (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "The Lock Screen camera still hasn't received your settings." : {
@@ -1531,6 +1593,10 @@
           }
         }
       }
+    },
+    "The photo library couldn't add it. Try again." : {
+      "comment" : "Sentence under \"Photo Not Saved\": the system photo library reported an error while adding the photo (issue #221, design string 408).",
+      "extractionState" : "manual"
     },
     "The preview is a small processed picture that Photivra Nope Camera makes from the same RAW data, so Finder and Files can show a thumbnail. The RAW data is not changed by it." : {
       "comment" : "Footer in the photo details when the RAW file holds a preview for file browsers. the app makes the preview from the RAW data; the RAW data itself stays as the camera recorded it. Finder and Files are Apple app names. Draft wording for the Honesty review (issue #131).",
@@ -1576,6 +1642,14 @@
       "comment" : "Confirmation before sharing a RAW pair as saved when its files hold where the photo was taken (issue #132, string 238). Share and Cancel follow.",
       "extractionState" : "manual"
     },
+    "These settings are too large for iOS to pass on. It is still using your earlier settings." : {
+      "comment" : "Under \"Lock Screen Camera Not Updated\" at the top of Settings, when the copy of the settings is over the size iOS passes to the Lock Screen camera, so nothing was sent (issues #134, #221). Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "These settings are too large for iOS to pass on. It is using its first-launch settings." : {
+      "comment" : "Under \"Lock Screen Camera Not Updated\" at the top of Settings, when the copy of the settings is over the size iOS passes to the Lock Screen camera, so nothing was sent, and the Lock Screen camera has no copy it can use, so it uses the settings the app has on a new install (issues #134, #221). Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
     "This Build and the Source" : {
       "comment" : "Honesty heading: whether the installed app matches the public source code. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
@@ -1604,6 +1678,10 @@
       "comment" : "Explains the no-RAW fallback. Must not claim more than the English: the photo IS processed by the device.",
       "extractionState" : "manual"
     },
+    "This version of the app can't save photos." : {
+      "comment" : "Sentence under \"Photo Not Saved\": this build of the app has no way to save photos, for example a preview (issue #221).",
+      "extractionState" : "manual"
+    },
     "This version of the app can't sign photos" : {
       "comment" : "Second line of the summary row Not signed in the photo details: signing was on, but this build of the app has no signer. Shown as a warning. Draft wording for the Honesty review.",
       "extractionState" : "manual"
@@ -1618,6 +1696,10 @@
     },
     "To check a file, open it in a Content Credentials checker. Each photo is signed with its own one-time key, so a checker should report the file as unchanged and the signer as unknown or untrusted. Checkers word this differently." : {
       "comment" : "In the photo details, under a signed photo's manifests: how to check a file. Names no product. Must be checked against the checker people are most likely to use before it ships. Draft wording for the Honesty review. \"should\": the wording of the checker people use isn't checked yet; c2patool reports the file as valid and the signer as untrusted. Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "Try again." : {
+      "comment" : "Sentence under \"No Photo Taken\" when taking the photo failed (issue #221, design string 405).",
       "extractionState" : "manual"
     },
     "Turn on App Privacy Report (Settings › Privacy & Security). It lists every domain an app contacts during the last 7 days, starting from when you turn it on. Photivra Nope Camera should list none." : {
@@ -1898,18 +1980,6 @@
         }
       }
     },
-    "Assistant card: Close" : {
-      "comment" : "Button that closes the app's Assistant Access card, tip or hint on the camera.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close"
-          }
-        }
-      }
-    },
     "Changes run without asking. Photivra Nope Camera asks before an action that takes photos." : {
       "comment" : "Explains the Only Before a Photo choice of Ask First on the app's Assistant Access page. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review. Must not claim more than the English.",
       "extractionState" : "manual"
@@ -1950,12 +2020,8 @@
       "comment" : "In the This Session list on the app's Assistant Access page: the app refused the action.",
       "extractionState" : "manual"
     },
-    "Siri or Shortcuts" : {
-      "comment" : "Caption of the hint on the app's camera after Siri, Shortcuts or another assistant ran an action. the app can't tell which one asked. Siri and Shortcuts are Apple's names.",
-      "extractionState" : "manual"
-    },
     "Siri or Shortcuts. %@" : {
-      "comment" : "What VoiceOver says for the hint on the app's camera after an assistant ran an action. The placeholder is the sentence the assistant got, such as \"Now using the telephoto camera.\".",
+      "comment" : "The hint on the app's camera after Siri, Shortcuts or another assistant ran an action, shown on screen and read by VoiceOver. The app can't tell which one asked. Siri and Shortcuts are Apple's names. The placeholder is the sentence the assistant got, such as \"Now using the telephoto camera.\".",
       "extractionState" : "manual"
     },
     "Siri, Shortcuts and Assistants" : {
@@ -2197,52 +2263,6 @@
     "Saving %lld photos" : {
       "comment" : "VoiceOver name and Large Content Viewer words of the small picture beside the shutter while several photos just taken are still being checked and added to the photo library; the number, at least 2, is how many. None of them can be opened yet. Honesty wording: never says they are saved (issue #129, design string 10).",
       "extractionState" : "manual"
-    },
-    "%lld of %lld photos were not saved: %@" : {
-      "comment" : "Shown when several photos were waiting to be saved and some of them could not be saved (issue #129, design string 12). The first number is how many were not saved, the second how many were waiting; the placeholder is the reason for the first one, a clause such as \"the photo library couldn't add the photo.\". Honesty wording: never implies the other photos were not saved.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld of %2$lld photos %#@verb@ not saved: %3$@"
-          },
-          "substitutions" : {
-            "verb" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "was"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "were"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "Reason: Photivra Nope Camera couldn't confirm the details." : {
-      "comment" : "The reason after the colon in \"2 of 3 photos were not saved: …\": a finished photo file contained a metadata detail that is not on the privacy list, or couldn't be checked, so the app saved nothing of it. Honesty and privacy wording. Keep the name the app unchanged, lowercase with its period.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Photivra Nope Camera couldn't confirm that the photo holds only the details you chose."
-          }
-        }
-      }
     },
     "You can cryptographically sign each photo, so anyone can check that the file hasn't changed since it was signed. Signing is off until you turn it on." : {
       "comment" : "First-run statement 2 of 3: signing is the person's choice and off by default. \"Cryptographically\" is said here, at the first mention of signing on the screen. Must not claim more than the English: the signature shows whether the file changed after it was signed, not who took the photo. Honesty wording: a fluent speaker must review every translation before release.",

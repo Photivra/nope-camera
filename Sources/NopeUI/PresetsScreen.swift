@@ -76,6 +76,7 @@ struct PresetsScreen: View {
             Section {
                 NavigationLink {
                     PresetNameScreen(presets: presets, camera: camera, editing: nil)
+                        .withoutLockScreenCopyCard()
                 } label: {
                     Text(SettingsText.saveCurrentSettings)
                 }
@@ -91,6 +92,7 @@ struct PresetsScreen: View {
         .navigationDestination(item: $renaming) { id in
             if let preset = presets.saved.first(where: { $0.id == id }) {
                 PresetNameScreen(presets: presets, camera: camera, editing: preset)
+                    .withoutLockScreenCopyCard()
             }
         }
         .modifier(SettingsScrollTarget(navigation: navigation, page: .presets))
@@ -527,5 +529,15 @@ extension QuickControls {
         return QuickControlItem(
             id: "presets", title: PresetText.title, systemImage: "square.stack.3d.up",
             kind: .button { isShown.wrappedValue = true })
+    }
+}
+
+extension View {
+    /// Leaves out the Lock Screen copy card on a page pushed from a Settings page that would
+    /// otherwise take the page height its parent measured (``LockScreenCopyNoticeInset``): Save
+    /// Preset and Rename Preset, where the card would sit above the focused name field, measured
+    /// against another page. The card shows again on Presets when the page closes.
+    func withoutLockScreenCopyCard() -> some View {
+        environment(\.lockScreenCopyNoticePageHeight, nil)
     }
 }

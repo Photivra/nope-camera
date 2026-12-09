@@ -4,8 +4,9 @@ title: Burst
 summary: Take separate photos one after another while you hold the shutter, or with Start Burst, at the speed you choose.
 kind: task
 keywords: burst, continuous, rapid, sports, action, hold shutter, frames per second, fps, burst speed
-index: Burst = camera.burst; Continuous shooting (see); Start Burst; Stop Burst > #start; Burst Speed > #speed; Burst, drive mode = drive.burst
+index: Burst = camera.burst; Continuous shooting (see); Start Burst; Stop Burst > #start; Burst speed > #speed; Burst, drive mode = drive.burst
 controls: camera.burst, drive.burst
+screens: sheet.burst
 since: 1.0.0
 related: self-timer, fast-shutter, bracketing
 tests: BurstTests, BurstUITests, DriveCardsUITests/testBurstCardShowsCountAndStops
@@ -27,7 +28,8 @@ the shutter.
 
 ## Choose the speed {#speed}
 
-Where the lens offers two speeds, tap **{ui:Burst}** again to open **{ui:Burst Speed}**:
+Where the lens offers two speeds, tap the card, or **{ui:Burst}** again, to open the
+**{ui:Burst sheet: title}** sheet. Choose a speed, then tap **{ui:Done}**:
 
 - **{ui:Burst speed: Fast}**: {ui:As fast as the camera is ready}.
 - **{ui:Burst speed: Slow}**: up to {fact:burst.slowRate} photos a second.
