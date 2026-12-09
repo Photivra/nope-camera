@@ -73,6 +73,30 @@ public struct SettingsScreen: View {
     /// The navigation kept here when the presenter keeps none.
     @State private var ownNavigation = SettingsNavigation()
 
+    /// The size of the Settings panel on iPad (issue #220, finding 3.7; design section 4): 480 × 720
+    /// points, or at the accessibility text sizes the page sizing, the window less 64 points on
+    /// each side, so the larger text has room. Never smaller than 480 × 720, and never larger than
+    /// the window.
+    ///
+    /// The presenter gives it to the panel as its ideal size; on iPhone Settings is a sheet and
+    /// takes the screen.
+    ///
+    /// - Parameters:
+    ///   - window: The window's size, or zero while it is not known.
+    ///   - textSize: The window's text size.
+    /// - Returns: The panel's ideal size.
+    public static func panelSize(in window: CGSize, textSize: DynamicTypeSize) -> CGSize {
+        let regular = CGSize(width: 480, height: 720)
+        guard textSize.isAccessibilitySize, window.width > 0, window.height > 0 else { return regular }
+        let margin = 2 * NopeSpace.panelMargin
+        return CGSize(
+            width: min(window.width, max(regular.width, window.width - margin)),
+            height: min(window.height, max(regular.height, window.height - margin)))
+    }
+
+    /// Whether the how-to-use guide, opened from its row in More, is shown.
+    @State private var showsGuide = false
+
     /// Closes the sheet.
     @Environment(\.dismiss) private var dismiss
 
@@ -217,6 +241,7 @@ public struct SettingsScreen: View {
             .settingsHelpDestinations(manual)
         }
         .lockScreenCopyAnnouncements()
+        .guideSheet(isPresented: $showsGuide, lenses: lenses)
         .environment(navigation)
         // Help inside Settings is pushed (`docs/design/manual-1.1.md`, 5.2), and a topic's Open in
         // Settings moves to the setting in this stack. The availability is this screen's, so
@@ -311,7 +336,7 @@ public struct SettingsScreen: View {
         case .honesty:
             HonestyScreen(closeUpLensLabel: DeviceCapabilities(lenses: lenses).closeUpFocusLens.flatMap(LensName.magnificationLabel(for:)))
         case .about:
-            AboutScreen(lenses: lenses)
+            AboutScreen()
         }
     }
 
@@ -496,7 +521,7 @@ public struct SettingsScreen: View {
     /// Screen camera), Accessibility, Honesty and About.
     private var moreSection: some View {
         Section {
-            GuideRow(id: .howToUse, lenses: lenses)
+            GuideRow(id: .howToUse, showsGuide: $showsGuide)
             HelpRow(id: SettingsID.help.rawValue)
             pageRow(.accessibility, value: nil)
             pageRow(.honesty, value: nil)
@@ -514,9 +539,24 @@ public struct SettingsScreen: View {
 /// filter (``NightModeStyle``) can't reach it, so Night Mode shows the red field in its place,
 /// under the title, with the VoiceOver name "Search Settings". Both edit the same text, so the
 /// search is kept when Night Mode changes.
+///
+/// The field is always shown, except at the accessibility text sizes in a compact height (iPhone
+/// in landscape), where it scrolls away with the list (issue #220, finding 3.6): there the title
+/// bar and an always-shown field took about two thirds of the screen.
 struct SettingsSearchField: ViewModifier {
     /// The search text.
     @Binding var text: String
+
+    /// The text size, for the accessibility sizes.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// The vertical size class: compact on an iPhone in landscape.
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    /// Whether the field scrolls away with the list.
+    private var scrollsAway: Bool {
+        dynamicTypeSize.isAccessibilitySize && verticalSizeClass == .compact
+    }
 
     /// Creates the modifier.
     ///
@@ -532,7 +572,7 @@ struct SettingsSearchField: ViewModifier {
         content.nightSearchable(
             text: $text,
             accessibilityName: Text("Search Settings", bundle: .module, comment: "VoiceOver and Voice Control name of the search field on the Settings screen in Night Mode."),
-            placement: .navigationBarDrawer(displayMode: .always))
+            placement: .navigationBarDrawer(displayMode: scrollsAway ? .automatic : .always))
     }
 }
 

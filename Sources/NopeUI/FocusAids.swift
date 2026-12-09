@@ -963,14 +963,14 @@ struct FastShutterSettingsView: View {
                 }
             }
             Section {
-                Picker(selection: Binding(get: { settings.fastShutter }, set: { settings.setFastShutter($0) })) {
-                    ForEach(FastShutter.allCases, id: \.self) { choice in
-                        FastShutterText.name(choice).tag(choice)
-                    }
-                } label: {
-                    FastShutterText.title
+                // Only the choices: the page's title names them (issue #220, finding 3.1).
+                SettingsChoiceGroup(
+                    title: FastShutterText.title,
+                    selection: Binding(get: { settings.fastShutter }, set: { settings.setFastShutter($0) }),
+                    choices: FastShutter.allCases
+                ) { choice in
+                    FastShutterText.name(choice)
                 }
-                .pickerStyle(.inline)
             }
             // Rows rather than a section footer, as on the Look screen, so they follow Dynamic Type.
             Section {
@@ -987,20 +987,5 @@ struct FastShutterSettingsView: View {
             }
         }
         .navigationTitle(FastShutterText.title)
-    }
-
-    /// A navigation row to the setting, showing the current choice.
-    ///
-    /// - Parameter settings: The settings.
-    static func link(settings: NopeSettings) -> some View {
-        NavigationLink {
-            FastShutterSettingsView(settings: settings, manualControlsAreOn: settings.showsManualControls)
-        } label: {
-            LabeledContent {
-                FastShutterText.name(settings.fastShutter)
-            } label: {
-                FastShutterText.title
-            }
-        }
     }
 }

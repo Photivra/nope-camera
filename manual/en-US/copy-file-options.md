@@ -9,18 +9,20 @@ settings: settings.copies, settings.copies.heifCompression, settings.copies.heif
 screens: settings.copies
 since: 1.0.0
 related: save-copies, look
-tests: FileOptionsTests, EncodingSettingsTests, SettingsUITests/testCopiesPageWithRAWOnly
+tests: FileOptionsTests, EncodingSettingsTests, QualityMenuOrderTests, SettingsUITests/testCopiesPageWithRAWOnly, SettingsMenuOpenUITests/testFilesRowsStayDrawnWhileTheirMenusAreOpen
 ---
 
 These options change only the HEIF and JPEG copies. They are in
 [HEIF and JPEG Copies](settings:settings.copies), with the [look](topic:look). While only
 RAW is saved, the page starts with
 {ui:No HEIF or JPEG copy is saved now. Turn one on in Formats.}
+The compression, bit depth and size menus list the highest quality first.
 
 ## Compression {#compression}
 
-**{ui:HEIF Compression}** and **{ui:JPEG Compression}**: **{ui:System Default}**,
-**{ui:Maximum Quality}**, **{ui:High Quality}** or **{ui:Medium Quality}**.
+**{ui:HEIF Compression}** and **{ui:JPEG Compression}**: **{ui:Maximum Quality}**,
+**{ui:High Quality}** or **{ui:Medium Quality}**, then, set apart at the end,
+**{ui:System Default}**, where the system's encoder chooses a quality Apple doesn't publish.
 {ui:Lower quality makes smaller files, with visible compression in fine detail.}
 HEIF starts at {fact:copies.heifCompressionDefault}, JPEG at {fact:copies.jpegCompressionDefault}.
 

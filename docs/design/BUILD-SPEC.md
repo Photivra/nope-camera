@@ -250,7 +250,7 @@ Root, in order. A row is shown or not by the device only; no row appears or disa
 | | HEIF and JPEG Copies | Page | The look ("Standard", "Flat") while a copy is saved; "Not Saved" otherwise. Always shown |
 | | Photo Size | Page | "Default" or "Custom". When a lens offers sizes |
 | | Mirror Front Camera | Switch | When there is a front camera |
-| Privacy | Details in Each Photo | Page | "All Optional Removed", "Custom", or "Custom, Location On" |
+| Privacy | Details in Each Photo | Page | "Required Only", "Custom", or "Custom, Location On" ("Required Only" replaced "All Optional Removed" in 1.1.0, decision 108) |
 | | Sign Each Photo | Switch | |
 | Camera | Fast Shutter | Page | Its value |
 | | Focus on Faces | Switch | |
@@ -270,8 +270,8 @@ Change:
 - Presets is always shown. Remove the condition on saved presets, if any remains.
 - Red Viewfinder is always shown. Remove its condition on Night Mode. Its explanation begins "In Night Mode,".
 - **Details in Each Photo** (`PrivacySettingsView`, figures `settings-details`, `settings-details-default`, `settings-location-denied`, `settings-details-largest`): retitled from Choose Details. Sections in order: Remove All Optional Details with its explanation; "Location" (the Location switch, with the access notice and Open Settings under it when access is refused); "Other Details" (the eleven other switches); Standard File Tags; Always Saved. The header "In Each Photo" is replaced by the two headers. `PrivacySettingsView.summary(of:)` gains the third value, "Custom, Location On".
-- **HEIF and JPEG Copies** (`CopiesSettingsView`, figures `settings-copies`, `settings-copies-none`): one page. Sections in order: when no HEIF or JPEG copy is saved, one row of text, "No HEIF or JPEG copy is saved now. Turn one on in Formats."; "Look" (Standard, Flat, each with its sentence); "Files" (HEIF Compression, HEIF Bit Depth, JPEG Compression, Color Space, Copy Size, each a `Picker` shown as a menu on its row); Restore Defaults (when anything is changed), with the footer "This changes only the HEIF and JPEG copies. The RAW is never changed." Every control stays enabled when no copy is saved. Restore Defaults keeps its present scope (the five file settings).
-- Values wrap: a value that does not fit beside its title is laid out under it at every text size (`ViewThatFits`, or `LabeledContent` with a custom style), not only at accessibility sizes (figures `settings-root`, `settings-long-language`).
+- **HEIF and JPEG Copies** (`CopiesSettingsView`, figures `settings-copies`, `settings-copies-none`): one page. Sections in order: when no HEIF or JPEG copy is saved, one row of text, "No HEIF or JPEG copy is saved now. Turn one on in Formats."; "Look" (Standard, Flat, each with its sentence); "Files" (HEIF Compression, HEIF Bit Depth, JPEG Compression, Color Space, Copy Size, each a choice row with a menu, "Choice rows" below); Restore Defaults (when anything is changed), with the footer "This changes only the HEIF and JPEG copies. The RAW is never changed." Every control stays enabled when no copy is saved. Restore Defaults keeps its present scope (the five file settings).
+- Values wrap: a value that does not fit beside its title is laid out under it at every text size (`ViewThatFits`, or `LabeledContent` with a custom style), not only at accessibility sizes (figures `settings-root`, `settings-long-language`). Since 1.1.0 every row with a value follows "Choice rows" below.
 - Explanations: one sentence on the root, two where issue 80 or honesty needs it; no "by default" notes anywhere in Settings or on the processing note. The sentences are in section 4 and are drafts (section 5). The dimming advice leaves the Night Mode explanation and becomes a Night Mode entry on the Accessibility page.
 - Every explained switch uses `ExplainedToggle`.
 - Search: `.searchable` on the root. `SettingsSearch` holds a static index with three kinds of entry:
@@ -289,6 +289,30 @@ Change:
 - Honesty: the entries of section 5.
 - Night mode: `NightModeSwitchStyle` draws on as filled with a dark knob and off as an outline.
 
+#### Choice rows (added in 1.1.0, issue 220)
+
+Design: [release-1.1-final.md](release-1.1-final.md), section 4; figure [release-1.1-final/settings-rows.html](release-1.1-final/settings-rows.html). Code: `SettingsRows.swift`.
+
+One structure for every Settings row with a value or a choice, from one component, `SettingsValueRow`:
+
+- **Title** at the row's leading edge, body size, primary color.
+- **Value and mark** on the title's first baseline at the trailing edge. The value is in the secondary color, never the tint. The mark (`SettingsRowMark`) is in the footnote size, semibold, tertiary: `chevron.up.chevron.down` for a menu, `chevron.forward` for a page, none for a value that can't be changed here. Every mark ends at the same trailing edge.
+- **Explanation and notes** under the title at the row's full text width, footnote size, secondary color, 4 points apart (`NopeSpace.rowLines`). At least 16 points between the title and the value (`NopeSpace.rowTitleToValue`).
+- **Title and value don't fit on one line** (large text, long words, narrow screens): the value goes under the title at the same leading edge, with no indent, above the explanation; the mark stays on the title's first line.
+- **A word of the title doesn't fit beside the mark** ("Accessibility" at the largest size on a 375-point iPhone; "Compression" at the largest size on an iPhone): the title takes the row's full width and the mark moves to the trailing edge of the value's line, or of a line of its own. The text may tighten first. Nothing is truncated, and a word is broken only when it is wider than the whole row, which is recorded as an exception with its size and device.
+- **The whole row is the target.**
+- **Menu or page** (`SettingsChoiceRow`). A menu for up to about five short choices that need no explanation of their own: Dim After, Pinch, and the five Files rows of HEIF and JPEG Copies. A page (`SettingsChoicePage`) for longer lists, choices with their own explanations, and the rows whose open menu iOS would draw bright in Night Mode (the system draws an open menu outside the app's views, where the red filter can't reach it): Paired with RAW, Photo Size (one row per lens), Interval's Start Delay, and the pickers of the Astro, Bracket and Focus Bracket sheets. The row looks the same in both, apart from the mark. Choosing on a page goes back to the row.
+- **A menu row stays drawn while its menu is open, and the menu opens from the value.** The row is drawn as an ordinary view under a clear system button with a menu (`SettingsMenuButton`: `UIButton`, `showsMenuAsPrimaryAction`), whose menu attaches at the row's trailing edge (`menuAttachmentPoint(for:)`). A clear SwiftUI `Menu` over the row was tried first (plan step S1): the row stayed drawn, but a menu over the whole row opened centered on it, and one over the trailing half only left the title without a target. A system menu is at least about 250 points wide, so on an iPhone it opens with its trailing edge at the row's and its middle in the row's trailing half, as the system's own menu picker row does. The system button is also the row's one accessibility element (the drawn row is hidden from assistive technologies), so VoiceOver, Voice Control, Switch Control and Full Keyboard Access act on the same control a touch does: its label is the title, the value and the notes, its hint "Opens the choices." (string 421), its Voice Control name the title, and it is not enabled while the row is disabled. The UI tests verify the one button and its label. Checked on a device: that VoiceOver skips the drawn row (the UI tests' tree also lists elements hidden from VoiceOver), and that VoiceOver's double tap and Voice Control's "Tap" open the menu.
+- **Disabled** (design section 4; issue #142): the title, the value and the mark take the disabled color of a settings row's name (`NopeColor.rowDisabledLabel`, through `NopeRowLabel`), 3:1 or more in normal colors and Night Mode; the explanation and notes keep the secondary color. A page row's button takes `NopeRowButtonStyle` while disabled, so the form doesn't fade it further. Measured on Interval's Start Delay while a series runs (`testStartDelayRowMeetsTheDisabledFloorWhileASeriesRuns`).
+- **Choice groups** (`SettingsChoiceGroup`): a list of choices with a checkmark is an inline picker that always hides its label, so the label is never drawn as a first row that looks like a choice. A heading, where wanted, is the section header (Grid Style). Used by When Sharing, Fast Shutter, Grid Style, HEIF and JPEG Look, Ask First and every choice page.
+- **Quality menus, highest first** (issue 241, design section 18): HEIF Bit Depth lists 10-bit, 8-bit; the compression menus list Maximum, High and Medium Quality, then System Default after a divider (decision 127); Photo Size lists the largest size first. Only the order shown changes: the enumerations, the stored values, `Lens.photoSizeChoices` (smallest first, whose first item is the default) and the defaults are unchanged.
+- **One mark for every forward row**: How to Use nope., About's License and Notices and Trademarks rows, and the Accessibility page's Shutter Sound row use `SettingsValueRow`'s mark.
+- About has no How to Use nope. row (issue 228); search for "How to Use" lands on the row in More.
+- The guide's Next and Done stay on one line, so the guide's stacked layouts are used when they don't fit beside Back and the page number.
+- At accessibility text sizes in a compact height (iPhone sideways) the search field scrolls away with the list.
+- On iPad at accessibility text sizes the Settings panel takes the page sizing, the window less 64 points on each side (`SettingsScreen.panelSize(in:textSize:)`), in place of 480 × 720 points; never smaller than 480 × 720 and never larger than the window.
+- The same on iPhone and iPad, right to left, and in Night Mode.
+
 AC:
 - `auditSettingsScreens` passes on every page in light, dark and night mode, at the largest text size and right to left.
 - The root has the rows of the table in that order, and toggling any switch on the root or on a page does not change the number of rows on the root.
@@ -297,7 +321,7 @@ AC:
 - Search finds every row of every page by its title and by each of its keywords, in every launch language; "manual" shows the pointer and no result navigates to a missing page; a search with no match shows the system's empty state.
 - No value or title is truncated in any launch language at the default size or the largest size.
 - The popover on iPad follows the system appearance while it is open (a 0.3.0 finding: it follows only when it opens).
-- VoiceOver reads a page row as title, value, "button" ("Details in Each Photo, All Optional Removed, button").
+- VoiceOver reads a page row as title, value, "button" ("Details in Each Photo, Required Only, button").
 
 UI tests: update `auditSettingsScreens` for the new order and pages; add `testSettingsRootRowsDoNotChange`, `testDetailsInEachPhotoPage`, `testCopiesPageWithRAWOnly`, `testSettingsSearchFindsLocationByKeyword`, `testSettingsSearchPointsToCamera`, `testSettingsSearchNoResults`, `testShowProcessedMarkerSwitch`, `testRedViewfinderAlwaysShown`; update `CaptureSettingsUITests` for Focus on Faces; remove the Golden Spiral tests.
 

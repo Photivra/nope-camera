@@ -5,8 +5,9 @@ import SwiftUI
 /// one page (`docs/design/BUILD-SPEC.md`, 3.10; it replaces the Look and File Options pages).
 ///
 /// Sections, in order: a line saying no copy is saved, while none is; Look (Standard, Flat, each
-/// with its sentence); Files (HEIF Compression, HEIF Bit Depth, JPEG Compression, Color Space and
-/// Copy Size, each a menu on its row with its explanation); Restore Defaults, while a file
+/// with its sentence, a ``SettingsChoiceGroup``); Files (HEIF Compression, HEIF Bit Depth, JPEG
+/// Compression, Color Space and Copy Size, each a ``SettingsChoiceRow`` menu with its explanation,
+/// its choices highest quality first: ``compressionChoices``, ``bitDepthChoices``; issue #241); Restore Defaults, while a file
 /// option is changed, with the footer that the RAW is never changed. Every control stays
 /// enabled with RAW only, so the copies can be set up before one is turned on in Formats. The
 /// Settings row is always shown. The rules and values are in `NopeSettings` and
@@ -50,16 +51,13 @@ struct CopiesSettingsView: View {
     /// Standard and Flat, each with its sentence.
     private var lookSection: some View {
         Section {
-            Picker(selection: Binding(get: { settings.developedLook }, set: { settings.setDevelopedLook($0) })) {
-                ForEach(DevelopedLook.allCases, id: \.self) { look in
-                    SettingLabel(title: Self.title(of: look), explanation: Self.explanation(of: look))
-                        .tag(look)
-                }
-            } label: {
-                Text("HEIF and JPEG Look", bundle: .module, comment: "Picker label: how the HEIF and JPEG copies are developed from the RAW. HEIF and JPEG are file format names.")
+            SettingsChoiceGroup(
+                title: Text("HEIF and JPEG Look", bundle: .module, comment: "Picker label: how the HEIF and JPEG copies are developed from the RAW. HEIF and JPEG are file format names."),
+                selection: Binding(get: { settings.developedLook }, set: { settings.setDevelopedLook($0) }),
+                choices: DevelopedLook.allCases
+            ) { look in
+                SettingLabel(title: Self.title(of: look), explanation: Self.explanation(of: look))
             }
-            .pickerStyle(.inline)
-            .labelsHidden()
             .accessibilityIdentifier(SettingsID.copiesLook.rawValue)
         } header: {
             Text(SettingsText.look)
@@ -74,39 +72,50 @@ struct CopiesSettingsView: View {
     /// The five file options.
     private var filesSection: some View {
         Section {
-            qualityPicker(for: .heif)
+            qualityRow(for: .heif)
                 .settingsContainerRow(.heifCompression)
-            filePicker(
+            SettingsChoiceRow(
                 title: SettingsText.heifBitDepth,
-                explanation: Text("10-bit keeps smoother gradients. 8-bit files are smaller.", bundle: .module, comment: "Explains the HEIF bit depth picker."),
                 selection: Binding(
                     get: { settings.fileOptions.heifBitDepth },
                     set: { depth in update { $0.heifBitDepth = depth } }),
-                choices: HEIFBitDepth.allCases, name: Self.title(of:)
+                choices: Self.bitDepthChoices,
+                details: [
+                    LocalizedStringResource(
+                        "10-bit keeps smoother gradients. 8-bit files are smaller.", bundle: SettingsText.bundle,
+                        comment: "Explains the HEIF bit depth picker.")
+                ],
+                menuName: Self.string(of:)
             )
             .settingsContainerRow(.heifBitDepth)
-            qualityPicker(for: .jpeg)
+            qualityRow(for: .jpeg)
                 .settingsContainerRow(.jpegCompression)
-            filePicker(
+            SettingsChoiceRow(
                 title: SettingsText.colorSpace,
-                explanation: Text(
-                    "Display P3 keeps the camera's colors. sRGB suits sites and screens that show only sRGB; colors outside it are clipped.",
-                    bundle: .module, comment: "Explains the color space picker. Display P3 and sRGB are color space names; keep them unchanged."),
                 selection: Binding(
                     get: { settings.fileOptions.colorSpace },
                     set: { space in update { $0.colorSpace = space } }),
-                choices: OutputColorSpace.allCases, name: { Text(verbatim: Self.name(of: $0)) }
+                choices: Self.colorSpaceChoices,
+                details: [
+                    LocalizedStringResource(
+                        "Display P3 keeps the camera's colors. sRGB suits sites and screens that show only sRGB; colors outside it are clipped.",
+                        bundle: SettingsText.bundle, comment: "Explains the color space picker. Display P3 and sRGB are color space names; keep them unchanged.")
+                ],
+                menuName: Self.name(of:)
             )
             .settingsContainerRow(.colorSpace)
-            filePicker(
+            SettingsChoiceRow(
                 title: SettingsText.copySize,
-                explanation: Text(
-                    "Smaller copies are quicker to share and take less space. The RAW keeps every pixel.", bundle: .module,
-                    comment: "Explains the copy size picker. RAW is a file format name."),
                 selection: Binding(
                     get: { settings.fileOptions.size },
                     set: { size in update { $0.size = size } }),
-                choices: OutputSize.allCases, name: Self.title(of:)
+                choices: Self.sizeChoices,
+                details: [
+                    LocalizedStringResource(
+                        "Smaller copies are quicker to share and take less space. The RAW keeps every pixel.", bundle: SettingsText.bundle,
+                        comment: "Explains the copy size picker. RAW is a file format name.")
+                ],
+                menuName: Self.string(of:)
             )
             .settingsContainerRow(.copySize)
         } header: {
@@ -150,12 +159,9 @@ struct CopiesSettingsView: View {
     /// The compression menu for HEIF or JPEG.
     ///
     /// - Parameter format: ``PhotoFormat/heif`` or ``PhotoFormat/jpeg``.
-    private func qualityPicker(for format: PhotoFormat) -> some View {
-        filePicker(
+    private func qualityRow(for format: PhotoFormat) -> some View {
+        SettingsChoiceRow(
             title: format == .heif ? SettingsText.heifCompression : SettingsText.jpegCompression,
-            explanation: Text(
-                "Lower quality makes smaller files, with visible compression in fine detail.", bundle: .module,
-                comment: "Explains the compression pickers."),
             selection: Binding(
                 get: { settings.fileOptions.quality(for: format) },
                 set: { quality in
@@ -163,30 +169,34 @@ struct CopiesSettingsView: View {
                         if format == .heif { options.heifQuality = quality } else { options.jpegQuality = quality }
                     }
                 }),
-            choices: CompressionQuality.allCases, name: Self.title(of:))
+            choices: Self.compressionChoices,
+            details: [
+                LocalizedStringResource(
+                    "Lower quality makes smaller files, with visible compression in fine detail.", bundle: SettingsText.bundle,
+                    comment: "Explains the compression pickers.")
+            ],
+            menuName: Self.string(of:))
     }
 
-    /// One file option: a menu on its row, with its explanation under its name.
-    ///
-    /// - Parameters:
-    ///   - title: The option's name.
-    ///   - explanation: What it does.
-    ///   - selection: The chosen value.
-    ///   - choices: The values, in order.
-    ///   - name: A value's name.
-    private func filePicker<Value: Hashable>(
-        title: LocalizedStringResource, explanation: Text, selection: Binding<Value>, choices: [Value],
-        name: @escaping (Value) -> Text
-    ) -> some View {
-        Picker(selection: selection) {
-            ForEach(choices, id: \.self) { value in
-                name(value).tag(value)
-            }
-        } label: {
-            SettingLabel(title: Text(title), explanation: explanation)
-        }
-        .pickerStyle(.menu)
-    }
+    /// The compression choices in the order the menus show them (issue #241; decision 127):
+    /// Maximum, High and Medium Quality, highest first; then System Default, set apart by a
+    /// divider. The app passes no quality for System Default and Apple does not publish the level
+    /// the encoder then chooses, so it is not placed on the scale. Only the order shown changes:
+    /// the cases of `CompressionQuality`, the stored values and the defaults (HEIF: System
+    /// Default; JPEG: Maximum Quality) are as before.
+    static let compressionChoices: [[CompressionQuality]] = [[.maximum, .high, .medium], [.systemDefault]]
+
+    /// The HEIF bit depths in the order the menu shows them, highest first (issue #241): 10-bit,
+    /// then 8-bit. The default stays 10-bit.
+    static let bitDepthChoices: [[HEIFBitDepth]] = [[.ten, .eight]]
+
+    /// The color spaces in the order the menu shows them: Display P3, then sRGB, unchanged
+    /// (issue #241's inventory: a choice of kind, already widest first).
+    static let colorSpaceChoices: [[OutputColorSpace]] = [[.displayP3, .sRGB]]
+
+    /// The copy sizes in the order the menu shows them: Full, Half, then Quarter Size, unchanged
+    /// (issue #241's inventory: already largest first).
+    static let sizeChoices: [[OutputSize]] = [[.full, .half, .quarter]]
 
     /// The Settings row: the look while a copy is saved, "Not Saved" otherwise.
     ///
@@ -233,10 +243,18 @@ struct CopiesSettingsView: View {
     /// - Parameter size: The size.
     /// - Returns: Its localized name.
     static func title(of size: OutputSize) -> Text {
+        Text(verbatim: string(of: size))
+    }
+
+    /// A size's name as plain text, as the system menu takes it.
+    ///
+    /// - Parameter size: The size.
+    /// - Returns: Its localized name.
+    static func string(of size: OutputSize) -> String {
         switch size {
-        case .full: Text("Full Size", bundle: .module, comment: "Copy size choice: the same width and height as the RAW.")
-        case .half: Text("Half Size", bundle: .module, comment: "Copy size choice: half the width and height of the RAW (a quarter of the pixels).")
-        case .quarter: Text("Quarter Size", bundle: .module, comment: "Copy size choice: a quarter of the width and height of the RAW.")
+        case .full: String(localized: "Full Size", bundle: .module, comment: "Copy size choice: the same width and height as the RAW.")
+        case .half: String(localized: "Half Size", bundle: .module, comment: "Copy size choice: half the width and height of the RAW (a quarter of the pixels).")
+        case .quarter: String(localized: "Quarter Size", bundle: .module, comment: "Copy size choice: a quarter of the width and height of the RAW.")
         }
     }
 
@@ -245,11 +263,19 @@ struct CopiesSettingsView: View {
     /// - Parameter quality: The compression.
     /// - Returns: Its localized name.
     static func title(of quality: CompressionQuality) -> Text {
+        Text(verbatim: string(of: quality))
+    }
+
+    /// A compression's name as plain text, as the system menu takes it.
+    ///
+    /// - Parameter quality: The compression.
+    /// - Returns: Its localized name.
+    static func string(of quality: CompressionQuality) -> String {
         switch quality {
-        case .systemDefault: Text("System Default", bundle: .module, comment: "Compression choice: the system encoder's own quality.")
-        case .maximum: Text("Maximum Quality", bundle: .module, comment: "Compression choice: the highest quality and largest files.")
-        case .high: Text("High Quality", bundle: .module, comment: "Compression choice: high quality, smaller files than maximum.")
-        case .medium: Text("Medium Quality", bundle: .module, comment: "Compression choice: medium quality, smaller files.")
+        case .systemDefault: String(localized: "System Default", bundle: .module, comment: "Compression choice: the system encoder's own quality.")
+        case .maximum: String(localized: "Maximum Quality", bundle: .module, comment: "Compression choice: the highest quality and largest files.")
+        case .high: String(localized: "High Quality", bundle: .module, comment: "Compression choice: high quality, smaller files than maximum.")
+        case .medium: String(localized: "Medium Quality", bundle: .module, comment: "Compression choice: medium quality, smaller files.")
         }
     }
 
@@ -258,9 +284,17 @@ struct CopiesSettingsView: View {
     /// - Parameter depth: The bit depth.
     /// - Returns: "10-bit" or "8-bit", localized.
     static func title(of depth: HEIFBitDepth) -> Text {
+        Text(verbatim: string(of: depth))
+    }
+
+    /// A bit depth's name as plain text, as the system menu takes it.
+    ///
+    /// - Parameter depth: The bit depth.
+    /// - Returns: "10-bit" or "8-bit", localized.
+    static func string(of depth: HEIFBitDepth) -> String {
         switch depth {
-        case .ten: Text("10-bit", bundle: .module, comment: "HEIF bit depth choice: 10 bits per color channel.")
-        case .eight: Text("8-bit", bundle: .module, comment: "HEIF bit depth choice: 8 bits per color channel.")
+        case .ten: String(localized: "10-bit", bundle: .module, comment: "HEIF bit depth choice: 10 bits per color channel.")
+        case .eight: String(localized: "8-bit", bundle: .module, comment: "HEIF bit depth choice: 8 bits per color channel.")
         }
     }
 

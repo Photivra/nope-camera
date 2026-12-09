@@ -345,8 +345,11 @@ struct GuideView: View {
     /// Next, or Done on the last page, which closes the guide.
     private var nextButton: some View {
         Button(action: goForward) {
+            // On one line (issue #220, finding 3.5): a label that could wrap to any width let the
+            // side-by-side layout always "fit", and at the largest size Next read one letter a
+            // line. Unwrapped, it decides which layout of ``controls`` fits.
             Text(page.next == nil ? GuideText.done : GuideText.next)
-                .fixedSize(horizontal: false, vertical: true)
+                .fixedSize()
         }
         .buttonStyle(NopeGuideNextStyle())
         .keyboardShortcut(layoutDirection == .rightToLeft ? .leftArrow : .rightArrow, modifiers: [])
@@ -611,25 +614,28 @@ extension View {
     }
 }
 
-/// The How to Use nope. row of Settings › More and of About: opens the guide at its first page.
+/// The How to Use nope. row of Settings › More: opens the guide at its first page. About has no
+/// such row (issue #228). Its mark is every Settings row's mark, from ``SettingsValueRow`` (issue
+/// #220, finding 3.2).
+///
+/// The guide is presented by the screen that holds the row (``SwiftUICore/View/guideSheet(isPresented:lenses:)``
+/// on Settings), not by the row: a sheet on a row of a lazy list closed when the row left the
+/// list, which an accessibility audit's larger text sizes did behind the open guide.
 struct GuideRow: View {
-    /// The row's identifier: ``SettingsID/howToUse`` or ``SettingsID/aboutHowToUse``.
+    /// The row's identifier, ``SettingsID/howToUse``.
     let id: SettingsID
 
-    /// The device's lenses, or none when not known.
-    let lenses: [Lens]
-
     /// Whether the guide is shown.
-    @State private var showsGuide = false
+    @Binding var showsGuide: Bool
 
     /// Creates the row.
     ///
     /// - Parameters:
     ///   - id: The row's identifier.
-    ///   - lenses: The device's lenses, or none when not known.
-    init(id: SettingsID, lenses: [Lens]) {
+    ///   - showsGuide: Whether the guide is shown; the row sets it.
+    init(id: SettingsID, showsGuide: Binding<Bool>) {
         self.id = id
-        self.lenses = lenses
+        _showsGuide = showsGuide
     }
 
     /// The row: the guide's title and a chevron, as the page rows beside it.
@@ -637,21 +643,11 @@ struct GuideRow: View {
         Button {
             showsGuide = true
         } label: {
-            HStack {
-                Text(SettingsText.howToUse)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: NopeSpace.xs)
-                Image(systemName: "chevron.forward")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(CameraStyle.secondaryText)
-                    .accessibilityHidden(true)
-            }
-            .contentShape(.rect)
+            SettingsValueRow(title: SettingsText.howToUse, value: nil, mark: .chevron)
         }
         .foregroundStyle(.primary)
         .accessibilityHint(Text(GuideText.opensGuide))
         .settingsRow(id)
-        .guideSheet(isPresented: $showsGuide, lenses: lenses)
     }
 }
 

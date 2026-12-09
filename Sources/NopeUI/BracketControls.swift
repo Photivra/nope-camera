@@ -591,52 +591,50 @@ struct BracketSheet: View {
 
     /// Frames: 3, 5 or 7, as the lens allows.
     private var framesPicker: some View {
-        Picker(selection: Binding(get: { bracket.frameCount }, set: { setBracket(bracket.with(frameCount: $0)) })) {
-            ForEach(manual.bracketFrameCounts, id: \.self) { count in
-                Text(verbatim: count.formatted()).tag(count)
-            }
-        } label: {
-            Text("Frames", bundle: .module, comment: "Picker for how many photos one bracket takes.")
+        SettingsChoiceRow(
+            title: Text("Frames", bundle: .module, comment: "Picker for how many photos one bracket takes."),
+            selection: Binding(get: { bracket.frameCount }, set: { setBracket(bracket.with(frameCount: $0)) }),
+            choices: [manual.bracketFrameCounts], page: .pushedByRow(notes: [])
+        ) { count in
+            Text(verbatim: count.formatted())
         }
-        .pickerStyle(.navigationLink)
     }
 
     /// Step: 1/3, 2/3, 1 or 2 EV.
     private var stepPicker: some View {
-        Picker(selection: Binding(get: { bracket.step }, set: { setBracket(bracket.with(step: $0)) })) {
-            ForEach(BracketSettings.steps, id: \.self) { step in
-                Text(verbatim: ControlText.step(step)).tag(step)
-            }
-        } label: {
-            Text("Step", bundle: .module, comment: "Picker for the exposure difference between bracketed photos.")
+        SettingsChoiceRow(
+            title: Text("Step", bundle: .module, comment: "Picker for the exposure difference between bracketed photos."),
+            selection: Binding(get: { bracket.step }, set: { setBracket(bracket.with(step: $0)) }),
+            choices: [BracketSettings.steps], page: .pushedByRow(notes: [])
+        ) { step in
+            Text(verbatim: ControlText.step(step))
         }
-        .pickerStyle(.navigationLink)
     }
 
     /// Order: darkest, metered or brightest first.
     private var orderPicker: some View {
-        Picker(selection: Binding(get: { bracket.order }, set: { setBracket(bracket.with(order: $0)) })) {
-            ForEach(BracketOrder.allCases, id: \.self) { order in
-                Text(verbatim: BracketText.name(order)).tag(order)
-            }
-        } label: {
-            Text("Order", bundle: .module, comment: "Picker in Bracket Settings, and a setting of the Take Bracket action: the order in which the frames are taken.")
+        SettingsChoiceRow(
+            title: Text("Order", bundle: .module, comment: "Picker in Bracket Settings, and a setting of the Take Bracket action: the order in which the frames are taken."),
+            selection: Binding(get: { bracket.order }, set: { setBracket(bracket.with(order: $0)) }),
+            choices: [BracketOrder.allCases], page: .pushedByRow(notes: [])
+        ) { order in
+            Text(verbatim: BracketText.name(order))
         }
-        .pickerStyle(.navigationLink)
     }
 
     /// Start Delay: off, 3 or 10 seconds, the self-timer's delays.
     private var startDelayPicker: some View {
-        Picker(selection: Binding(get: { model.bracketStartDelay }, set: { setStartDelay($0) })) {
-            Text(String(localized: "Start Delay: Off", defaultValue: "Off", bundle: .module, comment: "Choice of Start Delay in Bracket Settings: the bracket is taken at once."))
-                .tag(SelfTimerDelay?.none)
-            ForEach(SelfTimerDelay.allCases, id: \.self) { delay in
-                Text(verbatim: DriveText.spokenSeconds(delay.seconds)).tag(SelfTimerDelay?.some(delay))
+        SettingsChoiceRow(
+            title: Text("Start Delay", bundle: .module, comment: "Picker in the night sky helper's settings: how long the self-timer waits before the first frame, so touching the phone doesn't shake it."),
+            selection: Binding(get: { model.bracketStartDelay }, set: { setStartDelay($0) }),
+            choices: [[SelfTimerDelay?.none] + SelfTimerDelay.allCases.map { SelfTimerDelay?.some($0) }], page: .pushedByRow(notes: [])
+        ) { delay in
+            if let delay {
+                Text(verbatim: DriveText.spokenSeconds(delay.seconds))
+            } else {
+                Text(String(localized: "Start Delay: Off", defaultValue: "Off", bundle: .module, comment: "Choice of Start Delay in Bracket Settings: the bracket is taken at once."))
             }
-        } label: {
-            Text("Start Delay", bundle: .module, comment: "Picker in the night sky helper's settings: how long the self-timer waits before the first frame, so touching the phone doesn't shake it.")
         }
-        .pickerStyle(.navigationLink)
     }
 
     /// What the frames are planned from, and which value changes from frame to frame.

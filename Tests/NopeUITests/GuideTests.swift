@@ -165,13 +165,13 @@ struct GuideTests {
         #expect(SettingsSearch.place(of: .howToUse) == String(localized: SettingsText.more))
     }
 
-    @Test func theAboutRowHasTheSameTitleAndIsntASecondResult() {
-        #expect(SettingsID.aboutHowToUse.rawValue == "settings.about.howToUse")
-        #expect(SettingsID.aboutHowToUse.page == .about)
-        #expect(SettingsID.aboutHowToUse.group == .more)
-        #expect(String(localized: SettingsText.title(of: .aboutHowToUse)) == "How to Use nope.")
-        #expect(!SettingsSearch.searchable.contains(.aboutHowToUse))
+    /// About has no How to Use nope. row (issue #228): no identifier names one, and search for
+    /// "How to Use" lands on the row in Settings › More alone.
+    @Test func aboutHasNoRowAndSearchLandsOnMore() {
+        #expect(!SettingsID.allCases.contains { $0.rawValue == "settings.about.howToUse" })
         #expect(SettingsSearch.settings(matching: "How to Use", availability: .init()) == [.howToUse])
+        #expect(SettingsID.howToUse.navigationPath.isEmpty)
+        #expect(SettingsID.howToUse.group == .more)
     }
 
     @Test(arguments: ["How to Use nope.", "how", "help", "guide", "instructions", "tutorial", "start"])

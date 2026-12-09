@@ -10,7 +10,7 @@ screens: settings.photoSize
 needs: offersPhotoSize
 since: 1.0.0
 related: processed-marker, lenses
-tests: CaptureSettingsUITests/testPhotoSizeOfALensWithoutRAW, CaptureSettingsUITests/testNoPhotoSizeRowWhenEveryLensHasRAW, CaptureSettingsTests, LensCatalogTests
+tests: CaptureSettingsUITests/testPhotoSizeOfALensWithoutRAW, CaptureSettingsUITests/testNoPhotoSizeRowWhenEveryLensHasRAW, CaptureSettingsTests, LensCatalogTests, QualityMenuOrderTests, SettingsRowAlignmentUITests/testPhotoSizeRowsAlignAndListTheLargestFirst
 ---
 
 Some lenses can't save RAW and can take photos at more than one size. Photo Size sets the
@@ -24,9 +24,9 @@ Its value is **{ui:Photo size: Default}** while every lens is at its default siz
 
 ## Choices {#choices}
 
-Each lens has its own list. Each size is shown in megapixels (MP), with its width and height
-in pixels. The default is {fact:photoSize.default}. A larger size has more pixels and
-bigger files.
+Each lens has its own row; tap it to see that lens's sizes, largest first. Each size is
+shown in megapixels (MP), with its width and height in pixels. The default is
+{fact:photoSize.default}. A larger size has more pixels and bigger files.
 
 ## Good to know {#notes}
 

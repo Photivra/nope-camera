@@ -93,12 +93,12 @@ extension NopeAppUITests {
         XCTAssertEqual(hash.label, Self.simulatedCommit)
         XCTAssertEqual(hash.elementType, .staticText, "\(hash.elementType.rawValue)")
         XCTAssertFalse(app.buttons[Self.simulatedCommit].exists)
-        // In order: Version, the row, the hash, then How to Use.
+        // In order: Version, the row, the hash. About has no How to Use nope. row (issue #228).
         let version = settingsElement(app, Self.versionRow)
         XCTAssertLessThan(version.frame.minY, row.frame.minY)
         XCTAssertLessThan(row.frame.minY, hash.frame.minY)
-        let guide = settingsElement(app, "settings.about.howToUse")
-        if guide.exists { XCTAssertLessThan(hash.frame.minY, guide.frame.minY) }
+        XCTAssertFalse(app.descendants(matching: .any)["settings.about.howToUse"].exists)
+        XCTAssertFalse(app.buttons["How to Use nope."].exists)
         XCTAssertTrue(settingsElement(app, Self.fullCommit).exists)
         XCTAssertTrue(element(app, containing: Self.commitFooter).appears(timeout: 5))
         XCTAssertFalse(element(app, containing: Self.noCommitFooter).exists)
@@ -106,8 +106,8 @@ extension NopeAppUITests {
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
     }
 
-    /// The copyright line: one text element at the foot of the first section, under How to Use,
-    /// read as words ("Copyright 2026" and the holder), not as the sign and the dash.
+    /// The copyright line: one text element at the foot of the first section, under Help, read as
+    /// words ("Copyright 2026" and the holder), not as the sign and the dash.
     @MainActor
     func testTheCopyrightLineEndsTheFirstSection() throws {
         let app = openAbout(Self.cleanCommit)
@@ -116,8 +116,8 @@ extension NopeAppUITests {
         XCTAssertEqual(line.elementType, .staticText, "\(line.elementType.rawValue)")
         XCTAssertTrue(line.label.hasPrefix("Copyright 2026 "), line.label)
         XCTAssertFalse(line.label.contains("\u{00A9}"), line.label)
-        let guide = settingsElement(app, "settings.about.howToUse")
-        if guide.exists { XCTAssertLessThan(guide.frame.minY, line.frame.minY) }
+        let help = settingsElement(app, "settings.about.help")
+        if help.exists { XCTAssertLessThan(help.frame.minY, line.frame.minY) }
         let footer = element(app, containing: Self.commitFooter)
         if footer.exists { XCTAssertLessThanOrEqual(line.frame.maxY, footer.frame.minY + 1) }
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)

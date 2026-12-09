@@ -196,34 +196,42 @@ enum PinchText {
     ///
     /// - Parameter action: The value.
     static func name(_ action: PinchAction) -> Text {
+        Text(verbatim: string(action))
+    }
+
+    /// A value's name as plain text, as the system menu takes it (``name(_:)``).
+    ///
+    /// - Parameter action: The value.
+    /// - Returns: "Switch Lenses" or "Off", localized.
+    static func string(_ action: PinchAction) -> String {
         switch action {
         case .switchLenses:
-            Text("Switch Lenses", bundle: .module, comment: "Value of the Pinch setting: a pinch on the camera picture moves to the next longer or wider rear lens. Not a zoom.")
+            String(localized: "Switch Lenses", bundle: .module, comment: "Value of the Pinch setting: a pinch on the camera picture moves to the next longer or wider rear lens. Not a zoom.")
         case .off:
-            Text(String(localized: "Pinch: Off", defaultValue: "Off", bundle: .module, comment: "Value of the Pinch setting: a pinch on the camera picture does nothing."))
+            String(localized: "Pinch: Off", defaultValue: "Off", bundle: .module, comment: "Value of the Pinch setting: a pinch on the camera picture does nothing.")
         }
     }
 
     /// What the setting does.
-    static var explanation: Text {
-        Text(
+    static var explanation: LocalizedStringResource {
+        LocalizedStringResource(
             "Spread two fingers on the picture for the next longer lens, or pinch for the next wider one. Photivra Nope Camera never enlarges or crops the picture.",
-            tableName: "Honesty", bundle: .module,
+            table: "Honesty", bundle: SettingsText.bundle,
             comment: "Explains the Pinch setting. Longer and wider describe the phone's separate rear lenses, not a zoom range; never translate as zoom. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: the photo and the picture on screen are never enlarged or cropped by a pinch.")
     }
 
     /// Where the setting is used, a line of its own under the explanation.
-    static var scopeNote: Text {
-        Text(
+    static var scopeNote: LocalizedStringResource {
+        LocalizedStringResource(
             "Used only on the rear cameras. Not used in Astro, while photos are being taken, or at the largest text sizes.",
-            tableName: "Honesty", bundle: .module,
+            table: "Honesty", bundle: SettingsText.bundle,
             comment: "Note under the Pinch setting: when a pinch switches lenses. Astro is the name of the app's night sky mode; use its translation. Must not claim more than the English.")
     }
 }
 
 /// The Pinch row of Settings › Camera: a menu on its row with Switch Lenses and Off, its
 /// explanation and its scope note under its name (docs/design/pinch-lens.md, 7.1), laid out by
-/// the one rule of Settings rows (``SettingsMenuRow``, issue #173). Shown only on a device with
+/// the one rule of Settings rows (``SettingsChoiceRow``, issues #173 and #220). Shown only on a device with
 /// two or more rear lenses.
 struct PinchSettingRow: View {
     /// The settings.
@@ -238,9 +246,9 @@ struct PinchSettingRow: View {
 
     /// The menu with its label.
     var body: some View {
-        SettingsMenuRow(
-            title: Text(SettingsText.pinch), selection: Binding(get: { settings.pinch }, set: { settings.setPinch($0) }),
-            choices: PinchAction.allCases, details: [PinchText.explanation, PinchText.scopeNote], id: .pinch,
-            name: PinchText.name)
+        SettingsChoiceRow(
+            title: SettingsText.pinch, selection: Binding(get: { settings.pinch }, set: { settings.setPinch($0) }),
+            choices: [PinchAction.allCases], details: [PinchText.explanation, PinchText.scopeNote], menuName: PinchText.string)
+        .settingsContainerRow(.pinch)
     }
 }

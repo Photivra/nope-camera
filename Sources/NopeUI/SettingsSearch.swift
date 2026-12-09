@@ -195,9 +195,6 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     /// The Rate or Review link, last on About and Licenses, shown only once the app has an App
     /// Store ID (`docs/store/STORE-PAGE-PLAN.md`, section 12).
     case rateOrReview = "settings.about.rateOrReview"
-    /// The How to Use nope. row on About and Licenses (issue #117), which opens the same guide as
-    /// ``howToUse``. Search doesn't list it: the row in More has the keywords.
-    case aboutHowToUse = "settings.about.howToUse"
 
     /// The identifier of an optional detail's switch on Details in Each Photo, or `nil` for an
     /// item Settings doesn't offer (`MetadataItem/isOfferedInSettings`).
@@ -245,7 +242,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .overlaysGrid, .overlaysGridStyle, .overlaysLevel, .overlaysFocusPeaking, .overlaysHistogram,
             .overlaysLiveReadout, .overlaysKeepReadout:
             .overlays
-        case .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview, .aboutHowToUse: .about
+        case .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview: .about
         }
     }
 
@@ -273,8 +270,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .dimAfter, .liveActivity:
             .screen
         case .more, .howToUse, .help, .accessibility, .accessibilityShutterSound, .honesty, .honestyCloseUpFocus,
-            .honestyShutterSound, .about, .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview,
-            .aboutHowToUse:
+            .honestyShutterSound, .about, .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview:
             .more
         case .presets, .factoryDefaults, .saveCurrentSettings: nil
         }
@@ -752,7 +748,7 @@ enum SettingsText {
         case .sendFeedback: sendFeedback
         case .reportProblem: reportProblem
         case .rateOrReview: rateOrReview
-        case .howToUse, .aboutHowToUse: howToUse
+        case .howToUse: howToUse
         case .help: ManualText.help
         }
     }
@@ -1117,7 +1113,7 @@ enum SettingsSearch {
 
     /// The items search lists: every row and page, without the group headers.
     static let searchable: [SettingsID] = SettingsID.allCases.filter {
-        ![.photos, .privacy, .camera, .screen, .more, .honestyCloseUpFocus, .aboutHowToUse, .accessibilityShutterSound]
+        ![.photos, .privacy, .camera, .screen, .more, .honestyCloseUpFocus, .accessibilityShutterSound]
             .contains($0)
     }
 

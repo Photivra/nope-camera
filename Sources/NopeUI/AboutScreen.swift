@@ -17,7 +17,7 @@ extension EnvironmentValues {
 }
 
 /// About and licenses: the version, the source commit the build was made from (issue #203), the
-/// How to Use nope. row (issue #117), the GPL-3.0-only license text, the project's notices
+/// GPL-3.0-only license text, the project's notices
 /// (including the Adobe DNG notice) and where the source code is.
 ///
 /// The first section (`docs/design/release-1.1.md`, section 42) reads "1.1.0 (build 7)" in the
@@ -121,10 +121,6 @@ struct AboutScreen: View {
     /// (AGENTS.md, "Third-party licenses").
     static let dngNotice = "This product includes DNG technology under license by Adobe."
 
-    /// The device's lenses, for the how-to-use guide its How to Use nope. row opens, or none when
-    /// not known.
-    let lenses: [Lens]
-
     /// The build the first section describes.
     @Environment(\.buildInfo) private var buildInfo
 
@@ -140,12 +136,15 @@ struct AboutScreen: View {
     /// The identifier of About's Help row.
     static let helpID = "settings.about.help"
 
-    /// Creates the About screen.
-    ///
-    /// - Parameter lenses: The device's lenses, or none when not known.
-    init(lenses: [Lens] = []) {
-        self.lenses = lenses
-    }
+    /// Whether the license text is shown.
+    @State private var showsLicense = false
+
+    /// Whether the notices and trademarks are shown.
+    @State private var showsNotices = false
+
+    /// Creates the About screen. It has no How to Use nope. row (issue #228): the guide opens
+    /// from Settings › More and from Help.
+    init() {}
 
     /// The form.
     var body: some View {
@@ -158,10 +157,7 @@ struct AboutScreen: View {
                 }
                 .accessibilityIdentifier(Self.versionID)
                 commitRows
-                // The guide's own title, as in Settings › More, so the two rows read the same
-                // (owner decision 6 for issue #117).
-                GuideRow(id: .aboutHowToUse, lenses: lenses)
-                // Help, under the guide, as in Settings › More (`docs/design/manual-1.1.md`, 20.2).
+                // Help, as in Settings › More (`docs/design/manual-1.1.md`, 20.2).
                 HelpRow(id: Self.helpID)
                 copyrightRow
             } header: {
@@ -179,13 +175,19 @@ struct AboutScreen: View {
                 commitFooter
             }
             Section {
-                NavigationLink {
-                    LegalTextView(resource: "GPL-3.0", title: Text(SettingsText.license))
+                // A button that pushes the page, with every Settings row's mark on the title's
+                // first line (issue #220, finding 3.2), where the system's link centered its
+                // chevron on the row.
+                Button {
+                    showsLicense = true
                 } label: {
-                    Text(
-                        "GNU General Public License, version 3 only (GPL-3.0-only)", bundle: .module,
-                        comment: "Row that opens the full license text. GNU General Public License is the license's name; keep GPL-3.0-only unchanged.")
+                    SettingsValueRow(
+                        title: Text(
+                            "GNU General Public License, version 3 only (GPL-3.0-only)", bundle: .module,
+                            comment: "Row that opens the full license text. GNU General Public License is the license's name; keep GPL-3.0-only unchanged."),
+                        value: nil, mark: .chevron)
                 }
+                .foregroundStyle(.primary)
                 .settingsRow(.license)
                 Text(
                     "Photivra Nope Camera is free software: you can redistribute it and modify it under the terms of this license.", bundle: .module,
@@ -196,11 +198,12 @@ struct AboutScreen: View {
             }
             Section {
                 Text(verbatim: Self.dngNotice)
-                NavigationLink {
-                    LegalTextView(resource: "NOTICE", title: Text(SettingsText.noticesAndTrademarks))
+                Button {
+                    showsNotices = true
                 } label: {
-                    Text(SettingsText.noticesAndTrademarks)
+                    SettingsValueRow(title: SettingsText.noticesAndTrademarks, value: nil, mark: .chevron)
                 }
+                .foregroundStyle(.primary)
                 .settingsRow(.noticesAndTrademarks)
             } header: {
                 Text("Third-Party Notices", bundle: .module, comment: "Section header for notices required by other licenses.")
@@ -246,6 +249,12 @@ struct AboutScreen: View {
         }
         .navigationTitle(Text(SettingsText.about))
         .modifier(SettingsScrollTarget(navigation: navigation, page: .about))
+        .navigationDestination(isPresented: $showsLicense) {
+            LegalTextView(resource: "GPL-3.0", title: Text(SettingsText.license))
+        }
+        .navigationDestination(isPresented: $showsNotices) {
+            LegalTextView(resource: "NOTICE", title: Text(SettingsText.noticesAndTrademarks))
+        }
     }
 
     /// The Feedback section's first part: Send Feedback, the address when the mail app did not
