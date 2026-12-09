@@ -295,25 +295,21 @@ struct LightMeterSheet: View {
             .accessibilityIdentifier("lightMeterHeld")
     }
 
-    /// "Too dark to meter" or "Too bright to meter" with the warning symbol, and why there is no
-    /// number (string 182).
+    /// "Too dark to meter" or "Too bright to meter" in the value's place, and why there is no
+    /// number (string 182) as the out-of-range note line with the warning mark: a limit applies
+    /// (need F, form 6; docs/design/NOTICES.md).
     ///
     /// - Parameter isDark: Whether the scene is too dark, rather than too bright.
     private func outOfRange(_ isDark: Bool) -> some View {
         VStack(alignment: .leading, spacing: NopeSpace.xxs) {
             HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xs) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .warningMark()
-                    .accessibilityHidden(true)
                 (isDark ? LightMeterText.tooDark : LightMeterText.tooBright)
                     .font(.title3.weight(.semibold))
                 if held != nil {
                     heldLabel
                 }
             }
-            LightMeterText.endOfRange
-                .font(.subheadline)
-                .foregroundStyle(SecondaryText())
+            NoticeLine(severity: .warning, sentence: LightMeterText.endOfRange)
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("lightMeterReading")
@@ -578,9 +574,10 @@ enum LightMeterText {
         }
     }
 
-    /// Why there is no number out of range (string 182). Honesty wording.
-    static var endOfRange: Text {
-        Text("The meter is at the end of its range, so no value is shown.", tableName: "Honesty", bundle: .module, comment: "Light Meter page, under Too dark to meter or Too bright to meter. Draft wording for the Honesty review (issue #184).")
+    /// Why there is no number out of range (string 182), the words of the out-of-range note
+    /// line. Honesty wording.
+    static var endOfRange: String {
+        String(localized: "The meter is at the end of its range, so no value is shown.", table: "Honesty", bundle: .module, comment: "Light Meter page, under Too dark to meter or Too bright to meter. Draft wording for the Honesty review (issue #184).")
     }
 
     /// The values the camera uses now: "1/250 s · ISO 400 · +1.3".

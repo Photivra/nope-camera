@@ -74,22 +74,27 @@ struct PrivacySettingsView: View {
         settings.setMetadataItem(item, isIncluded: isOn)
     }
 
-    /// Why Location can't be turned on, with a button to the Settings app.
+    /// Why Location can't be turned on, as a note line with the warning mark (a limit applies;
+    /// need F, form 6, docs/design/NOTICES.md), with a button to the Settings app.
     ///
     /// - Parameter access: The location access, denied or restricted.
     @ViewBuilder
     private func locationAccessRows(_ access: LocationAccess) -> some View {
         if access == .restricted {
-            Text(
-                "Location access isn't allowed on this device, so photos can't include a location.", tableName: "Honesty",
-                bundle: .module, comment: "Shown under the Location switch when a restriction, such as Screen Time, doesn't allow location access. Must not claim more than the English.")
-                .font(.footnote)
+            NoticeLine(
+                severity: .warning,
+                sentence: String(
+                    localized: "Location access isn't allowed on this device, so photos can't include a location.", table: "Honesty",
+                    bundle: .module, comment: "Shown under the Location switch when a restriction, such as Screen Time, doesn't allow location access. Must not claim more than the English."))
+            .accessibilityIdentifier("settings.details.locationAccess")
         } else {
-            Text(
-                "Location access is off for nope., so photos can't include a location. To add one, allow location access in Settings.",
-                tableName: "Honesty", bundle: .module,
-                comment: "Shown under the Location switch when the person declined location access. Must not claim more than the English.")
-                .font(.footnote)
+            NoticeLine(
+                severity: .warning,
+                sentence: String(
+                    localized: "Location access is off for nope., so photos can't include a location. To add one, allow location access in Settings.",
+                    table: "Honesty", bundle: .module,
+                    comment: "Shown under the Location switch when the person declined location access. Must not claim more than the English."))
+            .accessibilityIdentifier("settings.details.locationAccess")
             if let openAppSettings {
                 Button {
                     openAppSettings()

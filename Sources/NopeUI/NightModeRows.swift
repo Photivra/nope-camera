@@ -22,10 +22,14 @@ struct NopeForm<Content: View>: View {
     /// The system form, with the night mode rows.
     var body: some View {
         Form {
-            Group { content }
-                .modifier(NightModeRowBackground())
+            Group {
+                LockScreenCopyNoticeSection()
+                content
+            }
+            .modifier(NightModeRowBackground())
         }
         .modifier(NightModeRows())
+        .modifier(LockScreenCopyNoticeList())
     }
 }
 
@@ -45,10 +49,14 @@ struct NopeList<Content: View>: View {
     /// The system list, with the night mode rows.
     var body: some View {
         List {
-            Group { content }
-                .modifier(NightModeRowBackground())
+            Group {
+                LockScreenCopyNoticeSection()
+                content
+            }
+            .modifier(NightModeRowBackground())
         }
         .modifier(NightModeRows())
+        .modifier(LockScreenCopyNoticeList())
     }
 }
 

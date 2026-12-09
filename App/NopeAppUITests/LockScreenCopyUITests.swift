@@ -1,33 +1,36 @@
 import XCTest
 
-/// UI tests for the Lock Screen camera's settings copy (issue #134; docs/design/release-1.1.md,
-/// section 9): the notice at the top of Settings while the copy hasn't arrived, for each cause,
-/// on the list, a page and the search results; Try Again, "Trying…" while it runs, and the
-/// notice gone after a confirmed hand-off; the retry on return to the foreground; the notice kept
-/// when Settings is closed and opened again. Audited in light and Night Mode, at the largest text
-/// size in portrait and landscape, and right to left; on iPad, in the popover.
+/// UI tests for the Lock Screen camera's settings copy (issues #134, #221; docs/design/
+/// release-1.1.md, section 9; release-1.1-final.md, 3.3 to 3.5): the notice card while the copy
+/// hasn't arrived, for each cause, as the first group of the Settings list, of a page and of the
+/// search results, scrolling with the list (decision 101 (a)), and above a page without a list;
+/// Try Again, "Trying…" while it runs, and the card gone after a confirmed hand-off; the retry on
+/// return to the foreground; the card kept when Settings is closed and opened again. Audited in
+/// light and Night Mode, at the largest text size in portrait and landscape, and right to left;
+/// on iPad, in the popover.
 ///
 /// Each test launches with `-NopeSimulatedHandOff <value>` (`SimulatedHandOff`), which replaces
 /// the system's hand-off and lets a settings change in a UI test run the hand-off code. That
-/// VoiceOver announces the notice once can't be observed by XCTest; the notice's single element
-/// and its label, which the announcement reads, are checked here, and when it is announced is
-/// covered by `LockScreenCopyTests`.
+/// VoiceOver announces the card once can't be observed by XCTest; the card's text element, its
+/// label and value, which the announcement reads, are checked here, and when it is announced is
+/// covered by `LockScreenCopyTests` and `LockScreenCopyTextTests`.
 extension NopeAppUITests {
-    /// String 111.
-    static let lockScreenCopyNotReceived =
-        "The Lock Screen camera hasn't received this change. It is still using your earlier settings."
+    /// String 412: the card's title.
+    static let lockScreenCopyTitle = "Lock Screen Camera Not Updated"
 
-    /// String 111's first-launch form: the Lock Screen camera has no copy it can use.
-    static let lockScreenCopyFirstLaunch =
-        "The Lock Screen camera hasn't received your settings. It is using its first-launch settings."
+    /// String 413.
+    static let lockScreenCopyNotReceived = "It hasn't received this change and is still using your earlier settings."
 
-    /// String 112's first-launch form: too large, and no usable copy on the Lock Screen camera.
+    /// String 414: the Lock Screen camera has no copy it can use.
+    static let lockScreenCopyFirstLaunch = "It hasn't received your settings and is using its first-launch settings."
+
+    /// String 415's first-launch form: too large, and no usable copy on the Lock Screen camera.
     static let lockScreenCopyTooLargeFirstLaunch =
-        "The Lock Screen camera can't receive these settings: together they are too large for iOS to pass on. It is using its first-launch settings."
+        "These settings are too large for iOS to pass on. It is using its first-launch settings."
 
-    /// String 112.
+    /// String 415.
     static let lockScreenCopyTooLarge =
-        "The Lock Screen camera can't receive these settings: together they are too large for iOS to pass on. It is still using your earlier settings."
+        "These settings are too large for iOS to pass on. It is still using your earlier settings."
 
     /// Launches with a simulated hand-off.
     ///
@@ -40,16 +43,17 @@ extension NopeAppUITests {
         launch("denied", extraArguments: ["-NopeSimulatedHandOff", behavior] + extraArguments)
     }
 
-    /// The notice.
+    /// The card.
     @MainActor
     func lockScreenCopyNotice(_ app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: "lockScreenCopyNotice").firstMatch
     }
 
-    /// The notice's sentence, one element with the warning first.
+    /// The card's words, one element: the warning's word and the title as its label, the
+    /// sentence as its value.
     @MainActor
     func lockScreenCopyMessage(_ app: XCUIApplication) -> XCUIElement {
-        app.descendants(matching: .any).matching(identifier: "lockScreenCopyNoticeMessage").firstMatch
+        app.staticTexts.matching(NSPredicate(format: "label == %@", "Warning. " + Self.lockScreenCopyTitle)).firstMatch
     }
 
     /// Try Again.
@@ -61,7 +65,7 @@ extension NopeAppUITests {
     /// Opens Settings and changes a setting: Start in Clean View, on.
     ///
     /// The app also hands the copy over when it becomes active, at launch too, so with a failing
-    /// hand-off the notice may already show. With `failsOnce` and `slow` that first hand-off is
+    /// hand-off the card may already show. With `failsOnce` and `slow` that first hand-off is
     /// the one that fails, so those tests pass `changes: false` and keep it.
     ///
     /// - Parameter changes: Whether to change a setting after opening Settings.
@@ -71,23 +75,42 @@ extension NopeAppUITests {
         if changes { flipSwitch(settingsElement(app, "settings.startInCleanView")) }
     }
 
-    /// Checks the notice with a sentence, below the navigation bar, with Try Again.
+    /// Checks the card with a sentence, scrolled into view below the navigation bar: the title
+    /// read after the warning's word, the sentence as the value, and Try Again.
     @MainActor
     func assertLockScreenCopyNotice(
         _ app: XCUIApplication, says sentence: String, file: StaticString = #filePath, line: UInt = #line
     ) {
+        // The card is the list's first group and scrolls with it: bring it into view first, then
+        // its top out from under the bar, with a slow, held drag that doesn't coast (a swipe down
+        // at the list's top would pull the sheet down instead).
+        _ = lockScreenCopyNotice(app).appears(timeout: 3)
+        scrollSettings(app, to: lockScreenCopyTryAgain(app))
         let notice = lockScreenCopyNotice(app)
         XCTAssertTrue(notice.appears(timeout: 5), "the notice shows", file: file, line: line)
+        let bar = app.navigationBars.firstMatch
+        if bar.exists, notice.frame.minY < bar.frame.maxY - 1 {
+            let start = app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: notice.frame.minX + 20, dy: min(notice.frame.maxY + 30, app.windows.firstMatch.frame.maxY - 80)))
+            start.press(
+                forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: bar.frame.maxY - notice.frame.minY + 24)),
+                withVelocity: .slow, thenHoldForDuration: 0.3)
+            settle()
+        }
         let message = lockScreenCopyMessage(app)
-        XCTAssertEqual(message.label, "Warning. " + sentence, file: file, line: line)
+        XCTAssertTrue(message.exists, "the warning's word, then the title", file: file, line: line)
+        XCTAssertEqual(message.value as? String, sentence, file: file, line: line)
         let button = lockScreenCopyTryAgain(app)
         XCTAssertEqual(app.buttons.matching(identifier: "lockScreenCopyTryAgain").count, 1, "one Try Again", file: file, line: line)
         XCTAssertTrue(button.exists && button.isHittable, "Try Again is in view: \(button.debugDescription)", file: file, line: line)
         XCTAssertEqual(button.label, "Try Again", file: file, line: line)
-        // Measured once still: just after a tap the pressed button measured 43.999 points.
+        // Measured once still: just after a tap the pressed button measured 43.999 points, and
+        // the compact capsule's 44-point target measures 43.99999999999997 (layout rounding).
         settle()
-        XCTAssertGreaterThanOrEqual(button.frame.height, 44, "Try Again is at least 44 points high", file: file, line: line)
-        let bar = app.navigationBars.firstMatch
+        XCTAssertGreaterThanOrEqual(button.frame.height, 44 - 0.01, "Try Again is at least 44 points high", file: file, line: line)
+        // The words, then Try Again under them, then Learn More beside it (release-1.1-final.md,
+        // 3.3, form 5).
+        XCTAssertLessThan(message.frame.minY, button.frame.minY, "the words above Try Again", file: file, line: line)
         if bar.exists {
             XCTAssertGreaterThanOrEqual(notice.frame.minY, bar.frame.maxY - 1, "under the navigation bar", file: file, line: line)
         }
@@ -102,6 +125,7 @@ extension NopeAppUITests {
             let app = launchWithHandOff(behavior)
             changeASetting(app)
             assertLockScreenCopyNotice(app, says: sentence)
+            assertLockScreenCopyCardIsTheFirstGroup(app, before: "settings.presets")
             try audit(app, checksDynamicType: false, checksContrast: !isPad)
             // A page shows it too, and the list again on the way back.
             settingsElement(app, "settings.overlays").tap()
@@ -111,6 +135,49 @@ extension NopeAppUITests {
             assertLockScreenCopyNotice(app, says: sentence)
             app.terminate()
         }
+    }
+
+    /// Checks that the card is the first group of the list: above the first row, with the
+    /// grouped row's width, inside the list.
+    @MainActor
+    func assertLockScreenCopyCardIsTheFirstGroup(
+        _ app: XCUIApplication, before firstRow: String, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let notice = lockScreenCopyNotice(app)
+        let row = app.descendants(matching: .any).matching(identifier: firstRow).firstMatch
+        XCTAssertTrue(row.appears(timeout: 5), "\(firstRow) is there", file: file, line: line)
+        XCTAssertLessThan(notice.frame.maxY, row.frame.minY, "the card is above \(firstRow)", file: file, line: line)
+        // The grouped row's inset: the card's leading edge is the row's text edge or after it,
+        // not the screen's edge.
+        XCTAssertGreaterThan(notice.frame.minX, app.windows.firstMatch.frame.minX + 8, file: file, line: line)
+    }
+
+    /// The card is the first group of the list and scrolls with it (decision 101 (a)): scrolled
+    /// to the list's end, it has left the view; back at the top, it is there again. A page with
+    /// no list, Honesty, shows it above the page.
+    @MainActor
+    func testLockScreenCopyCardScrollsWithTheList() throws {
+        let app = launchWithHandOff("fails")
+        changeASetting(app)
+        assertLockScreenCopyNotice(app, says: Self.lockScreenCopyNotReceived)
+        let bar = app.navigationBars.firstMatch
+        let about = settingsElement(app, "settings.about")
+        XCTAssertTrue(about.isHittable)
+        let notice = lockScreenCopyNotice(app)
+        XCTAssertTrue(
+            !notice.exists || notice.frame.maxY <= bar.frame.maxY + 1 || !lockScreenCopyTryAgain(app).isHittable,
+            "the card scrolled away with the list: \(notice.debugDescription)")
+        assertLockScreenCopyNotice(app, says: Self.lockScreenCopyNotReceived)
+
+        // Honesty has no list: the card is above the page, and stays while it scrolls.
+        settingsElement(app, "settings.honesty").tap()
+        XCTAssertTrue(app.navigationBars.element(boundBy: 0).appears(timeout: 5))
+        assertLockScreenCopyNotice(app, says: Self.lockScreenCopyNotReceived)
+        // Audited before the swipe: after it the page's heading sits under the card and the bar,
+        // and a contrast check would measure it there.
+        try audit(app, checksDynamicType: false, checksContrast: !isPad)
+        app.swipeUp()
+        XCTAssertTrue(lockScreenCopyTryAgain(app).isHittable, "above the page, not in it")
     }
 
     /// With no copy the Lock Screen camera can use, never received or damaged, the notice says it
@@ -204,13 +271,19 @@ extension NopeAppUITests {
             let app = launchWithHandOff("tooLarge", extraArguments: Self.largestTextSize)
             changeASetting(app)
             XCUIDevice.shared.orientation = orientation
+            let button = scrollSettings(app, to: lockScreenCopyTryAgain(app))
             let notice = lockScreenCopyNotice(app)
             XCTAssertTrue(notice.appears(timeout: 5))
-            let button = lockScreenCopyTryAgain(app)
-            XCTAssertTrue(button.isHittable, "Try Again stays in view under the scrolling sentence")
-            // At most half the page under the bar, so a row below it can still be reached.
+            XCTAssertTrue(button.isHittable, "Try Again stays in view under the scrolling words")
+            // At most half the page under the bar, words, actions and padding together, while
+            // the words can give way. In landscape at this size the actions alone, one per line,
+            // and one touch target of words are taller than half the page: there the card is
+            // still on one screen with its words scrolling, and because it is a group of the
+            // list, which scrolls, every row below it can still be reached (decision 101 (a)).
             let window = app.windows.firstMatch.frame
-            XCTAssertLessThanOrEqual(notice.frame.height, window.height / 2 + 1, notice.debugDescription)
+            let limit = orientation == .portrait ? window.height / 2 + 1 : window.height
+            XCTAssertLessThanOrEqual(notice.frame.height, limit, notice.debugDescription)
+            XCTAssertLessThanOrEqual(button.frame.maxY, notice.frame.maxY + 1, "Try Again inside the card")
             let row = settingsElement(app, "settings.startInCleanView")
             XCTAssertTrue(row.isHittable, "a Settings row is reachable under the notice")
             try audit(app, afterScrolling: true, checksDynamicType: true, checksContrast: false)

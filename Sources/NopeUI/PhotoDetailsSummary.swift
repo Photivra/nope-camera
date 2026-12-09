@@ -194,7 +194,7 @@ struct PhotoSummaryCard: View {
             return Row(id: .kind, symbol: "camera", tone: .plain, title: kind(of: details), detail: nil)
         }
         return Row(
-            id: .kind, symbol: "exclamationmark.triangle.fill", tone: .warning,
+            id: .kind, symbol: NoticeSeverity.warning.systemImage, tone: .warning,
             title: String(localized: "Processed by this iPhone", table: "Honesty", bundle: .module, comment: "Summary row in the photo details: the phone's camera processed this photo, because the lens can't save RAW. Shown with a warning symbol. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft wording for the Honesty review."),
             detail: String(localized: "This lens can't save RAW", table: "Honesty", bundle: .module, comment: "Second line of the summary row Processed by this iPhone in the photo details: why the photo was processed. RAW is a file format name. Draft wording for the Honesty review."))
     }
@@ -251,7 +251,7 @@ struct PhotoSummaryCard: View {
     static func locationRow(_ holdsLocation: Bool) -> Row {
         holdsLocation
             ? Row(
-                id: .location, symbol: "exclamationmark.triangle.fill", tone: .warning,
+                id: .location, symbol: NoticeSeverity.warning.systemImage, tone: .warning,
                 title: String(localized: "Location is in the files", table: "Honesty", bundle: .module, comment: "Summary line in the photo details: the saved files hold the location where the photo was taken (GPS). Shown with a warning symbol. Draft wording for the Honesty review."),
                 detail: nil)
             : Row(
@@ -293,10 +293,8 @@ struct PhotoSummaryCard: View {
         /// The row.
         var body: some View {
             HStack(alignment: .firstTextBaseline, spacing: NopeSpace.s) {
-                Image(systemName: row.symbol)
-                    .warningMark(when: row.tone == .warning, otherwise: style)
+                SymbolMark(symbol: row.symbol, style: style, isWarning: row.tone == .warning)
                     .frame(width: symbolColumn)
-                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: NopeSpace.xxs) {
                     Text(verbatim: row.title)
                     if let detail = row.detail {
@@ -324,9 +322,48 @@ struct PhotoSummaryCard: View {
     }
 }
 
+/// The symbol that leads a fact of Photo Details: the notices' warning mark (``NoticeMark``)
+/// when the fact is a warning, so Photo Details draws the same mark as every notice
+/// (docs/design/NOTICES.md: no view outside the notice parts draws a severity mark); otherwise
+/// the fact's own symbol in its color. Hidden from VoiceOver: the words carry the state.
+struct SymbolMark: View {
+    /// The fact's own SF Symbol, drawn when it isn't a warning.
+    let symbol: String
+
+    /// The symbol's color when it isn't a warning.
+    let style: AnyShapeStyle
+
+    /// Whether the fact is a warning.
+    let isWarning: Bool
+
+    /// Creates the mark.
+    ///
+    /// - Parameters:
+    ///   - symbol: The fact's own SF Symbol, drawn when it isn't a warning.
+    ///   - style: The symbol's color when it isn't a warning.
+    ///   - isWarning: Whether the fact is a warning.
+    init(symbol: String, style: AnyShapeStyle, isWarning: Bool) {
+        self.symbol = symbol
+        self.style = style
+        self.isWarning = isWarning
+    }
+
+    /// The warning mark, or the symbol.
+    var body: some View {
+        if isWarning {
+            NoticeMark(.warning)
+        } else {
+            Image(systemName: symbol)
+                .foregroundStyle(style)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
 /// A line of words led by a symbol that VoiceOver skips: the words carry the state. An
 /// `HStack` on the first baseline rather than a `Label`, whose wrapped text the accessibility
-/// audit reported as clipped inside a list row.
+/// audit reported as clipped inside a list row. A warning is led by the notices' warning mark
+/// (``SymbolMark``).
 struct SymbolLine: View {
     /// The words.
     let text: Text
@@ -337,8 +374,8 @@ struct SymbolLine: View {
     /// The symbol's color.
     let style: AnyShapeStyle
 
-    /// Whether the symbol is a warning, drawn as a warning mark in a theme other than Standard
-    /// (``WarningMark``).
+    /// Whether the line is a warning, led by the notices' warning mark (``NoticeMark``) in place
+    /// of ``symbol``.
     let isWarning: Bool
 
     /// Creates the line.
@@ -358,9 +395,7 @@ struct SymbolLine: View {
     /// The line.
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xs) {
-            Image(systemName: symbol)
-                .warningMark(when: isWarning, otherwise: style)
-                .accessibilityHidden(true)
+            SymbolMark(symbol: symbol, style: style, isWarning: isWarning)
             text.fixedSize(horizontal: false, vertical: true)
         }
     }

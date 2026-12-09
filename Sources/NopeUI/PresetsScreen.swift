@@ -100,7 +100,9 @@ struct PresetsScreen: View {
         }
     }
 
-    /// What the last apply did, its notices and Undo.
+    /// What the last apply did, its notices and Undo. Each notice, and a failed Undo, is a note
+    /// line under the result (need F, form 6; docs/design/NOTICES.md), with its severity's mark
+    /// (``PresetText/severity(of:)``).
     ///
     /// - Parameter result: The last result.
     private func resultSection(_ result: PresetApplyResult) -> some View {
@@ -109,12 +111,10 @@ struct PresetsScreen: View {
                 Text(PresetText.summary(of: result))
                     .font(.headline)
                 ForEach(result.notices, id: \.self) { notice in
-                    Text(PresetText.notice(notice))
-                    .font(.footnote)
+                    NoticeLine(severity: PresetText.severity(of: result), sentence: PresetText.notice(notice))
                 }
                 if undoFailed {
-                    Text(PresetText.undoFailed)
-                        .font(.footnote)
+                    NoticeLine(severity: .failure, sentence: PresetText.undoFailed)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -358,9 +358,12 @@ struct PresetNameScreen: View {
                 .focused($isNameFocused)
                 .submitLabel(.done)
             } footer: {
-                // Shown only once something is typed: an empty new name isn't an error yet.
+                // Shown only once something is typed: an empty new name isn't an error yet. A
+                // note line with the warning mark (need F, form 6): the name can't be saved as
+                // it is.
                 if let problem, !(problem == .empty && name.isEmpty) {
-                    Text(PresetText.problem(problem))
+                    NoticeLine(severity: .warning, sentence: PresetText.problem(problem))
+                        .accessibilityIdentifier("settings.presets.nameProblem")
                 }
             }
         }
@@ -463,6 +466,16 @@ enum PresetText {
             return String(localized: "Factory Defaults applied.", bundle: .module, comment: "Shown after the Factory Defaults preset was applied.")
         }
         return String(localized: "“\(name)” applied.", bundle: .module, comment: "Shown after a saved settings preset was applied. The placeholder is the preset's name, in the language's quotation marks.")
+    }
+
+    /// The severity of an apply's notices: a warning when the preset was applied and a limit
+    /// applied to part of it (a lens, a value, location access, a camera that isn't on); a
+    /// failure when nothing changed (docs/design/NOTICES.md, "Choosing a form").
+    ///
+    /// - Parameter result: The result.
+    /// - Returns: The severity of each of its notices.
+    static func severity(of result: PresetApplyResult) -> NoticeSeverity {
+        result.isApplied ? .warning : .failure
     }
 
     /// What a notice tells the person.
