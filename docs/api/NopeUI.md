@@ -22448,8 +22448,9 @@ internal, declared in `Sources/NopeUI/DesignTokens.swift`
 static var labelSecondaryLight: Color { get }
 ```
 
-Themed. A dark gray (`#6D6D72`, 5.2:1 on white and 4.8:1 on `#F2F2F7`): secondary text in
-the light appearance (``SecondaryText``); in another theme, the theme's secondary text.
+Themed. A dark gray (`#66666B`, 5.7:1 on white, 5.1:1 on `#F2F2F7` and 5.0:1 on the iPad
+Settings popover's `#F0F0F0`): secondary text in the light appearance (``SecondaryText``);
+in another theme, the theme's secondary text.
 
 ## `NopeColor/launchBackground`
 
@@ -34355,8 +34356,9 @@ internal, declared in `Sources/NopeUI/CameraStyle.swift`
 static var lightGray: Color { get }
 ```
 
-Secondary text in the light appearance: 5.2:1 on white and 4.8:1 on the grouped
-background (#F2F2F7), above WCAG 2.2's 4.5:1 for body text.
+Secondary text in the light appearance (#66666B): 5.7:1 on white, 5.1:1 on the grouped
+background (#F2F2F7) and 5.0:1 on the iPad Settings popover (#F0F0F0), above WCAG 2.2's
+4.5:1 for body text. The earlier #6D6D72 measured 4.52:1 on that popover.
 
 ## `SecondaryText/resolve(in:)`
 
@@ -38645,7 +38647,10 @@ internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
 @MainActor var body: some View { get }
 ```
 
-The row.
+The row. A file name is not language ('zxx' is the BCP 47 code for no linguistic
+content), so the system must not hyphenate it: at the largest text sizes it showed
+hyphens that are not in the name ("KHDSGX-" / "UT.dng"). Marked as no language, the name
+breaks between characters instead.
 
 ## `ShareFileNameRow/formats`
 

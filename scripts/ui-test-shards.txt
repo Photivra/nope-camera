@@ -161,7 +161,7 @@
 4 5 NopeAppUITests/testIntervalStartDelayCountsDownBeforeTheFirstPhoto 63e 65e
 2 1 NopeAppUITests/testIPadSettingsPanelTakesThePageSizingAtTheLargestSize 2e 14e
 5 4 NopeAppUITests/testLockScreenCameraTakesTheTheme 20e 21e
-4 4 NopeAppUITests/testLockScreenCopyCardScrollsWithTheList 90e 90e
+4 1 NopeAppUITests/testLockScreenCopyCardScrollsWithTheList 200e 232e
 1 4 NopeAppUITests/testLockScreenCopyCardLeavesThePresetNamePages 120e 140e
 6 3 NopeAppUITests/testModeCardSharesTheSwitchsEdges 60e 60e
 4 1 NopeAppUITests/testModeOptionsAtTheLargestTextSize 150e 150e
@@ -177,7 +177,7 @@
 3 4 NopeAppUITests/testPhotosCouldNotBeOpenedInsidePhotoDetailsInAThemeIsAFilledMark 119e 81e
 4 3 NopeAppUITests/testPhotoSizeRowsAlignAndListTheLargestFirst 42e 42e
 4 1 NopeAppUITests/testPinchRowStaysDrawnWhileItsMenuIsOpen 72e 72e
-4 1 NopeAppUITests/testPresetNoticesAreNoteLines 60e 60e
+4 1 NopeAppUITests/testPresetNoticesAreNoteLines 48e 43e
 5 5 NopeAppUITests/testPresetsAndAppearanceTilesAddNoHeight 70e 77e
 6 5 NopeAppUITests/testPresetsSaveAndApplyTheLook 71e 71e
 1 4 NopeAppUITests/testPrivacyCoverStaysBlackInATheme 23e 18e
@@ -640,6 +640,7 @@
 2 5 NopeAppUITests/testACopyThatCantBeMadeOrCheckedSharesNothing 52e 57e
 1 4 NopeAppUITests/testNeutralFileNamesIsOffAndStaysWithRemoveAllOptionalDetails 84e 60e
 5 5 NopeAppUITests/testWithoutOptionalDetailsShowsTheSummaryAndSharesTheCopy 50e 51e
+5 5 NopeAppUITests/testShareFileNameIsNotHyphenatedAtTheLargestTextSize 114e 82e
 4 1 NopeAppUITests/testMakingTheCopyShowsProgressWithContinueUnavailable 51e 47e
 6 1 NopeAppUITests/testFactoryDefaultsSetsWhenSharingToAsSavedAndKeepsNeutralFileNames 57e 62e
 6 1 NopeAppUITests/testAsSavedConfirmsAFileThatHoldsItsLocation 62e 59e

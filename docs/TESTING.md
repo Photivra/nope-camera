@@ -986,12 +986,18 @@ other finding fails the test:
   `testLargestTextSize` and `testBlankPictureAtTheLargestTextSize`, which run every check on
   iPhone;
 - a Help topic on iPad (`LearnMoreUITests.auditHelpTopic`): in some runs the contrast check
-  reports every text of the topic, white on the sheet's near-black included (measured 18.43:1 and
-  set aside). The topic's summary, the one text in the secondary color, measures 4.52:1, under
-  the 7:1 that sets a finding aside, so `testLockScreenNoticeLearnMore` failed once in a run of
-  the Lock Screen copy tests before it (iPad Air 11-inch (M4), iOS 27.2, 2026-12-09). A contrast
-  finding on the summary is measured from the screenshot against 4.5:1 instead, WCAG's minimum
-  for its size; every other finding still fails, and the iPhone audit checks the summary;
+  reports every text of the topic, its black title on the light Settings popover's #F0F0F0
+  included (measured 18.43:1 and set aside); the cause is not known. The topic's summary, the
+  one text in the secondary color, measured 4.52:1 in #6D6D72, under the 7:1 that sets a finding
+  aside, so `testLockScreenNoticeLearnMore` failed once in a run of the Lock Screen copy tests
+  before it (iPad Air 11-inch (M4), iOS 27.2, 2026-12-09). The light secondary gray is now
+  #66666B, measured 5.01:1 on #F0F0F0 from the screenshot in each of 5 runs (2026-12-09); the audit
+  still reported a contrast finding on the summary in each of those runs, under its 7:1. A
+  contrast finding on the summary is measured from the screenshot against 4.5:1 instead, WCAG's
+  minimum for its size, and on iPad the summary is also measured against 4.9:1 in every run, so
+  a lighter gray fails before it reaches the floor. A pass
+  with contrast findings on 3 or more elements logs each element's identifier and frame and
+  attaches a screenshot. Every other finding still fails, and the iPhone audit checks the summary;
 - `testSpaceTakesAPhoto` is skipped on iPad, an open finding (issue #145, 1.0.0): on the iPad
   Simulator the Space bar reached the focused button instead of the Camera menu's command, and no
   photo was taken; it passes on iPhone. The device check below covers a hardware keyboard on iPad;
@@ -1082,7 +1088,7 @@ each test checks, with `performAccessibilityAudit()` in every state:
 | `-NopeSimulatedPinchLabelSeconds <seconds>` | How long the lens label stays after a pinch, so `LensPinchUITests` can read and audit it (`SimulatedPinch.swift`) |
 | `-NopeSimulatedSaveSeconds <seconds>` | Holds each simulated save open that long, so a photo that is still saving can be seen and audited (issue #129; `CaptureStatusUITests.swift`, `SaveQueueUITests.swift`) |
 | `-NopeSimulatedShare slow`, `fails` or `readBackFails` | The share copy (issue #132; `ShareCopyUITests.swift`): `slow` keeps "Making the copy…" on screen for 6 seconds, `fails` makes the copy fail, `readBackFails` makes it fail the read-back |
-| `-NopeSimulatedShareName <name>` | Every share's random name is `<name>` (`SimulatedSaving.swift`, `CameraModel.makesShareName`): `testAskEachTimeOffersBothWithNeitherChosen` uses "KHDSGXUT", a name the audit reports as "Text clipped" although the screenshot shows it whole, so the measurement that sets that one finding aside (`measuredFileName`) runs every time |
+| `-NopeSimulatedShareName <name>` | Every share's random name is `<name>` (`SimulatedSaving.swift`, `CameraModel.makesShareName`): `testAskEachTimeOffersBothWithNeitherChosen` uses "KHDSGXUT", and `testShareFileNameIsNotHyphenatedAtTheLargestTextSize` "KHDSGXUT" and "4MBJHXCS". Until this fix the system hyphenated file names at the two largest text sizes ("KHDSGX-" / "UT.dng,"), with hyphens that are not in the name. The audit's "Text clipped" check lays the app out at every text size and reported some of those names ("KHDSGXUT", "GAMN72CA") at Accessibility XXXL only, in every audit; with random names the test failed in about one run in seven. `ShareFileNameRow` now marks the names as no language (`typesettingLanguage`, `zxx`), so they break between characters, never with a hyphen; the audit no longer reports them, and the new test checks that the names take at least 300 points at the largest size (230 points hyphenated before) |
 | `-NopeSimulatedSceneInactive` | Draws the privacy cover as if the scene were not active between the test's two `notify_post` names (issue #136; `SimulatedSceneInactive.swift`; `PrivacyCoverUITests.swift`, `LightMeterUITests.swift`). The cover is the same view drawn by the same rule; the camera and the scene phase the rest of the app reads don't change |
 | `-NopeSimulatedHandOff <behavior>` | Runs the Lock Screen camera's settings hand-off in a UI test, with a simulated result: `succeeds`, `fails`, `failsOnce`, `tooLarge`, `differs`, `empty`, `damaged`, `noCopy`, `tooLargeNoCopy` or `slow` (issue #134; `SimulatedHandOff.swift`; `LockScreenCopyUITests.swift`). Nothing reaches the real Lock Screen camera. The card is the first group of the Settings list and scrolls with it (issue #221); `testLockScreenCopyNoticeAtTheLargestTextSize` allows the card up to the whole window's height in landscape, not half: its stacked actions and one touch target of words are taller than half the page, and the card scrolls with the list, which is weaker than design 3.5's rule of half the page |
 | `-NopeSimulatedDriveChange` | Sets the camera's drive mode to Single each time the UI test posts `com.photivra.nope.debug.simulatedDriveChange` with `notify_post`, as Siri, Shortcuts or a preset would, while a sheet covers the camera (issue #225; `SimulatedDriveChange.swift`; `ModeOptionsUITests.swift`, `testOptionsSheetsCloseWhenTheModeChangesElsewhere`) |
