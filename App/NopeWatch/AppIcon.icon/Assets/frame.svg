@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Photivra Nope Camera app icon, frame layer: the four corners of a landscape frame (#corners, 8-unit square-cap strokes on the 128-unit grid) scaled by 8 and outlined as filled paths. Written by scripts/build-icon.sh from docs/design/icon.html; edit the source and run the script, not this file. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-<path fill="#EDEDEE" d="M96 192H320V256H160V416H96Z M928 192H704V256H864V416H928Z M96 768H320V704H160V544H96Z M928 768H704V704H864V544H928Z"/>
+<path fill="#EDEDEE" d="M96 224H320V288H160V448H96Z M928 224H704V288H864V448H928Z M96 800H320V736H160V576H96Z M928 800H704V736H864V576H928Z"/>
 </svg>

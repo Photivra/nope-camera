@@ -82,7 +82,8 @@ scripts/test-check-coverage.sh
 scripts/test-dump-tags.sh   # macOS only: the tag dumper's TIFF walker
 scripts/test-check-file-compat.sh
 scripts/test-check-launch-screen.sh && scripts/check-launch-screen.sh   # add a built .app to check its Info.plist
-scripts/test-build-icon.sh   # the icon files are what docs/design/icon.html builds (scripts/build-icon.sh)
+scripts/test-build-icon.sh   # the icon files are what docs/design/icon.html builds (scripts/build-icon.sh), and the mark is centered (scripts/check-icon-balance.sh)
+scripts/check-icon-render.sh   # macOS with Xcode only, not in CI: the icon as Icon Composer's ictool draws it; skipped without ictool
 scripts/test-check-app-store-id.sh
 scripts/test-count-design-screens.sh   # the design screen counts (docs/design/README.md)
 scripts/test-owner-mac-proof.sh   # the content key, the proof check and the proof dry run
