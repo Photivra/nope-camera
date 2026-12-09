@@ -55,8 +55,11 @@ public final class ManualControlsModel {
     /// The person's settings. ``ManualSettings/automatic`` (full auto) by default.
     public internal(set) var settings = ManualSettings.automatic
 
-    /// What the camera is using now, or `nil` before the first reading or while manual controls
-    /// are off.
+    /// What the camera is using now, or `nil` before the first reading, and while manual
+    /// controls are off unless the Light Meter page is open: Q's Light Meter tile opens the page
+    /// in full auto too, which shows this reading (issue #245; docs/design/release-1.1-final.md,
+    /// section 22, decision 133). In full auto it is cleared again when the page closes, so
+    /// nothing else on the camera screen starts reading it.
     public private(set) var reading: ExposureReading?
 
     /// The exposure bracket for the next press of the shutter, or `nil` when bracketing is off.
@@ -126,7 +129,17 @@ public final class ManualControlsModel {
     /// Whether the Light Meter page is open (``CameraIntent/setLightMeterOpen(_:)``): a change of
     /// scene then leaves the tapped point where it is, so a person can place the spot and then
     /// point the phone (issue #243; design 20, decision 131).
-    var isLightMeterOpen = false
+    ///
+    /// In full auto (issue #245; design 22, decision 133) the page keeps ``reading`` while it is
+    /// open: opening it starts from the camera's last full-auto reading, which belongs to this
+    /// lens and exposure (``resetReadingAids()`` drops it on a change), because the hardware sends
+    /// a reading only when a value changes; closing it clears the reading again.
+    var isLightMeterOpen = false {
+        didSet {
+            guard isLightMeterOpen != oldValue, !isEnabled else { return }
+            reading = isLightMeterOpen ? lastReading : nil
+        }
+    }
 
     /// Whether autofocus is limited to near subjects (Close-Up). Off by default; reset by All
     /// Auto.
@@ -385,12 +398,13 @@ public final class ManualControlsModel {
     /// Applies the backend's readings until its stream ends. Interfaces
     /// run it in a `.task` while the camera is visible. Returns at once without manual controls.
     ///
-    /// ``reading`` shows a reading only while manual controls are on; in full auto the readings
-    /// drive the fast shutter rule and the hints (``record(_:)``).
+    /// ``reading`` shows a reading only while manual controls are on or the Light Meter page is
+    /// open (issue #245); in full auto the readings drive the fast shutter rule and the hints
+    /// (``record(_:)``).
     public func observeReadings() async {
         guard let backend else { return }
         for await reading in backend.exposureReadings {
-            if isEnabled { self.reading = reading }
+            if isEnabled || isLightMeterOpen { self.reading = reading }
             await record(reading)
         }
     }

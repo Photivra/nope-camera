@@ -98,9 +98,9 @@ struct QuickPanel: View {
         .onAppear { focusedTile = items.first?.id }
     }
 
-    /// The tiles and the foot.
+    /// The tiles and the foot, ``QuickPanelMetrics/footGap`` under the last row of tiles.
     private var content: some View {
-        VStack(spacing: NopeSpace.xs) {
+        VStack(spacing: QuickPanelMetrics.footGap) {
             QuickTiles(items: items, close: close, focusedTile: $focusedTile)
             QuickPanelFoot(
                 hideControls: {
@@ -145,7 +145,7 @@ struct QuickTiles: View {
 
     /// The tiles.
     var body: some View {
-        QuickTileGrid(spacing: NopeSpace.xs, breaksAnywhere: QuickTileMetrics.breaksAnywhere(languageCode: locale.language.languageCode?.identifier)) {
+        QuickTileGrid(spacing: QuickPanelMetrics.tileGap, breaksAnywhere: QuickTileMetrics.breaksAnywhere(languageCode: locale.language.languageCode?.identifier)) {
             ForEach(items) { item in
                 tile(item)
                 // Measured by the grid, never shown: the name on one line and the value, at
@@ -531,11 +531,13 @@ struct QuickMenuList: View {
                 ForEach(items) { item in
                     row(QuickListRow(item: item, close: close), id: item.id)
                 }
+                // A group of its own under the tiles' group, with the panel's gap between the two
+                // (docs/design/release-1.1-final.md, section 23).
                 row(
                     footRow(title: QuickControlsText.hideControls, systemImage: "eye.slash", id: "quick.hideControls") {
                         close()
                         hideControls()
-                    }, id: "hideControls")
+                    }, id: "hideControls", topInset: QuickPanelMetrics.listFootTopInset)
                 row(
                     footRow(title: QuickControlsText.settings, systemImage: "gearshape", id: "quick.settings") {
                         close()
@@ -558,12 +560,15 @@ struct QuickMenuList: View {
     /// - Parameters:
     ///   - content: The row's control.
     ///   - id: The row's identifier, for VoiceOver focus.
-    private func row(_ content: some View, id: String) -> some View {
+    ///   - topInset: The space above the row, in points: ``QuickPanelMetrics/listRowInset``, or
+    ///     more for the first row of the foot's group.
+    private func row(_ content: some View, id: String, topInset: CGFloat = QuickPanelMetrics.listRowInset) -> some View {
         content
             .accessibilityFocused($focusedRow, equals: id)
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
-            .listRowInsets(EdgeInsets(top: NopeSpace.xxs, leading: NopeSpace.m, bottom: NopeSpace.xxs, trailing: NopeSpace.m))
+            .listRowInsets(
+                EdgeInsets(top: topInset, leading: NopeSpace.m, bottom: QuickPanelMetrics.listRowInset, trailing: NopeSpace.m))
     }
 
     /// Hide Controls or Settings as a full-width row.
@@ -673,6 +678,26 @@ struct QuickListRowLabel: View {
 }
 
 // MARK: - Layout
+
+/// The vertical gaps of Q (docs/design/release-1.1-final.md, section 23; decision 135): the tiles
+/// keep 8 points between them, and Hide Controls and Settings sit 16 points under the tiles, twice
+/// that, so they read as a group of their own rather than as more tiles.
+enum QuickPanelMetrics {
+    /// The space between tiles, across and down: ``NopeSpace/xs``, 8 points.
+    static let tileGap = NopeSpace.xs
+
+    /// The space between the last row of tiles and the foot, in the panel and in the list:
+    /// ``NopeSpace/m``, 16 points.
+    static let footGap = NopeSpace.m
+
+    /// The space above and below each row of the list at the accessibility text sizes:
+    /// ``NopeSpace/xxs``, 4 points, so two rows are 8 points apart, as tiles are.
+    static let listRowInset = NopeSpace.xxs
+
+    /// The space above Hide Controls in the list: with the last tile row's own inset below it,
+    /// the two groups are ``footGap`` apart.
+    static let listFootTopInset = footGap - listRowInset
+}
 
 /// The measurements behind the tile grid's column count, as plain functions, so they are tested
 /// without drawing.

@@ -82,7 +82,7 @@ struct CameraReadyView: View {
     /// Whether a sheet, popover or full-screen cover opened here is over the camera.
     private var presentsOwnSheet: Bool {
         showsManualTools || showsFormats || showsPhotoDetails || showsIntervalSettings
-            || showsBracketSettings || showsTimerOptions || showsBurstOptions || showsPresets || showsAppearance || showsGuide || model.comparison.isPresented
+            || showsBracketSettings || showsTimerOptions || showsBurstOptions || showsPresets || showsAppearance || showsLightMeter || showsGuide || model.comparison.isPresented
             || model.isViewerOpen
     }
 
@@ -176,6 +176,9 @@ struct CameraReadyView: View {
     /// Whether the Appearance sheet is shown (issue #138).
     @State private var showsAppearance = false
 
+    /// Whether the Light Meter is shown as a sheet, from Q's tile (issue #245).
+    @State private var showsLightMeter = false
+
     /// Whether the Quick Start guide is shown, from its invitation card (issue #117).
     @State private var showsGuide = false
 
@@ -246,6 +249,8 @@ struct CameraReadyView: View {
         // Where the app has presets: not in the Lock Screen camera (release-1.1.md, 13.5).
         context.showsAppearance = presets == nil ? nil : $showsAppearance
         context.showsIntervalSettings = $showsIntervalSettings
+        // In the Lock Screen camera too: Manual Tools presents the same page there.
+        context.showsLightMeter = $showsLightMeter
         return context
     }
 
@@ -460,6 +465,15 @@ struct CameraReadyView: View {
             AppearanceSheet(settings: settings)
                 .nightModeStyle(isNightMode)
                 .screenAppearance(.system, isNightMode: isNightMode)
+                .presentationBackground(NopeColor.pageStyle)
+                .presentationDetents([.large])
+                .presentationSizing(.page)
+        }
+        // The Light Meter from Q's tile (issue #245; release-1.1-final.md, section 22), as the
+        // Appearance sheet: full height and page sized, opaque, red in night mode.
+        .sheet(isPresented: $showsLightMeter) {
+            LightMeterTileSheet(model: model)
+                .nightModeStyle(isNightMode)
                 .presentationBackground(NopeColor.pageStyle)
                 .presentationDetents([.large])
                 .presentationSizing(.page)

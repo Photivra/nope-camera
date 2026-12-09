@@ -3,11 +3,13 @@ import XCTest
 /// UI tests for Q, the quick menu (docs/design/BUILD-SPEC.md, 3.6): the panel of tiles, its
 /// menus and foot, and the list at accessibility text sizes, with accessibility audits at the
 /// default and largest text sizes, right to left, in night mode and with double-length text.
+/// Added for 1.1.0's final build (`docs/design/release-1.1-final.md`): the Light Meter tile
+/// (issue #245, section 22) and the space above the foot (issue #248, section 23).
 extension NopeAppUITests {
     /// The tiles' identifiers in display order (``QuickControls/builders``).
     static let quickTileOrder = [
         "flash", "light", "exposure", "closeUp", "farFocus", "fastShutter", "magnifier", "focusPeaking", "grid", "level",
-        "liveReadout", "night", "compare", "presets", "appearance",
+        "liveReadout", "night", "lightMeter", "compare", "presets", "appearance",
     ]
 
     /// The launch arguments that turn manual controls on.
@@ -339,5 +341,171 @@ extension NopeAppUITests {
             attachQuickScreenshot("Q, \(name), extra large text")
             try audit(app)
         }
+    }
+
+    // MARK: - The Light Meter tile and the foot's space (issues #245, #248)
+
+    /// The Light Meter tile: after Night Mode, no value, its hint; a tap closes Q and opens the
+    /// Light Meter as a sheet with its own top bar (title, Help and Done); Done returns to the
+    /// camera with Q closed. The tile adds no height (issue #167), with Manual Controls off and on.
+    @MainActor
+    func testLightMeterTileOpensTheLightMeter() throws {
+        for manualOn in [false, true] {
+            let app = launch("lightMeter", extraArguments: manualOn ? Self.quickManualOn : [])
+            let panel = openQuickMenu(app)
+            let context = manualOn ? "Manual Controls on" : "Manual Controls off"
+            let shown = shownQuickTiles(app)
+            XCTAssertEqual(shown, Self.quickTileOrder.filter(shown.contains), context)
+            let index = try XCTUnwrap(shown.firstIndex(of: "lightMeter"), "\(context): no Light Meter tile")
+            XCTAssertEqual(shown[index - 1], "night", context)
+            XCTAssertLessThanOrEqual(shown.count, 15, context)
+            let tile = quickTile(app, "lightMeter")
+            XCTAssertEqual(tile.label, "Light Meter", context)
+            XCTAssertEqual(tile.value as? String ?? "", "", "\(context): the tile shows a value")
+            let heights = shown.map { quickTile(app, $0).frame.height }
+            XCTAssertEqual(tile.frame.height, heights.min()!, accuracy: 0.5, "\(context): \(heights)")
+            try audit(app)
+            tile.tap()
+            XCTAssertTrue(panel.waitForNonExistence(timeout: 5), "\(context): Q stays open")
+            XCTAssertTrue(app.navigationBars["Light Meter"].appears(timeout: 10), context)
+            let done = app.buttons["lightMeter.done"]
+            XCTAssertTrue(done.exists, "\(context): no Done in the sheet's top bar")
+            attachQuickScreenshot("Light Meter from Q, \(context)")
+            done.tap()
+            XCTAssertTrue(app.navigationBars["Light Meter"].waitForNonExistence(timeout: 5), context)
+            XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 5), context)
+            XCTAssertFalse(app.descendants(matching: .any)["quickMenu"].exists, "\(context): Q came back")
+            app.terminate()
+        }
+    }
+
+    /// How far apart two rectangles are, along whichever axis separates them: the iPhone's camera
+    /// layout stays upright when the phone turns, and XCUITest then reports frames in the turned
+    /// coordinates, so "under" may be along x.
+    private func separation(_ a: CGRect, _ b: CGRect) -> CGFloat {
+        max(b.minY - a.maxY, a.minY - b.maxY, b.minX - a.maxX, a.minX - b.maxX)
+    }
+
+    /// Hide Controls and Settings sit 16 points under the last row of tiles, which keep 8
+    /// between them, and the panel shows everything without scrolling: upright and sideways, on
+    /// iPhone and iPad (design 23). The `aids` scenario has 13 tiles in five rows of three, as
+    /// many rows as the fullest set of 15.
+    @MainActor
+    func testQuickMenuFootIsSixteenPointsUnderTheTiles() throws {
+        let app = launch("aids")
+        defer { XCUIDevice.shared.orientation = .portrait }
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            if orientation != .portrait { rotate(app, to: orientation) }
+            let panel = openQuickMenu(app)
+            let shown = shownQuickTiles(app)
+            let context = "\(orientation.isLandscape ? "sideways" : "upright"), \(shown.count) tiles"
+            XCTAssertTrue(shown.contains("lightMeter"), context)
+            let frames = shown.map { quickTile(app, $0).frame }
+            let tiles = frames.dropFirst().reduce(frames[0]) { $0.union($1) }
+            XCTAssertEqual(separation(frames[0], frames[1]), 8, accuracy: 0.5, "\(context): the gap between tiles")
+            let hide = app.buttons["quick.hideControls"].frame, settings = app.buttons["quick.settings"].frame
+            XCTAssertEqual(separation(tiles, hide), 16, accuracy: 0.5, "\(context): the foot's gap")
+            // Settings is beside Hide Controls, or under it where both don't fit side by side (375
+            // points wide), 8 points apart as the foot's buttons are.
+            let besideOrUnder = abs(settings.minY - hide.minY) < 0.5 ? separation(tiles, settings) - 8 : separation(hide, settings)
+            XCTAssertEqual(besideOrUnder, 8, accuracy: 0.5, "\(context): Settings isn't with Hide Controls")
+            // Nothing is cut off, and a swipe in the panel moves nothing: it doesn't scroll. Design
+            // 23 asks this where Q fits today. On iPad sideways it doesn't: measured on the iPad
+            // Air 11-inch (M4) Simulator, the panel is 322 points high for 424.5 points of
+            // content (five rows and the foot): without the 8 points added here, and without a
+            // fifth row, it would still be too tall (worked out from those frames, not measured
+            // on the earlier build). Left to the design.
+            guard !(isPad && orientation.isLandscape) else {
+                attachQuickScreenshot("Q's foot, \(context)")
+                quickMenuButton(app).tap()
+                XCTAssertTrue(panel.waitForNonExistence(timeout: 5))
+                continue
+            }
+            let inside = panel.frame.insetBy(dx: -0.5, dy: -0.5)
+            let measured = "panel \(panel.frame), tiles \(tiles), Hide Controls \(hide), Settings \(settings)"
+            XCTAssertTrue(inside.contains(tiles), "\(context): a tile is cut off: \(measured)")
+            XCTAssertTrue(inside.contains(hide) && inside.contains(settings), "\(context): the foot is cut off: \(measured)")
+            panel.swipeUp()
+            XCTAssertEqual(quickTile(app, shown[0]).frame, frames[0], "\(context): the panel scrolls")
+            attachQuickScreenshot("Q's foot, \(context)")
+            quickMenuButton(app).tap()
+            XCTAssertTrue(panel.waitForNonExistence(timeout: 5))
+        }
+    }
+
+    /// The lengths, in points, of the runs of near-black pixels (the list's background, darker
+    /// than a row's button) down one column of the screen between two heights.
+    @MainActor
+    private func backgroundRuns(x: CGFloat, from top: CGFloat, to bottom: CGFloat) throws -> [CGFloat] {
+        settle()
+        let image = XCUIScreen.main.screenshot().image
+        let cgImage = try XCTUnwrap(image.cgImage)
+        let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
+        let width = cgImage.width, height = cgImage.height
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { return false }
+            context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        XCTAssertTrue(drawn)
+        let column = min(max(Int(x * image.scale), 0), width - 1)
+        var runs: [CGFloat] = [], run = 0
+        for row in max(Int(top * image.scale), 0)..<min(Int(bottom * image.scale), height) {
+            let index = (row * width + column) * 4
+            // The background is black; a row's button is a gray of about 44 in each component.
+            let isBackground = Int(bytes[index]) < 20 && Int(bytes[index + 1]) < 20 && Int(bytes[index + 2]) < 20
+            if isBackground {
+                run += 1
+            } else if run > 0 {
+                runs.append(CGFloat(run) / image.scale)
+                run = 0
+            }
+        }
+        return runs
+    }
+
+    /// In the list at the largest text size the Light Meter is a row in the same place, and Hide
+    /// Controls and Settings are a group of their own 16 points under the tiles' rows, which are
+    /// 8 apart (design 22 and 23).
+    @MainActor
+    func testQuickMenuListFootIsAGroupOfItsOwn() throws {
+        let app = launch("aids", extraArguments: Self.largestTextSize)
+        openQuickMenu(app)
+        // The list's rows exist only while on screen: scroll to the Light Meter, then to the end.
+        // Its place in the order is the grid's (`QuickControls.current`, one list for both),
+        // checked by `QuickPanelTests` and `testLightMeterTileOpensTheLightMeter`.
+        let light = quickTile(app, "lightMeter")
+        var swipes = 0
+        while !light.isHittable && swipes < 10 {
+            app.swipeUp()
+            swipes += 1
+        }
+        XCTAssertTrue(light.isHittable, "no Light Meter row in the list")
+        let settingsRow = app.buttons["quick.settings"]
+        swipes = 0
+        while !settingsRow.isHittable && swipes < 20 {
+            app.swipeUp()
+            swipes += 1
+        }
+        // XCUITest reports the rows with their insets, so the gaps are measured in the screen:
+        // down a column through the middle of the rows, from Presets to Settings, the runs of the
+        // list's background between the row buttons are 8 points (Presets to Appearance), 16
+        // (Appearance to Hide Controls) and 8 (Hide Controls to Settings).
+        let presets = quickTile(app, "presets").frame, settings = settingsRow.frame
+        // The last three runs: a short row can scroll under the title, which adds a run above.
+        let runs = try backgroundRuns(x: presets.midX, from: presets.midY, to: settings.midY)
+        let gaps = Array(runs.suffix(3))
+        XCTAssertGreaterThanOrEqual(runs.count, 3, "\(runs)")
+        if gaps.count == 3 {
+            XCTAssertEqual(gaps[0], 8, accuracy: 1, "rows of the tiles' group: \(gaps)")
+            XCTAssertEqual(gaps[1], 16, accuracy: 1, "the gap between the groups: \(gaps)")
+            XCTAssertEqual(gaps[2], 8, accuracy: 1, "rows of the foot's group: \(gaps)")
+        }
+        attachQuickScreenshot("Q list, the foot's group")
+        try audit(app)
     }
 }

@@ -179,7 +179,7 @@ struct QuickPanelTests {
             ".contextMenu", ".onLongPressGesture", "LongPressGesture(", ".swipeActions", ".onMove", ".onDelete", ".onDrag",
             ".draggable", ".dropDestination", ".onDrop", "EditButton", ".editMode", "DragGesture(",
         ]
-        for file in ["QuickPanel.swift", "QuickControls.swift", "ThemeTile.swift"] {
+        for file in ["QuickPanel.swift", "QuickControls.swift", "ThemeTile.swift", "LightMeterTile.swift"] {
             let source = try String(contentsOf: root.appending(path: "Sources/NopeUI/\(file)"), encoding: .utf8)
             for call in forbidden {
                 #expect(!source.contains(call), "\(file) uses \(call)")
@@ -203,6 +203,60 @@ struct QuickPanelTests {
         #expect(QuickControls.current(context).last?.id == "appearance")
         if case .button(let action) = item.kind { action() }
         #expect(isShown)
+    }
+
+    /// The Light Meter tile (issue #245; docs/design/release-1.1-final.md, section 22, decisions
+    /// 133 and 134): a button after Night Mode and before Compare, with no value, shown with
+    /// Manual Controls on or off; Q never has more than 15 tiles.
+    @Test func lightMeterTileIsAfterNightModeWithManualControlsOnOrOff() async throws {
+        var context = await SettingScopeViewTests.context(suite: "QuickPanelTests.lightMeter")
+        #expect(QuickControls.lightMeter(context) == nil, "left out without a sheet to present")
+        var isShown = false
+        context.showsLightMeter = Binding(get: { isShown }, set: { isShown = $0 })
+        context.presets = SettingsPresets(settings: context.settings)
+        context.showsAppearance = .constant(false)
+        for enabled in [false, true] {
+            await context.model.send(.manual(.setEnabled(enabled)))
+            let ids = QuickControls.current(context).map(\.id)
+            let index = try #require(ids.firstIndex(of: "lightMeter"), "Manual Controls \(enabled)")
+            #expect(ids[index - 1] == "night")
+            if let compare = ids.firstIndex(of: "compare") { #expect(compare == index + 1) }
+            #expect(ids.last == "appearance")
+            #expect(ids.count <= 15, "\(ids)")
+        }
+        let item = try #require(QuickControls.lightMeter(context))
+        #expect(item.title == LightMeterText.title)
+        #expect(item.systemImage == "gauge.with.needle")
+        #expect(item.closesPanel)
+        #expect(!item.isOn)
+        #expect(item.value == nil)
+        #expect(item.tileValue == nil)
+        #expect(item.hint == LightMeterTileText.hint)
+        if case .button(let action) = item.kind { action() }
+        #expect(isShown)
+    }
+
+    /// A camera that reports no exposure readings has no Light Meter, so no tile.
+    @Test func lightMeterTileNeedsACameraWithReadings() {
+        let model = CameraModel(backend: NightModeViewfinderTests.CountingBackend())
+        let store = UserDefaults(suiteName: "QuickPanelTests.lightMeterNoReadings")!
+        store.removePersistentDomain(forName: "QuickPanelTests.lightMeterNoReadings")
+        var context = CameraControlContext(model: model, settings: NopeSettings(defaults: store))
+        context.showsLightMeter = .constant(false)
+        #expect(!model.manual.isSupported)
+        #expect(QuickControls.lightMeter(context) == nil)
+    }
+
+    /// Q's gaps (issue #248; design 23, decision 135): 8 points between tiles, 16 between the
+    /// tiles and the foot, in the panel and in the list.
+    @Test func gapsAreTheirTokens() {
+        #expect(QuickPanelMetrics.tileGap == NopeSpace.xs)
+        #expect(QuickPanelMetrics.footGap == NopeSpace.m)
+        #expect(QuickPanelMetrics.footGap == 2 * QuickPanelMetrics.tileGap)
+        #expect(QuickPanelMetrics.listRowInset == NopeSpace.xxs)
+        // Two rows of the list are a tile gap apart; the foot's group a foot gap.
+        #expect(2 * QuickPanelMetrics.listRowInset == QuickPanelMetrics.tileGap)
+        #expect(QuickPanelMetrics.listRowInset + QuickPanelMetrics.listFootTopInset == QuickPanelMetrics.footGap)
     }
 
     @Test func themeTilesAreTheNineProvidedThenCustom() {

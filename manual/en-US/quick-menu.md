@@ -27,20 +27,25 @@ Q shows only the tiles that work on this lens and in this mode. In order:
 - **{ui:Fast Shutter}**, while Manual Controls are off. See [Fast Shutter](topic:fast-shutter).
 - **{ui:Magnify}**, **{ui:Focus Peaking}**, **{ui:Grid}**, **{ui:Level}** and **{ui:Readout}**.
 - **{ui:Night Mode}**. See [Night Mode](topic:night-mode).
+- **{ui:Light Meter}**, with Manual Controls on or off. See [Light Meter](topic:light-meter).
 - **{ui:Compare}**. See [Compare](topic:compare).
 - **{ui:Presets}**. See [Presets](topic:presets).
 - **{ui:Appearance}**, always last. See [Appearance](topic:appearance).
 
 A tile that is a switch or a menu leaves Q open, so you can change several things.
-**{ui:Exposure}**, **{ui:Presets}** and **{ui:Appearance}** open their own controls and close
-Q. Each tile but **{ui:Appearance}** shows its current value under its name.
+**{ui:Exposure}**, **{ui:Light Meter}**, **{ui:Presets}** and **{ui:Appearance}** open their own
+controls and close Q. Each tile but **{ui:Light Meter}** and **{ui:Appearance}** shows its current
+value under its name.
 
 ## The foot {#foot}
+
+Below the tiles, set a little apart from them:
 
 - **{ui:Hide Controls}** turns on clean view. See [Hide the controls](topic:clean-view).
 - **{ui:Settings}** opens Settings.
 
 ## Good to know {#notes}
 
-- At the largest text sizes Q opens as a list, with **{ui:Done}** to close it.
+- At the largest text sizes Q opens as a list, with **{ui:Done}** to close it. **{ui:Hide Controls}**
+  and **{ui:Settings}** are a group of their own at its end.
 - Q is hidden in clean view.
