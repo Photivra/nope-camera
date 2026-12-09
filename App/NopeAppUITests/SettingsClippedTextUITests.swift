@@ -45,8 +45,21 @@ extension NopeAppUITests {
     /// moment showed it whole above its switch. The switch is not this group's (plan, 5.3: NA);
     /// recorded for group BF.
     static let measuredLargestTexts: [String: [String]] = [
-        "Assistant Access": ["Assistant Access"]
+        "Assistant Access": ["Assistant Access", assistantAccessExplanation]
     ]
+
+    /// The Assistant Access switch's explanation. At integration, once the iPad panel took the
+    /// page sizing at the largest size (612 points of text instead of about 400), the iPad audit
+    /// reported it as "Text clipped" in all three audit rounds (iPad Air 11-inch (M4) Simulator,
+    /// iOS 27.2), while the screen recording at the same moment showed it whole under the switch's
+    /// title, as for the title above. Measured in the footnote style, the explanation's own
+    /// (``footnoteMeasuredTexts``); recorded for group BF with the title.
+    static let assistantAccessExplanation =
+        "Lets Siri, Shortcuts and other assistants on this device use Photivra Nope Camera's actions, such as taking a photo or switching lenses. While this is off, the app refuses its actions."
+
+    /// The measured texts set in the footnote style, measured in it; the others are measured in
+    /// the body style.
+    static let footnoteMeasuredTexts: Set<String> = [assistantAccessExplanation]
 
     /// The rows of the Settings list whose title is one word and that show no value: at the
     /// largest size each title must stay on one line, whole (finding 3.3).
@@ -95,7 +108,8 @@ extension NopeAppUITests {
             // In the page's rows, not the navigation bar's title of the same words.
             let element = app.cells.descendants(matching: .any).matching(NSPredicate(format: "label == %@", text)).firstMatch
             guard element.exists else { continue }
-            assertHoldsItsWholeText(element, text, style: .body, category: category, in: app, file: file, line: line)
+            let style: UIFont.TextStyle = Self.footnoteMeasuredTexts.contains(text) ? .footnote : .body
+            assertHoldsItsWholeText(element, text, style: style, category: category, in: app, file: file, line: line)
         }
     }
 
@@ -243,5 +257,26 @@ extension NopeAppUITests {
         XCTAssertFalse(
             field.exists && field.isHittable && window.contains(field.frame),
             "the search field scrolled away: \(field.debugDescription)")
+    }
+
+    /// On iPad at the largest text size the Settings panel takes the page sizing, the window less
+    /// 64 points on each side, so the larger text has room; it is never smaller than 480 × 720
+    /// (issue #220, finding 3.7; ``SettingsScreen/panelSize(in:textSize:)``, whose rule
+    /// `SettingsPanelSizeTests` checks).
+    @MainActor
+    func testIPadSettingsPanelTakesThePageSizingAtTheLargestSize() throws {
+        try XCTSkipUnless(isPad, "on iPhone Settings is a sheet that takes the screen")
+        let app = launchOnSettingsPage("denied", page: "settings", title: "Settings", extraArguments: Self.largestTextSize)
+        let popover = app.popovers.firstMatch
+        XCTAssertTrue(popover.appears(timeout: 5), "Settings is a popover on iPad")
+        settle()
+        let window = app.windows.firstMatch.frame
+        let panel = popover.frame
+        // The system keeps a popover inside the safe area and draws its arrow, so the panel may
+        // be a little smaller than its ideal size; it is still far wider than 480 points.
+        XCTAssertGreaterThan(panel.width, 480 + 64, "the panel grows past 480 points: \(panel) in \(window)")
+        XCTAssertGreaterThanOrEqual(panel.width, window.width - 2 * 64 - 32, "the window less 64 points a side: \(panel) in \(window)")
+        XCTAssertLessThanOrEqual(panel.width, window.width, "never wider than the window: \(panel) in \(window)")
+        XCTAssertGreaterThan(panel.height, 720, "the panel grows past 720 points: \(panel) in \(window)")
     }
 }

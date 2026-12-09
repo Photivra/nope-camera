@@ -4,7 +4,7 @@ title: Remove All Optional Details
 summary: One switch that saves each photo with only the details it needs to open, and nothing optional.
 kind: reference
 keywords: metadata, strip, remove, minimal, exif, clean, details, privacy
-index: Remove All Optional Details = settings.details.removeAll; All Optional Removed; Custom, in Details in Each Photo
+index: Remove All Optional Details = settings.details.removeAll; Required Only; Custom, in Details in Each Photo
 settings: settings.details.removeAll
 since: 1.0.0
 claims: C6
@@ -21,7 +21,7 @@ First on [Details in Each Photo](settings:settings.details.removeAll).
 ## Choices {#choices}
 
 - **On**: no optional detail is saved, Location included. The Settings row shows
-  **{ui:All Optional Removed}**.
+  **{ui:Required Only}**.
 - **Off**: you choose each detail. Turning it off turns on
   {fact:details.onWhenCustomizing}. The row shows **{ui:Custom}**, or
   **{ui:Custom, Location On}** while Location is on.

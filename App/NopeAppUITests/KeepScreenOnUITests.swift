@@ -313,25 +313,27 @@ extension NopeAppUITests {
         }
     }
 
-    /// The Settings clipped-text exception (issues #141 and #153) matches the Dim After and Live
-    /// Activity rows' own texts only: not another clipped text, not a longer label that starts
-    /// with a row's title, and not a part of a note.
+    /// The Settings clipped-text exception (issue #153) matches the Live Activity row's own texts
+    /// only: not the Dim After row's texts, which #220's choice row no longer needs set aside
+    /// (#141), not another clipped text, not a longer label that starts with the row's title, and
+    /// not a part of its explanation.
     @MainActor
     func testTheClippedTextExceptionMatchesOnlyTheRowsTexts() {
         let rowTexts = [
-            "Dim After", "\u{200E}Dim After\u{200E}", Self.dimAfterNote, "Live Activity",
+            "Live Activity", "\u{200E}Live Activity\u{200E}",
             "Shows a series' progress on the Lock Screen and in the Dynamic Island when you leave Photivra Nope Camera. Counts only; the app sends nothing.",
-            "Never uses more battery and can warm the phone. The screen still dims in Low Power Mode and when the phone is hot.",
         ]
         for text in rowTexts {
-            XCTAssertTrue(Self.isDimAfterOrLiveActivityRowText(text), text)
+            XCTAssertTrue(Self.isLiveActivityRowText(text), text)
         }
         let otherTexts = [
+            "Dim After", "\u{200E}Dim After\u{200E}", Self.dimAfterNote,
+            "Never uses more battery and can warm the phone. The screen still dims in Low Power Mode and when the phone is hot.",
             "Keep Screen On", "Dim After, 2 Minutes", "Live Activity, Off", "With Keep Screen On",
-            "Pinching to switch lenses is optional. The lens buttons do the same.", "2 Minutes", "Never", "",
+            "Pinching to switch lenses is optional. The lens buttons do the same.", "2 Minutes", "Never", "", "Shows a series",
         ]
         for text in otherTexts {
-            XCTAssertFalse(Self.isDimAfterOrLiveActivityRowText(text), text)
+            XCTAssertFalse(Self.isLiveActivityRowText(text), text)
         }
     }
 

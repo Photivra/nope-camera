@@ -179,10 +179,6 @@
       "comment" : "Issue #179; docs/design/release-1.1.md, 37.3 and string 291. The period is the one the app uses (IdlePause.period). Must not claim more than the English: don't say a button resumes it. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
-    "All Optional Removed" : {
-      "comment" : "Settings row value: the master switch is on and no optional details are saved. Honesty wording: a fluent speaker must review every translation before release.",
-      "extractionState" : "manual"
-    },
     "Always kept" : {
       "comment" : "In the photo details, next to a metadata item every file keeps because the photo can't be opened without it.",
       "extractionState" : "manual"
@@ -1260,6 +1256,10 @@
     },
     "Required by the DNG standard. Editors refuse the file without it." : {
       "comment" : "Why the DNG version is always saved. DNG is a file format name. Honesty wording: a fluent speaker must review every translation before release.",
+      "extractionState" : "manual"
+    },
+    "Required Only" : {
+      "comment" : "Row value: the master switch is on and no optional details are saved. Replaces \"All Optional Removed\"; must not say more than it. Draft for the Honesty review (string 420).",
       "extractionState" : "manual"
     },
     "Runs for at least %@. Needs up to %@ of storage." : {

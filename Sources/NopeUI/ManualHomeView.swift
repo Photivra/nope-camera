@@ -59,7 +59,8 @@ extension SettingsSearch.Availability {
             offersAstro: camera?.deviceOffersAstro ?? false,
             offersKeepScreenOn: offersKeepScreenOn,
             offersPinch: LensPinch.isOffered(on: lenses),
-            offersAssistantAccessPage: offersAssistantAccessPage)
+            offersAssistantAccessPage: offersAssistantAccessPage,
+            offersShutterSoundRow: camera?.capabilities?.allowsSilentCapture ?? true)
     }
 }
 

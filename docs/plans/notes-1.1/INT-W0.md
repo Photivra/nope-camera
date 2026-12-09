@@ -1,8 +1,9 @@
 # Integration of wave 0, final 1.1.0 build
 
 Branch `int-1.1.0`, from `a9ae29bf`. Plan `docs/plans/1.1.0-final.md` on `plan-1.1.0-final`,
-sections 5.1 (shared files) and 5.5, step 1. Groups SR and WR were not ready and are not merged;
-everything owed to them is listed below.
+sections 5.1 (shared files) and 5.5, step 1. Groups SR and WR were not ready at first; they are
+merged in a second integration on the same branch ("Groups SR and WR", below), which also does
+what was owed to them.
 
 ## Merged
 
@@ -108,13 +109,16 @@ because the key is the text). The stray period is removed. The file is NS's in w
 
 ## Owed to SR, WR and later groups
 
-- **SR**: delete the placeholder `extension NopeSpace { rowTitleToValue, rowLines, panelMargin }`
+The SR and WR items of this list are done; see "Groups SR and WR" for what was done and what is
+still owed after them.
+
+- **SR** (done): delete the placeholder `extension NopeSpace { rowTitleToValue, rowLines, panelMargin }`
   in `SettingsRows.swift` (now in `DesignTokens.swift`; a duplicate declaration otherwise). In
   `SettingsScreen.swift`, pass `allowsSilentCapture` to `HonestyScreen` (SS's line), and apply
   SR's `SettingsRowMark` to `ShutterSoundPointerRow`. Once SR is merged, remove the two
   `XCTExpectFailure` marks in `testShutterSoundHasNoRowWhereTheSystemRequiresIt` and run it.
   SR's strings, shard lines, audit rows and baseline changes go in at its integration.
-- **WR**: the watch row for "Can't reach your iPhone." (513) and Try Again (514) while
+- **WR** (done): the watch row for "Can't reach your iPhone." (513) and Try Again (514) while
   `remote.hasStoppedAsking` (RV's note, decision 144 (a)); both strings go in the watch's catalog.
   The CHANGELOG's Fixed line on the watch names the row as following with WR.
 - **MC** (wave 1): Done to the top bar in `BracketControls.swift` and `IntervalControls.swift`,
@@ -174,3 +178,133 @@ Pro (iOS 27.2):
   `ui-test-shards.sh check` and its test, `test-workflows`, and `check-docs.sh` (DocC with no
   warnings, 100% documented, `docs/api/` written). `test-check-site.sh` needs `site/node_modules`,
   which this worktree doesn't have; not run.
+
+## Groups SR and WR
+
+Merged on 2026-12-09 on `int-1.1.0` at `1973afab`, each at the commit Fable signed off, with
+`git merge --no-ff --signoff`, SR first. Both merges were clean.
+
+| Group | Issues | Commit |
+| --- | --- | --- |
+| SR | #220, #228, #241 (and #240, merged into #220) | `a9da7b1b` |
+| WR | #226 | `fd6cb295` |
+
+### Integration work
+
+- **Strings.** `Honesty.xcstrings` (NopeUI): "Required Only" (string 420) replaces "All Optional
+  Removed". `Localizable.xcstrings` (NopeUI): "Opens the choices." (string 421).
+  `App/NopeWatch/Localizable.xcstrings`: "Try Again" (514) and "Can't reach your iPhone." (513).
+  Each comment is the code's. Checked against the strings the build extracted (`.stringsdata`):
+  every key the NopeUI and watch code declares is in its catalog, and every NopeUI catalog key is
+  used. SR's other strings moved from `Text` to `LocalizedStringResource` with their keys, tables
+  and comments unchanged, as SR said.
+- **Owed to SR (from the list above), done.** The placeholder `NopeSpace` extension in
+  `SettingsRows.swift` is deleted (NF's tokens are in `DesignTokens.swift`). `SettingsScreen`
+  passes `allowsSilentCapture` to `HonestyScreen`. The Accessibility page's Shutter Sound row draws
+  its chevron with `settingsRowMarkStyle()`. Search leaves out the Shutter Sound switch where the
+  system requires the sound: a new `SettingsSearch.Availability.offersShutterSoundRow` (the name
+  SS's test expected), set by `SettingsScreen` and `Availability.device(_:…)`, listed in
+  `ManualCoverageTests`, with a unit test in `ShutterSoundTests`. Both `XCTExpectFailure` marks
+  in `testShutterSoundHasNoRowWhereTheSystemRequiresIt` and their `untilIntegration` helper are
+  removed.
+- **SR's hand-offs.** `CameraScreen` gives the Settings panel
+  `SettingsScreen.panelSize(in:textSize:)` from the screen's size (`onGeometryChange`) and the
+  window's text size, in place of 480 × 720; new iPad UI test
+  `testIPadSettingsPanelTakesThePageSizingAtTheLargestSize`. The two UI tests that looked for
+  "All Optional Removed" look for "Required Only". The manual's `remove-all-details.md` (index and
+  `{ui:}`), `docs/design/ACCESSIBILITY.md` (the VoiceOver line). For QS:
+  `about-and-licenses.md` loses the How to Use nope. line and names
+  `testGuideOpensFromSettingsAndNotFromAbout` (its `tests:` line broke the manual check otherwise).
+  The #141 audit exception (plan 3.4): see "Integration breakage" below. The device check of a
+  menu row with VoiceOver, Voice Control, Full Keyboard Access and Switch Control is in
+  docs/TESTING.md ("Settings choice rows with assistive technologies on a device").
+- **WR's hand-offs.** The watch strings, above. docs/TESTING.md: the `WatchScreen` value's
+  ", rows …" part, the 40 mm run at `fd6cb295`, the note on tests that stay unreachable past about
+  27 seconds, and the Try Again device check under "Apple Watch on a device".
+  `manual/en-US/watch-status.md` (BF's in wave 1) describes Try Again and gains the control
+  `watch.tryAgain` and an A to Z entry: `ManualCoverageTests` reads `WatchTryAgain` from the code
+  and failed without it. BF may reword it; the topic is at its 250-word limit.
+- **Audit table.** Rows for the four clipped-text sweeps, `testPairedWithRAWRowAlignsAndOpensItsPage`
+  and WR's three watch tests (four rows); `testGuideOpensFromSettingsAndAbout` renamed.
+  `testStartDelayRowMeetsTheDisabledFloorWhileASeriesRuns` and the new iPad panel test run no
+  audit, so they have no row. No baseline row changed. `check-audit-coverage.sh` passes.
+- **Shards.** `scripts/ui-test-shards.txt`: the rename, SR's 16 new tests and the iPad panel test,
+  each in the least-loaded shard on each device, with twice its time in this run, marked "e".
+  WR's tests are in the watch job (about 2.5 minutes more on 46 mm, counted when the shard
+  timings are written).
+- CHANGELOG (Changed and Fixed), `docs/api/` regenerated, the built manual, `llms.txt`.
+
+### Integration breakage fixed
+
+- **The #141 audit exception.** Removed for the Dim After row, as the plan asks. With the whole
+  exception off, the Dim After row's texts were not reported, but `testDimAfterRow` and
+  `testKeepScreenOnRow` failed on "Text clipped" for the Live Activity row's title, a switch row
+  #220 doesn't change (#153). So the exception now covers the Live Activity row's two texts only
+  (`isLiveActivityClippedText`), and `testTheClippedTextExceptionMatchesOnlyTheRowsTexts` checks
+  that the Dim After texts are no longer matched. docs/TESTING.md says so.
+- **DocC** (`check-docs.sh`): an ambiguous link to `SettingsChoiceRow`'s page initializer, and
+  five synthesized initializers without a comment in `SettingsRows.swift` (SR), given documented
+  initializers.
+- **`ManualCoverageTests`**: `watch.tryAgain` had no topic (above).
+- **The iPad sweep at the largest size** (`SettingsClippedTextUITests`, SR): once the panel took
+  the page sizing, the audit reported the Assistant Access switch's explanation as "Text
+  clipped" in all three rounds, while the recording showed it whole under the title, the same
+  finding SR recorded for the title. It is now measured instead, in the footnote style
+  (`assistantAccessExplanation`, `footnoteMeasuredTexts`), and recorded for BF with the title.
+
+### Still owed after SR and WR
+
+- **375-point run** (plan 3.4): passed at integration (below); no CI shard uses a 375-point
+  device, so the full local run keeps these four tests on the iPhone 13 mini Simulator.
+- **BF** (wave 1, owner of `WatchScreensUITests.swift`): `testSavedNotSignedWithSigningOffIsPlainStatus`
+  failed once in the full watch run on 46 mm ("the chip's words are cut short": the chip's Debug
+  value read "cut"), then passed three times alone. Probably the chip measured before its layout
+  settled; not seen at WR's review. Worth a wait in `expectResult` if it comes back.
+- **BF** (wave 1): the three texts the sweep measures instead of failing (the Accessibility
+  keyboard sentence sideways, the Assistant Access switch title at the largest size, the search
+  placeholder); the Astro test; the "N of M photos saved." result through `WatchRow` in
+  `lastResultRow` (strings 515, 516), checked with `expectRow("WatchResult", …)`, leaving
+  `TryAgainRow`, `showTryAgain` and `rowsBottomInset` alone; `watch-remote.md` and
+  `watch-status.md` may reword the Try Again lines.
+- **MC** (wave 1): `SettingsChoiceRow`'s `.pushedByRow` puts `navigationDestination(isPresented:)`
+  on a row inside a lazy form (Astro, Bracket, Focus Bracket and Interval controls); move it to
+  the sheet's form with `settingsChoicePage(isPresented:…)` when MC takes those files.
+- **QS** (wave 1): `about-and-licenses.md` is already without the How to Use nope. line.
+- **All watch UI test authors**: a test that stays connecting or unreachable for more than about
+  27 seconds meets the Try Again row.
+- **Device checks** (owner): the menu row with assistive technologies (SR) and Try Again on the
+  watch (WR), both in docs/TESTING.md.
+
+### Tests (2026-12-09)
+
+Every Simulator run through `sim-slot.sh`, one Simulator at a time, on clones of iPhone 18 Pro
+and iPad Air 11-inch (M4) (iOS 27.2), a new iPhone 13 mini (iOS 27.2) and a clone of Apple Watch
+Series 12 (46 mm, watchOS 27.2). The Mac was shared with other agents' runs, so the times are long.
+
+- **Unit tests** (`NopeKit-Package`, with coverage): NopeCore, NopeCapture, NopeDevelop and
+  NopeSigning at 100% of lines and regions. One failure in the first run,
+  `ManualCoverageTests.everySettingAndControlHasOneTopicAndAnEntry` (`watch.tryAgain`, fixed
+  above); `NopeUITests` (486 tests) passed after the fix.
+- **iPhone 18 Pro**: SR's three UI test files (`SettingsRowAlignmentUITests`,
+  `SettingsMenuOpenUITests`, `SettingsClippedTextUITests`, 18 tests), the renamed guide test, two
+  About tests, the two tests of string 420, four Shutter Sound tests (with
+  `testShutterSoundHasNoRowWhereTheSystemRequiresIt`, now without expected failures), the Dim
+  After, Keep Screen On and Live Activity tests and three Settings audit tests: all passed but
+  `testDimAfterRow` and `testKeepScreenOnRow` (the Live Activity finding, above) and the largest
+  sweep (the test runner restarted at 571 seconds, with no failure). After the fix, those three
+  and `testTheClippedTextExceptionMatchesOnlyTheRowsTexts` passed.
+- **iPad Air 11-inch (M4)**: the new panel test, the default and largest sweeps, two alignment
+  and two menu tests, the three Settings tests at the largest size, Dim After, Keep Screen On and
+  Live Activity at the largest size, two Shutter Sound tests and the Details page: all passed but
+  the largest sweep, on the Assistant Access explanation (above), which passed after it was
+  measured instead.
+- **iPhone 13 mini (375 points)**: `testSettingsPagesHaveNoClippedTextAtTheLargestSize`,
+  `…AtTheDefaultSize`, `testSettingsRowsAlignTheirMarksWithTheTitlesFirstLine` and
+  `testSettingsRowsAlignAtTheLargestTextSize`: all passed (the largest sweep took 1238 seconds).
+- **Watch, 46 mm**: the whole `NopeWatchUITests` bundle (46 tests, with WR's four): all passed
+  but the flaky chip test above, which passed three times alone.
+- **Repository checks**: `check-repo`, `check-architecture`, `check-security`, `check-no-ai`,
+  `check-localization` and its test, `check-manual` and its test, `check-audit-coverage` and its
+  test, `ui-test-shards.sh check` and its test, `check-docs.sh` (no warnings, 100% documented,
+  `docs/api/` written).
+

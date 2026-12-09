@@ -525,6 +525,10 @@
       "comment" : "VoiceOver hint of the Shutter Sound row on the Accessibility page: choosing it shows the Shutter Sound switch in Settings › Camera (issue #128). Shutter Sound and Settings are names in the app; use their translations.",
       "extractionState" : "manual"
     },
+    "Opens the choices." : {
+      "comment" : "Hint of a Settings row that opens a menu of choices.",
+      "extractionState" : "manual"
+    },
     "Presets tile, spoken: %lld saved" : {
       "comment" : "VoiceOver value of the Presets tile in the Quick Menu: how many presets the person has saved, at least 1, read after the name Presets. Use plural rules.",
       "extractionState" : "manual",

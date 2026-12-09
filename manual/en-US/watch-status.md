@@ -4,22 +4,23 @@ title: When the watch can't reach the camera
 summary: What each status on the watch means, and what to do so the watch can take photos with your iPhone again.
 kind: problem
 keywords: watch, can't reach, unreachable, unavailable, update, status, warning, no photo, out of reach
-index: Can't reach your phone > #states; Camera not available, on Apple Watch > #states; Update the app on your phone and watch > #states; Status, on Apple Watch = watch.status; Watch screen = watch.screen; No photo taken, on Apple Watch > #results
-controls: watch.status, watch.screen
+index: Can't reach your phone > #states; Camera not available, on Apple Watch > #states; Update the app on your phone and watch > #states; Status, on Apple Watch = watch.status; Watch screen = watch.screen; Try Again, on Apple Watch > #looking = watch.tryAgain; Can't reach your iPhone > #looking; No photo taken, on Apple Watch > #results
+controls: watch.status, watch.screen, watch.tryAgain
 platforms: watch, iphone
 since: 1.1.0
 related: watch-remote, camera-access, devices
-tests: WatchStatusUITests, WatchRetryTests, WatchTests
+tests: WatchStatusUITests, WatchRetryTests, WatchTests, WatchRowUITests
 ---
 
 The line at the top of the watch's screen says what the camera on your iPhone is doing. When
-the watch can't take a photo, the line has a warning triangle, the button is drawn as an
-outline, and a line under the button says what to do.
+the watch can't take a photo, the line has a warning triangle, the button is an outline,
+and a line under the button says what to do.
 
 ## While the watch looks for the iPhone {#looking}
 
-**{ui:watch:Connecting…}** shows while the watch reaches your iPhone. While the watch app is
-open, it keeps asking by itself.
+**{ui:watch:Connecting…}** shows while the watch reaches your iPhone. With no answer for
+about 30 seconds, **{ui:watch:Try Again}** shows: tap it to ask again. It also asks
+when the iPhone is in reach or the app opens.
 
 ## What each warning means {#states}
 

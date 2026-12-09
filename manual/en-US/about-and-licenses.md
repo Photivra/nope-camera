@@ -10,7 +10,7 @@ screens: settings.about
 since: 1.0.0
 claims: C4, C12
 related: devices, honesty-screen, no-connections, get-help
-tests: NopeUITests, AboutBuildUITests, BuildInfoTests, RateOrReviewUITests/testRateOrReviewIsALinkLastOnAbout, NopeAppUITests/testSourceCodeIsAnHTTPSLink, GuideUITests/testGuideOpensFromSettingsAndAbout
+tests: NopeUITests, AboutBuildUITests, BuildInfoTests, RateOrReviewUITests/testRateOrReviewIsALinkLastOnAbout, NopeAppUITests/testSourceCodeIsAnHTTPSLink, GuideUITests/testGuideOpensFromSettingsAndNotFromAbout
 ---
 
 **{ui:About and Licenses}** is about Photivra Nope Camera itself: its version, its license
@@ -21,7 +21,6 @@ and where its source code is. Open it in [Settings](settings:settings.about).
 - **{ui:Version}**: the version number, then the build number in parentheses.
 - **Built from Commit**: the source commit this build was made from. Tap it to open it on
   GitHub. It isn't proof that the app on your device matches that source.
-- **{ui:How to Use nope.}**: opens the short guide, as the row in Settings does.
 - **{ui:GNU General Public License, version 3 only (GPL-3.0-only)}**: opens the full text of
   the license. {ui:Photivra Nope Camera is free software: you can redistribute it and modify it under the terms of this license.}
 - **{ui:Third-Party Notices}**: the notice for the DNG format, and

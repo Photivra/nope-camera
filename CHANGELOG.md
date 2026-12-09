@@ -20,7 +20,7 @@ The final build of 1.1.0 (docs/plans/1.1.0-final.md), wave 0.
 - The Light Meter's settings for another camera no longer have a heading (#244).
 - Shutter Sound is on unless you turn it off, as the built-in Camera app behaves. A choice you already stored is kept, and Factory Defaults turns it on (#233).
 - The text under Shutter Sound now says that Silent Mode mutes the sound (#232).
-- Where iOS always plays the shutter sound, Settings has no Shutter Sound row, and the Honesty entry says why. This replaces the Always On row (#233).
+- Where iOS always plays the shutter sound, Settings has no Shutter Sound row and search doesn't list one, and the Honesty entry says why. This replaces the Always On row (#233).
 - Clean view: Show Controls is a filled button (a white disc with a black eye; a red disc with a black eye in Night Mode) instead of the quiet ring, so it reads as a button at a glance (#231).
 - Done sits in the top bar beside the "?" on every sheet but Bracket Settings and Interval Shooting (still at the foot of the form), including pages opened inside a sheet; bar buttons are at least 44 points (#242, #234).
 - A lens that can't save RAW shows "No RAW" under its magnification in a rounded button with space between the lines; with the iPhone sideways it wraps to "No" over "RAW" and the lens buttons stay 44 points thick (#219).
@@ -29,11 +29,18 @@ The final build of 1.1.0 (docs/plans/1.1.0-final.md), wave 0.
 - Apple Watch: the watch protocol went from version 1 to 2, so the iPhone app and the watch app must both be updated to 1.1.0 before the remote shutter works.
 - CI: a change to `scripts/preview-site.sh` alone counts as a site change, and a change under `manual/` runs the app's tests, which read it (#236, #249).
 - `scripts/check-audit-coverage.sh` also checks the audit table's Checks column: its form, and that a row sets aside contrast or Dynamic Type when every audit call of its test turns that check off (#236).
+- Settings: every choice is one kind of row. The title is at the leading edge; the value and its mark sit on the title's first line at the trailing edge, and the explanation runs under the title. A menu row (Dim After, Pinch, the Files rows of HEIF and JPEG Copies) stays drawn while its menu is open, and the menu opens from the value; Paired with RAW, Photo Size and the pickers of Interval, Astro, Bracket and Focus Bracket push a page of the choices. When the title and the value don't fit side by side, the value moves under the title, and a one-word title is never broken. VoiceOver reads a menu row as one button with the hint "Opens the choices."; a disabled row's title, value and mark keep 3:1 contrast, in Night Mode too (#220, #240).
+- The value of Details in Each Photo is "Required Only", formerly "All Optional Removed", so it fits beside the title (#220, decision 108).
+- iPad: at the accessibility text sizes the Settings panel takes the window less 64 points on each side, never smaller than 480 × 720 points (#220).
+- The guide's Next and Done stay on one line at the largest text size; with the iPhone sideways at the accessibility sizes, the Settings search field scrolls away with the list (#220).
+- About no longer has a How to Use nope. row; the guide opens from Settings › More and from Help (#228).
+- Quality menus list the highest first: HEIF Bit Depth 10-bit first, the compression menus Maximum, High and Medium Quality, then System Default after a divider, and Photo Size the largest first. Stored values and defaults are unchanged (#241, decision 127).
+- Apple Watch: at the accessibility text sizes, Delay and Last photo (or Last burst) are rows the width of Take Photo, rounded rectangles with each line starting at the title's text edge. The bottom bar at the default sizes is unchanged (#226, decision 106).
 
 ### Fixed
 - The Help "?" is now a plain question mark in the screen's text color, readable on dark pages and on the camera's sheets (#242).
 - With the iPhone sideways at the Extra Extra Extra Large text size, the lens buttons no longer grow past 44 points thick (#219).
-- The Apple Watch app stops asking the iPhone for its status after about 30 seconds without an answer; it asks again when the phone becomes reachable or the app becomes active (decision 144). The watch's "Can't reach your iPhone." row with Try Again follows with the watch rows (#226).
+- The Apple Watch app stops asking the iPhone for its status after about 30 seconds without an answer; it asks again when the phone becomes reachable or the app becomes active (decision 144). The watch then shows Try Again, with "Can't reach your iPhone." under it, brought clear of the bottom bar as it appears; a tap asks again (#226).
 - A share in the Last Photo viewer ends when the app goes to the background at any step, not only while the system share sheet is up, so its files are released (#236).
 - An interval series started while earlier photos still wait to be saved waits for them, instead of ending at once with no photo (#236).
 - Photo Details: the summary of a RAW photo with two or more copies now uses its Honesty catalog entry, so the line no longer ends with a stray period; the code's key had that period, so the entry and its translator comment were never used.

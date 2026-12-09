@@ -154,9 +154,9 @@ struct ShutterSoundPointerRow: View {
                     Image(systemName: "speaker.wave.2")
                         .accessibilityHidden(true)
                 }
-                Image(systemName: "chevron.forward")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(CameraStyle.secondaryText)
+                // Every Settings row's mark, in one style (issue #220).
+                Image(systemName: SettingsRowMark.chevron.systemImage ?? "chevron.forward")
+                    .settingsRowMarkStyle()
                     .accessibilityHidden(true)
             }
             .contentShape(.rect)

@@ -11,7 +11,7 @@ internal, declared in `Sources/NopeUI/AboutScreen.swift`
 ```
 
 About and licenses: the version, the source commit the build was made from (issue #203), the
-How to Use nope. row (issue #117), the GPL-3.0-only license text, the project's notices
+GPL-3.0-only license text, the project's notices
 (including the Adobe DNG notice) and where the source code is.
 
 The first section (`docs/design/release-1.1.md`, section 42) reads "1.1.0 (build 7)" in the
@@ -232,17 +232,16 @@ internal, declared in `Sources/NopeUI/AboutScreen.swift`
 
 The identifier of About's Help row.
 
-## `AboutScreen/init(lenses:)`
+## `AboutScreen/init()`
 
 internal, declared in `Sources/NopeUI/AboutScreen.swift`
 
 ```swift
-@MainActor init(lenses: [Lens] = [])
+@MainActor init()
 ```
 
-Creates the About screen.
-
-- Parameter lenses: The device's lenses, or none when not known.
+Creates the About screen. It has no How to Use nope. row (issue #228): the guide opens
+from Settings › More and from Help.
 
 ## `AboutScreen/issuesAddress`
 
@@ -274,17 +273,6 @@ internal, declared in `Sources/NopeUI/AboutScreen.swift`
 
 The issues address as Report a Problem on GitHub's VoiceOver value: without the scheme,
 as the design gives it (`docs/design/release-1.1.md`, section 14).
-
-## `AboutScreen/lenses`
-
-internal, declared in `Sources/NopeUI/AboutScreen.swift`
-
-```swift
-@MainActor let lenses: [Lens]
-```
-
-The device's lenses, for the how-to-use guide its How to Use nope. row opens, or none when
-not known.
 
 ## `AboutScreen/mailDidNotOpenSentence`
 
@@ -6010,12 +5998,24 @@ HEIF and JPEG Copies: the look and the file options of the copies developed from
 one page (`docs/design/BUILD-SPEC.md`, 3.10; it replaces the Look and File Options pages).
 
 Sections, in order: a line saying no copy is saved, while none is; Look (Standard, Flat, each
-with its sentence); Files (HEIF Compression, HEIF Bit Depth, JPEG Compression, Color Space and
-Copy Size, each a menu on its row with its explanation); Restore Defaults, while a file
+with its sentence, a ``SettingsChoiceGroup``); Files (HEIF Compression, HEIF Bit Depth, JPEG
+Compression, Color Space and Copy Size, each a ``SettingsChoiceRow`` menu with its explanation,
+its choices highest quality first: ``compressionChoices``, ``bitDepthChoices``; issue #241); Restore Defaults, while a file
 option is changed, with the footer that the RAW is never changed. Every control stays
 enabled with RAW only, so the copies can be set up before one is turned on in Formats. The
 Settings row is always shown. The rules and values are in `NopeSettings` and
 `DevelopedFileOptions`; this view only shows them.
+
+## `CopiesSettingsView/bitDepthChoices`
+
+internal, declared in `Sources/NopeUI/CopiesSettingsView.swift`
+
+```swift
+@MainActor static let bitDepthChoices: [[HEIFBitDepth]]
+```
+
+The HEIF bit depths in the order the menu shows them, highest first (issue #241): 10-bit,
+then 8-bit. The default stays 10-bit.
 
 ## `CopiesSettingsView/body`
 
@@ -6026,6 +6026,32 @@ internal, declared in `Sources/NopeUI/CopiesSettingsView.swift`
 ```
 
 The form.
+
+## `CopiesSettingsView/colorSpaceChoices`
+
+internal, declared in `Sources/NopeUI/CopiesSettingsView.swift`
+
+```swift
+@MainActor static let colorSpaceChoices: [[OutputColorSpace]]
+```
+
+The color spaces in the order the menu shows them: Display P3, then sRGB, unchanged
+(issue #241's inventory: a choice of kind, already widest first).
+
+## `CopiesSettingsView/compressionChoices`
+
+internal, declared in `Sources/NopeUI/CopiesSettingsView.swift`
+
+```swift
+@MainActor static let compressionChoices: [[CompressionQuality]]
+```
+
+The compression choices in the order the menus show them (issue #241; decision 127):
+Maximum, High and Medium Quality, highest first; then System Default, set apart by a
+divider. The app passes no quality for System Default and Apple does not publish the level
+the encoder then chooses, so it is not placed on the scale. Only the order shown changes:
+the cases of `CompressionQuality`, the stored values and the defaults (HEIF: System
+Default; JPEG: Maximum Quality) are as before.
 
 ## `CopiesSettingsView/explanation(of:)`
 
@@ -6075,6 +6101,56 @@ internal, declared in `Sources/NopeUI/CopiesSettingsView.swift`
 ```
 
 The settings to show and change.
+
+## `CopiesSettingsView/sizeChoices`
+
+internal, declared in `Sources/NopeUI/CopiesSettingsView.swift`
+
+```swift
+@MainActor static let sizeChoices: [[OutputSize]]
+```
+
+The copy sizes in the order the menu shows them: Full, Half, then Quarter Size, unchanged
+(issue #241's inventory: already largest first).
+
+## `CopiesSettingsView/string(of:)`
+
+internal, declared in `Sources/NopeUI/CopiesSettingsView.swift`
+
+```swift
+@MainActor static func string(of depth: HEIFBitDepth) -> String
+```
+
+A bit depth's name as plain text, as the system menu takes it.
+
+- Parameter depth: The bit depth.
+- Returns: "10-bit" or "8-bit", localized.
+
+## `CopiesSettingsView/string(of:)`
+
+internal, declared in `Sources/NopeUI/CopiesSettingsView.swift`
+
+```swift
+@MainActor static func string(of quality: CompressionQuality) -> String
+```
+
+A compression's name as plain text, as the system menu takes it.
+
+- Parameter quality: The compression.
+- Returns: Its localized name.
+
+## `CopiesSettingsView/string(of:)`
+
+internal, declared in `Sources/NopeUI/CopiesSettingsView.swift`
+
+```swift
+@MainActor static func string(of size: OutputSize) -> String
+```
+
+A size's name as plain text, as the system menu takes it.
+
+- Parameter size: The size.
+- Returns: Its localized name.
 
 ## `CopiesSettingsView/summary(of:)`
 
@@ -6377,7 +6453,7 @@ The Dim After menu in Settings › Screen, under Keep Screen On (issue #119): 1 
 2 Minutes (the default), 5 Minutes or Never, with its note under it and, with Never, what
 Never costs. Always shown and usable where Keep Screen On is offered, whether the switch is on
 or off, so no row appears or disappears when a switch changes. VoiceOver reads the note with
-the row. Laid out by the one rule of Settings rows (``SettingsMenuRow``, issue #173).
+the row. Laid out by the one rule of Settings rows (``SettingsChoiceRow``, issues #173 and #220).
 
 ## `DimAfterSettingRow/body`
 
@@ -6441,7 +6517,7 @@ its own way.
 internal, declared in `Sources/NopeUI/DimAfterSettingRow.swift`
 
 ```swift
-static let neverNote: Text
+static let neverNote: LocalizedStringResource
 ```
 
 The note's addition with Never chosen: what Never costs, and when the screen still dims.
@@ -6451,10 +6527,23 @@ The note's addition with Never chosen: what Never costs, and when the screen sti
 internal, declared in `Sources/NopeUI/DimAfterSettingRow.swift`
 
 ```swift
-static let note: Text
+static let note: LocalizedStringResource
 ```
 
 The note under the row, for every choice.
+
+## `DimAfterText/string(_:)`
+
+internal, declared in `Sources/NopeUI/DimAfterSettingRow.swift`
+
+```swift
+static func string(_ choice: DimAfter) -> String
+```
+
+The name of a choice as plain text, as the system menu takes it (``name(_:)``).
+
+- Parameter choice: The choice.
+- Returns: Its name, localized.
 
 ## `DisabledIncreasedContrastSample`
 
@@ -8679,19 +8768,6 @@ Creates the screen.
   - settings: The person's settings.
   - manualControlsAreOn: Whether Manual Controls are on now.
 
-## `FastShutterSettingsView/link(settings:)`
-
-internal, declared in `Sources/NopeUI/FocusAids.swift`
-
-```swift
-@MainActor static func link(settings: NopeSettings) -> some View
-
-```
-
-A navigation row to the setting, showing the current choice.
-
-- Parameter settings: The settings.
-
 ## `FastShutterSettingsView/manualControlsAreOn`
 
 internal, declared in `Sources/NopeUI/FocusAids.swift`
@@ -10583,6 +10659,39 @@ translated.
 - Parameter format: A format.
 - Returns: "RAW (DNG)", "HEIF" or "JPEG".
 
+## `FormatsSettingsView/name(of:)`
+
+internal, declared in `Sources/NopeUI/FormatsSettingsView.swift`
+
+```swift
+@MainActor static func name(of pairing: RAWPairing) -> Text
+```
+
+A pairing's name: "HEIF" or "JPEG", the same in every language.
+
+- Parameter pairing: The pairing.
+- Returns: The format's name.
+
+## `FormatsSettingsView/pairingExplanation`
+
+internal, declared in `Sources/NopeUI/FormatsSettingsView.swift`
+
+```swift
+@MainActor static var pairingExplanation: Text { get }
+```
+
+Why there are two items in Photos when RAW, HEIF and JPEG are all saved.
+
+## `FormatsSettingsView/pairingTitle`
+
+internal, declared in `Sources/NopeUI/FormatsSettingsView.swift`
+
+```swift
+@MainActor static let pairingTitle: LocalizedStringResource
+```
+
+"Paired with RAW".
+
 ## `FormatsSettingsView/settings`
 
 internal, declared in `Sources/NopeUI/FormatsSettingsView.swift`
@@ -11169,7 +11278,13 @@ internal, declared in `Sources/NopeUI/GuideView.swift`
 @MainActor struct GuideRow
 ```
 
-The How to Use nope. row of Settings › More and of About: opens the guide at its first page.
+The How to Use nope. row of Settings › More: opens the guide at its first page. About has no
+such row (issue #228). Its mark is every Settings row's mark, from ``SettingsValueRow`` (issue
+#220, finding 3.2).
+
+The guide is presented by the screen that holds the row (``SwiftUICore/View/guideSheet(isPresented:lenses:)``
+on Settings), not by the row: a sheet on a row of a lazy list closed when the row left the
+list, which an accessibility audit's larger text sizes did behind the open guide.
 
 ## `GuideRow/body`
 
@@ -11189,31 +11304,31 @@ internal, declared in `Sources/NopeUI/GuideView.swift`
 @MainActor let id: SettingsID
 ```
 
-The row's identifier: ``SettingsID/howToUse`` or ``SettingsID/aboutHowToUse``.
+The row's identifier, ``SettingsID/howToUse``.
 
-## `GuideRow/init(id:lenses:)`
+## `GuideRow/init(id:showsGuide:)`
 
 internal, declared in `Sources/NopeUI/GuideView.swift`
 
 ```swift
-@MainActor init(id: SettingsID, lenses: [Lens])
+@MainActor init(id: SettingsID, showsGuide: Binding<Bool>)
 ```
 
 Creates the row.
 
 - Parameters:
   - id: The row's identifier.
-  - lenses: The device's lenses, or none when not known.
+  - showsGuide: Whether the guide is shown; the row sets it.
 
-## `GuideRow/lenses`
+## `GuideRow/showsGuide`
 
 internal, declared in `Sources/NopeUI/GuideView.swift`
 
 ```swift
-@MainActor let lenses: [Lens]
+@Binding @MainActor var showsGuide: Bool { get nonmutating set }
 ```
 
-The device's lenses, or none when not known.
+Whether the guide is shown.
 
 ## `GuideSheet`
 
@@ -26749,8 +26864,9 @@ internal, declared in `Sources/NopeUI/PhotoSizeSettingsView.swift`
 @MainActor struct PhotoSizeSettingsView
 ```
 
-The photo size of each lens that offers more than one (issue #57): a pushed-list picker per
-lens, with the sizes the lens reports and a plain explanation.
+The photo size of each lens that offers more than one (issue #57): a choice row per lens that
+pushes the sizes the lens reports, largest first (issues #220 and #241), and a plain
+explanation.
 
 Advanced option: Settings shows its row only when a lens offers a choice
 (`Lens.photoSizeChoices`), which is a lens without Bayer RAW; a Bayer RAW lens always takes
@@ -26766,6 +26882,21 @@ internal, declared in `Sources/NopeUI/PhotoSizeSettingsView.swift`
 ```
 
 The form: one picker per lens, then the explanation.
+
+## `PhotoSizeSettingsView/displayOrder(of:)`
+
+internal, declared in `Sources/NopeUI/PhotoSizeSettingsView.swift`
+
+```swift
+@MainActor static func displayOrder(of lens: Lens) -> [PhotoDimensions]
+```
+
+A lens's sizes in the order the page shows them: largest first (issue #241). Only the
+order shown changes: `Lens.photoSizeChoices` stays smallest first, because this view and
+the shortcut read its first item as the default, and the default stays the smallest size.
+
+- Parameter lens: The lens.
+- Returns: Its sizes, the most pixels first.
 
 ## `PhotoSizeSettingsView/init(settings:lenses:)`
 
@@ -29147,7 +29278,7 @@ internal, declared in `Sources/NopeUI/LensPinchViews.swift`
 
 The Pinch row of Settings › Camera: a menu on its row with Switch Lenses and Off, its
 explanation and its scope note under its name (docs/design/pinch-lens.md, 7.1), laid out by
-the one rule of Settings rows (``SettingsMenuRow``, issue #173). Shown only on a device with
+the one rule of Settings rows (``SettingsChoiceRow``, issues #173 and #220). Shown only on a device with
 two or more rear lenses.
 
 ## `PinchSettingRow/body`
@@ -29198,7 +29329,7 @@ The words of the Pinch setting (docs/design/pinch-lens.md, 7.2). Visible text ne
 internal, declared in `Sources/NopeUI/LensPinchViews.swift`
 
 ```swift
-static var explanation: Text { get }
+static var explanation: LocalizedStringResource { get }
 ```
 
 What the setting does.
@@ -29220,10 +29351,23 @@ A value's name: "Switch Lenses" or "Off".
 internal, declared in `Sources/NopeUI/LensPinchViews.swift`
 
 ```swift
-static var scopeNote: Text { get }
+static var scopeNote: LocalizedStringResource { get }
 ```
 
 Where the setting is used, a line of its own under the explanation.
+
+## `PinchText/string(_:)`
+
+internal, declared in `Sources/NopeUI/LensPinchViews.swift`
+
+```swift
+static func string(_ action: PinchAction) -> String
+```
+
+A value's name as plain text, as the system menu takes it (``name(_:)``).
+
+- Parameter action: The value.
+- Returns: "Switch Lenses" or "Off", localized.
 
 ## `PinnedRowTop`
 
@@ -30033,8 +30177,10 @@ internal, declared in `Sources/NopeUI/PrivacySettingsView.swift`
 @MainActor static func summary(of metadata: MetadataSettings) -> Text
 ```
 
-The settings row's value: "All Optional Removed", "Custom, Location On" or "Custom", so
-the list answers whether a location is written without opening the page.
+The settings row's value: "Required Only", "Custom, Location On" or "Custom", so the list
+answers whether a location is written without opening the page. "Required Only" (string
+420, decision 108) replaced "All Optional Removed" so that the title and the value fit on
+one line of a 402-point iPhone at the default size (issue #220, finding 3.4).
 
 - Parameter metadata: The metadata settings.
 - Returns: The summary text.
@@ -33803,6 +33949,386 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 What the shutter will do.
 
+## `SettingsChoiceGroup`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor struct SettingsChoiceGroup<Choice, Label> where Choice : Hashable, Label : View
+```
+
+A group of choices with a checkmark on the one in use (issue #220, finding 3.1): an inline
+picker that always hides its label, so the label is never drawn as a first row that looks
+like a choice. A heading, where one is wanted, is the section's header. Used by When Sharing,
+Fast Shutter, Grid Style, HEIF and JPEG Look, Ask First and ``SettingsChoicePage``.
+
+## `SettingsChoiceGroup/body`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The inline picker, its label hidden.
+
+## `SettingsChoiceGroup/choices`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let choices: [Choice]
+```
+
+The choices, in the order shown.
+
+## `SettingsChoiceGroup/init(title:selection:choices:label:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor init(title: Text, selection: Binding<Choice>, choices: [Choice], @ViewBuilder label: @escaping (Choice) -> Label)
+```
+
+Creates the group.
+
+- Parameters:
+  - title: The group's name, never drawn.
+  - selection: The choice in use.
+  - choices: The choices, in the order shown.
+  - label: A choice's row.
+
+## `SettingsChoiceGroup/label`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let label: (Choice) -> Label
+```
+
+A choice's row.
+
+## `SettingsChoiceGroup/selection`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let selection: Binding<Choice>
+```
+
+The choice in use.
+
+## `SettingsChoiceGroup/title`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let title: Text
+```
+
+The group's name, for VoiceOver and Voice Control only.
+
+## `SettingsChoicePage`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor struct SettingsChoicePage<Choice> where Choice : Hashable
+```
+
+The page a ``SettingsChoiceRow`` pushes: its choices in ``SettingsChoiceGroup``s, one section
+per group, then its notes as rows of their own so they follow Dynamic Type. Choosing goes back
+to the row, as the system's pushed picker did.
+
+## `SettingsChoicePage/body`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The form.
+
+## `SettingsChoicePage/choices`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let choices: [[Choice]]
+```
+
+The choices in the order shown, in groups.
+
+## `SettingsChoicePage/init(title:selection:choices:name:notes:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor init(title: Text, selection: Binding<Choice>, choices: [[Choice]], name: @escaping (Choice) -> Text, notes: [Text])
+```
+
+Creates the page.
+
+- Parameters:
+  - title: The page's title: the row's title.
+  - selection: The choice in use.
+  - choices: The choices in the order shown, in groups.
+  - name: A choice's name.
+  - notes: The notes under the choices.
+
+## `SettingsChoicePage/name`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let name: (Choice) -> Text
+```
+
+A choice's name.
+
+## `SettingsChoicePage/notes`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let notes: [Text]
+```
+
+The notes under the choices.
+
+## `SettingsChoicePage/selection`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let selection: Binding<Choice>
+```
+
+The choice in use.
+
+## `SettingsChoicePage/title`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let title: Text
+```
+
+The page's title: the row's title.
+
+## `SettingsChoiceRow`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor struct SettingsChoiceRow<Choice> where Choice : Hashable
+```
+
+A Settings row with a choice: a ``SettingsValueRow`` that opens a menu of the choices or
+pushes a page of them (issue #220, section 5; docs/design/release-1.1-final.md, section 4).
+Every row of the issue's table uses it: Dim After, Pinch, the five Files rows of HEIF and
+JPEG Copies, Paired with RAW, Photo Size, Interval's Start Delay, and the pickers of the
+Astro, Bracket and Focus Bracket sheets (issue #240).
+
+- **Menu** (``init(title:selection:choices:details:menuName:)``), for up to about five short
+  choices that need no explanation of their own. The row is drawn as an ordinary view and a
+  clear system menu button covers it as the target (``SettingsMenuButton``), so the row stays
+  drawn while the menu is open, and the menu opens from the value at the trailing edge. Step
+  S1 of the plan tried a clear SwiftUI `Menu` first: the row stayed drawn, but a menu over the
+  whole row opened centered on it, and one over the trailing half alone left the title
+  without a target (iPhone 18 Pro Simulator, iOS 27.2; `SettingsMenuOpenUITests`). So the
+  design's fallback is used. The choice in use has the system's checkmark. The system button
+  is also the row's one accessibility element, with the title, the value and the notes as its
+  label and the hint "Opens the choices." (see ``SettingsMenuButton`` for what is verified).
+- **Page**
+  (``init(title:selection:choices:details:page:name:)-(LocalizedStringResource,_,_,_,_,_)``),
+  for longer lists, choices with explanations of their own, and rows whose open menu would be
+  drawn bright in Night Mode (the system draws an open menu outside the app's views, where the
+  night filter can't reach it). The row looks the same apart from its mark; the page is ``SettingsChoicePage``.
+
+The choices are listed in ``choices``' order, in groups set apart by a divider: System
+Default after the compression levels (issue #241, decision 127).
+
+## `SettingsChoiceRow/Page`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+enum Page
+```
+
+How a page row's page is pushed.
+
+## `SettingsChoiceRow/Page/pushedByForm(isPresented:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+case pushedByForm(isPresented: Binding<Bool>)
+```
+
+By the form that holds the row, while the binding is `true`
+(``SwiftUICore/View/settingsChoicePage(isPresented:title:selection:choices:name:notes:)``).
+
+## `SettingsChoiceRow/Page/pushedByRow(notes:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+case pushedByRow(notes: [Text])
+```
+
+By the row itself, with these notes under the choices: for a row in a section that is
+shared between forms (the camera's sheets), where the form isn't the row's to change.
+
+## `SettingsChoiceRow/body`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The row, with its menu or as the button that pushes its page.
+
+## `SettingsChoiceRow/choices`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let choices: [[Choice]]
+```
+
+The choices in the order shown, in groups set apart by a divider.
+
+## `SettingsChoiceRow/details`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let details: [Text]
+```
+
+The explanation and notes under the title.
+
+## `SettingsChoiceRow/init(title:selection:choices:details:menuName:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor init(title: LocalizedStringResource, selection: Binding<Choice>, choices: [[Choice]], details: [LocalizedStringResource] = [], menuName: @escaping (Choice) -> String)
+```
+
+Creates a row that opens a menu.
+
+- Parameters:
+  - title: The row's title.
+  - selection: The choice in use.
+  - choices: The choices in the order shown, in groups set apart by a divider; one group
+    for none.
+  - details: The explanation and notes under the title, as resources: the system button
+    that is the row's accessibility element takes its label as plain text.
+  - menuName: A choice's name, localized: the menu's item and the row's value.
+
+## `SettingsChoiceRow/init(title:selection:choices:details:page:name:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor init(title: LocalizedStringResource, selection: Binding<Choice>, choices: [[Choice]], details: [Text] = [], page: Page, name: @escaping (Choice) -> Text)
+```
+
+Creates a row that pushes a page of its choices.
+
+- Parameters:
+  - title: The row's title.
+  - selection: The choice in use.
+  - choices: The choices in the order shown, in groups set apart by a divider.
+  - details: The explanation and notes under the title.
+  - page: Who pushes the page.
+  - name: A choice's name.
+
+## `SettingsChoiceRow/init(title:selection:choices:details:page:name:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor init(title: Text, selection: Binding<Choice>, choices: [[Choice]], details: [Text] = [], page: Page, name: @escaping (Choice) -> Text)
+```
+
+Creates a row that pushes a page of its choices, with a title given as text, such as a
+lens's name.
+
+- Parameters:
+  - title: The row's title.
+  - selection: The choice in use.
+  - choices: The choices in the order shown, in groups set apart by a divider.
+  - details: The explanation and notes under the title.
+  - page: Who pushes the page.
+  - name: A choice's name.
+
+## `SettingsChoiceRow/name`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let name: (Choice) -> Text
+```
+
+A choice's name, as the page and the row's value show it.
+
+## `SettingsChoiceRow/selection`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let selection: Binding<Choice>
+```
+
+The choice in use.
+
+## `SettingsChoiceRow/title`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let title: Text
+```
+
+The row's title.
+
+## `SettingsChoiceRow/titleResource`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let titleResource: LocalizedStringResource?
+```
+
+The row's title as a resource, whose words ``SettingsValueRow`` measures, or `nil` for a
+title given as text (a lens's name).
+
+## `SettingsChoiceText`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+enum SettingsChoiceText
+```
+
+The words the choice rows share.
+
+## `SettingsChoiceText/opensChoices`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+static let opensChoices: LocalizedStringResource
+```
+
+"Opens the choices.": the VoiceOver hint of a row that opens a menu (string 421).
+
 ## `SettingsID`
 
 public, declared in `Sources/NopeUI/SettingsSearch.swift`
@@ -33832,17 +34358,6 @@ case about
 ```
 
 The About and Licenses row and page.
-
-## `SettingsID/aboutHowToUse`
-
-public, declared in `Sources/NopeUI/SettingsSearch.swift`
-
-```swift
-case aboutHowToUse
-```
-
-The How to Use nope. row on About and Licenses (issue #117), which opens the same guide as
-``howToUse``. Search doesn't list it: the row in More has the keywords.
 
 ## `SettingsID/accessibility`
 
@@ -34645,8 +35160,8 @@ public, declared in `Sources/NopeUI/SettingsSearch.swift`
 case shutterSound
 ```
 
-The Shutter Sound switch (issue #128), after Pinch; a value, "Always On", where the
-system doesn't allow silence.
+The Shutter Sound switch (issue #128), after Pinch; no row where the system doesn't
+allow silence (issue #233).
 
 ## `SettingsID/signEachPhoto`
 
@@ -34678,91 +35193,184 @@ case whenSharing
 
 The When Sharing row and page (issue #132), after Sign Each Photo.
 
-## `SettingsMenuRow`
+## `SettingsMenuButton`
 
 internal, declared in `Sources/NopeUI/SettingsRows.swift`
 
 ```swift
-@MainActor struct SettingsMenuRow<Choice> where Choice : Hashable
+@MainActor struct SettingsMenuButton<Choice> where Choice : Hashable
 ```
 
-A Settings row with a choice (Pinch, Dim After): a menu of the choices on the trailing side,
-its value on the title's first baseline and its mark at the same trailing edge as a page
-row's chevron (docs/design/release-1.1.md, section 28). The whole row opens the menu; the
-menu holds a picker, so the choice in use has the system's checkmark. The choices and their
-words are the setting's own.
+The target of a menu row: a clear system button over the whole drawn row that opens the
+row's menu from the value at the trailing edge (docs/design/release-1.1-final.md, section 4,
+the fallback of step S1). The button has no title or image, so the system has nothing of the
+row to lift into the open menu, and the row stays drawn.
 
-It has the system's button trait and opens the menu with a double tap.
+The button is also the row's one accessibility element, so assistive technologies act on the
+same control a touch does: its label is the title, the value and the notes, in the order
+drawn; its hint is "Opens the choices." (string 421); Voice Control answers to the title; and
+while the row is disabled it has the not-enabled trait. A system button whose menu is its
+primary action presents that menu when it is activated, which is how VoiceOver, Voice Control,
+Switch Control and Full Keyboard Access act on a button.
 
-## `SettingsMenuRow/body`
+Verified by the UI tests (iPhone 18 Pro Simulator, iOS 27.2; `SettingsMenuOpenUITests`): the
+row holds this one button, with that label, and a tap on it opens the menu. Not verified
+there, and in the device check instead (docs/TESTING.md, handed to integration): that
+VoiceOver's double tap and Voice Control's "Tap" with the title open the menu, since a UI
+test can't activate an element the way an assistive technology does; and that VoiceOver
+skips the drawn row, since the UI tests' tree also lists elements hidden from VoiceOver.
+
+## `SettingsMenuButton/Accessibility`
 
 internal, declared in `Sources/NopeUI/SettingsRows.swift`
 
 ```swift
-@MainActor var body: some View { get }
+struct Accessibility
 ```
 
-The menu with the row as its label.
+What assistive technologies are told about the row.
 
-## `SettingsMenuRow/choices`
+## `SettingsMenuButton/Accessibility/details`
 
 internal, declared in `Sources/NopeUI/SettingsRows.swift`
 
 ```swift
-@MainActor let choices: [Choice]
+let details: [String]
 ```
 
-The choices, in menu order.
+The explanation and notes, in order.
 
-## `SettingsMenuRow/details`
+## `SettingsMenuButton/Accessibility/hint`
 
 internal, declared in `Sources/NopeUI/SettingsRows.swift`
 
 ```swift
-@MainActor let details: [Text]
+let hint: String
 ```
 
-The explanation and notes under the title.
+The hint: "Opens the choices.".
 
-## `SettingsMenuRow/id`
+## `SettingsMenuButton/Accessibility/init(title:details:hint:)`
 
 internal, declared in `Sources/NopeUI/SettingsRows.swift`
 
 ```swift
-@MainActor let id: SettingsID
+init(title: String, details: [String], hint: String)
 ```
 
-The row's stable identifier.
-
-## `SettingsMenuRow/init(title:selection:choices:details:id:name:)`
-
-internal, declared in `Sources/NopeUI/SettingsRows.swift`
-
-```swift
-@MainActor init(title: Text, selection: Binding<Choice>, choices: [Choice], details: [Text], id: SettingsID, name: @escaping (Choice) -> Text)
-```
-
-Creates the row.
+Creates the description.
 
 - Parameters:
-  - title: The row's title.
-  - selection: The choice in use.
-  - choices: The choices, in menu order.
-  - details: The explanation and notes under the title.
-  - id: The row's stable identifier.
-  - name: A choice's name.
+  - title: The row's title, also its Voice Control name.
+  - details: The explanation and notes, in order.
+  - hint: The hint.
 
-## `SettingsMenuRow/name`
+## `SettingsMenuButton/Accessibility/title`
 
 internal, declared in `Sources/NopeUI/SettingsRows.swift`
 
 ```swift
-@MainActor let name: (Choice) -> Text
+let title: String
 ```
 
-A choice's name, as the menu and the row's value show it.
+The row's title, also its Voice Control name.
 
-## `SettingsMenuRow/selection`
+## `SettingsMenuButton/TrailingMenuButton`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor final class TrailingMenuButton
+```
+
+The system button, with its menu attached at the row's trailing edge rather than at its
+middle.
+
+## `SettingsMenuButton/TrailingMenuButton/isRightToLeft`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor var isRightToLeft: Bool
+```
+
+Whether the row is laid out right to left, so its trailing edge is on the left.
+
+## `SettingsMenuButton/TrailingMenuButton/menuAttachmentPoint(for:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor override func menuAttachmentPoint(for configuration: UIContextMenuConfiguration) -> CGPoint
+```
+
+The point the menu attaches to: the trailing edge of the row's first line, where the
+value and the mark are.
+
+- Parameter configuration: The menu's configuration.
+- Returns: The point, in the button's coordinates.
+
+## `SettingsMenuButton/accessibility`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let accessibility: Accessibility?
+```
+
+What assistive technologies are told, or `nil` to leave the button hidden from them.
+
+## `SettingsMenuButton/choices`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let choices: [[Choice]]
+```
+
+The choices in the order shown, in groups set apart by a divider.
+
+## `SettingsMenuButton/init(selection:choices:name:accessibility:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor init(selection: Binding<Choice>, choices: [[Choice]], name: @escaping (Choice) -> String, accessibility: Accessibility?)
+```
+
+Creates the button.
+
+- Parameters:
+  - selection: The choice in use.
+  - choices: The choices in the order shown, in groups set apart by a divider.
+  - name: A choice's name in the menu.
+  - accessibility: What assistive technologies are told, or `nil` to leave the button
+    hidden from them.
+
+## `SettingsMenuButton/makeUIView(context:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor func makeUIView(context: Context) -> TrailingMenuButton
+```
+
+Makes the button.
+
+- Parameter context: The representable's context.
+- Returns: The button.
+
+## `SettingsMenuButton/name`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let name: (Choice) -> String
+```
+
+A choice's name in the menu.
+
+## `SettingsMenuButton/selection`
 
 internal, declared in `Sources/NopeUI/SettingsRows.swift`
 
@@ -34772,15 +35380,19 @@ internal, declared in `Sources/NopeUI/SettingsRows.swift`
 
 The choice in use.
 
-## `SettingsMenuRow/title`
+## `SettingsMenuButton/updateUIView(_:context:)`
 
 internal, declared in `Sources/NopeUI/SettingsRows.swift`
 
 ```swift
-@MainActor let title: Text
+@MainActor func updateUIView(_ button: TrailingMenuButton, context: Context)
 ```
 
-The row's title.
+Gives the button the current choices and the choice in use.
+
+- Parameters:
+  - button: The button.
+  - context: The representable's context.
 
 ## `SettingsNavigation`
 
@@ -35161,6 +35773,88 @@ internal, declared in `Sources/NopeUI/SettingsRows.swift`
 
 The row's value, or `nil`.
 
+## `SettingsRowAccessibilityValue`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor struct SettingsRowAccessibilityValue
+```
+
+Gives a ``SettingsValueRow`` its value as its VoiceOver value, or nothing.
+
+## `SettingsRowAccessibilityValue/body(content:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The content, with the value.
+
+- Parameter content: The row.
+
+## `SettingsRowAccessibilityValue/init(value:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor init(value: Text?)
+```
+
+Creates the modifier.
+
+- Parameter value: The value, or `nil` to leave the element's value as it is.
+
+## `SettingsRowAccessibilityValue/value`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let value: Text?
+```
+
+The value, or `nil` to leave the element's value as it is.
+
+## `SettingsRowButtonStyling`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor struct SettingsRowButtonStyling
+```
+
+The button style of a Settings row that is a button (``SettingsPageRow``, a page row of
+``SettingsChoiceRow``): the form's own while enabled; while disabled ``NopeRowButtonStyle``,
+because a `Form` draws a disabled button's label faded on top of the color it is given (1.79:1
+measured on Continue, ``NopeRowActionButton``), and the row draws its own disabled color
+(``SettingsValueRow``).
+
+## `SettingsRowButtonStyling/body(content:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The button, with the row's style while disabled.
+
+- Parameter content: The row's button.
+
+## `SettingsRowButtonStyling/init()`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the modifier.
+
 ## `SettingsRowMark`
 
 internal, declared in `Sources/NopeUI/SettingsRows.swift`
@@ -35169,7 +35863,8 @@ internal, declared in `Sources/NopeUI/SettingsRows.swift`
 enum SettingsRowMark
 ```
 
-The mark at a Settings row's trailing edge (docs/design/release-1.1.md, section 28).
+The mark at a Settings row's trailing edge (docs/design/release-1.1.md, section 28; issue
+#220, section 4).
 
 ## `SettingsRowMark/chevron`
 
@@ -35311,6 +36006,27 @@ on its page when the presentation changes.
   - camera: The camera, or `nil`.
   - navigation: The navigation, or `nil` to keep one in the screen.
 
+## `SettingsScreen/panelSize(in:textSize:)`
+
+public, declared in `Sources/NopeUI/SettingsScreen.swift`
+
+```swift
+@MainActor static func panelSize(in window: CGSize, textSize: DynamicTypeSize) -> CGSize
+```
+
+The size of the Settings panel on iPad (issue #220, finding 3.7; design section 4): 480 × 720
+points, or at the accessibility text sizes the page sizing, the window less 64 points on
+each side, so the larger text has room. Never smaller than 480 × 720, and never larger than
+the window.
+
+The presenter gives it to the panel as its ideal size; on iPhone Settings is a sheet and
+takes the screen.
+
+- Parameters:
+  - window: The window's size, or zero while it is not known.
+  - textSize: The window's text size.
+- Returns: The panel's ideal size.
+
 ## `SettingsScrollTarget`
 
 internal, declared in `Sources/NopeUI/SettingsSearch.swift`
@@ -35451,12 +36167,12 @@ var hasPresets: Bool
 
 Whether presets exist (not in the Lock Screen camera).
 
-## `SettingsSearch/Availability/init(hasPresets:offersPhotoSize:hasFrontCamera:offersLocation:offersProcessedMarker:offersLiveActivity:offersAstro:offersKeepScreenOn:offersPinch:offersAssistantAccessPage:offersRateOrReview:offersHelp:)`
+## `SettingsSearch/Availability/init(hasPresets:offersPhotoSize:hasFrontCamera:offersLocation:offersProcessedMarker:offersLiveActivity:offersAstro:offersKeepScreenOn:offersPinch:offersAssistantAccessPage:offersRateOrReview:offersHelp:offersShutterSoundRow:)`
 
 internal, declared in `Sources/NopeUI/SettingsSearch.swift`
 
 ```swift
-init(hasPresets: Bool = true, offersPhotoSize: Bool = false, hasFrontCamera: Bool = true, offersLocation: Bool = true, offersProcessedMarker: Bool = false, offersLiveActivity: Bool = false, offersAstro: Bool = false, offersKeepScreenOn: Bool = true, offersPinch: Bool = false, offersAssistantAccessPage: Bool = true, offersRateOrReview: Bool = false, offersHelp: Bool = false)
+init(hasPresets: Bool = true, offersPhotoSize: Bool = false, hasFrontCamera: Bool = true, offersLocation: Bool = true, offersProcessedMarker: Bool = false, offersLiveActivity: Bool = false, offersAstro: Bool = false, offersKeepScreenOn: Bool = true, offersPinch: Bool = false, offersAssistantAccessPage: Bool = true, offersRateOrReview: Bool = false, offersHelp: Bool = false, offersShutterSoundRow: Bool = true)
 ```
 
 Creates the availability.
@@ -35474,6 +36190,8 @@ Creates the availability.
   - offersAssistantAccessPage: Whether the Assistant Access page can be opened.
   - offersRateOrReview: Whether About shows the Rate or Review link.
   - offersHelp: Whether Settings shows the Help row.
+  - offersShutterSoundRow: Whether the system allows silence, so the Shutter Sound
+    switch exists; `true` when not known.
 
 ## `SettingsSearch/Availability/lacking(in:)`
 
@@ -35621,6 +36339,18 @@ var offersRateOrReview: Bool
 
 Whether About shows the Rate or Review link: only once the app has an App Store ID
 (``AboutScreen/rateURL(appStoreID:)``).
+
+## `SettingsSearch/Availability/offersShutterSoundRow`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+var offersShutterSoundRow: Bool
+```
+
+Whether Settings › Camera has the Shutter Sound switch: where the system allows silence
+(`DeviceCapabilities.allowsSilentCapture`). Where iOS always plays the sound there is
+no row (issue #233), so search doesn't list one.
 
 ## `SettingsSearch/keywords(from:)`
 
@@ -35770,6 +36500,10 @@ iOS draws its search field as gray glass outside the app's views, where night mo
 filter (``NightModeStyle``) can't reach it, so Night Mode shows the red field in its place,
 under the title, with the VoiceOver name "Search Settings". Both edit the same text, so the
 search is kept when Night Mode changes.
+
+The field is always shown, except at the accessibility text sizes in a compact height (iPhone
+in landscape), where it scrolls away with the list (issue #220, finding 3.6): there the title
+bar and an always-shown field took about two thirds of the screen.
 
 ## `SettingsSearchField/body(content:)`
 
@@ -36683,18 +37417,28 @@ internal, declared in `Sources/NopeUI/SettingsRows.swift`
 ```
 
 One Settings row with a value: the one alignment rule of every navigation row and choice row
-(issue #173; docs/design/release-1.1.md, section 28; figure `release-1.1/settings-rows.html`).
+(issues #173 and #220; docs/design/release-1.1-final.md, section 4; `BUILD-SPEC.md`, 3.10).
 
 - The title is at the leading edge. The value and the mark (``SettingsRowMark``) sit on the
-  title's first baseline at the trailing edge, so the chevron is centered on the title's
-  first line, not on the row.
+  title's first baseline at the trailing edge, so the mark is centered on the title's first
+  line, not on the row. The value is in the secondary color, never the tint.
 - The explanation and any note run under the title at the row's full text width, in the
-  footnote size and the secondary color.
+  footnote size and the secondary color, 4 points apart (``NopeSpace/rowLines``).
 - Every row's title starts at the same leading edge, and every mark ends at the same trailing
   edge: the row draws its own mark, so a menu row's mark and a page row's chevron line up.
 - When the title and the value don't fit side by side (the largest text sizes, long
-  languages), the value moves under the title, leading-aligned, as the system does; the mark
-  stays on the title's first line. Neither is ever truncated.
+  languages, narrow screens), the value moves under the title at the same leading edge; the
+  mark stays on the title's first line. Neither is ever truncated.
+- When even one word of the title doesn't fit beside the mark ("Accessibility" at the largest
+  size on a 375-point iPhone), the title takes the row's whole width and the mark moves to the
+  trailing edge of the value's line, or of a line of its own. The text may tighten first; a
+  word is broken only when it is wider than the whole row.
+
+- Disabled (design section 4; issue #142), the title, the value and the mark take the disabled
+  color of a settings row's name (``NopeColor/rowDisabledLabel(isNightMode:increaseContrast:isDark:drawing:)``,
+  through ``NopeRowLabel``), 3:1 or more in normal colors and Night Mode; the explanation and
+  notes keep the secondary color, as in ``ExplainedToggle``. A row that is a button doesn't
+  take the form's fade on top of that (``SettingsRowButtonStyling``).
 
 VoiceOver reads the row as one element: the title, the value, then the explanation. Voice
 Control answers to the title alone when there is an explanation.
@@ -36719,12 +37463,30 @@ internal, declared in `Sources/NopeUI/SettingsRows.swift`
 
 The explanation and notes under the title, in order; empty for none.
 
-## `SettingsValueRow/init(title:value:mark:details:)`
+## `SettingsValueRow/init(title:value:mark:details:readsValueAsValue:)`
 
 internal, declared in `Sources/NopeUI/SettingsRows.swift`
 
 ```swift
-@MainActor init(title: Text, value: Text?, mark: SettingsRowMark, details: [Text] = [])
+@MainActor init(title: LocalizedStringResource, value: Text?, mark: SettingsRowMark, details: [Text] = [], readsValueAsValue: Bool = false)
+```
+
+Creates the row with a title whose words are known, so a one-word title wider than its
+line moves the mark off its line instead of being broken.
+
+- Parameters:
+  - title: The row's title.
+  - value: The row's value, or `nil`.
+  - mark: The mark at the trailing edge.
+  - details: The explanation and notes under the title.
+  - readsValueAsValue: Whether VoiceOver reads the value as the element's value.
+
+## `SettingsValueRow/init(title:value:mark:details:readsValueAsValue:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor init(title: Text, value: Text?, mark: SettingsRowMark, details: [Text] = [], readsValueAsValue: Bool = false)
 ```
 
 Creates the row.
@@ -36734,6 +37496,7 @@ Creates the row.
   - value: The row's value, or `nil`.
   - mark: The mark at the trailing edge.
   - details: The explanation and notes under the title.
+  - readsValueAsValue: Whether VoiceOver reads the value as the element's value.
 
 ## `SettingsValueRow/mark`
 
@@ -36745,6 +37508,18 @@ internal, declared in `Sources/NopeUI/SettingsRows.swift`
 
 The mark at the trailing edge.
 
+## `SettingsValueRow/readsValueAsValue`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let readsValueAsValue: Bool
+```
+
+Whether VoiceOver reads the value as the element's value, after its label, rather than
+as part of the label: as the system's pushed picker did, for the rows that push a page of
+choices.
+
 ## `SettingsValueRow/title`
 
 internal, declared in `Sources/NopeUI/SettingsRows.swift`
@@ -36754,6 +37529,17 @@ internal, declared in `Sources/NopeUI/SettingsRows.swift`
 ```
 
 The row's title.
+
+## `SettingsValueRow/titleWords`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let titleWords: [String]
+```
+
+The title's words, to measure the longest; empty when the title was given as a `Text`,
+whose words can't be read.
 
 ## `SettingsValueRow/value`
 
@@ -41369,6 +42155,27 @@ stops a countdown or burst when the camera screen goes away (``SeriesScreen``).
   - settings: The person's settings.
   - showsSettings: Whether Settings is open over the camera.
 
+## `View/settingsChoicePage(isPresented:title:selection:choices:name:notes:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor func settingsChoicePage<Choice>(isPresented: Binding<Bool>, title: LocalizedStringResource, selection: Binding<Choice>, choices: [[Choice]], name: @escaping (Choice) -> Text, notes: [Text] = []) -> some View where Choice : Hashable
+
+```
+
+Pushes a ``SettingsChoicePage`` while `isPresented` is `true`. Put it on the form that holds
+the ``SettingsChoiceRow``, not on the row: a navigation destination inside a lazy list may
+be dropped when its row scrolls away.
+
+- Parameters:
+  - isPresented: Whether the page is shown; the row sets it.
+  - title: The row's title.
+  - selection: The choice in use.
+  - choices: The choices in the order shown, in groups.
+  - name: A choice's name.
+  - notes: The notes under the choices.
+
 ## `View/settingsContainerRow(_:)`
 
 internal, declared in `Sources/NopeUI/SettingsSearch.swift`
@@ -41430,6 +42237,20 @@ them to a row alone. Nothing is added where the topic isn't in the file.
 - Parameters:
   - id: The row's identifier.
   - screen: The identifier the help map knows the row by; the row's own by default.
+
+## `View/settingsRowMarkStyle()`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor func settingsRowMarkStyle() -> some View
+
+```
+
+The style of every Settings row's mark, from one place (issue #220, finding 3.2): the
+footnote size, semibold, in the tertiary color, as the system draws a list's chevron.
+The Guide row, About's page rows and the Accessibility page's Shutter Sound row use it
+through ``SettingsValueRow``.
 
 ## `View/sheetHelpButton(_:)`
 

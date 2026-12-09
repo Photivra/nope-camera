@@ -360,40 +360,34 @@ final class NopeAppUITests: XCTestCase {
         }
     }
 
-    /// Whether an issue is the "Text clipped" finding on the Dim After or Live Activity row that
-    /// the audit reports although the text is whole (issues #141 and #153; docs/TESTING.md, "The
-    /// clipped-text finding in Settings"). Kept because the cause is the audit's, not the row's:
-    /// on the iOS 26.5 Simulator the same row, unchanged, is reported at one scroll position and
-    /// not at another, an audit of only the clipped-text check reported none of these texts with
-    /// the row as built or in four other layouts, and the recordings show the texts whole.
+    /// Whether an issue is the "Text clipped" finding on the Live Activity row that the audit
+    /// reports although the text is whole (issue #153; docs/TESTING.md, "The clipped-text finding
+    /// in Settings"). Kept because the cause is the audit's, not the row's: the same row,
+    /// unchanged, is reported at one scroll position and not at another, and the recordings show
+    /// the texts whole. The Dim After row's texts, which #141 set aside too, are no longer: since
+    /// the choice rows of #220 the audit doesn't report them, and they fail like any other.
     ///
-    /// Scoped by the finding itself, not by which rows are on screen (#153: with both rows
-    /// scrolled out of the lazy list, a finding on a note still on screen wasn't matched): a
-    /// "Text clipped" finding whose element's text is one of these texts
-    /// (``isDimAfterOrLiveActivityRowText(_:)``), while the Settings page that holds both rows is
-    /// open. A finding of any other type on these rows, every other clipped text, and these
-    /// words on any other screen still fail.
+    /// Scoped by the finding itself, not by which rows are on screen: a "Text clipped" finding
+    /// whose element's text is one of the row's texts (``isLiveActivityRowText(_:)``), while the
+    /// Settings page that holds the row is open. A finding of any other type on the row, every
+    /// other clipped text, and these words on any other screen still fail.
     @MainActor
-    static func isDimAfterOrLiveActivityClippedText(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {
+    static func isLiveActivityClippedText(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {
         guard issue.auditType == .textClipped, let element = issue.currentElement else { return false }
-        return isDimAfterOrLiveActivityRowText(element.label) && app.navigationBars["Settings"].exists
+        return isLiveActivityRowText(element.label) && app.navigationBars["Settings"].exists
     }
 
-    /// Whether a label is one of the texts of the Dim After and Live Activity rows that the
-    /// audit reports as clipped (issue #141): the Dim After row's title, its note and its Never
-    /// note, and the Live Activity row's title and explanation. Direction marks iOS may put
-    /// around a label (U+200E and the like) are left out first.
+    /// Whether a label is one of the texts of the Live Activity row that the audit reports as
+    /// clipped (issue #153): its title and its explanation. Direction marks iOS may put around a
+    /// label (U+200E and the like) are left out first.
     ///
     /// - Parameter label: The element's label.
-    /// - Returns: Whether it is one of those texts, whole: "Dim After" and "Live Activity" match
-    ///   only alone, and the notes only from their first words.
-    static func isDimAfterOrLiveActivityRowText(_ label: String) -> Bool {
+    /// - Returns: Whether it is one of those texts, whole: "Live Activity" matches only alone, and
+    ///   the explanation only from its first words.
+    static func isLiveActivityRowText(_ label: String) -> Bool {
         let label = String(label.unicodeScalars.filter { $0.properties.generalCategory != .format })
         return label == "Live Activity"
             || label.hasPrefix("Shows a series' progress on the Lock Screen and in the Dynamic Island")
-            || label == "Dim After"
-            || label.hasPrefix("With Keep Screen On, the screen dims after this long without a touch or photo.")
-            || label.hasPrefix("Never uses more battery and can warm the")
     }
 
     /// Whether an issue is a contrast issue of an element that isn't wholly on screen, or of no
@@ -719,7 +713,7 @@ final class NopeAppUITests: XCTestCase {
                 || self.isApprovedAuditException(issue)
                 || Self.isMeasuredDynamicTypeFinding(issue)
                 || Self.isTextCutByAPopover(issue, in: app)
-                || Self.isDimAfterOrLiveActivityClippedText(issue, in: app)
+                || Self.isLiveActivityClippedText(issue, in: app)
                 || Self.isEnlargedPastTheLowerEdge(issue, of: scrollFrame)
                 || Self.isIgnored(issue, in: app, afterScrolling: afterScrolling)
                 || Self.isGuidePictureText(issue, in: app)
@@ -1253,7 +1247,7 @@ final class NopeAppUITests: XCTestCase {
         let app = launch("denied")
         openSettings(app)
         XCTAssertTrue(element(app, containing: "RAW (DNG)").appears(timeout: 5))
-        XCTAssertTrue(element(app, containing: "All Optional Removed").exists)
+        XCTAssertTrue(element(app, containing: "Required Only").exists)
 
         // RAW only by default (issue #80), and at least one format: with only RAW, RAW can't be
         // turned off. HEIF and JPEG Copies says no copy is saved until a developed format is

@@ -192,7 +192,8 @@ public struct SettingsScreen: View {
             offersPinch: LensPinch.isOffered(on: lenses),
             offersAssistantAccessPage: assistantSession != nil,
             offersRateOrReview: AboutScreen.rateURL(appStoreID: appStoreID) != nil,
-            offersHelp: offersHelp && manual != nil)
+            offersHelp: offersHelp && manual != nil,
+            offersShutterSoundRow: allowsSilentCapture)
     }
 
     /// The list or the search results, in the navigation stack.
@@ -334,7 +335,9 @@ public struct SettingsScreen: View {
             AccessibilitySettingsView(
                 offersPinch: availability.offersPinch, settings: settings, allowsSilentCapture: allowsSilentCapture)
         case .honesty:
-            HonestyScreen(closeUpLensLabel: DeviceCapabilities(lenses: lenses).closeUpFocusLens.flatMap(LensName.magnificationLabel(for:)))
+            HonestyScreen(
+                closeUpLensLabel: DeviceCapabilities(lenses: lenses).closeUpFocusLens.flatMap(LensName.magnificationLabel(for:)),
+                allowsSilentCapture: allowsSilentCapture)
         case .about:
             AboutScreen()
         }

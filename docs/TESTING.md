@@ -897,14 +897,14 @@ other finding fails the test:
     the Settings app." of "Camera Access Is Off" beside the Formats page, "Tint" of the live
     readout beside Viewfinder Overlays, in the failing runs' recordings). The Settings list
     with its search field passed the same check where no text was cut;
-  - "Text clipped" on the Dim After row's title or notes and on the Live Activity row's title or
-    explanation in Settings (`isDimAfterOrLiveActivityClippedText`; issues #141 and #153; see
-    "The clipped-text finding in Settings"). Matched by the finding's own text, while the
-    Settings page that holds both rows is open, not by which rows are on screen; the same words
-    on any other screen, any other finding on these rows and every other clipped text still
-    fail, which `testTheClippedTextExceptionMatchesOnlyTheRowsTexts` checks for the texts. Since
-    this hides the one automated check of the Dim After row's text, the manual accessibility pass
-    before a release reads the Dim After and Live Activity rows at the largest text size;
+  - "Text clipped" on the Live Activity row's title or explanation in Settings
+    (`isLiveActivityClippedText`; issue #153; see "The clipped-text finding in Settings").
+    Matched by the finding's own text, while the Settings page that holds the row is open, not by
+    which rows are on screen; the same words on any other screen, any other finding on the row,
+    the Dim After row's texts and every other clipped text still fail, which
+    `testTheClippedTextExceptionMatchesOnlyTheRowsTexts` checks for the texts. Since this hides
+    the one automated check of the row's text, the manual accessibility pass before a release
+    reads the Live Activity row at the largest text size;
   - a contrast finding on a disabled control (the RAW row while it is the only format, the
     button gallery's disabled states, a lens button's "No RAW" caption while the self-timer
     counts down), only when the control, measured from a screenshot of its frame, is at or
@@ -1217,9 +1217,21 @@ applied fails with that message instead of passing.
 Debug builds of the watch app differ from Release in what accessibility reports, for these tests
 only: the `WatchScreen` element's value is the text size and whether the column fits without
 scrolling ("large, fits"), and the last result's chip has the value "whole" or "cut" (whether
-its words are cut short). VoiceOver reads these values in a Debug build; a Release build has
-neither. The state tests assert at the default text size, on each watch, that the column fits
-and the chip's words are whole.
+its words are cut short). Since the watch rows (#226) the `WatchScreen` value ends with
+", rows" and each row drawn, with its measured size and the frames of its parts in the row's own
+coordinates: `rows WatchDelay{size 150.0x52.0 icon 12.0 10.0 22.0 18.0 …}`
+(`WatchRowLayout` and `WatchRowReport` in `App/NopeWatch/WatchRow.swift`), which
+`WatchRowUITests` reads to check each part inside the row's inset, every line at the title's
+text edge and the row on the main button's edges. VoiceOver reads these values in a Debug
+build; a Release build has none of them. The state tests assert at the default text size, on
+each watch, that the column fits and the chip's words are whole.
+
+`WatchRowUITests` passed on the Apple Watch SE 3 (40 mm) Simulator, watchOS 27.2, at WR's
+`fd6cb295` (plan section 8; group WR's run), and on the Series 12 (46 mm) at integration. Any
+watch UI test that stays in the connecting or unreachable state for more than about 27 seconds
+meets the Try Again row (the watch stops asking after about 30): at the default sizes the column
+then scrolls to its end and the "fits" report changes, so such tests stay short or expect the
+row. `testTheTryAgainRow` alone takes about 88 seconds, since it waits for the real state.
 
 `scroll(to:in:)` counts a control as reached only when it exists and its frame lies inside the
 app's window; `isHittable` alone isn't trusted, because in the CI run of pull request 89 it was
@@ -1232,6 +1244,15 @@ so a layout that stops scrolling, or a size that stops being applied, fails. On 
 control can fit on the first screen, so the count isn't asserted there.
 
 ### The clipped-text finding in Settings (issues #141, #153)
+
+**Since the choice rows (#220, integrated 2026-12-09):** the Dim After row is a choice row
+(`SettingsChoiceRow`, a drawn row under the system menu button), and its texts are no longer set
+aside: the plan (3.4) removes #141's exception. With the whole exception turned off, on the
+iPhone 18 Pro Simulator (iOS 27.2), `testDimAfterRow`, `testDimAfterRowAtTheLargestTextSizeAndRightToLeft`
+and the clipped-text sweeps reported no Dim After text, but `testDimAfterRow` and
+`testKeepScreenOnRow` reported "Text clipped" on the Live Activity row's title ("Live Activity",
+91.7 × 20.3 points), a switch row #220 doesn't change. So the exception now covers the Live
+Activity row's two texts only (`isLiveActivityClippedText`). What follows is the history.
 
 The accessibility audit reports "Text clipped" ("may be clipped at larger Dynamic Type sizes")
 on the Dim After row's title and notes, and in 1.0.0 on the Live Activity row below it, while the
@@ -1781,7 +1802,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Formats (format sheet) | telephoto without RAW, scrolled to its file and the footer | largest | left to right | dark | iPad | all but contrast, text clipped (after a scroll), Dynamic Type (iPad) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
 | Formats (format sheet) | telephoto without RAW, scrolled to its file and the footer | largest | left to right | dark | iPhone | all but contrast, text clipped (after a scroll) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
 | Guide | page 1 of 8, Take a photo | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasEightPagesAndOpenAnswersTheCard` |
-| Guide | page 1 of 8, Take a photo | default | left to right | light | both | all | `NopeAppUITests/testGuideOpensFromSettingsAndAbout` |
+| Guide | page 1 of 8, Take a photo | default | left to right | light | both | all | `NopeAppUITests/testGuideOpensFromSettingsAndNotFromAbout` |
 | Guide | page 1 of 8, Take a photo | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
 | Guide | page 2 of 8, Photos as the camera took them | default | left to right | Night Mode | both | all | `NopeAppUITests/testGuideInNightModeIsAllRed` |
 | Guide | page 2 of 8, Photos as the camera took them | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasEightPagesAndOpenAnswersTheCard` |
@@ -2086,6 +2107,10 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Q | Q open, after first run | default | left to right | dark | both | all | `NopeAppUITests/testQuickButtonOpensMenuAndSettings` |
 | Q | Q open, after first run | default | left to right | dark | iPad | all | `NopeAppUITests/testColumnLayoutOrder` |
 | Q | Q open, after first run, landscape | default | left to right | dark | iPad | all | `NopeAppUITests/testColumnLayoutOrder` |
+| Settings and each page it opens, and the guide | clipped-text sweep sideways, each page at its top and foot (lens without RAW) | default | left to right | light | iPhone | all but Dynamic Type (test choice), contrast (after a scroll); Text clipped on the Accessibility keyboard sentence (measured instead) | `NopeAppUITests/testSettingsPagesHaveNoClippedTextSidewaysAtTheDefaultSize` |
+| Settings and each page it opens, and the guide | clipped-text sweep sideways, each page at its top and foot (lens without RAW) | largest | left to right | light | iPhone | all but Dynamic Type (test choice), contrast (after a scroll); Text clipped on the measured texts and the search placeholder (measured instead) | `NopeAppUITests/testSettingsPagesHaveNoClippedTextSidewaysAtTheLargestSize` |
+| Settings and each page it opens, and the guide | clipped-text sweep, each page at its top and foot (lens without RAW) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (iPad, after a scroll) | `NopeAppUITests/testSettingsPagesHaveNoClippedTextAtTheDefaultSize` |
+| Settings and each page it opens, and the guide | clipped-text sweep, each page at its top and foot (lens without RAW) | largest | left to right | light | both | all but Dynamic Type (test choice), contrast (iPad, after a scroll); Text clipped on Assistant Access's switch title and explanation (measured instead) | `NopeAppUITests/testSettingsPagesHaveNoClippedTextAtTheLargestSize` |
 | Settings | default | default | left to right | Hot Pink | both | all but Dynamic Type (test choice) | `NopeAppUITests/testHotPinkThemePassesTheAudits` |
 | Settings | default | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
 | Settings | default | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
@@ -2117,7 +2142,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings | dim light, Show Steady Hint row in view | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShowSteadyHintSwitch` |
 | Settings | Fast Shutter set to Freeze Fast Motion, manual controls off | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testFastShutterRowSaysWhereItIsUsed` |
 | Settings | Fast Shutter set to Freeze Fast Motion, manual controls on | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testFastShutterRowSaysWhereItIsUsed` |
-| Settings | How to Use nope. row in view (from Camera Access Is Off) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testGuideOpensFromSettingsAndAbout` |
+| Settings | How to Use nope. row in view (from Camera Access Is Off) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testGuideOpensFromSettingsAndNotFromAbout` |
 | Settings | Keep Screen On row in view, off | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testKeepScreenOnRow` |
 | Settings | Keep Screen On row in view, off | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testKeepScreenOnRow` |
 | Settings | Keep Screen On row in view, off | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testKeepScreenOnRow` |
@@ -2223,9 +2248,9 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › About and Licenses | default | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
 | Settings › About and Licenses | default | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
 | Settings › About and Licenses | default | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
-| Settings › About and Licenses | default | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testGuideOpensFromSettingsAndAbout` |
+| Settings › About and Licenses | default | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testGuideOpensFromSettingsAndNotFromAbout` |
 | Settings › About and Licenses | default | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
-| Settings › About and Licenses | default | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testGuideOpensFromSettingsAndAbout` |
+| Settings › About and Licenses | default | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testGuideOpensFromSettingsAndNotFromAbout` |
 | Settings › About and Licenses | default | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
 | Settings › About and Licenses | default | default | right to left | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensRightToLeft` |
 | Settings › About and Licenses | default | default | right to left | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensRightToLeft` |
@@ -2393,6 +2418,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Formats | default | largest | left to right | light | iPhone | all | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
 | Settings › Formats | opened from Formats for Other Lenses on a lens without RAW | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testFormatSheetOpensSettings` |
 | Settings › Formats | opened from Formats for Other Lenses on a lens without RAW | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testFormatSheetOpensSettings` |
+| Settings › Formats › Paired with RAW | the choices, HEIF chosen | default | left to right | light | both | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPairedWithRAWRowAlignsAndOpensItsPage` |
 | Settings › HEIF and JPEG Copies | all three formats, sRGB chosen, scrolled to the end | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testFileOptionsChangeAndRestore` |
 | Settings › HEIF and JPEG Copies | default | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testSettingsRedesignInNightMode` |
 | Settings › HEIF and JPEG Copies | default | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testSettingsRedesignInNightMode` |
@@ -2515,6 +2541,11 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Share a Copy | neither option chosen, Continue unavailable | default | right to left | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testShareScreensInNightModeAtTheLargestTextSizeAndRightToLeft` |
 | Share a Copy | neither option chosen, Continue unavailable | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testShareScreensInNightModeAtTheLargestTextSizeAndRightToLeft` |
 | Share a Copy | Without Optional Details chosen, random file name | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testAskEachTimeOffersBothWithNeitherChosen` |
+| Watch › Remote Shutter | camera ready, photo saved and signed, scrolled to the Delay row under Last photo | largest | left to right | dark | watch | all | `NopeWatchUITests/testTheRowsAfterAPhotoAtTheLargestTextSize` |
+| Watch › Remote Shutter | camera ready, photo saved and signed, scrolled to the Last photo row | largest | left to right | dark | watch | all | `NopeWatchUITests/testTheRowsAfterAPhotoAtTheLargestTextSize` |
+| Watch › Remote Shutter | can't reach your phone, Try Again after the watch stopped asking | default | left to right | dark | watch | all | `NopeWatchUITests/testTheTryAgainRow` |
+| Watch › Remote Shutter | can't reach your phone, Try Again after the watch stopped asking, scrolled to it | largest | left to right | dark | watch | all | `NopeWatchUITests/testTheTryAgainRow` |
+| Watch › Remote Shutter | connecting, scrolled to the Delay row | largest | left to right | dark | watch | all | `NopeWatchUITests/testTheDelayRowWhileConnectingAtTheLargestTextSize` |
 | Without Optional Details | Making the copy…, Continue unavailable | default | left to right | dark | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testMakingTheCopyShowsProgressWithContinueUnavailable` |
 | Without Optional Details | Making the copy…, Continue unavailable | default | left to right | dark | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testMakingTheCopyShowsProgressWithContinueUnavailable` |
 | Without Optional Details | not shared: the copy couldn't be checked | default | left to right | dark | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testACopyThatCantBeMadeOrCheckedSharesNothing` |
@@ -3433,7 +3464,7 @@ again after a scroll (issue #177), and the row the audit named is replaced by a 
 same text. Reading the `label`, `frame`, `identifier` or `elementType` of such an element records
 a test failure, "Failed to get matching snapshot: No matches found for Descendant with identity
 binding to AX element", even when `exists` answered true a moment before. That was
-`testGuideOpensFromSettingsAndAbout` failing on the iPad Air 11-inch (M4) with iOS 27.2 (3 of 4
+`testGuideOpensFromSettingsAndNotFromAbout` failing on the iPad Air 11-inch (M4) with iOS 27.2 (3 of 4
 runs on 2026-11-22, and again in the iPad shard 3 run of 2026-11-24): a finding on the "How to Use nope."
 row's text, read by a rule that set aside other findings.
 
@@ -4397,6 +4428,15 @@ what needs no hardware, the watchOS Simulator.
   during a burst (the burst ends after the grace period, the photos are saved, the watch's result
   sheet says why) and brought back within it; the watch's words while out of reach; a phone and
   watch of different versions.
+- Try Again (issue #226; decision 144 (a); plan section 8, not done yet): with the iPhone app
+  closed or the iPhone locked, open the watch app and wait about 30 seconds. On the owner's watch,
+  and on a 40 mm watch if one is at hand: at the default text size Try Again appears with
+  "Can't reach your iPhone." under it and the column scrolls to its end so the row is clear of
+  the bottom bar (on 40 mm the status line goes off screen); at the largest text size the row is
+  below the fold and is reached with the crown. VoiceOver announces "Can't reach your iPhone." as
+  the row appears and reads "Try Again, Can't reach your iPhone." on it. A tap shows Connecting…
+  again, and unlocking the iPhone and opening the app brings the camera's status back without a
+  tap.
 
 ### Low storage
 
@@ -4721,6 +4761,24 @@ Meter with Metering set to Spot:
    back to continuous at the center (decision 130).
 4. With exposure and focus both set by hand, a spot moved from the camera's picture doesn't go
    back to the middle when the scene changes.
+
+### Settings choice rows with assistive technologies on a device (issue #220)
+
+A menu row (Dim After, Pinch, the Files rows of HEIF and JPEG Copies) is a drawn row under a
+clear system menu button, and the button is the accessibility element (`SettingsMenuButton`,
+`BUILD-SPEC.md` 3.10). The UI tests read its label, value, hint and traits and open its menu with
+a tap; what a person hears and says is checked on a device, on the Dim After row in Settings ›
+Screen with Keep Screen On on:
+
+1. VoiceOver: the row is one element and reads "Dim After, 2 Minutes, <its note>, button, Opens
+   the choices."; it doesn't stop on the drawn row's texts; a double tap opens the menu, and a
+   choice is read back as the row's new value.
+2. Voice Control: "Tap Dim After" opens the menu.
+3. Full Keyboard Access: the row takes focus, and Space opens the menu.
+4. Switch Control: the row is one item, and selecting it opens the menu.
+5. iPad at the largest text size: the Settings panel is the window less about 64 points on each
+   side, and no row's text is cut (`testIPadSettingsPanelTakesThePageSizingAtTheLargestSize`
+   checks the width on the Simulator).
 
 ### File options, pairing, mirroring and location
 

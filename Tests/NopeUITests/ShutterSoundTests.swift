@@ -76,6 +76,16 @@ struct ShutterSoundTests {
         }
     }
 
+    @Test func searchListsNoSwitchWhereTheSystemRequiresTheSound() {
+        // Settings › Camera has no Shutter Sound row there (issue #233), so no result opens one;
+        // the Honesty entry, which says why, is still listed.
+        let required = SettingsSearch.Availability(offersShutterSoundRow: false)
+        #expect(!required.offers(.shutterSound))
+        #expect(required.offers(.honestyShutterSound))
+        #expect(!SettingsSearch.settings(matching: "shutter sound", availability: required).contains(.shutterSound))
+        #expect(SettingsSearch.settings(matching: "shutter sound", availability: SettingsSearch.Availability()).contains(.shutterSound))
+    }
+
     @Test func theValuesReadAsDesigned() {
         #expect(String(localized: ShutterSoundText.value(.off)) == "Off")
         #expect(String(localized: ShutterSoundText.value(.on)) == "On")

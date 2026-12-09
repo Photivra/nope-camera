@@ -177,7 +177,7 @@ extension NopeAppUITests {
         let app = launch("denied")
         openSettingsScreen(app)
         let row = settingsElement(app, "settings.details")
-        XCTAssertTrue(row.label.contains("All Optional Removed"), row.label)
+        XCTAssertTrue(row.label.contains("Required Only"), row.label)
         row.tap()
         XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5))
         XCTAssertTrue(app.switches["Remove All Optional Details"].exists)

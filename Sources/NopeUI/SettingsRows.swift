@@ -34,22 +34,6 @@ extension View {
     }
 }
 
-// The row's two spacings (issue #220, section 4). Handed to group NF for `DesignTokens.swift`,
-// which NF owns in wave 0 of the 1.1.0 final build; at integration these lines move into
-// `enum NopeSpace` there and this extension is deleted.
-extension NopeSpace {
-    /// 16 points: the least space between a Settings row's title and its value on one line.
-    static let rowTitleToValue: CGFloat = 16
-
-    /// 4 points: between a Settings row's title line, its value when stacked, its explanation
-    /// and its notes.
-    static let rowLines: CGFloat = 4
-
-    /// 64 points: the space the iPad Settings panel leaves on each side of the window at the
-    /// accessibility text sizes (``SettingsScreen/panelSize(in:textSize:)``; design section 4).
-    static let panelMargin: CGFloat = 64
-}
-
 /// One Settings row with a value: the one alignment rule of every navigation row and choice row
 /// (issues #173 and #220; docs/design/release-1.1-final.md, section 4; `BUILD-SPEC.md`, 3.10).
 ///
@@ -288,6 +272,13 @@ struct SettingsRowAccessibilityValue: ViewModifier {
     /// The value, or `nil` to leave the element's value as it is.
     let value: Text?
 
+    /// Creates the modifier.
+    ///
+    /// - Parameter value: The value, or `nil` to leave the element's value as it is.
+    init(value: Text?) {
+        self.value = value
+    }
+
     /// The content, with the value.
     ///
     /// - Parameter content: The row.
@@ -353,6 +344,9 @@ struct SettingsRowButtonStyling: ViewModifier {
     /// Whether the row is enabled.
     @Environment(\.isEnabled) private var isEnabled
 
+    /// Creates the modifier.
+    init() {}
+
     /// The button, with the row's style while disabled.
     ///
     /// - Parameter content: The row's button.
@@ -389,10 +383,11 @@ enum SettingsChoiceText {
 ///   design's fallback is used. The choice in use has the system's checkmark. The system button
 ///   is also the row's one accessibility element, with the title, the value and the notes as its
 ///   label and the hint "Opens the choices." (see ``SettingsMenuButton`` for what is verified).
-/// - **Page** (``init(title:selection:choices:details:page:name:)``), for longer lists, choices
-///   with explanations of their own, and rows whose open menu would be drawn bright in Night
-///   Mode (the system draws an open menu outside the app's views, where the night filter can't
-///   reach it). The row looks the same apart from its mark; the page is ``SettingsChoicePage``.
+/// - **Page**
+///   (``init(title:selection:choices:details:page:name:)-(LocalizedStringResource,_,_,_,_,_)``),
+///   for longer lists, choices with explanations of their own, and rows whose open menu would be
+///   drawn bright in Night Mode (the system draws an open menu outside the app's views, where the
+///   night filter can't reach it). The row looks the same apart from its mark; the page is ``SettingsChoicePage``.
 ///
 /// The choices are listed in ``choices``' order, in groups set apart by a divider: System
 /// Default after the compression levels (issue #241, decision 127).
@@ -646,6 +641,22 @@ struct SettingsChoicePage<Choice: Hashable>: View {
     /// Goes back to the row.
     @Environment(\.dismiss) private var dismiss
 
+    /// Creates the page.
+    ///
+    /// - Parameters:
+    ///   - title: The page's title: the row's title.
+    ///   - selection: The choice in use.
+    ///   - choices: The choices in the order shown, in groups.
+    ///   - name: A choice's name.
+    ///   - notes: The notes under the choices.
+    init(title: Text, selection: Binding<Choice>, choices: [[Choice]], name: @escaping (Choice) -> Text, notes: [Text]) {
+        self.title = title
+        self.selection = selection
+        self.choices = choices
+        self.name = name
+        self.notes = notes
+    }
+
     /// The form.
     var body: some View {
         NopeForm {
@@ -730,6 +741,18 @@ struct SettingsMenuButton<Choice: Hashable>: UIViewRepresentable {
 
         /// The hint: "Opens the choices.".
         let hint: String
+
+        /// Creates the description.
+        ///
+        /// - Parameters:
+        ///   - title: The row's title, also its Voice Control name.
+        ///   - details: The explanation and notes, in order.
+        ///   - hint: The hint.
+        init(title: String, details: [String], hint: String) {
+            self.title = title
+            self.details = details
+            self.hint = hint
+        }
     }
 
     /// The choice in use.
@@ -743,6 +766,23 @@ struct SettingsMenuButton<Choice: Hashable>: UIViewRepresentable {
 
     /// What assistive technologies are told, or `nil` to leave the button hidden from them.
     let accessibility: Accessibility?
+
+    /// Creates the button.
+    ///
+    /// - Parameters:
+    ///   - selection: The choice in use.
+    ///   - choices: The choices in the order shown, in groups set apart by a divider.
+    ///   - name: A choice's name in the menu.
+    ///   - accessibility: What assistive technologies are told, or `nil` to leave the button
+    ///     hidden from them.
+    init(
+        selection: Binding<Choice>, choices: [[Choice]], name: @escaping (Choice) -> String, accessibility: Accessibility?
+    ) {
+        self.selection = selection
+        self.choices = choices
+        self.name = name
+        self.accessibility = accessibility
+    }
 
     /// Makes the button.
     ///

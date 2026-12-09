@@ -72,6 +72,9 @@
     "Can't confirm the photo. Check your phone." : {
       "comment" : "Watch result: the phone stopped waiting for the photo before it was taken and saved, so the watch can't say whether it was saved; the phone shows it. Draft wording for the Honesty review."
     },
+    "Can't reach your iPhone." : {
+      "comment" : "Watch remote, under Try Again: shown when the phone has not answered and the watch stopped asking. iPhone is Apple's device name. Must not say why."
+    },
     "Can't reach your phone" : {
       "comment" : "Watch warning: the paired phone can't be reached, for example because it is locked or the app is closed."
     },
@@ -202,6 +205,9 @@
     },
     "Timer canceled. No photo taken." : {
       "comment" : "Watch result: the self-timer was canceled, so no photo was taken."
+    },
+    "Try Again" : {
+      "comment" : "Watch remote, button: asks the phone for its status again after the watch stopped asking."
     },
     "Turn it on in your phone's Settings app." : {
       "comment" : "Watch instruction: camera access can be turned on in the phone's Settings app, the system app."

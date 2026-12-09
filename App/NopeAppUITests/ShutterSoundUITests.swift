@@ -302,9 +302,6 @@ extension NopeAppUITests {
     /// Honesty entry, and the entry shows string 498 (issue #233; design 5B).
     @MainActor
     func testShutterSoundHasNoRowWhereTheSystemRequiresIt() throws {
-        // The two checks that wait for integration record expected failures, which would end the
-        // test before the Honesty page is reached.
-        continueAfterFailure = true
         let app = launch("allow", extraArguments: ["-NopeSimulatedShutterSoundRequired"])
         continuePastFirstRun(app)
         openSettings(app)
@@ -326,20 +323,15 @@ extension NopeAppUITests {
         backOneScreen(app)
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
 
-        // Search lists the Honesty entry only. Settings search leaves the row out by group SR's
-        // line (`SettingsSearch.Availability.offersShutterSoundRow`), merged at integration: until
-        // then this check is expected to fail, and the expectation is not strict.
+        // Search lists the Honesty entry only (`SettingsSearch.Availability.offersShutterSoundRow`).
         searchSettings(app, for: "Shutter Sound")
         let entryResult = app.buttons["settings.search.settings.honesty.shutterSound"]
         XCTAssertTrue(entryResult.appears(timeout: 5), "search finds the Honesty entry")
-        XCTExpectFailure("SR's search line arrives at integration", options: Self.untilIntegration) {
-            XCTAssertFalse(app.buttons["settings.search.settings.shutterSound"].exists, "search doesn't list the row")
-        }
+        XCTAssertFalse(app.buttons["settings.search.settings.shutterSound"].exists, "search doesn't list the row")
         XCTAssertFalse(app.buttons["settings.search.settings.accessibility.shutterSound"].exists)
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
 
-        // The entry, with string 498. SettingsScreen passes the device's answer to HonestyScreen
-        // at integration (the handed line): until then this check is expected to fail.
+        // The entry, with string 498: SettingsScreen passes the device's answer to HonestyScreen.
         entryResult.tap()
         XCTAssertTrue(app.navigationBars["Honesty"].appears(timeout: 5))
         let entry = app.descendants(matching: .any)["settings.honesty.shutterSound"]
@@ -347,18 +339,9 @@ extension NopeAppUITests {
         settle()
         XCTAssertTrue(entry.isHittable, "the entry is scrolled into view")
         XCTAssertTrue(entry.label.hasPrefix("The Shutter Sound"), entry.label)
-        XCTExpectFailure("SettingsScreen's HonestyScreen call arrives at integration", options: Self.untilIntegration) {
-            XCTAssertTrue(entry.label.contains(Self.shutterSoundHonestyWhereRequired), entry.label)
-            XCTAssertFalse(entry.label.contains(Self.shutterSoundHonesty), entry.label)
-        }
+        XCTAssertTrue(entry.label.contains(Self.shutterSoundHonestyWhereRequired), entry.label)
+        XCTAssertFalse(entry.label.contains(Self.shutterSoundHonesty), entry.label)
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
-    }
-
-    /// A check that fails until integration brings another group's line, and passes after it.
-    static var untilIntegration: XCTExpectedFailure.Options {
-        let options = XCTExpectedFailure.Options()
-        options.isStrict = false
-        return options
     }
 
     /// The switch changes the capture itself: with Shutter Sound on, the default, a photo asks

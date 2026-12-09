@@ -120,8 +120,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case shootingModes = "settings.shootingModes"
     /// The Pinch menu (issue #95), on devices with two or more rear lenses.
     case pinch = "settings.pinch"
-    /// The Shutter Sound switch (issue #128), after Pinch; a value, "Always On", where the
-    /// system doesn't allow silence.
+    /// The Shutter Sound switch (issue #128), after Pinch; no row where the system doesn't
+    /// allow silence (issue #233).
     case shutterSound = "settings.shutterSound"
 
     // Screen.
@@ -1051,6 +1051,10 @@ enum SettingsSearch {
         /// search leaves it out, as it lists settings, not Help itself
         /// (`docs/design/manual-1.1.md`, 20.3).
         var offersHelp = false
+        /// Whether Settings › Camera has the Shutter Sound switch: where the system allows silence
+        /// (`DeviceCapabilities.allowsSilentCapture`). Where iOS always plays the sound there is
+        /// no row (issue #233), so search doesn't list one.
+        var offersShutterSoundRow = true
 
         /// Creates the availability.
         ///
@@ -1067,12 +1071,14 @@ enum SettingsSearch {
         ///   - offersAssistantAccessPage: Whether the Assistant Access page can be opened.
         ///   - offersRateOrReview: Whether About shows the Rate or Review link.
         ///   - offersHelp: Whether Settings shows the Help row.
+        ///   - offersShutterSoundRow: Whether the system allows silence, so the Shutter Sound
+        ///     switch exists; `true` when not known.
         init(
             hasPresets: Bool = true, offersPhotoSize: Bool = false, hasFrontCamera: Bool = true,
             offersLocation: Bool = true, offersProcessedMarker: Bool = false, offersLiveActivity: Bool = false,
             offersAstro: Bool = false, offersKeepScreenOn: Bool = true,
             offersPinch: Bool = false, offersAssistantAccessPage: Bool = true, offersRateOrReview: Bool = false,
-            offersHelp: Bool = false
+            offersHelp: Bool = false, offersShutterSoundRow: Bool = true
         ) {
             self.hasPresets = hasPresets
             self.offersPhotoSize = offersPhotoSize
@@ -1086,6 +1092,7 @@ enum SettingsSearch {
             self.offersAssistantAccessPage = offersAssistantAccessPage
             self.offersRateOrReview = offersRateOrReview
             self.offersHelp = offersHelp
+            self.offersShutterSoundRow = offersShutterSoundRow
         }
 
         /// Whether the item exists here.
@@ -1106,6 +1113,7 @@ enum SettingsSearch {
             case .assistantAccess, .assistantAccessSwitch, .assistantAsk: offersAssistantAccessPage
             case .rateOrReview: offersRateOrReview
             case .help: offersHelp
+            case .shutterSound: offersShutterSoundRow
             default: true
             }
         }

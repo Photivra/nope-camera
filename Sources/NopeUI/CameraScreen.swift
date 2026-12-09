@@ -59,6 +59,10 @@ public struct CameraScreen<Viewfinder: View>: View {
     /// The window's text size.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    /// The camera screen's size, or zero until it is measured: the iPad Settings panel's size is
+    /// worked out from it (``SettingsScreen/panelSize(in:textSize:)``).
+    @State private var windowSize: CGSize = .zero
+
     /// Makes the live viewfinder for the model's preview source.
     private let viewfinder: (any CameraPreviewSource) -> Viewfinder
 
@@ -198,6 +202,7 @@ public struct CameraScreen<Viewfinder: View>: View {
         // (docs/design/LAUNCH-SCREEN.md, 6.1); in another theme, the theme's background. The
         // screens that follow the system keep its background with Standard.
         .background(usesLaunchBackground ? AnyShapeStyle(NopeColor.cameraBackground) : NopeColor.pageStyle)
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { windowSize = $0 }
         // A popover on iPad (a sheet in night mode, see AdaptivePresentation); a sheet on iPhone.
         // Night mode turned on in the popover moves Settings to the sheet at once, on the same page.
         .adaptivePresentation(isPresented: $showsSettings, prefersSheet: settings.isNightModeOn, switchesToSheet: true) {
@@ -208,7 +213,11 @@ public struct CameraScreen<Viewfinder: View>: View {
                 .nightModeStyle(settings.isNightModeOn)
                 // The system's light or dark setting, not the camera's dark appearance.
                 .screenAppearance(.system, isNightMode: settings.isNightModeOn)
-                .frame(idealWidth: 480, idealHeight: 720)
+                // 480 × 720, or at the accessibility text sizes the window less 64 points on
+                // each side (issue #220, finding 3.7).
+                .frame(
+                    idealWidth: SettingsScreen.panelSize(in: windowSize, textSize: dynamicTypeSize).width,
+                    idealHeight: SettingsScreen.panelSize(in: windowSize, textSize: dynamicTypeSize).height)
                 // Opaque: a translucent popover lets the camera through and fails the contrast
                 // audit. The iPad popover stays glass whatever its presentation background, so
                 // the system's grouped background also sits under the content itself, and in
