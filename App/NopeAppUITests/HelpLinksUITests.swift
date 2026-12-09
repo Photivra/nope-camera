@@ -317,6 +317,14 @@ extension NopeAppUITests {
         XCTAssertTrue(help.appears(timeout: 5), "no \"?\" on \(sheet)", file: file, line: line)
         XCTAssertEqual(help.label, "Help: \(topic)", file: file, line: line)
         XCTAssertTrue(app.navigationBars[sheet].buttons["help.button.\(screen)"].exists, "in the bar", file: file, line: line)
+        // Done is in the same bar, after the "?" (docs/design/release-1.1-final.md, 19; decision
+        // 128). Pro Tools, Bracket and Interval had it at the foot of the form until their
+        // groups moved it, from docs/plans/notes-1.1/HB.md.
+        let done = app.navigationBars[sheet].buttons["Done"]
+        if done.exists {
+            XCTAssertLessThan(help.frame.midX, done.frame.midX, "Done isn't after the \"?\" on \(sheet)", file: file, line: line)
+            XCTAssertEqual(help.frame.midY, done.frame.midY, accuracy: 1, "the \"?\" and Done on \(sheet)", file: file, line: line)
+        }
         try openHelpTopic(app, from: help, title: topic, audits: audits, lacksFeature: lacksFeature, inNightMode: inNightMode, file: file, line: line)
         XCTAssertTrue(app.navigationBars[sheet].appears(timeout: 5), "Done didn't return to \(sheet)", file: file, line: line)
     }

@@ -479,7 +479,9 @@ struct FormatDetailsSheet: View {
 }
 
 /// The confirm button of a sheet: the system checkmark, named "Done" for VoiceOver and Voice
-/// Control, with the Large Content Viewer at accessibility text sizes.
+/// Control, with the Large Content Viewer at accessibility text sizes, and a target at least 44
+/// by 44 points. On every sheet it is in the top bar, after the "?"
+/// (docs/design/release-1.1-final.md, 19).
 struct DoneButton: View {
     /// Closes the sheet.
     let action: () -> Void
@@ -500,6 +502,8 @@ struct DoneButton: View {
                 Image(systemName: "checkmark")
             }
             .labelStyle(.iconOnly)
+            // The bar item's own frame was 36 by 36 (issue #234, Appearance's Done).
+            .nopeHitTarget()
         }
         .accessibilityShowsLargeContentViewer()
     }
