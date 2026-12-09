@@ -221,9 +221,110 @@ Not taken: about 50 Localizable and 115 Honesty entries whose catalog comment di
 code's (none added or changed in this wave; "every key with the code's comment" above holds for
 this wave's strings only). Open for a pass before the Honesty review.
 
+## Group EA (#207)
+
+Merged at its signed commit `87163943` with `git merge --no-ff --signoff` ("Merge group EA (#207)
+into 1.1.0"), on `8f7ba66e`: no conflict. Newer commits on `n110f-EA` (the on-device measurement
+agent) are not merged. EA's hand-offs, all taken here:
+
+- **Strings.** Checked against the strings the build extracts (`.stringsdata` of NopeUI): 16 new
+  Localizable keys (the hand-off said 17; it counted "Highlights clipped" and "Shadows clipped",
+  which already exist and are reused with the histogram's comment) and 3 Honesty keys (470, its
+  Night Mode variant, 471), each with the code's translator comment. The code's keys are
+  "Zebras at %@: %@ of the picture." and "%@, %@." (strings 464 and 473). "False Color" (the
+  switch) and "False color" (the legend's VoiceOver label) differ only in case; with both marked
+  `manual` the build stopped on "This string key would generate the same symbol". "False color"
+  has no extraction state, as the keys made only of placeholders, and the build passes. The three
+  Honesty strings still need the Honesty review. `check-localization` passes.
+- **Shards.** The 9 `ExposureAidsUITests` in `scripts/ui-test-shards.txt`, each to the shard with
+  the least time on each device, at twice the local time with "e": iPhone from EA's run, iPad
+  from the run below.
+- **Audit table.** All nine tests audit (the script named nine, not eight): 16 rows in
+  `docs/TESTING.md` (camera: false color, the legend under the picture, right to left, Night
+  Mode, both on, zebras at Clipping and at 70%; Settings › Viewfinder Overlays and its Zebra
+  Level page, iPhone and iPad rows where the test turns contrast off on iPad and Dynamic Type off
+  at the default size). `check-audit-coverage` passes.
+- **Device check.** `docs/TESTING.md`, "Zebras and false color on a device (issue #207)": EA's
+  eight owner steps.
+- **Tokens.** The eight colors are rows of `docs/design/tokens.md`, in `NopeColor.all`, and
+  `DesignTokensTests` checks each value (the test failed until `all` named them).
+- **docs/api.** Written by `check-docs.sh --write` (NopeCore, NopeCapture and NopeUI); 100%
+  documented, no warnings.
+- **Settings search.** `SettingsID.overlaysZebras`, `overlaysZebraLevel` and
+  `overlaysFalseColor` (raw values as the rows' identifiers were), on Viewfinder Overlays, titled
+  with strings 460, 461 and 466; the three rows take `settingsRow` in place of a plain
+  identifier, in Settings and Manual Tools. `manual/settings.json` has their entries.
+  `SettingsSearchTests.theExposureAidsAreFoundOnViewfinderOverlays` checks the search, the place
+  and the page. No search keywords: they would be new strings (below).
+- **Manual.** New topic `zebras-and-false-color.md` ("Zebras and False Color"), and a part in
+  `viewfinder-overlays.md` and `manual-tools.md`, all behind a new gate, `exposure-aids`, which is
+  `pending`: the plan (3.10, section 8) and design 12 release the topic only after the device
+  check, and a pending gate is the manual's way to hold written text out of the app and the site.
+  With the gate set to shipped locally, `check-manual` found nothing but the app's file to
+  rebuild (word count, keys, settings and links pass); it is pending again in the commit, so
+  `build-manual.py` leaves the app's file unchanged. The fact `overlays.default` now also checks
+  `showsZebras` and `showsFalseColor`, and a new fact `zebraLevel.default` ("Clipping") is
+  checked by `ManualFactsTests`. `ManualCoverageTests.awaitingTopics` lists the three settings
+  until the gate ships. When it ships: set it to `shipped`, empty `awaitingTopics`, run
+  `build-manual.py`. Help's link to the rows is the topic's `settings:` links ("Open in
+  Settings"); no Learn More is added under the rows, as none of the other live aids has one.
+- **CHANGELOG.** One line under Added, the plan's release note (section 7) with Manual Tools for
+  Pro Tools, as the plan's note of 2026-12-08 says; it goes if the device check takes the aids
+  out.
+- **Not written, no text in the design:** the store description's line, the site's home page
+  sentence, the topic's own sentences (only strings 460 to 474 are designed) and search keywords.
+  Listed for Fable under Still owed.
+
+Tests, on clones of iPhone 18 Pro and iPad Air 11-inch (M4) (iOS 27.2), each run through
+`sim-slot.sh`, one Simulator at a time:
+
+- **Unit tests** (`NopeKit-Package`, with coverage): 514, 59, 74, 1820 (one known issue) and 186
+  passed, `ExposureBandsTests` included; NopeCore, NopeCapture, NopeDevelop and NopeSigning at 100%
+  of lines and regions (`check-coverage.sh`). The first run failed `DesignTokensTests` and
+  `ManualCoverageTests` (above); after the fixes those suites and `SettingsSearchTests` and
+  `ManualFactsTests` passed again (63 tests).
+- **UI tests, iPhone 18 Pro**: the 9 `ExposureAidsUITests`, the 9 `OverlayUITests` (the Live Aids
+  rows they share) and `LevelHapticUITests/testSettingsSearchFindsLevelByTap` (search for
+  "level" now also lists Zebra Level): 19 of 19 passed. Run before the iPad audit rule below,
+  which applies only while a popover is open, so it changes nothing on iPhone.
+- **UI tests, iPad Air 11-inch (M4)** (EA's first iPad run): the same 19. First run: 17 passed;
+  `ExposureAidsUITests/testSettingsRowsAndManualTools` and
+  `OverlayUITests/testOverlaySettingsAtTheLargestTextSize` failed, each again 2 of 2 alone.
+  - `testSettingsRowsAndManualTools`: "Text clipped" on a Live Aids note (strings 471 or the
+    older note) at the popover's foot after choosing 90%. A screenshot taken just before the
+    audit shows both notes whole. A first guess, that text under the popover's edge was not
+    counted as below the fold, was measured wrong (the notes were inside the popover's frame) and
+    taken out. Fixed with the rule `NopeAppUITests.audit` already applies to the list or popover
+    that scrolls, a finding in its bottom fifth
+    (`NopeAppUITests.isEnlargedPastThePopoverLowerEdge`, used by `ExposureAidsUITests`;
+    `docs/TESTING.md`). Then the 19 passed in one run, and this test passed 3 of 3 more.
+  - `testOverlaySettingsAtTheLargestTextSize` on iPad: **open, not fixed.** After its two
+    swipes the audit reports "Dynamic Type font sizes are unsupported" on Keep Readout in Clean
+    View, its title or its explanation, at a different height each run (361 to 1,077 points
+    down), while the screenshot before the audit shows the row drawn at the largest size. At
+    `8f7ba66e` (before EA) it passed 3 of 3 alone on the same clone; after the merge it failed 3
+    of 3 alone, and passed once inside the run of the whole class. EA's three rows make Live
+    Aids longer, so the two swipes stop elsewhere. Two guesses were measured and dropped: the
+    popover's lower edge (the finding is mid-popover in two of three runs) and a list still
+    moving (waiting until the row stood still changed nothing). Cause not known. The test is
+    unchanged. It will fail iPad shard 1 until it is fixed; for the review.
+- **Checks**: `check-repo`, `check-architecture`, `check-security`, `check-no-ai`,
+  `check-localization` and its test, `check-manual` and its test, `check-audit-coverage` and its
+  test, `ui-test-shards.sh check` and its test, `test-ci-scope`, `test-check-repo`, `check-store`,
+  `check-docs.sh`: pass. `check-site.sh` fails on "the site images of shot:camera-clean-view were
+  made from another capture", the same without this merge's changes (CV's retaken picture,
+  `2988d59c`; the site images were not rendered again): open for MN.
+
 ## Still owed
 
-- **EA** (#207): merge and integrate when signed off.
+- **EA** (#207): the owner's device check (`docs/TESTING.md`); then the gate `exposure-aids`.
+- **Fable (design questions, EA)**: the manual topic's sentences (written from design 12 with the
+  manual's usual headings, held by the pending gate), the store description's line, the site's
+  home page sentence, and whether the three rows get search keywords; the Honesty review of 470,
+  its Night Mode variant and 471.
+- **MN**: `check-site.sh`, the clean view picture's site images.
+- **Integrated-branch review**: `OverlayUITests/testOverlaySettingsAtTheLargestTextSize` fails on
+  iPad after the EA merge (above).
 - **Reviewers**: NF, the `NoticeActionRowLayout` change; the Honesty review of NA's and NS's
   strings and BF's 515 and 516; About Close-Up Focus under the hint (NF or the owner).
 - **TR** (wave 2): NS's hand-off 6, above.

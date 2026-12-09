@@ -4564,6 +4564,74 @@ taken but couldn't be saved. The sentence under it says why (``sentence(for:)``)
 - Parameter error: What went wrong.
 - Returns: The title.
 
+## `CellsShape`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+struct CellsShape
+```
+
+The marked cells of a grid as a shape: one rectangle per run of marked cells in a row, so a
+large striped area is a few hundred rectangles rather than thousands.
+
+## `CellsShape/cells`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+let cells: [Bool]
+```
+
+Whether each cell is marked, row by row from the top.
+
+## `CellsShape/height`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+let height: Int
+```
+
+The number of rows.
+
+## `CellsShape/init(width:height:cells:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+init(width: Int, height: Int, cells: [Bool])
+```
+
+Creates the shape.
+
+- Parameters:
+  - width: The number of columns.
+  - height: The number of rows.
+  - cells: Whether each cell is marked; `width` × `height` values.
+
+## `CellsShape/path(in:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+func path(in rect: CGRect) -> Path
+```
+
+The marked cells in a rectangle.
+
+- Parameter rect: The picture's rectangle.
+
+## `CellsShape/width`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+let width: Int
+```
+
+The number of columns.
+
 ## `CenteredRowLayout`
 
 internal, declared in `Sources/NopeUI/CameraLayout.swift`
@@ -8644,6 +8712,153 @@ internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
 
 The setting's name, also the switch's Voice Control name.
 
+## `ExposureAidsLayer`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+@MainActor struct ExposureAidsLayer
+```
+
+Zebras or false color over the live picture, while the live analysis measures them (issue
+#207; docs/design/release-1.1-final.md, section 12).
+
+The camera puts it on the picture itself, under focus peaking and the focus magnifier's
+enlargement (``FocusPeakingLayer``), so the stripes and the map stay on the cells they mark.
+The live picture is not altered: it is covered on screen, and nothing here is written to a
+photo. While both switches are on, false color is drawn and zebras are not
+(`LiveAnalysisNeeds.needed(for:manualControlsShown:isCleanView:)`). When the analysis rests
+(critical heat, the camera paused) the analysis is cleared, so the map is removed rather than
+left stale.
+
+## `ExposureAidsLayer/body`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The map, the stripes, or nothing.
+
+## `ExposureAidsLayer/init(model:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+@MainActor init(model: CameraModel)
+```
+
+Creates the layer.
+
+- Parameter model: The camera model.
+
+## `ExposureAidsLayer/model`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+@MainActor let model: CameraModel
+```
+
+The camera model.
+
+## `ExposurePattern`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+enum ExposurePattern
+```
+
+The patterns that tell the bands apart without color (design 12.3), and the zebra stripes.
+
+## `ExposurePattern/crosshatch`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+case crosshatch
+```
+
+Crosshatch: "Shadows clipped".
+
+## `ExposurePattern/denseStripes`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+case denseStripes
+```
+
+Dense diagonal stripes: "Near clipping".
+
+## `ExposurePattern/dots`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+case dots
+```
+
+Dots: "Middle gray".
+
+## `ExposurePattern/levelLines`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+case levelLines
+```
+
+Level lines: "Deep shadows".
+
+## `ExposurePattern/pattern(for:isNightMode:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+static func pattern(for band: ExposureBand, isNightMode: Bool) -> ExposurePattern?
+```
+
+A band's pattern.
+
+- Parameters:
+  - band: The band.
+  - isNightMode: Whether Night Mode is on, where a solid band is filled with the pattern's
+    ink; over a band's own color a solid pattern draws nothing more.
+- Returns: The pattern, or `nil` when the band's color alone is drawn.
+
+## `ExposurePattern/solid`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+case solid
+```
+
+Filled: "Highlights clipped".
+
+## `ExposurePattern/wideStripes`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+case wideStripes
+```
+
+Wide diagonal stripes: "Bright".
+
+## `ExposurePattern/zebra`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+case zebra
+```
+
+The zebras' light stripes, the other diagonal from the bands' stripes.
+
 ## `ExposureSection`
 
 internal, declared in `Sources/NopeUI/PhotoDetailsGroups.swift`
@@ -8976,6 +9191,529 @@ The first reserved space; only the page shown reserves one.
 - Parameters:
   - value: The space so far.
   - nextValue: The next view's space.
+
+## `FalseColorImage`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+enum FalseColorImage
+```
+
+Builds the false-color map's small image: one pixel per cell.
+
+## `FalseColorImage/BandColors`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+struct BandColors
+```
+
+The pixel of each band, resolved once per image from the design tokens. Read with a
+switch on the band: a dictionary lookup per cell made the image about twice as slow to
+build (measured on a Mac, 160 × 120 cells; docs/POWER.md).
+
+## `FalseColorImage/BandColors/bright`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+let bright: Pixel
+```
+
+"Bright".
+
+## `FalseColorImage/BandColors/deepShadows`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+let deepShadows: Pixel
+```
+
+"Deep shadows".
+
+## `FalseColorImage/BandColors/highlightsClipped`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+let highlightsClipped: Pixel
+```
+
+"Highlights clipped".
+
+## `FalseColorImage/BandColors/init(environment:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+init(environment: EnvironmentValues)
+```
+
+Resolves the band tokens.
+
+- Parameter environment: The environment to resolve them in.
+
+## `FalseColorImage/BandColors/middleGray`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+let middleGray: Pixel
+```
+
+"Middle gray".
+
+## `FalseColorImage/BandColors/nearClipping`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+let nearClipping: Pixel
+```
+
+"Near clipping".
+
+## `FalseColorImage/BandColors/pixel(for:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+func pixel(for band: ExposureBand) -> Pixel
+```
+
+A band's pixel.
+
+- Parameter band: The band.
+
+## `FalseColorImage/BandColors/shadowsClipped`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+let shadowsClipped: Pixel
+```
+
+"Shadows clipped".
+
+## `FalseColorImage/Pixel`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+struct Pixel
+```
+
+One pixel's 8-bit sRGB components.
+
+## `FalseColorImage/Pixel/blue`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+let blue: UInt8
+```
+
+The blue component.
+
+## `FalseColorImage/Pixel/byte(_:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+static func byte(_ component: Float) -> UInt8
+```
+
+An sRGB component, 0 to 1, as a byte.
+
+- Parameter component: The component.
+
+## `FalseColorImage/Pixel/green`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+let green: UInt8
+```
+
+The green component.
+
+## `FalseColorImage/Pixel/init(_:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+init(_ color: Color.Resolved)
+```
+
+The pixel of a resolved color.
+
+- Parameter color: The color, resolved in an environment.
+
+## `FalseColorImage/Pixel/init(gray:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+init(gray brightness: UInt8)
+```
+
+A gray pixel at a brightness.
+
+- Parameter brightness: The brightness, 0 to 255.
+
+## `FalseColorImage/Pixel/red`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+let red: UInt8
+```
+
+The red component.
+
+## `FalseColorImage/image(of:colors:bandsDark:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+static func image(of map: FalseColorMap, colors: BandColors, bandsDark: Bool) -> CGImage?
+```
+
+The image of a map: each cell in its band's color, or gray at its brightness outside the
+bands. The pixel is chosen from the cell's band (found by comparisons in
+`ExposureBand.band(forLuma:)`); no table indexed by brightness is used.
+
+- Parameters:
+  - map: The map.
+  - colors: The bands' pixels.
+  - bandsDark: Whether band cells are drawn black, under their patterns (Night Mode).
+- Returns: The image, or `nil` for an empty map.
+
+## `FalseColorLegend`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+@MainActor struct FalseColorLegend
+```
+
+The false-color legend (issue #207; docs/design/release-1.1-final.md, 12.3 and 12.6): the six
+bands' swatches and names, brightest first, then "Preview · other areas in gray", on a solid dark
+backing.
+
+The camera shows it over the picture's edge opposite the histogram, and, at accessibility
+text sizes, as a full-width block under the picture (``LiveAidsPanel``), so it is readable
+at every size. Clean view hides it with the other panels.
+
+VoiceOver reads it as one element, "False color", whose value names each band present with
+its share of the picture, counted from the same cells as the map. It is read on focus and
+never announced on a timer. Color is never the only carrier: the order, the names, the
+patterns (Night Mode and Differentiate Without Color) and the spoken shares say the same.
+
+## `FalseColorLegend/body`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The swatches, the names and the last line.
+
+## `FalseColorLegend/color(of:)`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+nonisolated static func color(of band: ExposureBand) -> Color
+```
+
+A band's color token.
+
+- Parameter band: The band.
+
+## `FalseColorLegend/init(map:isFullWidth:)`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+@MainActor init(map: FalseColorMap?, isFullWidth: Bool = false)
+```
+
+Creates the legend.
+
+- Parameters:
+  - map: The map, or `nil` before the first analysis.
+  - isFullWidth: Whether the legend spans the width it is given.
+
+## `FalseColorLegend/isFullWidth`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+@MainActor let isFullWidth: Bool
+```
+
+Whether the legend spans the width it is given (the scrolling layout's block).
+
+## `FalseColorLegend/map`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+@MainActor let map: FalseColorMap?
+```
+
+The map, for the spoken shares, or `nil` before the first analysis.
+
+## `FalseColorOverlay`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+@MainActor struct FalseColorOverlay
+```
+
+The false-color map (design 12.3, decision 97 (a)): the picture covered by a small image of
+the cells, gray at each cell's brightness outside the bands and the band's color inside one,
+scaled to the picture with smoothing.
+
+In Night Mode, and with Differentiate Without Color, each band also has its pattern
+(``ExposurePattern``), drawn at screen resolution inside the band's cells. In Night Mode the
+band cells are dark under their pattern and the cells outside the bands stay gray by
+brightness, which the night filter shows as dark red.
+
+## `FalseColorOverlay/body`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The image, with the patterns over it when they are drawn.
+
+## `FalseColorOverlay/init(map:isNightMode:isPatterned:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+@MainActor init(map: FalseColorMap, isNightMode: Bool, isPatterned: Bool)
+```
+
+Creates the map.
+
+- Parameters:
+  - map: The map.
+  - isNightMode: Whether Night Mode is on.
+  - isPatterned: Whether the bands' patterns are drawn.
+
+## `FalseColorOverlay/isNightMode`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+@MainActor let isNightMode: Bool
+```
+
+Whether Night Mode is on.
+
+## `FalseColorOverlay/isPatterned`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+@MainActor let isPatterned: Bool
+```
+
+Whether the bands' patterns are drawn.
+
+## `FalseColorOverlay/map`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+@MainActor let map: FalseColorMap
+```
+
+The map.
+
+## `FalseColorOverlay/patternOverColorOpacity`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+@MainActor static let patternOverColorOpacity: Double
+```
+
+The opacity of a pattern drawn over a band's color with Differentiate Without Color: dark
+enough to read on yellow, light enough that the band's color still shows.
+
+## `FalseColorText`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+enum FalseColorText
+```
+
+The words of zebras and false color (issue #207; design section 14, strings 460 to 474).
+
+## `FalseColorText/caption`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+static var caption: LocalizedStringResource { get }
+```
+
+"Preview · other areas in gray": the legend's last line (string 470, Honesty).
+
+## `FalseColorText/clipping`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+static var clipping: LocalizedStringResource { get }
+```
+
+"Clipping": the default zebra level's name.
+
+## `FalseColorText/falseColorTitle`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+static var falseColorTitle: LocalizedStringResource { get }
+```
+
+"False Color": the switch's name (string 466).
+
+## `FalseColorText/line(for:)`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+static func line(for level: ZebraLevel) -> String
+```
+
+The live aids panel's zebra line, "Zebras: Clipping" or "Zebras: 90%" (strings 462 and
+463).
+
+- Parameter level: The level in use.
+
+## `FalseColorText/name(of:)`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+static func name(of band: ExposureBand) -> LocalizedStringResource
+```
+
+A band's name (string 468). "Highlights clipped" and "Shadows clipped" are the histogram's
+own strings.
+
+- Parameter band: The band.
+
+## `FalseColorText/name(of:)`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+static func name(of level: ZebraLevel) -> String
+```
+
+A zebra level's name: "Clipping", or its percentage, such as "90%".
+
+- Parameter level: The level.
+
+## `FalseColorText/nightCaption`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+static var nightCaption: LocalizedStringResource { get }
+```
+
+"Preview · other areas plain": the legend's last line in Night Mode, where the gray shows
+as dark red (string 470, its Night Mode variant, Honesty).
+
+## `FalseColorText/percent(_:)`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+static func percent(_ share: Double) -> String
+```
+
+A share of the picture as a whole percentage, such as "4%", which VoiceOver reads as
+"4 percent".
+
+- Parameter share: The share, 0 to 1.
+
+## `FalseColorText/spokenLine(for:map:)`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+static func spokenLine(for level: ZebraLevel, map: ZebraMap?) -> String
+```
+
+What VoiceOver reads for the zebra line: at Clipping the line itself, since the
+histogram's summary already says "Highlights clipped"; at another level the level and the
+share of the picture at or above it, such as "Zebras at 90%: 12% of the picture."
+(string 464).
+
+- Parameters:
+  - level: The level in use.
+  - map: The zebra cells, or `nil` before the first analysis.
+
+## `FalseColorText/spokenValue(of:)`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+static func spokenValue(of map: FalseColorMap?) -> String
+```
+
+The legend's spoken value: each band present with its share, brightest first, such as
+"Highlights clipped, 4%. Bright, 20%." (strings 473 and 474).
+
+- Parameter map: The map, or `nil` before the first analysis.
+- Returns: The value; "No band is present." when no cell is in a band.
+
+## `FalseColorText/title`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+static var title: LocalizedStringResource { get }
+```
+
+"False color": the legend's VoiceOver label (string 472).
+
+## `FalseColorText/zebraLevelTitle`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+static var zebraLevelTitle: LocalizedStringResource { get }
+```
+
+"Zebra Level": the level row's name (string 461).
+
+## `FalseColorText/zebrasTitle`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+static var zebrasTitle: LocalizedStringResource { get }
+```
+
+"Zebras": the switch's name (string 460).
 
 ## `FarFocusText`
 
@@ -10026,9 +10764,10 @@ internal, declared in `Sources/NopeUI/ViewfinderOverlays.swift`
 @MainActor struct FocusPeakingLayer
 ```
 
-Focus peaking over the live picture, while the live analysis measures it. The camera puts it
-on the picture itself, under the focus magnifier's enlargement, so the highlight stays on the
-edges it marks.
+Focus peaking over the live picture, while the live analysis measures it, above zebras or
+false color (``ExposureAidsLayer``; docs/design/release-1.1-final.md, 12.2). The camera puts
+it on the picture itself, under the focus magnifier's enlargement, so the highlight stays on
+the edges it marks.
 
 ## `FocusPeakingLayer/body`
 
@@ -10038,7 +10777,7 @@ internal, declared in `Sources/NopeUI/ViewfinderOverlays.swift`
 @MainActor var body: some View { get }
 ```
 
-The highlight, or nothing.
+Zebras or false color, and the highlight over them, or nothing.
 
 ## `FocusPeakingLayer/init(model:)`
 
@@ -15388,7 +16127,11 @@ internal, declared in `Sources/NopeUI/OverlaySettingsView.swift`
 @MainActor struct LiveAidToggles
 ```
 
-The focus peaking, histogram and live camera readout switches, in Settings and in Manual Tools.
+The focus peaking, histogram and live camera readout switches, and the zebras, their level
+and false color (issue #207; design 12.4), in Settings and in Manual Tools.
+
+The Zebra Level row pushes a page rather than opening a menu: Manual Tools is over the camera,
+where an open system menu would be drawn bright in Night Mode (``SettingsChoiceRow``).
 
 ## `LiveAidToggles/body`
 
@@ -15400,17 +16143,31 @@ internal, declared in `Sources/NopeUI/OverlaySettingsView.swift`
 
 The switches.
 
-## `LiveAidToggles/init(settings:)`
+## `LiveAidToggles/init(settings:showsZebraLevel:)`
 
 internal, declared in `Sources/NopeUI/OverlaySettingsView.swift`
 
 ```swift
-@MainActor init(settings: NopeSettings)
+@MainActor init(settings: NopeSettings, showsZebraLevel: Binding<Bool>)
 ```
 
 Creates the switches.
 
-- Parameter settings: The settings to show and change.
+- Parameters:
+  - settings: The settings to show and change.
+  - showsZebraLevel: Whether the Zebra Level page is shown; the form pushes it.
+
+## `LiveAidToggles/name(of:)`
+
+internal, declared in `Sources/NopeUI/OverlaySettingsView.swift`
+
+```swift
+@MainActor static func name(of level: ZebraLevel) -> Text
+```
+
+A zebra level's name, as the row's value and its page show it.
+
+- Parameter level: The level.
 
 ## `LiveAidToggles/settings`
 
@@ -15422,6 +16179,19 @@ internal, declared in `Sources/NopeUI/OverlaySettingsView.swift`
 
 The settings to show and change.
 
+## `LiveAidToggles/showsZebraLevel`
+
+internal, declared in `Sources/NopeUI/OverlaySettingsView.swift`
+
+```swift
+@MainActor let showsZebraLevel: Binding<Bool>
+```
+
+Whether the Zebra Level page is shown. The form that holds the switches pushes it
+(``SwiftUICore/View/zebraLevelPage(isPresented:settings:)``), as ``SettingsChoiceRow``
+advises: a navigation destination on a row of a lazy form may be dropped when the row
+scrolls away.
+
 ## `LiveAidsPanel`
 
 internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
@@ -15430,9 +16200,11 @@ internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
 @MainActor struct LiveAidsPanel
 ```
 
-The histogram (issue #47) and the live camera readout (issue #52), each on a dark backing,
-stacked. The camera shows it over the picture's top trailing corner, and below the picture at
-accessibility text sizes. It shows nothing while neither is on.
+The histogram (issue #47), the live camera readout (issue #52) and the zebra line (issue
+#207), each on a dark backing, stacked. The camera shows it over the picture's top trailing
+corner, and below the picture at accessibility text sizes, where it also holds the
+false-color legend as a full-width block (docs/design/release-1.1-final.md, 12.3). It shows
+nothing while none is on.
 
 ## `LiveAidsPanel/body`
 
@@ -15442,7 +16214,7 @@ internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
 @MainActor var body: some View { get }
 ```
 
-The histogram and the readout.
+The histogram, the readout, the zebra line and, at accessibility sizes, the legend.
 
 ## `LiveAidsPanel/init(model:settings:)`
 
@@ -15490,6 +16262,32 @@ internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
 ```
 
 The person's settings.
+
+## `LiveAidsPanel/showsLegend(_:)`
+
+internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
+
+```swift
+@MainActor static func showsLegend(_ model: CameraModel) -> Bool
+```
+
+Whether the false-color legend is shown: while false color is measured, outside clean
+view.
+
+- Parameter model: The camera model.
+
+## `LiveAidsPanel/showsZebraLine(_:)`
+
+internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
+
+```swift
+@MainActor static func showsZebraLine(_ model: CameraModel) -> Bool
+```
+
+Whether the zebra line is shown: while zebras are measured, outside clean view, which
+hides it with the other panels (design 12.5).
+
+- Parameter model: The camera model.
 
 ## `LivePicture`
 
@@ -22255,6 +23053,67 @@ static var background: Color { get }
 Themed. Black (`#000000`): the background of the camera's rows, the viewer, Compare and
 the panels drawn on black, such as the guide's figures, the Q list and a badge's backing.
 
+## `NopeColor/bandBright`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var bandBright: Color { get }
+```
+
+False color's "Bright" band: yellow (`#FFD60A`, 14.9:1 on black). The band's content, not a
+status color. Fixed.
+
+## `NopeColor/bandDeepShadows`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var bandDeepShadows: Color { get }
+```
+
+False color's "Deep shadows" band: blue (`#0A84FF`, 5.8:1 on black). Fixed.
+
+## `NopeColor/bandHighlightsClipped`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var bandHighlightsClipped: Color { get }
+```
+
+False color's "Highlights clipped" band: red (`#FF3B30`, 5.9:1 on black). Fixed.
+
+## `NopeColor/bandMiddleGray`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var bandMiddleGray: Color { get }
+```
+
+False color's "Middle gray" band: green (`#30D158`, 10.4:1 on black). Fixed.
+
+## `NopeColor/bandNearClipping`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var bandNearClipping: Color { get }
+```
+
+False color's "Near clipping" band: orange (`#FF9500`, 9.6:1 on black). Fixed.
+
+## `NopeColor/bandShadowsClipped`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var bandShadowsClipped: Color { get }
+```
+
+False color's "Shadows clipped" band: violet (`#BF5AF2`, 6.0:1 on black). Fixed.
+
 ## `NopeColor/cameraBackground`
 
 internal, declared in `Sources/NopeUI/DesignTokens.swift`
@@ -22953,6 +23812,28 @@ The fill of a filled warning mark, `#FF9F0A` (`NopeMarkColors.warningFill`), dra
 every theme but Standard with ``markInk`` words and an outline in ``label``
 (release-1.1.md, 13.11). A fixed sRGB value, unlike ``warning``, which is the system's
 orange. Not in tokens.md.
+
+## `NopeColor/zebraDark`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var zebraDark: Color { get }
+```
+
+The dark stripe of the zebras (`#1A1A1A`). Fixed.
+
+## `NopeColor/zebraLight`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var zebraLight: Color { get }
+```
+
+The light stripe of the zebras (`#F2F2F2`), 3 points wide beside ``zebraDark``, so the
+stripes show on bright and on mid-tone areas (docs/design/release-1.1-final.md, 12.2).
+Fixed.
 
 ## `NopeControlAppearance`
 
@@ -27195,8 +28076,9 @@ internal, declared in `Sources/NopeUI/OverlaySettingsView.swift`
 @MainActor struct OverlaySettingsView
 ```
 
-The viewfinder overlays: grid and its style, level, focus peaking, histogram and live camera
-readout, each its own switch, all off by default (issues #40, #47, #51 and #52). Settings
+The viewfinder overlays: grid and its style, level, focus peaking, histogram, live camera
+readout, zebras and their level, and false color, each its own switch, all off by default
+(issues #40, #47, #51, #52 and #207). Settings
 links to it from its Screen section, with a value that names what is on. Grid, Level, Focus
 Peaking and the readout are also Q tiles; each changes the same value.
 
@@ -27313,6 +28195,95 @@ not an overlay of its own.
 
 - Parameter options: The overlay options.
 - Returns: The value text.
+
+## `PatternShape`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+struct PatternShape
+```
+
+A pattern filling a rectangle, as a shape to fill (strokes are turned into outlines), so it
+adds nothing to the accessibility tree.
+
+## `PatternShape/diagonals(in:spacing:rising:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+static func diagonals(in rect: CGRect, spacing: CGFloat, rising: Bool) -> Path
+```
+
+Parallel lines at 45 degrees across a rectangle.
+
+- Parameters:
+  - rect: The rectangle.
+  - spacing: The distance between neighboring lines, measured across them, in points.
+  - rising: Whether the lines rise to the right; otherwise they fall to the right.
+
+## `PatternShape/dots(in:spacing:radius:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+static func dots(in rect: CGRect, spacing: CGFloat, radius: CGFloat) -> Path
+```
+
+Dots on a square grid across a rectangle.
+
+- Parameters:
+  - rect: The rectangle.
+  - spacing: The distance between neighboring dots' centers, in points.
+  - radius: Each dot's radius, in points.
+
+## `PatternShape/init(pattern:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+init(pattern: ExposurePattern)
+```
+
+Creates the shape.
+
+- Parameter pattern: The pattern.
+
+## `PatternShape/levelLines(in:spacing:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+static func levelLines(in rect: CGRect, spacing: CGFloat) -> Path
+```
+
+Horizontal lines across a rectangle.
+
+- Parameters:
+  - rect: The rectangle.
+  - spacing: The distance between lines, in points.
+
+## `PatternShape/path(in:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+func path(in rect: CGRect) -> Path
+```
+
+The pattern over a rectangle.
+
+- Parameter rect: The picture's rectangle.
+
+## `PatternShape/pattern`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+let pattern: ExposurePattern
+```
+
+The pattern.
 
 ## `PeakingShape`
 
@@ -35906,6 +36877,16 @@ case overlays
 
 The Viewfinder Overlays row and page.
 
+## `SettingsID/overlaysFalseColor`
+
+public, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+case overlaysFalseColor
+```
+
+False Color, on Viewfinder Overlays.
+
 ## `SettingsID/overlaysFocusPeaking`
 
 public, declared in `Sources/NopeUI/SettingsSearch.swift`
@@ -35975,6 +36956,26 @@ case overlaysLiveReadout
 ```
 
 Live Camera Readout, on Viewfinder Overlays.
+
+## `SettingsID/overlaysZebraLevel`
+
+public, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+case overlaysZebraLevel
+```
+
+Zebra Level, on Viewfinder Overlays (shown while zebras are on).
+
+## `SettingsID/overlaysZebras`
+
+public, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+case overlaysZebras
+```
+
+Zebras, on Viewfinder Overlays (issue #207; design 12.4).
 
 ## `SettingsID/page`
 
@@ -43565,6 +44566,22 @@ otherwise take the page height its parent measured (``LockScreenCopyNoticeInset`
 Preset and Rename Preset, where the card would sit above the focused name field, measured
 against another page. The card shows again on Presets when the page closes.
 
+## `View/zebraLevelPage(isPresented:settings:)`
+
+internal, declared in `Sources/NopeUI/OverlaySettingsView.swift`
+
+```swift
+@MainActor func zebraLevelPage(isPresented: Binding<Bool>, settings: NopeSettings) -> some View
+
+```
+
+Pushes the Zebra Level page of ``LiveAidToggles`` while `isPresented` is `true`. Put it on
+the form that holds the switches.
+
+- Parameters:
+  - isPresented: Whether the page is shown; the row sets it.
+  - settings: The settings to show and change.
+
 ## `ViewerActionButtonStyle`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
@@ -44349,7 +45366,8 @@ internal, declared in `Sources/NopeUI/ViewfinderOverlays.swift`
 ```
 
 The guides and live aids drawn over the viewfinder: the grid and the level, and, at standard
-text sizes, the histogram and the live camera readout (``LiveAidsPanel``).
+text sizes, the histogram, the live camera readout and the zebra line (``LiveAidsPanel``) and
+the false-color legend (``FalseColorLegend``), on the picture's edge opposite the panel.
 
 Everything here is on screen only and never written to the photo (issues #40, #47, #51 and
 #52). Nothing takes touches, so the viewfinder's own gestures still work. The guides stay in
@@ -45158,3 +46176,127 @@ internal, declared in `Sources/NopeUI/CameraEnvironment.swift`
 ```
 
 Creates the modifier. It reads everything from the environment.
+
+## `ZebraLine`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+@MainActor struct ZebraLine
+```
+
+The live aids panel's zebra line, "Zebras: Clipping" or "Zebras: 90%", on a solid dark backing, so
+the level in use is on screen (design 12.2). Hidden in clean view.
+
+## `ZebraLine/body`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The line.
+
+## `ZebraLine/init(level:map:)`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+@MainActor init(level: ZebraLevel, map: ZebraMap?)
+```
+
+Creates the line.
+
+- Parameters:
+  - level: The level in use.
+  - map: The zebra cells, or `nil`.
+
+## `ZebraLine/level`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+@MainActor let level: ZebraLevel
+```
+
+The level in use.
+
+## `ZebraLine/map`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+@MainActor let map: ZebraMap?
+```
+
+The zebra cells, for the spoken share, or `nil` before the first analysis.
+
+## `ZebraOverlay`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+@MainActor struct ZebraOverlay
+```
+
+Zebra stripes over the cells at or above the level (design 12.2): still diagonal stripes, a
+light and a dark one each ``stripeWidth`` points wide, so they show on bright and on mid-tone
+areas. They don't move: no timer runs, and nothing depends on Reduce Motion.
+
+Drawn as shapes, so they add nothing to the accessibility tree; VoiceOver reads the level and
+the share from the live aids panel's line (``ZebraLine``).
+
+## `ZebraOverlay/body`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The dark cells with light stripes over them, inside the striped cells only.
+
+## `ZebraOverlay/init(map:level:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+@MainActor init(map: ZebraMap, level: ZebraLevel)
+```
+
+Creates the stripes.
+
+- Parameters:
+  - map: The cells' brightness.
+  - level: The level.
+
+## `ZebraOverlay/level`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+@MainActor let level: ZebraLevel
+```
+
+The level.
+
+## `ZebraOverlay/map`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+@MainActor let map: ZebraMap
+```
+
+The cells' brightness.
+
+## `ZebraOverlay/stripeWidth`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+nonisolated static let stripeWidth: CGFloat
+```
+
+The width of each light and each dark stripe, in points (design 12.2).

@@ -5249,6 +5249,68 @@
           }
         }
       }
+    },
+    "Near clipping" : {
+      "comment" : "False-color legend: the band of the preview from 95% of full brightness to just under clipped white.",
+      "extractionState" : "manual"
+    },
+    "Bright" : {
+      "comment" : "False-color legend: the band of bright parts of the preview, 78% to 95% of full brightness.",
+      "extractionState" : "manual"
+    },
+    "Middle gray" : {
+      "comment" : "False-color legend: the band around middle gray, 42% to 50% of full brightness, where a gray card falls when exposed as the camera meters.",
+      "extractionState" : "manual"
+    },
+    "Deep shadows" : {
+      "comment" : "False-color legend: the band of very dark parts of the preview, just above pure black to 10% of full brightness.",
+      "extractionState" : "manual"
+    },
+    "False color" : {
+      "comment" : "VoiceOver label of the false-color legend over the viewfinder."
+    },
+    "No band is present." : {
+      "comment" : "VoiceOver value of the false-color legend when no part of the preview is in any of its six brightness bands.",
+      "extractionState" : "manual"
+    },
+    "%@, %@." : {
+      "comment" : "VoiceOver, false-color legend: one brightness band and its share of the picture, such as \"Bright, 20%.\" The legend's value lists each band present this way, brightest first."
+    },
+    "Zebras" : {
+      "comment" : "Settings switch and Viewfinder Overlays summary: a live aid that draws diagonal stripes over the bright parts of the preview.",
+      "extractionState" : "manual"
+    },
+    "Zebra Level" : {
+      "comment" : "Settings row: the brightness at or above which the zebra stripes are drawn. Choices: Clipping, and percentages.",
+      "extractionState" : "manual"
+    },
+    "False Color" : {
+      "comment" : "Settings switch and Viewfinder Overlays summary: a live aid that shows the preview's brightness as colors, with a legend.",
+      "extractionState" : "manual"
+    },
+    "Clipping" : {
+      "comment" : "Zebra Level choice: stripes over the parts of the preview the histogram counts as clipped (pure white).",
+      "extractionState" : "manual"
+    },
+    "Zebras: %@" : {
+      "comment" : "Live aids panel over the viewfinder: zebra stripes are on, at this level, a percentage such as 90%.",
+      "extractionState" : "manual"
+    },
+    "Zebras: Clipping" : {
+      "comment" : "Live aids panel over the viewfinder: zebra stripes are on, at the Clipping level.",
+      "extractionState" : "manual"
+    },
+    "Zebras at %@: %@ of the picture." : {
+      "comment" : "VoiceOver value of the zebra line over the viewfinder: the zebra level, then the share of the picture at or above it, both percentages.",
+      "extractionState" : "manual"
+    },
+    "Stripes over the parts of the preview at or above the Zebra Level." : {
+      "comment" : "Explains the Zebras switch. Zebra Level is the name of the row under it.",
+      "extractionState" : "manual"
+    },
+    "Shows the preview's brightness as colors, with a legend." : {
+      "comment" : "Explains the False Color switch. While it is on, zebras are not drawn.",
+      "extractionState" : "manual"
     }
   },
   "version" : "1.0"

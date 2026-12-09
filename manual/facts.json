@@ -61,7 +61,7 @@
   },
   "overlays.default": {
     "text": "off",
-    "compare": "A new OverlayOptions(): showsGrid, showsLevel, showsFocusPeaking, showsHistogram and showsLiveReadout are all false (Sources/NopeCore/OverlayOptions.swift)"
+    "compare": "A new OverlayOptions(): showsGrid, showsLevel, showsFocusPeaking, showsHistogram, showsLiveReadout, showsZebras and showsFalseColor are all false (Sources/NopeCore/OverlayOptions.swift)"
   },
   "gridStyle.default": {
     "text": "Thirds",
@@ -242,5 +242,10 @@
   "watch.resultShownFor": {
     "text": "30 minutes",
     "compare": "WatchRemote.resultShownFor in whole minutes (issue 171)"
+  },
+  "zebraLevel.default": {
+    "text": "Clipping",
+    "compare": "The name of a new OverlayOptions().zebraLevel (FalseColorText.name(of:), Sources/NopeUI/FalseColorLegend.swift)",
+    "gate": "exposure-aids"
   }
 }

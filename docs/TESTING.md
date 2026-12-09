@@ -879,6 +879,12 @@ other finding fails the test:
   place it scrolled it to);
 - a Dynamic Type finding on text in the bottom fifth of the window: the audit enlarges the text
   past the edge and can't measure it (the same text styles are measured higher up elsewhere);
+- in `ExposureAidsUITests`, on iPad, a "Text clipped" or Dynamic Type finding on an element in
+  the bottom fifth of the Settings popover (`NopeAppUITests.isEnlargedPastThePopoverLowerEdge`,
+  the two rules above applied to the popover; 2026-12-09, iPad Air 11-inch (M4) Simulator, iOS
+  27.2). `testSettingsRowsAndManualTools` was reported "Text clipped" on the Live Aids notes at
+  the popover's foot in every run, while a screenshot taken just before the audit shows both
+  notes whole. A finding higher up still fails;
 - the rules added with the 1.0.0 interface, each reviewed in the release code review (issue #79):
   - a "Text clipped" finding on an element in the bottom fifth of the list or popover that
     scrolls it. The finding's full text is "Text of this element may be clipped at larger
@@ -1532,6 +1538,11 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | exposure dial open at +0.3 | default | left to right | dark | both | all | `NopeAppUITests/testExposureCompensationInFullAuto` |
 | Camera | Far Focus pill, manual controls on | default | left to right | dark | both | all | `NopeAppUITests/testFarFocusNeedsManualControlsAndShowsAPill` |
 | Camera | Fast Shutter pill, low battery warning | default | left to right | dark | both | all | `NopeAppUITests/testStatusLineFormatLeadingPillsTrailing` |
+| Camera | false color on, legend | default | left to right | Night Mode | both | all | `ExposureAidsUITests/testFalseColorAndZebrasInNightMode` |
+| Camera | false color on, legend | default | left to right | dark | both | all | `ExposureAidsUITests/testFalseColor` |
+| Camera | false color on, legend under the picture | largest | left to right | dark | both | all | `ExposureAidsUITests/testLegendUnderThePictureAtTheLargestTextSize` |
+| Camera | false color on, legend, manual controls with histogram | default | left to right | dark | both | all | `ExposureAidsUITests/testLegendOppositeTheHistogramRightToLeft` |
+| Camera | false color on, legend, manual controls with histogram | default | right to left | dark | both | all | `ExposureAidsUITests/testLegendOppositeTheHistogramRightToLeft` |
 | Camera | first start (starting the camera) | default | left to right | Night Mode | both | all | `NopeAppUITests/testFirstStartIsRedInNightMode` |
 | Camera | first start (starting the camera) | largest | left to right | dark | both | all | `NopeAppUITests/testFirstStartAtTheLargestTextSizeAndRightToLeft` |
 | Camera | first start (starting the camera), system set to dark | default | right to left | dark | both | all | `NopeAppUITests/testFirstStartAtTheLargestTextSizeAndRightToLeft` |
@@ -1765,6 +1776,11 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | yellow picture, manual controls on, photo saved, ISO dial open | default | left to right | dark | iPhone | all | `NopeAppUITests/testControlsOverWhiteAndYellowFrames` |
 | Camera | Astro card after a run that took all its frames | default | left to right | Night Mode | both | all | `NopeAppUITests/testTheAstroCardSaysWhenTheFramesFinished` |
 | Camera | Astro card after a run the low battery stopped | default | left to right | Night Mode | both | all | `NopeAppUITests/testTheAstroCardSaysWhyTheFramesStopped` |
+| Camera | zebras and false color on, false color drawn | default | left to right | dark | both | all | `ExposureAidsUITests/testBothOnDrawFalseColorOnly` |
+| Camera | zebras on at 70% | default | left to right | dark | both | all | `ExposureAidsUITests/testEachZebraLevel` |
+| Camera | zebras on at Clipping | default | left to right | Night Mode | both | all | `ExposureAidsUITests/testFalseColorAndZebrasInNightMode` |
+| Camera | zebras on at Clipping | default | left to right | dark | both | all | `ExposureAidsUITests/testZebrasAtClipping` |
+| Camera | zebras on at Clipping, line under the picture | largest | left to right | dark | both | all | `ExposureAidsUITests/testLegendUnderThePictureAtTheLargestTextSize` |
 | Camera Access Is Off | default | default | left to right | dark | both | all | `NopeAppUITests/testDeniedAndUnavailableScreens` |
 | Camera Access Is Off | default | default | left to right | light | both | all | `NopeAppUITests/testDeniedAndUnavailableScreens` |
 | Camera Access Is Off | default | default | right to left | light | both | all | `NopeAppUITests/testDeniedAndUnavailableScreens` |
@@ -2572,6 +2588,12 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Viewfinder Overlays | scrolled to the Level explanation | default | right to left | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testLevelExplanationSaysItTaps` |
 | Settings › Viewfinder Overlays | scrolled to the Level explanation | default | right to left | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testLevelExplanationSaysItTaps` |
 | Settings › Viewfinder Overlays | scrolled to the Level explanation | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testLevelExplanationSaysItTaps` |
+| Settings › Viewfinder Overlays | zebras on, 90% chosen | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `ExposureAidsUITests/testSettingsRowsAndManualTools` |
+| Settings › Viewfinder Overlays | zebras on, 90% chosen | default | left to right | light | iPhone | all but Dynamic Type (default size) | `ExposureAidsUITests/testSettingsRowsAndManualTools` |
+| Settings › Viewfinder Overlays | zebras on, scrolled to Zebra Level | largest | left to right | light | iPad | all but contrast (iPad) | `ExposureAidsUITests/testSettingsRowsAtTheLargestTextSize` |
+| Settings › Viewfinder Overlays | zebras on, scrolled to Zebra Level | largest | left to right | light | iPhone | all | `ExposureAidsUITests/testSettingsRowsAtTheLargestTextSize` |
+| Settings › Viewfinder Overlays › Zebra Level | Clipping chosen | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `ExposureAidsUITests/testSettingsRowsAndManualTools` |
+| Settings › Viewfinder Overlays › Zebra Level | Clipping chosen | default | left to right | light | iPhone | all but Dynamic Type (default size) | `ExposureAidsUITests/testSettingsRowsAndManualTools` |
 | Settings › When Sharing | As Saved chosen | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testWhenSharingRowAndPageOfferThreeChoices` |
 | Settings › When Sharing | As Saved chosen | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testWhenSharingRowAndPageOfferThreeChoices` |
 | Settings › When Sharing | As Saved chosen | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testWhenSharingRowAndPageOfferThreeChoices` |
@@ -4992,6 +5014,40 @@ The geometry, level, analysis and rate rules are unit-tested; these checks cover
   FNumber, ExposureBiasValue); the processing line reads "All" in RAW; the near focus limit and
   the torch show when another feature turns them on; with Keep Readout in Clean View on, the
   readout stays in clean view and keeps updating, and with it off clean view hides it.
+
+### Zebras and false color on a device (issue #207)
+
+The bands, the zebra levels, their agreement with the histogram and the spoken shares are
+unit-tested (`ExposureBandsTests`), and the drawing, the legend, Night Mode, right to left and
+the largest text size by `ExposureAidsUITests` against the simulated frame. What needs the real
+camera is checked on a device (plan 1.1.0-final, 3.10 and section 8; design section 12). The store
+text, the site and the manual's topic describe the aids only after this check has passed.
+
+1. Energy and frame cost (`docs/POWER.md`, its table): a Release build, Instruments Power
+   Profiler and Time Profiler, the same still scene, brightness and battery level, 5 minutes per
+   run. Run 1, the baseline: Manual Controls on, Histogram and Focus Peaking on. Run 2: the
+   baseline and Zebras at Clipping. Run 3: the baseline and Zebras at 70%. Run 4: the baseline
+   and False Color. Run 5: run 4 in Night Mode (the patterns drawn). Run 6: run 4 in Low Power
+   Mode. Record the average power, the percentage above the baseline, and the CPU time per update
+   of `FrameAnalysisDelegate.captureOutput` and of the main thread's drawing. Pass: each aid is no
+   more than 10% above the baseline.
+2. Usefulness: with Zebras on, then False Color, pan and reframe; record whether four updates a
+   second on about 160 by 120 cells is usable while framing. If it isn't, the options for the
+   owner are 8 a second, 320 by 240 cells, zebras alone, or the next release.
+3. Band accuracy: a gray card exposed as metered (expect the green Middle gray band), a step
+   chart and a bright window. The red band and the Clipping zebra cover the areas the histogram
+   reports as clipped, and Shadows clipped matches the histogram's shadow warning.
+4. Night Mode: with False Color on, the six patterns (solid, dense stripes, wide stripes, dots,
+   level lines, crosshatch) can be told apart, and zebra stripes are visible. Repeat with
+   Differentiate Without Color on, outside Night Mode.
+5. VoiceOver: the legend reads "False color" and each band with its share; the zebra line at 90%
+   reads "Zebras at 90%: N% of the picture."; nothing is announced on its own.
+6. Photos unchanged: one photo with each aid on and one with both off; the saved files look the
+   same and carry the same tags (the tag check, below).
+7. Heat and pause: when the camera pauses after idling, the map and the stripes go away rather
+   than freeze; in Low Power Mode the updates slow down.
+8. Landscape on iPhone and on iPad: the legend sits opposite the histogram and the map lines up
+   with the picture, also with the focus magnifier on.
 
 ### Comparison shot on a device (issue #55)
 

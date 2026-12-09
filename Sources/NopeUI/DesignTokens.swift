@@ -768,6 +768,9 @@ enum NopeColor {
             ("primaryActionLabel", primaryActionLabel), ("labelSecondaryLight", labelSecondaryLight),
             ("disabledLabel", disabledLabel),
             ("disabledLabelHighContrast", disabledLabelHighContrast), ("disabledFill", disabledFill),
+            ("zebraLight", zebraLight), ("zebraDark", zebraDark), ("bandHighlightsClipped", bandHighlightsClipped),
+            ("bandNearClipping", bandNearClipping), ("bandBright", bandBright), ("bandMiddleGray", bandMiddleGray),
+            ("bandDeepShadows", bandDeepShadows), ("bandShadowsClipped", bandShadowsClipped),
         ]
     }
 

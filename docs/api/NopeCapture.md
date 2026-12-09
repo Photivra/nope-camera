@@ -2122,8 +2122,9 @@ internal, declared in `Sources/NopeCapture/LumaSampler.swift`
 enum LumaSampler
 ```
 
-Samples a small grid from a live frame's brightness plane, for the histogram and focus
-peaking (issues #47 and #51).
+Samples a small grid from a live frame's brightness plane, for the histogram, focus peaking,
+zebras and false color (issues #47, #51 and #207). The one grid serves all four, so the aids
+agree with each other and cost one sampling per update.
 
 Only about 160 × 120 pixels of a preview-sized frame are read, so an analysis costs little
 (AGENTS.md, "Battery"). Each cell takes the brightness of one pixel and, for its sharpness,
@@ -5013,11 +5014,13 @@ internal, declared in `Sources/NopeCapture/SystemLiveView.swift`
 final class SystemLiveView
 ```
 
-The live view of ``SystemCaptureHardware``: a low-rate frame analysis for the histogram and
-focus peaking (issues #47 and #51), and the live readout's values (issue #52).
+The live view of ``SystemCaptureHardware``: a low-rate frame analysis for the histogram, focus
+peaking, zebras and false color (issues #47, #51 and #207), and the live readout's values
+(issue #52).
 
-- **Frame analysis.** An `AVCaptureVideoDataOutput` is in the session only while the histogram
-  or focus peaking is shown. With the `.photo` preset it delivers preview-sized frames
+- **Frame analysis.** An `AVCaptureVideoDataOutput` is in the session only while the histogram,
+  focus peaking, zebras or false color is shown. All four read the same sampled grid, at the
+  same rate: zebras and false color add no frames and no second output. With the `.photo` preset it delivers preview-sized frames
   ("it is assumed that video data output buffers are being delivered as a preview proxy",
   `AVCaptureVideoDataOutput.h`, `automaticallyConfiguresOutputBufferDimensions`). Late frames
   are dropped, every frame between two analyses is returned at once, and an analysis reads

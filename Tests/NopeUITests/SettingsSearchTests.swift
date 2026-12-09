@@ -276,6 +276,20 @@ struct SettingsSearchTests {
         }
     }
 
+    /// Zebras, Zebra Level and False Color (issue #207) are found on Viewfinder Overlays, and
+    /// a result opens that page at its row.
+    @Test func theExposureAidsAreFoundOnViewfinderOverlays() {
+        let zebras = SettingsSearch.settings(matching: "Zebra", availability: SettingsSearch.Availability())
+        #expect(zebras.contains(.overlaysZebras))
+        #expect(zebras.contains(.overlaysZebraLevel))
+        #expect(SettingsSearch.settings(matching: "False Color", availability: SettingsSearch.Availability()).contains(.overlaysFalseColor))
+        for id in [SettingsID.overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor] {
+            #expect(SettingsSearch.place(of: id) == "Screen › Viewfinder Overlays", "\(id)")
+            #expect(id.navigationPath == [.overlays], "\(id)")
+            #expect(id.scrollTarget == id, "\(id)")
+        }
+    }
+
     @Test func itemsTheDeviceDoesNotShowAreNotFound() {
         let none = SettingsSearch.Availability(
             hasPresets: false, offersPhotoSize: false, hasFrontCamera: false, offersLocation: false,

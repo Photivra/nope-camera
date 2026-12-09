@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-The final build of 1.1.0 (docs/plans/1.1.0-final.md), waves 0 and 1 (wave 1 without group EA).
+The final build of 1.1.0 (docs/plans/1.1.0-final.md), waves 0 and 1.
 
 ### Added
 - Light Meter: in Spot, tap the picture to choose what to measure. A line under the picture says so, VoiceOver names the picture Metering Spot with the spot's place as its value, and a held reading takes no taps (#243).
@@ -15,6 +15,7 @@ The final build of 1.1.0 (docs/plans/1.1.0-final.md), waves 0 and 1 (wave 1 with
 - Quick Start, the guide's new name, has a ninth page, More in Help, whose Open Help closes the guide and opens Help's home. Searching Settings for "how to use" still finds it (#237).
 - The Timer card, "Photo after 3 seconds", opens the Self-Timer sheet, and the Burst card the Burst sheet, where the delay and the speed are chosen; a second tap on the selected word opens the same sheets. They replace the two pop-up menus of the mode switch, and close when the mode changes from elsewhere, as Bracket Settings does (#225).
 - iPad: Photivra Nope Camera Help in the Help menu of the menu bar opens Help's home page (Command-? opens the menu).
+- Exposure aids: zebras and false color on the live view, in Settings › Viewfinder Overlays and Manual Tools. They measure the preview, and change nothing in a saved photo (#207).
 
 ### Changed
 - Manual Tools, formerly Pro Tools, opens with one tap on the last button of the manual readout row, which no longer opens a menu. All Auto is Set All Controls to Auto, at the top of Manual Tools, with a footer that says everything it does. Voice Control still answers to "Pro Tools" and "More" (#229, #230, #238).

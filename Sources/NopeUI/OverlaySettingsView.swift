@@ -217,8 +217,8 @@ struct LiveAidToggles: View {
         exposureAidRows(options)
     }
 
-    /// Zebras, Zebra Level while zebras are on, and False Color. Their search entries and Help
-    /// links come with their manual topic, after the device check (plan 1.1.0-final, 3.10).
+    /// Zebras, Zebra Level while zebras are on, and False Color, each with its Settings search
+    /// entry (``SettingsID``).
     ///
     /// - Parameter options: The overlay options.
     @ViewBuilder
@@ -228,21 +228,21 @@ struct LiveAidToggles: View {
                 title: Text(FalseColorText.zebrasTitle),
                 explanation: Text("Stripes over the parts of the preview at or above the Zebra Level.", bundle: .module, comment: "Explains the Zebras switch. Zebra Level is the name of the row under it."))
         }
-        .accessibilityIdentifier("settings.overlays.zebras")
+        .settingsRow(.overlaysZebras)
         if options.showsZebras {
             SettingsChoiceRow(
                 title: FalseColorText.zebraLevelTitle,
                 selection: Binding(get: { options.zebraLevel }, set: { settings.setZebraLevel($0) }),
                 choices: [ZebraLevel.allCases], page: .pushedByForm(isPresented: showsZebraLevel),
                 name: Self.name(of:))
-            .accessibilityIdentifier("settings.overlays.zebraLevel")
+            .settingsRow(.overlaysZebraLevel)
         }
         Toggle(isOn: Binding(get: { options.showsFalseColor }, set: { settings.setShowsFalseColor($0) })) {
             SettingLabel(
                 title: Text(FalseColorText.falseColorTitle),
                 explanation: Text("Shows the preview's brightness as colors, with a legend.", bundle: .module, comment: "Explains the False Color switch. While it is on, zebras are not drawn."))
         }
-        .accessibilityIdentifier("settings.overlays.falseColor")
+        .settingsRow(.overlaysFalseColor)
     }
 
     /// A zebra level's name, as the row's value and its page show it.

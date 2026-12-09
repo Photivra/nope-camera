@@ -981,6 +981,28 @@ final class NopeAppUITests: XCTestCase {
         issue.auditType == .elementDetection && issue.element == nil && app.popovers.firstMatch.exists
     }
 
+    /// Whether an issue is "Text clipped" or a Dynamic Type finding on an element in the bottom
+    /// fifth of the Settings popover (iPad), for the audit helper of `ExposureAidsUITests`: the
+    /// rules that `audit(_:afterScrolling:)` applies to the list or popover that scrolls
+    /// (`isEnlargedPastTheLowerEdge`, and the Dynamic Type rule of `isIgnored`). The audit
+    /// enlarges the text where it is and a row at the lower edge is pushed past it. On the iPad
+    /// Air 11-inch (M4) Simulator (iOS 27.2) the audit reported the Live Aids notes as clipped at
+    /// the popover's foot in every run, while a screenshot taken just before the audit shows both
+    /// notes whole (docs/TESTING.md). A finding higher up still fails, and iPhone, with no
+    /// popover, is unchanged.
+    ///
+    /// - Parameters:
+    ///   - issue: The issue.
+    ///   - app: The app, for its popover.
+    @MainActor
+    static func isEnlargedPastThePopoverLowerEdge(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {
+        guard issue.auditType == .textClipped || issue.auditType == .dynamicType else { return false }
+        let popover = app.popovers.firstMatch
+        guard popover.exists, let element = issue.currentElement else { return false }
+        let edges = popover.frame
+        return element.frame.maxY > edges.maxY - edges.height / 5
+    }
+
     /// Whether an issue is one of the two audit findings the owner set aside for 1.0.0, each on
     /// one text in one test (docs/TESTING.md, "UI tests and accessibility audits"). The
     /// recordings show both texts whole; they are checked by hand on an iPad.

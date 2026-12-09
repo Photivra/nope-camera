@@ -68,5 +68,10 @@
     "state": "shipped",
     "decides": "Issue 176 (group Z): Night Mode's own time and battery, on the camera and in the Last Photo viewer (group O)",
     "covers": "the time and battery part of night-mode"
+  },
+  "exposure-aids": {
+    "state": "pending",
+    "decides": "Issue 207 (group EA): plan 1.1.0-final, 3.10 and section 8; design section 12. Ships when the device check of zebras and false color (docs/TESTING.md, \"Zebras and false color on a device\") has passed; dropped if the owner takes the aids out",
+    "covers": "the topic zebras-and-false-color, and its parts in viewfinder-overlays and manual-tools"
   }
 }

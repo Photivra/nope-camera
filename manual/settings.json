@@ -123,6 +123,18 @@
     "title": "Keep Readout in Clean View",
     "place": "Screen › Viewfinder Overlays"
   },
+  "settings.overlays.zebras": {
+    "title": "Zebras",
+    "place": "Screen › Viewfinder Overlays"
+  },
+  "settings.overlays.zebraLevel": {
+    "title": "Zebra Level",
+    "place": "Screen › Viewfinder Overlays"
+  },
+  "settings.overlays.falseColor": {
+    "title": "False Color",
+    "place": "Screen › Viewfinder Overlays"
+  },
   "settings.overlays": {
     "title": "Viewfinder Overlays",
     "place": "Screen"

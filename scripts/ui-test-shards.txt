@@ -755,3 +755,12 @@
 3 3 NopeAppUITests/testShutterSoundIsOnOverAStoreWrittenBy100 21e 21e
 6 4 NopeAppUITests/testLensWithoutRAWUprightAndSideways 16e 18e
 4 3 NopeAppUITests/testLensWithoutRAWAtTheLargestTextSize 16e 14e
+1 5 ExposureAidsUITests/testBothOnDrawFalseColorOnly 24e 22e
+6 3 ExposureAidsUITests/testEachZebraLevel 62e 56e
+4 1 ExposureAidsUITests/testFalseColor 26e 22e
+2 3 ExposureAidsUITests/testFalseColorAndZebrasInNightMode 42e 36e
+2 2 ExposureAidsUITests/testLegendOppositeTheHistogramRightToLeft 46e 40e
+6 2 ExposureAidsUITests/testLegendUnderThePictureAtTheLargestTextSize 38e 36e
+4 5 ExposureAidsUITests/testSettingsRowsAndManualTools 78e 90e
+5 1 ExposureAidsUITests/testSettingsRowsAtTheLargestTextSize 118e 92e
+4 1 ExposureAidsUITests/testZebrasAtClipping 24e 24e

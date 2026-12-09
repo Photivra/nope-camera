@@ -144,6 +144,12 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case overlaysLiveReadout = "settings.overlays.liveReadout"
     /// Keep Readout in Clean View, on Viewfinder Overlays (shown while the readout is on).
     case overlaysKeepReadout = "settings.overlays.keepReadout"
+    /// Zebras, on Viewfinder Overlays (issue #207; design 12.4).
+    case overlaysZebras = "settings.overlays.zebras"
+    /// Zebra Level, on Viewfinder Overlays (shown while zebras are on).
+    case overlaysZebraLevel = "settings.overlays.zebraLevel"
+    /// False Color, on Viewfinder Overlays.
+    case overlaysFalseColor = "settings.overlays.falseColor"
     /// The Show Processed Marker switch.
     case showProcessedMarker = "settings.showProcessedMarker"
     /// The Show Steady Hint switch (issue #178), after Show Processed Marker.
@@ -241,7 +247,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved:
             .details
         case .overlaysGrid, .overlaysGridStyle, .overlaysLevel, .overlaysFocusPeaking, .overlaysHistogram,
-            .overlaysLiveReadout, .overlaysKeepReadout:
+            .overlaysLiveReadout, .overlaysKeepReadout, .overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor:
             .overlays
         case .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview: .about
         }
@@ -266,7 +272,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .privacy
         case .camera, .fastShutter, .focusOnFaces, .shootingModes, .pinch, .shutterSound: .camera
         case .screen, .startInCleanView, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
-            .overlaysFocusPeaking, .overlaysHistogram, .overlaysLiveReadout, .overlaysKeepReadout,
+            .overlaysFocusPeaking, .overlaysHistogram, .overlaysLiveReadout, .overlaysKeepReadout, .overlaysZebras,
+            .overlaysZebraLevel, .overlaysFalseColor,
             .showProcessedMarker, .showSteadyHint, .nightMode, .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn,
             .dimAfter, .liveActivity:
             .screen
@@ -731,6 +738,9 @@ enum SettingsText {
         case .overlaysHistogram: histogram
         case .overlaysLiveReadout: liveReadout
         case .overlaysKeepReadout: keepReadout
+        case .overlaysZebras: FalseColorText.zebrasTitle
+        case .overlaysZebraLevel: FalseColorText.zebraLevelTitle
+        case .overlaysFalseColor: FalseColorText.falseColorTitle
         case .showProcessedMarker: showProcessedMarker
         case .showSteadyHint: showSteadyHint
         case .nightMode: nightMode

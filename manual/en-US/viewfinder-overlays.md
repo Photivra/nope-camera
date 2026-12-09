@@ -26,6 +26,11 @@ overlays are on, or how many when three or more are on.
   **{ui:Live Camera Readout}**. See [Focus Peaking](topic:focus-peaking) and
   [Histogram and Live Camera Readout](topic:histogram-and-readout).
 
+::: gate exposure-aids
+**{ui:Live Aids}** also has **{ui:Zebras}** and **{ui:False Color}**. See
+[Zebras and False Color](topic:zebras-and-false-color).
+:::
+
 {ui:Live aids are measured on the preview, a few times a second, only while they show. Nothing is saved.}
 
 ## Where else they are {#elsewhere}

@@ -152,6 +152,15 @@ struct DesignTokensTests {
         #expect(Self.hex(NopeColor.disabledLabel) == "#6B6B6BFF")
         #expect(Self.hex(NopeColor.disabledLabelHighContrast) == "#878787FF")
         #expect(Self.hex(NopeColor.disabledFill) == "#141414FF")
+        // Zebras and false color (issue #207; design 12.2 and 12.3).
+        #expect(Self.hex(NopeColor.zebraLight) == "#F2F2F2FF")
+        #expect(Self.hex(NopeColor.zebraDark) == "#1A1A1AFF")
+        #expect(Self.hex(NopeColor.bandHighlightsClipped) == "#FF3B30FF")
+        #expect(Self.hex(NopeColor.bandNearClipping) == "#FF9500FF")
+        #expect(Self.hex(NopeColor.bandBright) == "#FFD60AFF")
+        #expect(Self.hex(NopeColor.bandMiddleGray) == "#30D158FF")
+        #expect(Self.hex(NopeColor.bandDeepShadows) == "#0A84FFFF")
+        #expect(Self.hex(NopeColor.bandShadowsClipped) == "#BF5AF2FF")
     }
 
     // MARK: - Themes (issue #138, part 1)

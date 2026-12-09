@@ -2509,6 +2509,18 @@
           }
         }
       }
+    },
+    "Preview · other areas plain" : {
+      "comment" : "Last line of the false-color legend in Night Mode: the map measures the live preview, and brightness outside the six bands is shown plain, without a pattern. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "Preview · other areas in gray" : {
+      "comment" : "Last line of the false-color legend: the map measures the live preview, not the RAW, and brightness outside the six bands is shown in gray. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "Live aids measure the preview on the screen, not the RAW file. They change nothing in a saved photo." : {
+      "comment" : "Note under the live aids switches (focus peaking, histogram, readout, zebras, false color): they measure the on-screen preview, not the RAW file, and change nothing in a saved photo. RAW is a file format name. Must not claim more than the English.",
+      "extractionState" : "manual"
     }
   },
   "version" : "1.0"

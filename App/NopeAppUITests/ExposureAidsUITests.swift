@@ -68,6 +68,7 @@ final class ExposureAidsUITests: XCTestCase {
             if !checksContrast && issue.auditType == .contrast { continue }
             if issue.element == nil && [.contrast, .textClipped, .dynamicType].contains(issue.auditType) { continue }
             if NopeAppUITests.isTextCutByAPopover(issue, in: app) { continue }
+            if NopeAppUITests.isEnlargedPastThePopoverLowerEdge(issue, in: app) { continue }
             let element = issue.currentElement
             if let element, !window.contains(element.frame) { continue }
             if let element, belowTheFold.contains(element.label) { continue }

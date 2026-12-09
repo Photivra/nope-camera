@@ -13135,6 +13135,129 @@ gives these types (`UTType.preferredFilenameExtension` of `com.adobe.raw-image`,
 - Parameter format: The format.
 - Returns: The extension.
 
+## `ExposureBand`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+enum ExposureBand
+```
+
+A brightness band of the false-color map (issue #207; docs/design/release-1.1-final.md, 12.3).
+
+The bands are ranges of the live preview's brightness, 0 (black) to 255 (white), as the
+histogram measures it (``LumaFrame``), so the two clipped bands are exactly the histogram's
+clipped cells. Brightness outside every band has no band and is drawn in gray.
+
+Each percentage of the design is turned into a brightness code by rounding half up (95% of
+255 is 242.25, so 242; 10% is 25.5, so 26). The classification compares one cell's value with
+these bounds (``band(forLuma:)``); no table indexed by brightness is built or used.
+
+## `ExposureBand/band(forLuma:)`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+static func band(forLuma luma: UInt8) -> ExposureBand?
+```
+
+The band a brightness is in, found by comparing it with the bands' bounds, brightest
+first.
+
+- Parameter luma: One cell's brightness, 0 to 255.
+- Returns: The band, or `nil` for brightness outside every band (drawn in gray).
+
+## `ExposureBand/bright`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+case bright
+```
+
+78% (199) to just under 95% (241).
+
+## `ExposureBand/deepShadows`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+case deepShadows
+```
+
+Just above clipped shadows (4) to 10% (26).
+
+## `ExposureBand/highestLuma`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+var highestLuma: UInt8 { get }
+```
+
+The brightest brightness, 0 to 255, in the band.
+
+## `ExposureBand/highlightsClipped`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+case highlightsClipped
+```
+
+252 to 255: the histogram's clipped highlights (``Histogram/highlightThreshold``).
+
+## `ExposureBand/legendPosition`
+
+internal, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+var legendPosition: Int { get }
+```
+
+The band's place in the legend, brightest first: 0 for ``highlightsClipped`` to 5 for
+``shadowsClipped``, the order of `allCases`.
+
+## `ExposureBand/lowestLuma`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+var lowestLuma: UInt8 { get }
+```
+
+The darkest brightness, 0 to 255, in the band.
+
+## `ExposureBand/middleGray`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+case middleGray
+```
+
+42% (107) to 50% (128): around middle gray.
+
+## `ExposureBand/nearClipping`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+case nearClipping
+```
+
+95% (242) to just under clipping (251).
+
+## `ExposureBand/shadowsClipped`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+case shadowsClipped
+```
+
+0 to 3: the histogram's clipped shadows (``Histogram/shadowThreshold``).
+
 ## `ExposureMode`
 
 public, declared in `Sources/NopeCore/ManualControl.swift`
@@ -13421,6 +13544,95 @@ init()
 ```
 
 Creates a token.
+
+## `FalseColorMap`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+struct FalseColorMap
+```
+
+The false-color map of one live frame: each cell's brightness and band (issue #207; design
+12.3).
+
+Interfaces draw a cell in its band's color, or in gray at its brightness outside the bands.
+Privacy rule: like ``LumaFrame``, it stays in memory for one update and is never stored,
+logged or written to a photo.
+
+## `FalseColorMap/bands`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+let bands: [ExposureBand?]
+```
+
+The band of each cell, or `nil` outside the bands, row by row from the top.
+
+## `FalseColorMap/height`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+let height: Int
+```
+
+The number of rows.
+
+## `FalseColorMap/init(frame:)`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+init(frame: LumaFrame)
+```
+
+Classifies the cells of a frame, one cell at a time (``ExposureBand/band(forLuma:)``).
+
+- Parameter frame: The frame, as the viewfinder shows it.
+
+## `FalseColorMap/luma`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+let luma: [UInt8]
+```
+
+The brightness of each cell, 0 to 255, row by row from the top: the gray drawn outside
+the bands.
+
+## `FalseColorMap/presentBands`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+var presentBands: [(band: ExposureBand, share: Double)] { get }
+```
+
+The bands present, brightest first, each with its share: the order of the legend and of
+its spoken value.
+
+## `FalseColorMap/shares`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+let shares: [ExposureBand : Double]
+```
+
+The share of the picture in each band present, 0 to 1. A band with no cell is left out.
+
+## `FalseColorMap/width`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+let width: Int
+```
+
+The number of columns.
 
 ## `FastShutter`
 
@@ -14979,6 +15191,16 @@ struct FrameAnalysis
 
 The result of analyzing one live frame.
 
+## `FrameAnalysis/falseColor`
+
+public, declared in `Sources/NopeCore/FrameAnalysis.swift`
+
+```swift
+let falseColor: FalseColorMap?
+```
+
+The false-color map, or `nil` when it wasn't asked for.
+
 ## `FrameAnalysis/focusPeaking`
 
 public, declared in `Sources/NopeCore/FrameAnalysis.swift`
@@ -15007,18 +15229,19 @@ public, declared in `Sources/NopeCore/FrameAnalysis.swift`
 init(frame: LumaFrame, needs: LiveAnalysisNeeds)
 ```
 
-Analyzes a frame for what is needed.
+Analyzes a frame for what is needed. Every part reads the same frame, so the zebras at
+Clipping and the clipped bands agree with the histogram by construction (design 12.1).
 
 - Parameters:
   - frame: The frame, as the viewfinder shows it.
   - needs: What to measure.
 
-## `FrameAnalysis/init(histogram:focusPeaking:)`
+## `FrameAnalysis/init(histogram:focusPeaking:zebras:falseColor:)`
 
 public, declared in `Sources/NopeCore/FrameAnalysis.swift`
 
 ```swift
-init(histogram: Histogram?, focusPeaking: FocusPeakingMap?)
+init(histogram: Histogram?, focusPeaking: FocusPeakingMap?, zebras: ZebraMap? = nil, falseColor: FalseColorMap? = nil)
 ```
 
 Creates an analysis.
@@ -15026,6 +15249,8 @@ Creates an analysis.
 - Parameters:
   - histogram: The histogram, or `nil`.
   - focusPeaking: The focus peaking map, or `nil`.
+  - zebras: The zebra cells, or `nil`.
+  - falseColor: The false-color map, or `nil`.
 
 ## `FrameAnalysis/keeping(_:)`
 
@@ -15038,6 +15263,16 @@ func keeping(_ needs: LiveAnalysisNeeds) -> FrameAnalysis?
 The analysis without the parts that are no longer needed, or `nil` if nothing is left.
 
 - Parameter needs: What is needed now.
+
+## `FrameAnalysis/zebras`
+
+public, declared in `Sources/NopeCore/FrameAnalysis.swift`
+
+```swift
+let zebras: ZebraMap?
+```
+
+The zebra cells, or `nil` when they weren't asked for.
 
 ## `FramePoint`
 
@@ -22788,6 +23023,16 @@ struct LiveAnalysisNeeds
 
 What the live analysis is asked for. Nothing is analyzed while it is empty.
 
+## `LiveAnalysisNeeds/falseColor`
+
+public, declared in `Sources/NopeCore/FrameAnalysis.swift`
+
+```swift
+static let falseColor: LiveAnalysisNeeds
+```
+
+The false-color map (issue #207): each cell's brightness band.
+
 ## `LiveAnalysisNeeds/focusPeaking`
 
 public, declared in `Sources/NopeCore/FrameAnalysis.swift`
@@ -22830,7 +23075,9 @@ static func needed(for options: OverlayOptions, manualControlsShown: Bool, isCle
 
 What the camera screen needs now: the histogram only while it is on and the manual
 controls are shown outside clean view (issue #47: never in full auto), and focus peaking
-whenever it is on.
+whenever it is on. Zebras and false color follow focus peaking's rule (design 12.5);
+while both are on, false color is drawn and zebras are not, so only false color is
+measured.
 
 - Parameters:
   - options: The overlay options.
@@ -22847,6 +23094,16 @@ let rawValue: Int
 ```
 
 The value's bits.
+
+## `LiveAnalysisNeeds/zebras`
+
+public, declared in `Sources/NopeCore/FrameAnalysis.swift`
+
+```swift
+static let zebras: LiveAnalysisNeeds
+```
+
+Zebra stripes (issue #207): the cells at or above the zebra level.
 
 ## `LiveUpdateRate`
 
@@ -22905,8 +23162,8 @@ public, declared in `Sources/NopeCore/LiveViewModel.swift`
 protocol LiveViewBackend : CaptureBackend
 ```
 
-A ``CaptureBackend`` that can analyze the live preview at a low rate (histogram and focus
-peaking) and report the camera's values for the live readout.
+A ``CaptureBackend`` that can analyze the live preview at a low rate (histogram, focus
+peaking, zebras and false color) and report the camera's values for the live readout.
 
 `NopeCapture`'s AVFoundation backend and ``SimulatedCaptureBackend`` implement it. Both are
 off until asked, so nothing is measured ahead of need (AGENTS.md, "Battery"), and neither
@@ -22970,8 +23227,9 @@ public, declared in `Sources/NopeCore/LiveViewModel.swift`
 @MainActor final class LiveViewModel
 ```
 
-The live aids over the viewfinder: the latest frame analysis (histogram, clipping and focus
-peaking) and the live camera readout's values.
+The live aids over the viewfinder: the latest frame analysis (histogram, clipping, focus
+peaking, zebras and false color), the zebra level in use, and the live camera readout's
+values.
 
 An interface tells it what is shown with ``setNeeds(_:)`` and ``setShowsStats(_:)``, and runs
 ``observeAnalyses()`` and ``observeStats()`` for as long as the camera screen is visible.
@@ -23129,6 +23387,19 @@ Turns the live readout on or off.
 
 Side effect: starts or stops the backend's readings; turning off clears ``stats``.
 
+## `LiveViewModel/setZebraLevel(_:)`
+
+public, declared in `Sources/NopeCore/LiveViewModel.swift`
+
+```swift
+@MainActor func setZebraLevel(_ level: ZebraLevel)
+```
+
+Sets the zebra level the stripes are drawn at. The analysis keeps each cell's brightness
+(``ZebraMap``), so the stripes follow at once, without a new frame.
+
+- Parameter level: The person's zebra level.
+
 ## `LiveViewModel/showsStats`
 
 public, declared in `Sources/NopeCore/LiveViewModel.swift`
@@ -23148,6 +23419,18 @@ public, declared in `Sources/NopeCore/LiveViewModel.swift`
 ```
 
 The latest values for the live readout, or `nil` while it is off or before the first.
+
+## `LiveViewModel/zebraLevel`
+
+public, declared in `Sources/NopeCore/LiveViewModel.swift`
+
+```swift
+@MainActor var zebraLevel: ZebraLevel { get set }
+```
+
+The brightness at or above which zebra stripes are drawn (issue #207). The interface that
+reads the settings sets it (``setZebraLevel(_:)``), so the layer drawn on the picture,
+which has only the camera model, draws the level the person chose.
 
 ## `LocationAccess`
 
@@ -24132,7 +24415,7 @@ struct LumaFrame
 A small grid sampled from one live preview frame: its brightness and its local sharpness.
 
 The capture adapter samples it from a reduced, preview-sized video frame at a low rate,
-only while the histogram or focus peaking is shown (AGENTS.md, "Battery"). Privacy rule: the
+only while the histogram, focus peaking, zebras or false color is shown (AGENTS.md, "Battery"). Privacy rule: the
 grid stays in memory for one analysis and is never stored, logged or written to a photo
 (issues #47 and #51).
 
@@ -32637,6 +32920,18 @@ that hides it also sends ``CameraModel/leaveHiddenShootingMode(hidden:settings:)
   - mode: The mode.
   - isShown: Whether the row shows it.
 
+## `NopeSettings/setShowsFalseColor(_:)`
+
+public, declared in `Sources/NopeCore/OverlayOptions.swift`
+
+```swift
+@MainActor func setShowsFalseColor(_ isOn: Bool)
+```
+
+Turns false color on or off, and saves the change.
+
+- Parameter isOn: Whether false color is drawn.
+
 ## `NopeSettings/setShowsFocusPeaking(_:)`
 
 public, declared in `Sources/NopeCore/OverlayOptions.swift`
@@ -32747,6 +33042,18 @@ Shows or hides the steady hint on the camera, and saves the change.
 - Parameter isOn: Whether the camera shows "Hold it steady or use a tripod." when the
   shutter is slow for hand-holding.
 
+## `NopeSettings/setShowsZebras(_:)`
+
+public, declared in `Sources/NopeCore/OverlayOptions.swift`
+
+```swift
+@MainActor func setShowsZebras(_ isOn: Bool)
+```
+
+Turns zebra stripes on or off, and saves the change.
+
+- Parameter isOn: Whether zebras are drawn.
+
 ## `NopeSettings/setShutterSound(_:)`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -32831,6 +33138,18 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 Turns the standard file tags on or off, and saves the change.
 
 - Parameter isOn: See ``MetadataSettings/writesStandardFileTags``.
+
+## `NopeSettings/setZebraLevel(_:)`
+
+public, declared in `Sources/NopeCore/OverlayOptions.swift`
+
+```swift
+@MainActor func setZebraLevel(_ level: ZebraLevel)
+```
+
+Chooses the zebra level, and saves the change.
+
+- Parameter level: The level.
 
 ## `NopeSettings/showsLiveActivity`
 
@@ -34188,8 +34507,8 @@ struct OverlayOptions
 ```
 
 The viewfinder overlays the person turned on: guides (grid, level) and live aids (focus
-peaking, histogram, live camera readout). Every overlay is off by default (issues #40, #47,
-#51 and #52).
+peaking, histogram, live camera readout, zebras and false color). Every overlay is off by
+default (issues #40, #47, #51, #52 and #207).
 
 Privacy rule (AGENTS.md, "No network, no analytics"): overlays are on screen only. Nothing
 they show is written to the photo, stored or logged.
@@ -34234,6 +34553,16 @@ static let removedSpiralPlacement: String
 
 The golden spiral's placement, stored before issue #76 removed the golden grids; no
 longer read, and removed when the options are stored.
+
+## `OverlayOptions/Key/showsFalseColor`
+
+internal, declared in `Sources/NopeCore/OverlayOptions.swift`
+
+```swift
+static let showsFalseColor: String
+```
+
+Whether false color is drawn, a Boolean.
 
 ## `OverlayOptions/Key/showsFocusPeaking`
 
@@ -34284,6 +34613,26 @@ static let showsLiveReadout: String
 ```
 
 Whether the live camera readout is shown, a Boolean.
+
+## `OverlayOptions/Key/showsZebras`
+
+internal, declared in `Sources/NopeCore/OverlayOptions.swift`
+
+```swift
+static let showsZebras: String
+```
+
+Whether zebras are drawn, a Boolean.
+
+## `OverlayOptions/Key/zebraLevel`
+
+internal, declared in `Sources/NopeCore/OverlayOptions.swift`
+
+```swift
+static let zebraLevel: String
+```
+
+The zebra level, a ``ZebraLevel`` raw value.
 
 ## `OverlayOptions/gridStyle`
 
@@ -34341,6 +34690,17 @@ var pinsLiveReadout: Bool
 
 Whether the live camera readout stays shown in clean view ("pinned"); otherwise clean
 view hides it with the other controls. Off by default.
+
+## `OverlayOptions/showsFalseColor`
+
+public, declared in `Sources/NopeCore/OverlayOptions.swift`
+
+```swift
+var showsFalseColor: Bool
+```
+
+Whether the preview's brightness is shown as a false-color map (issue #207). While it is
+on, zebras are not drawn. Off by default.
 
 ## `OverlayOptions/showsFocusPeaking`
 
@@ -34407,6 +34767,17 @@ view only when it is pinned (issue #52).
 - Parameter isCleanView: Whether clean view is on.
 - Returns: `true` if the readout is shown.
 
+## `OverlayOptions/showsZebras`
+
+public, declared in `Sources/NopeCore/OverlayOptions.swift`
+
+```swift
+var showsZebras: Bool
+```
+
+Whether zebra stripes are drawn over the parts of the preview at or above
+``zebraLevel`` (issue #207). Off by default.
+
 ## `OverlayOptions/store(in:)`
 
 internal, declared in `Sources/NopeCore/OverlayOptions.swift`
@@ -34418,6 +34789,17 @@ func store(in defaults: UserDefaults)
 Writes the options to a store.
 
 - Parameter defaults: The store to write.
+
+## `OverlayOptions/zebraLevel`
+
+public, declared in `Sources/NopeCore/OverlayOptions.swift`
+
+```swift
+var zebraLevel: ZebraLevel
+```
+
+The brightness at or above which zebra stripes are drawn: Clipping by default, the same
+cells the histogram counts as clipped (decision 110).
 
 ## `PendingFrame`
 
@@ -45855,7 +46237,11 @@ static var placeholderFrame: LumaFrame { get }
 
 A simulated preview frame: a left-to-right brightness ramp whose brightest columns are
 clipped white, with a sharp vertical edge down the middle. It is analyzed like a real
-frame, so the histogram flags clipped highlights and focus peaking marks the edge.
+frame, so the histogram flags clipped highlights and focus peaking marks the edge. Its
+columns step through every false-color band (issue #207): the first column is clipped
+black, the next two deep shadows, three around middle gray, four bright, one near clipping
+and the last four clipped white, so the zebras at each level and every band can be told
+apart in UI tests.
 
 ## `SimulatedCaptureBackend/placeholderFrameSize`
 
@@ -49846,3 +50232,183 @@ Reads an XMP packet.
 
 - Parameter bytes: The packet, as UTF-8 XML.
 - Returns: Every top-level property, or a problem if the packet can't be parsed.
+
+## `ZebraLevel`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+enum ZebraLevel
+```
+
+The brightness at or above which zebra stripes are drawn (issue #207; design 12.2): Clipping,
+the default, or a share of the preview's full brightness.
+
+The raw values are stored in the settings and in presets; never rename them.
+
+## `ZebraLevel/clipping`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+case clipping
+```
+
+The histogram's clipped highlights: 252 of 255 (``Histogram/highlightThreshold``), so the
+stripes cover exactly the cells the histogram counts as clipped.
+
+## `ZebraLevel/includes(_:)`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+func includes(_ luma: UInt8) -> Bool
+```
+
+Whether a cell is striped at this level: its brightness is at or above ``lowestLuma``.
+
+- Parameter luma: One cell's brightness, 0 to 255.
+- Returns: `true` when the cell is striped.
+
+## `ZebraLevel/lowestLuma`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+var lowestLuma: UInt8 { get }
+```
+
+The darkest brightness, 0 to 255, that is striped.
+
+## `ZebraLevel/percent70`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+case percent70
+```
+
+70% of full brightness: 179.
+
+## `ZebraLevel/percent80`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+case percent80
+```
+
+80% of full brightness: 204.
+
+## `ZebraLevel/percent90`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+case percent90
+```
+
+90% of full brightness: 230.
+
+## `ZebraLevel/percent95`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+case percent95
+```
+
+95% of full brightness: 242.
+
+## `ZebraLevel/share`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+var share: Double? { get }
+```
+
+The level as a share of full brightness, such as 0.9, for an interface to format as a
+percentage, or `nil` for ``clipping``, which is shown by name.
+
+## `ZebraMap`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+struct ZebraMap
+```
+
+The cells of one live frame for zebra stripes (issue #207).
+
+It keeps the frame's brightness, so the stripes follow a change of ``ZebraLevel`` at once,
+without waiting for the next frame. Privacy rule: like ``LumaFrame``, it stays in memory for
+one update and is never stored, logged or written to a photo.
+
+## `ZebraMap/cells(at:)`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+func cells(at level: ZebraLevel) -> [Bool]
+```
+
+Whether each cell is striped at a level, row by row from the top.
+
+- Parameter level: The zebra level.
+- Returns: `width` × `height` values.
+
+## `ZebraMap/height`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+let height: Int
+```
+
+The number of rows.
+
+## `ZebraMap/init(frame:)`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+init(frame: LumaFrame)
+```
+
+Takes the cells of a frame.
+
+- Parameter frame: The frame, as the viewfinder shows it.
+
+## `ZebraMap/luma`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+let luma: [UInt8]
+```
+
+The brightness of each cell, 0 to 255, row by row from the top.
+
+## `ZebraMap/share(at:)`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+func share(at level: ZebraLevel) -> Double
+```
+
+The share of the picture striped at a level, 0 to 1: the value VoiceOver reads.
+
+- Parameter level: The zebra level.
+- Returns: The share; 0 for an empty frame.
+
+## `ZebraMap/width`
+
+public, declared in `Sources/NopeCore/ExposureBands.swift`
+
+```swift
+let width: Int
+```
+
+The number of columns.

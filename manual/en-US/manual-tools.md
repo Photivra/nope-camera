@@ -49,3 +49,7 @@ Setting the value of a locked control by hand turns its lock off.
 Switches for [Focus Peaking](topic:focus-peaking), the
 [histogram and the Live Camera Readout](topic:histogram-and-readout). They are the same
 switches as in Settings.
+
+::: gate exposure-aids
+Also the switches for [Zebras and False Color](topic:zebras-and-false-color).
+:::

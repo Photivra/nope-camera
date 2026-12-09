@@ -96,10 +96,11 @@ struct ManualFactsTests {
             let options = OverlayOptions()
             let switches = [
                 options.showsGrid, options.showsLevel, options.showsFocusPeaking, options.showsHistogram,
-                options.showsLiveReadout,
+                options.showsLiveReadout, options.showsZebras, options.showsFalseColor,
             ]
             return FactWords.onOff(switches.contains(true))
         },
+        "zebraLevel.default": .compare { FalseColorText.name(of: OverlayOptions().zebraLevel) },
         "gridStyle.default": .compare { try FactWords.english(OverlaySettingsView.name(of: OverlayOptions().gridStyle)) },
         "focusOnFaces.default": .compare { FactWords.onOff(FactWords.newSettings().followsFaces) },
         "flash.default": .compare { try FactWords.english(FlashText.name(of: FactWords.newSettings().flashMode)) },

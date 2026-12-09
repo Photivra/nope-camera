@@ -26,7 +26,14 @@ struct ManualCoverageTests {
 
     /// What the committed manual doesn't cover yet, each with what is missing. Group MW names
     /// each in a topic and the A to Z, and removes it from this list (`docs/plans/notes-1.1/MA.md`).
-    static let awaitingTopics: Set<String> = []
+    ///
+    /// Zebras, Zebra Level and False Color (issue #207) are named by the topic
+    /// zebras-and-false-color, which the gate exposure-aids (`manual/gates.json`) leaves out of
+    /// the app's file until their device check has passed; when the gate ships, this test fails
+    /// until they are removed here.
+    static let awaitingTopics: Set<String> = [
+        "settings.overlays.zebras", "settings.overlays.zebraLevel", "settings.overlays.falseColor",
+    ]
 
     /// The Help screens no topic claims yet in its `screens:` (the namespace is new with the
     /// reader). Group MW claims each, then removes it here.

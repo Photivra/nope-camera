@@ -115,6 +115,14 @@ Forms, sheets, menus and alerts use the system styles unchanged.
 | `disabledLabel` | `Color(white: 0x6B / 255)` | `#6B6B6B` | Disabled | Text and symbols of a disabled control, and the fill of one that is selected (3.94:1 on black, 3.20:1 on a row, 3.46:1 on `disabledFill`) |
 | `disabledLabelHighContrast` | `Color(white: 0x87 / 255)` | `#878787` | Disabled, Increase Contrast | `disabledLabel` with Increase Contrast, outside night mode (5.85:1, 4.74:1 and 5.13:1) |
 | `disabledFill` | `Color(white: 0x14 / 255)` | `#141414` | Disabled fill | The fill of a disabled control: `controlFill` 0.40 of the way from the background |
+| `zebraLight` | `Color(.sRGB, white: 0xF2 / 255)` | `#F2F2F2` | Fixed | The zebras' light stripe, 3 points wide beside `zebraDark`, so the stripes show on bright and on mid-tone areas ([release-1.1-final.md](release-1.1-final.md), 12.2) |
+| `zebraDark` | `Color(.sRGB, white: 0x1A / 255)` | `#1A1A1A` | Fixed | The zebras' dark stripe ([release-1.1-final.md](release-1.1-final.md), 12.2) |
+| `bandHighlightsClipped` | `Color(.sRGB, red: 1, green: 0x3B / 255, blue: 0x30 / 255)` | `#FF3B30` | Fixed | False color's Highlights clipped band, red (5.9:1 on black; [release-1.1-final.md](release-1.1-final.md), 12.3) |
+| `bandNearClipping` | `Color(.sRGB, red: 1, green: 0x95 / 255, blue: 0)` | `#FF9500` | Fixed | False color's Near clipping band, orange (9.6:1 on black) |
+| `bandBright` | `Color(.sRGB, red: 1, green: 0xD6 / 255, blue: 0x0A / 255)` | `#FFD60A` | Fixed | False color's Bright band, yellow (14.9:1 on black); the band's content, not a status color |
+| `bandMiddleGray` | `Color(.sRGB, red: 0x30 / 255, green: 0xD1 / 255, blue: 0x58 / 255)` | `#30D158` | Fixed | False color's Middle gray band, green (10.4:1 on black) |
+| `bandDeepShadows` | `Color(.sRGB, red: 0x0A / 255, green: 0x84 / 255, blue: 1)` | `#0A84FF` | Fixed | False color's Deep shadows band, blue (5.8:1 on black) |
+| `bandShadowsClipped` | `Color(.sRGB, red: 0xBF / 255, green: 0x5A / 255, blue: 0xF2 / 255)` | `#BF5AF2` | Fixed | False color's Shadows clipped band, violet (6.0:1 on black) |
 
 Rules: one meaning for each color; never color alone; no yellow as a status color; brand color reaches system controls only through `tint`. Night mode keeps the existing `NightModeStyle` (everything multiplied by pure red); `night` and `nightOutline` are for the custom-drawn parts. Night mode is not affected by any theme: while it is on, the tokens are Standard's.
 
