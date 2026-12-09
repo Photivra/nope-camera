@@ -90,6 +90,32 @@ extension NopeAppUITests {
         attachQuickScreenshot("Appearance, Standard after Green")
         try assertCustomColorRows(app, rowColors: Self.standardSheetRows, "Standard after Green")
         try audit(app, checksDynamicType: false)
+        // Green again, then Settings with Night Mode turned on and off on the open page: the
+        // night row, then Green's row again (the rows' redraw runs for a theme change alone).
+        chooseTheme(app, "green")
         closeAppearance(app)
+        openSettings(app)
+        let nightMode = settingsElement(app, "settings.nightMode")
+        assertSettingsRow(app, nightMode, is: Self.greenRow, "Settings under Green")
+        flipSwitch(nightMode)
+        assertSettingsRow(app, settingsElement(app, "settings.nightMode"), is: Self.nightRow, "Settings, Night Mode on")
+        flipSwitch(settingsElement(app, "settings.nightMode"))
+        assertSettingsRow(app, settingsElement(app, "settings.nightMode"), is: Self.greenRow, "Settings, Night Mode off")
+    }
+
+    /// Night Mode's rows as seen: ``NopeColor/nightRowUnderMultiply`` under the red multiply.
+    static let nightRow = (red: 0x1C, green: 0x00, blue: 0x00)
+
+    /// Checks a Settings row is drawn in a color: a thin strip inside the row, above its text.
+    @MainActor
+    func assertSettingsRow(
+        _ app: XCUIApplication, _ row: XCUIElement, is color: (red: Int, green: Int, blue: Int), _ name: String,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let frame = row.frame
+        let strip = CGRect(x: frame.minX + frame.width * 0.45, y: frame.minY + 2, width: frame.width * 0.1, height: 4)
+        XCTAssertTrue(
+            waitUntil(timeout: .seconds(5)) { self.share(app, of: color, in: strip) > 0.9 }, "\(name): the row's color (\(frame))",
+            file: file, line: line)
     }
 }

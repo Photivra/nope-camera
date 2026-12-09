@@ -67,15 +67,18 @@ struct NopeList<Content: View>: View {
 /// otherwise draws its rows as a lighter translucent gray, on which a disabled row's name falls
 /// under 3:1 (issue #142).
 ///
-/// When the colors change while the rows are on screen, such as a theme chosen in the open
-/// Appearance sheet, the rows are drawn for one update with the system's colors, then with the
-/// new ones. Measured on the iOS 27.2 Simulator: the list takes a row's new background only when
-/// the row changes between the system's background and one of its own. From one color to
-/// another, the rows kept the first theme's color (White chosen over Green: Green's olive rows
-/// under White's dark gray names, about 1.3:1), although this modifier's body ran again with the
-/// new colors; a background view that reads the theme itself, or one with a new identity, kept
-/// the first color too. The separator's tint is set alongside, the same way. The rows aren't
-/// rebuilt, so a sheet keeps its scrolling and VoiceOver's focus.
+/// When only the drawn theme changes while the rows are on screen, such as a theme chosen in the
+/// open Appearance sheet, the rows are drawn for one update with the system's colors, then with
+/// the new theme's. Measured on the iOS 27.2 Simulator without that pass: a change of the drawn
+/// theme alone left the rows and separator in the previous theme's colors (White chosen over
+/// Green: Green's olive rows under White's dark gray names, about 1.3:1), although this
+/// modifier's body ran again with the new colors; a change that came with Night Mode turned on or
+/// off was applied (the rows went from Green's `#313C1F` to `#1C0000` and back). Also tried and
+/// measured: passing the theme's row colors to the rows through the environment, set on the form
+/// or list from the drawn theme; the body ran with White's `#E6E6E6`, but the rows stayed Green.
+/// The pass is not run with a change of Night Mode, the appearance or the opaque rows, which the
+/// list already applies. The rows aren't rebuilt, so a sheet keeps its scrolling and VoiceOver's
+/// focus.
 struct NightModeRowBackground: ViewModifier {
     /// A row's background and separator colors; `nil` leaves the system's.
     struct RowColors: Equatable {
@@ -95,8 +98,8 @@ struct NightModeRowBackground: ViewModifier {
     /// The light or dark appearance.
     @Environment(\.colorScheme) private var colorScheme
 
-    /// Whether the rows are drawn for one update with the system's colors, after their colors
-    /// changed, so the list takes the new ones.
+    /// Whether the rows are drawn for one update with the system's colors, after a change of the
+    /// drawn theme alone, so the list takes the new ones.
     @State private var redrawing = false
 
     /// Creates the modifier.
@@ -136,6 +139,34 @@ struct NightModeRowBackground: ViewModifier {
             separator: isNightMode ? nil : themeSeparator)
     }
 
+    /// What a row is drawn from: its colors and the settings, other than the theme, they follow.
+    struct RowDrawing: Equatable {
+        /// The row's colors.
+        var colors: RowColors
+
+        /// Whether night mode is on.
+        var isNightMode: Bool
+
+        /// Whether the system's rows are drawn opaque in the dark appearance.
+        var drawsOpaqueSystemRows: Bool
+
+        /// The light or dark appearance.
+        var colorScheme: ColorScheme
+    }
+
+    /// Whether the rows are drawn for one update with the system's colors: when their colors
+    /// changed with nothing else, that is a change of the drawn theme alone, which the list
+    /// doesn't apply by itself.
+    ///
+    /// - Parameters:
+    ///   - old: What the rows were drawn from.
+    ///   - new: What they are drawn from now.
+    /// - Returns: `true` when only the colors changed.
+    static func needsRedraw(from old: RowDrawing, to new: RowDrawing) -> Bool {
+        old.colors != new.colors && old.isNightMode == new.isNightMode
+            && old.drawsOpaqueSystemRows == new.drawsOpaqueSystemRows && old.colorScheme == new.colorScheme
+    }
+
     /// The rows, with the night row background in night mode and the theme's otherwise.
     ///
     /// - Parameter content: The sections and rows.
@@ -144,10 +175,13 @@ struct NightModeRowBackground: ViewModifier {
             isNightMode: isNightMode, themeRow: NopeColor.row, themeSeparator: NopeColor.separator,
             drawsOpaqueSystemRows: drawsOpaqueSystemRows, isDark: colorScheme == .dark)
         let shown = redrawing ? RowColors() : colors
+        let drawing = RowDrawing(
+            colors: colors, isNightMode: isNightMode, drawsOpaqueSystemRows: drawsOpaqueSystemRows, colorScheme: colorScheme)
         content
             .listRowBackground(shown.background)
             .listRowSeparatorTint(shown.separator)
-            .onChange(of: colors) {
+            .onChange(of: drawing) { old, new in
+                guard Self.needsRedraw(from: old, to: new) else { return }
                 // One update with the system's colors, then the new ones on the next turn of
                 // the main actor, in a separate update the list applies.
                 redrawing = true

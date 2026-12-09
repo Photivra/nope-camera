@@ -95,6 +95,29 @@ struct SystemRowGroundsTests {
         }
     }
 
+    /// The rows are drawn for one update with the system's colors only when their colors change
+    /// with nothing else, a change of the drawn theme alone (``NightModeRowBackground``): not with
+    /// a change of Night Mode, the appearance or the opaque rows, which the list applies itself.
+    @Test func theRowsAreRedrawnOnlyForAThemeChangeAlone() {
+        typealias Drawing = NightModeRowBackground.RowDrawing
+        let green = NightModeRowBackground.RowColors(
+            background: NopeColor.swatch(NopeTheme.green.palette.row), separator: NopeColor.swatch(NopeTheme.green.palette.separator))
+        let white = NightModeRowBackground.RowColors(
+            background: NopeColor.swatch(NopeTheme.white.palette.row), separator: NopeColor.swatch(NopeTheme.white.palette.separator))
+        let night = NightModeRowBackground.RowColors(background: NopeColor.nightRowUnderMultiply)
+        let underGreen = Drawing(colors: green, isNightMode: false, drawsOpaqueSystemRows: false, colorScheme: .dark)
+        func redraws(_ new: Drawing) -> Bool { NightModeRowBackground.needsRedraw(from: underGreen, to: new) }
+        // A theme chosen, Standard included.
+        #expect(redraws(Drawing(colors: white, isNightMode: false, drawsOpaqueSystemRows: false, colorScheme: .dark)))
+        #expect(redraws(Drawing(colors: .init(), isNightMode: false, drawsOpaqueSystemRows: false, colorScheme: .dark)))
+        // Nothing changed.
+        #expect(!redraws(underGreen))
+        // Night Mode, the appearance or the opaque rows changed with the colors.
+        #expect(!redraws(Drawing(colors: night, isNightMode: true, drawsOpaqueSystemRows: false, colorScheme: .dark)))
+        #expect(!redraws(Drawing(colors: white, isNightMode: false, drawsOpaqueSystemRows: false, colorScheme: .light)))
+        #expect(!redraws(Drawing(colors: white, isNightMode: false, drawsOpaqueSystemRows: true, colorScheme: .dark)))
+    }
+
     /// The opaque row and the page under Settings are the system's grouped colors: in a sheet or
     /// popover in the dark appearance `#2C2C2E` on `#1C1C1E`, both among the grounds.
     @Test func theOpaqueRowAndPageAreTheSystems() {
