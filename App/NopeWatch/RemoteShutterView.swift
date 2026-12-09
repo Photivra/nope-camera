@@ -10,7 +10,9 @@ import SwiftUI
 /// result, so the watch works without looking at it.
 ///
 /// At an accessibility text size there is no bottom bar: the last result and Delay become
-/// full-width rows at the end of the scrolling column (26.7).
+/// full-width rows at the end of the scrolling column (26.7), each a ``WatchRow``: the main
+/// button's width and edges, the title's text edge for every secondary line (issue #226;
+/// docs/design/release-1.1-final.md, 9).
 struct RemoteShutterView: View {
     /// The watch app's model.
     @Bindable var remote: WatchRemote
@@ -56,6 +58,9 @@ struct RemoteShutterView: View {
     /// long language or at a large text size, makes the button taller.
     static let buttonMinHeight = NopeSize.tileMin
 
+    /// The padding under the column's last row: 8 points (docs/design/release-1.1-final.md, 9).
+    static let rowsBottomPadding = NopeSpace.xs
+
     /// The screen: a scrolling column, so every control stays reachable at the largest text
     /// sizes; at the default sizes nothing scrolls on 40 mm to 49 mm (26.7).
     var body: some View {
@@ -73,11 +78,18 @@ struct RemoteShutterView: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityHidden(true)
                     }
+                    if showsTryAgain {
+                        TryAgainRow { await remote.refresh() }
+                    }
                     if isAccessibilitySize {
                         lastResultRow
                         delayRow
                     }
                 }
+                // 8 points under the last row, so the screen's edge cuts nothing (design 9). Only
+                // where the rows are: at the default sizes the column ends at the instruction and
+                // nothing scrolls (26.7).
+                .padding(.bottom, isAccessibilitySize ? Self.rowsBottomPadding : 0)
             }
             .onScrollGeometryChange(for: ColumnFit.self) { geometry in
                 ColumnFit(geometry)
@@ -143,6 +155,17 @@ struct RemoteShutterView: View {
         let isBurstOutOfReach = remote.display == .phoneNotReachableDuringBurst
         return (isSmallestWatch || isBurstOutOfReach) && !isAccessibilitySize && instruction != nil
             && !remote.isMainActionEnabled
+    }
+
+    /// Whether the column shows Try Again (decision 144 (a)). Until the remote reports that it
+    /// stopped asking (group RV's `hasStoppedAsking`, joined to this at integration), only Debug
+    /// builds launched with `-NopeWatchTryAgainRow` show it, for the row's UI tests.
+    private var showsTryAgain: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.arguments.contains("-NopeWatchTryAgainRow")
+        #else
+        false
+        #endif
     }
 
     /// Whether the text size is an accessibility size, where the bottom bar's items become rows.
@@ -229,24 +252,17 @@ struct RemoteShutterView: View {
         .accessibilityIdentifier("WatchDelay")
     }
 
-    /// Delay as a full-width row at the largest text sizes: its name, then its value.
+    /// Delay as a row at the largest text sizes: the timer, "Delay", and the value under the
+    /// title's text, with the forward mark (design 9). VoiceOver reads "Delay, Off".
     private var delayRow: some View {
         Button {
             isChoosingDelay = true
         } label: {
-            HStack {
-                VStack(alignment: .leading) {
-                    Label(WatchText.delay, systemImage: "timer")
-                        .font(.headline)
-                    Text(verbatim: WatchText.name(of: remote.delay))
-                        .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.forward")
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-            }
+            WatchRow(
+                symbol: "timer", title: WatchText.delay, lines: [WatchText.name(of: remote.delay)],
+                opensSomething: true, proofName: "WatchDelay")
         }
+        .buttonStyle(WatchRowStyle())
         .accessibilityLabel(Text(verbatim: WatchText.delay))
         .accessibilityValue(Text(verbatim: WatchText.name(of: remote.delay)))
         .accessibilityIdentifier("WatchDelay")
@@ -315,29 +331,23 @@ struct RemoteShutterView: View {
         }
     }
 
-    /// The last result as a full-width row at the largest text sizes: its symbol, "Last photo"
-    /// and the age, and the result in words on a second line.
+    /// The last result as a row at the largest text sizes: its symbol in its tone, "Last photo"
+    /// or "Last burst", then the age and the result, each on its own line under the title's text,
+    /// with the forward mark (design 9). VoiceOver reads it as one element: "Last photo, just
+    /// now, Saved and signed".
     private var lastResultRow: some View {
         LastResultView(remote: remote) { result, presentation, age in
             Button {
                 isShowingLastResult = true
             } label: {
                 let style = WatchText.style(of: presentation.mark)
-                HStack {
-                    VStack(alignment: .leading) {
-                        Label(WatchText.lastResultRowTitle(isBurst: presentation.burst != nil), systemImage: style.symbol)
-                            .font(.headline)
-                            .foregroundStyle(StatusLineView.color(for: style.tone))
-                        Text(verbatim: WatchText.ago(age, isSpelledOut: false))
-                            .foregroundStyle(.secondary)
-                        Text(verbatim: WatchText.words(for: result))
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.forward")
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
-                }
+                WatchRow(
+                    symbol: style.symbol, symbolColor: StatusLineView.color(for: style.tone),
+                    title: WatchText.lastResultRowTitle(isBurst: presentation.burst != nil),
+                    lines: [WatchText.ago(age, isSpelledOut: false), WatchText.words(for: result)],
+                    opensSomething: true, proofName: "WatchResult")
             }
+            .buttonStyle(WatchRowStyle())
             .accessibilityLabel(Text(verbatim: WatchText.spokenLastResult(result, burst: presentation.burst, age: age)))
             .accessibilityIdentifier("WatchResult")
         }
@@ -348,6 +358,45 @@ struct RemoteShutterView: View {
     /// - Parameter text: The message.
     private func announce(_ text: String) {
         AccessibilityNotification.Announcement(text).post()
+    }
+}
+
+/// The row shown once the watch has stopped asking the phone again (decision 144 (a); plan
+/// 1.1.0-final, 3.30, item 6): "Try Again" with "Can't reach your iPhone." under the title's
+/// text, in the row structure of design 9 (strings 514 and 513). It opens nothing, so it has no
+/// forward mark. VoiceOver reads "Try Again, Can't reach your iPhone."; Voice Control's name is
+/// the visible "Try Again".
+///
+/// The column shows it while ``WatchRemote`` reports that the asking stopped
+/// (`hasStoppedAsking`, added by group RV), and a tap calls `tryAgain()`.
+struct TryAgainRow: View {
+    /// What a tap does: ask the phone again.
+    let action: () async -> Void
+
+    /// "Try Again" (string 514).
+    static var title: String {
+        String(localized: "Try Again", comment: "Watch remote, button: asks the phone for its status again after the watch stopped asking.")
+    }
+
+    /// "Can't reach your iPhone." (string 513).
+    static var reason: String {
+        String(localized: "Can't reach your iPhone.", comment: "Watch remote, under Try Again: shown when the phone has not answered and the watch stopped asking. iPhone is Apple's device name. Must not say why.")
+    }
+
+    /// The row as a button.
+    var body: some View {
+        Button {
+            Task { await action() }
+        } label: {
+            WatchRow(
+                symbol: "arrow.clockwise", title: Self.title, lines: [Self.reason], opensSomething: false,
+                proofName: "WatchTryAgain")
+        }
+        .buttonStyle(WatchRowStyle())
+        .accessibilityLabel(Text(verbatim: Self.title))
+        .accessibilityValue(Text(verbatim: Self.reason))
+        .accessibilityInputLabels([Text(verbatim: Self.title)])
+        .accessibilityIdentifier("WatchTryAgain")
     }
 }
 
@@ -459,12 +508,19 @@ struct TextSizeProof: ViewModifier {
     /// The text size in use.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    /// The content, with the size, and whether the column fits, as the value of an identified
-    /// element: "accessibility5, fits, content …" or "large, scrolls, content …".
+    /// The content, with the size, whether the column fits, and the rows' layouts (issue #226),
+    /// as the value of an identified element: "accessibility5, fits, content …, rows
+    /// WatchResult{…} WatchDelay{…}" or "large, scrolls, content …, rows".
     func body(content: Content) -> some View {
         content
             .accessibilityIdentifier("WatchScreen")
-            .accessibilityValue(Text(verbatim: "\(sizeName), \(fitDescription)"))
+            .accessibilityValue(Text(verbatim: "\(sizeName), \(fitDescription), \(rowsDescription)"))
+    }
+
+    /// The rows' layouts: "rows" and each row's ``WatchRowLayout/description(named:)``.
+    private var rowsDescription: String {
+        let layouts = WatchRowReport.shared.layouts
+        return (["rows"] + layouts.keys.sorted().map { layouts[$0]?.description(named: $0) ?? $0 }).joined(separator: " ")
     }
 
     /// The text size's name, as `DynamicTypeSize` names its cases: "large", "accessibility5".
