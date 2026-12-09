@@ -123,8 +123,9 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["Last Photo"].appears(timeout: 10), file: file, line: line)
     }
 
-    /// One photo: the status and caption facts in the photo's value, the audit, and Close back to
-    /// the camera without bringing Photos to the front.
+    /// One photo: the save sentence in the photo's value, the formats, signature, lens and time in
+    /// the facts block's (docs/design/release-1.1-final.md, 6.4), the audit, and Close back to the
+    /// camera without bringing Photos to the front.
     @MainActor
     func testViewerOpensFromLastPhoto() throws {
         let app = launch("allow", extraArguments: Self.signingOn)
@@ -133,17 +134,20 @@ extension NopeAppUITests {
         let photo = openViewer(app)
         XCTAssertEqual(photo.label, "Photo")
         let value = photo.value as? String ?? ""
-        XCTAssertTrue(value.hasPrefix("RAW."), value)
-        XCTAssertTrue(value.contains("Saved and signed."), value)
-        XCTAssertTrue(value.contains("Wide."), value)
+        XCTAssertTrue(value.hasPrefix("Saved and signed."), value)
+        XCTAssertFalse(value.contains("Wide"), "the lens is read twice: \(value)")
+        let facts = app.buttons["Photo Details"]
+        XCTAssertTrue(facts.exists)
+        let factsValue = facts.value as? String ?? ""
+        XCTAssertTrue(factsValue.hasPrefix("RAW, Signed, Wide, "), factsValue)
         XCTAssertTrue(app.buttons["Close"].exists)
-        XCTAssertTrue(app.buttons["Photo Details"].exists)
         XCTAssertTrue(app.buttons["Open in Photos"].exists)
         XCTAssertFalse(app.buttons["New Photo"].exists)
-        // Close is where Last Photo was: leading, below the photo.
+        // The facts under the photo, then Close where Last Photo was: leading, below them.
         if !isPad {
-            XCTAssertLessThan(app.buttons["Close"].frame.midX, app.buttons["Photo Details"].frame.minX)
-            XCTAssertGreaterThan(app.buttons["Close"].frame.minY, photo.frame.maxY - 1)
+            XCTAssertGreaterThanOrEqual(facts.frame.minY, photo.frame.maxY - 1)
+            XCTAssertLessThan(app.buttons["Close"].frame.midX, app.buttons["Open in Photos"].frame.minX)
+            XCTAssertGreaterThan(app.buttons["Close"].frame.minY, facts.frame.maxY - 1)
             XCTAssertGreaterThanOrEqual(app.buttons["Close"].frame.width, 44)
         }
         try audit(app)
@@ -178,14 +182,16 @@ extension NopeAppUITests {
     }
 
     /// The three status variants (decision V11): Processed and signed, Not signed after a failure,
-    /// and Not signed with signing off.
+    /// and Not signed with signing off. The facts block says the formats and the signature; the
+    /// photo says how it was saved.
     @MainActor
     func testViewerStatusForProcessedAndUnsigned() throws {
         let processed = launch("noRAW", extraArguments: Self.signingOn)
         takeViewerPhoto(processed)
         var value = openViewer(processed).value as? String ?? ""
-        XCTAssertTrue(value.hasPrefix("Processed: no RAW on this lens, HEIF."), value)
         XCTAssertTrue(value.contains("Saved and signed."), value)
+        var facts = processed.buttons["Photo Details"].value as? String ?? ""
+        XCTAssertTrue(facts.hasPrefix("Processed: no RAW on this lens, HEIF, Signed, "), facts)
         try audit(processed)
         processed.terminate()
 
@@ -193,6 +199,8 @@ extension NopeAppUITests {
         takeViewerPhoto(failed)
         value = openViewer(failed).value as? String ?? ""
         XCTAssertTrue(value.contains("Saved. Not signed: the signature couldn't be created."), value)
+        facts = failed.buttons["Photo Details"].value as? String ?? ""
+        XCTAssertTrue(facts.contains(", Not signed, "), facts)
         try audit(failed)
         failed.terminate()
 
@@ -200,6 +208,8 @@ extension NopeAppUITests {
         takeViewerPhoto(off)
         value = openViewer(off).value as? String ?? ""
         XCTAssertTrue(value.contains("Saved. Not signed: signing is off in Settings."), value)
+        facts = off.buttons["Photo Details"].value as? String ?? ""
+        XCTAssertTrue(facts.contains(", Not signed, "), facts)
         try audit(off)
     }
 
@@ -308,8 +318,9 @@ extension NopeAppUITests {
         tapIfStillThere(app.buttons["Stop"])
     }
 
-    /// A photo that fails while the viewer is open shows the Photo Not Saved chip; the chip
-    /// closes the viewer, where the failure banner waits.
+    /// A photo that fails while the viewer is open shows the Photo Not Saved banner on the photo's
+    /// top edge; the facts and every action but Close leave (docs/design/release-1.1-final.md,
+    /// 6.3). The banner closes the viewer, where the camera's failure banner waits.
     @MainActor
     func testViewerFailureWhileOpen() throws {
         let app = launch("firstSaveOnly", extraArguments: Self.signingOn)
@@ -318,12 +329,19 @@ extension NopeAppUITests {
         startIntervalSeries(app, interval: "30 sec")
         XCTAssertTrue(lastPhoto(app, says: "Saved", timeout: 20))
         openViewer(app)
-        let chip = app.buttons["Photo Not Saved"]
-        XCTAssertTrue(chip.appears(timeout: 45), "the chip didn't appear")
+        let banner = app.buttons["Photo Not Saved"]
+        XCTAssertTrue(banner.appears(timeout: 45), "the banner didn't appear")
+        let photo = viewerPhoto(app)
+        XCTAssertLessThan(banner.frame.minY, photo.frame.midY, "the banner isn't on the photo's top edge")
+        XCTAssertTrue(app.buttons["Close"].exists, "Close left")
+        XCTAssertFalse(app.buttons["Photo Details"].exists, "the facts stayed")
+        XCTAssertFalse(app.buttons["viewer.share"].exists, "Share… stayed")
+        XCTAssertFalse(app.buttons["Open in Photos"].exists, "Open in Photos stayed")
         try audit(app)
-        chip.tap()
+        banner.tap()
         XCTAssertTrue(wait(viewerPhoto(app), "exists == false"))
-        XCTAssertTrue(element(app, containing: "the photo library couldn't add the photo").appears(timeout: 10))
+        // The camera banner's words, before and after its sentence was split (issue #221).
+        XCTAssertTrue(element(app, containing: "photo library couldn't add").appears(timeout: 10))
     }
 
     /// Leaving the app closes the viewer and releases the previews (decision V7); the viewer then
@@ -348,7 +366,8 @@ extension NopeAppUITests {
         try audit(app)
     }
 
-    /// The largest text size: the facts above the photo and three full-width rows.
+    /// The largest text size: the photo, then the facts as a full-width Photo Details row and one
+    /// full-width row an action.
     @MainActor
     func testViewerLargestText() throws {
         let app = launch("noRAW", extraArguments: Self.signingOn + Self.largestTextSize)
@@ -372,7 +391,7 @@ extension NopeAppUITests {
         takeViewerPhoto(app)
         let photo = openViewer(app)
         if !isPad {
-            XCTAssertGreaterThan(app.buttons["Close"].frame.minX, app.buttons["Photo Details"].frame.maxX)
+            XCTAssertGreaterThan(app.buttons["Close"].frame.minX, app.buttons["Open in Photos"].frame.maxX)
         }
         try audit(app, checksContrast: !isPad)
         // Right to left the earlier photo is to the right: a swipe left shows it.
@@ -574,7 +593,7 @@ extension NopeAppUITests {
             XCTAssertTrue(photo.exists, "\(orientation.rawValue): the photo left")
             XCTAssertFalse(close.exists, "\(orientation.rawValue): Close shows beside Photo Details")
             XCTAssertFalse(app.buttons["Photo Details"].exists, "\(orientation.rawValue): Photo Details shows beside its sheet")
-            XCTAssertFalse(element(app, containing: "Processed · ").exists, "\(orientation.rawValue): the facts show beside Photo Details")
+            XCTAssertFalse(app.buttons["viewer.facts"].exists, "\(orientation.rawValue): the facts show beside Photo Details")
             try audit(app, checksDynamicType: false, checksContrast: false)
             app.buttons["Done"].firstMatch.tap()
             XCTAssertTrue(close.appears(timeout: 10), "\(orientation.rawValue): Close didn't return")
@@ -666,10 +685,10 @@ extension NopeAppUITests {
         assertCloseIsWhereLastPhotoWas(app, "one action")
     }
 
-    /// At the largest text size that keeps the row (extra extra extra large), on iPhone: the three
-    /// actions take the lines they need and Close stays where Last Photo was. No action covers
-    /// another, Close or the photo, and none leaves the window (issue #143; "Close never moves
-    /// for them").
+    /// At the largest text size that keeps the row (extra extra extra large), on iPhone: the facts
+    /// block and the two actions take the lines they need and Close stays where Last Photo was.
+    /// None covers another, Close or the photo, and none leaves the window (issue #143; "Close
+    /// never moves for them").
     @MainActor
     func testViewerActionsAtTheLargestRowTextSizeLeaveCloseInPlace() throws {
         try XCTSkipIf(isPad, "iPhone only: the iPad's column has one action a line at every size")
@@ -817,7 +836,7 @@ extension NopeAppUITests {
         takeViewerPhoto(app)
         XCTAssertTrue(wait(message, "exists == false"), "the camera's message stayed after the next photo")
 
-        // The viewer: the message above the actions; no action moves.
+        // The viewer: the message on the photo's top edge; no action moves.
         let photo = openViewer(app)
         let close = app.buttons["Close"].frame
         let details = app.buttons["Photo Details"].frame
@@ -828,6 +847,7 @@ extension NopeAppUITests {
         XCTAssertEqual(app.buttons["Photo Details"].frame, details, "Photo Details moved")
         if !isPad {
             XCTAssertLessThanOrEqual(message.frame.maxY, details.minY, "the message isn't above the actions")
+            XCTAssertLessThan(message.frame.minY, photo.frame.midY, "the message isn't on the photo's top edge")
             XCTAssertLessThanOrEqual(openInPhotos.frame.maxY, app.windows.firstMatch.frame.maxY, "Open in Photos is cut off")
         }
         XCTAssertTrue(openInPhotos.exists, "Open in Photos left")

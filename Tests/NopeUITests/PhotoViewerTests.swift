@@ -60,18 +60,44 @@ struct PhotoViewerTests {
         #expect(PhotoViewerFacts.lensLabel(Lens(id: "tele", kind: .telephoto, bayerRAWFormat: nil, magnification: 2.5)) == "2.5×")
     }
 
-    @Test func spokenValueReadsEveryFactAndTheZoomAndFallback() {
-        let time = PhotoViewerFacts.time(Date(timeIntervalSince1970: 0))
-        #expect(PhotoViewerFacts.spokenValue(of: Self.photo(1), isZoomed: false) == "RAW and HEIF. Saved and signed. Wide. \(time).")
+    @Test func spokenValueReadsTheSaveAndTheZoomAndFallback() {
+        // The formats, the lens and the time are the facts block's value, read once
+        // (docs/design/release-1.1-final.md, 6.4).
+        #expect(PhotoViewerFacts.spokenValue(of: Self.photo(1), isZoomed: false) == "Saved and signed.")
         // The simulated photo's size is unknown, so the hint isn't claimed.
-        #expect(PhotoViewerFacts.spokenValue(of: Self.photo(1), isZoomed: true) == "RAW and HEIF. Saved and signed. Wide. \(time). Zoomed in.")
+        #expect(PhotoViewerFacts.spokenValue(of: Self.photo(1), isZoomed: true) == "Saved and signed. Zoomed in.")
         let processed = Self.photo(1, lens: nil, saved: Self.saved(.unsigned(.turnedOff), processed: true))
-        #expect(
-            PhotoViewerFacts.spokenValue(of: processed, isZoomed: false)
-                == "Processed: no RAW on this lens, HEIF. Saved. Not signed: signing is off in Settings. \(time).")
+        #expect(PhotoViewerFacts.spokenValue(of: processed, isZoomed: false) == "Saved. Not signed: signing is off in Settings.")
         let released = Self.photo(1, preview: nil, released: true)
         #expect(PhotoViewerFacts.spokenValue(of: released, isZoomed: true).hasSuffix(
             "Preview Not Kept. Photivra Nope Camera keeps previews in memory only and has released this one. The photo is saved in Photos."))
+    }
+
+    @Test func factsValueReadsTheFormatsTheSignatureTheLensAndTheTime() {
+        let time = PhotoViewerFacts.time(Date(timeIntervalSince1970: 0))
+        #expect(PhotoViewerFacts.factsValue(of: Self.photo(1)) == "RAW and HEIF, Signed, Wide, \(time)")
+        let processed = Self.photo(1, lens: nil, saved: Self.saved(.unsigned(.turnedOff), processed: true))
+        #expect(PhotoViewerFacts.factsValue(of: processed) == "Processed: no RAW on this lens, HEIF, Not signed, \(time)")
+        let failed = Self.photo(1, lens: Self.front, saved: Self.saved(.unsigned(.failed)))
+        #expect(PhotoViewerFacts.factsValue(of: failed) == "RAW and HEIF, Not signed, Front, \(time)")
+    }
+
+    @Test func columnFactLinesAreOneFactALine() {
+        let time = PhotoViewerFacts.time(Date(timeIntervalSince1970: 0))
+        let photos = [Self.photo(1), Self.photo(2, lens: nil)]
+        #expect(PhotoViewerFacts.columnFactLines(of: photos[0], in: photos) == ["1 of 2", "1×", time])
+        // No position for a single photo, no lens when it isn't known.
+        #expect(PhotoViewerFacts.columnFactLines(of: photos[1], in: [photos[1]]) == [time])
+    }
+
+    @Test func actionCellsShareOneWidthThatWidensWithTheText() {
+        // At least 96 points; the widest name sets the width; never more than an equal share.
+        #expect(ViewerActionCells.cellWidth(idealWidths: [50, 80], offered: 400, minimum: 96, spacing: 8) == 96)
+        #expect(ViewerActionCells.cellWidth(idealWidths: [50, 120], offered: 400, minimum: 96, spacing: 8) == 120)
+        #expect(ViewerActionCells.cellWidth(idealWidths: [50, 300], offered: 208, minimum: 96, spacing: 8) == 100)
+        #expect(ViewerActionCells.cellWidth(idealWidths: [50, 300], offered: nil, minimum: 96, spacing: 8) == 300)
+        #expect(ViewerActionCells.cellWidth(idealWidths: [], offered: 400, minimum: 96, spacing: 8) == 0)
+        #expect(ViewerActionCells.cellWidth(idealWidths: [130], offered: 100, minimum: 96, spacing: 8) == 100)
     }
 
     @Test func aPreviewThatCouldNotBeMadeIsNotCalledReleased() {
@@ -180,18 +206,28 @@ struct PhotoViewerTests {
         #expect(PhotoViewerFacts.decodes(around: nil, in: photos, page: page, displayScale: 3, isZoomed: false).isEmpty)
     }
 
-    @Test func stackedStatusLinesWrapInANarrowWindow() {
+    @Test func factsWrapInANarrowWindowAndColumn() {
         // Issue #110: at the largest text size "Processed · HEIF" and "Not signed" are lines one
-        // above the other; in a narrow window each must wrap rather than run past the edge.
-        let photo = SavedPhoto(formats: [.raw, .heif, .jpeg], isProcessedFallback: true, signature: .unsigned(.failed), metadata: [:])
-        let width: CGFloat = 160
-        for size in [DynamicTypeSize.accessibility5, .accessibility1] {
-            let status = PhotoViewerStatus(photo: photo, isOnPicture: false, isStackedLines: true)
-                .environment(\.dynamicTypeSize, size)
-            let fitting = UIHostingController(rootView: status)
-                .sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude))
-            #expect(fitting.width <= width, "\(size): \(fitting)")
-            #expect(fitting.height > 0)
+        // above the other; in a narrow window each must wrap rather than run past the edge. The
+        // column's facts wrap inside the column the same way. The scrolling row is measured at
+        // 288 points: the narrowest window, 320 points, less the viewer's 16-point margins (its own
+        // padding leaves the words 256).
+        let saved = SavedPhoto(formats: [.raw, .heif, .jpeg], isProcessedFallback: true, signature: .unsigned(.failed), metadata: [:])
+        let photo = Self.photo(1, saved: saved)
+        let cases: [(ViewerActions.Arrangement, CGFloat, [DynamicTypeSize])] = [
+            (.scrolling, 288, [.accessibility5, .accessibility1]),
+            (.column, NopeSize.column, [.large, .xxxLarge]),
+            (.row, 320, [.large, .xxxLarge]),
+        ]
+        for (arrangement, width, sizes) in cases {
+            for size in sizes {
+                let facts = ViewerFacts(photo: photo, photos: [photo], arrangement: arrangement) {}
+                    .environment(\.dynamicTypeSize, size)
+                let fitting = UIHostingController(rootView: facts)
+                    .sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude))
+                #expect(fitting.width <= width, "\(arrangement), \(size): \(fitting)")
+                #expect(fitting.height >= NopeSize.minTarget, "\(arrangement), \(size): \(fitting)")
+            }
         }
     }
 
