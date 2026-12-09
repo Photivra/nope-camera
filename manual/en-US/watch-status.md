@@ -34,10 +34,12 @@ open, it keeps asking by itself.
 
 ## Results that need a look at the iPhone {#results}
 
-- {ui:watch:The camera was busy. No photo taken.} The iPhone was already taking a photo,
-  counting down or running a burst.
+- {ui:watch:The camera was busy. No photo taken.} The iPhone was taking a photo, counting
+  down or in a burst.
 - {ui:watch:No photo taken.} The camera wasn't available, or was no longer in Burst.
 - {ui:watch:Can't confirm the photo. Check your phone.} The iPhone stopped waiting before the
   photo was saved. Its screen shows whether it was.
 - {ui:watch:Not saved. Your phone shows why.} See
   [A photo was not saved](topic:photo-not-saved).
+- The photos saved of those planned, then
+  {ui:watch:Your iPhone shows why the others weren't.}

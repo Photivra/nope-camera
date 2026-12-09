@@ -37,6 +37,9 @@ final class SimulatedPhone: PhoneLink {
         case severalNotSignedByChoice
         /// The camera is ready; the photo isn't saved.
         case notSaved
+        /// The camera is ready; a bracket saves 3 of its 5 photos and then fails
+        /// (docs/design/release-1.1-final.md, section 29).
+        case savedSome
         /// The camera is ready; the phone stops waiting for the photo before it is saved (issue
         /// #149).
         case notConfirmed
@@ -263,6 +266,7 @@ final class SimulatedPhone: PhoneLink {
         case .severalNotSignedByChoice:
             PhoneUpdate(status: .ready, result: .savedSeveral(allSigned: false), unsignedReason: .turnedOff)
         case .notSaved: PhoneUpdate(status: .ready, result: .notSaved)
+        case .savedSome: PhoneUpdate(status: .ready, result: .savedSome(saved: 3, total: 5))
         case .notConfirmed: PhoneUpdate(status: .ready, result: .notConfirmed)
         case .busy: PhoneUpdate(status: .ready, result: .busy)
         case .taking: PhoneUpdate(status: .busy)

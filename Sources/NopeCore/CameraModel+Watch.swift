@@ -107,11 +107,15 @@ extension WatchResult {
         case .saved(let isSigned): !isSigned
         case .savedSeveral(let allSigned): !allSigned
         case .savedBurst(let summary): !summary.allSigned
-        case .notSaved, .notConfirmed, .notInBurst, .cancelled, .busy, .notTaken, .notUnderstood: false
+        case .notSaved, .savedSome, .notConfirmed, .notInBurst, .cancelled, .busy, .notTaken, .notUnderstood: false
         }
     }
 
     /// The watch's result for how a photo request through the ``ShortcutInbox`` ended.
+    ///
+    /// A bracket that saved some of its photos and then failed is
+    /// ``WatchResult/savedSome(saved:total:)`` with both numbers, never "not saved": those photos
+    /// are in Photos (docs/design/release-1.1-final.md, section 29).
     ///
     /// The watch asks only for a photo, so the outcomes of other requests (a lens, the light, an
     /// interval series, a bracket, the focus range, a photo size, a preset) can't happen; they would be
@@ -123,9 +127,10 @@ extension WatchResult {
         switch outcome {
         case .saved(let isSigned): self = .saved(isSigned: isSigned)
         case .savedSeveral(_, let allSigned): self = .savedSeveral(allSigned: allSigned)
+        case .savedSome(let saved, let total): self = .savedSome(saved: saved, total: total)
         case .notSaved, .lensUnavailable, .lensSelected, .lightOn, .lightOff, .noLight, .lightUnavailable,
             .intervalStarted, .intervalBlockedByAstro, .intervalNotShorterThanTime, .intervalStopped, .noIntervalRunning,
-            .bracketUnavailable, .focusBracketUnavailable, .focusBracketStopped, .focusBracketBlockedByAstro, .savedSome,
+            .bracketUnavailable, .focusBracketUnavailable, .focusBracketStopped, .focusBracketBlockedByAstro,
             .focusRangeSet,
             .focusRangeUnavailable, .photoSizeSet, .noPhotoSizeChoice, .presetApplied, .presetUnavailable, .timerStarted:
             self = .notSaved

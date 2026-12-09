@@ -93,9 +93,19 @@ struct WatchTests {
         PhoneUpdate(status: .ready, result: .cancelled),
         PhoneUpdate(status: .ready, result: .notUnderstood),
         PhoneUpdate(status: .ready, result: .notConfirmed),
+        PhoneUpdate(status: .ready, result: .savedSome(saved: 3, total: 5)),
     ])
     func updatesRoundTrip(update: PhoneUpdate) throws {
         #expect(try WatchMessageCoding.decodeUpdate(WatchMessageCoding.encode(update)) == update)
+    }
+
+    /// A result this version doesn't know, such as a later phone's, doesn't decode, so the watch
+    /// shows "not understood" and claims nothing (design 29: how a 1.0 watch reads "savedSome").
+    @Test func aResultThisVersionDoesNotKnowDoesNotDecode() throws {
+        let known = String(decoding: WatchMessageCoding.encode(PhoneUpdate(status: .ready, result: .savedSome(saved: 3, total: 5))), as: UTF8.self)
+        #expect(known.contains("\"savedSome\""))
+        let unknown = Data(known.replacingOccurrences(of: "\"savedSome\"", with: "\"savedLater\"").utf8)
+        #expect(throws: WatchMessageError.self) { try WatchMessageCoding.decodeUpdate(unknown) }
     }
 
     /// The unsigned reason is optional, so an update from a phone app without it still decodes,
@@ -213,7 +223,7 @@ struct WatchTests {
         let otherRequests: [ShortcutOutcome] = [
             .lensUnavailable, .lensSelected(.wide), .lightOn, .lightOff, .noLight, .lightUnavailable,
             .intervalStarted, .intervalBlockedByAstro, .intervalNotShorterThanTime, .intervalStopped, .noIntervalRunning,
-            .bracketUnavailable, .focusBracketBlockedByAstro, .savedSome(saved: 1, total: 3), .focusRangeSet(.closeUp),
+            .bracketUnavailable, .focusBracketBlockedByAstro, .focusRangeSet(.closeUp),
             .focusRangeUnavailable, .photoSizeSet, .noPhotoSizeChoice, .presetUnavailable, .timerStarted(seconds: 20),
             .presetApplied(PresetApplyResult(choice: .factoryDefaults, name: nil, isApplied: true, notices: [])),
         ]
@@ -224,6 +234,64 @@ struct WatchTests {
         #expect(WatchResult(ShortcutOutcome.cameraUnavailable(.permissionDenied)) == .notTaken(.permissionDenied))
         #expect(WatchResult(ShortcutOutcome.cameraUnavailable(.noCamera)) == .notTaken(.noCamera))
         #expect(WatchResult(ShortcutOutcome.cameraUnavailable(.notRunning)) == .notTaken(.notRunning))
+    }
+
+    /// A bracket that saved some of its photos and then failed is "3 of 5 photos saved." on the
+    /// watch, never "not saved": those photos are in Photos (docs/plans/1.1.0-final.md, 3.31,
+    /// item 1).
+    @Test func aPartSavedBracketKeepsBothNumbers() {
+        #expect(WatchResult(ShortcutOutcome.savedSome(saved: 3, total: 5)) == .savedSome(saved: 3, total: 5))
+        #expect(WatchResult(ShortcutOutcome.savedSome(saved: 1, total: 3)) == .savedSome(saved: 1, total: 3))
+        #expect(!WatchResult.savedSome(saved: 3, total: 5).includesUnsignedPhotos, "no signing fact is sent for it")
+    }
+
+    /// Every outcome maps to the watch's result, one of each case. ``expectedWatchResult(_:)``
+    /// switches over every case without a default, so a new outcome stops this test from
+    /// compiling until its watch result is chosen, and can't fall into "not saved" unseen.
+    @Test(arguments: Self.everyOutcome)
+    func everyOutcomeMapsToItsResult(outcome: ShortcutOutcome) {
+        #expect(WatchResult(outcome) == Self.expectedWatchResult(outcome))
+    }
+
+    /// One outcome of each case of ``ShortcutOutcome``.
+    nonisolated static let everyOutcome: [ShortcutOutcome] = [
+        .saved(isSigned: true), .saved(isSigned: false), .savedSeveral(count: 3, allSigned: true),
+        .savedSeveral(count: 3, allSigned: false), .notSaved(.saveFailed), .cancelled, .timerFinishedWithoutPhoto,
+        .photoNotConfirmed, .timerStarted(seconds: 20), .busy, .busyWithEarlierRequest, .lensBusy, .lensUnavailable,
+        .lensSelected(.wide), .lightOn, .lightOff, .noLight, .lightUnavailable, .intervalStarted, .intervalBlockedByAstro,
+        .intervalNotShorterThanTime, .intervalStopped, .noIntervalRunning, .focusRangeSet(.closeUp),
+        .focusRangeUnavailable, .photoSizeSet, .noPhotoSizeChoice, .bracketUnavailable, .focusBracketUnavailable,
+        .focusBracketStopped(saved: 2, total: 5), .focusBracketBlockedByAstro, .savedSome(saved: 3, total: 5),
+        .savedSome(saved: 1, total: 2), .cameraUnavailable(.needsPermission), .cameraUnavailable(.permissionDenied),
+        .cameraUnavailable(.noCamera), .cameraUnavailable(.notRunning),
+        .presetApplied(PresetApplyResult(choice: .factoryDefaults, name: nil, isApplied: true, notices: [])),
+        .presetUnavailable,
+    ]
+
+    /// The watch's result for an outcome, written out case by case with no default.
+    ///
+    /// - Parameter outcome: The outcome.
+    /// - Returns: The result the watch should show.
+    nonisolated static func expectedWatchResult(_ outcome: ShortcutOutcome) -> WatchResult {
+        switch outcome {
+        case .saved(let isSigned): .saved(isSigned: isSigned)
+        case .savedSeveral(_, let allSigned): .savedSeveral(allSigned: allSigned)
+        case .savedSome(let saved, let total): .savedSome(saved: saved, total: total)
+        case .cancelled: .cancelled
+        case .busy, .busyWithEarlierRequest, .lensBusy, .timerFinishedWithoutPhoto: .busy
+        case .photoNotConfirmed: .notConfirmed
+        case .cameraUnavailable(.needsPermission): .notTaken(.needsPermission)
+        case .cameraUnavailable(.permissionDenied): .notTaken(.permissionDenied)
+        case .cameraUnavailable(.noCamera): .notTaken(.noCamera)
+        case .cameraUnavailable(.notRunning): .notTaken(.notRunning)
+        case .notSaved: .notSaved
+        // Outcomes of requests the watch never makes.
+        case .timerStarted, .lensUnavailable, .lensSelected, .lightOn, .lightOff, .noLight, .lightUnavailable,
+            .intervalStarted, .intervalBlockedByAstro, .intervalNotShorterThanTime, .intervalStopped, .noIntervalRunning,
+            .focusRangeSet, .focusRangeUnavailable, .photoSizeSet, .noPhotoSizeChoice, .bracketUnavailable,
+            .focusBracketUnavailable, .focusBracketStopped, .focusBracketBlockedByAstro, .presetApplied, .presetUnavailable:
+            .notSaved
+        }
     }
 
     @Test func onlyAReadyCameraTakesAPhoto() {
@@ -652,6 +720,11 @@ struct WatchTests {
             Presentation(.savedBurst(unsigned), unsignedReason: .failed)
                 == .expected(.warning, [.summary(unsigned), .unsignedReason(.failed), .lostLink], burst: unsigned))
         #expect(Presentation(.cancelled, unsignedReason: nil) == .expected(.timer), "the person's own action is not a warning")
+        // A part-saved bracket: the warning mark, never the seal, the second line, and no
+        // signing line even when a reason is passed (design 29).
+        for reason in [nil] + reasons.map(Optional.some) {
+            #expect(Presentation(.savedSome(saved: 3, total: 5), unsignedReason: reason) == .expected(.warning, [.othersShownOnPhone]))
+        }
         for result in [WatchResult.notSaved, .notConfirmed, .busy, .notTaken(.notRunning), .notUnderstood] {
             #expect(Presentation(result, unsignedReason: nil) == .expected(.warning))
         }

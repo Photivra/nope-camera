@@ -500,6 +500,9 @@ public struct WatchResultPresentation: Equatable, Sendable {
         case unsignedReason(SignatureStatus.UnsignedReason)
         /// The phone ended the burst because the watch lost its connection (string 168).
         case lostLink
+        /// The phone shows why the photos of a part-saved bracket that aren't saved weren't
+        /// (string 516; docs/design/release-1.1-final.md, section 29). It never says why.
+        case othersShownOnPhone
     }
 
     /// The result's mark.
@@ -543,6 +546,12 @@ public struct WatchResultPresentation: Equatable, Sendable {
             mark = summary.allSigned ? .seal : unsignedMark
             lines = [.summary(summary)] + (summary.allSigned ? [] : reasonLines) + (summary.endedByLostLink ? [.lostLink] : [])
             burst = summary
+        case .savedSome:
+            // The warning mark, never the seal: something went wrong. No signing line, because
+            // the phone's outcome carries no signing fact for a part-saved series (design 29).
+            mark = .warning
+            lines = [.othersShownOnPhone]
+            burst = nil
         case .cancelled:
             mark = .timer
             lines = []

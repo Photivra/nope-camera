@@ -12,8 +12,8 @@ related: take-a-photo, self-timer, devices
 tests: WatchTests, NopeWatchUITests, WatchScreensUITests, WatchStatusUITests
 ---
 
-The watch app is a remote shutter. It takes no photos: the photo is taken by
-the camera on your iPhone and saved there.
+The watch app is a remote shutter: the photo is taken and saved by the camera on
+your iPhone.
 
 ## Before you start {#before}
 
@@ -28,15 +28,16 @@ the camera on your iPhone and saved there.
    The watch when the camera is ready.
 
 2. Tap **{ui:watch:Take Photo}**.
-3. Look at the mark at the bottom of the watch's screen. It shows whether the photo
-   was saved, and how long ago.
+3. The mark at the bottom of the screen shows whether the photo was saved, and how
+   long ago.
 
 ## The last result {#result}
 
 The mark at the bottom shows the last result: a seal for **{ui:watch:Saved and signed}**, and
 a warning triangle for a result that needs a look at the iPhone. Tap it to see
 **{ui:watch:Last Photo}**: how long ago, the result in words, and after
-**{ui:watch:Saved, not signed}**, the reason the iPhone reported. The mark goes after
+**{ui:watch:Saved, not signed}**, the reason the iPhone reported. A bracket saved in part
+says how many. The mark goes after
 {fact:watch.resultShownFor}, and when the watch app starts again.
 
 ## Use a delay {#delay}

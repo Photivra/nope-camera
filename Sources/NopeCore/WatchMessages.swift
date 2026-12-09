@@ -113,6 +113,14 @@ public enum WatchResult: Equatable, Codable, Sendable {
     /// saved one photo is ``saved(isSigned:)``.
     case savedBurst(WatchBurstSummary)
 
+    /// A bracket saved some of its photos and then failed (``ShortcutOutcome/savedSome(saved:total:)``):
+    /// `saved` is how many were saved, `total` how many were planned. Say how many of how many
+    /// were saved (string 515) and that the phone shows why the others weren't (string 516), with
+    /// the warning mark; say nothing about signing, which the phone's outcome doesn't report for a
+    /// part-saved series (docs/design/release-1.1-final.md, section 29). A watch app that doesn't
+    /// know this result can't decode the update and shows ``notUnderstood``, which claims nothing.
+    case savedSome(saved: Int, total: Int)
+
     /// The photo was taken but not saved, or couldn't be taken. Say that it wasn't saved and that
     /// the phone shows why.
     case notSaved

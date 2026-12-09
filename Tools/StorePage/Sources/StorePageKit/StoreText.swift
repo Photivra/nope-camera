@@ -138,10 +138,11 @@ public struct StoreText: Sendable, Equatable {
 public enum LineDifference {
     /// The lines of `old` that `new` lacks (prefixed "- ") and the lines of `new` that `old`
     /// lacks (prefixed "+ "), from a longest common subsequence of the lines. Where a line is
-    /// replaced, its removal is listed before the addition.
+    /// replaced, its removal is listed before the addition. An empty text has no lines, so an
+    /// empty field against a new text lists only the added lines.
     public static func lines(old: String, new: String) -> [String] {
-        let a = old.components(separatedBy: "\n")
-        let b = new.components(separatedBy: "\n")
+        let a = textLines(old)
+        let b = textLines(new)
         var table = Array(repeating: Array(repeating: 0, count: b.count + 1), count: a.count + 1)
         for i in stride(from: a.count - 1, through: 0, by: -1) {
             for j in stride(from: b.count - 1, through: 0, by: -1) {
@@ -164,5 +165,10 @@ public enum LineDifference {
             }
         }
         return result
+    }
+
+    /// The lines of a text: none for an empty text, where splitting would give one empty line.
+    private static func textLines(_ text: String) -> [String] {
+        text.isEmpty ? [] : text.components(separatedBy: "\n")
     }
 }
