@@ -260,8 +260,8 @@ Every other notice keeps its words.
 
 ### 3.5 States and sizes
 
-- Banner: full width of the picture less 16 points each side; height by content; at accessibility text sizes the actions go one per line and the banner may scroll inside half the picture's height, as the Lock Screen notice does today.
-- Card: full row width; never taller than half the page before its sentence scrolls (today's rule, kept).
+- Banner: full width of the picture less 16 points each side; height by content, with no height limit on the camera. At accessibility text sizes the camera always uses the scrolling layout, where the banner sits above the picture, not over it, takes the height it needs with its actions one per line, and scrolls with the page. A height limit with the words scrolling inside it (maxHeight) is only for a place with a fixed limit, the Debug gallery.
+- Card: full row width; never taller than half the page before its sentence scrolls (today's rule, kept). In landscape at the largest text size the card may take up to the whole window height: its stacked actions and one touch target of words are taller than half the page, and it scrolls with the list.
 - Try Again while it runs: the label is "Trying…" and the button is disabled, in place, with no change of width.
 - Light and dark, the themes, Night Mode, Increase Contrast (the outline and the mark's square go to the label color), right-to-left (the mark leads, Dismiss trails).
 
