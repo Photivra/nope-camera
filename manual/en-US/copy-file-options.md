@@ -16,7 +16,7 @@ These options change only the HEIF and JPEG copies. They are in
 [HEIF and JPEG Copies](settings:settings.copies), with the [look](topic:look). While only
 RAW is saved, the page starts with
 {ui:No HEIF or JPEG copy is saved now. Turn one on in Formats.}
-Each option's menu lists the highest quality first.
+The compression, bit depth and size menus list the highest quality first.
 
 ## Compression {#compression}
 

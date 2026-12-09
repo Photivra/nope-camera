@@ -80,7 +80,11 @@ struct CopiesSettingsView: View {
                     get: { settings.fileOptions.heifBitDepth },
                     set: { depth in update { $0.heifBitDepth = depth } }),
                 choices: Self.bitDepthChoices,
-                details: [Text("10-bit keeps smoother gradients. 8-bit files are smaller.", bundle: .module, comment: "Explains the HEIF bit depth picker.")],
+                details: [
+                    LocalizedStringResource(
+                        "10-bit keeps smoother gradients. 8-bit files are smaller.", bundle: SettingsText.bundle,
+                        comment: "Explains the HEIF bit depth picker.")
+                ],
                 menuName: Self.string(of:)
             )
             .settingsContainerRow(.heifBitDepth)
@@ -93,9 +97,9 @@ struct CopiesSettingsView: View {
                     set: { space in update { $0.colorSpace = space } }),
                 choices: Self.colorSpaceChoices,
                 details: [
-                    Text(
+                    LocalizedStringResource(
                         "Display P3 keeps the camera's colors. sRGB suits sites and screens that show only sRGB; colors outside it are clipped.",
-                        bundle: .module, comment: "Explains the color space picker. Display P3 and sRGB are color space names; keep them unchanged.")
+                        bundle: SettingsText.bundle, comment: "Explains the color space picker. Display P3 and sRGB are color space names; keep them unchanged.")
                 ],
                 menuName: Self.name(of:)
             )
@@ -107,8 +111,8 @@ struct CopiesSettingsView: View {
                     set: { size in update { $0.size = size } }),
                 choices: Self.sizeChoices,
                 details: [
-                    Text(
-                        "Smaller copies are quicker to share and take less space. The RAW keeps every pixel.", bundle: .module,
+                    LocalizedStringResource(
+                        "Smaller copies are quicker to share and take less space. The RAW keeps every pixel.", bundle: SettingsText.bundle,
                         comment: "Explains the copy size picker. RAW is a file format name.")
                 ],
                 menuName: Self.string(of:)
@@ -167,8 +171,8 @@ struct CopiesSettingsView: View {
                 }),
             choices: Self.compressionChoices,
             details: [
-                Text(
-                    "Lower quality makes smaller files, with visible compression in fine detail.", bundle: .module,
+                LocalizedStringResource(
+                    "Lower quality makes smaller files, with visible compression in fine detail.", bundle: SettingsText.bundle,
                     comment: "Explains the compression pickers.")
             ],
             menuName: Self.string(of:))

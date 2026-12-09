@@ -124,15 +124,27 @@ extension NopeAppUITests {
 
     /// The defaults are what they were (issue #241): HEIF Compression on System Default, the
     /// last item; JPEG Compression on Maximum Quality; HEIF Bit Depth on 10-bit. A choice made by
-    /// name takes, and VoiceOver reads the row as one element with the hint.
+    /// name takes.
+    ///
+    /// Each menu row's accessibility element is the system button that opens the menu
+    /// (`SettingsMenuButton`): the row holds that one button, and its label is the title, the
+    /// value and the explanation, in that order. A UI test can't read the hint
+    /// ("Opens the choices.", string 421) or activate the element as VoiceOver does; both are in
+    /// the device check.
     @MainActor
     func testFilesMenusKeepTheirDefaultsAndChooseByName() throws {
         let app = launchOnSettingsPage("denied", page: "settings.copies", title: "HEIF and JPEG Copies")
         XCTAssertTrue(row(settingsElement(app, "settings.copies.heifCompression"), shows: "System Default"))
         XCTAssertTrue(row(settingsElement(app, "settings.copies.jpegCompression"), shows: "Maximum Quality"))
         XCTAssertTrue(row(settingsElement(app, "settings.copies.heifBitDepth"), shows: "10-bit"))
-        let menu = settingsElement(app, "settings.copies.heifCompression").buttons.firstMatch
-        XCTAssertTrue(menu.label.hasPrefix("HEIF Compression"), menu.label)
+        let heifRow = settingsElement(app, "settings.copies.heifCompression")
+        let menu = heifRow.buttons.firstMatch
+        XCTAssertTrue(menu.label.hasPrefix("HEIF Compression, System Default, Lower quality makes smaller files"), menu.label)
+        // One button, the menu's. The UI test's tree also lists elements hidden from VoiceOver
+        // (the mark, hidden since 1.0, is listed), so the drawn row's texts are listed too, and
+        // that VoiceOver skips them is in the device check.
+        XCTAssertEqual(heifRow.buttons.count, 1, "one button, the menu's: \(heifRow.debugDescription)")
+        XCTAssertTrue(menu.isEnabled)
         chooseCopiesOption(app, "8-bit", inRow: "settings.copies.heifBitDepth")
         XCTAssertTrue(row(settingsElement(app, "settings.copies.heifBitDepth"), shows: "8-bit"))
         chooseCopiesOption(app, "Medium Quality", inRow: "settings.copies.heifCompression")

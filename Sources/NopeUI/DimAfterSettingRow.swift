@@ -40,14 +40,14 @@ enum DimAfterText {
     }
 
     /// The note under the row, for every choice.
-    static let note = Text(
-        "With Keep Screen On, the screen dims after this long without a touch or photo.", bundle: .module,
+    static let note = LocalizedStringResource(
+        "With Keep Screen On, the screen dims after this long without a touch or photo.", bundle: SettingsText.bundle,
         comment: "Note under the Dim After menu in Settings › Screen. It begins with where the setting is used (Keep Screen On, the switch above it; use its translation). Draft wording for the Honesty review (issue #119).")
 
     /// The note's addition with Never chosen: what Never costs, and when the screen still dims.
-    static let neverNote = Text(
+    static let neverNote = LocalizedStringResource(
         "Never uses more battery and can warm the phone. The screen still dims in Low Power Mode and when the phone is hot.",
-        tableName: "Honesty", bundle: .module,
+        table: "Honesty", bundle: SettingsText.bundle,
         comment: "Added to the note under the Dim After menu when Never is chosen. Never is the menu choice; Low Power Mode is Apple's name: use the name iOS shows in this language. The catalog has device variants (phone, iPad, device). \"Hot\" means the device's own heat warning level (serious), not the weather. Must not claim more than the English. Draft wording for the Honesty review (issue #119).")
 }
 

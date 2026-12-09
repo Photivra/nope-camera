@@ -68,6 +68,12 @@ extension NopeSpace {
 ///   trailing edge of the value's line, or of a line of its own. The text may tighten first; a
 ///   word is broken only when it is wider than the whole row.
 ///
+/// - Disabled (design section 4; issue #142), the title, the value and the mark take the disabled
+///   color of a settings row's name (``NopeColor/rowDisabledLabel(isNightMode:increaseContrast:isDark:drawing:)``,
+///   through ``NopeRowLabel``), 3:1 or more in normal colors and Night Mode; the explanation and
+///   notes keep the secondary color, as in ``ExplainedToggle``. A row that is a button doesn't
+///   take the form's fade on top of that (``SettingsRowButtonStyling``).
+///
 /// VoiceOver reads the row as one element: the title, the value, then the explanation. Voice
 /// Control answers to the title alone when there is an explanation.
 struct SettingsValueRow: View {
@@ -95,6 +101,18 @@ struct SettingsValueRow: View {
     /// The width of the title's longest word at the current text size, in points; 0 until it has
     /// been measured, or when the words are not known.
     @State private var longestWordWidth: CGFloat = 0
+
+    /// Whether the row is enabled.
+    @Environment(\.isEnabled) private var isEnabled
+
+    /// Whether night mode is on.
+    @Environment(\.isNightMode) private var isNightMode
+
+    /// Whether Increase Contrast is on.
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    /// The light or dark appearance.
+    @Environment(\.colorScheme) private var colorScheme
 
     /// Creates the row with a title whose words are known, so a one-word title wider than its
     /// line moves the mark off its line instead of being broken.
@@ -133,6 +151,24 @@ struct SettingsValueRow: View {
         self.readsValueAsValue = readsValueAsValue
     }
 
+    /// The color of the title, the value and the mark while the row is disabled, or `nil` while
+    /// it is enabled (``NopeRowLabel/color(isEnabled:isNightMode:increaseContrast:isDark:)``).
+    private var disabledColor: Color? {
+        NopeRowLabel.color(
+            isEnabled: isEnabled, isNightMode: isNightMode, increaseContrast: contrast == .increased,
+            isDark: colorScheme == .dark)
+    }
+
+    /// The value's style: the secondary color, or the disabled color.
+    private var valueStyle: AnyShapeStyle {
+        disabledColor.map { AnyShapeStyle($0) } ?? AnyShapeStyle(CameraStyle.secondaryText)
+    }
+
+    /// The title, in the disabled color while the row is disabled.
+    private var styledTitle: some View {
+        title.nopeRowLabel()
+    }
+
     /// The title line, then the details.
     var body: some View {
         VStack(alignment: .leading, spacing: NopeSpace.rowLines) {
@@ -164,12 +200,12 @@ struct SettingsValueRow: View {
     private var titleAndValue: some View {
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xs) {
-                title
+                styledTitle
                     .fixedSize()
                 Spacer(minLength: NopeSpace.rowTitleToValue)
                 if let value {
                     value
-                        .foregroundStyle(CameraStyle.secondaryText)
+                        .foregroundStyle(valueStyle)
                         .fixedSize()
                         .accessibilityHidden(readsValueAsValue)
                 }
@@ -177,7 +213,7 @@ struct SettingsValueRow: View {
             }
             VStack(alignment: .leading, spacing: NopeSpace.rowLines) {
                 HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xs) {
-                    title
+                    styledTitle
                         .allowsTightening(true)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(minWidth: longestWordWidth, idealWidth: longestWordWidth, maxWidth: .infinity, alignment: .leading)
@@ -186,7 +222,7 @@ struct SettingsValueRow: View {
                 stackedValue
             }
             VStack(alignment: .leading, spacing: NopeSpace.rowLines) {
-                title
+                styledTitle
                     .allowsTightening(true)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
@@ -204,7 +240,7 @@ struct SettingsValueRow: View {
     @ViewBuilder private var stackedValue: some View {
         if let value {
             value
-                .foregroundStyle(CameraStyle.secondaryText)
+                .foregroundStyle(valueStyle)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
                 .accessibilityHidden(readsValueAsValue)
@@ -230,12 +266,19 @@ struct SettingsValueRow: View {
 
     /// The mark, drawn as the system draws a list's chevron (``SwiftUICore/View/settingsRowMarkStyle()``).
     /// A symbol carries its own baseline, so on the title's first baseline it is centered on the
-    /// title's first line.
+    /// title's first line. Disabled, it takes the disabled color in place of the tertiary one.
     @ViewBuilder private var markImage: some View {
         if let systemImage = mark.systemImage {
-            Image(systemName: systemImage)
-                .settingsRowMarkStyle()
-                .accessibilityHidden(true)
+            if let disabledColor {
+                Image(systemName: systemImage)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(disabledColor)
+                    .accessibilityHidden(true)
+            } else {
+                Image(systemName: systemImage)
+                    .settingsRowMarkStyle()
+                    .accessibilityHidden(true)
+            }
         }
     }
 }
@@ -293,6 +336,7 @@ struct SettingsPageRow: View {
             SettingsValueRow(title: SettingsText.title(of: page.id), value: value, mark: .chevron, details: note.map { [$0] } ?? [])
         }
         .foregroundStyle(.primary)
+        .modifier(SettingsRowButtonStyling())
         // On the button too, the element Voice Control acts on: with a note, its name stays the
         // title alone. A row without a note keeps the system's input labels.
         .accessibilityInputLabels([Text(SettingsText.title(of: page.id))], isEnabled: note != nil)
@@ -300,6 +344,26 @@ struct SettingsPageRow: View {
     }
 }
 
+/// The button style of a Settings row that is a button (``SettingsPageRow``, a page row of
+/// ``SettingsChoiceRow``): the form's own while enabled; while disabled ``NopeRowButtonStyle``,
+/// because a `Form` draws a disabled button's label faded on top of the color it is given (1.79:1
+/// measured on Continue, ``NopeRowActionButton``), and the row draws its own disabled color
+/// (``SettingsValueRow``).
+struct SettingsRowButtonStyling: ViewModifier {
+    /// Whether the row is enabled.
+    @Environment(\.isEnabled) private var isEnabled
+
+    /// The button, with the row's style while disabled.
+    ///
+    /// - Parameter content: The row's button.
+    func body(content: Content) -> some View {
+        if isEnabled {
+            content
+        } else {
+            content.buttonStyle(NopeRowButtonStyle())
+        }
+    }
+}
 
 /// The words the choice rows share.
 enum SettingsChoiceText {
@@ -322,8 +386,9 @@ enum SettingsChoiceText {
 ///   S1 of the plan tried a clear SwiftUI `Menu` first: the row stayed drawn, but a menu over the
 ///   whole row opened centered on it, and one over the trailing half alone left the title
 ///   without a target (iPhone 18 Pro Simulator, iOS 27.2; `SettingsMenuOpenUITests`). So the
-///   design's fallback is used. The choice in use has the system's checkmark. VoiceOver reads the
-///   row as one menu: the title, the value and the notes, with the hint "Opens the choices.".
+///   design's fallback is used. The choice in use has the system's checkmark. The system button
+///   is also the row's one accessibility element, with the title, the value and the notes as its
+///   label and the hint "Opens the choices." (see ``SettingsMenuButton`` for what is verified).
 /// - **Page** (``init(title:selection:choices:details:page:name:)``), for longer lists, choices
 ///   with explanations of their own, and rows whose open menu would be drawn bright in Night
 ///   Mode (the system draws an open menu outside the app's views, where the night filter can't
@@ -345,8 +410,9 @@ struct SettingsChoiceRow<Choice: Hashable>: View {
 
     /// How the row offers its choices.
     private enum Kind {
-        /// A menu on the row, with each choice's name as plain text, as a system menu takes it.
-        case menu(name: (Choice) -> String)
+        /// A menu on the row, with each choice's name as plain text, as a system menu takes it,
+        /// and the explanation and notes as resources, for the button's accessibility label.
+        case menu(name: (Choice) -> String, details: [LocalizedStringResource])
 
         /// A pushed page.
         case page(Page)
@@ -384,18 +450,19 @@ struct SettingsChoiceRow<Choice: Hashable>: View {
     ///   - selection: The choice in use.
     ///   - choices: The choices in the order shown, in groups set apart by a divider; one group
     ///     for none.
-    ///   - details: The explanation and notes under the title.
+    ///   - details: The explanation and notes under the title, as resources: the system button
+    ///     that is the row's accessibility element takes its label as plain text.
     ///   - menuName: A choice's name, localized: the menu's item and the row's value.
     init(
-        title: LocalizedStringResource, selection: Binding<Choice>, choices: [[Choice]], details: [Text] = [],
-        menuName: @escaping (Choice) -> String
+        title: LocalizedStringResource, selection: Binding<Choice>, choices: [[Choice]],
+        details: [LocalizedStringResource] = [], menuName: @escaping (Choice) -> String
     ) {
         self.title = Text(title)
         self.titleResource = title
         self.selection = selection
         self.choices = choices
-        self.details = details
-        self.kind = .menu(name: menuName)
+        self.details = details.map { Text($0) }
+        self.kind = .menu(name: menuName, details: details)
         self.name = { Text(verbatim: menuName($0)) }
     }
 
@@ -447,7 +514,7 @@ struct SettingsChoiceRow<Choice: Hashable>: View {
     /// The row, with its menu or as the button that pushes its page.
     var body: some View {
         switch kind {
-        case .menu(let menuName): menuRow(menuName)
+        case .menu(let menuName, let detailResources): menuRow(menuName, details: detailResources)
         case .page(.pushedByForm(let isPresented)): pageRow(isPresented)
         case .page(.pushedByRow(let notes)):
             pageRow($showsOwnPage)
@@ -458,42 +525,24 @@ struct SettingsChoiceRow<Choice: Hashable>: View {
     }
 
     /// The drawn row under a clear system menu button that covers it (``SettingsMenuButton``).
+    /// The drawn row is hidden from assistive technologies; the button is the row's element.
     ///
-    /// - Parameter menuName: A choice's name in the menu.
-    private func menuRow(_ menuName: @escaping (Choice) -> String) -> some View {
+    /// - Parameters:
+    ///   - menuName: A choice's name in the menu.
+    ///   - details: The explanation and notes, for the button's label.
+    private func menuRow(_ menuName: @escaping (Choice) -> String, details: [LocalizedStringResource]) -> some View {
         drawnRow(mark: .menu)
+            .accessibilityHidden(true)
             .overlay {
-                SettingsMenuButton(selection: selection, choices: choices, name: menuName)
-            }
-            // VoiceOver, Voice Control and Full Keyboard Access see one menu whose label is the
-            // row: the title, the value and the notes, with the hint "Opens the choices.".
-            .accessibilityRepresentation {
-                Menu {
-                    menuChoices
-                } label: {
-                    drawnRow(mark: .menu)
-                }
-                .accessibilityInputLabels([title])
-                .accessibilityHint(Text(SettingsChoiceText.opensChoices))
+                SettingsMenuButton(
+                    selection: selection, choices: choices, name: menuName,
+                    accessibility: titleResource.map { title in
+                        SettingsMenuButton<Choice>.Accessibility(
+                            title: String(localized: title), details: details.map { String(localized: $0) },
+                            hint: String(localized: SettingsChoiceText.opensChoices))
+                    })
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    /// The choices in the menu: a picker, so the choice in use has the system's checkmark, with a
-    /// divider between groups.
-    private var menuChoices: some View {
-        Picker(selection: selection) {
-            ForEach(choices.indices, id: \.self) { group in
-                Section {
-                    ForEach(choices[group], id: \.self) { choice in
-                        name(choice).tag(choice)
-                    }
-                }
-            }
-        } label: {
-            title
-        }
-        .pickerStyle(.inline)
     }
 
     /// The row as a button that pushes its page.
@@ -506,6 +555,7 @@ struct SettingsChoiceRow<Choice: Hashable>: View {
             drawnRow(mark: .chevron)
         }
         .foregroundStyle(.primary)
+        .modifier(SettingsRowButtonStyling())
         .accessibilityInputLabels([title], isEnabled: !details.isEmpty)
     }
 
@@ -656,9 +706,32 @@ extension View {
 /// the fallback of step S1). The button has no title or image, so the system has nothing of the
 /// row to lift into the open menu, and the row stays drawn.
 ///
-/// It is hidden from assistive technologies: ``SettingsChoiceRow`` gives them a SwiftUI menu with
-/// the row as its label in its place.
+/// The button is also the row's one accessibility element, so assistive technologies act on the
+/// same control a touch does: its label is the title, the value and the notes, in the order
+/// drawn; its hint is "Opens the choices." (string 421); Voice Control answers to the title; and
+/// while the row is disabled it has the not-enabled trait. A system button whose menu is its
+/// primary action presents that menu when it is activated, which is how VoiceOver, Voice Control,
+/// Switch Control and Full Keyboard Access act on a button.
+///
+/// Verified by the UI tests (iPhone 18 Pro Simulator, iOS 27.2; `SettingsMenuOpenUITests`): the
+/// row holds this one button, with that label, and a tap on it opens the menu. Not verified
+/// there, and in the device check instead (docs/TESTING.md, handed to integration): that
+/// VoiceOver's double tap and Voice Control's "Tap" with the title open the menu, since a UI
+/// test can't activate an element the way an assistive technology does; and that VoiceOver
+/// skips the drawn row, since the UI tests' tree also lists elements hidden from VoiceOver.
 struct SettingsMenuButton<Choice: Hashable>: UIViewRepresentable {
+    /// What assistive technologies are told about the row.
+    struct Accessibility {
+        /// The row's title, also its Voice Control name.
+        let title: String
+
+        /// The explanation and notes, in order.
+        let details: [String]
+
+        /// The hint: "Opens the choices.".
+        let hint: String
+    }
+
     /// The choice in use.
     let selection: Binding<Choice>
 
@@ -668,6 +741,9 @@ struct SettingsMenuButton<Choice: Hashable>: UIViewRepresentable {
     /// A choice's name in the menu.
     let name: (Choice) -> String
 
+    /// What assistive technologies are told, or `nil` to leave the button hidden from them.
+    let accessibility: Accessibility?
+
     /// Makes the button.
     ///
     /// - Parameter context: The representable's context.
@@ -675,9 +751,8 @@ struct SettingsMenuButton<Choice: Hashable>: UIViewRepresentable {
     func makeUIView(context: Context) -> TrailingMenuButton {
         let button = TrailingMenuButton(type: .custom)
         button.showsMenuAsPrimaryAction = true
-        button.isAccessibilityElement = false
-        button.accessibilityElementsHidden = true
         button.menu = menu()
+        describe(button)
         return button
     }
 
@@ -690,6 +765,24 @@ struct SettingsMenuButton<Choice: Hashable>: UIViewRepresentable {
         button.menu = menu()
         button.isEnabled = context.environment.isEnabled
         button.isRightToLeft = context.environment.layoutDirection == .rightToLeft
+        describe(button)
+    }
+
+    /// Makes the button the row's accessibility element, with the row's words, or hides it.
+    ///
+    /// - Parameter button: The button.
+    private func describe(_ button: TrailingMenuButton) {
+        guard let accessibility else {
+            button.isAccessibilityElement = false
+            button.accessibilityElementsHidden = true
+            return
+        }
+        button.isAccessibilityElement = true
+        button.accessibilityElementsHidden = false
+        button.accessibilityLabel = ([accessibility.title, name(selection.wrappedValue)] + accessibility.details)
+            .joined(separator: ", ")
+        button.accessibilityHint = accessibility.hint
+        button.accessibilityUserInputLabels = [accessibility.title]
     }
 
     /// The menu: one inline group per group of choices, which the system sets apart with a

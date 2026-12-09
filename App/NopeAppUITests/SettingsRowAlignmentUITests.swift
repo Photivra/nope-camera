@@ -4,8 +4,9 @@ import XCTest
 /// The one alignment rule of Settings rows (issue #173; docs/design/release-1.1.md, section 28),
 /// measured in the pixels of each row's screenshot: the chevron or the menu's mark is centered on
 /// the title's first line, not on the row, and every mark ends at the same trailing edge. Checked
-/// at the default and the largest text size, in light and dark; the shard runs it on the
-/// narrowest iPhone and on iPad.
+/// at the default and the largest text size, in light and dark, on iPhone and iPad. The shards
+/// use the iPhone 18 Pro; a run on a 375-point iPhone is handed to integration. Also the
+/// disabled look of a row (design section 4), measured on Interval's Start Delay.
 extension NopeAppUITests {
     /// The rows with a value or a choice that the "denied" scenario shows: page rows with a
     /// chevron, and Dim After, a menu.
@@ -407,5 +408,127 @@ extension NopeAppUITests {
         // The default is unchanged: the smallest size, the last item, has the checkmark.
         let smallest = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(sizes.last ?? 0) MP")).firstMatch
         XCTAssertTrue(smallest.isSelected, smallest.debugDescription)
+    }
+
+    // MARK: - Disabled (design section 4; issue #142)
+
+    /// The pixels of a part of a screenshot, 8-bit sRGB RGBA, attached to the result.
+    ///
+    /// - Parameters:
+    ///   - image: The screenshot.
+    ///   - rect: The part, in pixels.
+    ///   - name: The attachment's name.
+    /// - Returns: The pixels, or `nil` when the part can't be cut.
+    @MainActor
+    private func disabledRowPixels(_ image: CGImage, _ rect: CGRect, name: String) -> [UInt8]? {
+        guard let cut = image.cropping(to: rect.integral), let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        let attachment = XCTAttachment(image: UIImage(cgImage: cut))
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        var bytes = [UInt8](repeating: 0, count: cut.width * cut.height * 4)
+        let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: cut.width, height: cut.height, bitsPerComponent: 8, bytesPerRow: cut.width * 4,
+                space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { return false }
+            context.draw(cut, in: CGRect(x: 0, y: 0, width: cut.width, height: cut.height))
+            return true
+        }
+        return drawn ? bytes : nil
+    }
+
+    /// The pixel rows of a row's first line of text, the title's line with the value and the
+    /// mark: the first band of rows with ink (``RowInk``) from the top of the row, so the
+    /// explanation under it, in the secondary color, is left out.
+    ///
+    /// - Parameters:
+    ///   - ink: The screenshot's ink.
+    ///   - rect: The row, in pixels.
+    /// - Returns: The band's pixel rows, or `nil` when the row has no ink.
+    private func firstInkLine(_ ink: RowInk, in rect: CGRect) -> Range<Int>? {
+        let columns = max(Int(rect.minX), RowInk.step)..<min(Int(rect.maxX), ink.width)
+        let rows = max(Int(rect.minY), RowInk.step)..<min(Int(rect.maxY), ink.height)
+        var start: Int?
+        var end = 0
+        for y in rows {
+            let hasInk = stride(from: columns.lowerBound, to: columns.upperBound, by: 1).contains {
+                ink.isInk(x: $0, y: y, acrossOnly: true)
+            }
+            if hasInk {
+                if start == nil { start = y }
+                end = y + 1
+            } else if let start, y - end > 2, end > start {
+                return start..<end
+            }
+        }
+        return start.map { $0..<end }
+    }
+
+    /// Interval's Start Delay while a series runs (design section 4, "disabled"; issue #142):
+    /// the row is not enabled, and its title, and its value with the chevron, each measure 3:1 or
+    /// more on the row with ``MeasuredContrast``, in normal colors and in Night Mode, where the row
+    /// shows only red and black. The title is also dimmer than an enabled title, so the disabled
+    /// color is drawn and not the form's own. The series is started from the shutter in the
+    /// Interval drive mode, and Interval Shooting opened again from the selected Interval word.
+    @MainActor
+    func testStartDelayRowMeetsTheDisabledFloorWhileASeriesRuns() throws {
+        for (arguments, isNight) in [([String](), false), (Self.nightModeOn, true)] {
+            let app = launch("noRAW", extraArguments: arguments)
+            let brighten = app.buttons["Brighten Screen"]
+            chooseDrive(app, "Interval Shooting")
+            XCTAssertTrue(app.buttons["Start"].appears(timeout: 10))
+            closeIntervalOptions(app)
+            app.buttons["Take Photo"].tap()
+            if brighten.appears(timeout: 3) { brighten.tap() }
+            XCTAssertTrue(app.buttons["Stop"].appears(timeout: 20), "the series runs")
+            if brighten.exists { brighten.tap() }
+            driveStripWord(app, "Interval").tap()
+            let row = app.descendants(matching: .any)["IntervalStartDelay"].firstMatch
+            for _ in 0..<12 where !row.exists || !row.isHittable {
+                if brighten.exists { brighten.tap() }
+                app.collectionViews.firstMatch.swipeUp()
+            }
+            XCTAssertTrue(row.appears(timeout: 10), "Start Delay in Interval Shooting while the series runs")
+            XCTAssertFalse(row.isEnabled, "Start Delay is disabled while the series runs")
+            settle()
+            if brighten.exists { brighten.tap(); settle() }
+            let shot = app.screenshot()
+            let attachment = XCTAttachment(screenshot: shot)
+            attachment.name = "Start Delay disabled\(isNight ? ", night" : "")"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            let image = try XCTUnwrap(shot.image.cgImage)
+            let ink = try XCTUnwrap(RowInk(image))
+            let scale = CGFloat(image.width) / max(app.frame.width, 1)
+            let frame = row.frame
+            let rowRect = CGRect(x: frame.minX * scale, y: frame.minY * scale, width: frame.width * scale, height: frame.height * scale)
+            let line = try XCTUnwrap(firstInkLine(ink, in: rowRect), "the row's first line has ink")
+            // A little above and below the line, for the whole of its letters.
+            let top = CGFloat(max(line.lowerBound - 2, 0)), height = CGFloat(line.count + 4)
+            let mirrored = isRightToLeft(app)
+            let half = rowRect.width / 2
+            let titleRect = CGRect(x: mirrored ? rowRect.midX : rowRect.minX, y: top, width: half, height: height)
+            let valueRect = CGRect(x: mirrored ? rowRect.minX : rowRect.midX, y: top, width: half, height: height)
+            for (part, rect) in [("title", titleRect), ("value and chevron", valueRect)] {
+                let bytes = try XCTUnwrap(disabledRowPixels(image, rect, name: "Start Delay \(part)"))
+                let measured = try XCTUnwrap(MeasuredContrast.ratio(ofRGBA: bytes), "the \(part) has a foreground")
+                NSLog("Disabled Start Delay %@%@: measured %.2f:1", part, isNight ? ", night" : "", measured)
+                XCTAssertGreaterThanOrEqual(measured, 3.0, "Start Delay's \(part), disabled\(isNight ? ", night" : "")")
+                if part == "title" {
+                    // An enabled title is about 18:1 (black or white), or 5.25:1 in the night red.
+                    XCTAssertLessThan(measured, isNight ? 5.0 : 7.0, "the disabled title is dimmer than an enabled one")
+                }
+                if isNight {
+                    var others = 0
+                    for offset in stride(from: 0, to: bytes.count, by: 4) {
+                        let red = Int(bytes[offset]), green = Int(bytes[offset + 1]), blue = Int(bytes[offset + 2])
+                        if max(green, blue) > max(24, red / 4) { others += 1 }
+                    }
+                    XCTAssertEqual(others, 0, "Start Delay's \(part): only red and black in Night Mode")
+                }
+            }
+            app.terminate()
+        }
     }
 }
