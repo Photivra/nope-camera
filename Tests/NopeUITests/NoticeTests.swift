@@ -74,6 +74,42 @@ struct NoticeTests {
         }
     }
 
+    @Test func increaseContrastsLookIsTheSettingOrTheGallerysSample() {
+        #expect(!NoticeContrast.isIncreased(.standard, drawsIncreased: false))
+        #expect(NoticeContrast.isIncreased(.increased, drawsIncreased: false))
+        #expect(NoticeContrast.isIncreased(.standard, drawsIncreased: true), "the gallery's sample")
+        #expect(NoticeContrast.isIncreased(.increased, drawsIncreased: true))
+        #expect(!EnvironmentValues().drawsIncreasedContrast, "the app never draws the sample")
+    }
+
+    // MARK: - Arrival
+
+    @Test func aNoticeArrivesTheFirstTimeItAppears() {
+        #expect(NoticeArrival.arrives(identity: "Photo Not Saved", lastArrived: nil, announces: true))
+    }
+
+    /// A row of a lazy list appears again each time it scrolls back into view; that isn't a new
+    /// notice (design 3.2: announced once).
+    @Test func aNoticeAppearingAgainWithTheSameTextDoesntArriveAgain() {
+        #expect(!NoticeArrival.arrives(identity: "Photo Not Saved", lastArrived: "Photo Not Saved", announces: true))
+    }
+
+    @Test func aNoticeWhoseTextChangesArrivesAgain() {
+        #expect(NoticeArrival.arrives(identity: "No Photo Taken", lastArrived: "Photo Not Saved", announces: true))
+    }
+
+    @Test func aNoticeWhoseOwnerAnnouncesItNeverArrives() {
+        #expect(!NoticeArrival.arrives(identity: "Photo Not Saved", lastArrived: nil, announces: false))
+        #expect(!NoticeArrival.arrives(identity: "No Photo Taken", lastArrived: "Photo Not Saved", announces: false))
+    }
+
+    @Test func aBannerAnnouncesByDefaultAndACardLeavesItToItsOwner() {
+        #expect(NoticeBanner(severity: .failure, title: "Photo Not Saved").announces)
+        #expect(!NoticeBanner(severity: .failure, title: "Photo Not Saved", announces: false).announces)
+        #expect(!NoticeCard(severity: .warning, title: "Lock Screen Camera Not Updated").announces)
+        #expect(NoticeCard(severity: .warning, title: "Lock Screen Camera Not Updated", announces: true).announces)
+    }
+
     // MARK: - The action row
 
     @Test func actionsSitSideBySideWhenTheyFit() {

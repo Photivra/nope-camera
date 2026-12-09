@@ -64,6 +64,19 @@ Three shapes, so a severity never rests on color. The mark (`NoticeMark`) is dra
 
 The severity's word, the title, the sentence, the primary action, Learn More, Dismiss.
 
+### Arrival: who announces a notice
+
+A new notice is announced once (design 3.2): a failure takes VoiceOver focus; a warning or information notice is announced at low priority with its spoken label (the severity's word and the title; the sentence is the element's value, read when focus lands on it). `NoticeArrival` does this, once per identity (the title and the sentence): appearing again with the same words, as a row of a lazy list does each time it scrolls back into view, is not a new arrival (`NoticeArrival.arrives`, tested in `NoticeTests`). That memory lasts as long as the notice's view.
+
+| Form | Announced by | Default |
+| --- | --- | --- |
+| Status chip | Nobody: it is a lasting condition, read when found | — |
+| Camera banner | The banner, when it appears and when its words change | `announces: true` (as `FailureBanner` today); `false` when its owner announces it |
+| Hint | The hint, as `HintLabel` today | `announces: true`; `false` when its owner announces it |
+| Blocking state | Its own view, unchanged | — |
+| Notice card | Its owner, which knows when the problem is new: the card is shown again each time Settings opens, and a view can't tell that from a new problem. The Lock Screen card's owner is `LockScreenCopyNotice` (`LockScreenCopyAnnouncements`, group NS) | `announces: false`; `true` only for a card whose owner doesn't announce it |
+| Note line | Nobody: it changes with its control, which is read with it | — |
+
 ## The forms (`NoticeForms.swift`)
 
 | Form | For need | Built as | Look |
@@ -81,8 +94,10 @@ The notice parts use existing tokens: the spacing scale (above), `NopeFont.statu
 
 ## States and accessibility
 
-- Light and dark, the provided themes, Night Mode, Increase Contrast, right-to-left, and every text size up to the largest accessibility size: the gallery shows each form in them, and `NoticeGalleryUITests` audits contrast, clipped text, hit regions and Dynamic Type.
-- Contrast: 3:1 for marks and outlines, 4.5:1 for text. The failure red on the solid backing is 7.8:1 by calculation (`NoticeTests`); the marks and the banner's outline are measured from the screen in `AppearanceMeasuredUITests` with Standard, a provided theme and Night Mode.
+- Light and dark, the provided themes, Night Mode, Increase Contrast, right-to-left, and every text size up to the largest accessibility size: the gallery shows the forms in them (with Increase Contrast, the marks, a chip and a banner: see below), and `NoticeGalleryUITests` audits contrast, clipped text, hit regions and Dynamic Type. The tests launch the gallery in light and dark (Settings page), Hot Pink, Night Mode, right-to-left and the largest text size.
+- Increase Contrast has no launch argument, so the camera page has an "Increase Contrast" section drawn in that look (the marks, a chip and a banner; `EnvironmentValues.drawsIncreasedContrast`, which the app never sets), as the button gallery draws "Show Controls, Increase Contrast". It is audited on every camera-page launch. The sample draws the outlines and the mark's square; the backing under it stays the one the system setting gives, so the solid backing Increase Contrast also brings to the chip is not shown there (the banner's backing is solid anyway).
+- The height limit (`maxHeight`, design 3.5): the camera page has a banner, and the Settings page a card, limited to 120 points. The tests check that the banner never grows past its limit and fills it at the largest text size, and that the card's action stays under its words within the limit.
+- Contrast: 3:1 for marks and outlines, 4.5:1 for text. The failure red on the solid backing is 7.8:1 by calculation (`NoticeTests`); the failure mark and the banner's outline, in the plain banner and in the Increase Contrast sample, are measured from the screen in `AppearanceMeasuredUITests` (`testNoticeFailureMarkAndBannerOutlineAreMeasured`) with Standard, each provided theme and Night Mode.
 - Nothing disappears on a timer except a hint whose moment has passed, and a hint is announced before it goes.
 - Voice Control names match the visible words: "Try Again", "Learn More", "Dismiss", and a chip's title.
 

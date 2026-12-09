@@ -444,14 +444,22 @@ struct NoticeDismissButton: View {
 
 /// How a notice is made known to VoiceOver when it appears (release-1.1-final.md, 3.2): a failure
 /// takes focus; another notice that asks for it is announced once at low priority.
+///
+/// A notice arrives once per identity (``arrives(identity:lastArrived:announces:)``): appearing
+/// again with the same text, as a row of a lazy list does each time it scrolls back into view,
+/// is not a new arrival. The memory lives as long as the view does, so a form that lasts past its
+/// view, such as the Settings card shown again each time Settings opens, leaves the announcement
+/// to its owner, which knows when the problem is new (`announces: false`).
 struct NoticeArrival: ViewModifier {
     /// The severity.
     let severity: NoticeSeverity
 
-    /// What is announced: the spoken label and the sentence.
+    /// What is announced: the spoken label, the severity's word and the title (the sentence is
+    /// the element's value, read when a failure takes focus).
     let announcement: String
 
-    /// Whether the notice is announced at all (a chip and a note line are not).
+    /// Whether the notice is announced at all (a chip and a note line are not; a card and a hint
+    /// whose owner announces them pass `false`).
     let announces: Bool
 
     /// What makes a new arrival of the same notice: its text.
@@ -459,6 +467,9 @@ struct NoticeArrival: ViewModifier {
 
     /// Whether VoiceOver focus is on the notice's text.
     @AccessibilityFocusState private var isFocused: Bool
+
+    /// The identity this view last arrived for, so a repeated appearance isn't announced again.
+    @State private var lastArrived: String?
 
     /// Creates the modifier.
     ///
@@ -474,7 +485,19 @@ struct NoticeArrival: ViewModifier {
         self.identity = identity
     }
 
-    /// The content, focused or announced when it appears and when its text changes.
+    /// Whether a notice appearing with `identity` is a new arrival to announce: only when it
+    /// announces at all and its identity differs from the one it last arrived for.
+    ///
+    /// - Parameters:
+    ///   - identity: The notice's identity now.
+    ///   - lastArrived: The identity it last arrived for, or `nil` if it hasn't.
+    ///   - announces: Whether the notice is announced.
+    /// - Returns: `true` to take focus or post the announcement.
+    static func arrives(identity: String, lastArrived: String?, announces: Bool) -> Bool {
+        announces && identity != lastArrived
+    }
+
+    /// The content, focused or announced when it first appears and when its text changes.
     ///
     /// - Parameter content: The notice's text element.
     func body(content: Content) -> some View {
@@ -484,9 +507,10 @@ struct NoticeArrival: ViewModifier {
             .onChange(of: identity) { arrive() }
     }
 
-    /// Takes focus for a failure, or posts the low-priority announcement.
+    /// Takes focus for a failure, or posts the low-priority announcement, once per identity.
     private func arrive() {
-        guard announces else { return }
+        guard Self.arrives(identity: identity, lastArrived: lastArrived, announces: announces) else { return }
+        lastArrived = identity
         if severity.takesFocus {
             isFocused = true
         } else {
@@ -494,5 +518,28 @@ struct NoticeArrival: ViewModifier {
             words.accessibilitySpeechAnnouncementPriority = .low
             AccessibilityNotification.Announcement(words).post()
         }
+    }
+}
+
+extension EnvironmentValues {
+    /// Whether the notice parts draw Increase Contrast's look (the outlines in the text color, the
+    /// mark's square outlined) whatever the system setting is. The Debug gallery's Increase
+    /// Contrast samples set it, because the UI tests can't turn the system setting on: it has no
+    /// launch argument (as the button gallery's "Show Controls, Increase Contrast"). The app never
+    /// sets it. Read through ``NoticeContrast``.
+    @Entry var drawsIncreasedContrast = false
+}
+
+/// Whether Increase Contrast's look is drawn: the system setting, or the gallery's samples
+/// (``EnvironmentValues/drawsIncreasedContrast``).
+enum NoticeContrast {
+    /// Whether to draw Increase Contrast's look.
+    ///
+    /// - Parameters:
+    ///   - contrast: The system's contrast setting.
+    ///   - drawsIncreased: Whether the view is a sample of Increase Contrast's look.
+    /// - Returns: `true` to draw it.
+    static func isIncreased(_ contrast: ColorSchemeContrast, drawsIncreased: Bool) -> Bool {
+        drawsIncreased || contrast == .increased
     }
 }

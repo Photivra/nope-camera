@@ -71,6 +71,9 @@ struct WarningMark: ViewModifier {
     /// Whether Increase Contrast is on, for the square's outline.
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Whether the gallery draws Increase Contrast's look here.
+    @Environment(\.drawsIncreasedContrast) private var drawsIncreasedContrast
+
     /// The corner of the square behind the symbol: 4 pt (13.11).
     static let squareCorner: CGFloat = 4
 
@@ -104,7 +107,7 @@ struct WarningMark: ViewModifier {
                 .padding(NopeSpace.xxs)
                 .background(severity.markFill ?? NopeColor.warningFill, in: square)
                 .overlay {
-                    if contrast == .increased {
+                    if NoticeContrast.isIncreased(contrast, drawsIncreased: drawsIncreasedContrast) {
                         square.strokeBorder(NopeColor.label, lineWidth: NopeSize.outline)
                     }
                 }

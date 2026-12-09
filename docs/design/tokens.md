@@ -215,7 +215,7 @@ Issue 221 ([release-1.1-final.md](release-1.1-final.md), section 3; [NOTICES.md]
 | `warning` | `exclamationmark.triangle.fill` | `warning` | `warningFill` | "Warning" |
 | `failure` | `exclamationmark.octagon.fill` | `destructive` | `stopFill` | "Not done" |
 
-A banner's outline is `warningOutline` (1.5 pt) in the severity's color with Standard, or `label` with Increase Contrast and in another theme (where the filled mark carries the severity); night red in night mode. A failure takes VoiceOver focus and pairs with `NopeHaptic.notSaved`, played where the failure is reported; the others are announced once at low priority, or not at all for a chip or a note line.
+A banner's outline is `warningOutline` (1.5 pt) in the severity's color with Standard, or `label` with Increase Contrast and in another theme (where the filled mark carries the severity); night red in night mode. A failure takes VoiceOver focus and pairs with `NopeHaptic.notSaved`, played where the failure is reported; the others are announced once at low priority, or not at all for a chip or a note line. A Settings card is announced by its owner, not by the card (`NoticeCard(announces:)` is `false` by default). See NOTICES.md, "Arrival".
 
 ## Button types
 

@@ -4,8 +4,12 @@ import XCTest
 /// docs/design/NOTICES.md). The forms are audited in the app's Debug gallery
 /// (`-NopeNoticeGallery`), which draws one of each in its states, before the camera's and
 /// Settings' notices move to them (groups NA and NS). Each launch audits contrast, clipped text,
-/// hit regions and Dynamic Type at the top and at the end of the page.
+/// hit regions and Dynamic Type at the top and at the end of the page, and on the camera page at
+/// the Increase Contrast samples too.
 extension NopeAppUITests {
+    /// The height limit of the gallery's scrolling banner and card (`NopeNoticeGallery.scrollingHeight`).
+    static let noticeScrollingHeight: CGFloat = 120
+
     /// Launches the notice gallery.
     ///
     /// - Parameters:
@@ -49,6 +53,7 @@ extension NopeAppUITests {
     @MainActor
     private func checkCameraPage(_ app: XCUIApplication, checksDynamicType: Bool = true) throws {
         let failure = noticeGalleryFailureText(app)
+        let isLargest = app.launchArguments.contains("UICTContentSizeCategoryAccessibilityXXXL")
         // The marks section is first; the chip is an element named with its severity's word.
         XCTAssertTrue(app.buttons["Warning. Storage Low"].appears(timeout: 15))
         XCTAssertEqual(app.buttons["Warning. Storage Low"].value as? String, "About 40 more photos fit on this iPhone.")
@@ -84,15 +89,34 @@ extension NopeAppUITests {
         let learnMore = app.descendants(matching: .any)["help.learnMore.screen.warning"].firstMatch
         scrollNoticeGallery(app, to: learnMore)
         XCTAssertTrue(openSettings.exists)
-        let isLargest = app.launchArguments.contains("UICTContentSizeCategoryAccessibilityXXXL")
         if isLargest {
             XCTAssertGreaterThanOrEqual(learnMore.frame.minY, openSettings.frame.maxY, "the actions stack")
         } else {
             XCTAssertEqual(learnMore.frame.midY, openSettings.frame.midY, accuracy: 4, "the actions share a row")
         }
         XCTAssertTrue(noticeText(app, "Warning. Photos Couldn't Be Opened").exists)
-        // The hint with an action, and the blocking state at the end.
+        // The hint with an action.
         scrollNoticeGallery(app, to: app.buttons["Switch to 0.5×"])
+        // The banner with a height limit (design 3.5): never taller than its limit, its words
+        // scrolling inside it at the largest text size, its action and Dismiss reachable.
+        let scrolling = app.descendants(matching: .any)["noticeGallery.scrollingBanner"].firstMatch
+        let scrollingTryAgain = app.buttons["noticeGallery.scrollingBanner.tryAgain"]
+        scrollNoticeGallery(app, to: scrolling)
+        XCTAssertLessThanOrEqual(scrolling.frame.height, Self.noticeScrollingHeight + 0.5, "the banner grew past its limit")
+        if isLargest {
+            XCTAssertEqual(scrolling.frame.height, Self.noticeScrollingHeight, accuracy: 1, "its words need more and scroll")
+        } else {
+            XCTAssertTrue(scrollingTryAgain.isHittable, "the action is in view when the words fit")
+        }
+        // Increase Contrast's look (design 3.5): the marks, a chip and a banner, outlined in the
+        // text color; audited here.
+        let increased = app.descendants(matching: .any)["noticeGallery.increasedContrastBanner"].firstMatch
+        scrollNoticeGallery(app, to: increased)
+        XCTAssertTrue(app.buttons["Warning. Battery Low"].exists, "the Increase Contrast chip")
+        XCTAssertTrue(noticeText(app, "Warning. warning mark, Increase Contrast").exists)
+        XCTAssertTrue(noticeText(app, "Not done. failure mark, Increase Contrast").exists)
+        try audit(app, afterScrolling: true, checksDynamicType: checksDynamicType)
+        // The blocking state at the end.
         scrollNoticeGallery(app, to: app.staticTexts["Camera Access Is Off"])
         try audit(app, afterScrolling: true, checksDynamicType: checksDynamicType)
     }
@@ -112,6 +136,16 @@ extension NopeAppUITests {
         // laid out only once scrolled to at the largest text size.
         scrollNoticeGallery(app, to: app.staticTexts["Manual Controls are on, so this choice is not used now."])
         scrollNoticeGallery(app, to: app.staticTexts["Warning. About 310 photos fit. The series stops when storage is full."])
+        // The card with a height limit (design 3.5): its words scroll inside the limit and its
+        // action stays in view under them.
+        let scrollingCard = noticeText(app, "Not done. Lock Screen Camera Not Updated")
+        let scrollingTryAgain = app.buttons["noticeGallery.scrollingCard.tryAgain"]
+        scrollNoticeGallery(app, to: scrollingTryAgain)
+        XCTAssertTrue(scrollingCard.exists)
+        XCTAssertGreaterThanOrEqual(scrollingTryAgain.frame.minY, scrollingCard.frame.minY, "the action is under the words")
+        XCTAssertLessThanOrEqual(
+            scrollingTryAgain.frame.minY - scrollingCard.frame.minY, Self.noticeScrollingHeight + 16,
+            "the words took more than their limit")
         let failure = app.staticTexts["Not done. The copy couldn't be made. Try again."]
         scrollNoticeGallery(app, to: failure)
         try audit(app, afterScrolling: true, checksDynamicType: checksDynamicType)

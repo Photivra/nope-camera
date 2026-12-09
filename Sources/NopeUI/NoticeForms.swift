@@ -38,6 +38,9 @@ struct NoticeChip: View {
     /// Whether Increase Contrast is on, for the outline.
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Whether the gallery draws Increase Contrast's look here.
+    @Environment(\.drawsIncreasedContrast) private var drawsIncreasedContrast
+
     /// Presents a Help topic from the ready camera, or `nil` outside it.
     @Environment(\.cameraHelpTopicHost) private var cameraHelpTopicHost
 
@@ -61,7 +64,8 @@ struct NoticeChip: View {
 
     /// The chip's look with Standard and in night mode.
     private var standard: NopeControlAppearance {
-        let outline = isNightMode ? NopeColor.nightInk : contrast == .increased ? NopeColor.label : severity.color
+        let increased = NoticeContrast.isIncreased(contrast, drawsIncreased: drawsIncreasedContrast)
+        let outline = isNightMode ? NopeColor.nightInk : increased ? NopeColor.label : severity.color
         return NopeControlAppearance(
             fill: .material(.backing), label: NopeColor.label, secondaryLabel: NopeColor.label, outline: outline,
             outlineWidth: NopeSize.warningOutline)
@@ -144,8 +148,10 @@ struct NoticeChip: View {
 /// trailing corner; the actions in one row under the text, at its leading edge. On the solid
 /// backing (``NopeMaterial/solid``) with the large radius and an outline in the severity's color
 /// (``NopeSize/warningOutline``; the text color with Increase Contrast). 16 points of padding. A
-/// failure takes VoiceOver focus; a warning is announced once. At accessibility text sizes the
-/// actions stack, and with a `maxHeight` the banner scrolls inside it rather than grow past it.
+/// failure takes VoiceOver focus; a warning is announced once, at low priority (`announces`,
+/// `true` by default, as `FailureBanner` today; `false` when its owner announces it). At
+/// accessibility text sizes the actions stack, and with a `maxHeight` the banner scrolls inside
+/// it rather than grow past it.
 struct NoticeBanner: View {
     /// The severity: ``NoticeSeverity/failure`` for a photo not saved or not taken.
     let severity: NoticeSeverity
@@ -168,11 +174,17 @@ struct NoticeBanner: View {
     /// The most height the banner may take, in points, or `nil` for no limit.
     let maxHeight: CGFloat?
 
+    /// Whether the banner is announced when it arrives; `false` when its owner announces it.
+    let announces: Bool
+
     /// Whether night mode is on, for the outline.
     @Environment(\.isNightMode) private var isNightMode
 
     /// Whether Increase Contrast is on, for the outline.
     @Environment(\.colorSchemeContrast) private var contrast
+
+    /// Whether the gallery draws Increase Contrast's look here.
+    @Environment(\.drawsIncreasedContrast) private var drawsIncreasedContrast
 
     /// The content's height, measured, for the height limit.
     @State private var contentHeight: CGFloat = 0
@@ -186,10 +198,13 @@ struct NoticeBanner: View {
     ///   - primary: The primary action, or `nil`.
     ///   - learnMore: The help map's identifier of Learn More's topic, or `nil`.
     ///   - maxHeight: The most height the banner may take, in points, or `nil`.
+    ///   - announces: Whether it is announced (a failure takes focus) when it arrives. Defaults
+    ///     to `true`.
     ///   - dismiss: Hides the banner, or `nil`.
     init(
         severity: NoticeSeverity, title: String, sentence: String? = nil, primary: NoticeAction? = nil,
-        learnMore: String? = nil, maxHeight: CGFloat? = nil, dismiss: (@MainActor () -> Void)? = nil
+        learnMore: String? = nil, maxHeight: CGFloat? = nil, announces: Bool = true,
+        dismiss: (@MainActor () -> Void)? = nil
     ) {
         self.severity = severity
         self.title = title
@@ -197,6 +212,7 @@ struct NoticeBanner: View {
         self.primary = primary
         self.learnMore = learnMore
         self.maxHeight = maxHeight
+        self.announces = announces
         self.dismiss = dismiss
     }
 
@@ -239,7 +255,8 @@ struct NoticeBanner: View {
         .overlay(
             shape.strokeBorder(
                 Self.outline(
-                    for: severity, isNightMode: isNightMode, increaseContrast: contrast == .increased,
+                    for: severity, isNightMode: isNightMode,
+                    increaseContrast: NoticeContrast.isIncreased(contrast, drawsIncreased: drawsIncreasedContrast),
                     isStandardTheme: NopeColor.isStandardTheme),
                 lineWidth: NopeSize.warningOutline)
         )
@@ -255,7 +272,7 @@ struct NoticeBanner: View {
                     NoticeText(severity: severity, title: title, sentence: sentence)
                         .modifier(
                             NoticeArrival(
-                                severity: severity, announcement: severity.spokenLabel(title), announces: true,
+                                severity: severity, announcement: severity.spokenLabel(title), announces: announces,
                                 identity: title + (sentence ?? "")))
                     let actions = NoticeActions(primary: primary, learnMore: learnMore)
                     if !actions.isEmpty {
@@ -361,6 +378,11 @@ struct NoticeHint: View {
 /// (decision 101 (a)). The mark beside the title and the footnote sentence, then the primary
 /// action and Learn More in one row. With a `maxHeight` (half the page) the words scroll inside it
 /// and the actions stay in view.
+///
+/// Not announced by default: the card lasts, and is shown again each time Settings opens, so its
+/// owner, which knows when the problem is new, announces it (NS's `LockScreenCopyAnnouncements`).
+/// Pass `announces: true` for a card whose owner doesn't; it then arrives once per text for as
+/// long as the card's view lasts (``NoticeArrival``).
 struct NoticeCard: View {
     /// The severity.
     let severity: NoticeSeverity
@@ -380,6 +402,9 @@ struct NoticeCard: View {
     /// The most height the words may take, in points, or `nil` for no limit.
     let maxHeight: CGFloat?
 
+    /// Whether the card announces itself when it arrives; `false`, the default, when its owner does.
+    let announces: Bool
+
     /// The words' height, measured, for the height limit.
     @State private var wordsHeight: CGFloat = 0
 
@@ -392,9 +417,11 @@ struct NoticeCard: View {
     ///   - primary: The action that fixes it, or `nil`.
     ///   - learnMore: The help map's identifier of Learn More's topic, or `nil`.
     ///   - maxHeight: The most height the words may take, in points, or `nil`.
+    ///   - announces: Whether it is announced (a failure takes focus) when it arrives. Defaults to
+    ///     `false`: the owner announces it.
     init(
         severity: NoticeSeverity, title: String, sentence: String? = nil, primary: NoticeAction? = nil,
-        learnMore: String? = nil, maxHeight: CGFloat? = nil
+        learnMore: String? = nil, maxHeight: CGFloat? = nil, announces: Bool = false
     ) {
         self.severity = severity
         self.title = title
@@ -402,6 +429,7 @@ struct NoticeCard: View {
         self.primary = primary
         self.learnMore = learnMore
         self.maxHeight = maxHeight
+        self.announces = announces
     }
 
     /// The card.
@@ -429,7 +457,7 @@ struct NoticeCard: View {
         )
         .modifier(
             NoticeArrival(
-                severity: severity, announcement: severity.spokenLabel(title), announces: true,
+                severity: severity, announcement: severity.spokenLabel(title), announces: announces,
                 identity: title + (sentence ?? "")))
         if let maxHeight {
             ScrollView {
@@ -524,10 +552,11 @@ struct NoticeLine: View {
 public struct NopeNoticeGallery: View {
     /// The gallery's pages.
     public enum Page: String, Sendable {
-        /// The forms drawn on the camera's black: marks, chips, banners, hints, a note line on
-        /// the backing and the blocking state.
+        /// The forms drawn on the camera's black: marks, chips, banners (one with a height limit),
+        /// hints, a note line on the backing, Increase Contrast's look and the blocking state.
         case camera
-        /// The forms drawn on a Settings page: the card as the first group, and note lines.
+        /// The forms drawn on a Settings page: the card as the first group, a card with a height
+        /// limit, and note lines.
         case settings
     }
 
@@ -536,6 +565,13 @@ public struct NopeNoticeGallery: View {
 
     /// Whether the gallery is in night mode.
     let isNightMode: Bool
+
+    /// The height limit of the scrolling banner and card samples, in points: small enough that
+    /// their words scroll at the largest text size.
+    static let scrollingHeight: CGFloat = 120
+
+    /// The sentence of the Increase Contrast samples.
+    static let increasedContrastSentence = "Shown as Increase Contrast draws it."
 
     /// Whether the sample Try Again is running.
     @State private var isTrying = false
@@ -609,6 +645,33 @@ public struct NopeNoticeGallery: View {
                         sentence: "Photivra Nope Camera no longer holds this photo's file. Share it from Photos.",
                         placement: .picture)
                 }
+                section("Scrolling banner") {
+                    // A banner with a height limit, as on the camera at accessibility sizes (half
+                    // the picture): it scrolls inside the limit rather than grow past it.
+                    NoticeBanner(
+                        severity: .failure, title: "No Photos Taken",
+                        sentence: "The camera wasn't ready for the bracket. Try again.",
+                        primary: NoticeAction("Try Again", identifier: "noticeGallery.scrollingBanner.tryAgain") {},
+                        maxHeight: Self.scrollingHeight, announces: false, dismiss: {})
+                    .accessibilityIdentifier("noticeGallery.scrollingBanner")
+                }
+                section("Increase Contrast") {
+                    // Increase Contrast's look, which the UI tests can't turn on: the system
+                    // setting has no launch argument. The outlines are the text color, and in a
+                    // theme other than Standard the mark's square has its outline.
+                    VStack(alignment: .leading, spacing: NopeSpace.xs) {
+                        ForEach(NoticeSeverity.allCases, id: \.self) { severity in
+                            NoticeLine(
+                                severity: severity, sentence: "\(severity) mark, Increase Contrast", placement: .picture)
+                        }
+                        NoticeChip(severity: .warning, title: "Battery Low", sentence: Self.increasedContrastSentence)
+                        NoticeBanner(
+                            severity: .failure, title: "Photo Not Saved", sentence: Self.increasedContrastSentence,
+                            announces: false, dismiss: {})
+                        .accessibilityIdentifier("noticeGallery.increasedContrastBanner")
+                    }
+                    .environment(\.drawsIncreasedContrast, true)
+                }
                 section("Blocking state") {
                     StatusMessageView(
                         title: Text(verbatim: "Camera Access Is Off"), systemImage: NoticeSeverity.warning.systemImage,
@@ -638,6 +701,15 @@ public struct NopeNoticeGallery: View {
                     severity: .warning, title: "Lock Screen Camera Not Updated",
                     sentence: "It hasn't received your settings and is using its first-launch settings.",
                     primary: tryAgain, learnMore: HelpScreen.lockScreenNotice.rawValue)
+            }
+            // A card with a height limit (half the page in the app): its words scroll inside it
+            // and the actions stay in view.
+            Section {
+                NoticeCard(
+                    severity: .failure, title: "Lock Screen Camera Not Updated",
+                    sentence: "These settings are too large for iOS to pass on. It is still using your earlier settings.",
+                    primary: NoticeAction("Try Again", identifier: "noticeGallery.scrollingCard.tryAgain") {},
+                    maxHeight: Self.scrollingHeight)
             }
             // Each note line as a row of its own: in the app it sits under its control's title,
             // in the row the control's own file draws.
