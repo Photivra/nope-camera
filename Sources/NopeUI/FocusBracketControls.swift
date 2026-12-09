@@ -358,10 +358,14 @@ struct FocusBracketCard: View {
         case .focusRange(let editing, let value):
             FocusRangeDial(editing: editing, value: value, send: send)
         case .focusRunning(let progress, let positions):
-            row(title: FocusBracketText.frame(progress.frameNumber, of: progress.total), detail: progress.position.map(FocusBracketText.focus)) {
-                stopButton
+            // The track takes the bar's place, 12 points under the text, as on every running
+            // card (docs/design/release-1.1-final.md, section 7).
+            VStack(alignment: .leading, spacing: NopeSpace.s) {
+                row(title: FocusBracketText.frame(progress.frameNumber, of: progress.total), detail: progress.position.map(FocusBracketText.focus)) {
+                    stopButton
+                }
+                if showsTrack { FocusTrack(positions: positions, taken: progress.taken) }
             }
-            if showsTrack { FocusTrack(positions: positions, taken: progress.taken) }
         case .focusPaused(let progress):
             row(title: FocusBracketText.paused(progress), detail: nil, detailText: FocusBracketText.continues) {
                 stopButton

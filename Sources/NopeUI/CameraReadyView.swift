@@ -426,11 +426,15 @@ struct CameraReadyView: View {
         // 8): half height on iPhone, a form sheet on iPad, full height at accessibility sizes.
         .sheet(isPresented: $showsTimerOptions) {
             SelfTimerSheet(model: model, delay: $timerDelay)
-                .modeOptionsPresentation(isNightMode: isNightMode)
+                .modeOptionsPresentation(
+                    isNightMode: isNightMode,
+                    isRegularSize: CameraLayout.isRegularSize(horizontal: horizontalSizeClass, vertical: verticalSizeClass))
         }
         .sheet(isPresented: $showsBurstOptions) {
             BurstSheet(model: model)
-                .modeOptionsPresentation(isNightMode: isNightMode)
+                .modeOptionsPresentation(
+                    isNightMode: isNightMode,
+                    isRegularSize: CameraLayout.isRegularSize(horizontal: horizontalSizeClass, vertical: verticalSizeClass))
         }
         // The same presets list as in Settings (issue #72), a sheet for the reasons above.
         .sheet(isPresented: $showsPresets) {

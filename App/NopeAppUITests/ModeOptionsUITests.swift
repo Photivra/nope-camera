@@ -4,7 +4,8 @@ import XCTest
 /// section 8; decision 95 (a)): a tap on the Timer card opens the Self-Timer sheet, and on the
 /// Burst card the Burst sheet, where each delay and each speed is chosen; choosing keeps the
 /// sheet open and Done closes it; the shutter then uses the value. On iPhone and iPad, at the
-/// default and the largest text sizes, with the audit.
+/// default and the largest text sizes, with the audit; at the default size the sheet is half
+/// height on iPhone and the centered form sheet on iPad.
 extension NopeAppUITests {
     /// Waits until an element's selected state is the given one.
     @MainActor
@@ -100,6 +101,33 @@ extension NopeAppUITests {
         }
     }
 
+    /// Checks where an open mode options sheet sits at the default text size (design 8): on
+    /// iPhone at half height, its top below the window's upper third and its list reaching the
+    /// lower edge; on iPad the form sheet, centered in the window within a few points and taller
+    /// than half of it, not a panel at the lower edge. The sheet is measured as its top bar and
+    /// list together, which fill it.
+    ///
+    /// - Parameters:
+    ///   - app: The app.
+    ///   - title: The sheet's title.
+    @MainActor
+    func assertOptionsSheetPlacement(_ app: XCUIApplication, title: String, file: StaticString = #filePath, line: UInt = #line) {
+        settle()
+        let window = app.windows.firstMatch.frame
+        let sheet = app.navigationBars[title].frame.union(app.collectionViews.firstMatch.frame)
+        NSLog("Measured \"%@\" sheet: %@ in window %@", title, NSCoder.string(for: sheet), NSCoder.string(for: window))
+        if isPad {
+            // A few points: the top bar starts at the sheet's top, the list ends at its bottom.
+            let centerTolerance: CGFloat = 10
+            XCTAssertEqual(sheet.midY, window.midY, accuracy: centerTolerance, "\(title): the form sheet is centered: \(sheet)", file: file, line: line)
+            XCTAssertGreaterThan(sheet.height, window.height / 2, "\(title): the form sheet is taller than half the window: \(sheet)", file: file, line: line)
+            XCTAssertLessThan(sheet.width, window.width, "\(title): a form sheet, not full width", file: file, line: line)
+        } else {
+            XCTAssertGreaterThan(sheet.minY, window.height / 3, "\(title): half height: \(sheet)", file: file, line: line)
+            XCTAssertLessThan(sheet.minY, window.height * 2 / 3, "\(title): half height, not a strip: \(sheet)", file: file, line: line)
+        }
+    }
+
     /// Chooses a delay in the open Self-Timer sheet: the sheet stays open with the choice
     /// selected.
     @MainActor
@@ -129,6 +157,7 @@ extension NopeAppUITests {
         XCTAssertTrue(element(app, containing: "The delay goes back to 3 seconds when the app is opened again.").exists)
         XCTAssertTrue(app.buttons["3 seconds"].firstMatch.isSelected, "3 seconds at first")
         XCTAssertTrue(app.navigationBars["Self-Timer"].buttons["Done"].exists, "Done is in the top bar")
+        assertOptionsSheetPlacement(app, title: "Self-Timer")
         try auditOptionsSheet(app, texts: Self.selfTimerTexts)
         chooseDelay(app, "10 seconds")
         app.navigationBars["Self-Timer"].buttons["Done"].tap()
@@ -171,6 +200,7 @@ extension NopeAppUITests {
         try audit(app)
         card.tap()
         XCTAssertTrue(app.navigationBars["Burst"].appears(timeout: 5))
+        assertOptionsSheetPlacement(app, title: "Burst")
         try auditOptionsSheet(app, texts: Self.burstTexts)
         // In the sheet's list: the card behind it also begins with the speed's name.
         let fast = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Fast")).firstMatch

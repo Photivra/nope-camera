@@ -167,40 +167,52 @@ enum ModeOptionsText {
 extension View {
     /// Presents a mode's options as design 8 draws them (``ModeOptionsPresentation``).
     ///
-    /// - Parameter isNightMode: Whether night mode is on.
-    func modeOptionsPresentation(isNightMode: Bool) -> some View {
-        modifier(ModeOptionsPresentation(isNightMode: isNightMode))
+    /// - Parameters:
+    ///   - isNightMode: Whether night mode is on.
+    ///   - isRegularSize: Whether the camera screen that presents the sheet is a full-size iPad
+    ///     window (``CameraLayout/isRegularSize(horizontal:vertical:)``), read by the presenter.
+    func modeOptionsPresentation(isNightMode: Bool, isRegularSize: Bool) -> some View {
+        modifier(ModeOptionsPresentation(isNightMode: isNightMode, isRegularSize: isRegularSize))
     }
 }
 
 /// How the Self-Timer and Burst sheets are presented (design 8): half height on iPhone, a form
 /// sheet on iPad, full height at accessibility text sizes; red in night mode, on the page's own
-/// background so the picture doesn't show through behind the choices. The text size is read
-/// inside the sheet, so a change of size while it is open (the accessibility audit's Dynamic
-/// Type check makes one) moves it to full height too, where its text has room.
+/// background so the picture doesn't show through behind the choices.
+///
+/// Whether the screen is an iPad window comes from the presenter: the size class read inside the
+/// sheet's content was not regular on iPad, so a check made there left a half-height detent,
+/// which drew a floating panel about 370 points high over the lower picture (y 550 to 920 in the
+/// 1180-point window of the iPad Air 11-inch (M4) Simulator, iOS 27.2) instead of the form sheet.
+/// With `[.large]` and form sizing the sheet is the centered form sheet (`ModeOptionsUITests`
+/// measures it). The text size is read inside the sheet, so a change of size while it is open
+/// (the accessibility audit's Dynamic Type check makes one) moves it to full height too, where
+/// its text has room.
 struct ModeOptionsPresentation: ViewModifier {
     /// Whether night mode is on.
     let isNightMode: Bool
 
+    /// Whether the presenting camera screen is a full-size iPad window, where the sheet is a
+    /// form sheet.
+    let isRegularSize: Bool
+
     /// The text size inside the sheet.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    /// The width class: regular on iPad, where the sheet is a form sheet.
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-
-    /// Whether the sheet takes its full height: at accessibility text sizes, and as a form sheet
-    /// where the width is regular. A half-height detent there drew a floating sheet anchored to
-    /// the lower edge (measured in the iPad Air 11-inch (M4) Simulator, iOS 27.2), not the form
-    /// sheet design 8 draws.
+    /// Whether the sheet takes its full height: at accessibility text sizes, and on iPad, where
+    /// full height with form sizing is the form sheet.
     private var isFullHeight: Bool {
-        dynamicTypeSize.isAccessibilitySize || horizontalSizeClass == .regular
+        dynamicTypeSize.isAccessibilitySize || isRegularSize
     }
 
     /// Creates the presentation.
     ///
-    /// - Parameter isNightMode: Whether night mode is on.
-    init(isNightMode: Bool) {
+    /// - Parameters:
+    ///   - isNightMode: Whether night mode is on.
+    ///   - isRegularSize: Whether the presenting screen is a full-size iPad window.
+    init(isNightMode: Bool, isRegularSize: Bool) {
         self.isNightMode = isNightMode
+        self.isRegularSize = isRegularSize
     }
 
     /// The sheet's content, presented.

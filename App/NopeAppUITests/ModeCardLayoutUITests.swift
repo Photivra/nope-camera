@@ -5,8 +5,8 @@ import XCTest
 /// and the same in every mode, centered on the text column, the bar 12 points under the text;
 /// the card with the mode switch's leading and trailing edges, 12 points above it; on iPad the
 /// switch set aside while a series runs; Stop full width at the largest text size; and Stop
-/// stops each mode. Running cards are slow (a series must run), so each launch serves every
-/// assertion and audit of its mode.
+/// stops each mode, the focus bracket's own card included. Running cards are slow (a series must
+/// run), so each launch serves every assertion and audit of its mode.
 extension NopeAppUITests {
     /// The design's padding inside a card, in points (`NopeSpace.m`).
     private static let cardPadding: CGFloat = 16
@@ -33,6 +33,25 @@ extension NopeAppUITests {
         app.buttons.matching(identifier: "Stop").firstMatch
     }
 
+    /// Chooses Bracket, then Focus in Bracket Settings, with no start delay and `frames` frames,
+    /// and closes the sheet, as the focus bracket tests do.
+    @MainActor
+    private func layoutChooseFocusBracket(_ app: XCUIApplication, frames: String) {
+        chooseBracket(app)
+        openBracketSettings(app)
+        let segment = app.segmentedControls.buttons["Focus"]
+        if segment.appears(timeout: 3) {
+            segment.tap()
+        } else {
+            chooseInBracketSettings(app, "Type", "Focus")
+        }
+        XCTAssertTrue(element(app, containing: "Focus Range").appears(timeout: 5), "no focus sections")
+        chooseInBracketSettings(app, "Start Delay", "Off")
+        chooseInBracketSettings(app, "Frames", frames)
+        closeBracketSettings(app)
+        XCTAssertTrue(waitForValue(bracketCard(app), containing: "Focus bracket:"))
+    }
+
     /// Brightens the screen if a series dimmed it, so the card can be used and measured.
     @MainActor
     private func layoutBrighten(_ app: XCUIApplication) {
@@ -43,19 +62,32 @@ extension NopeAppUITests {
         }
     }
 
+    /// The height of the focus bracket's track as the running card draws it at the default text
+    /// size, in points: the 16-point line with its marks (`NopeSpace.m`) over the Closest and Far
+    /// labels in the footnote style. The track is hidden from VoiceOver, so it has no frame to
+    /// read and is computed instead.
+    private static var focusTrackHeight: CGFloat {
+        16 + UIFont.preferredFont(
+            forTextStyle: .footnote, compatibleWith: UITraitCollection(preferredContentSizeCategory: .large)
+        ).lineHeight
+    }
+
     /// Checks a running card's anatomy and returns its Stop's size: the padding on the leading
     /// and trailing sides, Stop's least size and its center on the text column's, and the space
-    /// under the text (16 points, or 32 with the bar).
+    /// under the text (16 points, or 32 with the bar, or 16 + 12 + the track for the focus
+    /// bracket).
     ///
     /// - Parameters:
     ///   - app: The app.
     ///   - text: The card's text column.
     ///   - hasBar: Whether the mode shows a bar.
+    ///   - trackHeight: The height of the focus track in the bar's place, or `nil` for none.
     ///   - mode: The mode, for the messages.
     /// - Returns: Stop's size.
     @MainActor
     private func assertRunningAnatomy(
-        _ app: XCUIApplication, text: XCUIElement, hasBar: Bool, mode: String, file: StaticString = #filePath, line: UInt = #line
+        _ app: XCUIApplication, text: XCUIElement, hasBar: Bool, trackHeight: CGFloat? = nil, mode: String,
+        file: StaticString = #filePath, line: UInt = #line
     ) -> CGSize {
         let card = layoutCard(app).frame
         let stop = layoutStop(app).frame
@@ -67,13 +99,18 @@ extension NopeAppUITests {
         XCTAssertEqual(card.maxX - stop.maxX, Self.cardPadding, accuracy: tolerance, "\(mode): trailing padding", file: file, line: line)
         XCTAssertEqual(stop.midY, words.midY, accuracy: tolerance, "\(mode): Stop is centered on the text", file: file, line: line)
         let rowBottom = max(words.maxY, stop.maxY)
-        let under = Self.cardPadding + (hasBar ? Self.barBlock : 0)
-        XCTAssertEqual(card.maxY - rowBottom, under, accuracy: tolerance + 1, "\(mode): the space under the text", file: file, line: line)
+        let barSpace: CGFloat = 12
+        let under = Self.cardPadding + (hasBar ? Self.barBlock : 0) + (trackHeight.map { barSpace + $0 } ?? 0)
+        // The track's labels are a SwiftUI text line, which can round a point either way of the
+        // font's line height; a 4-point gap would still be 8 points short.
+        let underTolerance = tolerance + (trackHeight == nil ? 1 : 2.5)
+        XCTAssertEqual(card.maxY - rowBottom, under, accuracy: underTolerance, "\(mode): the space under the text", file: file, line: line)
         return stop.size
     }
 
     /// Stop is the same size in every mode, the cards share one anatomy, and Stop stops each
-    /// mode: an interval series, a burst started with Start Burst, and Astro's frames.
+    /// mode: an interval series, a burst started with Start Burst, Astro's frames and a focus
+    /// bracket.
     @MainActor
     func testStopIsTheSameAndStopsEveryMode() throws {
         var sizes: [String: CGSize] = [:]
@@ -127,6 +164,24 @@ extension NopeAppUITests {
         layoutBrighten(app)
         astroStop.tap()
         XCTAssertTrue(astroCard.appears(timeout: 10), "Stop stopped the frames")
+        app.terminate()
+
+        // The focus bracket: its own card (`FocusBracketCard`), with the track in the bar's place.
+        // Fifty frames, half a second each here, so the series is still running when measured.
+        app = launch("astro")
+        layoutChooseFocusBracket(app, frames: "50")
+        app.buttons["Take Photo"].tap()
+        layoutBrighten(app)
+        let bracketStop = layoutStop(app)
+        XCTAssertTrue(bracketStop.appears(timeout: 10))
+        XCTAssertEqual(bracketStop.label, "Stop Bracket")
+        let bracketFrame = element(app, containing: "Frame ")
+        XCTAssertTrue(bracketFrame.appears(timeout: 5))
+        sizes["Focus bracket"] = assertRunningAnatomy(
+            app, text: bracketFrame, hasBar: false, trackHeight: Self.focusTrackHeight, mode: "Focus bracket")
+        layoutBrighten(app)
+        bracketStop.tap()
+        XCTAssertTrue(element(app, containing: "Bracket stopped:").appears(timeout: 15), "Stop stopped the bracket")
 
         let reference = try XCTUnwrap(sizes["Interval"])
         for (mode, size) in sizes {
