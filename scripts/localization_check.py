@@ -13,46 +13,82 @@ STATES = {"translated", "needs_review"}
 # camera's sheets, the viewer and Photo Details) names the app "Photivra Nope Camera", then "the
 # app". "nope." stays only as the wordmark, the name under the icon, and inside a quoted Siri
 # phrase or permission prompt. The wordmark and the camera's branding are not catalog strings.
-NAME_RULE_DIRS = ("Sources/NopeUI/Resources/",)
+#
+# Issue #227 (docs/design/release-1.1-final.md, section 10) applies the rule to the catalogs in
+# App/Shared/ too: Siri and Shortcuts answers, Shortcuts action descriptions, the Live Activity and
+# the control. Their keys stay as the code looks them up, so there the rule reads the English text
+# a person sees: the English value where the entry has one, the key where it hasn't. Its three
+# exceptions are the control's name ("Open nope.", decision 100), a quoted Siri phrase (the
+# pattern below) and the permission prompts, which are in App/NopeApp/InfoPlist.xcstrings and
+# name the app as iOS lists it, outside the rule.
+NAME_RULE_DIRS = ("Sources/NopeUI/Resources/", "App/Shared/")
+# The folders where a key that differs from its English value is not itself shown.
+NAME_RULE_SHOWN_TEXT_DIRS = ("App/Shared/",)
 # Text that may hold "nope.": the site's address, and a quoted Siri phrase (“Take a photo with nope.”).
 NAME_ALLOWED_PATTERNS = [re.compile(r"nope\.photivra\.com"), re.compile(r"“[^”]*nope\.[^”]*”")]
-# Strings that keep "nope." by the allowed list, each with its reason.
+# Strings that keep "nope." by the allowed list, each with its reason, by folder.
 NAME_ALLOWED_KEYS = {
-    # The name under the icon: these send the person to the app's page in the system Settings
-    # app, or name a permission there, where iOS lists the app as "nope.".
-    "To take photos, turn on camera access for nope. in the Settings app.",
-    "Not saved: nope. isn't allowed to add photos. You can allow it in the Settings app.",
-    "Reason: nope. isn't allowed to add photos.",
-    "Location access is off for nope., so photos can't include a location. To add one, allow location access in Settings.",
-    "Location stays off, because location access isn't allowed for nope. You can allow it in Settings.",
-    # The guide's title, which the manual's design keeps as "How to Use nope." (owner,
-    # 2026-12-07; docs/plans/notes-1.1/K.md, "Questions for the owner").
-    "How to Use nope.",
-    "Guide card: How to use nope.",
-    "Search keywords: How to Use nope.",
+    "Sources/NopeUI/Resources/": {
+        # The name under the icon: these send the person to the app's page in the system Settings
+        # app, or name a permission there, where iOS lists the app as "nope.".
+        "To take photos, turn on camera access for nope. in the Settings app.",
+        "Not saved: nope. isn't allowed to add photos. You can allow it in the Settings app.",
+        "Reason: nope. isn't allowed to add photos.",
+        "Location access is off for nope., so photos can't include a location. To add one, allow location access in Settings.",
+        "Location stays off, because location access isn't allowed for nope. You can allow it in Settings.",
+        # The guide's title, which the manual's design keeps as "How to Use nope." (owner,
+        # 2026-12-07; docs/plans/notes-1.1/K.md, "Questions for the owner").
+        "How to Use nope.",
+        "Guide card: How to use nope.",
+        "Search keywords: How to Use nope.",
+    },
+    "App/Shared/": {
+        # The control's name, in Control Center and on the Lock Screen, beside the app's icon like
+        # the Home Screen name (issue #227, decision 100 (a)).
+        "Open nope.",
+    },
 }
 
 
 def texts(key, entry):
     """The key and every English value of an entry."""
-    values = [key]
+    return [key] + english_values(entry)
+
+
+def shown_texts(key, entry):
+    """The English text a person sees: the English values, or the key where there are none."""
+    return english_values(entry) or [key]
+
+
+def english_values(entry):
+    """Every English value of an entry: its string unit, variations and substitutions."""
     localization = entry.get("localizations", {}).get("en", {})
+    values = []
     if "stringUnit" in localization:
         values.append(localization["stringUnit"].get("value", ""))
     values.extend(unit.get("value", "") for unit in variation_units(localization))
+    for substitution in localization.get("substitutions", {}).values():
+        values.extend(unit.get("value", "") for unit in variation_units(substitution))
     return values
 
 
-def names_app_as_nope(key, entry):
-    """Whether a string says "nope." outside the allowed list."""
-    if key in NAME_ALLOWED_KEYS:
+def names_app_as_nope(key, entry, rule_dir):
+    """Whether a string in a folder of the name rule says "nope." outside the allowed list."""
+    if key in NAME_ALLOWED_KEYS.get(rule_dir, set()):
         return False
-    for text in texts(key, entry):
+    candidates = shown_texts(key, entry) if rule_dir in NAME_RULE_SHOWN_TEXT_DIRS else texts(key, entry)
+    for text in candidates:
         for pattern in NAME_ALLOWED_PATTERNS:
             text = pattern.sub("", text)
         if re.search(r"(?<![\w.])nope\.", text):
             return True
     return False
+
+
+def name_rule_dir(path):
+    """The folder of the name rule that holds a catalog, or None."""
+    normalized = path.replace("\\", "/")
+    return next((part for part in NAME_RULE_DIRS if part in normalized), None)
 
 
 def variation_units(localization):
@@ -73,7 +109,8 @@ for path in sys.argv[1:]:
     for key, entry in catalog.get("strings", {}).items():
         if entry.get("shouldTranslate") is False:
             continue
-        if any(part in path.replace("\\", "/") for part in NAME_RULE_DIRS) and names_app_as_nope(key, entry):
+        rule_dir = name_rule_dir(path)
+        if rule_dir and names_app_as_nope(key, entry, rule_dir):
             failures.append(f"{path}: '{key}' says \"nope.\"; a sentence names the app \"Photivra Nope Camera\", then \"the app\"")
         if not entry.get("comment", "").strip():
             failures.append(f"{path}: '{key}' has no translator comment")

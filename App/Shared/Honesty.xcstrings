@@ -2,20 +2,44 @@
   "sourceLanguage" : "en",
   "strings" : {
     "Not every photo is signed. Open nope. for details." : {
-      "comment" : "Live Activity, after photos were saved and at least one has no Content Credentials signature; nope. says why. Honesty wording: never imply they are all signed. Keep \"nope.\" unchanged.",
-      "extractionState" : "manual"
+      "comment" : "Live Activity, after photos were saved and at least one has no Content Credentials signature; nope. says why. Honesty wording: never imply they are all signed. \"the app\" is Photivra Nope Camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not every photo is signed. Open the app for details."
+          }
+        }
+      }
     },
     "Not signed. Open nope. for details." : {
-      "comment" : "Live Activity, after one photo was saved without a Content Credentials signature; nope. says why. Honesty wording: never imply the photo is signed. Keep \"nope.\" unchanged.",
-      "extractionState" : "manual"
+      "comment" : "Live Activity, after one photo was saved without a Content Credentials signature; nope. says why. Honesty wording: never imply the photo is signed. \"the app\" is Photivra Nope Camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not signed. Open the app for details."
+          }
+        }
+      }
     },
     "Not signed: signing is off in Settings." : {
       "comment" : "Live Activity, after photos were saved without a Content Credentials signature because the person turned signing off in the app's settings. Honesty wording: never imply a photo is signed.",
       "extractionState" : "manual"
     },
     "Open nope. to do this. Nothing changed." : {
-      "comment" : "Siri's answer when an action of nope. needs its camera, nope. isn't on screen, and Siri can't open it from this request; nothing was taken or changed. Keep \"nope.\" unchanged. Draft for the Honesty review. Must not claim more than the English.",
-      "extractionState" : "manual"
+      "comment" : "Siri's answer when an action of nope. needs its camera, nope. isn't on screen, and Siri can't open it from this request; nothing was taken or changed. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. Draft for the Honesty review. Must not claim more than the English.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Photivra Nope Camera to do this. Nothing changed."
+          }
+        }
+      }
     },
     "Signed." : {
       "comment" : "Live Activity, after photos were saved: every saved photo has a Content Credentials signature. Honesty wording: says only that they are signed.",
@@ -30,11 +54,19 @@
       "extractionState" : "manual"
     },
     "Assistant Access is off. You can turn it on in nope. › Settings › Privacy." : {
-      "comment" : "Siri's answer when Assistant Access is off: the action was refused and nothing changed. Assistant Access, Settings and Privacy are names in nope.'s Settings. Keep \"nope.\" unchanged. Draft for the Honesty review. Must not claim more than the English.",
-      "extractionState" : "manual"
+      "comment" : "Siri's answer when Assistant Access is off: the action was refused and nothing changed. Assistant Access, Settings and Privacy are names in nope.'s Settings. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. Draft for the Honesty review. Must not claim more than the English.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assistant Access is off. You can turn it on in Photivra Nope Camera, in Settings › Privacy."
+          }
+        }
+      }
     },
     "Timer started, %lld seconds. nope. shows the result." : {
-      "comment" : "Siri's answer when a photo was asked for with a delay longer than Siri waits: the self-timer started, and nope. takes the photo when it ends and shows the result on its camera screen. The number is the delay in seconds, more than 10. Keep \"nope.\" unchanged. Draft for the Honesty review. Must not claim more than the English: it doesn't say a photo was taken.",
+      "comment" : "Siri's answer when a photo was asked for with a delay longer than Siri waits: the self-timer started, and nope. takes the photo when it ends and shows the result on its camera screen. The number is the delay in seconds, more than 10. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. Draft for the Honesty review. Must not claim more than the English: it doesn't say a photo was taken.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -43,13 +75,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Timer started, %lld second. nope. shows the result."
+                  "value" : "Timer started, %lld second. Photivra Nope Camera shows the result."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Timer started, %lld seconds. nope. shows the result."
+                  "value" : "Timer started, %lld seconds. Photivra Nope Camera shows the result."
                 }
               }
             }
@@ -58,20 +90,44 @@
       }
     },
     "Unlock this device to use nope.'s actions. Nothing changed." : {
-      "comment" : "Siri's answer when an action was asked for while the iPhone or iPad is locked; nothing was taken or changed. Keep \"nope.\" unchanged. Draft for the Honesty review. Must not claim more than the English.",
-      "extractionState" : "manual"
+      "comment" : "Siri's answer when an action was asked for while the iPhone or iPad is locked; nothing was taken or changed. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. Draft for the Honesty review. Must not claim more than the English.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock this device to use Photivra Nope Camera's actions. Nothing changed."
+          }
+        }
+      }
     },
     "You can change this in nope. › Settings › Privacy." : {
-      "comment" : "Shown under the question Siri or Shortcuts asks before one of nope.'s actions. Settings and Privacy are names in nope.'s Settings. Keep \"nope.\" unchanged. Draft for the Honesty review.",
-      "extractionState" : "manual"
+      "comment" : "Shown under the question Siri or Shortcuts asks before one of nope.'s actions. Settings and Privacy are names in nope.'s Settings. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. Draft for the Honesty review.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can change this in Photivra Nope Camera, in Settings › Privacy."
+          }
+        }
+      }
     },
     "May be out of date" : {
       "comment" : "Live Activity, when its content is out of date because nope. may no longer be running: the label beside the warning triangle, above the last count it knew. Draft for the Honesty review. Must not claim more than the English: it says only that the activity may be out of date.",
       "extractionState" : "manual"
     },
     "Open nope. to check. Photos already saved are in Photos." : {
-      "comment" : "Live Activity, the last sentence when its content is out of date: opening nope. shows what happened, and the photos saved before are already in the Photos app. Keep \"nope.\" unchanged. Draft for the Honesty review. Must not claim more than the English: it doesn't say any photo was saved.",
-      "extractionState" : "manual"
+      "comment" : "Live Activity, the last sentence when its content is out of date: opening nope. shows what happened, and the photos saved before are already in the Photos app. \"the app\" is Photivra Nope Camera. Draft for the Honesty review. Must not claim more than the English: it doesn't say any photo was saved.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the app to check. Photos already saved are in Photos."
+          }
+        }
+      }
     },
     "%lld of %lld photos taken when last updated" : {
       "comment" : "Live Activity, out of date: the last count of interval shooting with a set number of photos. Both numbers are counts of photos. Draft for the Honesty review. Must not claim more than the English: it is the count when the activity was last updated.",
@@ -118,8 +174,16 @@
       "extractionState" : "manual"
     },
     "nope. didn't finish taking the photo in time. Open nope. to see whether it was saved." : {
-      "comment" : "Siri's answer when it stopped waiting for the photo after a time limit, before the photo was taken and saved. The photo may still be saved; nope.'s camera screen shows it. Keep \"nope.\" unchanged. Draft for the Honesty review. Must not claim more than the English: it doesn't say whether a photo was taken or saved.",
-      "extractionState" : "manual"
+      "comment" : "Siri's answer when it stopped waiting for the photo after a time limit, before the photo was taken and saved. The photo may still be saved; nope.'s camera screen shows it. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera. Draft for the Honesty review. Must not claim more than the English: it doesn't say whether a photo was taken or saved.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photivra Nope Camera didn't finish taking the photo in time. Open the app to see whether it was saved."
+          }
+        }
+      }
     },
     "%lld of %lld photos taken, %lld missed" : {
       "comment" : "Live Activity: interval shooting progress when photos were missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The first two numbers are the photos taken of the series' photos; the third is the photos missed. The same text as the camera's interval card. Must not claim more than the English.",
@@ -160,17 +224,25 @@
       }
     },
     "Paused: %lld of %lld photos taken, %lld missed. Open nope. to continue." : {
-      "comment" : "Live Activity after the person left nope. during interval shooting, when photos were missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The series continues when nope. is opened again. The first two numbers are the photos taken of the series' photos; the third is the photos missed. Keep \"nope.\" unchanged. Must not claim more than the English.",
-      "extractionState" : "manual"
-    },
-    "Paused: %lld photos taken, %lld missed · %@ left. Open nope. to continue." : {
-      "comment" : "Live Activity after the person left nope. during interval shooting that stops after a time, when photos were missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The series continues when nope. is opened again, and its time keeps running meanwhile. The numbers are the photos taken and the photos missed; the placeholder is the time left, such as 1:12:00, counted down by the system. Keep \"nope.\" unchanged. Must not claim more than the English.",
+      "comment" : "Live Activity after the person left nope. during interval shooting, when photos were missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The series continues when nope. is opened again. The first two numbers are the photos taken of the series' photos; the third is the photos missed. \"the app\" is Photivra Nope Camera. Must not claim more than the English.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Paused: %#@photos@, %2$lld missed · %3$@ left. Open nope. to continue."
+            "value" : "Paused: %lld of %lld photos taken, %lld missed. Open the app to continue."
+          }
+        }
+      }
+    },
+    "Paused: %lld photos taken, %lld missed · %@ left. Open nope. to continue." : {
+      "comment" : "Live Activity after the person left nope. during interval shooting that stops after a time, when photos were missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The series continues when nope. is opened again, and its time keeps running meanwhile. The numbers are the photos taken and the photos missed; the placeholder is the time left, such as 1:12:00, counted down by the system. \"the app\" is Photivra Nope Camera. Must not claim more than the English.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paused: %#@photos@, %2$lld missed · %3$@ left. Open the app to continue."
           },
           "substitutions" : {
             "photos" : {
