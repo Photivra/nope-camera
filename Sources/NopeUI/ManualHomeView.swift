@@ -215,8 +215,8 @@ struct ManualPageView: View {
 }
 
 /// Help's home page (`docs/design/manual-1.1.md`, 3.1 and 20.1): the search field, Start here,
-/// the task groups under "What do you want to do?", the A to Z, and at the foot How to Use nope.
-/// and the sentence that says Help works without a connection.
+/// the task groups under "What do you want to do?", the A to Z, and at the foot Quick Start and
+/// the sentence that says Help works without a connection.
 ///
 /// While searching, the results take the place of the list (``ManualSearchResults``). The search
 /// text is view state only: it is gone when the page leaves the stack or Help closes, and when
@@ -313,8 +313,8 @@ struct ManualHomeView: View {
     }
 }
 
-/// The row "How to Use nope.", with "The quick tour" under it: opens the guide, as the row of
-/// Settings › More does.
+/// The row "Quick Start", with "A short tour of the camera" under it (issue #237, decision 123):
+/// opens the guide, as the row of Settings › More does.
 struct ManualGuideRow: View {
     /// Opens the guide.
     let action: () -> Void
@@ -329,7 +329,7 @@ struct ManualGuideRow: View {
     /// The row.
     var body: some View {
         Button(action: action) {
-            ManualRowLabel(title: Text(SettingsText.howToUse), lines: [Text(ManualText.quickTour)], showsChevron: true)
+            ManualRowLabel(title: Text(SettingsText.howToUse), lines: [Text(ManualText.shortTour)], showsChevron: true)
         }
         .foregroundStyle(.primary)
         .accessibilityHint(Text(GuideText.opensGuide))
@@ -589,7 +589,7 @@ public struct ManualReader: View {
 }
 
 /// What Help shows when its file can't be read (20.1): "Help Couldn't Be Opened", the line under
-/// it, and How to Use nope.
+/// it, and Quick Start.
 struct ManualUnreadableView: View {
     /// Whether the guide is shown.
     @State private var showsGuide = false

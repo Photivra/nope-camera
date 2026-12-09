@@ -23,7 +23,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case camera = "settings.camera"
     /// The Screen group: what the screen shows.
     case screen = "settings.screen"
-    /// The More group: How to Use nope., Accessibility, Honesty, About.
+    /// The More group: Quick Start, Help, Accessibility, Honesty, About.
     case more = "settings.more"
 
     // The Presets row and its page.
@@ -163,9 +163,10 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
 
     // More.
 
-    /// The How to Use nope. row (issue #117), first in More: opens the how-to-use guide.
+    /// The Quick Start row (issue #117; named by issue #237), first in More: opens the short
+    /// guide. The identifier keeps its 1.0 name, which no one sees.
     case howToUse = "settings.howToUse"
-    /// The Help row, under How to Use nope.: opens the user manual (`docs/design/manual-1.1.md`,
+    /// The Help row, under Quick Start: opens the user manual (`docs/design/manual-1.1.md`,
     /// 6.1), where Help is offered (``SettingsSearch/Availability/offersHelp``).
     case help = "settings.help"
     /// The Accessibility row and page.
@@ -660,7 +661,7 @@ enum SettingsText {
     static let license = LocalizedStringResource("License", bundle: bundle, comment: "Title of the screen showing the full license text.")
     /// "Notices and Trademarks".
     static let noticesAndTrademarks = LocalizedStringResource("Notices and Trademarks", bundle: bundle, comment: "Row and screen title for the copyright, trademark and third-party notices.")
-    /// "How to Use nope.": the guide's title, on its rows in More and About (issue #117).
+    /// "Quick Start": the guide's title, on its row in More (issues #117 and #237).
     static let howToUse = GuideText.title
     /// "Send Feedback", on About (issue #144).
     static let sendFeedback = LocalizedStringResource("Send Feedback", bundle: bundle, comment: "Row on the About screen that opens the mail app with a message to the project's address. The app sends nothing itself.")
@@ -817,7 +818,8 @@ enum SettingsText {
         case .honesty:
             LocalizedStringResource("Search keywords: Honesty", defaultValue: "close-up, macro, close, near, blurry, soft, lens, AI, machine learning, delete, backup, update, shared, App Store, downloads", bundle: bundle, comment: "Settings search keywords for the Honesty page, separated by commas. Not shown on screen: the page explains why the app never changes lenses for a close-up, that it adds no AI image processing or machine learning (issue #216), the limits no app can get around: deleting, copies shared elsewhere, backups and updates (issue #137), and the App Store's totals (issue #168). AI and App Store: use the usual term and Apple's name in this language.")
         case .howToUse:
-            LocalizedStringResource("Search keywords: How to Use nope.", defaultValue: "help, guide, how, instructions, tutorial, start", bundle: bundle, comment: "Settings search keywords for the How to Use nope. row, which opens the app's how-to-use guide, separated by commas. Not shown on screen: list the words people in your language would type to find help on using the app.")
+            // "how to use" keeps the guide's 1.0 name findable (issue #237).
+            LocalizedStringResource("Search keywords: Quick Start", defaultValue: "how to use, guide, tour, help, how, instructions, tutorial, start", bundle: bundle, comment: "Settings search keywords for the Quick Start row, which opens the short guide to the camera, separated by commas. Not shown on screen: list the words people in your language would type to find help on using the app. \"how to use\" was the guide's name before; keep a translation of it.")
         case .help:
             LocalizedStringResource("Search keywords: Help", defaultValue: "manual, user guide, instructions, how to, help, questions", bundle: bundle, comment: "Settings search keywords for the Help row, which opens the app's user manual, separated by commas. Not shown on screen: list the words people in your language would type to find the manual.")
         case .about:

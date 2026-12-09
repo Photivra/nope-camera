@@ -4,8 +4,8 @@ import Testing
 
 @testable import NopeUI
 
-/// The how-to-use guide's pages, words and rows (issue #117; `docs/design/finish-1.0.md`,
-/// section 2).
+/// Quick Start's pages, words and rows (issue #117; `docs/design/finish-1.0.md`, section 2;
+/// issue #237, `docs/design/release-1.1-final.md`, section 15).
 @MainActor
 struct GuideTests {
     static let wide = Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4", magnification: 1)
@@ -13,18 +13,51 @@ struct GuideTests {
     static let front = Lens(id: "front", kind: .front, bayerRAWFormat: nil)
     static let wideNoRAW = Lens(id: "wide-no-raw", kind: .wide, bayerRAWFormat: nil)
 
-    @Test func eightPagesOneIdeaEachInTheOwnersOrder() {
+    @Test func ninePagesOneIdeaEachInTheOwnersOrder() {
         // Hide the Controls follows Lenses, so the two pages about the picture's gestures are
-        // together (issue #174; release-1.1.md, 30.3).
+        // together (issue #174; release-1.1.md, 30.3); More in Help is last (issue #237).
         #expect(
-            GuidePage.allCases == [.takePhoto, .unprocessed, .privacy, .lenses, .hideControls, .autoAndManual, .driveModes, .quickMenu])
-        #expect(GuidePage.allCases.map(\.number) == Array(1...8))
+            GuidePage.allCases == [
+                .takePhoto, .unprocessed, .privacy, .lenses, .hideControls, .autoAndManual, .driveModes, .quickMenu, .moreInHelp,
+            ])
+        #expect(GuidePage.allCases.map(\.number) == Array(1...9))
         #expect(GuidePage.hideControls.number == 5)
+        #expect(GuidePage.moreInHelp.number == 9)
         let titles = GuidePage.allCases.map { String(localized: $0.title) }
         #expect(titles == [
             "Take a photo", "Photos as the camera took them", "Private by design", "Lenses", "Hide the Controls",
-            "Auto and manual", "One photo or a series", "Q and Settings",
+            "Auto and manual", "One photo or a series", "Q and Settings", "More in Help",
         ])
+    }
+
+    /// Where Help is offered and can be read the guide has nine pages; elsewhere More in Help is
+    /// left out and it has eight, numbered "of 8" (issue #237).
+    @Test func moreInHelpIsShownOnlyWhereHelpIsOffered() {
+        #expect(GuidePage.pages(offersHelp: true) == GuidePage.allCases)
+        #expect(GuidePage.pages(offersHelp: false) == Array(GuidePage.allCases.dropLast()))
+        #expect(GuidePage.pages(offersHelp: false).last == .quickMenu)
+        #expect(GuidePage.quickMenu.next(offersHelp: true) == .moreInHelp)
+        #expect(GuidePage.quickMenu.next(offersHelp: false) == nil)
+        #expect(GuidePage.moreInHelp.next(offersHelp: true) == nil)
+        #expect(GuidePage.moreInHelp.next(offersHelp: false) == nil)
+        #expect(GuideText.announcement(for: .quickMenu, of: 8) == "Page 8 of 8: Q and Settings")
+    }
+
+    /// The last page (string 501 to 505; decisions 121 and 122): its title and text, its one
+    /// filled button Open Help with its hint, and no link; it is the only page whose Done is an
+    /// outline.
+    @Test func theLastPageHasOneButtonThatOpensHelp() {
+        let page = GuidePage.moreInHelp
+        #expect(String(localized: page.title) == "More in Help")
+        #expect(
+            String(localized: page.text(lenses: GuideLenses([])))
+                == "Help explains every control and setting. Search it, browse by task, or look up a word in the A to Z.")
+        #expect(page.link == nil)
+        #expect(String(localized: GuideText.openHelp) == "Open Help")
+        #expect(String(localized: GuideText.openHelpHint) == "Closes the guide and opens Help.")
+        #expect(GuideText.openHelp.table == nil)
+        #expect(GuideText.moreInHelpText.table == nil)
+        #expect(GuidePage.allCases.filter(\.opensHelp) == [.moreInHelp])
     }
 
     /// Release 1.1.0 has both the swipe in the empty area (#166) and the hidden status bar
@@ -41,11 +74,11 @@ struct GuideTests {
         #expect(GuideText.hideControlsText.table == nil)
     }
 
-    @Test func theLastPageReadsPageEightOfEight() {
+    @Test func theLastPageReadsPageNineOfNine() {
         let last = GuidePage.allCases.last
-        #expect(last == .quickMenu)
-        #expect(last.map { GuideText.announcement(for: $0) } == "Page 8 of 8: Q and Settings")
-        #expect(GuideText.announcement(for: .hideControls) == "Page 5 of 8: Hide the Controls")
+        #expect(last == .moreInHelp)
+        #expect(last.map { GuideText.announcement(for: $0, of: 9) } == "Page 9 of 9: More in Help")
+        #expect(GuideText.announcement(for: .hideControls, of: 9) == "Page 5 of 9: Hide the Controls")
     }
 
     @Test func theTwoKeyIdeasAreOneSentenceAndOneLinkEach() {
@@ -64,16 +97,10 @@ struct GuideTests {
         // The drive modes page links to Settings › Shooting Modes, with that page's title (issue #172).
         #expect(GuidePage.driveModes.link?.destination == .shootingModes)
         #expect(GuidePage.driveModes.link.map { String(localized: $0.title) } == "Shooting Modes")
-        #expect(GuidePage.allCases.filter { $0.link != nil } == [.unprocessed, .privacy, .hideControls, .driveModes, .quickMenu])
-        #expect(withoutLinks == [.takePhoto, .lenses, .autoAndManual])
-        // The last page's link, More in Help, opens Settings › Help, only where Help is offered
-        // (docs/design/manual-1.1.md, 20.2, R27).
-        #expect(GuidePage.quickMenu.link?.destination == .help)
-        #expect(GuidePage.quickMenu.link.map { String(localized: $0.title) } == "More in Help")
-        #expect(GuidePage.quickMenu.link(offersHelp: true)?.destination == .help)
-        #expect(GuidePage.quickMenu.link(offersHelp: false) == nil)
-        #expect(GuidePage.privacy.link(offersHelp: false)?.destination == .details)
-        #expect(GuidePage.takePhoto.link(offersHelp: true) == nil)
+        #expect(GuidePage.allCases.filter { $0.link != nil } == [.unprocessed, .privacy, .hideControls, .driveModes])
+        // Page 8 lost its More in Help link to the ninth page's Open Help (issue #237).
+        #expect(withoutLinks == [.takePhoto, .lenses, .autoAndManual, .quickMenu, .moreInHelp])
+        #expect(GuidePage.quickMenu.link == nil)
     }
 
     @Test func theKeyIdeasAreHonestyStrings() {
@@ -126,25 +153,30 @@ struct GuideTests {
         #expect(String(localized: GuideText.processed) == "Processed")
     }
 
-    @Test func pagesStepForwardAndBack() {
+    @Test(arguments: [true, false])
+    func pagesStepForwardAndBack(_ offersHelp: Bool) {
         #expect(GuidePage.takePhoto.previous == nil)
-        #expect(GuidePage.takePhoto.next == .unprocessed)
-        #expect(GuidePage.quickMenu.next == nil)
+        #expect(GuidePage.takePhoto.next(offersHelp: offersHelp) == .unprocessed)
         #expect(GuidePage.quickMenu.previous == .driveModes)
-        #expect(GuidePage.lenses.next == .hideControls)
+        #expect(GuidePage.moreInHelp.previous == .quickMenu)
+        #expect(GuidePage.lenses.next(offersHelp: offersHelp) == .hideControls)
         #expect(GuidePage.hideControls.previous == .lenses)
-        #expect(GuidePage.hideControls.next == .autoAndManual)
+        #expect(GuidePage.hideControls.next(offersHelp: offersHelp) == .autoAndManual)
+        #expect(GuidePage.driveModes.next(offersHelp: offersHelp) == .quickMenu)
     }
 
     @Test func thePageNumberIsShownAndSpoken() {
-        #expect(String(localized: GuideText.pageNumber(2, of: 8)) == "2 of 8")
+        #expect(String(localized: GuideText.pageNumber(2, of: 9)) == "2 of 9")
         #expect(String(localized: GuideText.page) == "Page")
-        #expect(GuideText.announcement(for: .unprocessed) == "Page 2 of 8: Photos as the camera took them")
+        #expect(GuideText.announcement(for: .unprocessed, of: 9) == "Page 2 of 9: Photos as the camera took them")
     }
 
+    /// The guide is "Quick Start" everywhere (string 500, issue #237): its title, the card and the
+    /// rows; the name no longer holds "nope.".
     @Test func theCardAndButtonsReadAsDesigned() {
-        #expect(String(localized: GuideText.cardTitle) == "How to use nope.")
-        #expect(String(localized: GuideText.title) == "How to Use nope.")
+        #expect(String(localized: GuideText.cardTitle) == "Quick Start")
+        #expect(String(localized: GuideText.title) == "Quick Start")
+        #expect(GuideText.cardTitle.key == GuideText.title.key)
         #expect(String(localized: GuideText.open) == "Open")
         #expect(String(localized: GuideText.dismiss) == "Dismiss")
         #expect(String(localized: GuideText.next) == "Next")
@@ -161,20 +193,22 @@ struct GuideTests {
         #expect(SettingsID.howToUse.navigationPath.isEmpty)
         #expect(SettingsID.howToUse.scrollTarget == .howToUse)
         #expect(SettingsID.more.scrollTarget == .howToUse)
-        #expect(String(localized: SettingsText.title(of: .howToUse)) == "How to Use nope.")
+        #expect(String(localized: SettingsText.title(of: .howToUse)) == "Quick Start")
         #expect(SettingsSearch.place(of: .howToUse) == String(localized: SettingsText.more))
     }
 
-    /// About has no How to Use nope. row (issue #228): no identifier names one, and search for
-    /// "How to Use" lands on the row in Settings › More alone.
+    /// About has no Quick Start row (issue #228): no identifier names one, and search for
+    /// "Quick Start" lands on the row in Settings › More alone.
     @Test func aboutHasNoRowAndSearchLandsOnMore() {
         #expect(!SettingsID.allCases.contains { $0.rawValue == "settings.about.howToUse" })
-        #expect(SettingsSearch.settings(matching: "How to Use", availability: .init()) == [.howToUse])
+        #expect(SettingsSearch.settings(matching: "Quick Start", availability: .init()) == [.howToUse])
         #expect(SettingsID.howToUse.navigationPath.isEmpty)
         #expect(SettingsID.howToUse.group == .more)
     }
 
-    @Test(arguments: ["How to Use nope.", "how", "help", "guide", "instructions", "tutorial", "start"])
+    /// The name and the keywords find the row, the guide's 1.0 name "how to use" among them
+    /// (issue #237).
+    @Test(arguments: ["Quick Start", "quick", "how to use", "How to Use", "tour", "how", "help", "guide", "instructions", "tutorial", "start"])
     func searchFindsTheRow(_ word: String) {
         #expect(SettingsSearch.settings(matching: word, availability: .init()).contains(.howToUse), "\(word)")
     }

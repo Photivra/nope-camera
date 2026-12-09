@@ -359,7 +359,11 @@ expect fail "more than 250 words" "words; a topic has at most 250" "sub $beta 'N
 expect fail "the app named nope. in prose" "not \"nope.\"" "sub $beta 'Nothing is tracked here, says claim C1.' 'nope. tracks nothing here, says claim C1.'"
 expect fail "the app named nope. in a heading" "not \"nope.\"" "sub $beta '## More {#more}' '## More in nope. {#more}'"
 expect pass "a Siri phrase in quotation marks keeps nope." "" "sub $beta 'Nothing is tracked here, says claim C1.' 'Say “Take a photo with nope.” Nothing is tracked here, says claim C1.' && rebuild"
-expect pass "the guide's name keeps nope." "" "sub $beta 'Nothing is tracked here, says claim C1.' 'How to Use nope. is a tour. Nothing is tracked here, says claim C1.' && rebuild"
+# The guide's former name (issue #237) may stay only as a keyword or a (see) entry; in prose it fails
+# as a former name, not as the app's name.
+expect fail "the guide's former name in prose" "'How to Use nope.' is now 'Quick Start'" "sub $beta 'Nothing is tracked here, says claim C1.' 'How to Use nope. is a tour. Nothing is tracked here, says claim C1.'"
+expect pass "the guide's former name as a (see) entry" "" "sub $beta 'index: Beta' 'index: Beta; How to Use nope. (see)' && rebuild"
+expect fail "code that shows the guide's former name" "shows 'How to Use nope.'" "echo 'Text(\"How to Use nope.\", bundle: .module)' >Sources/NopeUI/Fixture.swift"
 expect fail "a note without its bold label" "a note starts with its label in bold" "sub $alpha '> **Good to know.** It is' '> It is'"
 expect fail "a lone bold mark" "is not in the subset" "sub $beta 'Nothing is tracked' '**Nothing is tracked'"
 expect fail "a token in a title" "is plain text, with no tokens or marks" "sub $beta 'title: Beta reference' 'title: Beta {ui:Done}'"

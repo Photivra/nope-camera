@@ -3,8 +3,8 @@ id: take-a-photo
 title: Take a photo
 summary: Press the shutter, a volume button or the Camera Control, and see the photo beside the shutter.
 kind: task
-keywords: shutter, take picture, capture, snap, volume button, camera control, button, haptic
-index: Shutter; How to Use nope. > #guide = settings.howToUse; Guide, the short tour > #guide; Take Photo; Volume buttons, as the shutter; Camera Control, as the shutter; Last Photo, beside the shutter
+keywords: shutter, take picture, capture, snap, volume button, camera control, button, haptic, quick start, how to use, tour
+index: Shutter; Quick Start > #guide = settings.howToUse; How to Use nope. (see); Guide, the short tour > #guide; Take Photo; Volume buttons, as the shutter; Camera Control, as the shutter; Last Photo, beside the shutter
 settings: settings.howToUse
 since: 1.0.0
 related: shoot-raw, last-photo, photo-not-saved, buttons, open-the-camera, watch-remote
@@ -29,9 +29,9 @@ do so only while the camera is running and the compare view is closed.
 
 ## The short guide {#guide}
 
-[How to Use nope.](settings:settings.howToUse) is a short tour of the camera. Some of its
-pages link into Settings, such as [Start in Clean View](topic:clean-view#start) and
-[Shooting Modes](topic:shooting-modes).
+[Quick Start](settings:settings.howToUse) is a short tour of the camera. Some pages link
+into Settings, such as [Shooting Modes](topic:shooting-modes). The last page has
+**{ui:Open Help}**, which opens Help.
 
 ## Good to know {#notes}
 

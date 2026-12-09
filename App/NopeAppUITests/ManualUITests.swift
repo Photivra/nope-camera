@@ -139,13 +139,17 @@ extension NopeAppUITests {
         try auditHelp(app)
         let aToZ = helpElement(app, "help.aToZ")
         XCTAssertTrue(aToZ.label.contains("A to Z") && aToZ.label.contains("Every feature and setting"))
-        XCTAssertTrue(helpElement(app, "help.howToUse").label.contains("The quick tour"))
+        // Quick Start, with "A short tour of the camera" under it (issue #237, decision 123).
+        let quickStart = helpElement(app, "help.howToUse")
+        XCTAssertTrue(quickStart.label.hasPrefix("Quick Start"), quickStart.label)
+        XCTAssertTrue(quickStart.label.contains("A short tour of the camera"), quickStart.label)
         let foot = helpElement(app, "help.foot")
         XCTAssertTrue(foot.label.hasPrefix("Help is part of the app. It works without a connection. It describes version "))
         try auditHelp(app)
         // The guide opens from the foot, as from Settings › More.
         helpElement(app, "help.howToUse").tap()
-        XCTAssertTrue(element(app, containing: "How to Use nope.").appears(timeout: 5))
+        XCTAssertTrue(guideTitle(app, is: Self.guideTitles[0]), "the guide didn't open from Help")
+        XCTAssertTrue(app.navigationBars["Quick Start"].exists, "the guide's title isn't Quick Start")
     }
 
     @MainActor

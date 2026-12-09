@@ -36,11 +36,8 @@ NAME_ALLOWED_KEYS = {
         "Reason: nope. isn't allowed to add photos.",
         "Location access is off for nope., so photos can't include a location. To add one, allow location access in Settings.",
         "Location stays off, because location access isn't allowed for nope. You can allow it in Settings.",
-        # The guide's title, which the manual's design keeps as "How to Use nope." (owner,
-        # 2026-12-07; docs/plans/notes-1.1/K.md, "Questions for the owner").
-        "How to Use nope.",
-        "Guide card: How to use nope.",
-        "Search keywords: How to Use nope.",
+        # The guide is "Quick Start" (issue #237; docs/design/release-1.1-final.md, section 15):
+        # its name no longer holds "nope.", so no string of it needs an exception here.
     },
     "App/Shared/": {
         # The control's name, in Control Center and on the Lock Screen, beside the app's icon like

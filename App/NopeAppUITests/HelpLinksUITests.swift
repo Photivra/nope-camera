@@ -3,7 +3,7 @@ import XCTest
 /// UI tests for Help's entry points in Settings and on the camera's sheets
 /// (`docs/design/manual-1.1.md`, 5, 6.1, 20.3, 20.4 and 20.7): the "?" on every Settings page and
 /// on the Settings list, Learn More under the rows of the help map, the Help rows of Settings ›
-/// More and About, Settings search's Help section, the guide's More in Help, and the "?" of each
+/// More and About, Settings search's Help section, Quick Start's Open Help, and the "?" of each
 /// sheet. Inside Settings a topic is pushed and Back returns to the page; on a sheet it opens as
 /// a sheet of its own and Done returns to the sheet below. The Lock Screen camera draws none.
 ///
@@ -184,10 +184,10 @@ extension NopeAppUITests {
     func testHelpRowsSearchAndTheGuideOpenHelp() throws {
         let app = launch("manual")
         openSettings(app)
-        // Settings › More: Help, under How to Use nope.
+        // Settings › More: Help, under Quick Start.
         let row = settingsElement(app, "settings.help")
         XCTAssertEqual(row.label, "Help")
-        XCTAssertGreaterThan(row.frame.minY, settingsElement(app, "settings.howToUse").frame.minY, "under How to Use nope.")
+        XCTAssertGreaterThan(row.frame.minY, settingsElement(app, "settings.howToUse").frame.minY, "under Quick Start")
         settingsElement(app, "settings.help").tap()
         XCTAssertTrue(app.navigationBars["Help"].appears(timeout: 5), "the Help row didn't open Help")
         app.navigationBars["Help"].buttons.element(boundBy: 0).tap()
@@ -238,24 +238,25 @@ extension NopeAppUITests {
         XCTAssertFalse(app.descendants(matching: .any)["help.setting.help"].exists, "Help's search lists the Help row")
     }
 
+    /// Quick Start's last page from Settings (issue #237, decision 122): Open Help closes the
+    /// guide and Settings moves to Help's home in place.
     @MainActor
-    func testGuideMoreInHelpOpensHelpAfterTheGuideCloses() throws {
+    func testGuideOpenHelpOpensHelpAfterTheGuideCloses() throws {
         let app = launch("manual")
         openSettings(app)
         settingsElement(app, "settings.howToUse").tap()
         XCTAssertTrue(guideTitle(app, is: Self.guideTitles[0]))
-        for _ in 1..<Self.guideTitles.count {
-            let next = app.buttons["guide.next"]
-            scrollUntilHittable(app, next)
-            next.tap()
-        }
-        XCTAssertTrue(guideTitle(app, is: Self.guideTitles[Self.guideTitles.count - 1]))
-        let link = app.buttons["guide.link"]
-        XCTAssertTrue(link.label.hasPrefix("More in Help"), link.label)
-        scrollUntilHittable(app, link)
-        link.tap()
-        XCTAssertTrue(guideIsClosed(app), "the link didn't close the guide")
-        XCTAssertTrue(app.navigationBars["Help"].appears(timeout: 10), "the link didn't open Help")
+        moveToGuidePage(app, Self.moreInHelpPage)
+        XCTAssertFalse(app.buttons["guide.link"].exists, "a link on the last page")
+        let openHelp = app.buttons["guide.openHelp"]
+        XCTAssertEqual(openHelp.label, "Open Help")
+        openHelp.tap()
+        XCTAssertTrue(guideIsClosed(app), "Open Help didn't close the guide")
+        XCTAssertTrue(app.navigationBars["Help"].appears(timeout: 10), "Open Help didn't open Help")
+        XCTAssertTrue(app.searchFields["Search Help"].appears(timeout: 5), "Open Help didn't open Help's home")
+        // In place: Back returns to the Settings list.
+        app.navigationBars["Help"].buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5), "Help wasn't opened inside Settings")
     }
 
     @MainActor
@@ -340,6 +341,19 @@ extension NopeAppUITests {
         settingsElement(app, "settings.formats").tap()
         XCTAssertTrue(app.navigationBars["Formats"].appears(timeout: 5))
         XCTAssertFalse(elements(app, startingWith: "help.").firstMatch.exists, "a \"?\" on a page in the Lock Screen camera")
+        // Without Help, Quick Start has eight pages and no Open Help (issue #237).
+        app.navigationBars["Formats"].buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
+        settingsElement(app, "settings.howToUse").tap()
+        XCTAssertTrue(guideTitle(app, is: Self.guideTitles[0]))
+        XCTAssertEqual(app.staticTexts["guide.pageNumber"].value as? String, "1 of 8")
+        moveToGuidePage(app, Self.moreInHelpPage - 1)
+        XCTAssertEqual(app.staticTexts["guide.pageNumber"].value as? String, "8 of 8")
+        XCTAssertFalse(app.buttons["guide.openHelp"].exists, "Open Help without Help")
+        XCTAssertFalse(app.buttons["guide.link"].exists, "a link on page 8")
+        XCTAssertEqual(app.buttons["guide.done"].label, "Done")
+        app.buttons["guide.done"].tap()
+        XCTAssertTrue(guideIsClosed(app))
     }
 
     @MainActor

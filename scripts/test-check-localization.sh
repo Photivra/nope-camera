@@ -98,6 +98,10 @@ name_case pass "a quoted Siri phrase" "“Take a photo with nope.” works after
 name_case fail "a quoted Siri phrase and nope. outside it" "“Take a photo with nope.” works. nope. then asks."
 name_case pass "the site's address" "Read the same topics at nope.photivra.com/help."
 name_case pass "the name under the icon, allowed" "To take photos, turn on camera access for nope. in the Settings app."
+# The guide is Quick Start (issue #237): its former title is no longer an allowed key.
+name_case fail "the guide's former title" "How to Use nope."
+name_case fail "the guide card's former title" "Guide card: How to use nope." "How to use nope."
+name_case pass "the guide's title" "Quick Start"
 name_case pass "another word ending in nope" "Synope. Text."
 name_case fail "nope. in a substitution's case" "Key %lld" "subst:Paused: %#@photos@.|%arg photos for nope. to save"
 name_case pass "outside the name rule's catalogs" "nope. is already taking a photo." "" "App/NopeWatch"

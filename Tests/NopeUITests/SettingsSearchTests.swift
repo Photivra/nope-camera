@@ -314,13 +314,28 @@ struct SettingsSearchTests {
         #expect(OverlaySettingsView.onNames(of: options).count == 5)
     }
 
+    /// The guide is Quick Start (issue #237): "how to use", its 1.0 name, still finds it, as do
+    /// "guide" and "tour", and the result shows the new name; the old name is no keyword of any
+    /// other row's title.
+    @Test func howToUseFindsQuickStart() {
+        for availability in [SettingsSearch.Availability(), SettingsSearch.Availability(offersHelp: true)] {
+            for query in ["how to use", "guide", "tour", "quick start"] {
+                #expect(SettingsSearch.settings(matching: query, availability: availability).contains(.howToUse), "\(query)")
+            }
+        }
+        #expect(String(localized: SettingsText.title(of: .howToUse)) == "Quick Start")
+        let keywords = SettingsSearch.keywords(from: String(localized: SettingsText.keywords(of: .howToUse)!))
+        #expect(keywords.prefix(3) == ["how to use", "guide", "tour"])
+        #expect(!SettingsSearch.searchable.contains { String(localized: SettingsText.title(of: $0)).contains("nope.") })
+    }
+
     /// The Help row's place and keywords (`docs/design/manual-1.1.md`, 6.1 and 20.2, R29). Search
     /// doesn't list it until the row is drawn in More.
     @Test func theHelpRowHasItsKeywordsAndIsListedWhereHelpIsOffered() throws {
         #expect(SettingsID.help.rawValue == "settings.help")
         let order = SettingsID.allCases
         let help = try #require(order.firstIndex(of: .help))
-        #expect(order[help - 1] == .howToUse, "directly under How to Use nope.")
+        #expect(order[help - 1] == .howToUse, "directly under Quick Start")
         #expect(SettingsID.help.page == nil)
         #expect(SettingsID.help.group == .more)
         #expect(SettingsID.help.navigationPath.isEmpty)
