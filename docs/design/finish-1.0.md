@@ -138,6 +138,8 @@ Figures `guide-invite`, `guide-invite-night`.
 
 A sheet over the camera with seven pages, one idea each. Figures `guide-page-1` to `guide-page-7`, `guide-page-night`, `guide-page-largest`.
 
+This section describes the 1.0.0 guide. The `guide-*` figures in `finish-1.0.html` were retaken from the 1.1.0 build and show Quick Start with nine pages (`docs/design/release-1.1-final.md`), so their page contents differ from the table below.
+
 | # | Title | Text | Link | Picture |
 | --- | --- | --- | --- | --- |
 | 1 | Take a photo | Press the shutter or a volume button. Photos are saved to the Photos app. | | The shutter |

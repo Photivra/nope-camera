@@ -104,6 +104,11 @@ manual (all 10 passed, 273 s), the attachments exported from the result bundle a
 - Each figure page now shows the screenshot itself with its note, in place of the hand-drawn mock
   of 1.0.0, which no longer matched the build. `docs/design/finish-1.0.html` lists all 18 guide
   figures with captions that match them, says they show the 1.1.0 build, and counts 32 figures.
+- Fix after Fable's review of `b18543ae`: the caption of `guide-page-night` (in `finish-1.0.html`
+  and its figure page) was the 1.0.0 one, 'buttons outlined', which the new screenshot contradicts.
+  It now says what the picture shows: Next filled red with black words, Back a red outline, Close
+  a red cross on a grey circle. `finish-1.0.md` section 2.2 gains a note that it describes the
+  1.0.0 guide and that the figures now show the 1.1.0 build's nine pages.
 
 ## Verify on TestFlight (the list's lines that rest on a check by hand)
 
@@ -160,7 +165,9 @@ manual (all 10 passed, 273 s), the attachments exported from the result bundle a
   `ManualSettingsPlacesTests`, `ManualViewsTests`, with the manual built from this branch: 21
   passed.
 - `check-manual.sh` (79 topics) with the built file regenerated, `test-check-manual.sh` (194),
-  `check-repo.sh`, `check-store.sh`, `test_check_site.py` (278 passed): pass.
+  `check-store.sh`, `test_check_site.py` (278 passed): pass. `check-repo.sh` run again in this
+  worktree at `b18543ae` failed: `llms.txt` did not list this notes file. The line is added, and
+  `check-repo.sh` and `check-store.sh` pass after the review fix.
 - `check-site.sh --preview`: the build and the static checks pass (promises, links, search,
   truth, size, manual, home) and the manual's pages match; it then stops at the Nu HTML Checker:
   this Mac has no Java runtime, as in K's notes. The validator, page-load, axe and Lighthouse steps
