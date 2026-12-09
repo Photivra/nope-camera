@@ -2,7 +2,8 @@ import XCTest
 
 /// UI tests for settings presets (issue #72): saving, applying, Factory Defaults, undo, renaming
 /// and deleting, from Settings and from Q, the quick menu, with accessibility audits at the
-/// default and largest text sizes, right to left and in night mode.
+/// default and largest text sizes, right to left and in night mode; and their notices, note lines
+/// with a severity mark (issue #221).
 ///
 /// Settings are changed through the interface here, not with launch arguments: a launch argument
 /// overrides the stored value, so Factory Defaults couldn't be seen to reset it.
@@ -228,6 +229,36 @@ extension NopeAppUITests {
         savePreset(app, named: "Astro")
         app.buttons["Astro"].tap()
         XCTAssertTrue(element(app, containing: "“Astro” applied.").appears(timeout: 5))
+        try audit(app, checksDynamicType: false, checksContrast: !isPad)
+    }
+
+    /// An apply's notice and a name's problem are note lines with the warning mark (issue #221;
+    /// docs/design/NOTICES.md, need F): VoiceOver reads "Warning" before the words.
+    @MainActor
+    func testPresetNoticesAreNoteLines() throws {
+        // With camera access off the camera isn't on, so Factory Defaults applies the settings
+        // but not the lens and camera values.
+        let app = launch("denied")
+        openSettingsScreen(app)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Presets")).firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Presets"].appears(timeout: 5))
+        factoryDefaults(app).tap()
+        XCTAssertTrue(element(app, containing: "Factory Defaults applied.").appears(timeout: 5))
+        XCTAssertTrue(
+            element(app, containing: "Warning. The camera isn't on, so the lens and camera values didn't change.").appears(timeout: 5),
+            "the notice is a note line with the warning mark")
+        try audit(app, checksDynamicType: false, checksContrast: !isPad)
+
+        // A name already in use: the problem under the field.
+        savePreset(app, named: "Astro")
+        tapListButton(app, "Save Current Settings")
+        let field = app.textFields.firstMatch
+        XCTAssertTrue(field.appears(timeout: 5))
+        field.tap()
+        field.typeText("Astro")
+        let problem = app.descendants(matching: .any).matching(identifier: "settings.presets.nameProblem").firstMatch
+        XCTAssertTrue(problem.appears(timeout: 5))
+        XCTAssertEqual(problem.label, "Warning. Another preset has this name.")
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
     }
 }

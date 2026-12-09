@@ -292,7 +292,10 @@ struct AboutScreen: View {
         } footer: {
             VStack(alignment: .leading, spacing: NopeSpace.xs) {
                 if mailDidNotOpen {
-                    Text(Self.mailDidNotOpenSentence)
+                    // The note line with the failure mark: the mail app didn't open (need F,
+                    // form 6; docs/design/NOTICES.md).
+                    NoticeLine(severity: .failure, sentence: String(localized: Self.mailDidNotOpenSentence))
+                        .accessibilityIdentifier("settings.about.mailDidNotOpen")
                 } else {
                     Text(
                         "Opens Mail with a message to hello@photivra.com. It starts with the app's version and your iOS version; you can edit or delete them. Photivra Nope Camera sends nothing itself.",

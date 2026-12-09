@@ -536,7 +536,7 @@ struct ProcessingSection: View {
                     if file.processing == .byDevice {
                         SymbolLine(
                             text: PhotoDetailsSections.processing(file.processing),
-                            symbol: "exclamationmark.triangle.fill", style: AnyShapeStyle(CameraStyle.warning), isWarning: true)
+                            symbol: NoticeSeverity.warning.systemImage, style: AnyShapeStyle(CameraStyle.warning), isWarning: true)
                     } else {
                         Text(verbatim: FormatsSettingsView.name(of: file.format))
                         PhotoDetailsSections.processing(file.processing)

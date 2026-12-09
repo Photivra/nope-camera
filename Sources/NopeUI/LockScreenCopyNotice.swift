@@ -8,44 +8,39 @@ extension EnvironmentValues {
     @Entry public var lockScreenCopyStatus: LockScreenCopyStatus? = nil
 }
 
-/// The words of the Lock Screen copy notice (design, release-1.1.md, 9 and 39.1: strings 111,
-/// 112, 113, 191, 192 and 193).
+/// The words of the Lock Screen copy notice (design, release-1.1.md, 9 and 39.1: strings 191, 192,
+/// 113 and 193; release-1.1-final.md, 3.4: strings 412 to 415, the title and its sentences).
 enum LockScreenCopyText {
-    /// String 111: a change that hasn't arrived.
+    /// String 412: the card's title, what happened.
+    static let title = LocalizedStringResource(
+        "Lock Screen Camera Not Updated", table: "Honesty", bundle: SettingsText.bundle,
+        comment: "Title of the notice at the top of Settings while the Lock Screen camera has not received the settings (issues #134, #221). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.")
+
+    /// String 413: a change that hasn't arrived.
     static let notReceived = LocalizedStringResource(
-        "The Lock Screen camera hasn't received this change. It is still using your earlier settings.", table: "Honesty",
+        "It hasn't received this change and is still using your earlier settings.", table: "Honesty",
         bundle: SettingsText.bundle,
-        comment: "Notice at the top of Settings while the Lock Screen camera's copy of the settings is out of date: the app handed it the change and read back that it didn't arrive (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.")
+        comment: "Under \"Lock Screen Camera Not Updated\" at the top of Settings: the app handed the Lock Screen camera the change and read back that it didn't arrive (issues #134, #221). Must not claim more than the English.")
 
-    /// String 111, first-launch form: the Lock Screen camera has no copy it can use, so it opens
-    /// with its first-launch settings (owner decision, 2026-12-05).
+    /// String 414: the Lock Screen camera has no copy it can use, so it opens with its
+    /// first-launch settings (owner decision, 2026-12-05).
     static let noUsableCopy = LocalizedStringResource(
-        "The Lock Screen camera hasn't received your settings. It is using its first-launch settings.", table: "Honesty",
+        "It hasn't received your settings and is using its first-launch settings.", table: "Honesty",
         bundle: SettingsText.bundle,
-        comment: "Notice at the top of Settings while the Lock Screen camera has no copy of the settings it can use (it never received one, or the copy is damaged), so it uses the settings the app has on a new install (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.")
+        comment: "Under \"Lock Screen Camera Not Updated\" at the top of Settings, when the Lock Screen camera has no copy of the settings it can use (it never received one, or the copy is damaged), so it uses the settings the app has on a new install (issues #134, #221). Must not claim more than the English.")
 
-    /// String 112: a copy over the system's limit.
+    /// String 415: a copy over the system's limit, so nothing was sent.
     static let tooLarge = LocalizedStringResource(
-        "The Lock Screen camera can't receive these settings: together they are too large for iOS to pass on. It is still using your earlier settings.",
+        "These settings are too large for iOS to pass on. It is still using your earlier settings.",
         table: "Honesty", bundle: SettingsText.bundle,
-        comment: "Notice at the top of Settings when the copy of the settings is over the size iOS passes to the Lock Screen camera, so nothing was sent (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.")
+        comment: "Under \"Lock Screen Camera Not Updated\" at the top of Settings, when the copy of the settings is over the size iOS passes to the Lock Screen camera, so nothing was sent (issues #134, #221). Must not claim more than the English.")
 
-    /// String 112, first-launch form: a copy over the system's limit while the Lock Screen camera
+    /// String 415, first-launch form: a copy over the system's limit while the Lock Screen camera
     /// has no copy it can use (owner decision, 2026-12-05).
     static let tooLargeNoUsableCopy = LocalizedStringResource(
-        "The Lock Screen camera can't receive these settings: together they are too large for iOS to pass on. It is using its first-launch settings.",
+        "These settings are too large for iOS to pass on. It is using its first-launch settings.",
         table: "Honesty", bundle: SettingsText.bundle,
-        comment: "Notice at the top of Settings when the copy of the settings is over the size iOS passes to the Lock Screen camera, so nothing was sent, and the Lock Screen camera has no copy it can use, so it uses the settings the app has on a new install (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.")
-
-    /// The notice's VoiceOver label: the warning first, then the sentence (design, 9.4).
-    ///
-    /// - Parameter sentence: String 111 or 112, or the first-launch form of either.
-    /// - Returns: The label.
-    static func warning(_ sentence: String) -> String {
-        String(
-            localized: "Lock Screen copy notice, VoiceOver: %@", defaultValue: "Warning. \(sentence)", bundle: .module,
-            comment: "VoiceOver label of the notice at the top of Settings while the Lock Screen camera hasn't received a change: the word Warning, then the notice's sentence (issue #134).")
-    }
+        comment: "Under \"Lock Screen Camera Not Updated\" at the top of Settings, when the copy of the settings is over the size iOS passes to the Lock Screen camera, so nothing was sent, and the Lock Screen camera has no copy it can use, so it uses the settings the app has on a new install (issues #134, #221). Must not claim more than the English.")
 
     /// The button that hands the copy over again.
     static let tryAgain = LocalizedStringResource(
@@ -72,11 +67,11 @@ enum LockScreenCopyText {
         "The Lock Screen camera still hasn't received your settings.", table: "Honesty", bundle: SettingsText.bundle,
         comment: "Said by VoiceOver when Try Again on the Lock Screen camera notice in Settings didn't get the settings through (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.")
 
-    /// The notice's sentence for a cause.
+    /// The card's sentence for a cause.
     ///
     /// - Parameter cause: Why the copy wasn't received.
-    /// - Returns: String 112 for a copy over the limit, string 111 otherwise; each in its
-    ///   first-launch form when the Lock Screen camera has no copy it can use.
+    /// - Returns: String 415 for a copy over the limit, string 413 otherwise; string 414, or the
+    ///   first-launch form of 415, when the Lock Screen camera has no copy it can use.
     static func sentence(for cause: LockScreenCopyStatus.Cause) -> LocalizedStringResource {
         switch cause {
         case .tooLarge: tooLarge
@@ -85,198 +80,171 @@ enum LockScreenCopyText {
         case .handOffFailed, .readBackDiffers: notReceived
         }
     }
+
+    /// What VoiceOver says when the card appears: the warning's word and the title, as the card's
+    /// text element reads them (``NoticeSeverity/spokenLabel(_:)``); the sentence is that
+    /// element's value, read when focus lands on it (docs/design/NOTICES.md, "Arrival").
+    static var arrival: String {
+        LockScreenCopyNotice.severity.spokenLabel(String(localized: title))
+    }
 }
 
-/// The notice at the top of a Settings page while the Lock Screen camera hasn't received a change
-/// (issue #134; design, release-1.1.md, 9.2 to 9.4; figure `settings-copy-and-cover.svg`, panel A).
+/// The Lock Screen copy notice: a notice card (form 5; docs/design/NOTICES.md) while the Lock
+/// Screen camera hasn't received a change (issues #134, #221; release-1.1-final.md, 3.3 and 3.4).
 ///
-/// An amber triangle and the sentence, Learn More (Help's topic `lock-screen-settings`), then
-/// Try Again, on the row fill of Settings with the
-/// warning chip's outline. It is not an alert and can't be dismissed: it goes when a hand-off is
-/// confirmed. It takes at most ``maxHeight``; when the words need more, the sentence scrolls
-/// inside it and the button stays in view, so a Settings row can always be reached. VoiceOver
-/// reads it as one element, "Warning." then the sentence, followed by the button.
+/// The warning mark, "Lock Screen Camera Not Updated", the sentence for the cause, then Try Again
+/// and Learn More (Help's topic `lock-screen-settings`) in one row. It is not an alert and can't
+/// be dismissed: it goes when a hand-off is confirmed. While Try Again runs the button says
+/// "Trying…" and is disabled, in place, at the same width. The whole card is never taller than
+/// ``maxHeight`` (half the page): when the words need more, they scroll inside the card and the
+/// actions stay in view, so a Settings row can always be reached.
 struct LockScreenCopyNotice: View {
+    /// A copy that hasn't arrived is a warning: nothing was lost, and the Lock Screen camera
+    /// keeps working with the settings the sentence names.
+    static let severity = NoticeSeverity.warning
+
     /// The status to show.
     let status: LockScreenCopyStatus
 
     /// Why the copy wasn't received.
     let cause: LockScreenCopyStatus.Cause
 
-    /// The most height the notice may take, in points: half the page under the bar.
-    let maxHeight: CGFloat
+    /// The most height the card may take, in points, or `nil` before the page is measured.
+    let maxHeight: CGFloat?
+
+    /// The height the words may take, worked out from the card's measured height so that the
+    /// whole card, actions and padding included, fits ``maxHeight``; `nil` while the card fits
+    /// with its words whole. The words are given no limit unless they need one, because a limit
+    /// puts them in a scroll view, which has no text baseline for the mark to align with.
+    @State private var wordsLimit: CGFloat?
 
     /// Creates the notice.
     ///
     /// - Parameters:
     ///   - status: The status to show.
     ///   - cause: Why the copy wasn't received.
-    ///   - maxHeight: The most height the notice may take, in points.
-    init(status: LockScreenCopyStatus, cause: LockScreenCopyStatus.Cause, maxHeight: CGFloat) {
+    ///   - maxHeight: The most height the card may take, in points, or `nil` for no limit yet.
+    init(status: LockScreenCopyStatus, cause: LockScreenCopyStatus.Cause, maxHeight: CGFloat?) {
         self.status = status
         self.cause = cause
         self.maxHeight = maxHeight
     }
 
-    /// Whether night mode is on: the row fill under night mode's multiply.
-    @Environment(\.isNightMode) private var isNightMode
-
-    /// The sentence's height at the notice's width, in points.
-    @State private var messageHeight: CGFloat = 0
-
-    /// The triangle, the sentence and the button.
+    /// The card.
     var body: some View {
-        VStack(alignment: .leading, spacing: NopeSpace.s) {
-            // The sentence at its measured height, scrolling only when the height left above the
-            // button is less. Not `ViewThatFits`: it measured the sentence at another width than
-            // the one it was drawn at, and cut its second line by two points.
-            ScrollView {
-                message
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { messageHeight = $0 }
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .frame(minHeight: 0, idealHeight: messageHeight, maxHeight: messageHeight)
-            // Help's topic, between the sentence and the button (release-1.1.md, 9.2), kept in
-            // view with the button when the sentence scrolls.
-            LearnMoreLink(screen: .lockScreenNotice)
-                .font(.subheadline)
-                .layoutPriority(1)
-            tryAgainButton
-                .layoutPriority(1)
+        NoticeCard(
+            severity: Self.severity, title: String(localized: LockScreenCopyText.title),
+            sentence: String(localized: LockScreenCopyText.sentence(for: cause)), primary: tryAgain,
+            learnMore: HelpScreen.lockScreenNotice.rawValue, maxHeight: maxHeight == nil ? nil : wordsLimit)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+            guard let maxHeight else { return }
+            wordsLimit = Self.wordsLimit(current: wordsLimit, cardHeight: height, maxHeight: maxHeight)
         }
-        .padding(NopeSpace.s)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        // Up to half the page, and no taller than its words: the scrolling sentence takes what is
-        // left above the button only when it needs more.
-        .modifier(HeightCap(maxHeight: maxHeight))
-        .background(rowFill, in: RoundedRectangle(cornerRadius: NopeRadius.small))
-        .overlay(
-            RoundedRectangle(cornerRadius: NopeRadius.small).strokeBorder(CameraStyle.warning, lineWidth: NopeSize.warningOutline)
-        )
-        .padding(.horizontal, NopeSpace.m)
-        .padding(.vertical, NopeSpace.xs)
-        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("lockScreenCopyNotice")
     }
 
-    /// The triangle and the sentence, one element for VoiceOver with the warning first.
-    private var message: some View {
-        HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xs) {
-            Image(systemName: "exclamationmark.triangle")
-                .warningMark()
-            Text(LockScreenCopyText.sentence(for: cause))
-                .foregroundStyle(NopeColor.primaryStyle)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .font(.subheadline)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(LockScreenCopyText.warning(String(localized: LockScreenCopyText.sentence(for: cause))))
-        .accessibilityIdentifier("lockScreenCopyNoticeMessage")
+    /// Try Again, "Trying…" while its retry runs.
+    private var tryAgain: NoticeAction {
+        NoticeAction(
+            String(localized: LockScreenCopyText.tryAgain), runningTitle: String(localized: LockScreenCopyText.trying),
+            isRunning: status.isTryingAgain, hint: String(localized: LockScreenCopyText.tryAgainHint),
+            identifier: "lockScreenCopyTryAgain"
+        ) { _ = status.tryAgain() }
     }
 
-    /// Try Again, or "Trying…" with the system's small progress ring while its retry runs.
-    private var tryAgainButton: some View {
-        Button {
-            status.tryAgain()
-        } label: {
-            HStack(spacing: NopeSpace.xs) {
-                if status.isTryingAgain {
-                    ProgressView()
-                        .controlSize(.small)
-                    Text(LockScreenCopyText.trying)
-                } else {
-                    Text(LockScreenCopyText.tryAgain)
-                }
+    /// The words' height limit that brings the card to at most `maxHeight`: the difference
+    /// between the card's height and `maxHeight` is taken from, or given back to, the words'
+    /// limit (from `maxHeight` when they had none), never below one touch target. A limit that
+    /// would reach `maxHeight` is no limit: the card fits with its words whole. A card at its
+    /// limit keeps it; half a point either way is layout rounding, not a change.
+    ///
+    /// Each step uses only the card's height, so the limit settles: once the words scroll, the
+    /// card's height is the limit plus its actions and padding, and the next step makes it
+    /// exactly `maxHeight`.
+    ///
+    /// - Parameters:
+    ///   - current: The words' limit the card was measured with, in points, or `nil` for none.
+    ///   - cardHeight: The card's measured height, in points.
+    ///   - maxHeight: The most height the card may take, in points.
+    /// - Returns: The new limit in points, or `nil` for none.
+    static func wordsLimit(current: CGFloat?, cardHeight: CGFloat, maxHeight: CGFloat) -> CGFloat? {
+        if cardHeight > maxHeight + 0.5 {
+            return min(max((current ?? maxHeight) + maxHeight - cardHeight, NopeSize.minTarget), maxHeight)
+        }
+        guard let current, cardHeight < maxHeight - 0.5 else { return current }
+        let given = current + maxHeight - cardHeight
+        return given >= maxHeight ? nil : given
+    }
+}
+
+/// The Lock Screen copy card as the first group of a Settings list (decision 101 (a);
+/// release-1.1-final.md, 3.3, form 5): a `Section` of its own, with the grouped row's fill,
+/// radius and inset and the standard gap to the next group, scrolling with the list. ``NopeForm``
+/// and ``NopeList`` put it first; it draws nothing outside a Settings page
+/// (``SwiftUICore/EnvironmentValues/lockScreenCopyNoticePageHeight``), in the Lock Screen camera
+/// (no status) or while the copy is current.
+struct LockScreenCopyNoticeSection: View {
+    /// The status, or `nil` where there is no notice (the Lock Screen camera).
+    @Environment(\.lockScreenCopyStatus) private var status
+
+    /// The page's height, or `nil` outside a Settings page.
+    @Environment(\.lockScreenCopyNoticePageHeight) private var pageHeight
+
+    /// Creates the section; the status and the page come from the environment.
+    init() {}
+
+    /// The section, while the copy hasn't arrived on a Settings page.
+    var body: some View {
+        if let pageHeight, let status, case .notReceived(let cause) = status.state {
+            Section {
+                LockScreenCopyNotice(status: status, cause: cause, maxHeight: LockScreenCopyNoticeInset.maxHeight(onPage: pageHeight))
             }
         }
-        .buttonStyle(NopeCapsuleStyle(size: NopeSize.capsuleLarge))
-        .disabled(status.isTryingAgain)
-        .accessibilityHint(Text(LockScreenCopyText.tryAgainHint))
-        .accessibilityInputLabels([Text(LockScreenCopyText.tryAgain)])
-        .accessibilityIdentifier("lockScreenCopyTryAgain")
-    }
-
-    /// The fill: night mode's row under its multiply, the theme's row, or with Standard the
-    /// system's page color, which is the grouped row's in the light appearance. In the dark
-    /// appearance the system's grouped row (`#1C1C1E`) has no token yet, so the notice is drawn
-    /// on the page's black, set apart by its outline (docs/plans/notes-1.1/H.md).
-    private var rowFill: AnyShapeStyle {
-        if isNightMode { return AnyShapeStyle(NopeColor.nightRowUnderMultiply) }
-        return NopeColor.row.map { AnyShapeStyle($0) } ?? NopeColor.pageStyle
     }
 }
 
-/// Lays out its content at its own height, but never taller than ``maxHeight``: a
-/// `frame(maxHeight:)` would take the whole height it is offered, so the notice would grow to half
-/// the page even for one line.
-struct HeightCap: ViewModifier {
-    /// The most height, in points.
-    let maxHeight: CGFloat
+extension EnvironmentValues {
+    /// The height of the Settings page the Lock Screen copy card is shown on, in points (0 until
+    /// measured), or `nil` outside the pages that show it. Set by ``LockScreenCopyNoticeInset``;
+    /// read by ``LockScreenCopyNoticeSection``.
+    @Entry var lockScreenCopyNoticePageHeight: CGFloat? = nil
+}
 
-    /// Creates the cap.
+/// Whether a page shows the Lock Screen copy card in its list: `true` from a ``NopeForm`` or a
+/// ``NopeList``, whose first group it is. A page without one, such as the Honesty page or the
+/// search's empty state, gets the card above it instead (``LockScreenCopyNoticeInset``).
+struct LockScreenCopyNoticeListed: PreferenceKey {
+    /// No list.
+    static let defaultValue = false
+
+    /// Any list on the page.
     ///
-    /// - Parameter maxHeight: The most height, in points.
-    init(maxHeight: CGFloat) {
-        self.maxHeight = maxHeight
+    /// - Parameters:
+    ///   - value: The value so far.
+    ///   - nextValue: The next view's value.
+    static func reduce(value: inout Bool, nextValue: () -> Bool) {
+        value = value || nextValue()
     }
+}
 
-    /// The content in the capped layout.
+/// Marks a ``NopeForm`` or ``NopeList`` as the list that shows the Lock Screen copy card as its
+/// first group (``LockScreenCopyNoticeListed``).
+struct LockScreenCopyNoticeList: ViewModifier {
+    /// Creates the modifier.
+    init() {}
+
+    /// The list, marked.
     ///
-    /// - Parameter content: The content.
+    /// - Parameter content: The list.
     func body(content: Content) -> some View {
-        HeightCapLayout(maxHeight: maxHeight) { content }
+        content.preference(key: LockScreenCopyNoticeListed.self, value: true)
     }
 }
 
-/// The layout behind ``HeightCap``: offers its one subview at most ``maxHeight`` and takes the
-/// size the subview asks for.
-struct HeightCapLayout: Layout {
-    /// The most height, in points.
-    let maxHeight: CGFloat
-
-    /// Creates the layout.
-    ///
-    /// - Parameter maxHeight: The most height, in points.
-    init(maxHeight: CGFloat) {
-        self.maxHeight = maxHeight
-    }
-
-    /// The subview's size for a height of at most ``maxHeight``.
-    ///
-    /// - Parameters:
-    ///   - proposal: The size offered.
-    ///   - subviews: The one subview.
-    ///   - cache: Unused.
-    /// - Returns: The size.
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        guard let subview = subviews.first else { return .zero }
-        return subview.sizeThatFits(capped(proposal))
-    }
-
-    /// Places the subview in the bounds.
-    ///
-    /// - Parameters:
-    ///   - bounds: Where to place it.
-    ///   - proposal: The size offered.
-    ///   - subviews: The one subview.
-    ///   - cache: Unused.
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
-    }
-
-    /// The proposal with its height at most ``maxHeight``.
-    ///
-    /// - Parameter proposal: The size offered.
-    /// - Returns: The capped proposal.
-    private func capped(_ proposal: ProposedViewSize) -> ProposedViewSize {
-        ProposedViewSize(width: proposal.width, height: min(proposal.height ?? maxHeight, maxHeight))
-    }
-}
-
-/// Pins the Lock Screen copy notice under the navigation bar of a Settings page while it shows
-/// (design, 9.3, "Where it sits"), above the page, which scrolls below it; the page's own file is
-/// not changed. It fades in and out, at once with Reduce Motion, and never slides the page.
+/// The Lock Screen copy card on a Settings page (decision 101 (a)): the first group of the page's
+/// list, which scrolls with it (``LockScreenCopyNoticeSection``). The page's own file is not
+/// changed: this modifier tells the list it is on a Settings page and how tall the page is. A page
+/// without a list gets the card above it, on the page's color, so it shows there too.
 struct LockScreenCopyNoticeInset: ViewModifier {
     /// The status, or `nil` where there is no notice (the Lock Screen camera).
     @Environment(\.lockScreenCopyStatus) private var status
@@ -290,42 +258,77 @@ struct LockScreenCopyNoticeInset: ViewModifier {
     /// The page's height under the bar, in points.
     @State private var pageHeight: CGFloat = 0
 
+    /// Whether the page's list shows the card.
+    @State private var isListed = false
+
     /// Whether the page is light or dark.
     @Environment(\.colorScheme) private var colorScheme
 
-    /// Behind the notice, matching the grouped page below it: the theme's page, or with Standard
-    /// the system's grouped page, which is the secondary background in the light appearance and
-    /// the background in the dark one (no token for the grouped page yet;
+    /// The most height the card may take on a page: half the page, and at least one touch
+    /// target (release-1.1-final.md, 3.5).
+    ///
+    /// - Parameter pageHeight: The page's height in points, 0 before it is measured.
+    /// - Returns: The limit in points, or `nil` before the page is measured.
+    static func maxHeight(onPage pageHeight: CGFloat) -> CGFloat? {
+        pageHeight > 0 ? max(pageHeight / 2, NopeSize.minTarget) : nil
+    }
+
+    /// Behind the card above a page without a list, matching the page: the theme's page, or with
+    /// Standard the system's grouped page, which is the secondary background in the light
+    /// appearance and the background in the dark one (no token for the grouped page yet;
     /// docs/plans/notes-1.1/H.md).
     private var stripFill: AnyShapeStyle {
         if let page = NopeColor.page { return AnyShapeStyle(page) }
         return colorScheme == .light ? AnyShapeStyle(.background.secondary) : AnyShapeStyle(.background)
     }
 
-    /// The page, with the notice above it while it shows.
+    /// The page, with the card in its list, or above it without one.
     ///
     /// - Parameter content: The page.
     func body(content: Content) -> some View {
-        // Above the page, not over it: with an inset or a bar, rows scrolled under the notice
-        // took the accessibility hit test (XCTest found Try Again not hittable after a scroll),
-        // so VoiceOver touch exploration there would have found a row instead.
         VStack(spacing: 0) {
-            if let status, case .notReceived(let cause) = status.state {
-                LockScreenCopyNotice(status: status, cause: cause, maxHeight: max(pageHeight / 2, NopeSize.minTarget))
+            if !isListed, let status, case .notReceived(let cause) = status.state {
+                LockScreenCopyNotice(status: status, cause: cause, maxHeight: Self.maxHeight(onPage: pageHeight))
+                    .padding(.horizontal, NopeSpace.m)
+                    .padding(.vertical, NopeSpace.s)
+                    .background(LockScreenCopyCardFill(), in: RoundedRectangle(cornerRadius: NopeRadius.small))
+                    .padding(.horizontal, NopeSpace.m)
+                    .padding(.vertical, NopeSpace.xs)
                     .background(stripFill)
                     .transition(.opacity)
             }
             content
                 .frame(maxHeight: .infinity)
         }
+        .environment(\.lockScreenCopyNoticePageHeight, pageHeight)
+        .onPreferenceChange(LockScreenCopyNoticeListed.self) { isListed = $0 }
         .animation(reduceMotion ? nil : .default, value: status?.showsNotice)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pageHeight = $0 }
     }
 }
 
+/// The grouped row's fill behind the card above a page without a list: night mode's row under
+/// its multiply, the theme's row, or with Standard the system's page color, which is the grouped
+/// row's in the light appearance. In the dark appearance the system's grouped row (`#1C1C1E`) has
+/// no token yet, so the card is drawn on the page's black (docs/plans/notes-1.1/H.md).
+struct LockScreenCopyCardFill: ShapeStyle {
+    /// Creates the fill.
+    init() {}
+
+    /// The fill for the environment.
+    ///
+    /// - Parameter environment: The environment.
+    /// - Returns: The style.
+    func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
+        if environment.isNightMode { return AnyShapeStyle(NopeColor.nightRowUnderMultiply) }
+        return NopeColor.row.map { AnyShapeStyle($0) } ?? NopeColor.pageStyle
+    }
+}
+
 /// What VoiceOver says about the Lock Screen copy, once for the whole Settings stack rather than
-/// once a page (design, 9.4): the notice when it appears (at low priority), string 113 when a
-/// change is confirmed after it, and string 193 when Try Again didn't get through.
+/// once a page (design, 9.4): the card when it appears, at low priority, with the warning's word
+/// and its title (the card's owner announces it: docs/design/NOTICES.md, "Arrival"); string 113
+/// when a change is confirmed after it, and string 193 when Try Again didn't get through.
 struct LockScreenCopyAnnouncements: ViewModifier {
     /// The status, or `nil` where there is no notice.
     @Environment(\.lockScreenCopyStatus) private var status
@@ -339,8 +342,8 @@ struct LockScreenCopyAnnouncements: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onChange(of: status?.showsNotice ?? false, initial: true) { _, shows in
-                guard shows, let status, case .notReceived(let cause) = status.state else { return }
-                Self.announce(LockScreenCopyText.warning(String(localized: LockScreenCopyText.sentence(for: cause))), lowPriority: true)
+                guard shows, let status, case .notReceived = status.state else { return }
+                Self.announce(LockScreenCopyText.arrival, lowPriority: true)
             }
             .onChange(of: status?.announcement) { _, announcement in
                 guard let announcement else { return }
@@ -364,7 +367,7 @@ struct LockScreenCopyAnnouncements: ViewModifier {
 }
 
 extension View {
-    /// The Lock Screen copy notice on a Settings page (``LockScreenCopyNoticeInset``).
+    /// The Lock Screen copy card on a Settings page (``LockScreenCopyNoticeInset``).
     ///
     /// - Returns: The page with the notice.
     func lockScreenCopyNotice() -> some View {

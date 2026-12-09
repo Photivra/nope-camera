@@ -352,7 +352,8 @@ extension NopeAppUITests {
             tapShare(app)
             let failed = shareElement(app, "share.failed")
             XCTAssertTrue(failed.appears(timeout: 15), "\(condition): no failure shown")
-            XCTAssertTrue(failed.label.contains(message), "\(condition): \(failed.label)")
+            // A note line with the failure mark (issue #221): VoiceOver reads "Not done." first.
+            XCTAssertEqual(failed.label, "Not done. " + message, "\(condition)")
             // Close is the only action: no Continue, no summary.
             XCTAssertTrue(shareElement(app, "share.close").exists)
             XCTAssertFalse(shareElement(app, "share.continue").exists)
@@ -547,7 +548,12 @@ extension NopeAppUITests {
         XCTAssertFalse(share.isEnabled)
         let line = shareElement(app, "viewer.share.unavailable")
         XCTAssertTrue(line.exists)
-        XCTAssertTrue(line.label.contains("Share it from Photos; When Sharing does not apply there."), line.label)
+        // A note line with the information mark (issue #221), which adds no word for VoiceOver.
+        XCTAssertEqual(
+            line.label,
+            "Photivra Nope Camera no longer holds this photo's file. Share it from Photos; When Sharing does not apply there.")
+        // On the backing, at most 480 points wide (release-1.1-final.md, 6.3).
+        XCTAssertLessThanOrEqual(line.frame.width, 480)
         try audit(app, checksContrast: !isPad)
     }
 

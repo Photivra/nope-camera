@@ -366,27 +366,43 @@ struct ShareFlowSheet: View {
 
     // MARK: - Failure
 
-    /// Why nothing was shared, with the warning symbol, and Close as the only action.
+    /// Why nothing was shared, as a note line with the failure mark (need F, form 6;
+    /// docs/design/NOTICES.md), and Close as the only action.
     ///
     /// - Parameter failure: Why.
     /// - Returns: The sections.
     @ViewBuilder private func failed(_ failure: ShareWithoutDetails.Failure) -> some View {
         Section {
-            Label {
-                ShareText.failure(failure)
-                    .fixedSize(horizontal: false, vertical: true)
-            } icon: {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .warningMark()
-                    .accessibilityHidden(true)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("share.failed")
+            NoticeLine(severity: .failure, sentence: ShareNoticeText.failure(failure))
+                .accessibilityIdentifier("share.failed")
         }
         Section {
             Button { session.send(.cancel) } label: { ShareText.close }
                 .accessibilityIdentifier("share.close")
         }
+    }
+}
+
+/// The share notices' words as strings, for the note line (``NoticeLine``), which takes its
+/// sentence as words. The keys, tables and comments are those of ``ShareText``, so each is one
+/// string in the catalog.
+enum ShareNoticeText {
+    /// Why nothing was shared (strings 239 and 34).
+    ///
+    /// - Parameter failure: Why.
+    /// - Returns: The sentence.
+    static func failure(_ failure: ShareWithoutDetails.Failure) -> String {
+        switch failure {
+        case .couldNotMake:
+            String(localized: "Not shared: the copy couldn't be made.", table: "Honesty", bundle: .module, comment: "Shown when the copy to share couldn't be made or written, for example with no free space (issue #132, string 239). Nothing was shared.")
+        case .readBackFailed:
+            String(localized: "Not shared: Photivra Nope Camera couldn't confirm that the copy holds only the details listed.", table: "Honesty", bundle: .module, comment: "Shown when the copy without optional details failed the app's read-back check, so nothing was shared (issue #132, string 34). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English.")
+        }
+    }
+
+    /// Why Share… is unavailable (string 106).
+    static var unavailable: String {
+        String(localized: "Photivra Nope Camera no longer holds this photo's file. Share it from Photos; When Sharing does not apply there.", table: "Honesty", bundle: .module, comment: "Under the Last Photo viewer's controls while Share… is dimmed, and its VoiceOver hint (issue #132, string 106). Photos is the system photo library app; When Sharing is the setting's name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review.")
     }
 }
 
@@ -447,26 +463,16 @@ struct ShareOptionRow: View {
     }
 }
 
-/// String 106 under the viewer's controls while the photo shown has no held file, in the place
-/// and style of the viewer's own messages (docs/design/release-1.1.md, 7.7).
+/// String 106 under the viewer's controls while the photo shown has no held file: the note line
+/// on the backing, at most 480 points wide (need F, form 6; release-1.1-final.md, 6.3), with the
+/// information mark: nothing went wrong, the file is simply no longer held.
 struct ShareUnavailableLine: View {
     /// Creates the line.
     init() {}
 
     /// The line.
     var body: some View {
-        Label {
-            ShareText.unavailable
-                .fixedSize(horizontal: false, vertical: true)
-        } icon: {
-            Image(systemName: "info.circle")
-        }
-        .font(NopeFont.status)
-        .foregroundStyle(NopeColor.label)
-        .padding(.horizontal, NopeSpace.s)
-        .padding(.vertical, NopeSpace.xs)
-        .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("viewer.share.unavailable")
+        NoticeLine(severity: .information, sentence: ShareNoticeText.unavailable, placement: .picture)
+            .accessibilityIdentifier("viewer.share.unavailable")
     }
 }
